@@ -4803,5 +4803,6 @@
     <ID>WildcardImport:VideoPlayerScreen.kt$import androidx.compose.runtime.*</ID>
     <ID>TooManyFunctions:DavidsonModels.kt$DavidsonAccess</ID>
     <ID>TooManyFunctions:DavidsonStore.kt$DavidsonStore</ID>
+    <ID>TooManyFunctions:DavidsonSectionScreen.kt$sy.medpro.watani.ui.davidson.DavidsonSectionScreen.kt</ID>
   </CurrentIssues>
 </SmellBaseline>

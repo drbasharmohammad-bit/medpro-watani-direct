@@ -427,19 +427,17 @@ class MainActivity : ComponentActivity() {
                     // state the usual three-state decision applies
                     // to everyone, the owner included.
                     if (tab == AppTab.DAVIDSON) {
-                        when (sy.medpro.watani.data.DavidsonAccess.gateDecision(context, isActivated)) {
-                            sy.medpro.watani.data.SectionSwitches.EntryDecision.LOCKED -> {
-                                if (!sy.medpro.watani.data.DavidsonAccess.isHiddenNow(context)) {
-                                    gateDialogMessage = sy.medpro.watani.data.SectionSwitches.LOCKED_MESSAGE
-                                }
-                                return false
+                        val davDecision = sy.medpro.watani.data.DavidsonAccess.gateDecision(context, isActivated)
+                        if (davDecision == sy.medpro.watani.data.SectionSwitches.EntryDecision.LOCKED) {
+                            if (!sy.medpro.watani.data.DavidsonAccess.isHiddenNow(context)) {
+                                gateDialogMessage = sy.medpro.watani.data.SectionSwitches.LOCKED_MESSAGE
                             }
-                            sy.medpro.watani.data.SectionSwitches.EntryDecision.NEEDS_ACTIVATION -> {
-                                pendingTab = tab
-                                showActivationPrompt = true
-                                return false
-                            }
-                            sy.medpro.watani.data.SectionSwitches.EntryDecision.ALLOW -> Unit
+                            return false
+                        }
+                        if (davDecision == sy.medpro.watani.data.SectionSwitches.EntryDecision.NEEDS_ACTIVATION) {
+                            pendingTab = tab
+                            showActivationPrompt = true
+                            return false
                         }
                     } else if (sectionKey != null) {
                         when (sy.medpro.watani.data.SectionSwitchStore.decision(context, sectionKey, isActivated)) {
