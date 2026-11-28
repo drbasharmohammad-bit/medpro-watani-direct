@@ -79,10 +79,9 @@ class DavidsonStore(context: Context) {
      * fingerprint matches the manifest entry. */
     fun readCached(lang: String, relPath: String): String? {
         val file = cacheFile(relPath)
-        if (!file.isFile) return null
-        val expected = loadManifest(lang)[relPath] ?: return null
-        val text = runCatching { file.readText() }.getOrNull() ?: return null
-        return if (sha256(text) == expected) text else null
+        val expected = loadManifest(lang)[relPath]
+        val text = if (file.isFile) runCatching { file.readText() }.getOrNull() else null
+        return if (text != null && expected != null && sha256(text) == expected) text else null
     }
 
     fun parseIndex(json: String): DavidsonIndexDto? =
@@ -94,32 +93,32 @@ class DavidsonStore(context: Context) {
     fun parseLayer(json: String): DavidsonLayerDto? =
         runCatching { moshi.adapter(DavidsonLayerDto::class.java).fromJson(json) }.getOrNull()
 
-    /** Cache-first index: the verified cache wins; otherwise the
+    /** Cache-first load: the verified cache wins; otherwise the
      * network copy is fetched, stored and returned. */
-    suspend fun loadIndex(lang: String): DavidsonIndexDto? {
-        readCached(lang, DavidsonAccess.indexCachePath(lang))?.let { cached ->
-            parseIndex(cached)?.let { return it }
-        }
-        val fresh = fetch(DavidsonAccess.indexUrl(lang)) ?: return null
-        putCached(lang, DavidsonAccess.indexCachePath(lang), fresh)
-        return parseIndex(fresh)
+    private suspend fun <T> loadCachedFirst(
+        lang: String,
+        relPath: String,
+        url: String,
+        parse: (String) -> T?
+    ): T? {
+        val cached = readCached(lang, relPath)?.let { parse(it) }
+        if (cached != null) return cached
+        val fresh = fetch(url)
+        if (fresh != null) putCached(lang, relPath, fresh)
+        return fresh?.let { parse(it) }
     }
 
-    suspend fun loadUnit(lang: String, unitId: String): DavidsonUnitDto? {
-        val rel = DavidsonAccess.unitCachePath(lang, unitId)
-        readCached(lang, rel)?.let { cached -> parseUnit(cached)?.let { return it } }
-        val fresh = fetch(DavidsonAccess.unitUrl(lang, unitId)) ?: return null
-        putCached(lang, rel, fresh)
-        return parseUnit(fresh)
-    }
+    suspend fun loadIndex(lang: String): DavidsonIndexDto? = loadCachedFirst(
+        lang, DavidsonAccess.indexCachePath(lang), DavidsonAccess.indexUrl(lang), ::parseIndex
+    )
 
-    suspend fun loadLayer(lang: String, layerFile: String): DavidsonLayerDto? {
-        val rel = lang + "/" + layerFile
-        readCached(lang, rel)?.let { cached -> parseLayer(cached)?.let { return it } }
-        val fresh = fetch(DavidsonAccess.layerUrl(lang, layerFile)) ?: return null
-        putCached(lang, rel, fresh)
-        return parseLayer(fresh)
-    }
+    suspend fun loadUnit(lang: String, unitId: String): DavidsonUnitDto? = loadCachedFirst(
+        lang, DavidsonAccess.unitCachePath(lang, unitId), DavidsonAccess.unitUrl(lang, unitId), ::parseUnit
+    )
+
+    suspend fun loadLayer(lang: String, layerFile: String): DavidsonLayerDto? = loadCachedFirst(
+        lang, lang + "/" + layerFile, DavidsonAccess.layerUrl(lang, layerFile), ::parseLayer
+    )
 
     /**
      * Atomic full-track download (the section rule: a track
@@ -129,29 +128,31 @@ class DavidsonStore(context: Context) {
      * are present and fingerprint-verified at the end.
      */
     suspend fun downloadTrack(lang: String): Boolean {
-        val index = loadIndex(lang) ?: return false
-        val ids = index.units.orEmpty().mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
+        val index = loadIndex(lang)
+        val ids = index?.units.orEmpty().mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
+        var complete = index != null
         for (id in ids) {
-            if (loadUnit(lang, id) == null) return false
+            if (loadUnit(lang, id) == null) complete = false
         }
-        return ids.all { readCached(lang, DavidsonAccess.unitCachePath(lang, it)) != null }
+        return complete && ids.all { readCached(lang, DavidsonAccess.unitCachePath(lang, it)) != null }
     }
 
     /** Downloads one chapter booklet PDF (atomic, like the JSON
      * files) and returns the local file for the unified reader. */
     suspend fun loadBooklet(chapter: Int): File? {
-        val rel = "booklets/ch" + chapter + ".pdf"
-        val target = cacheFile(rel)
-        if (target.isFile && target.length() > 0) return target
-        val bytes = fetchBytes(DavidsonAccess.bookletUrl(chapter)) ?: return null
-        target.parentFile?.mkdirs()
-        val tmp = File(target.parentFile, target.name + ".tmp")
-        tmp.writeBytes(bytes)
-        if (!tmp.renameTo(target)) {
-            target.writeBytes(bytes)
-            tmp.delete()
+        val target = cacheFile("booklets/ch" + chapter + ".pdf")
+        val cached = target.isFile && target.length() > 0
+        val bytes = if (cached) null else fetchBytes(DavidsonAccess.bookletUrl(chapter))
+        if (bytes != null) {
+            target.parentFile?.mkdirs()
+            val tmp = File(target.parentFile, target.name + ".tmp")
+            tmp.writeBytes(bytes)
+            if (!tmp.renameTo(target)) {
+                target.writeBytes(bytes)
+                tmp.delete()
+            }
         }
-        return target
+        return if (target.isFile && target.length() > 0) target else null
     }
 
     private fun fetch(url: String): String? = runCatching {

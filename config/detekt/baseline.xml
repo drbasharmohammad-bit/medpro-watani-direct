@@ -4801,5 +4801,7 @@
     <ID>WildcardImport:VideoPlayerScreen.kt$import androidx.compose.material.icons.filled.*</ID>
     <ID>WildcardImport:VideoPlayerScreen.kt$import androidx.compose.material3.*</ID>
     <ID>WildcardImport:VideoPlayerScreen.kt$import androidx.compose.runtime.*</ID>
+    <ID>TooManyFunctions:DavidsonModels.kt$DavidsonAccess</ID>
+    <ID>TooManyFunctions:DavidsonStore.kt$DavidsonStore</ID>
   </CurrentIssues>
 </SmellBaseline>

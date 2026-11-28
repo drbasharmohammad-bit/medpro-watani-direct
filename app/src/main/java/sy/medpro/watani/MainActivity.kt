@@ -427,13 +427,9 @@ class MainActivity : ComponentActivity() {
                     // state the usual three-state decision applies
                     // to everyone, the owner included.
                     if (tab == AppTab.DAVIDSON) {
-                        val davState = sy.medpro.watani.data.SectionSwitchStore.state(
-                            context, sy.medpro.watani.data.SectionKey.DAVIDSON
-                        )
-                        val davEmail = FirebaseAuth.getInstance().currentUser?.email
-                        when (sy.medpro.watani.data.DavidsonAccess.entryDecision(davState, isActivated, davEmail)) {
+                        when (sy.medpro.watani.data.DavidsonAccess.gateDecision(context, isActivated)) {
                             sy.medpro.watani.data.SectionSwitches.EntryDecision.LOCKED -> {
-                                if (davState != sy.medpro.watani.data.SwitchState.HIDDEN) {
+                                if (!sy.medpro.watani.data.DavidsonAccess.isHiddenNow(context)) {
                                     gateDialogMessage = sy.medpro.watani.data.SectionSwitches.LOCKED_MESSAGE
                                 }
                                 return false

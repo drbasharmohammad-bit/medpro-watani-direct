@@ -159,6 +159,23 @@ object DavidsonAccess {
     fun isVisible(state: SwitchState, signedInEmail: String?): Boolean =
         state != SwitchState.HIDDEN || isOwner(signedInEmail)
 
+    /** The live gate decision at the app's tab entry: the stored
+     * switch state + the live activation + the signed-in email. */
+    fun gateDecision(
+        context: android.content.Context,
+        isActivated: Boolean
+    ): SectionSwitches.EntryDecision = entryDecision(
+        SectionSwitchStore.state(context, SectionKey.DAVIDSON),
+        isActivated,
+        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
+    )
+
+    /** Is the live switch state HIDDEN right now? (The entry
+     * point needs it to refuse silently instead of showing the
+     * lock message.) */
+    fun isHiddenNow(context: android.content.Context): Boolean =
+        SectionSwitchStore.state(context, SectionKey.DAVIDSON) == SwitchState.HIDDEN
+
     /** Entry decision for the Davidson section, owner-aware. */
     fun entryDecision(
         state: SwitchState,

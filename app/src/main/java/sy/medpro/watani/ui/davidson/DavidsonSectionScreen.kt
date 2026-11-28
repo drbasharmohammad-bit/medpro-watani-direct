@@ -181,27 +181,42 @@ private fun DavidsonTrackScreen(
         when {
             failed -> Text("تعذّر تحميل فهرس المسار — تحقق من الاتصال وحاول مجددًا.")
             index == null -> CircularProgressIndicator()
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(index!!.units.orEmpty()) { summary ->
-                    val id = summary.id.orEmpty()
-                    Card(modifier = Modifier.fillMaxWidth().clickable { if (id.isNotBlank()) onOpenUnit(id) }) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                (summary.chapterTitle ?: id) + if (id in done) " ✓" else "",
-                                fontWeight = FontWeight.Bold, fontSize = 16.sp
-                            )
-                            val pages = summary.bookPages
-                            if (!pages.isNullOrBlank()) Text("Pages: " + pages, fontSize = 13.sp)
-                            val chapter = summary.chapter
-                            if (chapter != null) {
-                                Button(onClick = {
-                                    scope.launch {
-                                        val file = withContext(Dispatchers.IO) { store.loadBooklet(chapter) }
-                                        if (file != null) onOpenPdf(file, "Chapter " + chapter + " booklet")
-                                    }
-                                }) { Text("كتيّب الفصل PDF") }
-                            }
-                        }
+            else -> DavidsonUnitList(
+                index = index!!,
+                done = done,
+                onOpenUnit = onOpenUnit,
+                onOpenBooklet = { chapter ->
+                    scope.launch {
+                        val file = withContext(Dispatchers.IO) { store.loadBooklet(chapter) }
+                        if (file != null) onOpenPdf(file, "Chapter " + chapter + " booklet")
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun DavidsonUnitList(
+    index: DavidsonIndexDto,
+    done: Set<String>,
+    onOpenUnit: (String) -> Unit,
+    onOpenBooklet: (Int) -> Unit
+) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(index.units.orEmpty()) { summary ->
+            val id = summary.id.orEmpty()
+            Card(modifier = Modifier.fillMaxWidth().clickable { if (id.isNotBlank()) onOpenUnit(id) }) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        (summary.chapterTitle ?: id) + if (id in done) " ✓" else "",
+                        fontWeight = FontWeight.Bold, fontSize = 16.sp
+                    )
+                    val pages = summary.bookPages
+                    if (!pages.isNullOrBlank()) Text("Pages: " + pages, fontSize = 13.sp)
+                    val chapter = summary.chapter
+                    if (chapter != null) {
+                        Button(onClick = { onOpenBooklet(chapter) }) { Text("كتيّب الفصل PDF") }
                     }
                 }
             }
@@ -269,35 +284,12 @@ private fun DavidsonUnitBody(store: DavidsonStore, lang: String, unit: DavidsonU
         val case = unit.case
         if (case != null && !case.steps.isNullOrEmpty()) {
             item { Text("Clinical case", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
-            items(case.steps.orEmpty()) { step ->
-                Column {
-                    Text(step.text.orEmpty(), fontSize = 15.sp)
-                    for (choice in step.choices.orEmpty()) {
-                        var shown by remember { mutableStateOf(false) }
-                        Text(
-                            "• " + choice.text.orEmpty(),
-                            modifier = Modifier.clickable { shown = !shown },
-                            fontSize = 14.sp
-                        )
-                        if (shown && !choice.feedback.isNullOrBlank()) {
-                            Text(choice.feedback, fontSize = 13.sp)
-                        }
-                    }
-                }
-            }
+            items(case.steps.orEmpty()) { step -> DavidsonCaseStepView(step) }
         }
         val cards = unit.cards.orEmpty()
         if (cards.isNotEmpty()) {
             item { Text("Flashcards", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
-            items(cards) { card ->
-                var flipped by remember { mutableStateOf(false) }
-                Card(modifier = Modifier.fillMaxWidth().clickable { flipped = !flipped }) {
-                    Text(
-                        if (flipped) card.back.orEmpty() else card.front.orEmpty(),
-                        modifier = Modifier.padding(12.dp), fontSize = 15.sp
-                    )
-                }
-            }
+            items(cards) { card -> DavidsonCardView(card) }
         }
         val terms = unit.terms.orEmpty()
         if (terms.isNotEmpty()) {
@@ -321,6 +313,35 @@ private fun DavidsonUnitBody(store: DavidsonStore, lang: String, unit: DavidsonU
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DavidsonCaseStepView(step: sy.medpro.watani.data.DavidsonCaseStepDto) {
+    Column {
+        Text(step.text.orEmpty(), fontSize = 15.sp)
+        for (choice in step.choices.orEmpty()) {
+            var shown by remember { mutableStateOf(false) }
+            Text(
+                "• " + choice.text.orEmpty(),
+                modifier = Modifier.clickable { shown = !shown },
+                fontSize = 14.sp
+            )
+            if (shown && !choice.feedback.isNullOrBlank()) {
+                Text(choice.feedback, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DavidsonCardView(card: sy.medpro.watani.data.DavidsonCardDto) {
+    var flipped by remember { mutableStateOf(false) }
+    Card(modifier = Modifier.fillMaxWidth().clickable { flipped = !flipped }) {
+        Text(
+            if (flipped) card.back.orEmpty() else card.front.orEmpty(),
+            modifier = Modifier.padding(12.dp), fontSize = 15.sp
+        )
     }
 }
 
