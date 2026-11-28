@@ -27,9 +27,11 @@ class DavidsonUnitContractTest {
                 {"type": "heading", "boxKind": null, "title": "Stroke",
                  "text": null, "rows": null,
                  "source": {"chapter": 27, "pages": "1187", "chunks": ["c1"]}},
-                {"type": "box", "boxKind": "emergency", "title": "Emergency",
-                 "text": "Thrombolyse fast", "rows": [["a", "b"]],
-                 "source": {"chapter": 27, "pages": "1190", "chunks": ["c2", "c3"]}}
+                {"type": "box", "boxKind": "emergency", "title": "27.7 Emergency",
+                 "text": "Thrombolyse fast", "columns": ["A", "B"], "rows": [["a", "b"]],
+                 "source": {"chapter": 27, "pages": "1190", "chunks": ["c2", "c3"]}},
+                {"type": "figure_ref", "title": "Clock drawing",
+                 "caption": "A drawn by the doctor, B by a patient"}
               ],
               "exit_test": [
                 {"stem": "First step?", "options": ["CT", "MRI"], "key": 0,
@@ -52,10 +54,12 @@ class DavidsonUnitContractTest {
         assertEquals(27, unit.chapter)
         assertEquals("Stroke", unit.chapterTitle)
         assertEquals("1187-1210", unit.bookPages)
-        assertEquals(2, unit.blocks!!.size)
+        assertEquals(3, unit.blocks!!.size)
         assertEquals("emergency", unit.blocks[1].boxKind)
+        assertEquals(listOf("A", "B"), unit.blocks[1].columns)
         assertEquals(listOf(listOf("a", "b")), unit.blocks[1].rows)
         assertEquals(listOf("c2", "c3"), unit.blocks[1].source!!.chunks)
+        assertEquals("A drawn by the doctor, B by a patient", unit.blocks[2].caption)
         assertEquals(0, unit.exitTest!![0].key)
         assertTrue(unit.case!!.steps!![0].choices!![0].correct!!)
         assertEquals("Face Arm Speech Time", unit.cards!![0].back)
@@ -64,15 +68,36 @@ class DavidsonUnitContractTest {
 
     @Test
     fun indexParses() {
+        // The pipeline's real index shape (build 1.2.57 fields
+        // included): per-unit counts the track home renders, the
+        // layer map and the per-language booklet path.
         val json = """
-            {"lang": "ar", "title": "دافيدسون",
+            {"lang": "ar", "title": "دافيدسون", "track": "practice",
+             "chapter": 27, "chapterTitle": "السكتة", "bookPages": "1232-1249",
+             "booklet": "booklets/ch27.pdf", "approxSizeKB": 83,
+             "layers": {"problems": "problems.json", "emergency": "emergency.json",
+                        "skills": "skills.json"},
              "units": [{"id": "ch27-u1", "chapter": 27,
-                        "chapterTitle": "السكتة", "bookPages": "1187-1210"}]}
+                        "chapterTitle": "السكتة", "bookPages": "1187-1210",
+                        "title": "السكتة — وحدة الفصل الكاملة",
+                        "blocks": 53, "exit_test_questions": 25,
+                        "cards": 28, "terms": 26}]}
         """.trimIndent()
         val index = moshi.adapter(DavidsonIndexDto::class.java).fromJson(json)
         assertNotNull(index)
         assertEquals("ar", index!!.lang)
-        assertEquals("ch27-u1", index.units!![0].id)
-        assertEquals(27, index.units[0].chapter)
+        assertEquals("practice", index.track)
+        assertEquals(27, index.chapter)
+        assertEquals("booklets/ch27.pdf", index.booklet)
+        assertEquals(83, index.approxSizeKB)
+        assertEquals("emergency.json", index.layers!!["emergency"])
+        val summary = index.units!![0]
+        assertEquals("ch27-u1", summary.id)
+        assertEquals(27, summary.chapter)
+        assertEquals("السكتة — وحدة الفصل الكاملة", summary.title)
+        assertEquals(53, summary.blocksCount)
+        assertEquals(25, summary.exitQuestions)
+        assertEquals(28, summary.cardsCount)
+        assertEquals(26, summary.termsCount)
     }
 }

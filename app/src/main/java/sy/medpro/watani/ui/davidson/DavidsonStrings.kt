@@ -1,0 +1,141 @@
+package sy.medpro.watani.ui.davidson
+
+import sy.medpro.watani.data.DavidsonAccess
+
+/**
+ * Build 1.2.57 — every student-facing Davidson string, chosen
+ * by the LANGUAGE TRACK (never hardcoded English inside the
+ * Arabic track or the reverse — the phase-0 display fix). The
+ * tracks-home cards are bilingual by design (each card speaks
+ * its own track's language) and stay fixed below.
+ */
+class DavStrings(lang: String) {
+
+    val ar: Boolean = lang == DavidsonAccess.LANG_AR
+
+    // ── Shared ──
+    val back = if (ar) "رجوع" else "Back"
+    val chapterWord = if (ar) "الفصل" else "Chapter"
+    val bookPagesWord = if (ar) "صفحات الكتاب" else "Book pages"
+    val offlineChip = if (ar) "أوف لاين" else "Offline"
+    val offlineOkChip = if (ar) "أوف لاين ✓" else "Offline ✓"
+    val loadFailedUnit = if (ar) "تعذّر تحميل هذه الوحدة." else "Could not load this unit."
+
+    // ── Track home (mockup 1) ──
+    val trackName = if (ar) "دافيدسون — العربية" else "Davidson — English"
+    val downloadTrack = if (ar) "تحميل المسار كاملًا (أوف لاين)" else "Download the whole track (offline)"
+    val downloaded = if (ar) "تم التحميل ✓" else "Downloaded ✓"
+    val loadFailedIndex = if (ar) {
+        "تعذّر تحميل فهرس المسار — تحقق من الاتصال وحاول مجددًا."
+    } else {
+        "Could not load the track index — check your connection and retry."
+    }
+    val journeyTitle = if (ar) "رحلة المريض في هذا الفصل" else "The patient's journey in this chapter"
+    val journeySub = if (ar) "أسلوب دافيدسون نفسه" else "Davidson's own way of organising"
+    val problemsTitle = if (ar) "المشكلات المُظهِرة" else "Presenting problems"
+    val skillsTitle = if (ar) "الفحص والمهارات" else "Examination & skills"
+    val unitRowTitle = if (ar) "وحدة الفصل الكاملة" else "The full chapter unit"
+    val emergencyRowTitle = if (ar) "الطوارئ والحالة المتفرعة" else "Emergencies & the branching case"
+    val inProgress = if (ar) "جارية الآن" else "In progress"
+    val notStarted = if (ar) "لم تبدأ" else "Not started"
+    val kitTitle = if (ar) "عدّة الفصل" else "Chapter kit"
+    val kitSub = if (ar) "كلها داخل التطبيق" else "All inside the app"
+    val kitProblems = if (ar) "مشكلات مُظهِرة" else "Presenting problems"
+    val kitDrills = if (ar) "تدريبات طوارئ" else "Emergency drills"
+    val kitSkills = if (ar) "محطات مهارات" else "Skills stations"
+    val kitTerms = if (ar) "مصطلحًا مترجمًا" else "Translated terms"
+    val continueTitle = if (ar) "أكمل من حيث توقفت" else "Continue where you stopped"
+    val startChapter = if (ar) "ابدأ الفصل" else "Start the chapter"
+    val stoppedAtWord = if (ar) "توقفت عند" else "You stopped at"
+    val heroUnitChip = if (ar) "وحدة كاملة" else "Full unit"
+    val heroBookletChip = if (ar) "كتيّب PDF" else "PDF booklet"
+    val bookletTitle = if (ar) "كتيّب الفصل" else "Chapter booklet"
+
+    fun doneChip(done: Int, total: Int): String =
+        if (ar) "أُنجزت " + done + "/" + total else "Done " + done + "/" + total
+
+    fun seenChip(done: Int, total: Int): String = done.toString() + "/" + total
+
+    fun drillsChip(total: Int): String =
+        if (ar) total.toString() + " تدريبات" else total.toString() + " drills"
+
+    fun unitRowSub(blocks: Int): String = if (ar) {
+        blocks.toString() + " كتلة: شرح وصناديق وجداول مقارنة وفحص مصوّر"
+    } else {
+        blocks.toString() + " blocks: text, boxes, comparison tables and illustrated examination"
+    }
+
+    // ── Unit player (mockup 2) ──
+    val bookBox = if (ar) "صندوق الكتاب" else "Book box"
+    val fromTheChapter = if (ar) "من قلب الفصل" else "From the heart of the chapter"
+    val boxKindEmergency = if (ar) "طوارئ" else "Emergency"
+    val boxKindEvidence = if (ar) "دليل" else "Evidence"
+    val examMapLabel = if (ar) "افحص نفسك — خريطة الفحص" else "Check yourself — examination map"
+    val figureLabel = if (ar) "شكل من الكتاب" else "Figure from the book"
+    val termHint = if (ar) {
+        "المصطلح المظلَّل يفتح بطاقة المصطلحات بترجمته وشرحه."
+    } else {
+        "A highlighted term opens its term card with its translation and note."
+    }
+    val termCardTitle = if (ar) "بطاقة مصطلح" else "Term card"
+    val cardsTile = if (ar) "بطاقة مراجعة" else "Review cards"
+    val caseTile = if (ar) "الحالة المتفرعة" else "Branching case"
+    val exitTile = if (ar) "اختبار الخروج" else "Exit test"
+    val passWord = if (ar) "النجاح" else "Pass at"
+
+    fun blockOf(current: Int, total: Int): String =
+        if (ar) "الكتلة " + current + " من " + total else "Block " + current + " of " + total
+
+    fun stepsLabel(count: Int): String =
+        if (ar) count.toString() + " خطوات" else count.toString() + " steps"
+
+    fun questionsLabel(count: Int): String = when {
+        ar -> count.toString() + " سؤالًا"
+        count == 1 -> "1 question"
+        else -> count.toString() + " questions"
+    }
+
+    // ── Study screens ──
+    val cardsHeading = if (ar) "بطاقات المراجعة" else "Flashcards"
+    val termsHeading = if (ar) "المصطلحات" else "Terms"
+    val gradeButton = if (ar) "تصحيح اختبار الخروج" else "Grade exit test"
+    val passedWord = if (ar) "ناجح ✓" else "Passed ✓"
+    val tapToFlip = if (ar) "انقر لقلب البطاقة" else "Tap to flip the card"
+    val correctChoice = if (ar) "إجابة صحيحة" else "Correct answer"
+    val wrongChoice = if (ar) "ليست الأفضل" else "Not the best choice"
+    val layerUnavailable = if (ar) "هذه الطبقة غير متاحة بعد." else "This layer is not available yet."
+
+    fun notPassedWord(percent: Int): String =
+        if (ar) "لم يصل إلى " + percent + "% بعد" else "Not at " + percent + "% yet"
+
+    fun exitSubLabel(count: Int): String =
+        questionsLabel(count) + " · " + passWord + " " + DavidsonAccess.EXIT_PASS_PERCENT + "%"
+
+    // ── Emergency mode (mockup 3) ──
+    val emergencyModeLabel = if (ar) "وضع الطوارئ — دافيدسون" else "Emergency mode — Davidson"
+    val currentDrillLabel = if (ar) "التدريب الحالي" else "Current drill"
+    val drillsTagline = if (ar) {
+        "قرارات سريعة بإجابات فورية من صناديق الكتاب"
+    } else {
+        "Fast decisions with instant answers from the book's boxes"
+    }
+    val drillWord = if (ar) "التدريب" else "Drill"
+    val revealAnswer = if (ar) "اكشف إجابة الكتاب" else "Reveal the book's answer"
+    val answerLabel = if (ar) "الإجابة" else "The book's answer"
+    val knowIt = if (ar) "أعرفها تمامًا" else "I know this well"
+    val reviewLater = if (ar) "راجعها معي لاحقًا" else "Review it with me later"
+    val nextDrill = if (ar) "التدريب التالي" else "Next drill"
+    val finishDrills = if (ar) "إنهاء وضع الطوارئ" else "Finish emergency mode"
+    val drillsFooter = if (ar) {
+        "كل تدريب مربوط بصندوقه في الكتاب — ترجع له بنقرة واحدة"
+    } else {
+        "Every drill is tied to its box in the book — one tap takes you back to it"
+    }
+    val statElapsed = if (ar) "منذ بدء التدريب" else "Since you started"
+    val statKnown = if (ar) "أعرفها" else "Known"
+    val statReview = if (ar) "للمراجعة" else "To review"
+    val allDrillsDone = if (ar) "أنهيت تدريبات هذا الفصل" else "You finished this chapter's drills"
+
+    fun drillOf(current: Int, total: Int): String =
+        if (ar) "التدريب " + current + " من " + total else "Drill " + current + " of " + total
+}

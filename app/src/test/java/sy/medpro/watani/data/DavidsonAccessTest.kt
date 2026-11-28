@@ -113,10 +113,51 @@ class DavidsonAccessTest {
             "https://watani-content.pages.dev/v1/davidson/ar/units/ch27-u1.json",
             DavidsonAccess.unitUrl("ar", "ch27-u1")
         )
+        // Build 1.2.57: booklets live under the language track —
+        // the phase-0 URL without the language 404'd.
         assertEquals(
-            "https://watani-content.pages.dev/v1/davidson/booklets/ch27.pdf",
-            DavidsonAccess.bookletUrl(27)
+            "https://watani-content.pages.dev/v1/davidson/en/booklets/ch27.pdf",
+            DavidsonAccess.bookletUrl("en", 27)
         )
+        assertEquals(
+            "https://watani-content.pages.dev/v1/davidson/ar/booklets/ch27.pdf",
+            DavidsonAccess.bookletUrl("ar", 27)
+        )
+        assertEquals("ar/booklets/ch27.pdf", DavidsonAccess.bookletCachePath("ar", 27))
+        assertEquals("en/booklets/ch3.pdf", DavidsonAccess.bookletCachePath("en", 3))
+    }
+
+    @Test
+    fun boxNumberAndTitleSplit() {
+        assertEquals("27.7", DavidsonAccess.boxNumber("27.7 Emergency imaging"))
+        assertEquals("Emergency imaging", DavidsonAccess.boxTitle("27.7 Emergency imaging"))
+        assertEquals("27.14", DavidsonAccess.boxNumber("  27.14 أسباب الخثار"))
+        assertEquals("أسباب الخثار", DavidsonAccess.boxTitle("27.14 أسباب الخثار"))
+        assertEquals(null, DavidsonAccess.boxNumber("No number here"))
+        assertEquals("No number here", DavidsonAccess.boxTitle("No number here"))
+        assertEquals("", DavidsonAccess.boxTitle(null))
+        assertEquals(null, DavidsonAccess.boxNumber(null))
+    }
+
+    @Test
+    fun boxRefExtraction() {
+        assertEquals("27.7", DavidsonAccess.boxRefOf("According to Box 27.7, scan now"))
+        assertEquals("27.10", DavidsonAccess.boxRefOf("وفق الإطار 27.10 افحص البلع"))
+        assertEquals(null, DavidsonAccess.boxRefOf("No reference at all"))
+        assertEquals(null, DavidsonAccess.boxRefOf(null))
+    }
+
+    @Test
+    fun chapterProgressAveragesExistingComponents() {
+        assertEquals(0, DavidsonAccess.chapterProgress(emptyList()))
+        assertEquals(0, DavidsonAccess.chapterProgress(listOf(0 to 0, 0 to -3)))
+        assertEquals(100, DavidsonAccess.chapterProgress(listOf(8 to 8, 3 to 3)))
+        assertEquals(50, DavidsonAccess.chapterProgress(listOf(4 to 8, 0 to 0)))
+        assertEquals(75, DavidsonAccess.chapterProgress(listOf(8 to 8, 1 to 2)))
+        // Done counts are clamped to their totals.
+        assertEquals(100, DavidsonAccess.chapterProgress(listOf(9 to 8)))
+        assertEquals(-1, DavidsonAccess.componentPercent(3, 0))
+        assertEquals(33, DavidsonAccess.componentPercent(1, 3))
     }
 
     @Test

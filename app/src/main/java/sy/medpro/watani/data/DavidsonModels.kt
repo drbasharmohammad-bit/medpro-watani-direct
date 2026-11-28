@@ -27,7 +27,14 @@ import com.squareup.moshi.JsonClass
 data class DavidsonIndexDto(
     @Json(name = "lang") val lang: String?,
     @Json(name = "title") val title: String?,
-    @Json(name = "units") val units: List<DavidsonUnitSummaryDto>?
+    @Json(name = "track") val track: String?,
+    @Json(name = "chapter") val chapter: Int?,
+    @Json(name = "chapterTitle") val chapterTitle: String?,
+    @Json(name = "bookPages") val bookPages: String?,
+    @Json(name = "units") val units: List<DavidsonUnitSummaryDto>?,
+    @Json(name = "layers") val layers: Map<String, String>?,
+    @Json(name = "booklet") val booklet: String?,
+    @Json(name = "approxSizeKB") val approxSizeKB: Int?
 )
 
 @JsonClass(generateAdapter = true)
@@ -35,7 +42,12 @@ data class DavidsonUnitSummaryDto(
     @Json(name = "id") val id: String?,
     @Json(name = "chapter") val chapter: Int?,
     @Json(name = "chapterTitle") val chapterTitle: String?,
-    @Json(name = "bookPages") val bookPages: String?
+    @Json(name = "title") val title: String?,
+    @Json(name = "bookPages") val bookPages: String?,
+    @Json(name = "blocks") val blocksCount: Int?,
+    @Json(name = "exit_test_questions") val exitQuestions: Int?,
+    @Json(name = "cards") val cardsCount: Int?,
+    @Json(name = "terms") val termsCount: Int?
 )
 
 @JsonClass(generateAdapter = true)
@@ -58,7 +70,9 @@ data class DavidsonBlockDto(
     @Json(name = "boxKind") val boxKind: String?,
     @Json(name = "title") val title: String?,
     @Json(name = "text") val text: String?,
+    @Json(name = "columns") val columns: List<String>?,
     @Json(name = "rows") val rows: List<List<String>>?,
+    @Json(name = "caption") val caption: String?,
     @Json(name = "source") val source: DavidsonSourceDto?
 )
 
@@ -192,6 +206,15 @@ object DavidsonAccess {
         return SectionSwitches.entryDecision(state, isActivated)
     }
 
+    /** The three inspectable layer files of a chapter, per
+     * language track. Their DISPLAY titles are never hardcoded:
+     * the layer file's own `title` field is what the student
+     * sees (build 1.2.57 fix). */
+    const val PROBLEMS_FILE = "problems.json"
+    const val EMERGENCY_FILE = "emergency.json"
+    const val SKILLS_FILE = "skills.json"
+    val LAYER_FILES = listOf(PROBLEMS_FILE, EMERGENCY_FILE, SKILLS_FILE)
+
     fun indexUrl(lang: String): String = BASE_URL + "index_" + lang + ".json"
 
     fun unitUrl(lang: String, unitId: String): String =
@@ -200,15 +223,60 @@ object DavidsonAccess {
     fun layerUrl(lang: String, layerFile: String): String =
         BASE_URL + lang + "/" + layerFile
 
-    fun bookletUrl(chapter: Int): String =
-        BASE_URL + "booklets/ch" + chapter + ".pdf"
+    /** Booklets live under the LANGUAGE track on the server
+     * (`davidson/<lang>/booklets/ch<n>.pdf`) — build 1.2.57 fixes
+     * the phase-0 URL that omitted the language and 404'd. */
+    fun bookletUrl(lang: String, chapter: Int): String =
+        BASE_URL + lang + "/booklets/ch" + chapter + ".pdf"
 
     /** Cache-relative path of one content file (the offline store
      * mirrors the server layout under its own root). */
     fun unitCachePath(lang: String, unitId: String): String =
         lang + "/units/" + unitId + ".json"
 
+    fun bookletCachePath(lang: String, chapter: Int): String =
+        lang + "/booklets/ch" + chapter + ".pdf"
+
     fun indexCachePath(lang: String): String = "index_" + lang + ".json"
+
+    /** The book-box number a box block's title opens with
+     * ("27.7 …" → "27.7"), or null when the title carries none. */
+    fun boxNumber(title: String?): String? =
+        title?.trim()?.let { BOX_NUMBER_AT_START.find(it)?.groupValues?.get(1) }
+
+    /** A box block's title with its leading box number removed. */
+    fun boxTitle(title: String?): String {
+        val trimmed = title?.trim().orEmpty()
+        val number = boxNumber(trimmed) ?: return trimmed
+        return trimmed.removePrefix(number).trim()
+    }
+
+    /** The first book-box reference inside a text ("…Box 27.7…"
+     * / "…الإطار 27.7…"), or null when the text names none. */
+    fun boxRefOf(text: String?): String? {
+        val source = text.orEmpty()
+        val named = BOX_REF_NAMED.find(source)?.groupValues?.get(1)
+        return named ?: BOX_NUMBER_ANYWHERE.find(source)?.groupValues?.get(1)
+    }
+
+    /** Percent of one progress component; -1 when the component
+     * does not exist (total ≤ 0) so averages can skip it. */
+    fun componentPercent(done: Int, total: Int): Int =
+        if (total <= 0) -1 else done.coerceIn(0, total) * PERCENT_WHOLE / total
+
+    /** A chapter's overall progress: the plain average of its
+     * journey components' percents (components that do not exist
+     * are skipped; no components at all scores 0). */
+    fun chapterProgress(components: List<Pair<Int, Int>>): Int {
+        val percents = components.mapNotNull { (done, total) ->
+            componentPercent(done, total).takeIf { it >= 0 }
+        }
+        return if (percents.isEmpty()) 0 else percents.sum() / percents.size
+    }
+
+    private val BOX_NUMBER_AT_START = Regex("^(\\d+\\.\\d+)\\b")
+    private val BOX_REF_NAMED = Regex("(?:Box|الإطار)\\s*(\\d+\\.\\d+)")
+    private val BOX_NUMBER_ANYWHERE = Regex("(\\d+\\.\\d+)")
 
     /** Score of an exit test: correct answers over total, as a
      * whole percent. An empty test scores 0 and never passes. */

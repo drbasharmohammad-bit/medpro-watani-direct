@@ -25,13 +25,16 @@ import sy.medpro.watani.ui.davidson.DavidsonSectionScreen
 import sy.medpro.watani.ui.theme.WataniTheme
 
 /**
- * Layer 3 — the Davidson journey (build 1.2.56, phase 0): the
- * section switch defaults to HIDDEN in the real store; the REAL
- * section screen, fed by a unit seeded into the real Davidson
- * offline store (fingerprint-verified cache, no network), opens
- * the English track, opens the unit, shows its block, answers
- * its exit test correctly, and the pass is recorded under the
- * davidson_en progress key.
+ * Layer 3 — the Davidson journey (build 1.2.57, redesigned):
+ * the section switch defaults to HIDDEN in the real store; the
+ * REAL section screen, fed by a unit seeded into the real
+ * Davidson offline store (fingerprint-verified cache), opens
+ * the English track, lands on the track home (hero with the
+ * chapter title), enters the unit through the patient's-
+ * journey row, shows its block in the deep player, opens the
+ * exit test from the player's bottom bar, answers it
+ * correctly, and the pass is recorded under the davidson_en
+ * progress key.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w800dp-h1600dp")
@@ -85,19 +88,28 @@ class DavidsonJourneyIntegrationTest {
             composeRule.onAllNodesWithText("Davidson — English").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Davidson — English").performClick()
+        // Track home: the hero carries the chapter title.
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             composeRule.onAllNodesWithText("Stroke").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Stroke").performClick()
+        composeRule.onNodeWithText("Stroke").assertIsDisplayed()
+        // The patient's-journey row for the full unit opens the
+        // deep unit player.
+        composeRule.onNodeWithText("The full chapter unit").performClick()
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             composeRule.onAllNodesWithText("Stroke is a clinical syndrome.")
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Stroke is a clinical syndrome.").assertIsDisplayed()
-        composeRule.onNodeWithText("○ CT head").performClick()
-        composeRule.onNodeWithText("تصحيح اختبار الخروج").performClick()
+        // The player's bottom bar opens the exit test.
+        composeRule.onNodeWithText("Exit test").performClick()
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
-            composeRule.onAllNodesWithText("1/1 (100%) — ناجح ✓").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("○ CT head").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("○ CT head").performClick()
+        composeRule.onNodeWithText("Grade exit test").performClick()
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("1/1 (100%) — Passed ✓").fetchSemanticsNodes().isNotEmpty()
         }
         // The pass is recorded under the per-track progress key.
         assertTrue(DavidsonStore(context).doneUnits("en").contains("ch27-u1"))

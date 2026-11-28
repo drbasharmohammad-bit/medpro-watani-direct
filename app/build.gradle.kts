@@ -77,8 +77,29 @@ android {
     // are opt-in and OFF by default, managed from the existing
     // «الإشعارات والتذكير» screen; sign-in/consent (1.2.29) and
     // every other existing behavior are untouched.
-    versionCode = 74330
-    versionName = "1.2.56"
+    // 1.2.57 (Nov 2026): Davidson sample rebuilt on the doctor's
+    // approved mockups (branch feature/davidson-course, sample
+    // only — NOT a public release, minVersion untouched, the
+    // section stays HIDDEN/owner-only): the track home becomes
+    // the chapter hero with a progress ring, a truthful
+    // «أكمل من حيث توقفت» resume pill and the patient's-journey
+    // rows in Davidson's own order; the unit player becomes the
+    // deep reader (segmented block progress, gold-framed book
+    // boxes, comparison tables, examination maps, tappable
+    // glossary terms, bottom bar into cards/case/exit test);
+    // and the immersive emergency mode drills the chapter's
+    // emergency boxes under a session timer with self-assessed
+    // answers. The five phase-0 display defects are fixed in
+    // code: layer and section titles follow the track language
+    // (layer titles read from the layer files themselves), the
+    // unit card carries its full title and contents, the
+    // booklet URL includes the language track (was a 404), and
+    // the index is silently revalidated on section open instead
+    // of sticking forever. Journey progress (seen layer items,
+    // drill assessments, reading position, case answers) is
+    // recorded per language track in the Davidson store.
+    versionCode = 74331
+    versionName = "1.2.57"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

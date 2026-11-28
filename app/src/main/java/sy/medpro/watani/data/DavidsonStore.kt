@@ -112,6 +112,22 @@ class DavidsonStore(context: Context) {
         lang, DavidsonAccess.indexCachePath(lang), DavidsonAccess.indexUrl(lang), ::parseIndex
     )
 
+    /**
+     * Silent index revalidation (build 1.2.57 — the phase-0
+     * cache was sticky forever): refetch the index and replace
+     * the cached copy ONLY when the fresh bytes differ, so a
+     * server-side content fix reaches an already-installed app
+     * on its next section open. Returns true when the cache
+     * changed. A network failure simply keeps the cache.
+     */
+    suspend fun revalidateIndex(lang: String): Boolean {
+        val relPath = DavidsonAccess.indexCachePath(lang)
+        val fresh = fetch(DavidsonAccess.indexUrl(lang)) ?: return false
+        val changed = readCached(lang, relPath) != fresh
+        if (changed) putCached(lang, relPath, fresh)
+        return changed
+    }
+
     suspend fun loadUnit(lang: String, unitId: String): DavidsonUnitDto? = loadCachedFirst(
         lang, DavidsonAccess.unitCachePath(lang, unitId), DavidsonAccess.unitUrl(lang, unitId), ::parseUnit
     )
@@ -122,10 +138,12 @@ class DavidsonStore(context: Context) {
 
     /**
      * Atomic full-track download (the section rule: a track
-     * downloads as one whole — index + every unit — or reports
-     * failure; already-verified files are kept and skipped).
-     * Returns true only when the index and every unit it lists
-     * are present and fingerprint-verified at the end.
+     * downloads as one whole — index + every unit + the three
+     * chapter layers — or reports failure; already-verified
+     * files are kept and skipped). The chapter booklet is
+     * fetched best-effort on top. Returns true only when the
+     * index, every unit it lists and every layer are present
+     * and fingerprint-verified at the end.
      */
     suspend fun downloadTrack(lang: String): Boolean {
         val index = loadIndex(lang)
@@ -134,15 +152,21 @@ class DavidsonStore(context: Context) {
         for (id in ids) {
             if (loadUnit(lang, id) == null) complete = false
         }
+        for (layerFile in DavidsonAccess.LAYER_FILES) {
+            if (loadLayer(lang, layerFile) == null) complete = false
+        }
+        val chapter = index?.chapter ?: index?.units.orEmpty().firstOrNull()?.chapter
+        if (chapter != null) loadBooklet(lang, chapter)
         return complete && ids.all { readCached(lang, DavidsonAccess.unitCachePath(lang, it)) != null }
     }
 
-    /** Downloads one chapter booklet PDF (atomic, like the JSON
-     * files) and returns the local file for the unified reader. */
-    suspend fun loadBooklet(chapter: Int): File? {
-        val target = cacheFile("booklets/ch" + chapter + ".pdf")
+    /** Downloads one chapter booklet PDF of ONE language track
+     * (atomic, like the JSON files) and returns the local file
+     * for the unified reader. */
+    suspend fun loadBooklet(lang: String, chapter: Int): File? {
+        val target = cacheFile(DavidsonAccess.bookletCachePath(lang, chapter))
         val cached = target.isFile && target.length() > 0
-        val bytes = if (cached) null else fetchBytes(DavidsonAccess.bookletUrl(chapter))
+        val bytes = if (cached) null else fetchBytes(DavidsonAccess.bookletUrl(lang, chapter))
         if (bytes != null) {
             target.parentFile?.mkdirs()
             val tmp = File(target.parentFile, target.name + ".tmp")
@@ -194,6 +218,73 @@ class DavidsonStore(context: Context) {
             prefs().edit().putStringSet(progressKey(lang), doneUnits(lang) + unitId).apply()
         }
         return passed
+    }
+
+    // ── Journey progress (build 1.2.57: the redesigned track
+    // home and players) — all inside the same per-app prefs
+    // file, keyed per language track. ──
+
+    private fun stringSet(key: String): Set<String> =
+        prefs().getStringSet(key, emptySet()).orEmpty().toSet()
+
+    private fun putStringSet(key: String, value: Set<String>) {
+        prefs().edit().putStringSet(key, value).apply()
+    }
+
+    private fun intSet(key: String): Set<Int> =
+        stringSet(key).mapNotNull { it.toIntOrNull() }.toSet()
+
+    /** Layer items the student has opened (problems / skills). */
+    fun seenLayerItems(lang: String, file: String): Set<Int> = intSet("seen_" + lang + "_" + file)
+
+    fun markLayerItemSeen(lang: String, file: String, index: Int) {
+        val key = "seen_" + lang + "_" + file
+        putStringSet(key, stringSet(key) + index.toString())
+    }
+
+    /** Emergency drills the student assessed as known / to
+     * review later (a drill sits in exactly one of the sets). */
+    fun drillKnown(lang: String): Set<Int> = intSet("drillsk_" + lang)
+
+    fun drillReview(lang: String): Set<Int> = intSet("drillsr_" + lang)
+
+    fun recordDrill(lang: String, index: Int, known: Boolean) {
+        val addKey = if (known) "drillsk_" + lang else "drillsr_" + lang
+        val dropKey = if (known) "drillsr_" + lang else "drillsk_" + lang
+        putStringSet(addKey, stringSet(addKey) + index.toString())
+        putStringSet(dropKey, stringSet(dropKey) - index.toString())
+    }
+
+    /** Deepest block the student has reached in a unit (-1 =
+     * never opened), and that block's title for the resume pill. */
+    fun readingBlock(lang: String, unitId: String): Int =
+        prefs().getInt("read_" + lang + "_" + unitId, -1)
+
+    fun readingBlockTitle(lang: String, unitId: String): String =
+        prefs().getString("readtitle_" + lang + "_" + unitId, "").orEmpty()
+
+    fun recordReading(lang: String, unitId: String, blockIndex: Int, blockTitle: String?) {
+        prefs().edit()
+            .putInt("read_" + lang + "_" + unitId, blockIndex)
+            .putString("readtitle_" + lang + "_" + unitId, blockTitle.orEmpty())
+            .apply()
+    }
+
+    /** Case steps the student has answered (any choice). */
+    fun caseAnswered(lang: String, unitId: String): Set<Int> = intSet("case_" + lang + "_" + unitId)
+
+    fun recordCaseAnswer(lang: String, unitId: String, stepIndex: Int) {
+        val key = "case_" + lang + "_" + unitId
+        putStringSet(key, stringSet(key) + stepIndex.toString())
+    }
+
+    /** The student's last stop in a track, as one opaque record
+     * the track home parses ("unit|…", "emergency|…",
+     * "layer|…") to offer «أكمل من حيث توقفت». */
+    fun lastStop(lang: String): String = prefs().getString("stop_" + lang, "").orEmpty()
+
+    fun recordLastStop(lang: String, stop: String) {
+        prefs().edit().putString("stop_" + lang, stop).apply()
     }
 
     companion object {
