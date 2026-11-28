@@ -413,12 +413,39 @@ class MainActivity : ComponentActivity() {
                         AppTab.BANK, AppTab.UNIVERSITIES -> sy.medpro.watani.data.SectionKey.BANKS
                         AppTab.CASES -> sy.medpro.watani.data.SectionKey.CASES
                         AppTab.FIRSTAID -> sy.medpro.watani.data.SectionKey.FIRSTAID
+                        AppTab.DAVIDSON -> sy.medpro.watani.data.SectionKey.DAVIDSON
                         AppTab.UWORLD -> sy.medpro.watani.data.SectionKey.UWORLD
                         AppTab.LIBRARY -> sy.medpro.watani.data.SectionKey.LIBRARY
                         else -> null
                     }
                     val isActivated = sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
-                    if (sectionKey != null) {
+                    // Build 1.2.56 — Davidson is owner-aware: while
+                    // its switch is HIDDEN only the owner's account
+                    // may enter, and everyone else is refused
+                    // SILENTLY (the section does not exist for them
+                    // — no lock message, no prompt). In any other
+                    // state the usual three-state decision applies
+                    // to everyone, the owner included.
+                    if (tab == AppTab.DAVIDSON) {
+                        val davState = sy.medpro.watani.data.SectionSwitchStore.state(
+                            context, sy.medpro.watani.data.SectionKey.DAVIDSON
+                        )
+                        val davEmail = FirebaseAuth.getInstance().currentUser?.email
+                        when (sy.medpro.watani.data.DavidsonAccess.entryDecision(davState, isActivated, davEmail)) {
+                            sy.medpro.watani.data.SectionSwitches.EntryDecision.LOCKED -> {
+                                if (davState != sy.medpro.watani.data.SwitchState.HIDDEN) {
+                                    gateDialogMessage = sy.medpro.watani.data.SectionSwitches.LOCKED_MESSAGE
+                                }
+                                return false
+                            }
+                            sy.medpro.watani.data.SectionSwitches.EntryDecision.NEEDS_ACTIVATION -> {
+                                pendingTab = tab
+                                showActivationPrompt = true
+                                return false
+                            }
+                            sy.medpro.watani.data.SectionSwitches.EntryDecision.ALLOW -> Unit
+                        }
+                    } else if (sectionKey != null) {
                         when (sy.medpro.watani.data.SectionSwitchStore.decision(context, sectionKey, isActivated)) {
                             sy.medpro.watani.data.SectionSwitches.EntryDecision.LOCKED -> {
                                 gateDialogMessage = sy.medpro.watani.data.SectionSwitches.LOCKED_MESSAGE
@@ -1224,6 +1251,7 @@ class MainActivity : ComponentActivity() {
                                 AppTab.CASES -> "المريض الافتراضي"
                                 AppTab.LIBRARY -> "المكتبة"
                                 AppTab.FIRSTAID -> "First Aid - Med Pro"
+                                AppTab.DAVIDSON -> "Davidson"
                                 AppTab.LEADERBOARD -> "الصدارة"
                                 AppTab.TOOLS -> "أدوات"
                                 else -> "Med Pro"
@@ -1278,6 +1306,19 @@ class MainActivity : ComponentActivity() {
                                         // indicator at the top of the bar plus the
                                         // bold maroon label (the old gold dot under
                                         // the label is gone).
+                                        // Build 1.2.56 — the Davidson tab is
+                                        // appended ONLY when the section is
+                                        // visible for this account (owner-only
+                                        // while HIDDEN; everyone once the
+                                        // switch flips). For every other
+                                        // account the bar is byte-identical
+                                        // to 1.2.55.
+                                        val davidsonVisible = sy.medpro.watani.data.DavidsonAccess.isVisible(
+                                            sy.medpro.watani.data.SectionSwitchStore.state(
+                                                context, sy.medpro.watani.data.SectionKey.DAVIDSON
+                                            ),
+                                            currentUser?.email
+                                        )
                                         val tabs = listOf(
                                             AppTab.HOME to "الرئيسية",
                                             AppTab.BANK to "بنك",
@@ -1286,7 +1327,7 @@ class MainActivity : ComponentActivity() {
                                             AppTab.FIRSTAID to "First Aid",
                                             AppTab.LEADERBOARD to "الصدارة",
                                             AppTab.TOOLS to "أدوات"
-                                        )
+                                        ) + if (davidsonVisible) listOf(AppTab.DAVIDSON to "Davidson") else emptyList()
                                         val cellWidth = maxWidth / tabs.size
                                         val selectedIndex = tabs.indexOfFirst { it.first == uiState.currentTab }
                                             .let { if (it >= 0) it else 0 }
@@ -1780,6 +1821,16 @@ class MainActivity : ComponentActivity() {
                                                             // app's code activation — enforced
                                                             // inside the section host itself.
                                                             sy.medpro.watani.ui.firstaid.FirstAidSectionScreen(
+                                                                onReaderFullscreenChange = { readerFullscreen = it }
+                                                            )
+                                                        }
+                                                        AppTab.DAVIDSON -> {
+                                                            // Davidson (1.2.56, phase 0):
+                                                            // entry was already decided
+                                                            // owner-aware in requestTab;
+                                                            // the host simply renders
+                                                            // the section.
+                                                            sy.medpro.watani.ui.davidson.DavidsonSectionScreen(
                                                                 onReaderFullscreenChange = { readerFullscreen = it }
                                                             )
                                                         }

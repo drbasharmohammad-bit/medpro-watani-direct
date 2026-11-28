@@ -86,6 +86,9 @@ object TabIcons {
         // own tab icon ships with the approved design pass (phase 5);
         // until then it reuses the library glyph.
         AppTab.FIRSTAID -> R.drawable.ic_tab_library
+        // Davidson (1.2.56): reuses the library glyph like First
+        // Aid did at its wiring phase.
+        AppTab.DAVIDSON -> R.drawable.ic_tab_library
         AppTab.LEADERBOARD -> R.drawable.ic_tab_leaderboard
         AppTab.TOOLS -> R.drawable.ic_tab_tools
     }

@@ -88,6 +88,8 @@ class NavigationStateIntegrationTest {
     }
 
     private companion object {
-        const val EXPECTED_TAB_COUNT = 9
+        // 1.2.56: + DAVIDSON (hidden for everyone but the owner
+        // while its switch is HIDDEN — see DavidsonAccessTest).
+        const val EXPECTED_TAB_COUNT = 10
     }
 }

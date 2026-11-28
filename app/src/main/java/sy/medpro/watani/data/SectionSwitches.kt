@@ -49,7 +49,8 @@ enum class SectionKey(val configName: String, val title: String) {
     VIDEOS("videos", "الفيديوهات"),
     UWORLD("uworld", "UWorld"),
     LIBRARY("library", "المكتبة"),
-    TIPS("tips", "زوادة الطالب");
+    TIPS("tips", "زوادة الطالب"),
+    DAVIDSON("davidson", "Davidson");
 
     companion object {
         fun fromConfigName(name: String): SectionKey? =
@@ -60,7 +61,18 @@ enum class SectionKey(val configName: String, val title: String) {
 enum class SwitchState(val configValue: String) {
     OPEN("open"),
     ACTIVATED("activated"),
-    LOCKED("locked");
+    LOCKED("locked"),
+
+    /**
+     * Build 1.2.56 — a fourth state for the Davidson section's
+     * phase-0 rollout: the section does not exist for students at
+     * all (no list entry, no tab, no lock message — nothing to
+     * tap). Only the owner's account sees it (see
+     * [DavidsonAccess]). The moment the switch is flipped to one
+     * of the three states above, the usual behaviour applies to
+     * everyone, the owner included.
+     */
+    HIDDEN("hidden");
 
     companion object {
         fun fromConfigValue(value: String?): SwitchState? =
@@ -78,7 +90,8 @@ object SectionSwitches {
         SectionKey.VIDEOS to SwitchState.ACTIVATED,
         SectionKey.UWORLD to SwitchState.ACTIVATED,
         SectionKey.LIBRARY to SwitchState.ACTIVATED,
-        SectionKey.TIPS to SwitchState.OPEN
+        SectionKey.TIPS to SwitchState.OPEN,
+        SectionKey.DAVIDSON to SwitchState.HIDDEN
     )
 
     /**
@@ -110,6 +123,11 @@ object SectionSwitches {
         SwitchState.OPEN -> EntryDecision.ALLOW
         SwitchState.ACTIVATED -> if (isActivated) EntryDecision.ALLOW else EntryDecision.NEEDS_ACTIVATION
         SwitchState.LOCKED -> EntryDecision.LOCKED
+        // Fail closed for every generic caller: a hidden section
+        // refuses entry exactly like a locked one. The single
+        // owner exception lives in DavidsonAccess and is applied
+        // only at the Davidson entry points.
+        SwitchState.HIDDEN -> EntryDecision.LOCKED
     }
 
     /** The message a locked section shows instead of opening. */
