@@ -30,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.io.File
 import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.ui.library.PdfViewerScreen
@@ -52,18 +51,6 @@ import sy.medpro.watani.ui.theme.TextSecondary
  * fully RTL, English LTR. The chapter booklet opens in the
  * app's unified PDF reader ([PdfViewerScreen]).
  */
-sealed interface DavDest {
-    data object Tracks : DavDest
-    data class Track(val lang: String) : DavDest
-    data class Unit(val lang: String, val unitId: String, val startBlock: Int) : DavDest
-    data class Layer(val lang: String, val file: String) : DavDest
-    data class Emergency(val lang: String) : DavDest
-    data class Cards(val lang: String, val unitId: String) : DavDest
-    data class Case(val lang: String, val unitId: String) : DavDest
-    data class Exit(val lang: String, val unitId: String) : DavDest
-    data class Pdf(val file: File, val title: String) : DavDest
-}
-
 @Composable
 fun DavidsonSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null) {
     val context = LocalContext.current

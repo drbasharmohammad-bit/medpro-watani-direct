@@ -147,10 +147,7 @@ private fun DavEmergencyRoom(model: DavEmergencyModel) {
         }
     }
     LaunchedEffect(Unit) {
-        while (true) {
-            delay(TICK_MS)
-            seconds++
-        }
+        while (true) { delay(TICK_MS); seconds++ }
     }
     val items = layer?.items.orEmpty()
     val actions = DavDrillActions(
@@ -159,8 +156,7 @@ private fun DavEmergencyRoom(model: DavEmergencyModel) {
             store.recordDrill(lang, idx, isKnown)
             known = store.drillKnown(lang)
             review = store.drillReview(lang)
-            val done = known + review
-            val next = (0 until items.size).firstOrNull { it !in done }
+            val next = (0 until items.size).firstOrNull { it !in (known + review) }
             if (next != null) {
                 idx = next
                 revealed = false
@@ -168,8 +164,9 @@ private fun DavEmergencyRoom(model: DavEmergencyModel) {
             }
         },
         onNext = {
-            if (idx < items.size - 1) {
-                idx++
+            val next = idx + 1
+            if (next < items.size) {
+                idx = next
                 revealed = false
             } else {
                 model.onBack()
