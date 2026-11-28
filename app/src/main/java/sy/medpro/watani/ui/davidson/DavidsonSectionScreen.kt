@@ -73,72 +73,66 @@ fun DavidsonSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
     fun push(d: DavDest) { stack = stack + d }
     fun pop() { if (stack.size > 1) stack = stack.dropLast(1) }
     BackHandler(enabled = stack.size > 1) { pop() }
-
-    val lang = when (dest) {
-        is DavDest.Track -> dest.lang
-        is DavDest.Unit -> dest.lang
-        is DavDest.Layer -> dest.lang
-        is DavDest.Emergency -> dest.lang
-        is DavDest.Cards -> dest.lang
-        is DavDest.Case -> dest.lang
-        is DavDest.Exit -> dest.lang
-        else -> null
+    val direction = if (davDestLang(dest) == DavidsonAccess.LANG_EN) {
+        LayoutDirection.Ltr
+    } else {
+        LayoutDirection.Rtl
     }
-    val direction = if (lang == DavidsonAccess.LANG_EN) LayoutDirection.Ltr else LayoutDirection.Rtl
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
-        when (val d = dest) {
-            DavDest.Tracks -> DavidsonTracksHome(onOpenTrack = { push(DavDest.Track(it)) })
-            is DavDest.Track -> DavidsonTrackScreen(
-                store = store,
-                lang = d.lang,
-                onBack = { pop() },
-                onNavigate = { push(it) },
-                onOpenPdf = { file, title -> push(DavDest.Pdf(file, title)) }
-            )
-            is DavDest.Unit -> DavidsonUnitScreen(
-                store = store,
-                lang = d.lang,
-                unitId = d.unitId,
-                startBlock = d.startBlock,
-                onBack = { pop() },
-                onNavigate = { push(it) }
-            )
-            is DavDest.Layer -> DavidsonLayerScreen(
-                store = store,
-                lang = d.lang,
-                file = d.file,
-                onBack = { pop() }
-            )
-            is DavDest.Emergency -> DavidsonEmergencyScreen(
-                store = store,
-                lang = d.lang,
-                onBack = { pop() }
-            )
-            is DavDest.Cards -> DavidsonCardsScreen(
-                store = store,
-                lang = d.lang,
-                unitId = d.unitId,
-                onBack = { pop() }
-            )
-            is DavDest.Case -> DavidsonCaseScreen(
-                store = store,
-                lang = d.lang,
-                unitId = d.unitId,
-                onBack = { pop() }
-            )
-            is DavDest.Exit -> DavidsonExitScreen(
-                store = store,
-                lang = d.lang,
-                unitId = d.unitId,
-                onBack = { pop() }
-            )
-            is DavDest.Pdf -> PdfViewerScreen(
-                pdfFile = d.file,
-                title = d.title,
-                onBack = { pop() },
-                onFullscreenChange = onReaderFullscreenChange
-            )
-        }
+        DavDestHost(
+            dest = dest,
+            store = store,
+            onPush = { push(it) },
+            onPop = { pop() },
+            onReaderFullscreenChange = onReaderFullscreenChange
+        )
+    }
+}
+
+/** The language track a destination belongs to (null for the
+ * tracks home and the booklet reader). */
+private fun davDestLang(dest: DavDest): String? = when (dest) {
+    is DavDest.Track -> dest.lang
+    is DavDest.Unit -> dest.lang
+    is DavDest.Layer -> dest.lang
+    is DavDest.Emergency -> dest.lang
+    is DavDest.Cards -> dest.lang
+    is DavDest.Case -> dest.lang
+    is DavDest.Exit -> dest.lang
+    else -> null
+}
+
+@Composable
+private fun DavDestHost(
+    dest: DavDest,
+    store: DavidsonStore,
+    onPush: (DavDest) -> Unit,
+    onPop: () -> Unit,
+    onReaderFullscreenChange: ((Boolean) -> Unit)?
+) {
+    when (val d = dest) {
+        DavDest.Tracks -> DavidsonTracksHome(onOpenTrack = { onPush(DavDest.Track(it)) })
+        is DavDest.Track -> DavidsonTrackScreen(
+            store = store,
+            lang = d.lang,
+            onBack = onPop,
+            onNavigate = onPush,
+            onOpenPdf = { file, title -> onPush(DavDest.Pdf(file, title)) }
+        )
+        is DavDest.Unit -> DavidsonUnitScreen(
+            DavUnitModel(store, d.lang, d.unitId, d.startBlock, onPop, onPush)
+        )
+        is DavDest.Layer -> DavidsonLayerScreen(store, d.lang, d.file, onPop)
+        is DavDest.Emergency -> DavidsonEmergencyScreen(store, d.lang, onPop)
+        is DavDest.Cards -> DavidsonCardsScreen(store, d.lang, d.unitId, onPop)
+        is DavDest.Case -> DavidsonCaseScreen(store, d.lang, d.unitId, onPop)
+        is DavDest.Exit -> DavidsonExitScreen(store, d.lang, d.unitId, onPop)
+        is DavDest.Pdf -> PdfViewerScreen(
+            pdfFile = d.file,
+            title = d.title,
+            onBack = onPop,
+            onFullscreenChange = onReaderFullscreenChange
+        )
     }
 }
 

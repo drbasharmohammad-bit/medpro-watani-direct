@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -261,35 +260,13 @@ private fun DavCaseStepView(
                 val answered = chosen != null
                 val isChosen = chosen == ci
                 val isCorrect = choice.correct == true
-                val borderColor = when {
-                    answered && isCorrect -> SuccessGreen
-                    answered && isChosen -> ErrorRed
-                    else -> null
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            when {
-                                answered && isCorrect -> SuccessGreen.copy(alpha = CHIP_BG_ALPHA)
-                                answered && isChosen -> ErrorRed.copy(alpha = CHIP_BG_ALPHA)
-                                else -> RoseBackground
-                            }
-                        )
-                        .then(
-                            if (borderColor != null) {
-                                Modifier.border(1.dp, borderColor, RoundedCornerShape(12.dp))
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .clickable(enabled = !answered) { onChoose(ci) }
-                        .padding(12.dp)
-                ) {
-                    Text(choice.text.orEmpty(), fontSize = 14.sp, color = TextPrimary)
-                }
+                DavCaseChoiceBox(
+                    text = choice.text.orEmpty(),
+                    answered = answered,
+                    isChosen = isChosen,
+                    isCorrect = isCorrect,
+                    onClick = { onChoose(ci) }
+                )
                 if (isChosen && !choice.feedback.isNullOrBlank()) {
                     Text(
                         (if (isCorrect) strings.correctChoice else strings.wrongChoice) +
@@ -301,6 +278,47 @@ private fun DavCaseStepView(
                 }
             }
         }
+    }
+}
+
+/** One case choice: neutral until answered, then the correct
+ * choice turns green and a wrong pick turns red. */
+@Composable
+private fun DavCaseChoiceBox(
+    text: String,
+    answered: Boolean,
+    isChosen: Boolean,
+    isCorrect: Boolean,
+    onClick: () -> Unit
+) {
+    val borderColor = when {
+        answered && isCorrect -> SuccessGreen
+        answered && isChosen -> ErrorRed
+        else -> null
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                when {
+                    answered && isCorrect -> SuccessGreen.copy(alpha = CHIP_BG_ALPHA)
+                    answered && isChosen -> ErrorRed.copy(alpha = CHIP_BG_ALPHA)
+                    else -> RoseBackground
+                }
+            )
+            .then(
+                if (borderColor != null) {
+                    Modifier.border(1.dp, borderColor, RoundedCornerShape(12.dp))
+                } else {
+                    Modifier
+                }
+            )
+            .clickable(enabled = !answered) { onClick() }
+            .padding(12.dp)
+    ) {
+        Text(text, fontSize = 14.sp, color = TextPrimary)
     }
 }
 
@@ -375,24 +393,5 @@ private fun DavExitBody(store: DavidsonStore, lang: String, unit: DavidsonUnitDt
             }
             Spacer(Modifier.height(20.dp))
         }
-    }
-}
-
-@Composable
-private fun DavStudyHeader(title: String, onBack: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        DavBackButton(onClick = onBack)
-        Spacer(Modifier.width(12.dp))
-        Text(
-            title,
-            fontSize = 19.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaroonPrimary,
-            maxLines = 2,
-            modifier = Modifier.weight(1f)
-        )
     }
 }

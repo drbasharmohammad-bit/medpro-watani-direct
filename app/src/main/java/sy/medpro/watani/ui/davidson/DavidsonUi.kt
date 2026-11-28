@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.GoldAccentDark
 import sy.medpro.watani.ui.theme.MaroonPrimary
@@ -42,6 +43,7 @@ private const val ARC_FULL = 360f
 private const val ALPHA_TRACK_DARK = 0.25f
 private const val ALPHA_RING_TRACK = 0.35f
 private const val PERCENT_MAX = 100
+private const val STOP_TITLE_PART = 3
 
 /** The mockups' back control: a small ivory rounded square
  * with a chevron that mirrors with the layout direction. */
@@ -150,5 +152,63 @@ fun DavProgressRing(percent: Int, ringSize: Dp = 84.dp) {
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold
         )
+    }
+}
+
+/** The study screens' header: back button + a bold maroon
+ * title (the layer screen's title comes from the layer file
+ * itself, never hardcoded). */
+@Composable
+fun DavStudyHeader(title: String, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        DavBackButton(onClick = onBack)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            title,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaroonPrimary,
+            maxLines = 2,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/** A journey row's progress chip for the seen-style layers:
+ * done x/y once complete, x/y while in progress, nothing when
+ * the layer does not exist. */
+fun davSeenChip(strings: DavStrings, done: Boolean, seen: Int, total: Int): String? = when {
+    total <= 0 -> null
+    done -> strings.doneChip(seen, total)
+    else -> strings.seenChip(seen, total)
+}
+
+/** The human label of a recorded last-stop record (the part
+ * the student recognises: a block title or a layer title). */
+fun davStopLabel(stop: String): String? {
+    if (stop.isBlank()) return null
+    val parts = stop.split("|")
+    return when (parts[0]) {
+        "unit" -> parts.getOrNull(STOP_TITLE_PART)?.takeIf { it.isNotBlank() }
+        "emergency", "layer" -> parts.getOrNull(2)?.takeIf { it.isNotBlank() }
+        else -> null
+    }
+}
+
+/** Where «أكمل من حيث توقفت» goes for a recorded last stop. */
+fun davResumeDest(stop: String, lang: String, fallbackUnitId: String): DavDest {
+    val parts = stop.split("|")
+    return when (parts[0]) {
+        "unit" -> DavDest.Unit(
+            lang,
+            parts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: fallbackUnitId,
+            parts.getOrNull(2)?.toIntOrNull() ?: 0
+        )
+        "emergency" -> DavDest.Emergency(lang)
+        "layer" -> DavDest.Layer(lang, parts.getOrNull(1) ?: DavidsonAccess.PROBLEMS_FILE)
+        else -> DavDest.Unit(lang, fallbackUnitId, 0)
     }
 }

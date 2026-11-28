@@ -90,6 +90,24 @@ private class DavDrillActions(
     val onNext: () -> Unit
 )
 
+private data class DavEmergencyLoad(
+    val layer: DavidsonLayerDto,
+    val known: Set<Int>,
+    val review: Set<Int>,
+    val startIdx: Int
+)
+
+/** Loads the emergency layer with the recorded assessments;
+ * the room opens at the first drill not yet assessed. */
+private suspend fun davLoadEmergency(store: DavidsonStore, lang: String): DavEmergencyLoad? {
+    val loaded = store.loadLayer(lang, DavidsonAccess.EMERGENCY_FILE) ?: return null
+    val known = store.drillKnown(lang)
+    val review = store.drillReview(lang)
+    val total = loaded.items.orEmpty().size
+    val startIdx = (0 until total).firstOrNull { it !in known && it !in review } ?: 0
+    return DavEmergencyLoad(loaded, known, review, startIdx)
+}
+
 /**
  * Build 1.2.57 — the immersive emergency mode of the approved
  * mockup (no counterpart in First Aid): a dark maroon room, a
@@ -118,15 +136,14 @@ private fun DavEmergencyRoom(model: DavEmergencyModel) {
     var known by remember(lang) { mutableStateOf<Set<Int>>(emptySet()) }
     var review by remember(lang) { mutableStateOf<Set<Int>>(emptySet()) }
     LaunchedEffect(lang) {
-        val loaded = withContext(Dispatchers.IO) { store.loadLayer(lang, DavidsonAccess.EMERGENCY_FILE) }
+        val loaded = withContext(Dispatchers.IO) { davLoadEmergency(store, lang) }
         if (loaded == null) {
             failed = true
         } else {
-            layer = loaded
-            known = store.drillKnown(lang)
-            review = store.drillReview(lang)
-            val total = loaded.items.orEmpty().size
-            idx = (0 until total).firstOrNull { it !in known && it !in review } ?: 0
+            layer = loaded.layer
+            known = loaded.known
+            review = loaded.review
+            idx = loaded.startIdx
         }
     }
     LaunchedEffect(Unit) {

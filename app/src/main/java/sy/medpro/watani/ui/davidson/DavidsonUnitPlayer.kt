@@ -65,26 +65,32 @@ private const val CHIP_BG_ALPHA = 0.12f
  * student scrolls, so the track home can offer «أكمل من حيث
  * توقفت» truthfully.
  */
+/** The unit player's fixed wiring, bundled so the player
+ * composables stay within the parameter budget. */
+class DavUnitModel(
+    val store: DavidsonStore,
+    val lang: String,
+    val unitId: String,
+    val startBlock: Int,
+    val onBack: () -> Unit,
+    val onNavigate: (DavDest) -> Unit
+)
+
 @Composable
-fun DavidsonUnitScreen(
-    store: DavidsonStore,
-    lang: String,
-    unitId: String,
-    startBlock: Int,
-    onBack: () -> Unit,
-    onNavigate: (DavDest) -> Unit
-) {
+fun DavidsonUnitScreen(model: DavUnitModel) {
+    val lang = model.lang
+    val unitId = model.unitId
     val strings = remember(lang) { DavStrings(lang) }
     var unit by remember(lang, unitId) { mutableStateOf<DavidsonUnitDto?>(null) }
     var failed by remember(lang, unitId) { mutableStateOf(false) }
     LaunchedEffect(lang, unitId) {
-        val loaded = withContext(Dispatchers.IO) { store.loadUnit(lang, unitId) }
+        val loaded = withContext(Dispatchers.IO) { model.store.loadUnit(lang, unitId) }
         if (loaded == null) failed = true else unit = loaded
     }
     Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
         when {
             failed -> {
-                DavPlayerTopBar(strings = strings, title = "", subtitle = "", onBack = onBack)
+                DavPlayerTopBar(strings = strings, title = "", subtitle = "", onBack = model.onBack)
                 Text(
                     strings.loadFailedUnit,
                     modifier = Modifier.padding(16.dp),
@@ -92,25 +98,23 @@ fun DavidsonUnitScreen(
                 )
             }
             unit == null -> {
-                DavPlayerTopBar(strings = strings, title = "", subtitle = "", onBack = onBack)
+                DavPlayerTopBar(strings = strings, title = "", subtitle = "", onBack = model.onBack)
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = MaroonPrimary)
                 }
             }
-            else -> DavUnitBody(store, lang, unit!!, startBlock, onBack, onNavigate)
+            else -> DavUnitBody(model, unit!!)
         }
     }
 }
 
 @Composable
-private fun DavUnitBody(
-    store: DavidsonStore,
-    lang: String,
-    unit: DavidsonUnitDto,
-    startBlock: Int,
-    onBack: () -> Unit,
-    onNavigate: (DavDest) -> Unit
-) {
+private fun DavUnitBody(model: DavUnitModel, unit: DavidsonUnitDto) {
+    val store = model.store
+    val lang = model.lang
+    val startBlock = model.startBlock
+    val onBack = model.onBack
+    val onNavigate = model.onNavigate
     val strings = remember(lang) { DavStrings(lang) }
     val unitId = unit.id.orEmpty()
     val blocks = unit.blocks.orEmpty()
@@ -211,47 +215,38 @@ private fun DavBottomBar(
         val cards = unit.cards.orEmpty()
         if (cards.isNotEmpty()) {
             DavBottomTile(
-                icon = Icons.Filled.Layers,
-                label = strings.cardsTile,
-                sub = cards.size.toString(),
-                maroon = false,
+                DavTileSpec(Icons.Filled.Layers, strings.cardsTile, cards.size.toString(), false),
                 modifier = Modifier.weight(1f)
             ) { onNavigate(DavDest.Cards(lang, unitId)) }
         }
         val steps = unit.case?.steps.orEmpty()
         if (steps.isNotEmpty()) {
             DavBottomTile(
-                icon = Icons.Filled.Assignment,
-                label = strings.caseTile,
-                sub = strings.stepsLabel(steps.size),
-                maroon = false,
+                DavTileSpec(Icons.Filled.Assignment, strings.caseTile, strings.stepsLabel(steps.size), false),
                 modifier = Modifier.weight(1f)
             ) { onNavigate(DavDest.Case(lang, unitId)) }
         }
         val exit = unit.exitTest.orEmpty()
         if (exit.isNotEmpty()) {
             DavBottomTile(
-                icon = Icons.Filled.Quiz,
-                label = strings.exitTile,
-                sub = strings.exitSubLabel(exit.size),
-                maroon = true,
+                DavTileSpec(Icons.Filled.Quiz, strings.exitTile, strings.exitSubLabel(exit.size), true),
                 modifier = Modifier.weight(1f)
             ) { onNavigate(DavDest.Exit(lang, unitId)) }
         }
     }
 }
 
+private data class DavTileSpec(
+    val icon: ImageVector,
+    val label: String,
+    val sub: String,
+    val maroon: Boolean
+)
+
 @Composable
-private fun DavBottomTile(
-    icon: ImageVector,
-    label: String,
-    sub: String,
-    maroon: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val bg = if (maroon) MaroonPrimary else RoseSurfaceVariant
-    val fg = if (maroon) TextOnDark else TextPrimary
+private fun DavBottomTile(spec: DavTileSpec, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val bg = if (spec.maroon) MaroonPrimary else RoseSurfaceVariant
+    val fg = if (spec.maroon) TextOnDark else TextPrimary
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
@@ -260,9 +255,9 @@ private fun DavBottomTile(
             .padding(vertical = 10.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
+        Icon(spec.icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
         Spacer(Modifier.height(4.dp))
-        Text(label, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1)
-        Text(sub, fontSize = 11.sp, color = fg, maxLines = 1)
+        Text(spec.label, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1)
+        Text(spec.sub, fontSize = 11.sp, color = fg, maxLines = 1)
     }
 }
