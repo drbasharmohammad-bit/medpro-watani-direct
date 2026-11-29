@@ -334,10 +334,10 @@ object DavidsonAccess {
      * fingerprint at a matching size) keeps the cache: the
      * check must never cost more than the download it saves.
      */
-    fun figureStale(cachedSize: Long, cachedHash: String?, entrySize: Long?, entryHash: String?): Boolean {
-        if (entrySize == null || entryHash == null) return false
-        if (cachedSize != entrySize) return true
-        return cachedHash != null && cachedHash != entryHash
+    fun figureStale(cachedSize: Long, cachedHash: String?, entrySize: Long?, entryHash: String?): Boolean = when {
+        entrySize == null || entryHash == null -> false
+        cachedSize != entrySize -> true
+        else -> cachedHash != null && cachedHash != entryHash
     }
 
     /**

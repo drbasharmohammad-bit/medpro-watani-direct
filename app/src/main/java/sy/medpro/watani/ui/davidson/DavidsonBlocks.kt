@@ -272,17 +272,16 @@ private fun DavFigureCard(
     onTerm: (DavidsonTermDto) -> Unit
 ) {
     // Build 1.2.59 — the card renders the LOCAL cached file
-    // only, decoded downsampled toward display width through
-    // the shared ImageDecode helper; no image loader is ever
-    // handed the server URL, so there is no double fetch, no
-    // model flip and no second decode (the 1.2.58 jank). The
-    // single fetch path is the store's own cache fill, warmed
-    // ahead of the scroll by the unit-open prefetch. Until
-    // the bitmap lands, the card holds the figure's place at
-    // the published aspect ratio (the block's w/h), so the
-    // list never jumps. Without an image the card keeps its
-    // caption-only form.
+    // only, decoded at display size via the shared
+    // ImageDecode helper: no URL model, no double fetch, no
+    // model flip (the 1.2.58 jank). The store's cache fill is
+    // the single fetch path, warmed by the unit-open
+    // prefetch; until the bitmap lands the card holds the
+    // figure's place at its published aspect ratio.
     val image = block.image?.trim().orEmpty()
+    val ratioW = block.w ?: 0
+    val ratioH = block.h ?: 0
+    val ratio = if (ratioW > 0 && ratioH > 0) ratioW.toFloat() / ratioH.toFloat() else FIGURE_FALLBACK_RATIO
     var bitmap by remember(image) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(image) {
         if (image.isNotBlank() && bitmap == null) {
@@ -324,28 +323,15 @@ private fun DavFigureCard(
             if (image.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(davFigureRatio(block))
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(RoseSurface),
+                    Modifier.fillMaxWidth().aspectRatio(ratio)
+                        .clip(RoundedCornerShape(12.dp)).background(RoseSurface),
                     contentAlignment = Alignment.Center
                 ) {
                     val ready = bitmap
                     if (ready != null) {
-                        Image(
-                            bitmap = ready.asImageBitmap(),
-                            contentDescription = block.title,
-                            contentScale = ContentScale.FillWidth,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Image(ready.asImageBitmap(), block.title, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
                     } else {
-                        Icon(
-                            Icons.Filled.Image,
-                            contentDescription = null,
-                            tint = GoldAccentDark,
-                            modifier = Modifier.size(30.dp)
-                        )
+                        Icon(Icons.Filled.Image, null, tint = GoldAccentDark, modifier = Modifier.size(30.dp))
                     }
                 }
             }
@@ -359,15 +345,6 @@ private fun DavFigureCard(
 }
 
 private const val FIGURE_FALLBACK_RATIO = 4f / 3f
-
-/** The figure card's reserved aspect ratio: the published
- * source dimensions (the block's w/h) when the content
- * carries them, a neutral 4:3 until it does. */
-private fun davFigureRatio(block: DavidsonBlockDto): Float {
-    val w = block.w ?: 0
-    val h = block.h ?: 0
-    return if (w > 0 && h > 0) w.toFloat() / h.toFloat() else FIGURE_FALLBACK_RATIO
-}
 
 /** An examination map as the mockup's check-yourself card: a
  * checklist of examination points with tappable terms. */
