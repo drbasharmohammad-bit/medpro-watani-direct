@@ -3,6 +3,9 @@ package sy.medpro.watani.integration
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -26,16 +29,20 @@ import sy.medpro.watani.ui.davidson.DavidsonSectionScreen
 import sy.medpro.watani.ui.theme.WataniTheme
 
 /**
- * Layer 3 — the Davidson journey (build 1.2.57, redesigned):
- * the section switch defaults to HIDDEN in the real store; the
- * REAL section screen, fed by a unit seeded into the real
- * Davidson offline store (fingerprint-verified cache), opens
- * the English track, lands on the track home (hero with the
- * chapter title), enters the unit through the patient's-
- * journey row, shows its block in the deep player, opens the
- * exit test from the player's bottom bar, answers it
- * correctly, and the pass is recorded under the davidson_en
- * progress key.
+ * Layer 3 — the Davidson journey (build 1.2.57, redesigned;
+ * build 1.2.60: the track screen is the course map and each
+ * chapter has its own home): the section switch defaults to
+ * HIDDEN in the real store; the REAL section screen, fed by
+ * a unit seeded into the real Davidson offline store
+ * (fingerprint-verified cache), opens the English track,
+ * lands on the course map (the seeded v1 index renders its
+ * single chapter as a card), enters the chapter home, opens
+ * the unit through the patient's-journey row, shows its
+ * block in the deep player, opens the exit test from the
+ * player's bottom bar, answers it correctly, and the pass
+ * is recorded under the davidson_en progress key. A second
+ * journey seeds a v2 multi-section index and proves the
+ * chapter layer shows only that chapter's items.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w800dp-h1600dp")
@@ -100,13 +107,18 @@ class DavidsonJourneyIntegrationTest {
             composeRule.onAllNodesWithText("Davidson — English").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Davidson — English").performClick()
-        // Track home: the hero carries the chapter title.
+        // Course map (build 1.2.60): the seeded v1 index
+        // renders its single chapter as a card.
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             composeRule.onAllNodesWithText("Stroke").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Stroke").assertIsDisplayed()
-        // The patient's-journey row for the full unit opens the
-        // deep unit player.
+        composeRule.onNodeWithText("Stroke").performClick()
+        // Chapter home: the patient's-journey row for the
+        // full unit opens the deep unit player.
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("The full chapter unit").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("The full chapter unit").performClick()
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             composeRule.onAllNodesWithText("Stroke is a clinical syndrome.")
@@ -171,7 +183,75 @@ class DavidsonJourneyIntegrationTest {
         composeRule.onNodeWithText("He arrives with facial weakness").assertIsDisplayed()
     }
 
-    /** Tracks home → English track → the seeded unit player. */
+    @Test
+    fun courseMapV2AndChapterFilteredLayersJourney() {
+        // Build 1.2.60 — a v2 index: two sections, two
+        // chapters; the problems layer file mixes both
+        // chapters' items, and chapter 18's layer view must
+        // show only its own item.
+        val store = DavidsonStore(context)
+        store.putCached(
+            "en", DavidsonAccess.indexCachePath("en"),
+            """{"lang":"en","title":"Davidson","sections":[""" +
+                """{"id":"cardio","title":"Heart and vessels","chapters":[""" +
+                """{"chapter":18,"chapterTitle":"Cardiovascular disease",""" +
+                """"units":[{"id":"ch18-u1","chapter":18}]}]},""" +
+                """{"id":"neuro","title":"Neurology","chapters":[""" +
+                """{"chapter":27,"chapterTitle":"Stroke disease",""" +
+                """"units":[{"id":"ch27-u1","chapter":27}]}]}]}"""
+        )
+        store.putCached(
+            "en", DavidsonAccess.unitCachePath("en", "ch18-u1"),
+            """{"id":"ch18-u1","lang":"en","chapter":18,""" +
+                """"chapterTitle":"Cardiovascular disease","blocks":[],""" +
+                """"exit_test":[],"case":null,"cards":[],"terms":[]}"""
+        )
+        store.putCached(
+            "en", "en/problems.json",
+            """{"chapter":null,"title":"Presenting problems","items":[""" +
+                """{"title":"Chest pain problem","text":"Central chest pain.",""" +
+                """"unitId":"ch18-u1","chapter":18},""" +
+                """{"title":"Stroke problem","text":"Sudden weakness.",""" +
+                """"unitId":"ch27-u1","chapter":27}]}"""
+        )
+        composeRule.setContent {
+            WataniTheme(darkTheme = false) { DavidsonSectionScreen() }
+        }
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("Davidson — English").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Davidson — English").performClick()
+        // The course map lists both chapters under their
+        // sections.
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("Cardiovascular disease").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("Stroke disease").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Heart and vessels").assertIsDisplayed()
+        composeRule.onNodeWithText("Cardiovascular disease").performClick()
+        // Chapter 18's home → its presenting-problems layer.
+        // (The kit tile carries the same label but is not
+        // clickable — match the journey row inside its
+        // clickable card.)
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("Presenting problems").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNode(hasText("Presenting problems") and hasAnyAncestor(hasClickAction()))
+            .performClick()
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("Chest pain problem").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Chest pain problem").assertIsDisplayed()
+        // Chapter 27's item is filtered out of this view.
+        assertTrue(
+            composeRule.onAllNodesWithText("Stroke problem").fetchSemanticsNodes().isEmpty()
+        )
+    }
+
+    /** Tracks home → English track → course map → chapter
+     * home → the seeded unit player. */
     private fun openSeededUnit() {
         composeRule.setContent {
             WataniTheme(darkTheme = false) { DavidsonSectionScreen() }
@@ -182,6 +262,10 @@ class DavidsonJourneyIntegrationTest {
         composeRule.onNodeWithText("Davidson — English").performClick()
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             composeRule.onAllNodesWithText("Stroke").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Stroke").performClick()
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("The full chapter unit").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("The full chapter unit").performClick()
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {

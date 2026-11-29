@@ -80,6 +80,7 @@ fun DavidsonSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
  * tracks home and the booklet reader). */
 private fun davDestLang(dest: DavDest): String? = when (dest) {
     is DavDest.Track -> dest.lang
+    is DavDest.Chapter -> dest.lang
     is DavDest.Unit -> dest.lang
     is DavDest.Layer -> dest.lang
     is DavDest.Emergency -> dest.lang
@@ -109,11 +110,19 @@ private fun DavDestHost(
             onNavigate = onPush,
             onOpenPdf = { file, title -> onPush(DavDest.Pdf(file, title)) }
         )
+        is DavDest.Chapter -> DavidsonChapterScreen(
+            store = store,
+            lang = d.lang,
+            chapter = d.chapter,
+            onBack = onPop,
+            onNavigate = onPush,
+            onOpenPdf = { file, title -> onPush(DavDest.Pdf(file, title)) }
+        )
         is DavDest.Unit -> DavidsonUnitScreen(
             DavUnitModel(store, d.lang, d.unitId, d.startBlock, onPop, onPush)
         )
-        is DavDest.Layer -> DavidsonLayerScreen(store, d.lang, d.file, onPop)
-        is DavDest.Emergency -> DavidsonEmergencyScreen(store, d.lang, onPop)
+        is DavDest.Layer -> DavidsonLayerScreen(store, d.lang, d.file, d.chapter, onPop)
+        is DavDest.Emergency -> DavidsonEmergencyScreen(store, d.lang, d.chapter, onPop)
         is DavDest.Cards -> DavidsonCardsScreen(store, d.lang, d.unitId, onPop)
         is DavDest.Case -> DavidsonCaseScreen(store, d.lang, d.unitId, big = false, onPop)
         is DavDest.BigCase -> DavidsonCaseScreen(store, d.lang, d.unitId, big = true, onPop)

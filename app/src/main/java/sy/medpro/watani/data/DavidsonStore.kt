@@ -191,6 +191,50 @@ class DavidsonStore(context: Context) {
         }
     }
 
+    /** One text file's CHEAP silent revalidation (build
+     * 1.2.60 — PERF_LOG §5.5 extended from figures to every
+     * track file): with a content-manifest entry, the cached
+     * copy's size + sha256[:16] are compared locally and the
+     * file is refetched ONLY when proven stale. Without an
+     * entry (or without a readable cache) it falls back to
+     * the wholesale compare, so the 1.2.58 cache-heal
+     * guarantee never depends on the manifest being there. */
+    private suspend fun revalidateTextCheap(
+        lang: String,
+        relPath: String,
+        url: String,
+        entry: DavidsonManifestEntryDto?
+    ): Boolean {
+        val cached = if (entry == null) null else readCached(lang, relPath)
+        if (entry == null || cached == null) return revalidateText(lang, relPath, url)
+        val size = cached.toByteArray(Charsets.UTF_8).size.toLong()
+        val hash = sha256(cached).substring(0, MANIFEST_HASH_LENGTH)
+        if (!DavidsonAccess.fileStale(size, hash, entry.size, entry.hash)) return false
+        val fresh = fetch(url)
+        return if (DavidsonAccess.revalidationReplaces(cached, fresh)) {
+            putCached(lang, relPath, fresh!!)
+            true
+        } else false
+    }
+
+    /** One booklet's cheap revalidation: the manifest-entry
+     * path of [revalidateTextCheap] for the PDF bytes. */
+    private suspend fun revalidateBookletCheap(
+        lang: String,
+        chapter: Int,
+        entry: DavidsonManifestEntryDto?
+    ): Boolean {
+        val target = cacheFile(DavidsonAccess.bookletCachePath(lang, chapter))
+        val stale = when {
+            entry == null || !target.isFile -> null
+            else -> DavidsonAccess.fileStale(target.length(), sha256File16(target), entry.size, entry.hash)
+        }
+        return when (stale) {
+            false -> false
+            else -> revalidateBooklet(lang, chapter)
+        }
+    }
+
     /**
      * Silent WHOLE-TRACK revalidation (build 1.2.58 — the
      * phase-0 cache trap: 1.2.57 revalidated the index alone,
@@ -198,39 +242,82 @@ class DavidsonStore(context: Context) {
      * forever, so a device that cached the phase-0 files kept
      * rendering them — emergency drills empty because the old
      * layer used prompt/answer keys, a booklet without the
-     * book's figures). Every file of the track is refetched
-     * and replaced ONLY when its bytes differ; a network
-     * failure keeps the cache. Returns true when anything
-     * changed. (Build 1.2.59: figures are the one exception —
-     * they are checked against the content manifest and
-     * refetched only when proven stale, never wholesale.)
+     * book's figures). Every file of the track is checked and
+     * replaced ONLY when its bytes differ; a network failure
+     * keeps the cache. Returns true when anything changed.
+     * (Build 1.2.59: figures check against the content
+     * manifest, never wholesale. Build 1.2.60: the same cheap
+     * manifest check covers the index, the units, the layers
+     * and every chapter's booklet — a wholesale refetch now
+     * happens only for a file the manifest proves stale, or
+     * one it does not list at all.)
      */
     suspend fun revalidateTrack(lang: String): Boolean {
-        var changed = revalidateIndex(lang)
-        val index = loadIndex(lang)
-        val ids = index?.units.orEmpty().mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
-        for (id in ids) {
-            if (revalidateUnit(lang, id)) changed = true
+        val manifest = loadContentManifest()
+        fun entry(relPath: String) = manifest[DavidsonAccess.manifestKey(relPath)]
+        var changed = revalidateTextCheap(
+            lang, DavidsonAccess.indexCachePath(lang), DavidsonAccess.indexUrl(lang),
+            entry(DavidsonAccess.indexCachePath(lang))
+        )
+        val index = loadIndex(lang) ?: return changed
+        if (revalidateUnitsAndLayers(lang, index, ::entry)) changed = true
+        if (revalidateBooklets(lang, index, ::entry)) changed = true
+        if (revalidateFigures(lang, index, manifest)) changed = true
+        return changed
+    }
+
+    /** The units' and the three layers' cheap revalidation. */
+    private suspend fun revalidateUnitsAndLayers(
+        lang: String,
+        index: DavidsonIndexDto,
+        entry: (String) -> DavidsonManifestEntryDto?
+    ): Boolean {
+        var changed = false
+        for (summary in DavidsonAccess.unitsOf(index)) {
+            val id = summary.id?.takeIf { it.isNotBlank() } ?: continue
+            val path = DavidsonAccess.unitCachePath(lang, id)
+            if (revalidateTextCheap(lang, path, DavidsonAccess.unitUrl(lang, id), entry(path))) changed = true
         }
         for (layerFile in DavidsonAccess.LAYER_FILES) {
-            if (revalidateLayer(lang, layerFile)) changed = true
+            val path = lang + "/" + layerFile
+            if (revalidateTextCheap(lang, path, DavidsonAccess.layerUrl(lang, layerFile), entry(path))) {
+                changed = true
+            }
         }
-        val chapter = index?.chapter ?: index?.units.orEmpty().firstOrNull()?.chapter
-        if (chapter != null && revalidateBooklet(lang, chapter)) changed = true
-        // Build 1.2.59: figures revalidate cheaply — one small
-        // manifest fetch serves every figure's freshness check,
-        // and only a proven-stale figure is re-downloaded (the
-        // 1.2.58 round re-downloaded every cached figure whole
-        // on every section open).
-        val figureImages = ids.flatMap { id ->
+        return changed
+    }
+
+    /** Every chapter's booklet, cheaply revalidated. */
+    private suspend fun revalidateBooklets(
+        lang: String,
+        index: DavidsonIndexDto,
+        entry: (String) -> DavidsonManifestEntryDto?
+    ): Boolean {
+        var changed = false
+        val chapters = DavidsonAccess.chaptersOf(index).mapNotNull { it.chapter }.distinct()
+        for (chapter in chapters) {
+            val path = DavidsonAccess.bookletCachePath(lang, chapter)
+            if (revalidateBookletCheap(lang, chapter, entry(path))) changed = true
+        }
+        return changed
+    }
+
+    /** The figures' cheap revalidation (build 1.2.59): one
+     * manifest serves every figure's freshness check, and
+     * only a proven-stale figure is re-downloaded. */
+    private suspend fun revalidateFigures(
+        lang: String,
+        index: DavidsonIndexDto,
+        manifest: Map<String, DavidsonManifestEntryDto>
+    ): Boolean {
+        var changed = false
+        val ids = DavidsonAccess.unitsOf(index).mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
+        val images = ids.flatMap { id ->
             loadUnit(lang, id)?.blocks.orEmpty()
                 .mapNotNull { it.image?.trim()?.takeIf { p -> p.isNotBlank() } }
         }
-        if (figureImages.isNotEmpty()) {
-            val manifest = loadContentManifest()
-            for (image in figureImages) {
-                if (revalidateFigure(image, manifest[DavidsonAccess.figureManifestKey(image)])) changed = true
-            }
+        for (image in images) {
+            if (revalidateFigure(image, manifest[DavidsonAccess.figureManifestKey(image)])) changed = true
         }
         return changed
     }
@@ -240,13 +327,21 @@ class DavidsonStore(context: Context) {
     )
 
     /** Every unit the track's index lists, in track order
-     * (cache-first each) — the cumulative test's raw material. */
+     * (cache-first each) — the cumulative test's raw material.
+     * Across every chapter of a v2 index. */
     suspend fun loadTrackUnits(lang: String): List<DavidsonUnitDto> {
         val index = loadIndex(lang) ?: return emptyList()
-        return index.units.orEmpty()
-            .mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
-            .mapNotNull { loadUnit(lang, it) }
+        return loadUnits(lang, DavidsonAccess.unitsOf(index))
     }
+
+    /** The full units behind a list of summaries, in order
+     * (cache-first each) — a chapter home's raw material. */
+    suspend fun loadUnits(
+        lang: String,
+        summaries: List<DavidsonUnitSummaryDto>
+    ): List<DavidsonUnitDto> =
+        summaries.mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
+            .mapNotNull { loadUnit(lang, it) }
 
     suspend fun loadLayer(lang: String, layerFile: String): DavidsonLayerDto? = loadCachedFirst(
         lang, lang + "/" + layerFile, DavidsonAccess.layerUrl(lang, layerFile), ::parseLayer
@@ -263,7 +358,8 @@ class DavidsonStore(context: Context) {
      */
     suspend fun downloadTrack(lang: String): Boolean {
         val index = loadIndex(lang)
-        val ids = index?.units.orEmpty().mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
+        val ids = index?.let { DavidsonAccess.unitsOf(it) }.orEmpty()
+            .mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
         var complete = index != null
         for (id in ids) {
             if (loadUnit(lang, id) == null) complete = false
@@ -271,8 +367,11 @@ class DavidsonStore(context: Context) {
         for (layerFile in DavidsonAccess.LAYER_FILES) {
             if (loadLayer(lang, layerFile) == null) complete = false
         }
-        val chapter = index?.chapter ?: index?.units.orEmpty().firstOrNull()?.chapter
-        if (chapter != null) loadBooklet(lang, chapter)
+        // Build 1.2.60: every chapter's booklet, not just the
+        // first chapter's.
+        val chapters = index?.let { DavidsonAccess.chaptersOf(it) }.orEmpty()
+            .mapNotNull { it.chapter }.distinct()
+        for (chapter in chapters) loadBooklet(lang, chapter)
         // Figures are best-effort on top of the atomic track:
         // every image the units reference joins the offline
         // cache, so the reader shows the book's figures with

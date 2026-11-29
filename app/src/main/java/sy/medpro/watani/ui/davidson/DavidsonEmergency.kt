@@ -70,18 +70,25 @@ private const val ALPHA_KNOWN_BG = 0.15f
 private class DavEmergencyModel(
     val store: DavidsonStore,
     val lang: String,
+    val chapter: Int?,
     val strings: DavStrings,
     val onBack: () -> Unit
 )
 
+/** The room's state. [pos] is the position inside the
+ * chapter-filtered drill list; assessments are recorded by
+ * GLOBAL item index, and [knownCount]/[reviewCount] count
+ * only this chapter's drills. */
 private data class DavDrillState(
     val layer: DavidsonLayerDto?,
     val failed: Boolean,
-    val idx: Int,
+    val pos: Int,
     val revealed: Boolean,
     val seconds: Int,
-    val known: Set<Int>,
-    val review: Set<Int>
+    val total: Int,
+    val assessed: Int,
+    val knownCount: Int,
+    val reviewCount: Int
 )
 
 private class DavDrillActions(
@@ -92,20 +99,27 @@ private class DavDrillActions(
 
 private data class DavEmergencyLoad(
     val layer: DavidsonLayerDto,
+    val items: List<IndexedValue<DavidsonLayerItemDto>>,
     val known: Set<Int>,
     val review: Set<Int>,
-    val startIdx: Int
+    val startPos: Int
 )
 
-/** Loads the emergency layer with the recorded assessments;
- * the room opens at the first drill not yet assessed. */
-private suspend fun davLoadEmergency(store: DavidsonStore, lang: String): DavEmergencyLoad? {
+/** Loads the emergency layer with the recorded assessments,
+ * filtered to [chapter]'s drills (build 1.2.60 — the file
+ * accumulates every chapter's items); the room opens at the
+ * first of them not yet assessed. */
+private suspend fun davLoadEmergency(
+    store: DavidsonStore,
+    lang: String,
+    chapter: Int?
+): DavEmergencyLoad? {
     val loaded = store.loadLayer(lang, DavidsonAccess.EMERGENCY_FILE) ?: return null
     val known = store.drillKnown(lang)
     val review = store.drillReview(lang)
-    val total = loaded.items.orEmpty().size
-    val startIdx = (0 until total).firstOrNull { it !in known && it !in review } ?: 0
-    return DavEmergencyLoad(loaded, known, review, startIdx)
+    val items = DavidsonAccess.layerItemsForChapter(loaded, chapter)
+    val startPos = items.indices.firstOrNull { items[it].index !in known && items[it].index !in review } ?: 0
+    return DavEmergencyLoad(loaded, items, known, review, startPos)
 }
 
 /**
@@ -118,9 +132,14 @@ private suspend fun davLoadEmergency(store: DavidsonStore, lang: String): DavEme
  * journey progress.
  */
 @Composable
-fun DavidsonEmergencyScreen(store: DavidsonStore, lang: String, onBack: () -> Unit) {
+fun DavidsonEmergencyScreen(
+    store: DavidsonStore,
+    lang: String,
+    chapter: Int? = null,
+    onBack: () -> Unit
+) {
     val strings = remember(lang) { DavStrings(lang) }
-    val model = remember(store, lang) { DavEmergencyModel(store, lang, strings, onBack) }
+    val model = remember(store, lang, chapter) { DavEmergencyModel(store, lang, chapter, strings, onBack) }
     DavEmergencyRoom(model)
 }
 
@@ -128,66 +147,85 @@ fun DavidsonEmergencyScreen(store: DavidsonStore, lang: String, onBack: () -> Un
 private fun DavEmergencyRoom(model: DavEmergencyModel) {
     val store = model.store
     val lang = model.lang
-    var layer by remember(lang) { mutableStateOf<DavidsonLayerDto?>(null) }
+    var load by remember(lang, model.chapter) { mutableStateOf<DavEmergencyLoad?>(null) }
     var failed by remember(lang) { mutableStateOf(false) }
-    var idx by remember(lang) { mutableStateOf(0) }
+    var pos by remember(lang, model.chapter) { mutableStateOf(0) }
     var revealed by remember(lang) { mutableStateOf(false) }
     var seconds by remember(lang) { mutableStateOf(0) }
     var known by remember(lang) { mutableStateOf<Set<Int>>(emptySet()) }
     var review by remember(lang) { mutableStateOf<Set<Int>>(emptySet()) }
-    LaunchedEffect(lang) {
-        val loaded = withContext(Dispatchers.IO) { davLoadEmergency(store, lang) }
+    LaunchedEffect(lang, model.chapter) {
+        val loaded = withContext(Dispatchers.IO) { davLoadEmergency(store, lang, model.chapter) }
         if (loaded == null) {
             failed = true
         } else {
-            layer = loaded.layer
+            load = loaded
             known = loaded.known
             review = loaded.review
-            idx = loaded.startIdx
+            pos = loaded.startPos
         }
     }
     LaunchedEffect(Unit) {
         while (true) { delay(TICK_MS); seconds++ }
     }
-    val items = layer?.items.orEmpty()
+    val items = load?.items.orEmpty()
+    val assessedGlobals = known + review
     val actions = DavDrillActions(
         onReveal = { revealed = true },
         onAssess = { isKnown ->
-            store.recordDrill(lang, idx, isKnown)
+            val global = items.getOrNull(pos)?.index
+            if (global != null) store.recordDrill(lang, global, isKnown)
             known = store.drillKnown(lang)
             review = store.drillReview(lang)
-            val next = (0 until items.size).firstOrNull { it !in (known + review) }
+            val assessedNow = known + review
+            val next = items.indices.firstOrNull { items[it].index !in assessedNow }
             if (next != null) {
-                idx = next
+                pos = next
                 revealed = false
-                store.recordLastStop(lang, "emergency|" + next + "|" + model.strings.drillOf(next + 1, items.size))
+                store.recordLastStop(
+                    lang,
+                    "emergency|" + items[next].index + "|" + model.strings.drillOf(next + 1, items.size)
+                )
             }
         },
         onNext = {
-            val next = idx + 1
+            val next = pos + 1
             if (next < items.size) {
-                idx = next
+                pos = next
                 revealed = false
             } else {
                 model.onBack()
             }
         }
     )
-    val state = DavDrillState(layer, failed, idx, revealed, seconds, known, review)
+    val state = DavDrillState(
+        layer = load?.layer,
+        failed = failed,
+        pos = pos,
+        revealed = revealed,
+        seconds = seconds,
+        total = items.size,
+        assessed = items.count { it.index in assessedGlobals },
+        knownCount = items.count { it.index in known },
+        reviewCount = items.count { it.index in review }
+    )
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(MaroonDeep, DarkMaroonBackground)))
     ) {
-        DavEmergencyColumn(model = model, state = state, actions = actions)
+        DavEmergencyColumn(model = model, state = state, item = items.getOrNull(pos)?.value, actions = actions)
     }
 }
 
 @Composable
-private fun DavEmergencyColumn(model: DavEmergencyModel, state: DavDrillState, actions: DavDrillActions) {
+private fun DavEmergencyColumn(
+    model: DavEmergencyModel,
+    state: DavDrillState,
+    item: DavidsonLayerItemDto?,
+    actions: DavDrillActions
+) {
     val strings = model.strings
-    val items = state.layer?.items.orEmpty()
-    val item = items.getOrNull(state.idx)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -217,7 +255,7 @@ private fun DavEmergencyColumn(model: DavEmergencyModel, state: DavDrillState, a
             state.failed -> Text(strings.layerUnavailable, color = TextOnDark)
             state.layer == null -> CircularProgressIndicator(color = GoldAccent)
             item == null -> Text(strings.allDrillsDone, color = TextOnDark)
-            else -> DavEmergencyBody(strings = strings, state = state, item = item, total = items.size, actions = actions)
+            else -> DavEmergencyBody(strings = strings, state = state, item = item, total = state.total, actions = actions)
         }
     }
 }
@@ -249,10 +287,10 @@ private fun DavEmergencyBody(
             }
         }
         Spacer(Modifier.height(14.dp))
-        DavSegments(filled = (state.known + state.review).size, total = total, dark = true)
+        DavSegments(filled = state.assessed, total = total, dark = true)
         Spacer(Modifier.height(10.dp))
         Text(
-            strings.drillOf(state.idx + 1, total) + " · " + strings.drillsTagline,
+            strings.drillOf(state.pos + 1, total) + " · " + strings.drillsTagline,
             color = Color.White.copy(alpha = ALPHA_TEXT),
             fontSize = 12.5.sp
         )
@@ -276,7 +314,7 @@ private fun DavEmergencyBody(
             }
         }
         Spacer(Modifier.height(14.dp))
-        DavDrillCard(item = item, strings = strings, idx = state.idx, revealed = state.revealed, actions = actions)
+        DavDrillCard(item = item, strings = strings, idx = state.pos, revealed = state.revealed, actions = actions)
         Spacer(Modifier.height(14.dp))
         DavEmergencyStats(strings = strings, state = state, total = total)
         Spacer(Modifier.height(16.dp))
@@ -373,10 +411,10 @@ private fun DavAnswerBlock(item: DavidsonLayerItemDto, strings: DavStrings, onAs
 @Composable
 private fun DavEmergencyStats(strings: DavStrings, state: DavDrillState, total: Int) {
     val cells = listOf(
-        (state.idx + 1).toString() + "/" + total to strings.currentDrillLabel,
+        (state.pos + 1).toString() + "/" + total to strings.currentDrillLabel,
         davFormatTime(state.seconds) to strings.statElapsed,
-        state.known.size.toString() to strings.statKnown,
-        state.review.size.toString() to strings.statReview
+        state.knownCount.toString() to strings.statKnown,
+        state.reviewCount.toString() to strings.statReview
     )
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         for ((value, label) in cells) {
@@ -413,13 +451,13 @@ private fun DavEmergencyFooter(strings: DavStrings, state: DavDrillState, total:
             contentAlignment = Alignment.Center
         ) {
             Text(
-                if (state.idx < total - 1) strings.nextDrill else strings.finishDrills,
+                if (state.pos < total - 1) strings.nextDrill else strings.finishDrills,
                 color = MaroonInk,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
         }
-        if ((state.known + state.review).size >= total) {
+        if (total > 0 && state.assessed >= total) {
             Spacer(Modifier.height(10.dp))
             Text(
                 strings.allDrillsDone,

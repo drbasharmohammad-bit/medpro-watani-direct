@@ -10,9 +10,16 @@ import java.io.File
 sealed interface DavDest {
     data object Tracks : DavDest
     data class Track(val lang: String) : DavDest
+    /** One chapter's home inside a track (build 1.2.60 — the
+     * track screen itself is now the whole-course map). */
+    data class Chapter(val lang: String, val chapter: Int) : DavDest
     data class Unit(val lang: String, val unitId: String, val startBlock: Int) : DavDest
-    data class Layer(val lang: String, val file: String) : DavDest
-    data class Emergency(val lang: String) : DavDest
+    /** A chapter layer; [chapter] filters its items to that
+     * chapter (null = the whole file, the resume path). */
+    data class Layer(val lang: String, val file: String, val chapter: Int? = null) : DavDest
+    /** The emergency room; [chapter] filters its drills to
+     * that chapter (null = every chapter's drills). */
+    data class Emergency(val lang: String, val chapter: Int? = null) : DavDest
     data class Cards(val lang: String, val unitId: String) : DavDest
     data class Case(val lang: String, val unitId: String) : DavDest
     data class BigCase(val lang: String, val unitId: String) : DavDest

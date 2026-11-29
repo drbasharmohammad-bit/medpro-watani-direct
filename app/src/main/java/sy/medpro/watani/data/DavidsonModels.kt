@@ -34,7 +34,38 @@ data class DavidsonIndexDto(
     @Json(name = "units") val units: List<DavidsonUnitSummaryDto>?,
     @Json(name = "layers") val layers: Map<String, String>?,
     @Json(name = "booklet") val booklet: String?,
-    @Json(name = "approxSizeKB") val approxSizeKB: Int?
+    @Json(name = "approxSizeKB") val approxSizeKB: Int?,
+    /** Index v2 (build 1.2.60): the book's own sections, each
+     * holding its chapters. Absent on the published v1 index —
+     * [DavidsonAccess.chaptersOf] then synthesises the single
+     * chapter from the flat fields above, so nothing already
+     * published breaks. */
+    @Json(name = "sections") val sections: List<DavidsonSectionDto>? = null
+)
+
+/** One book section of index v2 (SPEC §6): a system/specialty
+ * grouping (e.g. Neurology) holding its chapters in book
+ * order. Titles are in the index file's own language. */
+@JsonClass(generateAdapter = true)
+data class DavidsonSectionDto(
+    @Json(name = "id") val id: String? = null,
+    @Json(name = "title") val title: String? = null,
+    @Json(name = "chapters") val chapters: List<DavidsonChapterDto>? = null
+)
+
+/** One chapter inside a v2 section: the v1 index's chapter
+ * fields, relocated — its units, its layer files, its
+ * booklet. */
+@JsonClass(generateAdapter = true)
+data class DavidsonChapterDto(
+    @Json(name = "track") val track: String? = null,
+    @Json(name = "chapter") val chapter: Int? = null,
+    @Json(name = "chapterTitle") val chapterTitle: String? = null,
+    @Json(name = "bookPages") val bookPages: String? = null,
+    @Json(name = "units") val units: List<DavidsonUnitSummaryDto>? = null,
+    @Json(name = "layers") val layers: Map<String, String>? = null,
+    @Json(name = "booklet") val booklet: String? = null,
+    @Json(name = "approxSizeKB") val approxSizeKB: Int? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -47,7 +78,10 @@ data class DavidsonUnitSummaryDto(
     @Json(name = "blocks") val blocksCount: Int?,
     @Json(name = "exit_test_questions") val exitQuestions: Int?,
     @Json(name = "cards") val cardsCount: Int?,
-    @Json(name = "terms") val termsCount: Int?
+    @Json(name = "terms") val termsCount: Int?,
+    /** The unit's content file, as the pipeline lists it
+     * (informational — loads build the URL from the id). */
+    @Json(name = "file") val file: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -188,7 +222,13 @@ data class DavidsonLayerItemDto(
     /** The book box this item distils (e.g. "27.10"), shown only as a
      * small source label on the drill card. Content sets it explicitly;
      * older layer files without it fall back to parsing the title. */
-    @Json(name = "box") val box: String? = null
+    @Json(name = "box") val box: String? = null,
+    /** The chapter this item belongs to (production contract,
+     * SPEC §4): layer files accumulate every chapter's items,
+     * and the chapter screens filter by it. Absent on the
+     * single-chapter sample files — the layer file's own
+     * `chapter` then applies to all its items. */
+    @Json(name = "chapter") val chapter: Int? = null
 )
 
 /** One entry of the published content manifest (build 1.2.59):
@@ -320,11 +360,14 @@ object DavidsonAccess {
         }
     }
 
-    /** The content-manifest key of a figure image path (the
-     * manifest's keys are relative to v1/, figure paths to
-     * the Davidson base). */
-    fun figureManifestKey(image: String): String =
-        "davidson/" + image.trim().trimStart('/')
+    /** The content-manifest key of a Davidson-base-relative
+     * path (the manifest's keys are relative to v1/, content
+     * paths to the Davidson base). */
+    fun manifestKey(baseRelativePath: String): String =
+        "davidson/" + baseRelativePath.trim().trimStart('/')
+
+    /** The content-manifest key of a figure image path. */
+    fun figureManifestKey(image: String): String = manifestKey(image)
 
     /**
      * Figure freshness decision (build 1.2.59): a cached
@@ -334,10 +377,85 @@ object DavidsonAccess {
      * fingerprint at a matching size) keeps the cache: the
      * check must never cost more than the download it saves.
      */
-    fun figureStale(cachedSize: Long, cachedHash: String?, entrySize: Long?, entryHash: String?): Boolean = when {
+    fun figureStale(cachedSize: Long, cachedHash: String?, entrySize: Long?, entryHash: String?): Boolean =
+        fileStale(cachedSize, cachedHash, entrySize, entryHash)
+
+    /**
+     * The same freshness decision for ANY content file (build
+     * 1.2.60 — PERF_LOG §5.5 extended from figures to the
+     * track's text files and booklets): revalidation compares
+     * the cached copy's size + sha256[:16] against the content
+     * manifest instead of re-downloading the file whole on
+     * every open. No manifest entry keeps the cache.
+     */
+    fun fileStale(cachedSize: Long, cachedHash: String?, entrySize: Long?, entryHash: String?): Boolean = when {
         entrySize == null || entryHash == null -> false
         cachedSize != entrySize -> true
         else -> cachedHash != null && cachedHash != entryHash
+    }
+
+    /**
+     * The chapters of an index (build 1.2.60, SPEC §6): a v2
+     * index lists them inside its sections, in book order; a
+     * v1 index (everything published before the flip) yields
+     * exactly one chapter synthesised from its flat chapter
+     * fields — so the course map renders both shapes and no
+     * published content breaks.
+     */
+    fun chaptersOf(index: DavidsonIndexDto): List<DavidsonChapterDto> {
+        val fromSections = index.sections.orEmpty().flatMap { it.chapters.orEmpty() }
+        val firstUnit = index.units.orEmpty().firstOrNull()
+        return when {
+            fromSections.isNotEmpty() -> fromSections
+            index.units.isNullOrEmpty() && index.chapter == null -> emptyList()
+            else -> listOf(
+                DavidsonChapterDto(
+                    track = index.track,
+                    chapter = index.chapter ?: firstUnit?.chapter,
+                    chapterTitle = index.chapterTitle ?: firstUnit?.chapterTitle,
+                    bookPages = index.bookPages ?: firstUnit?.bookPages,
+                    units = index.units,
+                    layers = index.layers,
+                    booklet = index.booklet,
+                    approxSizeKB = index.approxSizeKB
+                )
+            )
+        }
+    }
+
+    /** Every unit summary of an index, across all its
+     * chapters, in book order (v1: the flat list itself). */
+    fun unitsOf(index: DavidsonIndexDto): List<DavidsonUnitSummaryDto> =
+        chaptersOf(index).flatMap { it.units.orEmpty() }
+
+    /** One chapter of an index by its book number. */
+    fun chapterByNumber(index: DavidsonIndexDto, chapter: Int): DavidsonChapterDto? =
+        chaptersOf(index).firstOrNull { it.chapter == chapter }
+
+    /** The chapter a layer item belongs to: its own `chapter`
+     * when the content sets it, else the layer file's chapter
+     * (the v1 single-chapter layer files carry no per-item
+     * chapter). */
+    fun itemChapter(item: DavidsonLayerItemDto, layerChapter: Int?): Int? =
+        item.chapter ?: layerChapter
+
+    /**
+     * One chapter's items of a layer file (build 1.2.60, SPEC
+     * §4), each paired with its GLOBAL index in the file:
+     * progress (seen items, drill assessments) is recorded by
+     * global index, so filtering must never renumber. A null
+     * [chapter] keeps the whole file — the legacy unfiltered
+     * view the resume path still uses.
+     */
+    fun layerItemsForChapter(
+        layer: DavidsonLayerDto,
+        chapter: Int?
+    ): List<IndexedValue<DavidsonLayerItemDto>> {
+        val items = layer.items.orEmpty()
+        return when (chapter) {
+            null -> items.withIndex().toList()
+            else -> items.withIndex().filter { itemChapter(it.value, layer.chapter) == chapter }
+        }
     }
 
     /**

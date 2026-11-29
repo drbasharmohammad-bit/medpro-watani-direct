@@ -1,6 +1,5 @@
 package sy.medpro.watani.ui.davidson
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,16 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.MedicalServices
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -41,9 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,27 +43,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.DavidsonAccess
+import sy.medpro.watani.data.DavidsonChapterDto
 import sy.medpro.watani.data.DavidsonIndexDto
 import sy.medpro.watani.data.DavidsonLayerDto
 import sy.medpro.watani.data.DavidsonStore
-import sy.medpro.watani.data.DavidsonUnitDto
-import sy.medpro.watani.data.DavidsonUnitSummaryDto
 import sy.medpro.watani.ui.theme.GoldAccent
-import sy.medpro.watani.ui.theme.MaroonDark
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.RoseBackground
 import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.RoseSurfaceVariant
 import sy.medpro.watani.ui.theme.SuccessGreen
-import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.TextPrimary
 import sy.medpro.watani.ui.theme.TextSecondary
 
-private const val CHIP_BG_ALPHA = 0.12f
-private const val HERO_CHIP_ALPHA = 0.18f
-private const val ROW_EMERGENCY_INDEX = 3
-
-private enum class DavRowState { TODO, CURRENT, DONE }
+/** The four journey components a chapter card's segments
+ * summarise: problems, skills, units, drills. */
+private const val CHAPTER_SEGMENTS = 4
 
 /** The track screen's fixed wiring (store, language, strings,
  * navigation) bundled so the content composables stay within
@@ -87,50 +73,37 @@ private class DavTrackModel(
 
 private data class DavTrackData(
     val index: DavidsonIndexDto,
-    val unit: DavidsonUnitDto?,
     val layers: Map<String, DavidsonLayerDto>,
     val downloading: Boolean,
     val downloaded: Boolean,
     val onDownload: () -> Unit
 )
 
-private data class DavChapterState(
-    val problemsSeen: Int,
-    val problemsTotal: Int,
-    val skillsSeen: Int,
-    val skillsTotal: Int,
-    val blocksRead: Int,
-    val totalBlocks: Int,
-    val exitPassed: Boolean,
-    val drillsDone: Int,
-    val drillsTotal: Int,
-    val caseDone: Int,
-    val caseTotal: Int,
-    val termsTotal: Int,
-    val percent: Int,
-    val chapter: Int?,
-    val pages: String?,
-    val title: String?,
-    val offlineReady: Boolean
-)
-
 private data class DavLoadedTrack(
     val index: DavidsonIndexDto,
-    val unit: DavidsonUnitDto?,
     val layers: Map<String, DavidsonLayerDto>,
     val downloaded: Boolean
 )
 
+private data class DavChapterCardData(
+    val chapter: Int?,
+    val title: String,
+    val sub: String,
+    val filled: Int,
+    val unitsDone: Int,
+    val unitsTotal: Int,
+    val complete: Boolean
+)
+
 /**
- * Build 1.2.57 — the track home of the approved mockup: a
- * maroon hero for the chapter (progress ring + resume pill),
- * the patient's-journey rows in Davidson's own order
- * (presenting problems → examination & skills → the full unit
- * → emergencies & the branching case), and the chapter kit
- * with the real counts. Every number is computed from the
- * loaded content and the student's recorded progress — nothing
- * is dressed up. The index is silently revalidated on open so
- * server-side content fixes reach installed apps.
+ * Build 1.2.60 — the track screen is now the COURSE MAP
+ * (SPEC §6): the book's own sections (18, by system), each
+ * chapter a card with its real progress, opening the
+ * chapter's home. A v1 index (everything published before
+ * the flip) renders as one unheaded group with its single
+ * chapter, so nothing already published breaks. The whole
+ * track still downloads as one whole, and the silent
+ * revalidation still runs behind the rendered map.
  */
 @Composable
 fun DavidsonTrackScreen(
@@ -145,7 +118,6 @@ fun DavidsonTrackScreen(
     var index by remember(lang) { mutableStateOf<DavidsonIndexDto?>(null) }
     var baseTrack by remember(lang) { mutableStateOf<DavLoadedTrack?>(null) }
     var failed by remember(lang) { mutableStateOf(false) }
-    var unit by remember(lang) { mutableStateOf<DavidsonUnitDto?>(null) }
     var layers by remember(lang) { mutableStateOf<Map<String, DavidsonLayerDto>>(emptyMap()) }
     var downloading by remember(lang) { mutableStateOf(false) }
     var downloaded by remember(lang) { mutableStateOf(false) }
@@ -154,16 +126,16 @@ fun DavidsonTrackScreen(
         if (loaded == null) {
             failed = true
         } else {
-            baseTrack = loaded; index = loaded.index; unit = loaded.unit; layers = loaded.layers; downloaded = loaded.downloaded
+            baseTrack = loaded; index = loaded.index; layers = loaded.layers; downloaded = loaded.downloaded
         }
     }
     // Build 1.2.59: the whole-track revalidation runs behind
-    // the rendered home, never on its wait path.
+    // the rendered map, never on its wait path.
     LaunchedEffect(baseTrack) {
         val base = baseTrack ?: return@LaunchedEffect
         val refreshed = withContext(Dispatchers.IO) { davLoadTrack(store, lang, base) }
         if (refreshed !== base && refreshed != null) {
-            index = refreshed.index; unit = refreshed.unit; layers = refreshed.layers; downloaded = refreshed.downloaded
+            index = refreshed.index; layers = refreshed.layers; downloaded = refreshed.downloaded
         }
     }
     Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
@@ -184,7 +156,6 @@ fun DavidsonTrackScreen(
                 model = DavTrackModel(store, lang, strings, onNavigate, onOpenPdf),
                 data = DavTrackData(
                     index = index!!,
-                    unit = unit,
                     layers = layers,
                     downloading = downloading,
                     downloaded = downloaded,
@@ -201,75 +172,56 @@ fun DavidsonTrackScreen(
     }
 }
 
-/** Loads everything the track home renders (index, first
- * unit, the three layers). With no [base] this is the
- * cache-first load the home renders from — since build
- * 1.2.59 the home never waits on the network. With a [base]
- * it first runs the whole-track silent revalidation (build
- * 1.2.58: index + units + layers + booklet + figures) behind
- * the already-rendered home and, only when something
- * actually changed, re-reads the display copies under the
- * 1.2.58 swap rules: the index copy is swapped only for a
- * pure metadata refresh (same unit ids — e.g. a corrected
- * title); a structural change applies from the next open
- * instead of swapping content under the student. Returns
- * [base] itself when nothing changed. */
+/** Loads everything the course map renders (index + the
+ * three layers). With no [base] this is the cache-first load
+ * the map renders from — the map never waits on the network.
+ * With a [base] it first runs the whole-track silent
+ * revalidation behind the already-rendered map and, only
+ * when something actually changed, re-reads the display
+ * copies under the 1.2.58 swap rules: the index copy is
+ * swapped only for a pure metadata refresh (same unit ids —
+ * e.g. a corrected title); a structural change applies from
+ * the next open instead of swapping content under the
+ * student. Returns [base] itself when nothing changed. */
 private suspend fun davLoadTrack(store: DavidsonStore, lang: String, base: DavLoadedTrack? = null): DavLoadedTrack? {
     var displayIndex: DavidsonIndexDto? = null
     if (base != null) {
         if (!store.revalidateTrack(lang)) return base
         val fresh = store.loadIndex(lang)
-        val sameIds = fresh?.units.orEmpty().map { it.id } == base.index.units.orEmpty().map { it.id }
-        displayIndex = if (fresh != null && sameIds) fresh else base.index
+        val sameIds = fresh != null &&
+            DavidsonAccess.unitsOf(fresh).map { it.id } == DavidsonAccess.unitsOf(base.index).map { it.id }
+        displayIndex = if (sameIds) fresh else base.index
     }
-    val loaded = displayIndex ?: store.loadIndex(lang)
-    val uid = loaded?.units.orEmpty().firstOrNull()?.id
-    var unit: DavidsonUnitDto? = null
-    var downloaded = false
-    if (uid != null) {
-        unit = store.loadUnit(lang, uid)
-        downloaded = store.readCached(lang, DavidsonAccess.unitCachePath(lang, uid)) != null
-    }
+    val loaded = displayIndex ?: store.loadIndex(lang) ?: return null
     val map = mutableMapOf<String, DavidsonLayerDto>()
-    val layerFiles = if (loaded == null) emptyList() else DavidsonAccess.LAYER_FILES
-    for (f in layerFiles) {
+    for (f in DavidsonAccess.LAYER_FILES) {
         store.loadLayer(lang, f)?.let { map[f] = it }
     }
-    return loaded?.let { DavLoadedTrack(it, unit, map, downloaded) }
+    val ids = DavidsonAccess.unitsOf(loaded).mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
+    val downloaded = ids.isNotEmpty() && ids.all {
+        store.readCached(lang, DavidsonAccess.unitCachePath(lang, it)) != null
+    }
+    return DavLoadedTrack(loaded, map, downloaded)
+}
+
+/** The map's groups: (section title, its chapters) in book
+ * order. A v1 index yields one unheaded group. */
+private fun davMapSections(index: DavidsonIndexDto): List<Pair<String?, List<DavidsonChapterDto>>> {
+    val sections = index.sections.orEmpty().filter { !it.chapters.isNullOrEmpty() }
+    return if (sections.isNotEmpty()) {
+        sections.map { it.title to it.chapters.orEmpty() }
+    } else {
+        listOf(null to DavidsonAccess.chaptersOf(index))
+    }
 }
 
 @Composable
 private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
-    val store = model.store
-    val lang = model.lang
     val strings = model.strings
-    val summary = data.index.units.orEmpty().firstOrNull()
-    val state = davChapterState(store, lang, summary, data)
-    val stop = store.lastStop(lang)
-    val scope = rememberCoroutineScope()
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            DavHero(
-                strings = strings,
-                state = state,
-                stopLabel = davStopLabel(stop),
-                onContinue = {
-                    model.onNavigate(davResumeDest(stop, lang, summary?.id.orEmpty()))
-                },
-                onBooklet = {
-                    val chapter = state.chapter
-                    if (chapter != null) {
-                        scope.launch {
-                            val file = withContext(Dispatchers.IO) { store.loadBooklet(lang, chapter) }
-                            if (file != null) model.onOpenPdf(file, strings.bookletTitle)
-                        }
-                    }
-                }
-            )
-        }
         item {
             DavDownloadRow(
                 downloading = data.downloading,
@@ -278,17 +230,25 @@ private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
                 onDownload = data.onDownload
             )
         }
-        item { DavSectionHeader(strings.journeyTitle, strings.journeySub) }
-        item { DavJourneyRows(model, summary, state, data.layers, davDones(state)) }
-        item { DavSectionHeader(strings.kitTitle, strings.kitSub) }
-        item { DavKitRow(strings = strings, state = state) }
+        item { DavSectionHeader(strings.courseMapTitle, strings.courseMapSub) }
         // Proposal 11 (build 1.2.58): the cumulative test
         // appears once at least one chapter is completed.
-        val doneCount = store.doneUnits(lang).size
+        val doneCount = model.store.doneUnits(model.lang).size
         if (doneCount > 0) {
             item {
                 DavCumulativeCard(strings = strings, doneCount = doneCount) {
-                    model.onNavigate(DavDest.Cumulative(lang))
+                    model.onNavigate(DavDest.Cumulative(model.lang))
+                }
+            }
+        }
+        for ((sectionTitle, chapters) in davMapSections(data.index)) {
+            if (sectionTitle != null) {
+                item { DavMapSectionTitle(sectionTitle) }
+            }
+            items(chapters) { chapterDto ->
+                val cardData = davChapterCardData(model.store, model.lang, strings, chapterDto, data.layers)
+                DavChapterCard(data = cardData, strings = strings) {
+                    cardData.chapter?.let { model.onNavigate(DavDest.Chapter(model.lang, it)) }
                 }
             }
         }
@@ -296,129 +256,93 @@ private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
     }
 }
 
-private fun davChapterState(
-    store: DavidsonStore,
-    lang: String,
-    summary: DavidsonUnitSummaryDto?,
-    data: DavTrackData
-): DavChapterState {
-    val unit = data.unit
-    val layers = data.layers
-    val unitId = summary?.id.orEmpty()
-    val totalBlocks = summary?.blocksCount ?: unit?.blocks?.size ?: 0
-    val read = store.readingBlock(lang, unitId)
-    val blocksRead = if (totalBlocks > 0) (read + 1).coerceIn(0, totalBlocks) else 0
-    val exitPassed = unitId in store.doneUnits(lang)
-    val problemsTotal = layers[DavidsonAccess.PROBLEMS_FILE]?.items?.size ?: 0
-    val skillsTotal = layers[DavidsonAccess.SKILLS_FILE]?.items?.size ?: 0
-    val drillsTotal = layers[DavidsonAccess.EMERGENCY_FILE]?.items?.size ?: 0
-    val caseTotal = unit?.case?.steps?.size ?: 0
-    val drillsDone = (store.drillKnown(lang) + store.drillReview(lang)).size
-    val caseDone = store.caseAnswered(lang, unitId).size
-    val problemsSeen = store.seenLayerItems(lang, DavidsonAccess.PROBLEMS_FILE).size
-    val skillsSeen = store.seenLayerItems(lang, DavidsonAccess.SKILLS_FILE).size
-    val unitPair = if (exitPassed && totalBlocks > 0) totalBlocks to totalBlocks else blocksRead to totalBlocks
-    val percent = DavidsonAccess.chapterProgress(
-        listOf(
-            problemsSeen to problemsTotal,
-            skillsSeen to skillsTotal,
-            unitPair,
-            (drillsDone + caseDone) to (drillsTotal + caseTotal)
-        )
-    )
-    return DavChapterState(
-        problemsSeen = problemsSeen,
-        problemsTotal = problemsTotal,
-        skillsSeen = skillsSeen,
-        skillsTotal = skillsTotal,
-        blocksRead = blocksRead,
-        totalBlocks = totalBlocks,
-        exitPassed = exitPassed,
-        drillsDone = drillsDone,
-        drillsTotal = drillsTotal,
-        caseDone = caseDone,
-        caseTotal = caseTotal,
-        termsTotal = summary?.termsCount ?: unit?.terms?.size ?: 0,
-        percent = percent,
-        chapter = summary?.chapter,
-        pages = summary?.bookPages,
-        title = summary?.chapterTitle,
-        offlineReady = data.downloaded
+@Composable
+private fun DavMapSectionTitle(title: String) {
+    Text(
+        title,
+        fontSize = 17.sp,
+        fontWeight = FontWeight.Bold,
+        color = MaroonPrimary,
+        modifier = Modifier.padding(top = 6.dp)
     )
 }
 
-/** The four journey steps' completion flags, in row order —
- * computed from the chapter state alone. */
-private fun davDones(state: DavChapterState): List<Boolean> = listOf(
-    state.problemsTotal > 0 && state.problemsSeen >= state.problemsTotal,
-    state.skillsTotal > 0 && state.skillsSeen >= state.skillsTotal,
-    state.exitPassed && (state.totalBlocks == 0 || state.blocksRead >= state.totalBlocks),
-    state.drillsTotal > 0 && state.drillsDone >= state.drillsTotal &&
-        state.caseDone >= state.caseTotal
-)
+/** One chapter card's display data, computed from the loaded
+ * layers and the student's recorded progress — every number
+ * real: the chapter's own filtered layer counts, its units'
+ * completions, and the four-component segment summary. */
+private fun davChapterCardData(
+    store: DavidsonStore,
+    lang: String,
+    strings: DavStrings,
+    chapterDto: DavidsonChapterDto,
+    layers: Map<String, DavidsonLayerDto>
+): DavChapterCardData {
+    val chapter = chapterDto.chapter
+    val problems = davSeenComponent(store, lang, DavidsonAccess.PROBLEMS_FILE, layers, chapter)
+    val skills = davSeenComponent(store, lang, DavidsonAccess.SKILLS_FILE, layers, chapter)
+    val drills = davDrillComponent(store, lang, layers, chapter)
+    val ids = chapterDto.units.orEmpty().mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
+    val doneUnits = store.doneUnits(lang)
+    val unitsDone = ids.count { it in doneUnits }
+    val filled = listOf(problems, skills, unitsDone to ids.size, drills).count { davComponentDone(it) }
+    val sub = listOfNotNull(
+        chapterDto.bookPages?.takeIf { it.isNotBlank() }?.let { strings.bookPagesWord + " " + it },
+        strings.unitsCountLabel(ids.size)
+    ).joinToString(" · ")
+    return DavChapterCardData(
+        chapter = chapter,
+        title = chapterDto.chapterTitle ?: chapter?.let { strings.chapterLabel(it) }.orEmpty(),
+        sub = sub,
+        filled = filled,
+        unitsDone = unitsDone,
+        unitsTotal = ids.size,
+        complete = filled == CHAPTER_SEGMENTS
+    )
+}
 
 @Composable
-private fun DavHero(
-    strings: DavStrings,
-    state: DavChapterState,
-    stopLabel: String?,
-    onContinue: () -> Unit,
-    onBooklet: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(Brush.verticalGradient(listOf(MaroonPrimary, MaroonDark)))
-            .padding(20.dp)
+private fun DavChapterCard(data: DavChapterCardData, strings: DavStrings, onClick: () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = RoseSurface),
+        modifier = Modifier.fillMaxWidth().clickable(enabled = data.chapter != null) { onClick() }
     ) {
-        Column {
-            val chapterLine = strings.chapterWord + " " + (state.chapter?.toString() ?: "") +
-                (state.pages?.let { " · " + strings.bookPagesWord + " " + it } ?: "")
-            Text(chapterLine, color = GoldAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                state.title.orEmpty(),
-                color = TextOnDark,
-                fontSize = 27.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DavPill(strings.heroUnitChip, Color.White.copy(alpha = HERO_CHIP_ALPHA), TextOnDark)
-                DavPill(strings.heroBookletChip, Color.White.copy(alpha = HERO_CHIP_ALPHA), TextOnDark) { onBooklet() }
-                if (state.offlineReady) {
-                    DavPill(strings.offlineChip, Color.White.copy(alpha = HERO_CHIP_ALPHA), TextOnDark)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(
+                Spacer(
                     modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(RoseSurface)
-                        .clickable { onContinue() }
-                        .padding(14.dp)
-                ) {
-                    Text(
-                        if (stopLabel == null) strings.startChapter else strings.continueTitle,
-                        color = MaroonPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (stopLabel != null) {
-                        Text(
-                            strings.stoppedAtWord + ": " + stopLabel,
-                            color = TextSecondary,
-                            fontSize = 12.sp,
-                            maxLines = 1
-                        )
+                        .width(4.dp)
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(GoldAccent)
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(data.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = TextPrimary)
+                    if (data.sub.isNotBlank()) {
+                        Spacer(Modifier.height(3.dp))
+                        Text(data.sub, fontSize = 12.5.sp, color = TextSecondary)
                     }
                 }
-                Spacer(Modifier.width(14.dp))
-                DavProgressRing(percent = state.percent)
+                if (data.complete) {
+                    Box(
+                        modifier = Modifier.size(30.dp).clip(CircleShape)
+                            .background(SuccessGreen),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Check, contentDescription = null, tint = RoseSurface, modifier = Modifier.size(18.dp))
+                    }
+                } else if (data.unitsTotal > 0) {
+                    DavPill(
+                        strings.doneChip(data.unitsDone, data.unitsTotal),
+                        RoseSurfaceVariant,
+                        TextSecondary
+                    )
+                }
             }
+            Spacer(Modifier.height(12.dp))
+            DavSegments(filled = data.filled, total = CHAPTER_SEGMENTS)
         }
     }
 }
@@ -437,164 +361,6 @@ private fun DavDownloadRow(
         if (downloading) {
             Spacer(Modifier.width(10.dp))
             CircularProgressIndicator(color = MaroonPrimary, modifier = Modifier.size(20.dp))
-        }
-    }
-}
-
-@Composable
-private fun DavJourneyRows(
-    model: DavTrackModel,
-    summary: DavidsonUnitSummaryDto?,
-    state: DavChapterState,
-    layers: Map<String, DavidsonLayerDto>,
-    dones: List<Boolean>
-) {
-    val lang = model.lang
-    val strings = model.strings
-    val onNavigate = model.onNavigate
-    val unitId = summary?.id.orEmpty()
-    val currentIdx = dones.indexOfFirst { !it }
-    fun rowState(i: Int): DavRowState = when {
-        dones[i] -> DavRowState.DONE
-        i == currentIdx -> DavRowState.CURRENT
-        else -> DavRowState.TODO
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        DavJourneyRow(
-            DavJourneyRowData(
-                icon = Icons.Filled.Explore,
-                title = strings.problemsTitle,
-                sub = "",
-                chip = davSeenChip(strings, dones[0], state.problemsSeen, state.problemsTotal),
-                rowState = rowState(0)
-            )
-        ) { onNavigate(DavDest.Layer(lang, DavidsonAccess.PROBLEMS_FILE)) }
-        DavJourneyRow(
-            DavJourneyRowData(
-                icon = Icons.Filled.MedicalServices,
-                title = strings.skillsTitle,
-                sub = "",
-                chip = davSeenChip(strings, dones[1], state.skillsSeen, state.skillsTotal),
-                rowState = rowState(1)
-            )
-        ) { onNavigate(DavDest.Layer(lang, DavidsonAccess.SKILLS_FILE)) }
-        DavJourneyRow(
-            DavJourneyRowData(
-                icon = Icons.Filled.MenuBook,
-                title = strings.unitRowTitle,
-                sub = strings.unitRowSub(state.totalBlocks),
-                chip = when {
-                    dones[2] -> strings.doneChip(state.blocksRead, state.totalBlocks)
-                    state.blocksRead > 0 || state.exitPassed -> strings.inProgress
-                    else -> strings.notStarted
-                },
-                rowState = rowState(2)
-            )
-        ) { onNavigate(DavDest.Unit(lang, unitId, 0)) }
-        DavJourneyRow(
-            DavJourneyRowData(
-                icon = Icons.Filled.Flag,
-                title = strings.emergencyRowTitle,
-                sub = layers[DavidsonAccess.EMERGENCY_FILE]?.title.orEmpty(),
-                chip = if (state.drillsTotal > 0) {
-                    if (dones.last()) strings.doneChip(state.drillsDone, state.drillsTotal)
-                    else strings.drillsChip(state.drillsTotal)
-                } else null,
-                rowState = rowState(ROW_EMERGENCY_INDEX)
-            )
-        ) { onNavigate(DavDest.Emergency(lang)) }
-    }
-}
-
-private data class DavJourneyRowData(
-    val icon: ImageVector,
-    val title: String,
-    val sub: String,
-    val chip: String?,
-    val rowState: DavRowState
-)
-
-@Composable
-private fun DavJourneyRow(data: DavJourneyRowData, onClick: () -> Unit) {
-    val rowState = data.rowState
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
-        border = if (rowState == DavRowState.CURRENT) BorderStroke(1.5.dp, GoldAccent) else null,
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val circleBg = when (rowState) {
-                DavRowState.DONE -> SuccessGreen.copy(alpha = CHIP_BG_ALPHA)
-                DavRowState.CURRENT -> MaroonPrimary
-                DavRowState.TODO -> RoseSurfaceVariant
-            }
-            Box(
-                modifier = Modifier.size(44.dp).clip(CircleShape).background(circleBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    if (rowState == DavRowState.DONE) Icons.Filled.Check else data.icon,
-                    contentDescription = null,
-                    tint = when (rowState) {
-                        DavRowState.DONE -> SuccessGreen
-                        DavRowState.CURRENT -> TextOnDark
-                        DavRowState.TODO -> MaroonPrimary
-                    },
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(data.title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                if (data.sub.isNotBlank()) {
-                    Text(data.sub, fontSize = 12.5.sp, color = TextSecondary, maxLines = 1)
-                }
-            }
-            val chip = data.chip
-            if (chip != null) {
-                DavPill(
-                    chip,
-                    if (rowState == DavRowState.DONE) {
-                        SuccessGreen.copy(alpha = CHIP_BG_ALPHA)
-                    } else {
-                        RoseSurfaceVariant
-                    },
-                    if (rowState == DavRowState.DONE) SuccessGreen else TextSecondary
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DavKitRow(strings: DavStrings, state: DavChapterState) {
-    val tiles = listOf(
-        Triple(Icons.Filled.Explore, state.problemsTotal, strings.kitProblems),
-        Triple(Icons.Filled.Timer, state.drillsTotal, strings.kitDrills),
-        Triple(Icons.Filled.MedicalServices, state.skillsTotal, strings.kitSkills),
-        Triple(Icons.Filled.Translate, state.termsTotal, strings.kitTerms)
-    )
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(modifier = Modifier.padding(vertical = 14.dp, horizontal = 8.dp)) {
-            for ((icon, value, label) in tiles) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(icon, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.height(4.dp))
-                    Text(value.toString(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                    Text(label, fontSize = 11.5.sp, color = TextSecondary, maxLines = 1)
-                }
-            }
         }
     }
 }

@@ -182,3 +182,35 @@ fun DavStrings.zubdaSub(count: Int): String =
 /** «Chapter 27» / «الفصل 27» for the related-chapters cards. */
 fun DavStrings.chapterLabel(chapter: Int): String =
     if (ar) "الفصل " + chapter else "Chapter " + chapter
+
+/** The course map's title (build 1.2.60 — the track screen
+ * is now the map of the book's sections and chapters). */
+val DavStrings.courseMapTitle: String
+    get() = if (ar) "خريطة الكورس" else "Course map"
+
+/** The course map's subtitle (build 1.2.60). */
+val DavStrings.courseMapSub: String
+    get() = if (ar) {
+        "خريطة الكورس — أقسام الكتاب وفصوله بترتيب الكتاب"
+    } else {
+        "Course map — the book's sections and chapters, in book order"
+    }
+
+/** A chapter card's unit count: «8 وحدات» / "8 units". */
+fun DavStrings.unitsCountLabel(count: Int): String = when {
+    ar -> count.toString() + " وحدات"
+    count == 1 -> "1 unit"
+    else -> count.toString() + " units"
+}
+
+/** The chapter home's units-list title (build 1.2.60). */
+val DavStrings.chapterUnitsTitle: String
+    get() = if (ar) "وحدات الفصل" else "The chapter's units"
+
+/** The chapter home's units-list subtitle. */
+val DavStrings.chapterUnitsSub: String
+    get() = if (ar) {
+        "افتح أي وحدة واقرأها كاملة — بترتيب الكتاب"
+    } else {
+        "Open any unit and read it whole — in book order"
+    }

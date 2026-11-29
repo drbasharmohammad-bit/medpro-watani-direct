@@ -221,6 +221,49 @@ class DavidsonAccessTest {
     }
 
     @Test
+    fun layerItemsForChapterFiltersKeepingGlobalIndices() {
+        // Build 1.2.60 (SPEC §4): a layer file accumulates
+        // every chapter's items; the chapter view keeps only
+        // its own — each with its GLOBAL index, because
+        // progress is recorded by global index.
+        fun item(chapter: Int?) = DavidsonLayerItemDto("t", "x", "u", chapter = chapter)
+        val layer = DavidsonLayerDto(
+            chapter = null,
+            title = "Problems",
+            items = listOf(item(27), item(18), item(27), item(null))
+        )
+        val for27 = DavidsonAccess.layerItemsForChapter(layer, 27)
+        assertEquals(listOf(0, 2), for27.map { it.index })
+        assertEquals(listOf(1), DavidsonAccess.layerItemsForChapter(layer, 18).map { it.index })
+        // No chapter: the whole file, unfiltered (resume path).
+        assertEquals(listOf(0, 1, 2, 3), DavidsonAccess.layerItemsForChapter(layer, null).map { it.index })
+        // An item without its own chapter inherits the FILE's
+        // chapter (the v1 single-chapter layer files).
+        val v1Layer = DavidsonLayerDto(chapter = 27, title = "P", items = listOf(item(null), item(18)))
+        assertEquals(listOf(0), DavidsonAccess.layerItemsForChapter(v1Layer, 27).map { it.index })
+        assertEquals(27, DavidsonAccess.itemChapter(item(null), 27))
+        assertEquals(18, DavidsonAccess.itemChapter(item(18), 27))
+    }
+
+    @Test
+    fun fileStaleSharesTheFigureRule() {
+        // Build 1.2.60: the manifest freshness rule now covers
+        // every content file, with figureStale delegating.
+        assertEquals(false, DavidsonAccess.fileStale(100L, "abc123", 100L, "abc123"))
+        assertEquals(true, DavidsonAccess.fileStale(99L, "abc123", 100L, "abc123"))
+        assertEquals(true, DavidsonAccess.fileStale(100L, "xyz999", 100L, "abc123"))
+        assertEquals(false, DavidsonAccess.fileStale(100L, "abc123", null, null))
+        assertEquals(
+            DavidsonAccess.figureStale(100L, "xyz999", 100L, "abc123"),
+            DavidsonAccess.fileStale(100L, "xyz999", 100L, "abc123")
+        )
+        assertEquals(
+            "davidson/en/units/ch27-u1.json",
+            DavidsonAccess.manifestKey("en/units/ch27-u1.json")
+        )
+    }
+
+    @Test
     fun figureManifestKeyPrefixesDavidson() {
         assertEquals(
             "davidson/figs/ch27/fig-27-01.webp",

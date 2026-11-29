@@ -179,4 +179,78 @@ class DavidsonUnitContractTest {
         assertEquals(28, summary.cardsCount)
         assertEquals(26, summary.termsCount)
     }
+
+    @Test
+    fun indexV2ParsesSectionsChaptersUnits() {
+        // Build 1.2.60 (SPEC §6) — the multi-section index:
+        // sections in book order, each holding its chapters
+        // with their units, layers and booklet.
+        val json = """
+            {"lang": "en", "title": "Davidson",
+             "sections": [
+               {"id": "cardiovascular", "title": "Cardiovascular disease",
+                "chapters": [
+                  {"chapter": 18, "chapterTitle": "Cardiovascular disease",
+                   "bookPages": "500-560", "booklet": "booklets/ch18.pdf",
+                   "layers": {"problems": "problems.json"},
+                   "units": [{"id": "ch18-u1", "chapter": 18, "title": "Chest pain",
+                              "file": "en/units/ch18-u1.json"},
+                             {"id": "ch18-u2", "chapter": 18, "title": "Heart failure"}]}
+                ]},
+               {"id": "neurology", "title": "Neurology",
+                "chapters": [
+                  {"chapter": 26, "chapterTitle": "Neurological disease",
+                   "units": [{"id": "ch26-u1", "chapter": 26}]},
+                  {"chapter": 27, "chapterTitle": "Stroke disease",
+                   "units": [{"id": "ch27-u1", "chapter": 27}]}
+                ]}
+             ]}
+        """.trimIndent()
+        val index = moshi.adapter(DavidsonIndexDto::class.java).fromJson(json)
+        assertNotNull(index)
+        index!!
+        assertEquals(2, index.sections!!.size)
+        assertEquals("Cardiovascular disease", index.sections[0].title)
+        val chapters = DavidsonAccess.chaptersOf(index)
+        assertEquals(listOf(18, 26, 27), chapters.map { it.chapter })
+        assertEquals("booklets/ch18.pdf", chapters[0].booklet)
+        assertEquals("problems.json", chapters[0].layers!!["problems"])
+        assertEquals("en/units/ch18-u1.json", chapters[0].units!![0].file)
+        assertEquals(
+            listOf("ch18-u1", "ch18-u2", "ch26-u1", "ch27-u1"),
+            DavidsonAccess.unitsOf(index).map { it.id }
+        )
+        assertEquals("Stroke disease", DavidsonAccess.chapterByNumber(index, 27)!!.chapterTitle)
+        assertEquals(null, DavidsonAccess.chapterByNumber(index, 99))
+    }
+
+    @Test
+    fun indexV1SynthesisesItsSingleChapter() {
+        // Backward compatibility: the published v1 index (flat
+        // chapter fields, no sections) yields exactly one
+        // chapter carrying those fields — and a sparse v1
+        // index without flat fields falls back to its first
+        // unit's, so the course map renders both.
+        val full = moshi.adapter(DavidsonIndexDto::class.java).fromJson(
+            """{"lang": "en", "chapter": 27, "chapterTitle": "Stroke disease",
+                "bookPages": "1232-1249", "booklet": "booklets/ch27.pdf",
+                "units": [{"id": "ch27-u1", "chapter": 27}]}"""
+        )!!
+        val chapters = DavidsonAccess.chaptersOf(full)
+        assertEquals(1, chapters.size)
+        assertEquals(27, chapters[0].chapter)
+        assertEquals("Stroke disease", chapters[0].chapterTitle)
+        assertEquals("booklets/ch27.pdf", chapters[0].booklet)
+        assertEquals(listOf("ch27-u1"), DavidsonAccess.unitsOf(full).map { it.id })
+
+        val sparse = moshi.adapter(DavidsonIndexDto::class.java).fromJson(
+            """{"lang": "en", "units": [{"id": "ch27-u1", "chapter": 27,
+                "chapterTitle": "Stroke", "bookPages": "1187-1210"}]}"""
+        )!!
+        val sparseChapters = DavidsonAccess.chaptersOf(sparse)
+        assertEquals(1, sparseChapters.size)
+        assertEquals(27, sparseChapters[0].chapter)
+        assertEquals("Stroke", sparseChapters[0].chapterTitle)
+        assertEquals("1187-1210", sparseChapters[0].bookPages)
+    }
 }

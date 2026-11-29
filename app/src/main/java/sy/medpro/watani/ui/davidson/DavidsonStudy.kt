@@ -67,11 +67,17 @@ private const val CHIP_BG_ALPHA = 0.12f
  * case step records it — both feed the journey progress.
  */
 @Composable
-fun DavidsonLayerScreen(store: DavidsonStore, lang: String, file: String, onBack: () -> Unit) {
+fun DavidsonLayerScreen(
+    store: DavidsonStore,
+    lang: String,
+    file: String,
+    chapter: Int? = null,
+    onBack: () -> Unit
+) {
     val strings = remember(lang) { DavStrings(lang) }
     var layer by remember(lang, file) { mutableStateOf<DavidsonLayerDto?>(null) }
     var failed by remember(lang, file) { mutableStateOf(false) }
-    var openIdx by remember(lang, file) { mutableStateOf(-1) }
+    var openGlobal by remember(lang, file, chapter) { mutableStateOf(-1) }
     var seen by remember(lang, file) { mutableStateOf<Set<Int>>(emptySet()) }
     LaunchedEffect(lang, file) {
         val loaded = withContext(Dispatchers.IO) { store.loadLayer(lang, file) }
@@ -83,6 +89,11 @@ fun DavidsonLayerScreen(store: DavidsonStore, lang: String, file: String, onBack
             store.recordLastStop(lang, "layer|" + file + "|" + loaded.title.orEmpty())
         }
     }
+    // Build 1.2.60: a chapter's layer shows only that
+    // chapter's items (the file accumulates every chapter);
+    // seen/open state is keyed by the GLOBAL item index, so
+    // filtering never renumbers progress.
+    val visible = layer?.let { DavidsonAccess.layerItemsForChapter(it, chapter) }.orEmpty()
     Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
         DavStudyHeader(title = layer?.title ?: davLayerFallback(strings, file), onBack = onBack)
         when {
@@ -94,15 +105,16 @@ fun DavidsonLayerScreen(store: DavidsonStore, lang: String, file: String, onBack
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                itemsIndexed(layer!!.items.orEmpty()) { i, item ->
+                items(visible) { entry ->
+                    val global = entry.index
                     DavLayerItemCard(
-                        item = item,
-                        seen = i in seen,
-                        open = openIdx == i,
+                        item = entry.value,
+                        seen = global in seen,
+                        open = openGlobal == global,
                         onToggle = {
-                            openIdx = if (openIdx == i) -1 else i
-                            if (openIdx == i) {
-                                store.markLayerItemSeen(lang, file, i)
+                            openGlobal = if (openGlobal == global) -1 else global
+                            if (openGlobal == global) {
+                                store.markLayerItemSeen(lang, file, global)
                                 seen = store.seenLayerItems(lang, file)
                             }
                         }
