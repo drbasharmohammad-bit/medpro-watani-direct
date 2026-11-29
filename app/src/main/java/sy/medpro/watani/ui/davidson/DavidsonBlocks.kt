@@ -272,12 +272,8 @@ private fun DavFigureCard(
     onTerm: (DavidsonTermDto) -> Unit
 ) {
     // Build 1.2.59 — the card renders the LOCAL cached file
-    // only, decoded at display size via the shared
-    // ImageDecode helper: no URL model, no double fetch, no
-    // model flip (the 1.2.58 jank). The store's cache fill is
-    // the single fetch path, warmed by the unit-open
-    // prefetch; until the bitmap lands the card holds the
-    // figure's place at its published aspect ratio.
+    // only, decoded at display size via ImageDecode: no URL
+    // model, no double fetch, no flip (the 1.2.58 jank).
     val image = block.image?.trim().orEmpty()
     val ratioW = block.w ?: 0
     val ratioH = block.h ?: 0
@@ -300,20 +296,10 @@ private fun DavFigureCard(
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row {
-                Icon(
-                    Icons.Filled.Image,
-                    contentDescription = null,
-                    tint = GoldAccentDark,
-                    modifier = Modifier.size(28.dp)
-                )
+                Icon(Icons.Filled.Image, null, tint = GoldAccentDark, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(
-                        strings.figureLabel,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = GoldAccentDark
-                    )
+                    Text(strings.figureLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = GoldAccentDark)
                     val title = block.title
                     if (!title.isNullOrBlank()) {
                         Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaroonInk)
