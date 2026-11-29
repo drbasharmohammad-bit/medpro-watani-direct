@@ -178,13 +178,11 @@ private fun DavEmergencyRoom(model: DavEmergencyModel) {
     var review by remember(lang) { mutableStateOf<Set<Int>>(emptySet()) }
     LaunchedEffect(lang, model.chapter) {
         val loaded = withContext(Dispatchers.IO) { davLoadEmergency(store, lang, model.chapter) }
-        if (loaded == null) {
-            failed = true
-        } else {
-            load = loaded
-            known = loaded.known
-            review = loaded.review
-            pos = loaded.startPos
+        when (loaded) {
+            null -> failed = true
+            else -> {
+                load = loaded; known = loaded.known; review = loaded.review; pos = loaded.startPos
+            }
         }
     }
     LaunchedEffect(Unit) {
