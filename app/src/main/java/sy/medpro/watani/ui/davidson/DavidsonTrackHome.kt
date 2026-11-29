@@ -215,37 +215,27 @@ fun DavidsonTrackScreen(
  * instead of swapping content under the student. Returns
  * [base] itself when nothing changed. */
 private suspend fun davLoadTrack(store: DavidsonStore, lang: String, base: DavLoadedTrack? = null): DavLoadedTrack? {
-    var early: DavLoadedTrack? = null
     var displayIndex: DavidsonIndexDto? = null
     if (base != null) {
-        if (!store.revalidateTrack(lang)) {
-            early = base
-        } else {
-            val fresh = store.loadIndex(lang)
-            val sameIds = fresh?.units.orEmpty().map { it.id } == base.index.units.orEmpty().map { it.id }
-            displayIndex = if (fresh != null && sameIds) fresh else base.index
-        }
+        if (!store.revalidateTrack(lang)) return base
+        val fresh = store.loadIndex(lang)
+        val sameIds = fresh?.units.orEmpty().map { it.id } == base.index.units.orEmpty().map { it.id }
+        displayIndex = if (fresh != null && sameIds) fresh else base.index
     }
-    val result: DavLoadedTrack?
-    if (early != null) {
-        result = early
-    } else {
-        result = (displayIndex ?: store.loadIndex(lang))?.let { loaded ->
-            val uid = loaded.units.orEmpty().firstOrNull()?.id
-            var unit: DavidsonUnitDto? = null
-            var downloaded = false
-            if (uid != null) {
-                unit = store.loadUnit(lang, uid)
-                downloaded = store.readCached(lang, DavidsonAccess.unitCachePath(lang, uid)) != null
-            }
-            val map = mutableMapOf<String, DavidsonLayerDto>()
-            for (f in DavidsonAccess.LAYER_FILES) {
-                store.loadLayer(lang, f)?.let { map[f] = it }
-            }
-            DavLoadedTrack(loaded, unit, map, downloaded)
-        }
+    val loaded = displayIndex ?: store.loadIndex(lang)
+    val uid = loaded?.units.orEmpty().firstOrNull()?.id
+    var unit: DavidsonUnitDto? = null
+    var downloaded = false
+    if (uid != null) {
+        unit = store.loadUnit(lang, uid)
+        downloaded = store.readCached(lang, DavidsonAccess.unitCachePath(lang, uid)) != null
     }
-    return result
+    val map = mutableMapOf<String, DavidsonLayerDto>()
+    val layerFiles = if (loaded == null) emptyList() else DavidsonAccess.LAYER_FILES
+    for (f in layerFiles) {
+        store.loadLayer(lang, f)?.let { map[f] = it }
+    }
+    return loaded?.let { DavLoadedTrack(it, unit, map, downloaded) }
 }
 
 @Composable
