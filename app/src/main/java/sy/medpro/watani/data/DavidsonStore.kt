@@ -149,14 +149,37 @@ class DavidsonStore(context: Context) {
         } else false
     }
 
-    /** One cached figure's silent revalidation (bytes). A
-     * figure that was never cached is left to its normal
-     * load; only an existing stale copy is refreshed. */
-    suspend fun revalidateFigure(image: String): Boolean {
+    /** The published content manifest, fetched once per
+     * revalidation round (build 1.2.59): per-path size +
+     * sha256[:16] — the cheap freshness truth for figures. */
+    private fun loadContentManifest(): Map<String, DavidsonManifestEntryDto> {
+        val text = fetch(DavidsonAccess.CONTENT_MANIFEST_URL) ?: return emptyMap()
+        return runCatching {
+            moshi.adapter(DavidsonManifestDto::class.java).fromJson(text)?.files.orEmpty()
+        }.getOrDefault(emptyMap())
+    }
+
+    /** sha256[:16] of a local file — the content manifest's
+     * fingerprint convention. */
+    private fun sha256File16(file: File): String? = runCatching {
+        MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+            .joinToString("") { "%02x".format(it) }.substring(0, MANIFEST_HASH_LENGTH)
+    }.getOrNull()
+
+    /** One cached figure's silent revalidation — CHEAP since
+     * build 1.2.59: the cached copy is compared against its
+     * content-manifest entry (file size + a locally computed
+     * fingerprint — no download at all) and re-fetched ONLY
+     * when the entry proves it changed; without an entry the
+     * cache is kept as is. A figure that was never cached is
+     * left to its normal load / the unit-open prefetch. */
+    suspend fun revalidateFigure(image: String, entry: DavidsonManifestEntryDto?): Boolean {
         val path = image.trim().trimStart('/')
         val target = cacheFile(path)
         return when {
             path.isBlank() || path.startsWith("http") || !target.isFile -> false
+            entry == null -> false
+            !DavidsonAccess.figureStale(target.length(), sha256File16(target), entry.size, entry.hash) -> false
             else -> {
                 val fresh = fetchBytes(DavidsonAccess.BASE_URL + path)
                 val current = runCatching { target.readBytes() }.getOrNull()
@@ -178,7 +201,9 @@ class DavidsonStore(context: Context) {
      * book's figures). Every file of the track is refetched
      * and replaced ONLY when its bytes differ; a network
      * failure keeps the cache. Returns true when anything
-     * changed.
+     * changed. (Build 1.2.59: figures are the one exception —
+     * they are checked against the content manifest and
+     * refetched only when proven stale, never wholesale.)
      */
     suspend fun revalidateTrack(lang: String): Boolean {
         var changed = revalidateIndex(lang)
@@ -192,11 +217,19 @@ class DavidsonStore(context: Context) {
         }
         val chapter = index?.chapter ?: index?.units.orEmpty().firstOrNull()?.chapter
         if (chapter != null && revalidateBooklet(lang, chapter)) changed = true
-        for (id in ids) {
-            val unit = loadUnit(lang, id) ?: continue
-            for (block in unit.blocks.orEmpty()) {
-                val image = block.image?.trim().orEmpty()
-                if (image.isNotBlank() && revalidateFigure(image)) changed = true
+        // Build 1.2.59: figures revalidate cheaply — one small
+        // manifest fetch serves every figure's freshness check,
+        // and only a proven-stale figure is re-downloaded (the
+        // 1.2.58 round re-downloaded every cached figure whole
+        // on every section open).
+        val figureImages = ids.flatMap { id ->
+            loadUnit(lang, id)?.blocks.orEmpty()
+                .mapNotNull { it.image?.trim()?.takeIf { p -> p.isNotBlank() } }
+        }
+        if (figureImages.isNotEmpty()) {
+            val manifest = loadContentManifest()
+            for (image in figureImages) {
+                if (revalidateFigure(image, manifest[DavidsonAccess.figureManifestKey(image)])) changed = true
             }
         }
         return changed
@@ -288,6 +321,19 @@ class DavidsonStore(context: Context) {
         val bytes = fetchBytes(DavidsonAccess.BASE_URL + path) ?: return null
         writeBytesAtomic(target, bytes)
         return if (target.isFile && target.length() > 0) target else null
+    }
+
+    /** Warms this unit's figure cache (build 1.2.59): called
+     * in the background when a unit opens, so every figure
+     * card further down the scroll already renders a local
+     * file — the reader itself never waits on the network
+     * for an image. Best-effort, exactly like the figures of
+     * a track download. */
+    suspend fun prefetchFigures(unit: DavidsonUnitDto) {
+        for (block in unit.blocks.orEmpty()) {
+            val image = block.image?.trim().orEmpty()
+            if (image.isNotBlank()) loadFigure(image)
+        }
     }
 
     /** The already-cached figure file, without any fetch. */
@@ -423,5 +469,6 @@ class DavidsonStore(context: Context) {
     companion object {
         const val PREFS_NAME = "davidson_progress"
         private const val TIMEOUT_MS = 20_000
+        private const val MANIFEST_HASH_LENGTH = 16
     }
 }

@@ -143,6 +143,7 @@ fun DavidsonTrackScreen(
     val strings = remember(lang) { DavStrings(lang) }
     val scope = rememberCoroutineScope()
     var index by remember(lang) { mutableStateOf<DavidsonIndexDto?>(null) }
+    var baseTrack by remember(lang) { mutableStateOf<DavLoadedTrack?>(null) }
     var failed by remember(lang) { mutableStateOf(false) }
     var unit by remember(lang) { mutableStateOf<DavidsonUnitDto?>(null) }
     var layers by remember(lang) { mutableStateOf<Map<String, DavidsonLayerDto>>(emptyMap()) }
@@ -153,10 +154,25 @@ fun DavidsonTrackScreen(
         if (loaded == null) {
             failed = true
         } else {
+            baseTrack = loaded
             index = loaded.index
             unit = loaded.unit
             layers = loaded.layers
             downloaded = loaded.downloaded
+        }
+    }
+    // Build 1.2.59: the whole-track revalidation no longer
+    // blocks the home — the cached track renders first, the
+    // revalidation runs behind it, and only a real change
+    // re-reads the display copies (the 1.2.58 swap rules).
+    LaunchedEffect(baseTrack) {
+        val base = baseTrack ?: return@LaunchedEffect
+        val refreshed = withContext(Dispatchers.IO) { davRevalidateAndRefresh(store, lang, base) }
+        if (refreshed !== base) {
+            index = refreshed.index
+            unit = refreshed.unit
+            layers = refreshed.layers
+            downloaded = refreshed.downloaded
         }
     }
     Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
@@ -195,17 +211,12 @@ fun DavidsonTrackScreen(
 }
 
 /** Loads everything the track home renders (index, first
- * unit, the three layers), then silently revalidates the
- * whole track (build 1.2.58: index + units + layers +
- * booklet + figures — 1.2.57 revalidated the index alone
- * and stale phase-0 layers kept rendering): the on-screen
- * index copy is swapped only for a pure metadata refresh
- * (same unit ids — e.g. a corrected title); a structural
- * change applies from the next open instead of swapping
- * content under the student. */
+ * unit, the three layers) cache-first — since build 1.2.59
+ * the home never waits on the network: the whole-track
+ * silent revalidation runs behind the rendered home in
+ * [davRevalidateAndRefresh]. */
 private suspend fun davLoadTrack(store: DavidsonStore, lang: String): DavLoadedTrack? {
     val loaded = store.loadIndex(lang) ?: return null
-    var displayIndex = loaded
     val uid = loaded.units.orEmpty().firstOrNull()?.id
     var unit: DavidsonUnitDto? = null
     var downloaded = false
@@ -217,22 +228,41 @@ private suspend fun davLoadTrack(store: DavidsonStore, lang: String): DavLoadedT
     for (f in DavidsonAccess.LAYER_FILES) {
         store.loadLayer(lang, f)?.let { map[f] = it }
     }
-    // Build 1.2.58: revalidate the WHOLE track, not the index
-    // alone — a device holding phase-0 units/layers/booklet
-    // heals on this open, and the home re-reads the refreshed
-    // unit and layers so its counts speak the fresh content.
-    if (store.revalidateTrack(lang)) {
-        val fresh = store.loadIndex(lang)
-        val sameIds = fresh?.units.orEmpty().map { it.id } == loaded.units.orEmpty().map { it.id }
-        if (fresh != null && sameIds) displayIndex = fresh
-        if (uid != null) {
-            unit = store.loadUnit(lang, uid)
-            downloaded = store.readCached(lang, DavidsonAccess.unitCachePath(lang, uid)) != null
-        }
-        map.clear()
-        for (f in DavidsonAccess.LAYER_FILES) {
-            store.loadLayer(lang, f)?.let { map[f] = it }
-        }
+    return DavLoadedTrack(loaded, unit, map, downloaded)
+}
+
+/** The whole-track silent revalidation (build 1.2.58: index
+ * + units + layers + booklet + figures — 1.2.57 revalidated
+ * the index alone and stale phase-0 layers kept rendering),
+ * run behind the already-rendered home since build 1.2.59:
+ * when anything actually changed, the display copies are
+ * re-read under the 1.2.58 swap rules — the on-screen index
+ * copy is swapped only for a pure metadata refresh (same
+ * unit ids — e.g. a corrected title); a structural change
+ * applies from the next open instead of swapping content
+ * under the student. Returns [base] itself when nothing
+ * changed. */
+private suspend fun davRevalidateAndRefresh(
+    store: DavidsonStore,
+    lang: String,
+    base: DavLoadedTrack
+): DavLoadedTrack {
+    if (!store.revalidateTrack(lang)) return base
+    val loaded = base.index
+    var displayIndex = loaded
+    val fresh = store.loadIndex(lang)
+    val sameIds = fresh?.units.orEmpty().map { it.id } == loaded.units.orEmpty().map { it.id }
+    if (fresh != null && sameIds) displayIndex = fresh
+    val uid = loaded.units.orEmpty().firstOrNull()?.id
+    var unit: DavidsonUnitDto? = null
+    var downloaded = false
+    if (uid != null) {
+        unit = store.loadUnit(lang, uid)
+        downloaded = store.readCached(lang, DavidsonAccess.unitCachePath(lang, uid)) != null
+    }
+    val map = mutableMapOf<String, DavidsonLayerDto>()
+    for (f in DavidsonAccess.LAYER_FILES) {
+        store.loadLayer(lang, f)?.let { map[f] = it }
     }
     return DavLoadedTrack(displayIndex, unit, map, downloaded)
 }

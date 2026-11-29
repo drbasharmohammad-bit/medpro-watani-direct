@@ -89,7 +89,15 @@ fun DavidsonUnitScreen(model: DavUnitModel) {
     var failed by remember(lang, unitId) { mutableStateOf(false) }
     LaunchedEffect(lang, unitId) {
         val loaded = withContext(Dispatchers.IO) { model.store.loadUnit(lang, unitId) }
-        if (loaded == null) failed = true else unit = loaded
+        if (loaded == null) {
+            failed = true
+        } else {
+            unit = loaded
+            // Build 1.2.59: warm this unit's figures in the
+            // background, so a figure card reached by scrolling
+            // renders its local file at once.
+            withContext(Dispatchers.IO) { model.store.prefetchFigures(loaded) }
+        }
     }
     Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
         when {

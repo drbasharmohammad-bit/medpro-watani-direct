@@ -1,8 +1,11 @@
 package sy.medpro.watani.ui.davidson
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -43,13 +47,13 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonBlockDto
 import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.data.DavidsonTermDto
+import sy.medpro.watani.ui.ImageDecode
 import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.GoldAccentDark
@@ -267,18 +271,27 @@ private fun DavFigureCard(
     store: DavidsonStore,
     onTerm: (DavidsonTermDto) -> Unit
 ) {
-    // Build 1.2.58 — when the content carries the figure's
-    // image (the figures line publishes it compressed and sets
-    // the block's `image`), the card renders the book's actual
-    // figure: the offline-cached file when the track was
-    // downloaded, otherwise the content URL (fetched into the
-    // cache on first sight). Without an image the card keeps
-    // its caption-only form.
+    // Build 1.2.59 — the card renders the LOCAL cached file
+    // only, decoded downsampled toward display width through
+    // the shared ImageDecode helper; no image loader is ever
+    // handed the server URL, so there is no double fetch, no
+    // model flip and no second decode (the 1.2.58 jank). The
+    // single fetch path is the store's own cache fill, warmed
+    // ahead of the scroll by the unit-open prefetch. Until
+    // the bitmap lands, the card holds the figure's place at
+    // the published aspect ratio (the block's w/h), so the
+    // list never jumps. Without an image the card keeps its
+    // caption-only form.
     val image = block.image?.trim().orEmpty()
-    var localFile by remember(image) { mutableStateOf(store.cachedFigure(image)) }
+    var bitmap by remember(image) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(image) {
-        if (image.isNotBlank() && localFile == null) {
-            localFile = withContext(Dispatchers.IO) { store.loadFigure(image) }
+        if (image.isNotBlank() && bitmap == null) {
+            val file = withContext(Dispatchers.IO) { store.loadFigure(image) }
+            if (file != null) {
+                bitmap = withContext(Dispatchers.IO) {
+                    ImageDecode.decodeFileDownsampled(file.absolutePath, ImageDecode.FIGURE_TARGET_WIDTH_PX)
+                }
+            }
         }
     }
     Card(
@@ -310,14 +323,31 @@ private fun DavFigureCard(
             }
             if (image.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))
-                AsyncImage(
-                    model = localFile ?: DavidsonAccess.figureUrl(image),
-                    contentDescription = block.title,
-                    contentScale = ContentScale.FillWidth,
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .aspectRatio(davFigureRatio(block))
                         .clip(RoundedCornerShape(12.dp))
-                )
+                        .background(RoseSurface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val ready = bitmap
+                    if (ready != null) {
+                        Image(
+                            bitmap = ready.asImageBitmap(),
+                            contentDescription = block.title,
+                            contentScale = ContentScale.FillWidth,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        Icon(
+                            Icons.Filled.Image,
+                            contentDescription = null,
+                            tint = GoldAccentDark,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                }
             }
             val caption = block.caption
             if (!caption.isNullOrBlank()) {
@@ -326,6 +356,17 @@ private fun DavFigureCard(
             }
         }
     }
+}
+
+private const val FIGURE_FALLBACK_RATIO = 4f / 3f
+
+/** The figure card's reserved aspect ratio: the published
+ * source dimensions (the block's w/h) when the content
+ * carries them, a neutral 4:3 until it does. */
+private fun davFigureRatio(block: DavidsonBlockDto): Float {
+    val w = block.w ?: 0
+    val h = block.h ?: 0
+    return if (w > 0 && h > 0) w.toFloat() / h.toFloat() else FIGURE_FALLBACK_RATIO
 }
 
 /** An examination map as the mockup's check-yourself card: a

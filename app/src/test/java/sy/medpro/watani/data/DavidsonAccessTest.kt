@@ -207,6 +207,32 @@ class DavidsonAccessTest {
     }
 
     @Test
+    fun figureStaleOnlyOnProvenChange() {
+        // Identical size + fingerprint: fresh, no re-download.
+        assertEquals(false, DavidsonAccess.figureStale(100L, "abc123", 100L, "abc123"))
+        // A different size proves a change on its own.
+        assertEquals(true, DavidsonAccess.figureStale(99L, "abc123", 100L, "abc123"))
+        // Same size, different fingerprint: stale.
+        assertEquals(true, DavidsonAccess.figureStale(100L, "xyz999", 100L, "abc123"))
+        // No manifest entry: the cache is kept, never re-fetched blind.
+        assertEquals(false, DavidsonAccess.figureStale(100L, "abc123", null, null))
+        // Unreadable local fingerprint at a matching size: kept.
+        assertEquals(false, DavidsonAccess.figureStale(100L, null, 100L, "abc123"))
+    }
+
+    @Test
+    fun figureManifestKeyPrefixesDavidson() {
+        assertEquals(
+            "davidson/figs/ch27/fig-27-01.webp",
+            DavidsonAccess.figureManifestKey("figs/ch27/fig-27-01.webp")
+        )
+        assertEquals(
+            "davidson/figs/ch27/fig-27-01.webp",
+            DavidsonAccess.figureManifestKey("/figs/ch27/fig-27-01.webp")
+        )
+    }
+
+    @Test
     fun chapterProgressAveragesExistingComponents() {
         assertEquals(0, DavidsonAccess.chapterProgress(emptyList()))
         assertEquals(0, DavidsonAccess.chapterProgress(listOf(0 to 0, 0 to -3)))
