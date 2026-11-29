@@ -79,6 +79,12 @@ object AppVersionGate {
         // بوابة الأدوات (1.2.54): حد الاستخدامات المجانية من نفس
         // الاستجابة — غياب الحقل يبقي المخزَّن كما هو.
         ToolsLimitStore.updateFromConfig(context, config)
+        // سعر التفعيل (1.2.61): نفس الجلبة تتعلّم `activationPrice`
+        // لعرضه ببطاقة الاشتراك — غياب الحقل أو فساده يبقي آخر
+        // قيمة معروفة كما هي، ولا يُمسّ أي منطق تفعيل.
+        ActivationPrices.parse(config)?.let {
+            WorkerActivationApi.saveKnownActivationPrice(context, it)
+        }
         return isUpdateRequired(context)
     }
 }

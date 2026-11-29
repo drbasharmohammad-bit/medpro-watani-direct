@@ -31,6 +31,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
+import sy.medpro.watani.data.ActivationPrices
 import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.ui.auth.GoogleSignInHelper
 import sy.medpro.watani.ui.library.LibCard
@@ -78,6 +79,19 @@ fun ActivationPromptDialog(
     var isLoading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
+
+    // Hero price card values (build 1.2.61): the last price learned
+    // from the gateway config (the admin panel is the single source
+    // of truth), refreshed once when the sheet opens; the built-in
+    // defaults reproduce the card's long-standing display offline.
+    var priceInfo by remember { mutableStateOf(WorkerActivationApi.knownActivationPrice(context)) }
+    LaunchedEffect(Unit) {
+        val learned = ActivationPrices.parse(WorkerActivationApi.fetchAppConfig())
+        if (learned != null) {
+            WorkerActivationApi.saveKnownActivationPrice(context, learned)
+            priceInfo = learned
+        }
+    }
 
     // Visible refresh attempt for an expired token before asking for
     // the code again (status message shown above, not silent).
@@ -169,13 +183,13 @@ fun ActivationPromptDialog(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        "اشتراك كامل لمدة 18 شهرًا",
+                        ActivationPrices.durationLine(priceInfo),
                         fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                         fontSize = 14.sp, color = LibColors.GoldSoft,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        "1,500",
+                        ActivationPrices.formatGrouped(priceInfo.price),
                         fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
                         fontSize = 56.sp, color = LibColors.Bg,
                         textAlign = TextAlign.Center
@@ -193,7 +207,7 @@ fun ActivationPromptDialog(
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        "≈ 83 ليرة شهريًا فقط",
+                        ActivationPrices.monthlyLine(priceInfo),
                         fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                         fontSize = 13.sp, color = LibColors.GoldSoft,
                         textAlign = TextAlign.Center,

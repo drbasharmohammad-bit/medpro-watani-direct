@@ -98,6 +98,8 @@ object WorkerActivationApi {
     private const val KEY_LAST_VERIFIED_AT = "last_server_verified_at"
     private const val KEY_KNOWN_MIN_VERSION = "known_min_version"
     private const val KEY_KNOWN_APK_URL = "known_apk_url"
+    private const val KEY_KNOWN_ACTIVATION_PRICE = "known_activation_price"
+    private const val KEY_KNOWN_ACTIVATION_MONTHS = "known_activation_months"
 
     /** Gentle-lease window: 30 days without a successful server
      * verification locks DOWNLOADED restricted sections (free content
@@ -511,6 +513,31 @@ object WorkerActivationApi {
         if (!AppUpdate.isApkUrlAllowed(apkUrl)) return
         activationPrefs(context, null).edit()
             .putString(KEY_KNOWN_APK_URL, apkUrl.trim())
+            .apply()
+    }
+
+    /** Last activation price learned from GET /v1/config
+     * (`activationPrice`, build 1.2.61) — the admin panel's single
+     * source of truth for the subscription card. The built-in
+     * defaults (the card's long-standing 1500 / 18 display) when
+     * nothing valid was ever learned, so an offline first run shows
+     * exactly what the card always showed. */
+    fun knownActivationPrice(context: Context): ActivationPrice {
+        val prefs = activationPrefs(context, null)
+        val price = prefs.getInt(KEY_KNOWN_ACTIVATION_PRICE, 0)
+        val months = prefs.getInt(KEY_KNOWN_ACTIVATION_MONTHS, 0)
+        return if (ActivationPrices.isValid(price, months)) {
+            ActivationPrice(price, months)
+        } else {
+            ActivationPrices.DEFAULT
+        }
+    }
+
+    fun saveKnownActivationPrice(context: Context, value: ActivationPrice) {
+        if (!ActivationPrices.isValid(value.price, value.months)) return
+        activationPrefs(context, null).edit()
+            .putInt(KEY_KNOWN_ACTIVATION_PRICE, value.price)
+            .putInt(KEY_KNOWN_ACTIVATION_MONTHS, value.months)
             .apply()
     }
 
