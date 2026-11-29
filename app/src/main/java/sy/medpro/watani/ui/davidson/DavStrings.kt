@@ -157,7 +157,8 @@ class DavStrings(lang: String) {
 
     fun zubdaSub(count: Int): String =
         if (ar) count.toString() + " أقسام" else count.toString() + " sections"
-
-    fun chapterLabel(chapter: Int): String =
-        if (ar) "الفصل " + chapter else "Chapter " + chapter
 }
+
+/** «Chapter 27» / «الفصل 27» for the related-chapters cards. */
+fun DavStrings.chapterLabel(chapter: Int): String =
+    if (ar) "الفصل " + chapter else "Chapter " + chapter

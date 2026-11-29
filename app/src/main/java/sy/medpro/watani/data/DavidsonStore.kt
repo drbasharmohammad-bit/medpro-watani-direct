@@ -181,9 +181,16 @@ class DavidsonStore(context: Context) {
      */
     suspend fun loadFigure(image: String): File? {
         val path = image.trim().trimStart('/')
-        if (path.isBlank() || path.startsWith("http://") || path.startsWith("https://")) return null
         val target = cacheFile(path)
-        if (target.isFile && target.length() > 0) return target
+        return when {
+            path.isBlank() || path.startsWith("http://") || path.startsWith("https://") -> null
+            target.isFile && target.length() > 0 -> target
+            else -> fetchFigure(path, target)
+        }
+    }
+
+    /** Fetches one figure's bytes into its cache file. */
+    private suspend fun fetchFigure(path: String, target: File): File? {
         val bytes = fetchBytes(DavidsonAccess.BASE_URL + path) ?: return null
         target.parentFile?.mkdirs()
         val tmp = File(target.parentFile, target.name + ".tmp")

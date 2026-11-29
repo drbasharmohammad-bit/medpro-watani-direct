@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -127,26 +129,7 @@ private fun DavUnitBody(model: DavUnitModel, unit: DavidsonUnitDto) {
     var current by remember(unitId) { mutableStateOf(start) }
     var term by remember { mutableStateOf<DavidsonTermDto?>(null) }
     var checkChosen by remember(unitId) { mutableStateOf<Map<Int, Int>>(emptyMap()) }
-    // The reading position follows the first visible BLOCK
-    // (items are keyed "b<index>"), so the in-reading checks
-    // and the finale items never shift the block accounting.
-    LaunchedEffect(listState, unitId) {
-        snapshotFlow {
-            listState.layoutInfo.visibleItemsInfo
-                .firstOrNull { (it.key as? String)?.startsWith("b") == true }
-                ?.key as? String
-        }
-            .distinctUntilChanged()
-            .collect { key ->
-                val idx = key?.removePrefix("b")?.toIntOrNull() ?: return@collect
-                current = idx
-                val title = blocks.getOrNull(idx)?.title
-                withContext(Dispatchers.IO) {
-                    store.recordReading(lang, unitId, idx, title)
-                    store.recordLastStop(lang, "unit|" + unitId + "|" + idx + "|" + title.orEmpty())
-                }
-            }
-    }
+    DavTrackReadingPosition(listState, blocks, store, lang, unitId) { current = it }
     val filled = if (blocks.isEmpty()) 0 else {
         ((current + 1) * SEGMENTS + blocks.size - 1) / blocks.size
     }
@@ -179,27 +162,71 @@ private fun DavUnitBody(model: DavUnitModel, unit: DavidsonUnitDto) {
                     }
                 }
             }
-            val bigSteps = unit.bigCase?.steps.orEmpty()
-            if (bigSteps.isNotEmpty()) {
-                item(key = "finale-case") {
-                    DavFinaleCaseCard(strings = strings, stepsCount = bigSteps.size) {
-                        onNavigate(DavDest.BigCase(lang, unitId))
-                    }
-                }
-            }
-            val related = unit.related.orEmpty()
-            if (related.isNotEmpty()) {
-                item(key = "finale-related") {
-                    DavRelatedSection(related = related, strings = strings) { relUnitId ->
-                        onNavigate(DavDest.Unit(lang, relUnitId, 0))
-                    }
-                }
-            }
-            item(key = "sp-end") { Spacer(Modifier.height(10.dp)) }
+            davFinaleItems(unit = unit, strings = strings, lang = lang, unitId = unitId, onNavigate = onNavigate)
         }
         DavBottomBar(unit = unit, strings = strings, onNavigate = onNavigate)
     }
     term?.let { DavTermDialog(it, strings) { term = null } }
+}
+
+/**
+ * The reading position follows the first visible BLOCK (items
+ * are keyed "b<index>"), so the in-reading checks and the
+ * finale items never shift the block accounting.
+ */
+@Composable
+private fun DavTrackReadingPosition(
+    listState: LazyListState,
+    blocks: List<sy.medpro.watani.data.DavidsonBlockDto>,
+    store: sy.medpro.watani.data.DavidsonStore,
+    lang: String,
+    unitId: String,
+    onBlock: (Int) -> Unit
+) {
+    LaunchedEffect(listState, unitId) {
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo
+                .firstOrNull { (it.key as? String)?.startsWith("b") == true }
+                ?.key as? String
+        }
+            .distinctUntilChanged()
+            .collect { key ->
+                val idx = key?.removePrefix("b")?.toIntOrNull() ?: return@collect
+                onBlock(idx)
+                val title = blocks.getOrNull(idx)?.title
+                withContext(Dispatchers.IO) {
+                    store.recordReading(lang, unitId, idx, title)
+                    store.recordLastStop(lang, "unit|" + unitId + "|" + idx + "|" + title.orEmpty())
+                }
+            }
+    }
+}
+
+/** The unit's finale: the big-case card, then the related chapters. */
+private fun LazyListScope.davFinaleItems(
+    unit: DavidsonUnitDto,
+    strings: DavStrings,
+    lang: String,
+    unitId: String,
+    onNavigate: (DavDest) -> Unit
+) {
+    val bigSteps = unit.bigCase?.steps.orEmpty()
+    if (bigSteps.isNotEmpty()) {
+        item(key = "finale-case") {
+            DavFinaleCaseCard(strings = strings, stepsCount = bigSteps.size) {
+                onNavigate(DavDest.BigCase(lang, unitId))
+            }
+        }
+    }
+    val related = unit.related.orEmpty()
+    if (related.isNotEmpty()) {
+        item(key = "finale-related") {
+            DavRelatedSection(related = related, strings = strings) { relUnitId ->
+                onNavigate(DavDest.Unit(lang, relUnitId, 0))
+            }
+        }
+    }
+    item(key = "sp-end") { Spacer(Modifier.height(10.dp)) }
 }
 
 @Composable
