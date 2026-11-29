@@ -206,15 +206,25 @@ class DavidsonStore(context: Context) {
         entry: DavidsonManifestEntryDto?
     ): Boolean {
         val cached = if (entry == null) null else readCached(lang, relPath)
-        if (entry == null || cached == null) return revalidateText(lang, relPath, url)
-        val size = cached.toByteArray(Charsets.UTF_8).size.toLong()
-        val hash = sha256(cached).substring(0, MANIFEST_HASH_LENGTH)
-        if (!DavidsonAccess.fileStale(size, hash, entry.size, entry.hash)) return false
-        val fresh = fetch(url)
-        return if (DavidsonAccess.revalidationReplaces(cached, fresh)) {
-            putCached(lang, relPath, fresh!!)
-            true
-        } else false
+        return when {
+            entry == null || cached == null -> revalidateText(lang, relPath, url)
+            else -> {
+                val size = cached.toByteArray(Charsets.UTF_8).size.toLong()
+                val hash = sha256(cached).substring(0, MANIFEST_HASH_LENGTH)
+                when {
+                    !DavidsonAccess.fileStale(size, hash, entry.size, entry.hash) -> false
+                    else -> {
+                        val fresh = fetch(url)
+                        if (DavidsonAccess.revalidationReplaces(cached, fresh)) {
+                            putCached(lang, relPath, fresh!!)
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /** One booklet's cheap revalidation: the manifest-entry

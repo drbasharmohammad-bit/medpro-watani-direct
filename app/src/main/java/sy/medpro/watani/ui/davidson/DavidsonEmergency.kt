@@ -73,7 +73,29 @@ private class DavEmergencyModel(
     val chapter: Int?,
     val strings: DavStrings,
     val onBack: () -> Unit
-)
+) {
+    /** Assesses the drill at [pos] in [items] (recording by
+     * GLOBAL index) and returns the position of the next
+     * unassessed drill, recording the last stop on the way —
+     * null when none is left. */
+    fun assessNext(
+        items: List<IndexedValue<DavidsonLayerItemDto>>,
+        pos: Int,
+        isKnown: Boolean
+    ): Int? {
+        val global = items.getOrNull(pos)?.index
+        if (global != null) store.recordDrill(lang, global, isKnown)
+        val assessed = store.drillKnown(lang) + store.drillReview(lang)
+        val next = items.indices.firstOrNull { items[it].index !in assessed }
+        if (next != null) {
+            store.recordLastStop(
+                lang,
+                "emergency|" + items[next].index + "|" + strings.drillOf(next + 1, items.size)
+            )
+        }
+        return next
+    }
+}
 
 /** The room's state. [pos] is the position inside the
  * chapter-filtered drill list; assessments are recorded by
@@ -173,19 +195,12 @@ private fun DavEmergencyRoom(model: DavEmergencyModel) {
     val actions = DavDrillActions(
         onReveal = { revealed = true },
         onAssess = { isKnown ->
-            val global = items.getOrNull(pos)?.index
-            if (global != null) store.recordDrill(lang, global, isKnown)
+            val next = model.assessNext(items, pos, isKnown)
             known = store.drillKnown(lang)
             review = store.drillReview(lang)
-            val assessedNow = known + review
-            val next = items.indices.firstOrNull { items[it].index !in assessedNow }
             if (next != null) {
                 pos = next
                 revealed = false
-                store.recordLastStop(
-                    lang,
-                    "emergency|" + items[next].index + "|" + model.strings.drillOf(next + 1, items.size)
-                )
             }
         },
         onNext = {
@@ -199,15 +214,10 @@ private fun DavEmergencyRoom(model: DavEmergencyModel) {
         }
     )
     val state = DavDrillState(
-        layer = load?.layer,
-        failed = failed,
-        pos = pos,
-        revealed = revealed,
-        seconds = seconds,
-        total = items.size,
-        assessed = items.count { it.index in assessedGlobals },
-        knownCount = items.count { it.index in known },
-        reviewCount = items.count { it.index in review }
+        load?.layer, failed, pos, revealed, seconds, items.size,
+        items.count { it.index in assessedGlobals },
+        items.count { it.index in known },
+        items.count { it.index in review }
     )
     Box(
         modifier = Modifier

@@ -111,12 +111,15 @@ private fun DavDestHost(
             onOpenPdf = { file, title -> onPush(DavDest.Pdf(file, title)) }
         )
         is DavDest.Chapter -> DavidsonChapterScreen(
-            store = store,
-            lang = d.lang,
+            model = DavChapterModel(
+                store = store,
+                lang = d.lang,
+                strings = DavStrings(d.lang),
+                onNavigate = onPush,
+                onOpenPdf = { file, title -> onPush(DavDest.Pdf(file, title)) }
+            ),
             chapter = d.chapter,
-            onBack = onPop,
-            onNavigate = onPush,
-            onOpenPdf = { file, title -> onPush(DavDest.Pdf(file, title)) }
+            onBack = onPop
         )
         is DavDest.Unit -> DavidsonUnitScreen(
             DavUnitModel(store, d.lang, d.unitId, d.startBlock, onPop, onPush)
