@@ -61,7 +61,11 @@ data class DavidsonUnitDto(
     @Json(name = "exit_test") val exitTest: List<DavidsonExitQuestionDto>?,
     @Json(name = "case") val case: DavidsonCaseDto?,
     @Json(name = "cards") val cards: List<DavidsonCardDto>?,
-    @Json(name = "terms") val terms: List<DavidsonTermDto>?
+    @Json(name = "terms") val terms: List<DavidsonTermDto>?,
+    @Json(name = "zubda") val zubda: List<DavidsonZubdaSectionDto>?,
+    @Json(name = "checks") val checks: List<DavidsonCheckDto>?,
+    @Json(name = "big_case") val bigCase: DavidsonCaseDto?,
+    @Json(name = "related") val related: List<DavidsonRelatedDto>?
 )
 
 @JsonClass(generateAdapter = true)
@@ -73,7 +77,42 @@ data class DavidsonBlockDto(
     @Json(name = "columns") val columns: List<String>?,
     @Json(name = "rows") val rows: List<List<String>>?,
     @Json(name = "caption") val caption: String?,
+    @Json(name = "image") val image: String?,
     @Json(name = "source") val source: DavidsonSourceDto?
+)
+
+/** One section of the chapter «zubda» — the quick-review sheet
+ * at the unit's end: the chapter's own numbers, thresholds,
+ * time windows and red flags, grouped under short headings. */
+@JsonClass(generateAdapter = true)
+data class DavidsonZubdaSectionDto(
+    @Json(name = "heading") val heading: String?,
+    @Json(name = "points") val points: List<String>?
+)
+
+/** An in-reading «check yourself» question, anchored to the
+ * block it follows (`after_block` = 0-based index into the
+ * unit's blocks): the reader answers it where the idea was
+ * just taught, and sees the chapter's own explanation. */
+@JsonClass(generateAdapter = true)
+data class DavidsonCheckDto(
+    @Json(name = "after_block") val afterBlock: Int?,
+    @Json(name = "stem") val stem: String?,
+    @Json(name = "options") val options: List<String>?,
+    @Json(name = "key") val key: Int?,
+    @Json(name = "explain") val explain: String?
+)
+
+/** A chapter the book itself cross-references from this one.
+ * `unitId` is null while that chapter is not produced yet —
+ * the entry then renders as an upcoming destination on the
+ * course map, never as a dead link. */
+@JsonClass(generateAdapter = true)
+data class DavidsonRelatedDto(
+    @Json(name = "chapter") val chapter: Int?,
+    @Json(name = "title") val title: String?,
+    @Json(name = "note") val note: String?,
+    @Json(name = "unitId") val unitId: String?
 )
 
 /** Internal provenance anchor — parsed, never shown to students. */
@@ -95,6 +134,7 @@ data class DavidsonExitQuestionDto(
 @JsonClass(generateAdapter = true)
 data class DavidsonCaseDto(
     @Json(name = "title") val title: String?,
+    @Json(name = "intro") val intro: String?,
     @Json(name = "steps") val steps: List<DavidsonCaseStepDto>?
 )
 
@@ -228,6 +268,34 @@ object DavidsonAccess {
      * the phase-0 URL that omitted the language and 404'd. */
     fun bookletUrl(lang: String, chapter: Int): String =
         BASE_URL + lang + "/booklets/ch" + chapter + ".pdf"
+
+    /**
+     * The full URL of a figure image a block references. The
+     * content contract: a block's `image` is either an absolute
+     * URL or a path relative to the Davidson base (the figures
+     * line publishes compressed images under the base and sets
+     * the field — the reader renders it when present and keeps
+     * the caption-only card when absent).
+     */
+    fun figureUrl(image: String?): String? {
+        val path = image?.trim().orEmpty()
+        if (path.isBlank()) return null
+        return if (path.startsWith("http://") || path.startsWith("https://")) {
+            path
+        } else {
+            BASE_URL + path.trimStart('/')
+        }
+    }
+
+    /** Grades one in-reading check: the chosen option index
+     * against the check's key (null choice/key never passes). */
+    fun gradeCheck(check: DavidsonCheckDto, chosen: Int?): Boolean =
+        check.key != null && chosen != null && chosen == check.key
+
+    /** Indices (into the checks list) of the checks anchored
+     * immediately after [blockIndex], in content order. */
+    fun checkIndicesForBlock(checks: List<DavidsonCheckDto>, blockIndex: Int): List<Int> =
+        checks.indices.filter { checks[it].afterBlock == blockIndex }
 
     /** Cache-relative path of one content file (the offline store
      * mirrors the server layout under its own root). */

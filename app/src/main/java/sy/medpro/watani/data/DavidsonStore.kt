@@ -157,7 +157,50 @@ class DavidsonStore(context: Context) {
         }
         val chapter = index?.chapter ?: index?.units.orEmpty().firstOrNull()?.chapter
         if (chapter != null) loadBooklet(lang, chapter)
+        // Figures are best-effort on top of the atomic track:
+        // every image the units reference joins the offline
+        // cache, so the reader shows the book's figures with
+        // no connection too.
+        for (id in ids) {
+            val unit = loadUnit(lang, id) ?: continue
+            for (block in unit.blocks.orEmpty()) {
+                val image = block.image?.trim().orEmpty()
+                if (image.isNotBlank()) loadFigure(image)
+            }
+        }
         return complete && ids.all { readCached(lang, DavidsonAccess.unitCachePath(lang, it)) != null }
+    }
+
+    /**
+     * The local file of one figure image (build 1.2.58 — the
+     * reader's figure cards render the book's actual figures):
+     * a base-relative `image` path is mirrored into the cache
+     * atomically, exactly like the booklet; returns the cached
+     * file when present, fetching it first when missing. An
+     * absolute URL is left to the image loader (null here).
+     */
+    suspend fun loadFigure(image: String): File? {
+        val path = image.trim().trimStart('/')
+        if (path.isBlank() || path.startsWith("http://") || path.startsWith("https://")) return null
+        val target = cacheFile(path)
+        if (target.isFile && target.length() > 0) return target
+        val bytes = fetchBytes(DavidsonAccess.BASE_URL + path) ?: return null
+        target.parentFile?.mkdirs()
+        val tmp = File(target.parentFile, target.name + ".tmp")
+        tmp.writeBytes(bytes)
+        if (!tmp.renameTo(target)) {
+            target.writeBytes(bytes)
+            tmp.delete()
+        }
+        return if (target.isFile && target.length() > 0) target else null
+    }
+
+    /** The already-cached figure file, without any fetch. */
+    fun cachedFigure(image: String): File? {
+        val path = image.trim().trimStart('/')
+        if (path.isBlank() || path.startsWith("http")) return null
+        val file = cacheFile(path)
+        return if (file.isFile && file.length() > 0) file else null
     }
 
     /** Downloads one chapter booklet PDF of ONE language track
@@ -270,11 +313,14 @@ class DavidsonStore(context: Context) {
             .apply()
     }
 
-    /** Case steps the student has answered (any choice). */
-    fun caseAnswered(lang: String, unitId: String): Set<Int> = intSet("case_" + lang + "_" + unitId)
+    /** Case steps the student has answered (any choice). The
+     * big chapter case keeps its own set, apart from the short
+     * branching case that feeds the journey progress. */
+    fun caseAnswered(lang: String, unitId: String, big: Boolean = false): Set<Int> =
+        intSet((if (big) "bigcase_" else "case_") + lang + "_" + unitId)
 
-    fun recordCaseAnswer(lang: String, unitId: String, stepIndex: Int) {
-        val key = "case_" + lang + "_" + unitId
+    fun recordCaseAnswer(lang: String, unitId: String, stepIndex: Int, big: Boolean = false) {
+        val key = (if (big) "bigcase_" else "case_") + lang + "_" + unitId
         putStringSet(key, stringSet(key) + stepIndex.toString())
     }
 

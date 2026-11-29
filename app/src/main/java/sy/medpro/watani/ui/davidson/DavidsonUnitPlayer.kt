@@ -14,13 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
+import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.data.DavidsonTermDto
 import sy.medpro.watani.data.DavidsonUnitDto
@@ -119,14 +121,24 @@ private fun DavUnitBody(model: DavUnitModel, unit: DavidsonUnitDto) {
     val unitId = unit.id.orEmpty()
     val blocks = unit.blocks.orEmpty()
     val terms = unit.terms.orEmpty()
+    val checks = unit.checks.orEmpty()
     val start = startBlock.coerceIn(0, maxOf(0, blocks.size - 1))
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = start)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = start + 1)
     var current by remember(unitId) { mutableStateOf(start) }
     var term by remember { mutableStateOf<DavidsonTermDto?>(null) }
+    var checkChosen by remember(unitId) { mutableStateOf<Map<Int, Int>>(emptyMap()) }
+    // The reading position follows the first visible BLOCK
+    // (items are keyed "b<index>"), so the in-reading checks
+    // and the finale items never shift the block accounting.
     LaunchedEffect(listState, unitId) {
-        snapshotFlow { listState.firstVisibleItemIndex }
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo
+                .firstOrNull { (it.key as? String)?.startsWith("b") == true }
+                ?.key as? String
+        }
             .distinctUntilChanged()
-            .collect { idx ->
+            .collect { key ->
+                val idx = key?.removePrefix("b")?.toIntOrNull() ?: return@collect
                 current = idx
                 val title = blocks.getOrNull(idx)?.title
                 withContext(Dispatchers.IO) {
@@ -153,11 +165,37 @@ private fun DavUnitBody(model: DavUnitModel, unit: DavidsonUnitDto) {
             modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item { Spacer(Modifier.height(6.dp)) }
-            items(blocks) { block ->
-                DavidsonBlockView(block, strings, terms) { term = it }
+            item(key = "sp-top") { Spacer(Modifier.height(6.dp)) }
+            itemsIndexed(blocks, key = { i, _ -> "b" + i }) { i, block ->
+                Column {
+                    DavidsonBlockView(block, strings, terms, store) { term = it }
+                    for (ci in DavidsonAccess.checkIndicesForBlock(checks, i)) {
+                        Spacer(Modifier.height(14.dp))
+                        DavCheckCard(
+                            check = checks[ci],
+                            strings = strings,
+                            chosen = checkChosen[ci]
+                        ) { oi -> checkChosen = checkChosen + (ci to oi) }
+                    }
+                }
             }
-            item { Spacer(Modifier.height(10.dp)) }
+            val bigSteps = unit.bigCase?.steps.orEmpty()
+            if (bigSteps.isNotEmpty()) {
+                item(key = "finale-case") {
+                    DavFinaleCaseCard(strings = strings, stepsCount = bigSteps.size) {
+                        onNavigate(DavDest.BigCase(lang, unitId))
+                    }
+                }
+            }
+            val related = unit.related.orEmpty()
+            if (related.isNotEmpty()) {
+                item(key = "finale-related") {
+                    DavRelatedSection(related = related, strings = strings) { relUnitId ->
+                        onNavigate(DavDest.Unit(lang, relUnitId, 0))
+                    }
+                }
+            }
+            item(key = "sp-end") { Spacer(Modifier.height(10.dp)) }
         }
         DavBottomBar(unit = unit, strings = strings, onNavigate = onNavigate)
     }
@@ -232,6 +270,13 @@ private fun DavBottomBar(
                 DavTileSpec(Icons.Filled.Quiz, strings.exitTile, strings.exitSubLabel(exit.size), true),
                 modifier = Modifier.weight(1f)
             ) { onNavigate(DavDest.Exit(lang, unitId)) }
+        }
+        val zubda = unit.zubda.orEmpty()
+        if (zubda.isNotEmpty()) {
+            DavBottomTile(
+                DavTileSpec(Icons.Filled.Star, strings.zubdaTile, strings.zubdaSub(zubda.size), false),
+                modifier = Modifier.weight(1f)
+            ) { onNavigate(DavDest.Zubda(lang, unitId)) }
         }
     }
 }

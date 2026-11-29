@@ -204,17 +204,27 @@ private fun DavFlashCard(card: DavidsonCardDto, strings: DavStrings) {
 }
 
 @Composable
-fun DavidsonCaseScreen(store: DavidsonStore, lang: String, unitId: String, onBack: () -> Unit) {
+fun DavidsonCaseScreen(
+    store: DavidsonStore,
+    lang: String,
+    unitId: String,
+    big: Boolean = false,
+    onBack: () -> Unit
+) {
     val strings = remember(lang) { DavStrings(lang) }
     var unit by remember(lang, unitId) { mutableStateOf<DavidsonUnitDto?>(null) }
     var failed by remember(lang, unitId) { mutableStateOf(false) }
-    var chosen by remember(lang, unitId) { mutableStateOf<Map<Int, Int>>(emptyMap()) }
+    var chosen by remember(lang, unitId, big) { mutableStateOf<Map<Int, Int>>(emptyMap()) }
     LaunchedEffect(lang, unitId) {
         val loaded = withContext(Dispatchers.IO) { store.loadUnit(lang, unitId) }
         if (loaded == null) failed = true else unit = loaded
     }
+    val caseData = if (big) unit?.bigCase else unit?.case
     Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
-        DavStudyHeader(title = unit?.case?.title ?: strings.caseTile, onBack = onBack)
+        DavStudyHeader(
+            title = caseData?.title ?: if (big) strings.bigCaseTile else strings.caseTile,
+            onBack = onBack
+        )
         when {
             failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = TextPrimary)
             unit == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -224,14 +234,26 @@ fun DavidsonCaseScreen(store: DavidsonStore, lang: String, unitId: String, onBac
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                itemsIndexed(unit!!.case?.steps.orEmpty()) { i, step ->
+                val intro = caseData?.intro
+                if (!intro.isNullOrBlank()) {
+                    item {
+                        Text(
+                            intro,
+                            fontSize = 14.5.sp,
+                            color = TextSecondary,
+                            lineHeight = 22.sp,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                }
+                itemsIndexed(caseData?.steps.orEmpty()) { i, step ->
                     DavCaseStepView(
                         step = step,
                         strings = strings,
                         chosen = chosen[i],
                         onChoose = { choiceIdx ->
                             chosen = chosen + (i to choiceIdx)
-                            store.recordCaseAnswer(lang, unitId, i)
+                            store.recordCaseAnswer(lang, unitId, i, big)
                         }
                     )
                 }

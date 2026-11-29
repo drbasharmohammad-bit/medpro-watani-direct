@@ -138,4 +138,26 @@ class DavStrings(lang: String) {
 
     fun drillOf(current: Int, total: Int): String =
         if (ar) "التدريب " + current + " من " + total else "Drill " + current + " of " + total
+
+    // ── Unit finale (build 1.2.58): the chapter zubda, the in-
+    // reading checks, the big chapter case and the chapters the
+    // book itself cross-references. ──
+    val zubdaTile = if (ar) "زبدة الفصل" else "Chapter zubda"
+    val zubdaHeading = if (ar) "زبدة الفصل — مراجعة سريعة" else "Chapter zubda — quick review"
+    val bigCaseTile = if (ar) "حالة الفصل الكبيرة" else "The big chapter case"
+    val finaleTitle = if (ar) "خاتمة الوحدة" else "Unit finale"
+    val relatedTitle = if (ar) "فصول ذات صلة" else "Related chapters"
+    val relatedSub = if (ar) {
+        "يحيل إليها هذا الفصل نفسه في الكتاب"
+    } else {
+        "This chapter itself points to them in the book"
+    }
+    val relatedUpcoming = if (ar) "قادم في خريطة الكورس" else "Coming in the course map"
+    val checkLabel = if (ar) "افحص نفسك" else "Check yourself"
+
+    fun zubdaSub(count: Int): String =
+        if (ar) count.toString() + " أقسام" else count.toString() + " sections"
+
+    fun chapterLabel(chapter: Int): String =
+        if (ar) "الفصل " + chapter else "Chapter " + chapter
 }

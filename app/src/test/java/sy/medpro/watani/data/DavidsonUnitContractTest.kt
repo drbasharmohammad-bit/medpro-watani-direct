@@ -67,6 +67,85 @@ class DavidsonUnitContractTest {
     }
 
     @Test
+    fun unitParsesFinaleFields() {
+        // Build 1.2.58 — the approved finale: the chapter
+        // zubda, in-reading checks anchored to blocks, the big
+        // chapter case, the book's own cross-referenced
+        // chapters, and a figure block carrying its image.
+        val json = """
+            {
+              "id": "ch27-u1", "lang": "en", "chapter": 27,
+              "chapterTitle": "Stroke", "bookPages": "1231-1248",
+              "blocks": [
+                {"type": "figure_ref", "title": "Clock drawing",
+                 "caption": "A by the doctor, B by a patient",
+                 "image": "figures/ch27/clock.webp"}
+              ],
+              "exit_test": [],
+              "case": {"title": "Short", "intro": "Intro text",
+                       "steps": []},
+              "cards": [], "terms": [],
+              "zubda": [{"heading": "In numbers",
+                         "points": ["85% infarction", "ROSIER > 0"]}],
+              "checks": [{"after_block": 0, "stem": "First step?",
+                          "options": ["CT", "MRI"], "key": 0,
+                          "explain": "Exclude bleed first"}],
+              "big_case": {"title": "The big case", "intro": "One patient",
+                           "steps": [{"text": "Arrives", "choices": [
+                               {"text": "CT", "correct": true,
+                                "feedback": "Right"}]}]},
+              "related": [{"chapter": 26, "title": "Neurological disease",
+                           "note": "Named for dementia", "unitId": null},
+                          {"chapter": 18, "title": "Cardiovascular disease",
+                           "note": "Endocarditis", "unitId": "ch18-u1"}]
+            }
+        """.trimIndent()
+        val unit = moshi.adapter(DavidsonUnitDto::class.java).fromJson(json)
+        assertNotNull(unit)
+        unit!!
+        assertEquals("figures/ch27/clock.webp", unit.blocks!![0].image)
+        assertEquals("Intro text", unit.case!!.intro)
+        assertEquals("In numbers", unit.zubda!![0].heading)
+        assertEquals(listOf("85% infarction", "ROSIER > 0"), unit.zubda[0].points)
+        assertEquals(0, unit.checks!![0].afterBlock)
+        assertEquals("Exclude bleed first", unit.checks[0].explain)
+        assertEquals("The big case", unit.bigCase!!.title)
+        assertTrue(unit.bigCase.steps!![0].choices!![0].correct!!)
+        assertEquals(26, unit.related!![0].chapter)
+        assertEquals(null, unit.related[0].unitId)
+        assertEquals("ch18-u1", unit.related[1].unitId)
+    }
+
+    @Test
+    fun finalePureRules() {
+        // Figure URLs: blank stays absent, a base-relative path
+        // resolves under the Davidson base, an absolute URL
+        // passes through untouched.
+        assertEquals(null, DavidsonAccess.figureUrl(null))
+        assertEquals(null, DavidsonAccess.figureUrl("  "))
+        assertEquals(
+            DavidsonAccess.BASE_URL + "figures/ch27/clock.webp",
+            DavidsonAccess.figureUrl("figures/ch27/clock.webp")
+        )
+        assertEquals(
+            "https://example.com/f.webp",
+            DavidsonAccess.figureUrl("https://example.com/f.webp")
+        )
+        // Check grading and block anchoring.
+        val checks = listOf(
+            DavidsonCheckDto(0, "a", listOf("x", "y"), 1, "why"),
+            DavidsonCheckDto(2, "b", listOf("x", "y"), 0, "why"),
+            DavidsonCheckDto(0, "c", listOf("x", "y"), 0, "why")
+        )
+        assertTrue(DavidsonAccess.gradeCheck(checks[0], 1))
+        assertTrue(!DavidsonAccess.gradeCheck(checks[0], 0))
+        assertTrue(!DavidsonAccess.gradeCheck(checks[0], null))
+        assertEquals(listOf(0, 2), DavidsonAccess.checkIndicesForBlock(checks, 0))
+        assertEquals(listOf(1), DavidsonAccess.checkIndicesForBlock(checks, 2))
+        assertEquals(emptyList<Int>(), DavidsonAccess.checkIndicesForBlock(checks, 1))
+    }
+
+    @Test
     fun indexParses() {
         // The pipeline's real index shape (build 1.2.57 fields
         // included): per-unit counts the track home renders, the

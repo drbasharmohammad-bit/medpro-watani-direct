@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -67,7 +68,18 @@ class DavidsonJourneyIntegrationTest {
                 """"source":{"chapter":27,"pages":"1187","chunks":["c1"]}}],""" +
                 """"exit_test":[{"stem":"First imaging?","options":["CT head","X-ray"],""" +
                 """"key":0,"source_pages":"1191"}],""" +
-                """"case":null,"cards":[],"terms":[]}"""
+                """"case":null,"cards":[],"terms":[],""" +
+                """"checks":[{"after_block":0,"stem":"First imaging in suspected stroke?",""" +
+                """"options":["CT head","Chest X-ray"],"key":0,""" +
+                """"explain":"Exclude bleed first"}],""" +
+                """"zubda":[{"heading":"In numbers",""" +
+                """"points":["85% are cerebral infarction"]}],""" +
+                """"big_case":{"title":"One patient, whole chapter",""" +
+                """"intro":"Follow him through.","steps":[{"text":"He arrives with facial weakness",""" +
+                """"choices":[{"text":"CT head now","correct":true,"feedback":"Exclude bleed first"},""" +
+                """{"text":"Aspirin now","correct":false,"feedback":"Not before imaging"}]}]},""" +
+                """"related":[{"chapter":26,"title":"Neurological disease",""" +
+                """"note":"Named for dementia","unitId":null}]}"""
         )
     }
 
@@ -101,6 +113,18 @@ class DavidsonJourneyIntegrationTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Stroke is a clinical syndrome.").assertIsDisplayed()
+        // Build 1.2.58 — the in-reading check sits right after
+        // its block; answering it shows the chapter's own
+        // explanation.
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("First imaging in suspected stroke?")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("CT head").performClick()
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("Correct answer — Exclude bleed first")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         // The player's bottom bar opens the exit test.
         composeRule.onNodeWithText("Exit test").performClick()
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
@@ -115,6 +139,55 @@ class DavidsonJourneyIntegrationTest {
         assertTrue(DavidsonStore(context).doneUnits("en").contains("ch27-u1"))
         assertEquals("davidson_en", DavidsonStore(context).progressKey("en"))
         assertEquals("davidson_ar", DavidsonStore(context).progressKey("ar"))
+    }
+
+    @Test
+    fun zubdaOpensFromThePlayerBottomBar() {
+        openSeededUnit()
+        // Build 1.2.58 — the chapter zubda is one tap from the
+        // player's bottom bar and renders its own sections.
+        composeRule.onNodeWithText("Chapter zubda").performClick()
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("85% are cerebral infarction")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("In numbers").assertIsDisplayed()
+        composeRule.onNodeWithText("85% are cerebral infarction").assertIsDisplayed()
+    }
+
+    @Test
+    fun bigCaseOpensFromTheFinaleCard() {
+        openSeededUnit()
+        // Build 1.2.58 — the finale card at the reading flow's
+        // end opens the big chapter case with its intro and
+        // first step.
+        composeRule.onNodeWithText("The big chapter case").performScrollTo()
+        composeRule.onNodeWithText("The big chapter case").performClick()
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("He arrives with facial weakness")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Follow him through.").assertIsDisplayed()
+        composeRule.onNodeWithText("He arrives with facial weakness").assertIsDisplayed()
+    }
+
+    /** Tracks home → English track → the seeded unit player. */
+    private fun openSeededUnit() {
+        composeRule.setContent {
+            WataniTheme(darkTheme = false) { DavidsonSectionScreen() }
+        }
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("Davidson — English").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Davidson — English").performClick()
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("Stroke").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("The full chapter unit").performClick()
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("Stroke is a clinical syndrome.")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private companion object {

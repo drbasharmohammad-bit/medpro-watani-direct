@@ -24,11 +24,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -38,8 +43,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonBlockDto
+import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.data.DavidsonTermDto
 import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.GoldAccent
@@ -73,6 +82,7 @@ fun DavidsonBlockView(
     block: DavidsonBlockDto,
     strings: DavStrings,
     terms: List<DavidsonTermDto>,
+    store: DavidsonStore,
     onTerm: (DavidsonTermDto) -> Unit
 ) {
     when (block.type) {
@@ -82,7 +92,7 @@ fun DavidsonBlockView(
         } else {
             DavTableCard(block, strings)
         }
-        "figure_ref" -> DavFigureCard(block, strings, terms, onTerm)
+        "figure_ref" -> DavFigureCard(block, strings, terms, store, onTerm)
         "exam_mirror" -> DavExamMapCard(block, strings, terms, onTerm)
         else -> DavParagraph(block, terms, onTerm)
     }
@@ -254,37 +264,65 @@ private fun DavFigureCard(
     block: DavidsonBlockDto,
     strings: DavStrings,
     terms: List<DavidsonTermDto>,
+    store: DavidsonStore,
     onTerm: (DavidsonTermDto) -> Unit
 ) {
+    // Build 1.2.58 — when the content carries the figure's
+    // image (the figures line publishes it compressed and sets
+    // the block's `image`), the card renders the book's actual
+    // figure: the offline-cached file when the track was
+    // downloaded, otherwise the content URL (fetched into the
+    // cache on first sight). Without an image the card keeps
+    // its caption-only form.
+    val image = block.image?.trim().orEmpty()
+    var localFile by remember(image) { mutableStateOf(store.cachedFigure(image)) }
+    LaunchedEffect(image) {
+        if (image.isNotBlank() && localFile == null) {
+            localFile = withContext(Dispatchers.IO) { store.loadFigure(image) }
+        }
+    }
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = RoseSurfaceVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(modifier = Modifier.padding(14.dp)) {
-            Icon(
-                Icons.Filled.Image,
-                contentDescription = null,
-                tint = GoldAccentDark,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(
-                    strings.figureLabel,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = GoldAccentDark
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row {
+                Icon(
+                    Icons.Filled.Image,
+                    contentDescription = null,
+                    tint = GoldAccentDark,
+                    modifier = Modifier.size(28.dp)
                 )
-                val title = block.title
-                if (!title.isNullOrBlank()) {
-                    Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaroonInk)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        strings.figureLabel,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = GoldAccentDark
+                    )
+                    val title = block.title
+                    if (!title.isNullOrBlank()) {
+                        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaroonInk)
+                    }
                 }
-                val caption = block.caption
-                if (!caption.isNullOrBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    DavTermText(caption, terms, 13.5.sp, TextSecondary, onTerm)
-                }
+            }
+            if (image.isNotBlank()) {
+                Spacer(Modifier.height(10.dp))
+                AsyncImage(
+                    model = localFile ?: DavidsonAccess.figureUrl(image),
+                    contentDescription = block.title,
+                    contentScale = ContentScale.FillWidth,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                )
+            }
+            val caption = block.caption
+            if (!caption.isNullOrBlank()) {
+                Spacer(Modifier.height(6.dp))
+                DavTermText(caption, terms, 13.5.sp, TextSecondary, onTerm)
             }
         }
     }
