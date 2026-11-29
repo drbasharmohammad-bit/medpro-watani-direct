@@ -298,7 +298,7 @@ private fun DavDrillCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
-            val ref = DavidsonAccess.boxRefOf(item.title)
+            val ref = item.box?.takeIf { it.isNotBlank() } ?: DavidsonAccess.boxRefOf(item.title)
             Text(
                 strings.drillWord + " " + (idx + 1) +
                     (ref?.let { " — " + strings.bookBox + " " + it } ?: ""),

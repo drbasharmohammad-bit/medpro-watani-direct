@@ -78,7 +78,13 @@ data class DavidsonBlockDto(
     @Json(name = "rows") val rows: List<List<String>>?,
     @Json(name = "caption") val caption: String?,
     @Json(name = "image") val image: String?,
-    @Json(name = "source") val source: DavidsonSourceDto?
+    @Json(name = "source") val source: DavidsonSourceDto?,
+    /** Source pixel dimensions of the block's figure image
+     * (build 1.2.59): the figure card reserves this aspect
+     * ratio from the first composition, so the list never
+     * jumps when the bitmap lands. Absent on older content. */
+    @Json(name = "w") val w: Int? = null,
+    @Json(name = "h") val h: Int? = null
 )
 
 /** One section of the chapter «zubda» — the quick-review sheet
@@ -178,7 +184,28 @@ data class DavidsonLayerDto(
 data class DavidsonLayerItemDto(
     @Json(name = "title") val title: String?,
     @Json(name = "text") val text: String?,
-    @Json(name = "unitId") val unitId: String?
+    @Json(name = "unitId") val unitId: String?,
+    /** The book box this item distils (e.g. "27.10"), shown only as a
+     * small source label on the drill card. Content sets it explicitly;
+     * older layer files without it fall back to parsing the title. */
+    @Json(name = "box") val box: String? = null
+)
+
+/** One entry of the published content manifest (build 1.2.59):
+ * the per-file size + sha256 fingerprint the store checks a
+ * cached figure against instead of re-downloading it. */
+@JsonClass(generateAdapter = true)
+data class DavidsonManifestEntryDto(
+    @Json(name = "hash") val hash: String?,
+    @Json(name = "size") val size: Long?
+)
+
+/** The published content manifest (`/v1/manifest.json`): a
+ * `files` map keyed by v1-relative paths. Only the figure
+ * freshness check reads it here. */
+@JsonClass(generateAdapter = true)
+data class DavidsonManifestDto(
+    @Json(name = "files") val files: Map<String, DavidsonManifestEntryDto>?
 )
 
 /**
@@ -200,6 +227,12 @@ object DavidsonAccess {
     const val EXIT_PASS_PERCENT = 60
 
     const val BASE_URL = "https://watani-content.pages.dev/v1/davidson/"
+
+    /** The published content manifest (build 1.2.59): per-path
+     * size + sha256[:16] for every content file — the cheap
+     * freshness truth the figure revalidation checks against
+     * instead of re-downloading whole images on every open. */
+    const val CONTENT_MANIFEST_URL = "https://watani-content.pages.dev/v1/manifest.json"
 
     fun isOwner(signedInEmail: String?): Boolean =
         signedInEmail?.trim()?.equals(OWNER_EMAIL, ignoreCase = true) == true
@@ -285,6 +318,26 @@ object DavidsonAccess {
         } else {
             BASE_URL + path.trimStart('/')
         }
+    }
+
+    /** The content-manifest key of a figure image path (the
+     * manifest's keys are relative to v1/, figure paths to
+     * the Davidson base). */
+    fun figureManifestKey(image: String): String =
+        "davidson/" + image.trim().trimStart('/')
+
+    /**
+     * Figure freshness decision (build 1.2.59): a cached
+     * figure is re-downloaded only when its manifest entry
+     * proves it changed — the size differs, or the sha256
+     * fingerprint differs. No entry (or an unreadable local
+     * fingerprint at a matching size) keeps the cache: the
+     * check must never cost more than the download it saves.
+     */
+    fun figureStale(cachedSize: Long, cachedHash: String?, entrySize: Long?, entryHash: String?): Boolean {
+        if (entrySize == null || entryHash == null) return false
+        if (cachedSize != entrySize) return true
+        return cachedHash != null && cachedHash != entryHash
     }
 
     /**
