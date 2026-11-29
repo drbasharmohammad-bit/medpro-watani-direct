@@ -18,5 +18,6 @@ sealed interface DavDest {
     data class BigCase(val lang: String, val unitId: String) : DavDest
     data class Zubda(val lang: String, val unitId: String) : DavDest
     data class Exit(val lang: String, val unitId: String) : DavDest
+    data class Cumulative(val lang: String) : DavDest
     data class Pdf(val file: File, val title: String) : DavDest
 }

@@ -88,6 +88,7 @@ private fun davDestLang(dest: DavDest): String? = when (dest) {
     is DavDest.BigCase -> dest.lang
     is DavDest.Zubda -> dest.lang
     is DavDest.Exit -> dest.lang
+    is DavDest.Cumulative -> dest.lang
     else -> null
 }
 
@@ -118,6 +119,7 @@ private fun DavDestHost(
         is DavDest.BigCase -> DavidsonCaseScreen(store, d.lang, d.unitId, big = true, onPop)
         is DavDest.Zubda -> DavidsonZubdaScreen(store, d.lang, d.unitId, onPop)
         is DavDest.Exit -> DavidsonExitScreen(store, d.lang, d.unitId, onPop)
+        is DavDest.Cumulative -> DavidsonCumulativeScreen(store, d.lang, onPop)
         is DavDest.Pdf -> PdfViewerScreen(
             pdfFile = d.file,
             title = d.title,

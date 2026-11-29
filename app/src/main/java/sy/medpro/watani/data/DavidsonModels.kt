@@ -377,5 +377,32 @@ object DavidsonAccess {
         key != null && chosen.getOrNull(i) == key
     }
 
+    /** Questions in one generated cumulative test (build
+     * 1.2.58, proposal 11). */
+    const val CUMULATIVE_SIZE = 20
+
+    /**
+     * The cumulative-test pool (build 1.2.58, proposal 11):
+     * the exit-test questions of the DONE units only, in
+     * track order — never a question from a chapter the
+     * student has not completed, and never anything but the
+     * chapters' own exit questions.
+     */
+    fun cumulativePool(
+        units: List<DavidsonUnitDto>,
+        doneUnitIds: Set<String>
+    ): List<DavidsonExitQuestionDto> =
+        units.filter { it.id != null && it.id in doneUnitIds }
+            .flatMap { it.exitTest.orEmpty() }
+
+    /** One generated cumulative set: a seeded shuffle of the
+     * pool capped at [CUMULATIVE_SIZE]; a new seed regenerates
+     * a new mix from the same pool. */
+    fun cumulativeSample(
+        pool: List<DavidsonExitQuestionDto>,
+        seed: Long
+    ): List<DavidsonExitQuestionDto> =
+        pool.shuffled(kotlin.random.Random(seed)).take(CUMULATIVE_SIZE)
+
     private const val PERCENT_WHOLE = 100
 }

@@ -206,6 +206,15 @@ class DavidsonStore(context: Context) {
         lang, DavidsonAccess.unitCachePath(lang, unitId), DavidsonAccess.unitUrl(lang, unitId), ::parseUnit
     )
 
+    /** Every unit the track's index lists, in track order
+     * (cache-first each) — the cumulative test's raw material. */
+    suspend fun loadTrackUnits(lang: String): List<DavidsonUnitDto> {
+        val index = loadIndex(lang) ?: return emptyList()
+        return index.units.orEmpty()
+            .mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
+            .mapNotNull { loadUnit(lang, it) }
+    }
+
     suspend fun loadLayer(lang: String, layerFile: String): DavidsonLayerDto? = loadCachedFirst(
         lang, lang + "/" + layerFile, DavidsonAccess.layerUrl(lang, layerFile), ::parseLayer
     )

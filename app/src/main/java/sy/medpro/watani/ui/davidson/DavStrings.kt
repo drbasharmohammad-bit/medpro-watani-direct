@@ -99,6 +99,19 @@ class DavStrings(lang: String) {
     val cardsHeading = if (ar) "بطاقات المراجعة" else "Flashcards"
     val termsHeading = if (ar) "المصطلحات" else "Terms"
     val gradeButton = if (ar) "تصحيح اختبار الخروج" else "Grade exit test"
+    val cumulativeTile = if (ar) "الاختبار التراكمي" else "Cumulative test"
+    val cumulativeIntro = if (ar) {
+        "أسئلة مختلطة من اختبارات خروج الفصول التي أتممتها فقط — تتجدد المجموعة في كل مرة."
+    } else {
+        "Mixed questions from the exit tests of chapters you completed only — a fresh set every time."
+    }
+    val cumulativeGrade = if (ar) "تصحيح الاختبار التراكمي" else "Grade cumulative test"
+    val cumulativeRegen = if (ar) "مجموعة جديدة" else "New set"
+    val cumulativeEmpty = if (ar) {
+        "لا توجد فصول منجزة بعد — أنجز فصلًا أولًا ليظهر الاختبار التراكمي."
+    } else {
+        "No completed chapters yet — finish a chapter first to unlock the cumulative test."
+    }
     val passedWord = if (ar) "ناجح ✓" else "Passed ✓"
     val tapToFlip = if (ar) "انقر لقلب البطاقة" else "Tap to flip the card"
     val correctChoice = if (ar) "إجابة صحيحة" else "Correct answer"
@@ -156,6 +169,11 @@ class DavStrings(lang: String) {
     val checkLabel = if (ar) "افحص نفسك" else "Check yourself"
 
 }
+
+/** The cumulative tile's subtitle: the completed-chapter
+ * count its question pool is drawn from. */
+fun DavStrings.cumulativeSub(done: Int): String =
+    if (ar) "من " + done + " فصل منجز" else "From " + done + " completed chapter(s)"
 
 /** The zubda tile's subtitle: how many sections it holds. */
 fun DavStrings.zubdaSub(count: Int): String =

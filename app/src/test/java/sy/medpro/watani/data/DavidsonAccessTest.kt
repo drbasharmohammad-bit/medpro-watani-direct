@@ -118,6 +118,42 @@ class DavidsonAccessTest {
         assertFalse(DavidsonAccess.revalidationReplaces(byteArrayOf(1, 2), null))
     }
 
+    private fun davUnit(id: String, stems: List<String>): DavidsonUnitDto = DavidsonUnitDto(
+        id = id, lang = "en", chapter = 27, chapterTitle = null, bookPages = null,
+        blocks = null,
+        exitTest = stems.map {
+            DavidsonExitQuestionDto(stem = it, options = listOf("a", "b"), key = 0, sourcePages = null)
+        },
+        case = null, cards = null, terms = null, zubda = null, checks = null,
+        bigCase = null, related = null
+    )
+
+    @Test
+    fun cumulativePoolDrawsOnlyFromCompletedChapters() {
+        // Proposal 11 (build 1.2.58): the pool is the exit
+        // questions of DONE units only — a chapter the student
+        // has not completed contributes nothing.
+        val done = davUnit("ch27-u01", listOf("q1", "q2"))
+        val notDone = davUnit("ch26-u01", listOf("x1", "x2", "x3"))
+        val pool = DavidsonAccess.cumulativePool(listOf(done, notDone), setOf("ch27-u01"))
+        assertEquals(listOf("q1", "q2"), pool.map { it.stem })
+        assertTrue(DavidsonAccess.cumulativePool(listOf(done, notDone), emptySet()).isEmpty())
+    }
+
+    @Test
+    fun cumulativeSampleCapsAndStaysInsideThePool() {
+        val pool = (1..30).map {
+            DavidsonExitQuestionDto("q$it", listOf("a"), 0, null)
+        }
+        val sample = DavidsonAccess.cumulativeSample(pool, seed = 42L)
+        assertEquals(DavidsonAccess.CUMULATIVE_SIZE, sample.size)
+        assertTrue(pool.containsAll(sample))
+        // Same seed regenerates the same set; a pool smaller
+        // than the cap is used whole.
+        assertEquals(sample, DavidsonAccess.cumulativeSample(pool, seed = 42L))
+        assertEquals(3, DavidsonAccess.cumulativeSample(pool.take(3), seed = 7L).size)
+    }
+
     @Test
     fun contentUrlsFollowTheContract() {
         assertEquals(

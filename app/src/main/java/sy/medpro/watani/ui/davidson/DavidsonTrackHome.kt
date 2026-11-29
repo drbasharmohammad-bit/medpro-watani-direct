@@ -281,6 +281,16 @@ private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
         item { DavJourneyRows(model, summary, state, data.layers, davDones(state)) }
         item { DavSectionHeader(strings.kitTitle, strings.kitSub) }
         item { DavKitRow(strings = strings, state = state) }
+        // Proposal 11 (build 1.2.58): the cumulative test
+        // appears once at least one chapter is completed.
+        val doneCount = store.doneUnits(lang).size
+        if (doneCount > 0) {
+            item {
+                DavCumulativeCard(strings = strings, doneCount = doneCount) {
+                    model.onNavigate(DavDest.Cumulative(lang))
+                }
+            }
+        }
         item { Spacer(Modifier.height(20.dp)) }
     }
 }
