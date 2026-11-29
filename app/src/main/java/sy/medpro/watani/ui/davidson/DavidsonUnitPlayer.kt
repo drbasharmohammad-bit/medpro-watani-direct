@@ -129,7 +129,7 @@ private fun DavUnitBody(model: DavUnitModel, unit: DavidsonUnitDto) {
     var current by remember(unitId) { mutableStateOf(start) }
     var term by remember { mutableStateOf<DavidsonTermDto?>(null) }
     var checkChosen by remember(unitId) { mutableStateOf<Map<Int, Int>>(emptyMap()) }
-    DavTrackReadingPosition(listState, blocks, store, lang, unitId) { current = it }
+    DavTrackReadingPosition(model, listState, blocks, unitId) { current = it }
     val filled = if (blocks.isEmpty()) 0 else {
         ((current + 1) * SEGMENTS + blocks.size - 1) / blocks.size
     }
@@ -176,13 +176,14 @@ private fun DavUnitBody(model: DavUnitModel, unit: DavidsonUnitDto) {
  */
 @Composable
 private fun DavTrackReadingPosition(
+    model: DavUnitModel,
     listState: LazyListState,
     blocks: List<sy.medpro.watani.data.DavidsonBlockDto>,
-    store: sy.medpro.watani.data.DavidsonStore,
-    lang: String,
     unitId: String,
     onBlock: (Int) -> Unit
 ) {
+    val store = model.store
+    val lang = model.lang
     LaunchedEffect(listState, unitId) {
         snapshotFlow {
             listState.layoutInfo.visibleItemsInfo

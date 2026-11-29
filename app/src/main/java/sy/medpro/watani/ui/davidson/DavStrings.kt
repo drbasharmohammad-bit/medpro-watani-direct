@@ -155,9 +155,11 @@ class DavStrings(lang: String) {
     val relatedUpcoming = if (ar) "قادم في خريطة الكورس" else "Coming in the course map"
     val checkLabel = if (ar) "افحص نفسك" else "Check yourself"
 
-    fun zubdaSub(count: Int): String =
-        if (ar) count.toString() + " أقسام" else count.toString() + " sections"
 }
+
+/** The zubda tile's subtitle: how many sections it holds. */
+fun DavStrings.zubdaSub(count: Int): String =
+    if (ar) count.toString() + " أقسام" else count.toString() + " sections"
 
 /** «Chapter 27» / «الفصل 27» for the related-chapters cards. */
 fun DavStrings.chapterLabel(chapter: Int): String =
