@@ -3,7 +3,6 @@ package sy.medpro.watani.integration
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -233,12 +232,12 @@ class DavidsonJourneyIntegrationTest {
         composeRule.onNodeWithText("Cardiovascular disease").performClick()
         // Chapter 18's home → its presenting-problems layer.
         // (The kit tile carries the same label but is not
-        // clickable — match the journey row inside its
-        // clickable card.)
+        // clickable — match the merged node that carries both
+        // the text and the click: the journey row's card.)
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             composeRule.onAllNodesWithText("Presenting problems").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNode(hasText("Presenting problems") and hasAnyAncestor(hasClickAction()))
+        composeRule.onNode(hasText("Presenting problems") and hasClickAction())
             .performClick()
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             composeRule.onAllNodesWithText("Chest pain problem").fetchSemanticsNodes().isNotEmpty()
