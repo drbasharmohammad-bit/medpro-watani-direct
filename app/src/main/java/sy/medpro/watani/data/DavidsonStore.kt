@@ -113,18 +113,92 @@ class DavidsonStore(context: Context) {
     )
 
     /**
-     * Silent index revalidation (build 1.2.57 — the phase-0
-     * cache was sticky forever): refetch the index and replace
-     * the cached copy ONLY when the fresh bytes differ, so a
-     * server-side content fix reaches an already-installed app
-     * on its next section open. Returns true when the cache
-     * changed. A network failure simply keeps the cache.
+     * Silent revalidation of ONE text file (build 1.2.57 —
+     * the phase-0 cache was sticky forever): refetch it and
+     * replace the cached copy ONLY when the fresh bytes
+     * differ, so a server-side content fix reaches an
+     * already-installed app on its next section open.
+     * Returns true when the cache changed. A network
+     * failure simply keeps the cache.
      */
-    suspend fun revalidateIndex(lang: String): Boolean {
-        val relPath = DavidsonAccess.indexCachePath(lang)
-        val fresh = fetch(DavidsonAccess.indexUrl(lang)) ?: return false
-        val changed = readCached(lang, relPath) != fresh
-        if (changed) putCached(lang, relPath, fresh)
+    private suspend fun revalidateText(lang: String, relPath: String, url: String): Boolean {
+        val fresh = fetch(url)
+        val changed = DavidsonAccess.revalidationReplaces(readCached(lang, relPath), fresh)
+        if (changed) putCached(lang, relPath, fresh!!)
+        return changed
+    }
+
+    suspend fun revalidateIndex(lang: String): Boolean =
+        revalidateText(lang, DavidsonAccess.indexCachePath(lang), DavidsonAccess.indexUrl(lang))
+
+    suspend fun revalidateUnit(lang: String, unitId: String): Boolean = revalidateText(
+        lang, DavidsonAccess.unitCachePath(lang, unitId), DavidsonAccess.unitUrl(lang, unitId)
+    )
+
+    suspend fun revalidateLayer(lang: String, layerFile: String): Boolean =
+        revalidateText(lang, lang + "/" + layerFile, DavidsonAccess.layerUrl(lang, layerFile))
+
+    /** The booklet's silent revalidation (bytes, like its load). */
+    suspend fun revalidateBooklet(lang: String, chapter: Int): Boolean {
+        val target = cacheFile(DavidsonAccess.bookletCachePath(lang, chapter))
+        val fresh = fetchBytes(DavidsonAccess.bookletUrl(lang, chapter))
+        val current = if (target.isFile) runCatching { target.readBytes() }.getOrNull() else null
+        return if (DavidsonAccess.revalidationReplaces(current, fresh)) {
+            writeBytesAtomic(target, fresh!!)
+            true
+        } else false
+    }
+
+    /** One cached figure's silent revalidation (bytes). A
+     * figure that was never cached is left to its normal
+     * load; only an existing stale copy is refreshed. */
+    suspend fun revalidateFigure(image: String): Boolean {
+        val path = image.trim().trimStart('/')
+        val target = cacheFile(path)
+        return when {
+            path.isBlank() || path.startsWith("http") || !target.isFile -> false
+            else -> {
+                val fresh = fetchBytes(DavidsonAccess.BASE_URL + path)
+                val current = runCatching { target.readBytes() }.getOrNull()
+                if (DavidsonAccess.revalidationReplaces(current, fresh)) {
+                    writeBytesAtomic(target, fresh!!)
+                    true
+                } else false
+            }
+        }
+    }
+
+    /**
+     * Silent WHOLE-TRACK revalidation (build 1.2.58 — the
+     * phase-0 cache trap: 1.2.57 revalidated the index alone,
+     * while units, layers and the booklet stayed cache-first
+     * forever, so a device that cached the phase-0 files kept
+     * rendering them — emergency drills empty because the old
+     * layer used prompt/answer keys, a booklet without the
+     * book's figures). Every file of the track is refetched
+     * and replaced ONLY when its bytes differ; a network
+     * failure keeps the cache. Returns true when anything
+     * changed.
+     */
+    suspend fun revalidateTrack(lang: String): Boolean {
+        var changed = revalidateIndex(lang)
+        val index = loadIndex(lang)
+        val ids = index?.units.orEmpty().mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
+        for (id in ids) {
+            if (revalidateUnit(lang, id)) changed = true
+        }
+        for (layerFile in DavidsonAccess.LAYER_FILES) {
+            if (revalidateLayer(lang, layerFile)) changed = true
+        }
+        val chapter = index?.chapter ?: index?.units.orEmpty().firstOrNull()?.chapter
+        if (chapter != null && revalidateBooklet(lang, chapter)) changed = true
+        for (id in ids) {
+            val unit = loadUnit(lang, id) ?: continue
+            for (block in unit.blocks.orEmpty()) {
+                val image = block.image?.trim().orEmpty()
+                if (image.isNotBlank() && revalidateFigure(image)) changed = true
+            }
+        }
         return changed
     }
 
@@ -189,9 +263,8 @@ class DavidsonStore(context: Context) {
         }
     }
 
-    /** Fetches one figure's bytes into its cache file. */
-    private suspend fun fetchFigure(path: String, target: File): File? {
-        val bytes = fetchBytes(DavidsonAccess.BASE_URL + path) ?: return null
+    /** Writes [bytes] atomically: temp sibling, then rename. */
+    private fun writeBytesAtomic(target: File, bytes: ByteArray) {
         target.parentFile?.mkdirs()
         val tmp = File(target.parentFile, target.name + ".tmp")
         tmp.writeBytes(bytes)
@@ -199,6 +272,12 @@ class DavidsonStore(context: Context) {
             target.writeBytes(bytes)
             tmp.delete()
         }
+    }
+
+    /** Fetches one figure's bytes into its cache file. */
+    private suspend fun fetchFigure(path: String, target: File): File? {
+        val bytes = fetchBytes(DavidsonAccess.BASE_URL + path) ?: return null
+        writeBytesAtomic(target, bytes)
         return if (target.isFile && target.length() > 0) target else null
     }
 
@@ -217,15 +296,7 @@ class DavidsonStore(context: Context) {
         val target = cacheFile(DavidsonAccess.bookletCachePath(lang, chapter))
         val cached = target.isFile && target.length() > 0
         val bytes = if (cached) null else fetchBytes(DavidsonAccess.bookletUrl(lang, chapter))
-        if (bytes != null) {
-            target.parentFile?.mkdirs()
-            val tmp = File(target.parentFile, target.name + ".tmp")
-            tmp.writeBytes(bytes)
-            if (!tmp.renameTo(target)) {
-                target.writeBytes(bytes)
-                tmp.delete()
-            }
-        }
+        if (bytes != null) writeBytesAtomic(target, bytes)
         return if (target.isFile && target.length() > 0) target else null
     }
 

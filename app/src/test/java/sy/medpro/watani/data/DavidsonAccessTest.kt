@@ -96,6 +96,29 @@ class DavidsonAccessTest {
     }
 
     @Test
+    fun revalidationReplacesOnlyOnRealDifference() {
+        // Build 1.2.58 — the whole-track silent revalidation
+        // decision: a stale phase-0 copy (old layer keys) is
+        // replaced by the differing fresh copy…
+        assertTrue(DavidsonAccess.revalidationReplaces("{\"items\":[]}", "{\"stations\":[]}"))
+        assertTrue(DavidsonAccess.revalidationReplaces(null, "{\"stations\":[]}"))
+        // …identical bytes keep the cache untouched…
+        assertFalse(DavidsonAccess.revalidationReplaces("{\"stations\":[]}", "{\"stations\":[]}"))
+        // …and a failed fetch never wipes the cache.
+        assertFalse(DavidsonAccess.revalidationReplaces("{\"stations\":[]}", null))
+        assertFalse(DavidsonAccess.revalidationReplaces(null as String?, null))
+        // Bytes overload (booklet / figures): same rules.
+        assertTrue(
+            DavidsonAccess.revalidationReplaces(byteArrayOf(1, 2), byteArrayOf(1, 3))
+        )
+        assertTrue(DavidsonAccess.revalidationReplaces(null, byteArrayOf(1)))
+        assertFalse(
+            DavidsonAccess.revalidationReplaces(byteArrayOf(1, 2), byteArrayOf(1, 2))
+        )
+        assertFalse(DavidsonAccess.revalidationReplaces(byteArrayOf(1, 2), null))
+    }
+
+    @Test
     fun contentUrlsFollowTheContract() {
         assertEquals(
             "https://watani-content.pages.dev/v1/davidson/index_en.json",

@@ -287,6 +287,19 @@ object DavidsonAccess {
         }
     }
 
+    /**
+     * Silent-revalidation decision (build 1.2.58): the cached
+     * copy is replaced only when the fresh copy actually
+     * differs — identical bytes keep the cache untouched, and
+     * a failed fetch (null fresh) keeps it too.
+     */
+    fun revalidationReplaces(cached: String?, fresh: String?): Boolean =
+        fresh != null && cached != fresh
+
+    /** Bytes overload of [revalidationReplaces] (booklet, figures). */
+    fun revalidationReplaces(cached: ByteArray?, fresh: ByteArray?): Boolean =
+        fresh != null && (cached == null || !cached.contentEquals(fresh))
+
     /** Grades one in-reading check: the chosen option index
      * against the check's key (null choice/key never passes). */
     fun gradeCheck(check: DavidsonCheckDto, chosen: Int?): Boolean =

@@ -196,10 +196,13 @@ fun DavidsonTrackScreen(
 
 /** Loads everything the track home renders (index, first
  * unit, the three layers), then silently revalidates the
- * index: the on-screen copy is swapped only for a pure
- * metadata refresh (same unit ids — e.g. a corrected title);
- * a structural change applies from the next open instead of
- * swapping content under the student. */
+ * whole track (build 1.2.58: index + units + layers +
+ * booklet + figures — 1.2.57 revalidated the index alone
+ * and stale phase-0 layers kept rendering): the on-screen
+ * index copy is swapped only for a pure metadata refresh
+ * (same unit ids — e.g. a corrected title); a structural
+ * change applies from the next open instead of swapping
+ * content under the student. */
 private suspend fun davLoadTrack(store: DavidsonStore, lang: String): DavLoadedTrack? {
     val loaded = store.loadIndex(lang) ?: return null
     var displayIndex = loaded
@@ -214,10 +217,22 @@ private suspend fun davLoadTrack(store: DavidsonStore, lang: String): DavLoadedT
     for (f in DavidsonAccess.LAYER_FILES) {
         store.loadLayer(lang, f)?.let { map[f] = it }
     }
-    if (store.revalidateIndex(lang)) {
+    // Build 1.2.58: revalidate the WHOLE track, not the index
+    // alone — a device holding phase-0 units/layers/booklet
+    // heals on this open, and the home re-reads the refreshed
+    // unit and layers so its counts speak the fresh content.
+    if (store.revalidateTrack(lang)) {
         val fresh = store.loadIndex(lang)
         val sameIds = fresh?.units.orEmpty().map { it.id } == loaded.units.orEmpty().map { it.id }
         if (fresh != null && sameIds) displayIndex = fresh
+        if (uid != null) {
+            unit = store.loadUnit(lang, uid)
+            downloaded = store.readCached(lang, DavidsonAccess.unitCachePath(lang, uid)) != null
+        }
+        map.clear()
+        for (f in DavidsonAccess.LAYER_FILES) {
+            store.loadLayer(lang, f)?.let { map[f] = it }
+        }
     }
     return DavLoadedTrack(displayIndex, unit, map, downloaded)
 }
