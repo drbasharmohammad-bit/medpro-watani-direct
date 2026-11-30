@@ -23,6 +23,7 @@ import org.json.JSONObject
 import sy.medpro.watani.data.OfflineStudyVault
 import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 
 data class LeaderboardUser(val rank: Int, val name: String, val score: Int, val university: String)
 
@@ -127,7 +128,7 @@ fun LeaderboardScreen() {
         ) {
             if (isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaroonPrimary)
+                    CircularProgressIndicator(color = brandInk())
                 }
             } else {
                 LazyColumn(
@@ -136,9 +137,9 @@ fun LeaderboardScreen() {
                 ) {
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(32.dp))
+                            Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = brandInk(), modifier = Modifier.size(32.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("لوحة الصدارة", style = MaterialTheme.typography.titleLarge, color = MaroonPrimary, fontWeight = FontWeight.Bold)
+                            Text("لوحة الصدارة", style = MaterialTheme.typography.titleLarge, color = brandInk(), fontWeight = FontWeight.Bold)
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text("تنافس مع زملائك الأطباء من مختلف الجامعات السورية", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
@@ -157,12 +158,12 @@ fun LeaderboardScreen() {
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("نقاطك (على جهازك)", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                                    Text("نقاطك (على جهازك)", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                                     Text(
                                         "${vaultStats.totalCorrect * 25} نقطة",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
-                                        color = MaroonPrimary
+                                        color = brandInk()
                                     )
                                 }
                             }
@@ -178,7 +179,7 @@ fun LeaderboardScreen() {
                             ) {
                                 when {
                                     notActivated -> {
-                                        Text("لوحة الصدارة للمفعّلين فقط", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                                        Text("لوحة الصدارة للمفعّلين فقط", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                                         Text(
                                             "فعّل حسابك من «الاشتراك وتفعيل الحساب» باللوحة الجانبية لعرض ترتيبك بين زملائك.",
                                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
@@ -186,7 +187,7 @@ fun LeaderboardScreen() {
                                         )
                                     }
                                     needsSignIn -> {
-                                        Text("سجّل دخولك بحساب Google لعرض الصدارة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                                        Text("سجّل دخولك بحساب Google لعرض الصدارة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                                         Text(
                                             "الصدارة متاحة للطلاب المسجّلين بحساب Google.",
                                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
@@ -257,7 +258,7 @@ fun LeaderboardScreen() {
                                             text = "${user.score} نقطة",
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                             fontWeight = FontWeight.Bold,
-                                            color = MaroonPrimary,
+                                            color = brandInk(),
                                             fontSize = 14.sp
                                         )
                                     }

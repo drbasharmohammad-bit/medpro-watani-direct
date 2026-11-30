@@ -280,7 +280,9 @@ private fun FaLevelRow(
                         when (status) {
                             FirstAidProgressRules.UnitStatus.DONE -> FaColors.Maroon
                             else ->
-                                if (isNow) Color.White else Color(0xFFF3E9E4)
+                                if (isNow) Color.White
+                                else if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
+                                else Color(0xFFF3E9E4)
                         }
                     )
                     .then(
@@ -300,7 +302,7 @@ private fun FaLevelRow(
                     else -> Text(
                         "$position",
                         fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
-                        fontSize = 13.5.sp, color = faAccentText()
+                        fontSize = 13.5.sp, color = if (isNow) FaColors.Maroon else faAccentText()
                     )
                 }
             }

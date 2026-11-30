@@ -59,7 +59,8 @@ import sy.medpro.watani.data.WidgetSettingsMath
 import sy.medpro.watani.data.WidgetSettingsStore
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseOutline
+import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.lineColor
 import java.time.LocalDate
 
 /**
@@ -203,7 +204,7 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                     Text(
                         "${dimDraft.toInt()}%",
                         fontSize = 13.sp,
-                        color = MaroonPrimary,
+                        color = brandInk(),
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -316,12 +317,12 @@ private fun SettingsCard(title: String, content: @Composable () -> Unit) {
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, RoseOutline),
+        border = BorderStroke(1.dp, lineColor()),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             Spacer(modifier = Modifier.height(8.dp))
             content()
         }

@@ -30,6 +30,7 @@ import sy.medpro.watani.ui.SlimBarTitle
 import sy.medpro.watani.ui.icons.SubjectIcon
 import sy.medpro.watani.ui.icons.subjectIconRes
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 
 // ---------------------------------------------------------------------------
 // First-attempt progress record (SharedPreferences).
@@ -276,14 +277,14 @@ fun DdxTrainerScreen(onBack: () -> Unit) {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        CircularProgressIndicator(color = MaroonPrimary)
+                        CircularProgressIndicator(color = brandInk())
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(statusText, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
                         LinearProgressIndicator(
                             progress = { downloadProgress },
                             modifier = Modifier.fillMaxWidth().height(8.dp),
-                            color = MaroonPrimary
+                            color = brandInk()
                         )
                     }
                 }
@@ -305,7 +306,7 @@ fun DdxTrainerScreen(onBack: () -> Unit) {
                         Icon(
                             Icons.Default.CloudDownload,
                             contentDescription = null,
-                            tint = MaroonPrimary,
+                            tint = brandInk(),
                             modifier = Modifier.size(64.dp)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
@@ -443,7 +444,7 @@ fun DdxTrainerScreen(onBack: () -> Unit) {
                                                         Icons.Default.CheckCircle,
                                                         contentDescription = null,
                                                         modifier = Modifier.size(16.dp),
-                                                        tint = MaroonPrimary
+                                                        tint = brandInk()
                                                     )
                                                     Spacer(modifier = Modifier.width(6.dp))
                                                     Text(
@@ -454,7 +455,7 @@ fun DdxTrainerScreen(onBack: () -> Unit) {
                                                         },
                                                         fontSize = 12.sp,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = MaroonPrimary
+                                                        color = brandInk()
                                                     )
                                                 }
                                             }
@@ -524,7 +525,7 @@ private fun DdxDiagnosisPicker(
                     .padding(vertical = 8.dp, horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Add, contentDescription = null, tint = MaroonPrimary)
+                Icon(Icons.Default.Add, contentDescription = null, tint = brandInk())
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
                     Text(entry.diagnosisAr, fontSize = 14.sp, fontWeight = FontWeight.Medium)
@@ -582,7 +583,7 @@ private fun DdxWorkingRow(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("${index + 1}.", fontWeight = FontWeight.Bold, color = MaroonPrimary)
+            Text("${index + 1}.", fontWeight = FontWeight.Bold, color = brandInk())
             Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(entry.labelAr, fontSize = 14.sp, fontWeight = FontWeight.Medium)
@@ -674,7 +675,7 @@ private fun DdxCasePlay(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("بطاقة التقديم", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                Text("بطاقة التقديم", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 Spacer(modifier = Modifier.height(8.dp))
                 val pres = case.presentation
                 Text(
@@ -694,7 +695,7 @@ private fun DdxCasePlay(
                         "هذه إعادة لعب — تُوسم «تدريب» ولا تستبدل محاولتك الأولى المحفوظة.",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaroonPrimary
+                        color = brandInk()
                     )
                 }
             }
@@ -710,7 +711,7 @@ private fun DdxCasePlay(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("التشخيص النهائي", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text("التشخيص النهائي", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(fin?.diagnosisAr ?: "", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     if (!fin?.diagnosisEn.isNullOrBlank()) {
@@ -722,7 +723,7 @@ private fun DdxCasePlay(
                 }
             }
 
-            Text("الترتيب المرجعي الكامل", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+            Text("الترتيب المرجعي الكامل", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             case.differentialReference.orEmpty()
                 .sortedBy { it.rank ?: Int.MAX_VALUE }
                 .forEach { ref ->
@@ -740,7 +741,7 @@ private fun DdxCasePlay(
                                     "${ref.rank ?: "—"}.",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp,
-                                    color = MaroonPrimary
+                                    color = brandInk()
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column(modifier = Modifier.weight(1f)) {
@@ -750,9 +751,9 @@ private fun DdxCasePlay(
                                     }
                                 }
                                 if (isDanger) {
-                                    Icon(Icons.Default.Warning, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.Warning, contentDescription = null, tint = brandInk(), modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("لا يُفوَّت", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                                    Text("لا يُفوَّت", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = brandInk())
                                 }
                             }
                             Spacer(modifier = Modifier.height(6.dp))
@@ -763,24 +764,24 @@ private fun DdxCasePlay(
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("سبب الموضع:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaroonPrimary)
+                            Text("سبب الموضع:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                             Text(ref.placementReasonAr ?: "", fontSize = 13.sp)
                             if (!ref.supportingAr.isNullOrEmpty()) {
                                 Spacer(modifier = Modifier.height(6.dp))
-                                Text("مؤيّد:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaroonPrimary)
+                                Text("مؤيّد:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                                 ref.supportingAr.forEach { item ->
                                     Text("• $item", fontSize = 13.sp)
                                 }
                             }
                             if (!ref.refutingAr.isNullOrEmpty()) {
                                 Spacer(modifier = Modifier.height(6.dp))
-                                Text("مفنّد / مضعّف:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaroonPrimary)
+                                Text("مفنّد / مضعّف:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                                 ref.refutingAr.forEach { item ->
                                     Text("• $item", fontSize = 13.sp)
                                 }
                             }
                             Spacer(modifier = Modifier.height(6.dp))
-                            Text("الفحص الحاسم:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaroonPrimary)
+                            Text("الفحص الحاسم:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                             Text(ref.decisiveTestAr ?: "", fontSize = 13.sp)
                         }
                     }
@@ -793,7 +794,7 @@ private fun DdxCasePlay(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("مجموعة «لا يُفوَّت» المرجعية", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                        Text("مجموعة «لا يُفوَّت» المرجعية", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                         Spacer(modifier = Modifier.height(8.dp))
                         score.mustNotMissStatus.forEach { status ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -838,7 +839,7 @@ private fun DdxCasePlay(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("الخلاصة التعليمية", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                        Text("الخلاصة التعليمية", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(case.teachingSummaryAr, fontSize = 14.sp)
                     }
@@ -855,7 +856,7 @@ private fun DdxCasePlay(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("نتيجة التنقيط", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                        Text("نتيجة التنقيط", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                         if (practiceRun) {
                             Text("محاولة تدريبية — لم تُستبدل نتيجة المحاولة الأولى.", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
@@ -864,7 +865,7 @@ private fun DdxCasePlay(
                             "الدرجة الكلية: ${score.total}/100",
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp, lineHeight = 30.sp,
-                            color = MaroonPrimary
+                            color = brandInk()
                         )
                         Text(
                             score.bandText,
@@ -974,7 +975,7 @@ private fun DdxCasePlay(
                             "المرحلة ${stage.stage ?: ""}: ${stage.titleAr ?: ""}",
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = MaroonPrimary
+                            color = brandInk()
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         stage.itemsAr.orEmpty().forEach { item ->
@@ -1017,7 +1018,7 @@ private fun DdxCasePlay(
                         },
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = MaroonPrimary
+                        color = brandInk()
                     )
                     if (phase == 1) {
                         Text(
@@ -1110,7 +1111,7 @@ private fun DdxCasePlay(
                             "(ب) مجموعة «لا يُفوَّت» — إضافات مباشرة",
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = MaroonPrimary
+                            color = brandInk()
                         )
                         Text(
                             "تشخيص مهدِّد ليس في قائمتك الاحتمالية؟ أضفه هنا إلى مجموعة الخطر مباشرة.",

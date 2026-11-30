@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.ui.theme.GoldAccentDark
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseOutline
+import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.lineColor
 
 /**
  * One shared explanation section shown after a question is answered.
@@ -84,7 +85,7 @@ fun ExplanationSection(content: ExplanationContent?, modifier: Modifier = Modifi
             .fillMaxWidth()
             .padding(top = 12.dp)
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-            .border(BorderStroke(1.dp, RoseOutline), RoundedCornerShape(12.dp))
+            .border(BorderStroke(1.dp, lineColor()), RoundedCornerShape(12.dp))
             .padding(14.dp)
     ) {
         // Medium-confidence badge - visible, never silent.
@@ -93,12 +94,12 @@ fun ExplanationSection(content: ExplanationContent?, modifier: Modifier = Modifi
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.Info, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(16.dp))
+                Icon(Icons.Filled.Info, contentDescription = null, tint = brandInk(), modifier = Modifier.size(16.dp))
                 Text(
                     text = "ثقة متوسطة",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaroonPrimary
+                    color = brandInk()
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -123,7 +124,7 @@ fun ExplanationSection(content: ExplanationContent?, modifier: Modifier = Modifi
                 text = "لماذا الإجابة الصحيحة صحيحة:",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaroonPrimary
+                color = brandInk()
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -142,7 +143,7 @@ fun ExplanationSection(content: ExplanationContent?, modifier: Modifier = Modifi
                 text = "لماذا الخيارات الأخرى غير صحيحة:",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaroonPrimary
+                color = brandInk()
             )
             Spacer(modifier = Modifier.height(4.dp))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -156,7 +157,7 @@ fun ExplanationSection(content: ExplanationContent?, modifier: Modifier = Modifi
                             text = "${pair.first}.",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaroonPrimary
+                            color = brandInk()
                         )
                         Text(
                             text = pair.second,
@@ -177,7 +178,7 @@ fun ExplanationSection(content: ExplanationContent?, modifier: Modifier = Modifi
                 text = "المصادر:",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaroonPrimary
+                color = brandInk()
             )
             Spacer(modifier = Modifier.height(4.dp))
             content.sources.forEach { source ->

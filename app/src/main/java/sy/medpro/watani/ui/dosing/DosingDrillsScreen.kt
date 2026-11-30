@@ -162,9 +162,9 @@ fun DosingDrillsScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    CircularProgressIndicator(color = MaroonPrimary)
+                    CircularProgressIndicator(color = brandInk())
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("جاري تحميل تدريبات الجرعات...", fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                    Text("جاري تحميل تدريبات الجرعات...", fontWeight = FontWeight.Bold, color = brandInk())
                 }
                 drills.isEmpty() -> Column(
                     modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -173,7 +173,7 @@ fun DosingDrillsScreen(onBack: () -> Unit) {
                 ) {
                     Icon(Icons.Default.PendingActions, contentDescription = null, tint = GoldAccentDark, modifier = Modifier.size(56.dp))
                     Spacer(modifier = Modifier.height(14.dp))
-                    Text("تعذر تحميل تدريبات الجرعات", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaroonPrimary)
+                    Text("تعذر تحميل تدريبات الجرعات", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = errorMessage ?: "حدث خطأ أثناء تحميل التدريبات. يرجى إعادة المحاولة.",
@@ -285,7 +285,7 @@ private fun DosingHome(
         }
         if (weakDrills.isNotEmpty()) {
             item {
-                Text("أدويتي الضعيفة — أخطأت فيها من قبل:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                Text("أدويتي الضعيفة — أخطأت فيها من قبل:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             }
             items(weakDrills, key = { it.id ?: it.drug ?: "" }) { drill ->
                 val misses = remember(changes, drill.id) {
@@ -298,13 +298,13 @@ private fun DosingHome(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Warning, contentDescription = null, tint = ErrorRed, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.Warning, contentDescription = null, tint = errorInk(), modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(drill.drug ?: "", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                            Text(drill.drug ?: "", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                             Text(drill.focusAr ?: "", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                         }
-                        Text("أخطأت $misses", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ErrorRed)
+                        Text("أخطأت $misses", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = errorInk())
                     }
                 }
             }
@@ -346,18 +346,18 @@ private fun DosingDrillCard(
     ) {
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(drill.drug ?: "", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                Text(drill.drug ?: "", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                 Surface(color = MaroonPrimary.copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp)) {
                     Text(
                         "تدريب $position من $total",
-                        fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary,
+                        fontSize = 12.sp, fontWeight = FontWeight.Bold, color = brandInk(),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
             LinearProgressIndicator(
                 progress = { position.toFloat() / total.coerceAtLeast(1) },
-                color = MaroonPrimary,
+                color = brandInk(),
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
             )
         }
@@ -369,7 +369,7 @@ private fun DosingDrillCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("الحالة:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaroonPrimary)
+                    Text("الحالة:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(drill.scenarioAr ?: "", fontSize = 14.sp, lineHeight = 22.sp)
                     val patient = drill.patient
@@ -390,7 +390,7 @@ private fun DosingDrillCard(
         }
         if (!drill.focusAr.isNullOrBlank()) {
             item {
-                Text(drill.focusAr, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                Text(drill.focusAr, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             }
         }
         items(options.size) { idx ->
@@ -417,9 +417,9 @@ private fun DosingDrillCard(
                 Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(options[idx], fontSize = 13.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                     if (answered && isCorrect) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = successInk(), modifier = Modifier.size(20.dp))
                     } else if (answered && isChosen) {
-                        Icon(Icons.Default.Cancel, contentDescription = null, tint = ErrorRed, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.Cancel, contentDescription = null, tint = errorInk(), modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -502,7 +502,7 @@ private fun DosingSessionResult(
         }
         if (score.missedDrillIds.isNotEmpty()) {
             item {
-                Text("أدوية أخطأت فيها بهذه الجلسة:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                Text("أدوية أخطأت فيها بهذه الجلسة:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             }
             items(score.missedDrillIds, key = { it }) { id ->
                 val drill = drillsById[id]
@@ -512,7 +512,7 @@ private fun DosingSessionResult(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Warning, contentDescription = null, tint = ErrorRed, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.Warning, contentDescription = null, tint = errorInk(), modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(drill?.drug ?: id, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -525,7 +525,7 @@ private fun DosingSessionResult(
             }
         } else if (score.total > 0) {
             item {
-                Text("جلسة كاملة بلا أخطاء — أحسنت.", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = SuccessGreen)
+                Text("جلسة كاملة بلا أخطاء — أحسنت.", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = successInk())
             }
         }
         item {

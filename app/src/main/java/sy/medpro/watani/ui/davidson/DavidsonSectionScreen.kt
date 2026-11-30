@@ -34,11 +34,9 @@ import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.ui.library.PdfViewerScreen
 import sy.medpro.watani.ui.theme.GoldAccent
-import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.RoseBackground
 import sy.medpro.watani.ui.theme.RoseSurface
-import sy.medpro.watani.ui.theme.TextPrimary
-import sy.medpro.watani.ui.theme.TextSecondary
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * Build 1.2.57 — the Davidson section, redesigned on the
@@ -150,11 +148,11 @@ private fun DavidsonTracksHome(onOpenTrack: (String) -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Davidson", fontWeight = FontWeight.Bold, fontSize = 24.sp, color = MaroonPrimary)
+        Text("Davidson", fontWeight = FontWeight.Bold, fontSize = 24.sp, color = brandInk())
         Text(
             "كورس دافيدسون التفاعلي — مساران كاملان مستقلان، إنجليزي وعربي.",
             fontSize = 14.sp,
-            color = TextSecondary
+            color = davMuted()
         )
         DavidsonTrackCard("Davidson — English", "The book's own English text, chapter by chapter.") {
             onOpenTrack(DavidsonAccess.LANG_EN)
@@ -182,9 +180,9 @@ private fun DavidsonTrackCard(title: String, subtitle: String, onClick: () -> Un
             )
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = TextPrimary)
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = davInk())
                 Spacer(Modifier.height(4.dp))
-                Text(subtitle, fontSize = 14.sp, color = TextSecondary)
+                Text(subtitle, fontSize = 14.sp, color = davMuted())
             }
         }
     }

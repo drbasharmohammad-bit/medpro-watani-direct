@@ -43,6 +43,7 @@ import sy.medpro.watani.data.referralClaimErrorMessage
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * «ادعُ أصدقاءك» (build 1.2.54): the student's referral home —
@@ -142,9 +143,9 @@ private fun ReferralLoading() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        CircularProgressIndicator(color = MaroonPrimary)
+        CircularProgressIndicator(color = brandInk())
         Spacer(Modifier.height(12.dp))
-        Text("جارٍ تحميل بيانات الإحالة…", color = MaroonPrimary)
+        Text("جارٍ تحميل بيانات الإحالة…", color = brandInk())
     }
 }
 
@@ -157,7 +158,7 @@ private fun ReferralFailed(onRetry: () -> Unit) {
     ) {
         Text(
             "تعذّر تحميل بيانات الإحالة — تحقق من الاتصال وحاول مجددًا",
-            color = MaroonPrimary, textAlign = TextAlign.Center
+            color = brandInk(), textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(12.dp))
         Button(
@@ -178,7 +179,7 @@ private fun ReferralContent(state: ReferralUiState.Content, actions: ReferralAct
         Text(
             "شارك رمزك مع أصدقائك، وعندما يُفعّل ${me.threshold} منهم حساباتهم " +
                 "يصلك تفعيل مجاني لمدة 18 شهرًا تلقائيًا.",
-            fontSize = 14.sp, color = MaroonPrimary
+            fontSize = 14.sp, color = brandInk()
         )
         ReferralCodeCard(me = me, copied = state.copied, onCopy = actions.onCopy, onShare = actions.onShare)
         ReferralCounterCard(me = me)
@@ -188,7 +189,7 @@ private fun ReferralContent(state: ReferralUiState.Content, actions: ReferralAct
         if (me.rewards.isEmpty() && me.activationActivated && me.activationExpiresAt > 0) {
             Text(
                 "حسابك مفعّل حاليًا حتى ${formatReferralDate(me.activationExpiresAt)}",
-                fontSize = 12.sp, color = MaroonPrimary
+                fontSize = 12.sp, color = brandInk()
             )
         }
         ReferralAttributionBlock(state = state, onClaim = actions.onClaim)

@@ -41,6 +41,7 @@ import sy.medpro.watani.ui.explanation.rememberExplanationState
 import sy.medpro.watani.ui.simulator.ExamSimulatorScreen
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.WidthBreakpoints
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,7 +106,7 @@ fun ProfileScreen(onBack: () -> Unit) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp).padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Surface(shape = RoundedCornerShape(50.dp), color = MaroonPrimary.copy(alpha = 0.2f), modifier = Modifier.size(96.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Person, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(48.dp))
+                    Icon(Icons.Default.Person, contentDescription = null, tint = brandInk(), modifier = Modifier.size(48.dp))
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -114,7 +115,7 @@ fun ProfileScreen(onBack: () -> Unit) {
             Spacer(modifier = Modifier.height(24.dp))
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("حساب Google المرتبط (Firebase Auth)", fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                    Text("حساب Google المرتبط (Firebase Auth)", fontWeight = FontWeight.Bold, color = brandInk())
                     Spacer(modifier = Modifier.height(8.dp))
                     if (isSignedIn) {
                         Text("الحالة: متصل بنجاح ✓")
@@ -129,7 +130,7 @@ fun ProfileScreen(onBack: () -> Unit) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("الاسم والجامعة بالصدارة", fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                        Text("الاسم والجامعة بالصدارة", fontWeight = FontWeight.Bold, color = brandInk())
                         Spacer(modifier = Modifier.height(4.dp))
                         Text("الاسم المعروض بالصدارة فقط — بريدك لا يظهر أبدًا لأي طالب.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
                         Spacer(modifier = Modifier.height(12.dp))
@@ -153,7 +154,7 @@ fun ProfileScreen(onBack: () -> Unit) {
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         if (isSavingProfile) {
-                            CircularProgressIndicator(color = MaroonPrimary, modifier = Modifier.size(28.dp))
+                            CircularProgressIndicator(color = brandInk(), modifier = Modifier.size(28.dp))
                         } else {
                             Button(
                                 onClick = {
@@ -202,7 +203,7 @@ fun ProfileScreen(onBack: () -> Unit) {
             if (!isSignedIn) {
                 Spacer(modifier = Modifier.height(16.dp))
                 if (isSigningIn) {
-                    CircularProgressIndicator(color = MaroonPrimary, modifier = Modifier.size(28.dp))
+                    CircularProgressIndicator(color = brandInk(), modifier = Modifier.size(28.dp))
                 } else {
                     Button(
                         onClick = {
@@ -247,7 +248,7 @@ fun ActivationScreen(onBack: () -> Unit, onActivationChanged: () -> Unit = {}) {
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             Card(colors = CardDefaults.cardColors(containerColor = if (isActivated) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(if (isActivated) "حالة الباقة: مفعلة ✓" else "حالة الباقة: غير مفعلة", fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                    Text(if (isActivated) "حالة الباقة: مفعلة ✓" else "حالة الباقة: غير مفعلة", fontWeight = FontWeight.Bold, color = brandInk())
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(statusMessage, fontSize = 13.sp)
                 }
@@ -367,7 +368,7 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
         if (selectedQuestion == null) {
             Box(modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(64.dp))
+                    Icon(Icons.Default.CloudDownload, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
                     Spacer(modifier = Modifier.height(12.dp))
                     Text("لا توجد بنوك أسئلة محملة حالياً.", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Spacer(modifier = Modifier.height(6.dp))
@@ -389,10 +390,10 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
             Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                     Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Whatshot, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(32.dp))
+                        Icon(Icons.Default.Whatshot, contentDescription = null, tint = brandInk(), modifier = Modifier.size(32.dp))
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
-                            Text("سؤال التحدي اليومي • مادة: $subj", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                            Text("سؤال التحدي اليومي • مادة: $subj", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                             Text("مستخرج من بنوك الأسئلة المعتمدة", fontSize = 12.sp)
                         }
                     }
@@ -471,7 +472,7 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
                 if (submitted) {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Column(modifier = Modifier.padding(14.dp)) {
-                            Text(if (selectedOptionIndex == correctIdx) "إجابة صحيحة!" else "إجابة غير صحيحة. الجواب الصحيح: ${options.getOrNull(correctIdx)}", fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                            Text(if (selectedOptionIndex == correctIdx) "إجابة صحيحة!" else "إجابة غير صحيحة. الجواب الصحيح: ${options.getOrNull(correctIdx)}", fontWeight = FontWeight.Bold, color = brandInk())
                             if (!q.explanation.isNullOrBlank()) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 if (!dailyShowExplanation) {
@@ -497,7 +498,7 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(20.dp),
                                         strokeWidth = 2.dp,
-                                        color = MaroonPrimary
+                                        color = brandInk()
                                     )
                                 }
                                 is ExplanationUiState.Failed -> Column(
@@ -583,12 +584,12 @@ fun StudyGuideScreen(onBack: () -> Unit) {
             when {
                 isLoading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = MaroonPrimary)
+                        CircularProgressIndicator(color = brandInk())
                     }
                 }
                 guideEnvelope == null || guideEnvelope?.groups.isNullOrEmpty() -> {
                     Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(64.dp))
+                        Icon(Icons.Default.MenuBook, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
                         Spacer(modifier = Modifier.height(12.dp))
                         Text("لم يتم تحميل دليل الدراسة (guide.json) بعد.", fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         Spacer(modifier = Modifier.height(8.dp))
@@ -602,8 +603,8 @@ fun StudyGuideScreen(onBack: () -> Unit) {
                         items(guideEnvelope!!.groups!!) { group ->
                             Card(modifier = Modifier.fillMaxWidth().clickable { selectedGroup = group }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                                 Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(group.title ?: "موضوع", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary, modifier = Modifier.weight(1f))
-                                    Icon(Icons.Default.ArrowForwardIos, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(16.dp))
+                                    Text(group.title ?: "موضوع", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk(), modifier = Modifier.weight(1f))
+                                    Icon(Icons.Default.ArrowForwardIos, contentDescription = null, tint = brandInk(), modifier = Modifier.size(16.dp))
                                 }
                             }
                         }
@@ -611,7 +612,7 @@ fun StudyGuideScreen(onBack: () -> Unit) {
                 }
                 else -> {
                     Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
-                        Text(selectedGroup!!.title ?: "", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = MaroonPrimary)
+                        Text(selectedGroup!!.title ?: "", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = brandInk())
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(selectedGroup!!.content ?: selectedGroup!!.items?.joinToString("\n• ") ?: "", fontSize = 15.sp, lineHeight = 24.sp)
                     }
@@ -642,14 +643,14 @@ fun WrongAnswersScreen(onBack: () -> Unit, onOpenAnkiWrong: (() -> Unit)? = null
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("بطاقات Anki الخاطئة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                            Text("بطاقات Anki الخاطئة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                             Text(
                                 "${stats.wrongFlashcardIds.size} بطاقة بانتظار المراجعة",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                             )
                         }
-                        Text("راجعها الآن", color = MaroonPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("راجعها الآن", color = brandInk(), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }
@@ -700,16 +701,16 @@ fun WrongAnswersScreen(onBack: () -> Unit, onOpenAnkiWrong: (() -> Unit)? = null
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Surface(color = MaroonPrimary.copy(alpha = 0.1f), shape = MaterialTheme.shapes.extraSmall) {
-                                    Text(mistake.subjectTitle, color = MaroonPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                    Text(mistake.subjectTitle, color = brandInk(), fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                                 }
                                 TextButton(onClick = { OfflineStudyVault.removeMistake(context, mistake.id) }) {
-                                    Text("حذف", color = MaroonPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("حذف", color = brandInk(), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                 }
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(mistake.questionText, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             Spacer(modifier = Modifier.height(6.dp))
-                            Text("الجواب الصحيح: ${mistake.correctAnswer}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                            Text("الجواب الصحيح: ${mistake.correctAnswer}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
                         }
                     }
                 }
@@ -750,10 +751,10 @@ fun WeakPointsScreen(onBack: () -> Unit) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(spec, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Text("$ratio% دقة ($cor / $ans)", fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                            Text("$ratio% دقة ($cor / $ans)", fontWeight = FontWeight.Bold, color = brandInk())
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        LinearProgressIndicator(progress = { (ratio.toFloat() / 100f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp), color = MaroonPrimary)
+                        LinearProgressIndicator(progress = { (ratio.toFloat() / 100f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp), color = brandInk())
                     }
                 }
             }
@@ -1058,7 +1059,7 @@ fun ContactScreen(onBack: () -> Unit) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("قنوات التواصل الرسمية", fontWeight = FontWeight.Bold, color = MaroonPrimary, fontSize = 16.sp)
+                        Text("قنوات التواصل الرسمية", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 16.sp)
                         Spacer(modifier = Modifier.height(16.dp))
                         if (contactLinks.supportBot.isNotBlank()) {
                             Button(shape = MaterialTheme.shapes.medium, onClick = { openLink(contactLinks.supportBot) }, colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary), modifier = Modifier.fillMaxWidth()) {
@@ -1109,7 +1110,7 @@ fun ContactScreen(onBack: () -> Unit) {
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("قنوات الدعم الرسمي", fontWeight = FontWeight.Bold, color = MaroonPrimary, fontSize = 16.sp)
+                            Text("قنوات الدعم الرسمي", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 16.sp)
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(info.supportMessage ?: "تواصل معنا عبر القنوات الرسمية أدناه:", fontSize = 13.sp)
                             if (!info.adminEmail.isNullOrBlank()) {

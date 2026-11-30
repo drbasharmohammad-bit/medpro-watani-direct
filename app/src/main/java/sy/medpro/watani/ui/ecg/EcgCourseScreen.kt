@@ -66,6 +66,7 @@ import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.clinical.AuscultationTrainerScreen
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.RoseSurfaceVariant
+import sy.medpro.watani.ui.theme.brandInk
 
 private data class UnitEntry(
     val title: String,
@@ -137,13 +138,13 @@ private fun EcgUnitCard(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = null, tint = MaroonPrimary)
+            Icon(icon, contentDescription = null, tint = brandInk())
             Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (done) {
-                Icon(Icons.Default.CheckCircle, contentDescription = "مكتمل", tint = MaroonPrimary)
+                Icon(Icons.Default.CheckCircle, contentDescription = "مكتمل", tint = brandInk())
             }
         }
     }
@@ -389,7 +390,7 @@ fun EcgCourseScreen(onBack: () -> Unit) {
             when {
                 isLoading -> CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
-                    color = MaroonPrimary
+                    color = brandInk()
                 )
                 envelope == null -> Text(
                     "تعذّر تحميل محتوى الكورس — تحقق من الاتصال وحاول مجددًا.",
@@ -479,7 +480,7 @@ fun EcgCourseScreen(onBack: () -> Unit) {
                                             Text(
                                                 "أنماط تحتاج تقوية: $names",
                                                 fontSize = 12.sp,
-                                                color = MaroonPrimary
+                                                color = brandInk()
                                             )
                                         }
                                     }
@@ -576,7 +577,7 @@ private fun EcgMethodScreen(envelope: EcgEnvelope?, store: EcgProgressStore, onB
                                 modifier = Modifier.weight(1f)
                             )
                             if (done) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = "مكتملة", tint = MaroonPrimary)
+                                Icon(Icons.Default.CheckCircle, contentDescription = "مكتملة", tint = brandInk())
                             }
                         }
                         step.ar?.let {
@@ -621,7 +622,7 @@ private fun EcgPatternsScreen(
                         category,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = MaroonPrimary,
+                        color = brandInk(),
                         modifier = Modifier.padding(top = 6.dp)
                     )
                 }
@@ -646,7 +647,7 @@ private fun EcgPatternsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Icon(Icons.Default.Favorite, contentDescription = null, tint = MaroonPrimary)
+                            Icon(Icons.Default.Favorite, contentDescription = null, tint = brandInk())
                         }
                     }
                 }
@@ -686,14 +687,14 @@ private fun EcgPatternDetailScreen(
             val hooks = pattern.hooks ?: emptyList()
             if (hooks.isNotEmpty()) {
                 item {
-                    Text("علامات اللمحة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text("علامات اللمحة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 }
                 items(hooks) { hook -> Text("• $hook", fontSize = 14.sp) }
             }
             val criteria = pattern.criteria ?: emptyList()
             if (criteria.isNotEmpty()) {
                 item {
-                    Text("المعايير", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text("المعايير", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 }
                 items(criteria) { criterion ->
                     Column {
@@ -707,7 +708,7 @@ private fun EcgPatternDetailScreen(
             val pitfalls = pattern.pitfalls ?: emptyList()
             if (pitfalls.isNotEmpty()) {
                 item {
-                    Text("أخطاء شائعة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text("أخطاء شائعة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 }
                 items(pitfalls) { pitfall -> Text("• $pitfall", fontSize = 14.sp) }
             }
@@ -783,7 +784,7 @@ private fun EcgGuidedListScreen(
                             )
                         }
                         if (strip.id != null && store.isGuidedDone(strip.id)) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = "مقروء", tint = MaroonPrimary)
+                            Icon(Icons.Default.CheckCircle, contentDescription = "مقروء", tint = brandInk())
                         }
                     }
                 }

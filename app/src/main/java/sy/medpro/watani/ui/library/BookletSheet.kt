@@ -127,7 +127,7 @@ fun BookletSheet(
                     .padding(top = 10.dp, bottom = 4.dp)
                     .size(width = 44.dp, height = 5.dp)
                     .clip(RoundedCornerShape(99.dp))
-                    .background(Color(0xFFE7DACB))
+                    .background(libLine())
             )
         }
     ) {

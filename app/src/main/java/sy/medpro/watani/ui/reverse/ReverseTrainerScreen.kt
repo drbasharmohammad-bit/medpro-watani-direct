@@ -29,6 +29,7 @@ import sy.medpro.watani.data.*
 import sy.medpro.watani.ui.SlimSubBar
 import sy.medpro.watani.ui.SlimBarTitle
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 
 // Local progress for «اقلبها»: best score per round + intruder streak.
 // Display-only gamification; the rounds themselves are 100% offline once
@@ -192,16 +193,16 @@ fun ReverseTrainerScreen(onBack: () -> Unit) {
             when {
                 isLoading -> {
                     Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(color = MaroonPrimary)
+                        CircularProgressIndicator(color = brandInk())
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(statusText, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
-                        LinearProgressIndicator(progress = { downloadProgress }, modifier = Modifier.fillMaxWidth().height(8.dp), color = MaroonPrimary)
+                        LinearProgressIndicator(progress = { downloadProgress }, modifier = Modifier.fillMaxWidth().height(8.dp), color = brandInk())
                     }
                 }
                 reverseEnvelope?.rounds.isNullOrEmpty() -> {
                     Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(64.dp))
+                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
                         Spacer(modifier = Modifier.height(12.dp))
                         Text("تعذر تحميل حزمة «اقلبها».", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Spacer(modifier = Modifier.height(8.dp))
@@ -290,7 +291,7 @@ private fun ReverseRoundList(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         "سلسلة «اطرِد الدخيل» الحالية: $intruderStreak • أفضل سلسلة: $intruderBestStreak",
-                        fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary
+                        fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk()
                     )
                 }
             }
@@ -344,7 +345,7 @@ private fun ReverseRoundList(
             }
         }
         item {
-            Text("الجولات (${filtered.size})", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+            Text("الجولات (${filtered.size})", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         }
         if (filtered.isEmpty()) {
             item {
@@ -364,7 +365,7 @@ private fun ReverseRoundList(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(round.diagnosis ?: "", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
                         if (best != null && best.second > 0 && best.first >= best.second) {
-                            Icon(Icons.Default.Check, contentDescription = "مكتملة", tint = MaroonPrimary)
+                            Icon(Icons.Default.Check, contentDescription = "مكتملة", tint = brandInk())
                         }
                     }
                     round.diagnosisEn?.let {
@@ -373,7 +374,7 @@ private fun ReverseRoundList(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         "${patternLabel(round.pattern)} • ${round.systemAr ?: ""} • ${difficultyLabel(round.difficulty)}",
-                        fontSize = 13.sp, color = MaroonPrimary, fontWeight = FontWeight.Medium
+                        fontSize = 13.sp, color = brandInk(), fontWeight = FontWeight.Medium
                     )
                     round.pairRival?.let {
                         Text("الشبيه المستهدف: $it", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
@@ -407,7 +408,7 @@ private fun DiagnosisHeader(round: ReverseRoundDto, instruction: String) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text("التشخيص", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-            Text(round.diagnosis ?: "", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = MaroonPrimary)
+            Text(round.diagnosis ?: "", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = brandInk())
             round.diagnosisEn?.let {
                 Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             }
@@ -430,20 +431,20 @@ private fun DiagnosisHeader(round: ReverseRoundDto, instruction: String) {
 private fun ResultCard(score: Int, max: Int, rating: String?, round: ReverseRoundDto) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("نتيجتك: $score / $max", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = MaroonPrimary)
+            Text("نتيجتك: $score / $max", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = brandInk())
             if (rating != null) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(rating, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
             round.completePicture?.let {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("الصورة المرجعية الكاملة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                Text("الصورة المرجعية الكاملة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(it, fontSize = 14.sp)
             }
             round.keyRule?.let {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("قاعدة التمييز", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                Text("قاعدة التمييز", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(it, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
@@ -519,7 +520,7 @@ private fun BuildPlay(
                                 isSelected -> "✗ دخيلة اخترتها — تنتمي إلى: ${feature.belongsTo ?: "الشبيه"}"
                                 else -> "✓ تركتها — دخيلة تنتمي إلى: ${feature.belongsTo ?: "الشبيه"}"
                             }
-                            Text(status, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                            Text(status, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
                             feature.why?.let {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(it, fontSize = 13.sp)
@@ -546,7 +547,7 @@ private fun BuildPlay(
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Warning, contentDescription = null, tint = MaroonPrimary)
+                            Icon(Icons.Default.Warning, contentDescription = null, tint = brandInk())
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("فجوات حاسمة — سمات مميِّزة فاتتك", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
@@ -608,7 +609,7 @@ private fun IntruderPlay(
                                 index == correctIndex -> "✓ هذه هي الدخيلة — تنتمي إلى: ${feature.belongsTo ?: "الشبيه"}"
                                 else -> "تنتمي للتشخيص"
                             }
-                            Text(status, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                            Text(status, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
                             feature.why?.let {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(it, fontSize = 13.sp)
@@ -660,7 +661,7 @@ private fun CompletePlay(
         DiagnosisHeader(round, "الصورة أدناه شبه مكتملة — اختر السمة الحاسمة الناقصة.")
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("السمات المعروضة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                Text("السمات المعروضة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 round.presentedFeatures.orEmpty().forEach { presented ->
                     Text("• ${presented.text ?: ""}", fontSize = 14.sp)
                     if (finished) {
@@ -669,7 +670,7 @@ private fun CompletePlay(
                 }
                 round.missingSlot?.let {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("المحور الناقص: $it", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                    Text("المحور الناقص: $it", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = brandInk())
                 }
             }
         }
@@ -699,7 +700,7 @@ private fun CompletePlay(
                                 ReverseVerdicts.TRUE_WEAK -> "صحيحة لكن غير حاسمة (+2)"
                                 else -> "سمة الشبيه (0)"
                             }
-                            Text(verdictLabel, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                            Text(verdictLabel, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
                             option.why?.let {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(it, fontSize = 13.sp)

@@ -254,7 +254,7 @@ fun QuizScreen(
                                                 text = "متوسط السرعة: ${averageSeconds}ث/سؤال",
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = MaroonPrimary,
+                                                color = brandInk(),
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                             )
                                         }
@@ -296,14 +296,14 @@ fun QuizScreen(
                                             onClick = { highlightKeywords = !highlightKeywords },
                                             label = { Text(if (highlightKeywords) "تظليل الكلمات المفتاحية: مفعل" else "تفعيل تظليل الكلمات المفتاحية", fontSize = 11.sp) },
                                             leadingIcon = {
-                                                Icon(Icons.Default.Highlight, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaroonPrimary)
+                                                Icon(Icons.Default.Highlight, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
                                             }
                                         )
                                         AssistChip(
                                             onClick = { showReferenceSheet = true },
                                             label = { Text("القيم المخبرية", fontSize = 11.sp) },
                                             leadingIcon = {
-                                                Icon(Icons.Default.Science, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaroonPrimary)
+                                                Icon(Icons.Default.Science, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
                                             }
                                         )
                                     }
@@ -494,7 +494,7 @@ fun QuizScreen(
 @Composable
 private fun DawraSectionHeader(subjectName: String, count: Int) {
     Surface(
-        color = MaroonPrimary,
+        color = brandInk(),
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -559,7 +559,7 @@ private fun DawraResultsCard(
                 "نتيجة الدورة حسب المادة",
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
-                color = MaroonPrimary
+                color = brandInk()
             )
             Spacer(modifier = Modifier.height(8.dp))
             rows.forEach { (subjectName, answered, correct) ->
@@ -585,7 +585,7 @@ private fun DawraResultsCard(
                 "المجموع: $totalCorrect صحيحة من $totalAnswered مُجابة",
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
-                color = MaroonPrimary
+                color = brandInk()
             )
         }
     }
@@ -705,7 +705,7 @@ fun QuestionCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
-                        color = MaroonPrimary,
+                        color = brandInk(),
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
@@ -730,7 +730,7 @@ fun QuestionCard(
                         Icon(
                             imageVector = Icons.Default.Share,
                             contentDescription = "مشاركة السؤال",
-                            tint = MaroonPrimary,
+                            tint = brandInk(),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -759,7 +759,7 @@ fun QuestionCard(
                             Text(
                                 text = "زمن الحل: ${timeSpentSeconds}ث",
                                 fontSize = 11.sp,
-                                color = MaroonPrimary,
+                                color = brandInk(),
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
@@ -776,7 +776,7 @@ fun QuestionCard(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaroonPrimary
+                                color = brandInk()
                             )
                         }
                     }
@@ -787,7 +787,7 @@ fun QuestionCard(
 
             val rawStem = question.text ?: ""
             val styledStem = remember(rawStem, highlightKeywords) {
-                if (highlightKeywords) buildHighlightedClinicalStem(rawStem)
+                if (highlightKeywords) buildHighlightedClinicalStem(rawStem, featuredCardBackground(), brandInk())
                 else AnnotatedString(rawStem)
             }
 
@@ -880,7 +880,7 @@ fun QuestionCard(
                                 if (isCorrectOpt) {
                                     Icon(Icons.Default.CheckCircle, contentDescription = null, tint = LibColors.Green)
                                 } else if (isSelected) {
-                                    Icon(Icons.Default.Error, contentDescription = null, tint = ErrorRed)
+                                    Icon(Icons.Default.Error, contentDescription = null, tint = errorInk())
                                 }
                             }
                         }
@@ -905,7 +905,7 @@ fun QuestionCard(
                     Icon(
                         Icons.Default.MenuBook,
                         contentDescription = null,
-                        tint = MaroonPrimary,
+                        tint = brandInk(),
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -913,7 +913,7 @@ fun QuestionCard(
                         text = "شرح فكرة هالسؤال",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaroonPrimary,
+                        color = brandInk(),
                         style = LocalTextStyle.current.copy(
                             textDecoration = TextDecoration.Underline
                         )
@@ -1005,13 +1005,13 @@ fun QuestionCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.MenuBook, contentDescription = null, tint = brandInk(), modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = "الشرح السريري والتوضيح المرجعي:",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = MaroonPrimary
+                                        color = brandInk()
                                     )
                                 }
                             }
@@ -1046,7 +1046,7 @@ fun QuestionCard(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.dp,
-                                color = MaroonPrimary
+                                color = brandInk()
                             )
                         } else Unit
                         is ExplanationUiState.Failed -> Column(
@@ -1113,7 +1113,11 @@ private fun shareQuestionAsImage(
 
 
 
-private fun buildHighlightedClinicalStem(text: String): AnnotatedString {
+private fun buildHighlightedClinicalStem(
+    text: String,
+    highlightBg: Color,
+    highlightInk: Color
+): AnnotatedString {
     val clinicalPatterns = Regex(
         "(\\d+[./]?\\d*\\s*(?:سنة|عاماً|عام|أشهر|يوم|ساعة|ملم زئبقي|ملغ/دل|غ/دل|mEq/L|mg/dL|mmHg|°C|%)|" +
             "ألم|حاد|مزمن|إيلام|ترفع حروري|حمى|يرقان|صدمة|هبوط ضغط|تسرع قلب|ضيق نفس|تشنج|اختلاج|نزف|حامل|رضيع|طفل)"
@@ -1123,9 +1127,12 @@ private fun buildHighlightedClinicalStem(text: String): AnnotatedString {
         clinicalPatterns.findAll(text).forEach { match ->
             addStyle(
                 style = SpanStyle(
-                    // Keyword highlight: rose-ivory FeaturedContainer (was pale yellow) — no-yellow rule.
-                    background = FeaturedContainer,
-                    color = MaroonDark,
+                    // Keyword highlight: featured container family (was pale yellow) — no-yellow rule.
+                    // 1.2.62: colors are passed in dark-aware by the caller
+                    // (featuredCardBackground + brandInk), so the highlight
+                    // is not an ivory patch inside dark-mode stems.
+                    background = highlightBg,
+                    color = highlightInk,
                     fontWeight = FontWeight.Bold
                 ),
                 start = match.range.first,

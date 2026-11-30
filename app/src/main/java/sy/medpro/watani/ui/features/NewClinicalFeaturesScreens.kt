@@ -121,13 +121,13 @@ fun AbgLabScreen(onBack: () -> Unit) {
             }
 
             item {
-                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.1f)), border = BorderStroke(1.dp, RoseOutline)) {
+                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.1f)), border = BorderStroke(1.dp, lineColor())) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("التفسير السريري الفوري:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                        Text("التفسير السريري الفوري:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                         Text("• الاضطراب الأولي: $primaryDisorder", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         Text("• الفجوة الصواعدية الحسابية (Anion Gap): ${String.format(Locale.US, "%.1f", anionGap)} mEq/L (المجال الطبيعي 8–12)", fontSize = 13.sp)
                         if (ph < 7.35f) {
-                            Text("• تصنيف الحماض: $anionGapStatus", fontSize = 13.sp, color = ErrorRed, fontWeight = FontWeight.Bold)
+                            Text("• تصنيف الحماض: $anionGapStatus", fontSize = 13.sp, color = errorInk(), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -185,7 +185,7 @@ fun EcgTrainerScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().clickable { selectedTrace = idx }
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(trace.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                        Text(trace.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                         Spacer(modifier = Modifier.height(8.dp))
 
                         // LTR Isolated ECG image (real patient tracing)
@@ -262,7 +262,7 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
                 item {
                     Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("الحالة الإسعافية رقم ${currentScenarioIndex + 1} من ${scenarios.size}:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                            Text("الحالة الإسعافية رقم ${currentScenarioIndex + 1} من ${scenarios.size}:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(sc.first, fontSize = 15.sp, lineHeight = 23.sp)
                         }
@@ -273,7 +273,7 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = MaroonPrimary.copy(alpha = 0.06f),
-                        border = BorderStroke(1.dp, RoseOutline),
+                        border = BorderStroke(1.dp, lineColor()),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -287,7 +287,7 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
                             }
                     ) {
                         Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = null, tint = MaroonPrimary)
+                            Icon(Icons.Default.ArrowBack, contentDescription = null, tint = brandInk())
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(option.first, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                         }
@@ -302,7 +302,7 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
-                                Text("التغذية الراجعة السريرية:", fontWeight = FontWeight.Bold, color = SuccessGreen, fontSize = 13.sp)
+                                Text("التغذية الراجعة السريرية:", fontWeight = FontWeight.Bold, color = successInk(), fontSize = 13.sp)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(feedbackMessage, fontSize = 13.sp)
                             }
@@ -413,9 +413,9 @@ fun LabValuesLabScreen(onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
-                                Text(lab.first, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                                Text(lab.first, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text("المجال الطبيعي: ${lab.second}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = SuccessGreen)
+                                Text("المجال الطبيعي: ${lab.second}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = successInk())
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(lab.third, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f))
                             }
@@ -559,7 +559,7 @@ private fun CalculatorsDirectoryScreen(
             item {
                 Text(
                     "حاسبات $selectedCategory (${visibleEntries.size})",
-                    fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary,
+                    fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk(),
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
@@ -572,7 +572,7 @@ private fun CalculatorsDirectoryScreen(
                     modifier = Modifier.fillMaxWidth().clickable { onOpenTool(entry.key) }
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                        Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(entry.shortDescriptionAr, fontSize = 13.sp, lineHeight = 20.sp)
                     }
@@ -604,7 +604,7 @@ private fun CalcSpecDetailScreen(spec: CalcSpec, onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(spec.titleAr, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                        Text(spec.titleAr, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(spec.formula, fontSize = 13.sp, lineHeight = 20.sp)
                         Spacer(modifier = Modifier.height(8.dp))
@@ -613,9 +613,9 @@ private fun CalcSpecDetailScreen(spec: CalcSpec, onBack: () -> Unit) {
                             // choice chips inside SpecComputeBlock below; the
                             // numeric inputs list (with zero-ish defaults)
                             // would falsely imply an assessment already made.
-                            Text("قيّم البنود التالية — تُحسب الدرجة فور اكتمالها:", fontWeight = FontWeight.Bold, color = MaroonPrimary, fontSize = 12.sp)
+                            Text("قيّم البنود التالية — تُحسب الدرجة فور اكتمالها:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
                         } else {
-                            Text("المدخلات:", fontWeight = FontWeight.Bold, color = MaroonPrimary, fontSize = 12.sp)
+                            Text("المدخلات:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
                             spec.inputs.forEach { input ->
                                 Text(
                                     "• ${input.labelAr} (${input.unit})" +
@@ -628,10 +628,10 @@ private fun CalcSpecDetailScreen(spec: CalcSpec, onBack: () -> Unit) {
                         Spacer(modifier = Modifier.height(8.dp))
                         SpecComputeBlock(spec)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("التفسير:", fontWeight = FontWeight.Bold, color = MaroonPrimary, fontSize = 12.sp)
+                        Text("التفسير:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
                         Text(spec.interpretation, fontSize = 13.sp, lineHeight = 20.sp)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("مثال محسوب:", fontWeight = FontWeight.Bold, color = MaroonPrimary, fontSize = 12.sp)
+                        Text("مثال محسوب:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
                         Text(spec.workedExample, fontSize = 13.sp, lineHeight = 20.sp)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text("المصدر: ${spec.source}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
@@ -675,11 +675,11 @@ private fun ScoreResultCard(scoreText: String, band: String, action: String) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.1f)),
-        border = BorderStroke(1.dp, RoseOutline),
+        border = BorderStroke(1.dp, lineColor()),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("النتيجة: $scoreText", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaroonPrimary)
+            Text("النتيجة: $scoreText", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = brandInk())
             Text("التصنيف: $band", fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(action, fontSize = 13.sp, lineHeight = 20.sp)
         }
@@ -697,7 +697,7 @@ private fun CheckRow(label: String, points: String, checked: Boolean, onToggle: 
             Checkbox(checked = checked, onCheckedChange = { onToggle(it) })
             Spacer(modifier = Modifier.width(8.dp))
             Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Text(points, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+            Text(points, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
         }
     }
 }
@@ -725,7 +725,7 @@ private fun WellsDvtCalculator() {
     }
     val twoTier = if (score >= 2) "مرجح (Likely)" else "غير مرجح (Unlikely)"
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("معيار Wells لخثار الأوردة العميقة (Wells DVT) — اختر الموجود لدى المريض:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+        Text("معيار Wells لخثار الأوردة العميقة (Wells DVT) — اختر الموجود لدى المريض:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         labels.forEachIndexed { idx, (label, pts) ->
             CheckRow(label, if (pts >= 0) "+$pts" else "$pts", checked[idx]) { checked[idx] = it }
         }
@@ -755,7 +755,7 @@ private fun WellsPeCalculator() {
     }
     val twoTier = if (score > 4.0) "مرجح (Likely)" else "غير مرجح (Unlikely)"
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("معيار Wells للانصمام الرئوي (Wells PE) — اختر الموجود لدى المريض:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+        Text("معيار Wells للانصمام الرئوي (Wells PE) — اختر الموجود لدى المريض:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         labels.forEachIndexed { idx, (label, pts) ->
             val ptsText = if (pts % 1.0 == 0.0) "+${pts.toInt()}" else "+$pts"
             CheckRow(label, ptsText, checked[idx]) { checked[idx] = it }
@@ -768,7 +768,7 @@ private fun WellsPeCalculator() {
 @Composable
 private fun GcsRadioGroup(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
         options.forEachIndexed { idx, opt ->
             val value = idx + 1
             Row(
@@ -794,7 +794,7 @@ private fun GcsCalculator() {
     var motor by remember { mutableStateOf<Int?>(null) }
     val total = if (eye != null && verbal != null && motor != null) eye!! + verbal!! + motor!! else null
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("مقياس غلاسكو للغيبوبة (GCS) — اختر أفضل استجابة في كل محور:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+        Text("مقياس غلاسكو للغيبوبة (GCS) — اختر أفضل استجابة في كل محور:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         GcsRadioGroup("الاستجابة العينية (1-4)", listOf("لا يفتح عينيه (1)", "للألم (2)", "للصوت (3)", "تلقائيًا (4)"), eye ?: 0) { eye = it }
         GcsRadioGroup("الاستجابة اللفظية (1-5)", listOf("لا استجابة (1)", "أصوات غير مفهومة (2)", "كلمات غير مناسبة (3)", "مرتبك (4)", "موجه (5)"), verbal ?: 0) { verbal = it }
         GcsRadioGroup("الاستجابة الحركية (1-6)", listOf("لا استجابة (1)", "بسط (2)", "انثناء شاذ (3)", "انسحاب من الألم (4)", "يحدد الألم (5)", "يطيع الأوامر (6)"), motor ?: 0) { motor = it }
@@ -833,14 +833,14 @@ private fun ChaCalculator() {
         else -> "يُستطب مضاد التخثر الفموي (NOAC)."
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("مقياس CHA2DS2-VASc (رجفان أذيني) — اختر الموجود لدى المريض:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+        Text("مقياس CHA2DS2-VASc (رجفان أذيني) — اختر الموجود لدى المريض:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         CheckRow("قصور قلب احتقاني أو خلل وظيفة بطين أيسر (C)" , "+1", chf) { chf = it }
         CheckRow("ارتفاع ضغط الدم (H)", "+1", htn) { htn = it }
         CheckRow("داء سكري (D)", "+1", dm) { dm = it }
         CheckRow("سكتة دماغية أو نوبة إقفارية عابرة أو انصمام جهازي سابق (S2)", "+2", stroke) { stroke = it }
         CheckRow("مرض وعائي (احتشاء سابق أو مرض شرياني محيطي أو لويحة أبهرية) (V)", "+1", vascular) { vascular = it }
         CheckRow("الجنس أنثى (Sc)", "+1", female) { female = it }
-        Text("الفئة العمرية (A):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+        Text("الفئة العمرية (A):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
         Row(modifier = Modifier.fillMaxWidth().clickable { ageGroup = 0 }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected = ageGroup == 0, onClick = { ageGroup = 0 })
             Spacer(modifier = Modifier.width(8.dp))
@@ -1040,9 +1040,9 @@ private fun LabQuizTab(cases: List<LabQuizCase>) {
     val current = cases.getOrNull(index)
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (finished) {
-            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.1f)), border = BorderStroke(1.dp, RoseOutline), modifier = Modifier.fillMaxWidth()) {
+            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.1f)), border = BorderStroke(1.dp, lineColor()), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("انتهى الاختبار!", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaroonPrimary)
+                    Text("انتهى الاختبار!", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
                     Text("نتيجتك: $score من ${cases.size}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Button(onClick = { index = 0; selectedOption = null; submitted = false; score = 0; finished = false }, colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary), shape = MaterialTheme.shapes.medium) {
                         Text("إعادة الاختبار")
@@ -1050,10 +1050,10 @@ private fun LabQuizTab(cases: List<LabQuizCase>) {
                 }
             }
         } else if (current != null) {
-            Text("السؤال ${index + 1} من ${cases.size} — النقاط: $score", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+            Text("السؤال ${index + 1} من ${cases.size} — النقاط: $score", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
             Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(current.valuesText, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text(current.valuesText, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                     Text(current.question, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 }
             }
@@ -1195,7 +1195,7 @@ private fun ScoreItemChips(
     values: SnapshotStateMap<String, String>
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(item.labelAr, fontWeight = FontWeight.Bold, color = MaroonPrimary, fontSize = 12.sp)
+        Text(item.labelAr, fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1264,7 +1264,7 @@ private fun ScoreSpecBlock(spec: CalcSpec) {
     val stageLabels = def.stageLabels.orEmpty()
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("قيّم البنود — اختر واحدًا لكل بند:", fontWeight = FontWeight.Bold, color = MaroonPrimary, fontSize = 12.sp)
+        Text("قيّم البنود — اختر واحدًا لكل بند:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
         if (stages.isEmpty()) {
             def.items.forEach { item ->
                 ScoreItemChips(item = item, allItems = def.items, values = values)
@@ -1273,7 +1273,7 @@ private fun ScoreSpecBlock(spec: CalcSpec) {
             stages.forEach { stage ->
                 val stageItems = def.items.filter { it.stage == stage }
                 if (stageItems.isNotEmpty()) {
-                    Text(stageLabels[stage] ?: stage, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                    Text(stageLabels[stage] ?: stage, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                     stageItems.forEach { item ->
                         ScoreItemChips(item = item, allItems = def.items, values = values)
                     }
@@ -1283,7 +1283,7 @@ private fun ScoreSpecBlock(spec: CalcSpec) {
                         }
                         Text(
                             "مجموع ${stageLabels[stage] ?: stage} حتى الآن: $stageTotal",
-                            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaroonPrimary
+                            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk()
                         )
                     }
                 }
@@ -1414,7 +1414,7 @@ private fun NumericSpecBlock(spec: CalcSpec) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("جرّب بنفسك — أدخل القيم:", fontWeight = FontWeight.Bold, color = MaroonPrimary, fontSize = 12.sp)
+        Text("جرّب بنفسك — أدخل القيم:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
         spec.inputs.forEach { input ->
             if (input.key == "female" || input.key == "dialysis") {
                 // Binary inputs render as a choice row, not a numeric field;
@@ -1426,7 +1426,7 @@ private fun NumericSpecBlock(spec: CalcSpec) {
                     listOf("لا" to "0.0", "نعم" to "1.0")
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(calcInputDisplayLabel(input), fontWeight = FontWeight.Bold, color = MaroonPrimary, fontSize = 12.sp)
+                    Text(calcInputDisplayLabel(input), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         options.forEach { (optionLabel, optionValue) ->
                             FilterChip(

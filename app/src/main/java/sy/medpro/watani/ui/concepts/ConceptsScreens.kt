@@ -824,7 +824,7 @@ private fun ConceptUnitContent(
                             section.h,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = MaroonPrimary
+                            color = brandInk()
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                     }
@@ -849,7 +849,7 @@ private fun ConceptUnitContent(
                         Icon(
                             Icons.Default.Warning,
                             contentDescription = null,
-                            tint = ErrorRed,
+                            tint = errorInk(),
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -899,7 +899,7 @@ private fun ConceptUnitContent(
                                 link.subject,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                color = MaroonPrimary
+                                color = brandInk()
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                         }
@@ -970,9 +970,9 @@ private fun ConceptUnitContent(
 @Composable
 private fun ConceptBlockTitle(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = brandInk(), modifier = Modifier.size(20.dp))
         Spacer(modifier = Modifier.width(8.dp))
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
     }
 }
 
@@ -1009,7 +1009,7 @@ private fun ConceptSelfTestCard(
                         if (test.bank == "watani") "من البنك" else "من بنك دمشق",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaroonPrimary,
+                        color = brandInk(),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
@@ -1048,7 +1048,7 @@ private fun ConceptSelfTestCard(
                             Icon(
                                 Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = SuccessGreen,
+                                tint = successInk(),
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -1072,7 +1072,7 @@ private fun ConceptSelfTestCard(
                         "الإجابة الصحيحة: ${options.getOrNull(correctIndex) ?: ""}",
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.5.sp,
-                        color = SuccessGreen
+                        color = successInk()
                     )
                 }
                 if (!test.note.isNullOrBlank()) {
@@ -1187,7 +1187,7 @@ fun ConceptRichText(
                         "• ",
                         fontSize = fontSize,
                         fontWeight = FontWeight.Bold,
-                        color = MaroonPrimary
+                        color = brandInk()
                     )
                     Text(
                         text = conceptAnnotated(line.removePrefix("- ")),

@@ -48,7 +48,6 @@ import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.ui.theme.DarkMaroonBackground
 import sy.medpro.watani.ui.theme.DarkMaroonSurface
 import sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
-import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.GoldAccentDark
 import sy.medpro.watani.ui.theme.MaroonContainer
@@ -59,7 +58,8 @@ import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.RoseSurfaceVariant
 import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.TextOnDark
-import sy.medpro.watani.ui.theme.TextPrimary
+import sy.medpro.watani.ui.theme.successInk
+import sy.medpro.watani.ui.theme.errorInk
 
 private const val TICK_MS = 1000L
 private const val SECONDS_PER_MINUTE = 60
@@ -385,7 +385,7 @@ private fun DavAnswerBlock(item: DavidsonLayerItemDto, strings: DavStrings, onAs
             Column {
                 Text(strings.answerLabel, fontWeight = FontWeight.Bold, color = MaroonInk, fontSize = 14.sp)
                 Spacer(Modifier.height(6.dp))
-                Text(item.text.orEmpty(), color = TextPrimary, fontSize = 14.5.sp, lineHeight = 22.sp)
+                Text(item.text.orEmpty(), color = davInk(), fontSize = 14.5.sp, lineHeight = 22.sp)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -399,7 +399,7 @@ private fun DavAnswerBlock(item: DavidsonLayerItemDto, strings: DavStrings, onAs
                     .padding(12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(strings.knowIt, color = SuccessGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(strings.knowIt, color = successInk(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
             Box(
                 modifier = Modifier
@@ -410,7 +410,7 @@ private fun DavAnswerBlock(item: DavidsonLayerItemDto, strings: DavStrings, onAs
                     .padding(12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(strings.reviewLater, color = ErrorRed, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(strings.reviewLater, color = errorInk(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

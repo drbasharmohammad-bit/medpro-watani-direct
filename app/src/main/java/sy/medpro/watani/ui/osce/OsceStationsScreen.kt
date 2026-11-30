@@ -162,9 +162,9 @@ fun OsceStationsScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    CircularProgressIndicator(color = MaroonPrimary)
+                    CircularProgressIndicator(color = brandInk())
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("جاري تحميل محطات الـ OSCE...", fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                    Text("جاري تحميل محطات الـ OSCE...", fontWeight = FontWeight.Bold, color = brandInk())
                 }
             } else if (errorMessage != null || stations.isEmpty()) {
                 Column(
@@ -176,7 +176,7 @@ fun OsceStationsScreen(onBack: () -> Unit) {
                 ) {
                     Icon(Icons.Default.PendingActions, contentDescription = null, tint = GoldAccentDark, modifier = Modifier.size(56.dp))
                     Spacer(modifier = Modifier.height(14.dp))
-                    Text("تعذر تحميل محطات الامتحان السريري", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaroonPrimary)
+                    Text("تعذر تحميل محطات الامتحان السريري", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = errorMessage ?: "حدث خطأ أثناء تحميل محطات الـ OSCE. يرجى إعادة المحاولة.",
@@ -273,7 +273,7 @@ fun OsceStationsScreen(onBack: () -> Unit) {
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                                border = BorderStroke(1.dp, RoseOutline),
+                                border = BorderStroke(1.dp, lineColor()),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { selectedStation = station }
@@ -288,16 +288,16 @@ fun OsceStationsScreen(onBack: () -> Unit) {
                                         modifier = Modifier.size(48.dp)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
-                                            Icon(Icons.Default.MedicalServices, contentDescription = null, tint = MaroonPrimary)
+                                            Icon(Icons.Default.MedicalServices, contentDescription = null, tint = brandInk())
                                         }
                                     }
                                     Spacer(modifier = Modifier.width(14.dp))
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(station.title ?: "", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                                        Text(station.title ?: "", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text("التخصص: ${station.specialty ?: "عام"} • المدة: ${(station.durationSec ?: 300) / 60} دقائق", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                                     }
-                                    Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = MaroonPrimary)
+                                    Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = brandInk())
                                 }
                             }
                         }
@@ -330,10 +330,10 @@ private fun OsceStationDetailScreen(
                 IconButton(onClick = onBack) {
                     Icon(Icons.Default.ArrowForward, contentDescription = "رجوع")
                 }
-                Text(station.specialty ?: "", fontWeight = FontWeight.Bold, color = MaroonPrimary, fontSize = 14.sp)
+                Text(station.specialty ?: "", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 14.sp)
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Text(station.title ?: "", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = MaroonPrimary)
+            Text(station.title ?: "", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = brandInk())
             Text("المدة الزمنية للمحطة: ${(station.durationSec ?: 300) / 60} دقائق", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
         }
 
@@ -344,7 +344,7 @@ private fun OsceStationDetailScreen(
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("السيناريو السريري (Clinical Scenario):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                    Text("السيناريو السريري (Clinical Scenario):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(station.scenario ?: "", fontSize = 14.sp, lineHeight = 22.sp)
                 }
@@ -357,7 +357,7 @@ private fun OsceStationDetailScreen(
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("تعليمات الطبيب المرشح (Candidate Instructions):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                    Text("تعليمات الطبيب المرشح (Candidate Instructions):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(station.instructions ?: "", fontSize = 14.sp, lineHeight = 22.sp)
                 }
@@ -366,7 +366,7 @@ private fun OsceStationDetailScreen(
 
         if (!station.tasks.isNullOrEmpty()) {
             item {
-                Text("المطلوب منك تنفيذه في هذه المحطة:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                Text("المطلوب منك تنفيذه في هذه المحطة:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             }
             items(station.tasks!!) { task ->
                 Surface(
@@ -375,7 +375,7 @@ private fun OsceStationDetailScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.CheckCircleOutline, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.CheckCircleOutline, contentDescription = null, tint = brandInk(), modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(task, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
@@ -435,7 +435,7 @@ private fun OsceExamRunnerScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(station.title ?: "", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary, modifier = Modifier.weight(1f))
+                Text(station.title ?: "", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk(), modifier = Modifier.weight(1f))
                 Surface(
                     color = if (timeLeft < 30) ErrorRed else MaroonPrimary,
                     shape = RoundedCornerShape(10.dp)
@@ -461,7 +461,7 @@ private fun OsceExamRunnerScreen(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Text("تعليمات الفاحص والتقييم المعياري:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaroonPrimary)
+                        Text("تعليمات الفاحص والتقييم المعياري:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(station.instructions ?: "", fontSize = 12.sp)
                     }
@@ -470,7 +470,7 @@ private fun OsceExamRunnerScreen(
 
             if (checklist.isNotEmpty()) {
                 item {
-                    Text("بنود قائمة الفحص والإنجاز (Examiner Checklist):", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text("بنود قائمة الفحص والإنجاز (Examiner Checklist):", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 }
                 items(checklist.size) { idx ->
                     val checkItem = checklist[idx]
@@ -511,7 +511,7 @@ private fun OsceExamRunnerScreen(
                                     text = "+${checkItem.points ?: 1} درجات",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaroonPrimary,
+                                    color = brandInk(),
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                             }
@@ -564,7 +564,7 @@ private fun OsceExamRunnerScreen(
 
             if (!station.keyPoints.isNullOrEmpty()) {
                 item {
-                    Text("النقاط الحرجة المفصلية (Key Performance Points):", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text("النقاط الحرجة المفصلية (Key Performance Points):", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 }
                 items(station.keyPoints!!) { kp ->
                     Surface(
@@ -583,7 +583,7 @@ private fun OsceExamRunnerScreen(
 
             if (!station.learningPoints.isNullOrEmpty()) {
                 item {
-                    Text("الدروس المستفادة ونقاط التعلم الطبية:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text("الدروس المستفادة ونقاط التعلم الطبية:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 }
                 items(station.learningPoints!!) { lp ->
                     Surface(
@@ -592,7 +592,7 @@ private fun OsceExamRunnerScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Lightbulb, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Lightbulb, contentDescription = null, tint = successInk(), modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(lp, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         }

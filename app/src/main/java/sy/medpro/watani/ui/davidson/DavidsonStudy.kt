@@ -48,12 +48,11 @@ import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.data.DavidsonUnitDto
 import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.MaroonContainer
-import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.RoseBackground
 import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.SuccessGreen
-import sy.medpro.watani.ui.theme.TextPrimary
-import sy.medpro.watani.ui.theme.TextSecondary
+import sy.medpro.watani.ui.theme.successInk
+import sy.medpro.watani.ui.theme.brandInk
 
 private const val CHIP_BG_ALPHA = 0.12f
 
@@ -97,9 +96,9 @@ fun DavidsonLayerScreen(
     Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
         DavStudyHeader(title = layer?.title ?: davLayerFallback(strings, file), onBack = onBack)
         when {
-            failed -> Text(strings.layerUnavailable, modifier = Modifier.padding(16.dp), color = TextPrimary)
+            failed -> Text(strings.layerUnavailable, modifier = Modifier.padding(16.dp), color = davInk())
             layer == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaroonPrimary)
+                CircularProgressIndicator(color = brandInk())
             }
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -146,20 +145,20 @@ private fun DavLayerItemCard(item: DavidsonLayerItemDto, seen: Boolean, open: Bo
                     modifier = Modifier.weight(1f),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = davInk()
                 )
                 if (seen) {
                     Icon(
                         Icons.Filled.Check,
                         contentDescription = null,
-                        tint = SuccessGreen,
+                        tint = successInk(),
                         modifier = Modifier.size(18.dp)
                     )
                 }
             }
             if (open && !item.text.isNullOrBlank()) {
                 Spacer(Modifier.height(8.dp))
-                Text(item.text, fontSize = 14.sp, color = TextPrimary, lineHeight = 21.sp)
+                Text(item.text, fontSize = 14.sp, color = davInk(), lineHeight = 21.sp)
             }
         }
     }
@@ -177,9 +176,9 @@ fun DavidsonCardsScreen(store: DavidsonStore, lang: String, unitId: String, onBa
     Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
         DavStudyHeader(title = strings.cardsHeading, onBack = onBack)
         when {
-            failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = TextPrimary)
+            failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = davInk())
             unit == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaroonPrimary)
+                CircularProgressIndicator(color = brandInk())
             }
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -206,11 +205,11 @@ private fun DavFlashCard(card: DavidsonCardDto, strings: DavStrings) {
             Text(
                 if (flipped) card.back.orEmpty() else card.front.orEmpty(),
                 fontSize = 15.sp,
-                color = TextPrimary,
+                color = davInk(),
                 lineHeight = 22.sp
             )
             Spacer(Modifier.height(8.dp))
-            Text(strings.tapToFlip, fontSize = 11.5.sp, color = TextSecondary)
+            Text(strings.tapToFlip, fontSize = 11.5.sp, color = davMuted())
         }
     }
 }
@@ -238,9 +237,9 @@ fun DavidsonCaseScreen(
             onBack = onBack
         )
         when {
-            failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = TextPrimary)
+            failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = davInk())
             unit == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaroonPrimary)
+                CircularProgressIndicator(color = brandInk())
             }
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -252,7 +251,7 @@ fun DavidsonCaseScreen(
                         Text(
                             intro,
                             fontSize = 14.5.sp,
-                            color = TextSecondary,
+                            color = davMuted(),
                             lineHeight = 22.sp,
                             modifier = Modifier.padding(top = 4.dp)
                         )
@@ -288,7 +287,7 @@ private fun DavCaseStepView(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(step.text.orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = TextPrimary, lineHeight = 22.sp)
+            Text(step.text.orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = davInk(), lineHeight = 22.sp)
             Spacer(Modifier.height(10.dp))
             step.choices.orEmpty().forEachIndexed { ci, choice ->
                 val answered = chosen != null
@@ -352,7 +351,7 @@ private fun DavCaseChoiceBox(
             .clickable(enabled = !answered) { onClick() }
             .padding(12.dp)
     ) {
-        Text(text, fontSize = 14.sp, color = TextPrimary)
+        Text(text, fontSize = 14.sp, color = davInk())
     }
 }
 
@@ -368,9 +367,9 @@ fun DavidsonExitScreen(store: DavidsonStore, lang: String, unitId: String, onBac
     Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
         DavStudyHeader(title = strings.exitTile, onBack = onBack)
         when {
-            failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = TextPrimary)
+            failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = davInk())
             unit == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaroonPrimary)
+                CircularProgressIndicator(color = brandInk())
             }
             else -> DavExitBody(store = store, lang = lang, unit = unit!!, strings = strings)
         }
@@ -390,12 +389,12 @@ private fun DavExitBody(store: DavidsonStore, lang: String, unit: DavidsonUnitDt
             Text(
                 strings.exitSubLabel(questions.size),
                 fontSize = 13.sp,
-                color = TextSecondary
+                color = davMuted()
             )
         }
         itemsIndexed(questions) { qi, q ->
             Column {
-                Text(q.stem.orEmpty(), fontWeight = FontWeight.Medium, fontSize = 15.sp, color = TextPrimary)
+                Text(q.stem.orEmpty(), fontWeight = FontWeight.Medium, fontSize = 15.sp, color = davInk())
                 Spacer(Modifier.height(6.dp))
                 q.options.orEmpty().forEachIndexed { oi, option ->
                     Text(
@@ -407,7 +406,7 @@ private fun DavExitBody(store: DavidsonStore, lang: String, unit: DavidsonUnitDt
                             }
                             .padding(vertical = 6.dp),
                         fontSize = 14.sp,
-                        color = TextPrimary
+                        color = davInk()
                     )
                 }
             }
@@ -423,7 +422,7 @@ private fun DavExitBody(store: DavidsonStore, lang: String, unit: DavidsonUnitDt
             val r = result
             if (r != null) {
                 Spacer(Modifier.height(8.dp))
-                Text(r, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                Text(r, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = brandInk())
             }
             Spacer(Modifier.height(20.dp))
         }

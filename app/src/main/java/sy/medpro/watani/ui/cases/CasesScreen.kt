@@ -146,7 +146,7 @@ fun CasesScreen(cases: List<ClinicalCaseDto>, onCaseClick: (ClinicalCaseDto) -> 
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 label = { Text("بحث في الحالات السريرية حسب الاختصاص أو القصة...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaroonPrimary) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = brandInk()) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium
             )
@@ -164,7 +164,7 @@ fun CasesScreen(cases: List<ClinicalCaseDto>, onCaseClick: (ClinicalCaseDto) -> 
                         shape = MaterialTheme.shapes.large,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        border = BorderStroke(1.dp, RoseOutline),
+                        border = BorderStroke(1.dp, lineColor()),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -199,7 +199,7 @@ fun CasesScreen(cases: List<ClinicalCaseDto>, onCaseClick: (ClinicalCaseDto) -> 
                                         }
                                         Text(
                                             text = caseItem.specialty ?: "طب عام وباطنة",
-                                            color = MaroonPrimary,
+                                            color = brandInk(),
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp
                                         )
@@ -224,7 +224,7 @@ fun CasesScreen(cases: List<ClinicalCaseDto>, onCaseClick: (ClinicalCaseDto) -> 
                                     text = caseItem.title ?: "حالة سريرية إسعافية",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp,
-                                    color = MaroonPrimary,
+                                    color = brandInk(),
                                     modifier = Modifier.weight(1f)
                                 )
                                 if (locked) {
@@ -453,7 +453,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                     grouped.keys.filter { it !in domainOrder }
 
                 item {
-                    Text(localized(de, "القصة المرضية — اسأل المريض بنفسك (History):", "Anamnese — Befragen Sie den Patienten selbst (History):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text(localized(de, "القصة المرضية — اسأل المريض بنفسك (History):", "Anamnese — Befragen Sie den Patienten selbst (History):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 }
                 orderedDomains.forEach { domain ->
                     item {
@@ -474,7 +474,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                 Text(
                                     text = question.text ?: localized(de, "سؤال", "Frage"),
                                     fontSize = 14.sp,
-                                    color = MaroonPrimary,
+                                    color = brandInk(),
                                     fontWeight = FontWeight.Bold
                                 )
                                 if (isAsked) {
@@ -504,7 +504,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
             // History (القصة المرضية والسوابق) — legacy cases only
             if (!isV2 && !caseItem.history.isNullOrEmpty()) {
                 item {
-                    Text(localized(de, "القصة السريرية والسوابق الموجهة (History):", "Krankengeschichte und Vorgeschichte (History):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text(localized(de, "القصة السريرية والسوابق الموجهة (History):", "Krankengeschichte und Vorgeschichte (History):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 }
                 items(caseItem.history.size) { idx ->
                     val item = caseItem.history[idx]
@@ -520,7 +520,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                             Text(
                                 text = item.text ?: localized(de, "سؤال القصة ${idx + 1}", "Anamnesefrage ${idx + 1}"),
                                 fontSize = 14.sp,
-                                color = MaroonPrimary,
+                                color = brandInk(),
                                 fontWeight = FontWeight.Bold
                             )
                             if (isRevealed) {
@@ -550,7 +550,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
             if (!caseItem.examinations.isNullOrEmpty()) {
                 item {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(localized(de, "الفحص السريري العضوي (Physical Examinations):", "Körperliche Untersuchung (Physical Examinations):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text(localized(de, "الفحص السريري العضوي (Physical Examinations):", "Körperliche Untersuchung (Physical Examinations):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 }
                 items(caseItem.examinations.size) { idx ->
                     val item = caseItem.examinations[idx]
@@ -566,7 +566,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                             Text(
                                 text = item.text ?: localized(de, "الفحص ${idx + 1}", "Untersuchung ${idx + 1}"),
                                 fontSize = 14.sp,
-                                color = MaroonPrimary,
+                                color = brandInk(),
                                 fontWeight = FontWeight.Bold
                             )
                             if (isRevealed) {
@@ -580,7 +580,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                         text = localized(de, "الموجودات السريرية: ", "Klinische Befunde: ") + (item.finding ?: item.text ?: localized(de, "طبيعي / لا يوجد شذوذ", "Unauffällig / keine Abweichung")),
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = SuccessGreen,
+                                        color = successInk(),
                                         modifier = Modifier.padding(10.dp)
                                     )
                                 }
@@ -597,7 +597,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
             if (!caseItem.tests.isNullOrEmpty()) {
                 item {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(localized(de, "الاستقصاءات المخبرية والشعاعية (Diagnostic Tests):", "Labor und Bildgebung (Diagnostic Tests):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text(localized(de, "الاستقصاءات المخبرية والشعاعية (Diagnostic Tests):", "Labor und Bildgebung (Diagnostic Tests):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 }
                 items(caseItem.tests.size) { idx ->
                     val item = caseItem.tests[idx]
@@ -613,7 +613,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                             Text(
                                 text = item.text ?: localized(de, "التحليل ${idx + 1}", "Test ${idx + 1}"),
                                 fontSize = 14.sp,
-                                color = MaroonPrimary,
+                                color = brandInk(),
                                 fontWeight = FontWeight.Bold
                             )
                             if (isRevealed) {
@@ -643,7 +643,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
             if (!caseItem.diagnosisOptions.isNullOrEmpty()) {
                 item {
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(localized(de, "التشخيص التفريقي والتشخيص النهائي (Diagnosis):", "Differenzialdiagnose und Enddiagnose (Diagnosis):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text(localized(de, "التشخيص التفريقي والتشخيص النهائي (Diagnosis):", "Differenzialdiagnose und Enddiagnose (Diagnosis):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 }
                 items(caseItem.diagnosisOptions) { option ->
                     val isSelected = selectedDiagnosis == option
@@ -690,9 +690,9 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             if (showExplanation && isCorrect) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen)
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = successInk())
                             } else if (showExplanation && isSelected && !isCorrect) {
-                                Icon(Icons.Default.Error, contentDescription = null, tint = ErrorRed)
+                                Icon(Icons.Default.Error, contentDescription = null, tint = errorInk())
                             }
                         }
                     }
@@ -782,7 +782,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                     }
                                     if (score.missedFacts.isEmpty()) {
                                         Spacer(modifier = Modifier.height(4.dp))
-                                        Text(localized(de, "كشفتَ كل الوقائع الحاسمة في هذه الحالة. أحسنت.", "Sie haben alle entscheidenden Fakten dieses Falls aufgedeckt. Gut gemacht."), color = SuccessGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text(localized(de, "كشفتَ كل الوقائع الحاسمة في هذه الحالة. أحسنت.", "Sie haben alle entscheidenden Fakten dieses Falls aufgedeckt. Gut gemacht."), color = successInk(), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                 }
                             }
@@ -817,7 +817,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                     border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.6f))
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp)) {
-                                        Text(localized(de, "وقائع حاسمة لم تُكشف (${score.missedFacts.size}):", "Nicht aufgedeckte entscheidende Fakten (${score.missedFacts.size}):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                                        Text(localized(de, "وقائع حاسمة لم تُكشف (${score.missedFacts.size}):", "Nicht aufgedeckte entscheidende Fakten (${score.missedFacts.size}):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                                         score.missedFacts.forEach { fact ->
                                             Spacer(modifier = Modifier.height(8.dp))
                                             Text("• ${fact.label ?: localized(de, "واقعة حاسمة", "Entscheidender Fakt")}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -878,7 +878,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(16.dp)) {
-                                    Text(localized(de, "الشرح العلمي والتدبير السريري:", "Wissenschaftliche Erklärung und klinisches Management:"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                                    Text(localized(de, "الشرح العلمي والتدبير السريري:", "Wissenschaftliche Erklärung und klinisches Management:"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(caseItem.explanation!!, fontSize = 14.sp, lineHeight = 21.sp)
                                 }
@@ -893,7 +893,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                 border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.5f))
                             ) {
                                 Column(modifier = Modifier.padding(16.dp)) {
-                                    Text(localized(de, "نقاط التعلم السريرية الأساسية (Learning Points):", "Klinische Lernpunkte (Learning Points):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                                    Text(localized(de, "نقاط التعلم السريرية الأساسية (Learning Points):", "Klinische Lernpunkte (Learning Points):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                                     Spacer(modifier = Modifier.height(6.dp))
                                     caseItem.learningPoints.forEach { lp ->
                                         Text("• $lp", fontSize = 13.sp, modifier = Modifier.padding(vertical = 2.dp))
@@ -912,10 +912,10 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                 Card(
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                     shape = MaterialTheme.shapes.medium,
-                                    border = BorderStroke(1.dp, RoseOutline)
+                                    border = BorderStroke(1.dp, lineColor())
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp)) {
-                                        Text(localized(de, "القصة الكاملة كما في السجل:", "Die vollständige Geschichte laut Akte:"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                                        Text(localized(de, "القصة الكاملة كما في السجل:", "Die vollständige Geschichte laut Akte:"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(fullStory, fontSize = 14.sp, lineHeight = 21.sp)
                                     }

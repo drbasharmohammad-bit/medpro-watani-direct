@@ -63,8 +63,8 @@ import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.RoseOutline
 import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.RoseSurfaceVariant
-import sy.medpro.watani.ui.theme.TextPrimary
-import sy.medpro.watani.ui.theme.TextSecondary
+import sy.medpro.watani.ui.theme.lineColor
+import sy.medpro.watani.ui.theme.brandInk
 
 private const val TERM_TAG = "davterm"
 private const val TERM_BG_ALPHA = 0.22f
@@ -122,12 +122,12 @@ private fun DavHeading(
                 block.title ?: block.text.orEmpty(),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaroonPrimary
+                color = brandInk()
             )
         }
         if (!block.title.isNullOrBlank() && !block.text.isNullOrBlank()) {
             Spacer(Modifier.height(6.dp))
-            DavTermText(block.text, terms, 15.sp, TextPrimary, onTerm)
+            DavTermText(block.text, terms, 15.sp, davInk(), onTerm)
         }
     }
 }
@@ -145,7 +145,7 @@ private fun DavParagraph(
             Spacer(Modifier.height(4.dp))
         }
         val text = block.text
-        if (!text.isNullOrBlank()) DavTermText(text, terms, 15.sp, TextPrimary, onTerm)
+        if (!text.isNullOrBlank()) DavTermText(text, terms, 15.sp, davInk(), onTerm)
     }
 }
 
@@ -200,7 +200,7 @@ private fun DavBookBoxCard(
             val text = block.text
             if (!text.isNullOrBlank()) {
                 Spacer(Modifier.height(8.dp))
-                DavTermText(text, terms, 15.sp, TextPrimary, onTerm)
+                DavTermText(text, terms, 15.sp, davInk(), onTerm)
             }
         }
     }
@@ -216,7 +216,7 @@ private fun DavTableCard(block: DavidsonBlockDto, strings: DavStrings) {
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = RoseSurface),
-        border = BorderStroke(1.dp, RoseOutline),
+        border = BorderStroke(1.dp, lineColor()),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -253,7 +253,7 @@ private fun DavTableCard(block: DavidsonBlockDto, strings: DavStrings) {
                             modifier = Modifier.weight(1f).padding(10.dp),
                             fontSize = 13.sp,
                             fontWeight = if (ci == 0) FontWeight.Bold else FontWeight.Normal,
-                            color = TextPrimary
+                            color = davInk()
                         )
                     }
                 }
@@ -324,7 +324,7 @@ private fun DavFigureCard(
             val caption = block.caption
             if (!caption.isNullOrBlank()) {
                 Spacer(Modifier.height(6.dp))
-                DavTermText(caption, terms, 13.5.sp, TextSecondary, onTerm)
+                DavTermText(caption, terms, 13.5.sp, davMuted(), onTerm)
             }
         }
     }
@@ -373,11 +373,11 @@ private fun DavExamMapCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(8.dp))
-                    DavTermText(point, terms, 14.sp, TextPrimary, onTerm)
+                    DavTermText(point, terms, 14.sp, davInk(), onTerm)
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text(strings.termHint, fontSize = 12.sp, color = TextSecondary)
+            Text(strings.termHint, fontSize = 12.sp, color = davMuted())
         }
     }
 }
@@ -466,12 +466,12 @@ fun DavTermDialog(term: DavidsonTermDto, strings: DavStrings, onDismiss: () -> U
                     term.en.orEmpty() + " — " + term.ar.orEmpty(),
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    color = MaroonPrimary
+                    color = brandInk()
                 )
                 val note = term.note
                 if (!note.isNullOrBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(note, fontSize = 14.sp, color = TextPrimary)
+                    Text(note, fontSize = 14.sp, color = davInk())
                 }
             }
         }

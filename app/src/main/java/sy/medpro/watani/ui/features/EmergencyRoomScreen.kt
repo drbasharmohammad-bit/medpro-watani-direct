@@ -734,7 +734,7 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
                         }
                     }
                     }
-                    item { Text("نتائج الحالات:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary) }
+                    item { Text("نتائج الحالات:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()) }
                     items(caseScores) { (title, score) ->
                         Card(shape = RoundedCornerShape(12.dp)) {
                             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -744,7 +744,7 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
                         }
                     }
                     if (mistakes.isNotEmpty()) {
-                    item { Text("مراجعة الأخطاء:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary) }
+                    item { Text("مراجعة الأخطاء:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()) }
                     items(mistakes) { m ->
                             Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -755,7 +755,7 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
                             }
                         }
                     } else {
-                    item { Text("بلا أخطاء — مناوبة نظيفة تمامًا.", fontSize = 13.sp, color = MaroonPrimary, fontWeight = FontWeight.Bold) }
+                    item { Text("بلا أخطاء — مناوبة نظيفة تمامًا.", fontSize = 13.sp, color = brandInk(), fontWeight = FontWeight.Bold) }
                     }
                     item {
                     Button(shape = MaterialTheme.shapes.medium,
@@ -804,7 +804,7 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
                     itemsIndexed(visibleCases) { index, c ->
                         Card(shape = RoundedCornerShape(12.dp)) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("${index + 1}. ${c.title}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                                Text("${index + 1}. ${c.title}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                                 Text("الاختصاص: ${c.specialty}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                                 Text(c.presentation, fontSize = 12.sp)
                                 Button(shape = MaterialTheme.shapes.medium,
@@ -829,13 +829,13 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
                     val node = c.node(nodeId ?: c.startNodeId)
                     Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.1f))) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("الحالة ${caseIndex + 1} من ${visibleCases.size}: ${c.title}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                            Text("الحالة ${caseIndex + 1} من ${visibleCases.size}: ${c.title}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                             Text(c.presentation, fontSize = 13.sp)
                             Text("المرجع: ${c.guidelineRef}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                         }
                     }
                     VitalsCard(node.vitals)
-                    Text("نقاط هذه الحالة: $caseScore | مجموع المناوبة: $totalScore", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaroonPrimary)
+                    Text("نقاط هذه الحالة: $caseScore | مجموع المناوبة: $totalScore", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
 
                     if (caseEnded) {
                         Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = MaroonDeep)) {
@@ -912,8 +912,8 @@ private fun VitalsCard(v: ErVitals) {
     Card(shape = RoundedCornerShape(12.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Default.MonitorHeart, null, tint = MaroonPrimary)
-                Text("العلامات الحيوية", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                Icon(Icons.Default.MonitorHeart, null, tint = brandInk())
+                Text("العلامات الحيوية", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
             }
             Text("النبض: ${fmt(v.hr, "")} /د  •  الضغط: ${fmt(v.sbp, "")}/${fmt(v.dbp, "")}  •  التنفس: ${fmt(v.rr, "")} /د", fontSize = 13.sp)
             Text("الأكسجة SpO2: ${fmt(v.spo2, "%")}  •  غلاسكو GCS: ${fmt(v.gcs, "/15")}", fontSize = 13.sp)

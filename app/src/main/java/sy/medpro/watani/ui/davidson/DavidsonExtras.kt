@@ -48,12 +48,11 @@ import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.GoldAccentDark
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.RoseBackground
-import sy.medpro.watani.ui.theme.RoseOutline
 import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.TextOnDark
-import sy.medpro.watani.ui.theme.TextPrimary
-import sy.medpro.watani.ui.theme.TextSecondary
+import sy.medpro.watani.ui.theme.lineColor
+import sy.medpro.watani.ui.theme.brandInk
 
 private const val CHIP_BG_ALPHA = 0.12f
 private const val PILL_BG_ALPHA = 0.10f
@@ -92,7 +91,7 @@ fun DavCheckCard(
                 check.stem.orEmpty(),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary,
+                color = davInk(),
                 lineHeight = 22.sp
             )
             Spacer(Modifier.height(8.dp))
@@ -158,7 +157,7 @@ private fun DavCheckOption(
             .clickable(enabled = !answered) { onClick() }
             .padding(12.dp)
     ) {
-        Text(text, fontSize = 14.sp, color = TextPrimary)
+        Text(text, fontSize = 14.sp, color = davInk())
     }
 }
 
@@ -209,10 +208,10 @@ fun DavRelatedSection(
             strings.relatedTitle,
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
-            color = MaroonPrimary
+            color = brandInk()
         )
         Spacer(Modifier.height(2.dp))
-        Text(strings.relatedSub, fontSize = 12.5.sp, color = TextSecondary)
+        Text(strings.relatedSub, fontSize = 12.5.sp, color = davMuted())
         Spacer(Modifier.height(10.dp))
         for (entry in related) {
             DavRelatedCard(entry = entry, strings = strings, onOpenUnit = onOpenUnit)
@@ -257,12 +256,12 @@ private fun DavRelatedCard(
                 entry.title.orEmpty(),
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = davInk()
             )
             val note = entry.note
             if (!note.isNullOrBlank()) {
                 Spacer(Modifier.height(4.dp))
-                Text(note, fontSize = 13.sp, color = TextSecondary, lineHeight = 19.sp)
+                Text(note, fontSize = 13.sp, color = davMuted(), lineHeight = 19.sp)
             }
         }
     }
@@ -283,9 +282,9 @@ fun DavidsonZubdaScreen(store: DavidsonStore, lang: String, unitId: String, onBa
     Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
         DavStudyHeader(title = strings.zubdaHeading, onBack = onBack)
         when {
-            failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = TextPrimary)
+            failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = davInk())
             unit == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaroonPrimary)
+                CircularProgressIndicator(color = brandInk())
             }
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -315,7 +314,7 @@ private fun DavZubdaSectionCard(
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = RoseSurface),
-        border = BorderStroke(1.dp, RoseOutline),
+        border = BorderStroke(1.dp, lineColor()),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -336,7 +335,7 @@ private fun DavZubdaSectionCard(
                             .background(GoldAccent)
                     )
                     Spacer(Modifier.width(10.dp))
-                    DavTermText(point, terms, 14.sp, TextPrimary, onTerm)
+                    DavTermText(point, terms, 14.sp, davInk(), onTerm)
                 }
             }
         }

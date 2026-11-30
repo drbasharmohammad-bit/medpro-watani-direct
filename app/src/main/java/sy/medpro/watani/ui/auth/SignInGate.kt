@@ -86,6 +86,7 @@ import sy.medpro.watani.ui.theme.RoseOutline
 import sy.medpro.watani.ui.theme.TajawalFontFamily
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.ThmanyahFontFamily
+import sy.medpro.watani.ui.theme.errorInk
 
 /**
  * Entry gate (gate logic from build 1.2.3, presentation + name
@@ -438,14 +439,14 @@ fun SignInGate(
                                     Icon(
                                         Icons.Default.ErrorOutline,
                                         contentDescription = null,
-                                        tint = ErrorRed,
+                                        tint = errorInk(),
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         errorMessage
                                             ?: "تعذّر تسجيل الدخول — تحقق من الاتصال وحاول مجددًا.",
-                                        color = ErrorRed,
+                                        color = errorInk(),
                                         fontSize = 13.sp
                                     )
                                 }

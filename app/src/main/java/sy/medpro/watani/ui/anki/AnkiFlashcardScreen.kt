@@ -28,8 +28,10 @@ import sy.medpro.watani.ui.SlimBarTitle
 import sy.medpro.watani.ui.icons.SubjectIcon
 import sy.medpro.watani.ui.icons.subjectIconRes
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.ErrorRed
+import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.successInk
+import sy.medpro.watani.ui.theme.errorInk
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -216,7 +218,7 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
         ) {
             if (loadedSet == null) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaroonPrimary)
+                    CircularProgressIndicator(color = brandInk())
                 }
             } else if (!sessionStarted) {
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -247,7 +249,7 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
                         text = "مراجعة البطاقات الخاطئة",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = ErrorRed,
+                        color = errorInk(),
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center
                     )
@@ -256,7 +258,7 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
                         text = "مراجعة مستحقات اليوم",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaroonPrimary,
+                        color = brandInk(),
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center
                     )
@@ -287,8 +289,8 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                             modifier = Modifier.padding(24.dp)
                         ) {
-                            Icon(Icons.Default.Style, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(64.dp))
-                            Text("لقد أتقنت جميع البطاقات المتاحة.", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaroonPrimary, textAlign = TextAlign.Center)
+                            Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
+                            Text("لقد أتقنت جميع البطاقات المتاحة.", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk(), textAlign = TextAlign.Center)
                             Button(
                                 onClick = onBack,
                                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
@@ -307,8 +309,8 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                             modifier = Modifier.padding(24.dp)
                         ) {
-                            Icon(Icons.Default.Style, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(64.dp))
-                            Text("لا توجد بطاقات مستحقة الآن في هذا النطاق.", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaroonPrimary, textAlign = TextAlign.Center)
+                            Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
+                            Text("لا توجد بطاقات مستحقة الآن في هذا النطاق.", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk(), textAlign = TextAlign.Center)
                             Text("البطاقات التي راجعتها ستعود إليك في مواعيدها المجدولة حسب تقييمك لها.", fontSize = 14.sp, textAlign = TextAlign.Center)
                             Button(
                                 onClick = { backToPicker() },
@@ -326,16 +328,16 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.padding(24.dp)
                         ) {
-                            Icon(Icons.Default.Style, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(64.dp))
+                            Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
                             Text(
                                 "أتممت مراجعة جميع البطاقات بنجاح!",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp,
-                                color = MaroonPrimary,
+                                color = brandInk(),
                                 textAlign = TextAlign.Center
                             )
                             Text("راجعت في هذه الجلسة: $reviewedThisSession", fontSize = 15.sp)
-                            Text("أتقنتها في هذه الجلسة: $newlyMasteredThisSession", fontSize = 15.sp, color = SuccessGreen)
+                            Text("أتقنتها في هذه الجلسة: $newlyMasteredThisSession", fontSize = 15.sp, color = successInk())
                             Text("بطاقات متبقية في القائمة: ${(queue.size - currentIndex).coerceAtLeast(0)}", fontSize = 15.sp)
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Button(
@@ -362,7 +364,7 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
                     LinearProgressIndicator(
                         progress = { if (queue.isEmpty()) 0f else (currentIndex.toFloat() / queue.size.toFloat()).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().height(6.dp),
-                        color = MaroonPrimary,
+                        color = brandInk(),
                         trackColor = MaroonPrimary.copy(alpha = 0.2f),
                     )
                     Text(
@@ -387,7 +389,7 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
                             Text(
                                 text = if (!showAnswer) "السؤال (انقر لعرض الإجابة):" else "الإجابة النموذجية:",
                                 fontWeight = FontWeight.Bold,
-                                color = MaroonPrimary,
+                                color = brandInk(),
                                 fontSize = 14.sp
                             )
                             Spacer(modifier = Modifier.height(16.dp))
@@ -478,7 +480,7 @@ private fun AnkiSubjectPicker(
     val totalCards = allCards.size
     val totalUnmastered = allCards.count { it.id !in mastered }
     Column(modifier = Modifier.fillMaxSize()) {
-        Text("اختر مادة للمراجعة", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaroonPrimary)
+        Text("اختر مادة للمراجعة", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             "اختر مادة لمراجعة بطاقاتها فقط، أو راجع بطاقاتك الخاطئة المحفوظة.",
@@ -501,7 +503,7 @@ private fun AnkiSubjectPicker(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("مستحق اليوم", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                            Text("مستحق اليوم", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                             Text(
                                 if (dueCount > 0) "$dueCount بطاقة حان موعد مراجعتها المجدولة" else "لا بطاقات مستحقة اليوم — راجع لاحقًا",
                                 fontSize = 12.sp,
@@ -509,7 +511,7 @@ private fun AnkiSubjectPicker(
                             )
                         }
                         if (dueCount > 0) {
-                            Icon(Icons.Default.ArrowForwardIos, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.ArrowForwardIos, contentDescription = null, tint = brandInk(), modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -534,7 +536,7 @@ private fun AnkiSubjectPicker(
                             Spacer(modifier = Modifier.width(12.dp))
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(subject.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                            Text(subject.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                             Text(
                                 "${subjectCards.size} بطاقة • $unmasteredCount غير متقنة" +
                                     if (subjectDue > 0) " • $subjectDue مستحقة اليوم" else "",
@@ -542,7 +544,7 @@ private fun AnkiSubjectPicker(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                             )
                         }
-                        Icon(Icons.Default.ArrowForwardIos, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.ArrowForwardIos, contentDescription = null, tint = brandInk(), modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -558,14 +560,14 @@ private fun AnkiSubjectPicker(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("الكل (مختلط)", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                            Text("الكل (مختلط)", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                             Text(
                                 "$totalCards بطاقة • $totalUnmastered غير متقنة",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                             )
                         }
-                        Icon(Icons.Default.ArrowForwardIos, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.ArrowForwardIos, contentDescription = null, tint = brandInk(), modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -583,7 +585,7 @@ private fun AnkiSubjectPicker(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("راجع بطاقاتي الخاطئة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = ErrorRed)
+                            Text("راجع بطاقاتي الخاطئة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = errorInk())
                             Text(
                                 if (wrongCount > 0) "$wrongCount بطاقة خاطئة بانتظار المراجعة" else "لا توجد بطاقات خاطئة حاليًا",
                                 fontSize = 12.sp,
@@ -591,7 +593,7 @@ private fun AnkiSubjectPicker(
                             )
                         }
                         if (wrongCount > 0) {
-                            Icon(Icons.Default.ArrowForwardIos, contentDescription = null, tint = ErrorRed, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.ArrowForwardIos, contentDescription = null, tint = errorInk(), modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -651,7 +653,7 @@ private fun AnkiDropdown(
                     Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     Text(selected, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = MaroonPrimary)
+                Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = brandInk())
             }
         }
         // Plain scrollable Column, not a LazyColumn: a lazy list inside a
@@ -688,7 +690,7 @@ private fun AnkiEmptyState(title: String, message: String) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(24.dp)
         ) {
-            Icon(Icons.Default.Style, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(64.dp))
+            Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
             Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
             Text(message, fontSize = 13.sp, textAlign = TextAlign.Center)
         }

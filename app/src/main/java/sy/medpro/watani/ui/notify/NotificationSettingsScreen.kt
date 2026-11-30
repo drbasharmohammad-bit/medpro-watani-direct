@@ -26,7 +26,8 @@ import sy.medpro.watani.notify.ReminderScheduler
 import sy.medpro.watani.notify.StudyNotifications
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseOutline
+import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.lineColor
 
 /**
  * شاشة «الإشعارات والتذكير» (بناء 1.2.23).
@@ -218,12 +219,12 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
             Card(
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, RoseOutline),
+                border = androidx.compose.foundation.BorderStroke(1.dp, lineColor()),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("وقت تذكير الدراسة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                    Text("وقت تذكير الدراسة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         "الساعة ${fmtTime(config.hour, config.minute)} — وقت تذكير الدراسة اليومي (والمنبّه القوي معه). لتنبيه الأخطاء وسؤال اليوم وقتاهما داخل بطاقتيهما بقسم «الظهور على شاشة القفل».",
@@ -251,12 +252,12 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
             Card(
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, RoseOutline),
+                border = androidx.compose.foundation.BorderStroke(1.dp, lineColor()),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("منبّه الدراسة القوي (ملء الشاشة)", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                    Text("منبّه الدراسة القوي (ملء الشاشة)", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         "بدل الإشعار العادي: في وقت تذكير الدراسة تضيء شاشة كاملة فوق القفل «حان وقت الدراسة» مع هدف اليوم وزر بدء أو تأجيل عشر دقائق. يعمل مع تذكير الدراسة اليومي حين يكون مفعّلًا.",
@@ -319,12 +320,12 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
             Card(
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, RoseOutline),
+                border = androidx.compose.foundation.BorderStroke(1.dp, lineColor()),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("تنبيه مراجعة الأخطاء", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                    Text("تنبيه مراجعة الأخطاء", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         "إشعار يومي واحد بعدد أسئلة «بنك أخطائي» التي حان وقت مراجعتها — لا يُرسل إن لم يوجد مستحقّات. زره «ابدأ المراجعة» يفتح جلسة المراجعة مباشرة.",
@@ -360,12 +361,12 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
             Card(
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, RoseOutline),
+                border = androidx.compose.foundation.BorderStroke(1.dp, lineColor()),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("سؤال اليوم صباحًا", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                    Text("سؤال اليوم صباحًا", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         "كل صباح يصلك سؤال اليوم على شاشة القفل بنصّه ومادته، والنقر عليه يفتح شاشة «التحدي اليومي» لحلّه فورًا. يحتاج بنوكًا محمّلة على جهازك.",
@@ -432,7 +433,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
 @Composable
 private fun SectionHeader(title: String, subtitle: String) {
     Column {
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaroonPrimary)
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             subtitle,
@@ -453,12 +454,12 @@ private fun ToggleCard(
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, RoseOutline),
+        border = androidx.compose.foundation.BorderStroke(1.dp, lineColor()),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 description,

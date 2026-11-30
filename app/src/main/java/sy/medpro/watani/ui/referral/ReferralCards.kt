@@ -32,6 +32,7 @@ import sy.medpro.watani.data.ReferralMe
 import sy.medpro.watani.data.ReferralReward
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -79,13 +80,13 @@ fun ReferralCodeCard(
 fun ReferralCounterCard(me: ReferralMe) {
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
                 "فعّل عن طريقك ${me.count} من ${me.threshold}",
-                fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary
+                fontSize = 18.sp, fontWeight = FontWeight.Bold, color = brandInk()
             )
             Spacer(Modifier.height(8.dp))
             val progress = if (me.threshold > 0) {
@@ -102,14 +103,14 @@ fun ReferralCounterCard(me: ReferralMe) {
             if (me.remainingForNextReward > 0) {
                 Text(
                     "بقي ${me.remainingForNextReward} تفعيلًا وتصلك مكافأة التفعيل المجاني",
-                    fontSize = 13.sp, color = MaroonPrimary
+                    fontSize = 13.sp, color = brandInk()
                 )
             }
             if (me.registeredCount > me.count) {
                 Text(
                     "سجّل عن طريقك ${me.registeredCount} طالبًا، منهم " +
                         "${me.registeredCount - me.count} لم يُفعّلوا بعد — العدّاد يزيد عند التفعيل",
-                    fontSize = 12.sp, color = MaroonPrimary
+                    fontSize = 12.sp, color = brandInk()
                 )
             }
         }
@@ -126,7 +127,7 @@ fun ReferralRewardCard(reward: ReferralReward) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
                 "وصلتك مكافأة إحالة: تفعيل مجاني",
-                fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary
+                fontSize = 16.sp, fontWeight = FontWeight.Bold, color = brandInk()
             )
             Text(
                 if (reward.expiresAt > 0) {
@@ -134,7 +135,7 @@ fun ReferralRewardCard(reward: ReferralReward) {
                 } else {
                     "تفعيلك ساري بلا انتهاء"
                 },
-                fontSize = 13.sp, color = MaroonPrimary
+                fontSize = 13.sp, color = brandInk()
             )
         }
     }
@@ -148,11 +149,11 @@ fun ReferralAttributionBlock(state: ReferralUiState.Content, onClaim: (String) -
             "سجّلت برمز إحالة" +
                 (me.referredByName?.let { " من $it" } ?: "") +
                 " (${me.referredByCode})",
-            fontSize = 12.sp, color = MaroonPrimary
+            fontSize = 12.sp, color = brandInk()
         )
         me.canClaim -> ReferralClaimCard(state = state, onClaim = onClaim)
         else -> state.claimNotice?.let { notice ->
-            Text(notice, fontSize = 13.sp, color = MaroonPrimary)
+            Text(notice, fontSize = 13.sp, color = brandInk())
         }
     }
 }
@@ -162,13 +163,13 @@ fun ReferralClaimCard(state: ReferralUiState.Content, onClaim: (String) -> Unit)
     var claimText by remember { mutableStateOf("") }
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
                 "عندك رمز إحالة من صديق؟",
-                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary
+                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = brandInk()
             )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(

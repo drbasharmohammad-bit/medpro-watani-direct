@@ -316,7 +316,7 @@ private fun IcuInfusionCalculatorPane() {
                         text = "اختر الدواء الوعائي الفعال (Vasopressor / Inotrope):",
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = MaroonPrimary
+                        color = brandInk()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     AccreditedBedsideCatalog.icuDrugs.forEach { drug ->
@@ -364,7 +364,7 @@ private fun IcuInfusionCalculatorPane() {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("وزن المريض:", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("${weightKg.toInt()} كغ", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                        Text("${weightKg.toInt()} كغ", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                     }
                     Slider(
                         value = weightKg,
@@ -384,7 +384,7 @@ private fun IcuInfusionCalculatorPane() {
                             text = String.format(Locale.US, "%.2f mcg/kg/min", doseMcgKgMin),
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = MaroonPrimary
+                            color = brandInk()
                         )
                     }
                     Slider(
@@ -488,12 +488,12 @@ private fun FluidsAndParklandCalculatorPane() {
                         text = "1. معادلة باركلاند لإنعاش الحروق (Parkland Burn Resuscitation - ATLS)",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = MaroonPrimary
+                        color = brandInk()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("وزن المريض:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text("${patientWeightKg.toInt()} كغ", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                        Text("${patientWeightKg.toInt()} كغ", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
                     }
                     Slider(
                         value = patientWeightKg,
@@ -504,7 +504,7 @@ private fun FluidsAndParklandCalculatorPane() {
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("نسبة مساحة الحرق (TBSA % للدرجة 2 و 3):", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text("${burnTbsaPercent.toInt()}%", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = ErrorRed)
+                        Text("${burnTbsaPercent.toInt()}%", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = errorInk())
                     }
                     Slider(
                         value = burnTbsaPercent,
@@ -523,7 +523,7 @@ private fun FluidsAndParklandCalculatorPane() {
                                 text = "إجمالي رينجر لاكتات (Ringer's Lactate) لأول 24 ساعة: ${totalParklandMl.toInt()} mL",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
-                                color = MaroonPrimary
+                                color = brandInk()
                             )
                             Text(
                                 text = "• أول 8 ساعات (من لحظة حدوث الحرق): ${first8HoursMl.toInt()} mL بمعدل ${first8HoursRate.toInt()} mL/hr",
@@ -538,7 +538,7 @@ private fun FluidsAndParklandCalculatorPane() {
                             Text(
                                 text = "ملاحظة ATLS: المعيار الأهم لكفاية الإنعاش هو الصبيب البولي (0.5 mL/kg/hr عند البالغ و 1 mL/kg/hr عند الطفل).",
                                 fontSize = 11.sp,
-                                color = SuccessGreen,
+                                color = successInk(),
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -559,12 +559,12 @@ private fun FluidsAndParklandCalculatorPane() {
                         text = "2. حاسبة عجز الماء الحر في فرط صوديوم الدم (Free Water Deficit)",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = MaroonPrimary
+                        color = brandInk()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("صوديوم المصل الحالي (Na+):", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text("${measuredSerumNa.toInt()} mEq/L", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                        Text("${measuredSerumNa.toInt()} mEq/L", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = brandInk())
                     }
                     Slider(
                         value = measuredSerumNa,
@@ -588,7 +588,7 @@ private fun FluidsAndParklandCalculatorPane() {
                             Text(
                                 text = "• قاعدة الأمان الذهبية (Harrison's): لا يجوز خفض أو رفع صوديوم المصل بأكثر من 8–10 mEq/L خلال 24 ساعة لتجنب الوذمة الدماغية (في فرط الصوديوم) أو انحلال النخاعين الجسري المركزي ODS (في نقص الصوديوم).",
                                 fontSize = 12.sp,
-                                color = MaroonPrimary,
+                                color = brandInk(),
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -636,7 +636,7 @@ private fun SanfordRenalAntibioticsPane() {
                             text = "حاسبة تصفية الكرياتينين (Cockcroft-Gault CrCl)",
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = MaroonPrimary
+                            color = brandInk()
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             FilterChip(
@@ -707,7 +707,7 @@ private fun SanfordRenalAntibioticsPane() {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(drug.nameEn, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                    Text(drug.nameEn, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                     Text(drug.classAr, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -721,7 +721,7 @@ private fun SanfordRenalAntibioticsPane() {
                                 text = "الجرعة الموصى بها لمريضك (CrCl = ${crCl.toInt()} mL/min):",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaroonPrimary
+                                color = brandInk()
                             )
                             Text(recommendedDose, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                         }
@@ -763,12 +763,12 @@ private fun HarrietLanePediatricDosingPane() {
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("وزن الطفل (Harriet Lane Weight Dosing):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                        Text("وزن الطفل (Harriet Lane Weight Dosing):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                         Text(
                             text = String.format(Locale.US, "%.1f كغ", childWeightKg),
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
-                            color = MaroonPrimary
+                            color = brandInk()
                         )
                     }
                     Slider(
@@ -794,7 +794,7 @@ private fun HarrietLanePediatricDosingPane() {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(med.nameAr, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text(med.nameAr, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                     Text(med.indicationAr, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -817,13 +817,13 @@ private fun HarrietLanePediatricDosingPane() {
                                     text = "الجرعة الواحدة: ${String.format(java.util.Locale.US, "%.1f", rawDoseMg)} mg",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
-                                    color = SuccessGreen
+                                    color = successInk()
                                 )
                                 Text(med.frequencyAr, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             }
                             if (suspensionMl > 0f) {
                                 Surface(
-                                    color = MaroonPrimary,
+                                    color = brandInk(),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Text(

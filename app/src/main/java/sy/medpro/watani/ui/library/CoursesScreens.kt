@@ -56,6 +56,7 @@ import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * Build 1.2.53 — library courses UI. The catalog is server data
@@ -160,9 +161,9 @@ fun CoursesTopBar(title: String, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "رجوع", tint = MaroonPrimary)
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "رجوع", tint = brandInk())
         }
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaroonPrimary)
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = brandInk())
     }
 }
 
@@ -257,18 +258,18 @@ fun LessonRow(
     val error = state.downloadErrors[item.id ?: ""]
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = libSurface()),
         elevation = CardDefaults.cardElevation(1.dp),
         shape = RoundedCornerShape(12.dp)
     ) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 if (isPdf) Icons.Default.MenuBook else Icons.Default.PlayCircle,
-                contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(24.dp)
+                contentDescription = null, tint = brandInk(), modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(lesson.title ?: "", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MaroonPrimary)
+                Text(lesson.title ?: "", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = brandInk())
                 Text(
                     when {
                         downloaded -> "محمّل — يفتح بلا إنترنت"
@@ -278,7 +279,7 @@ fun LessonRow(
                     fontSize = 11.sp, color = MaroonPrimary.copy(alpha = 0.7f)
                 )
                 if (error != null) {
-                    Text(error, fontSize = 11.sp, color = MaroonPrimary)
+                    Text(error, fontSize = 11.sp, color = brandInk())
                 }
                 if (downloading && progress != null) {
                     Spacer(modifier = Modifier.height(4.dp))
@@ -348,7 +349,7 @@ fun CourseAccessHeader(
     when {
         !state.canAccess -> Text(
             "هذا الكورس للمفعّلين — فعّل حسابك بكود التفعيل لتحميله ودراسته.",
-            fontSize = 13.sp, lineHeight = 19.sp, color = MaroonPrimary
+            fontSize = 13.sp, lineHeight = 19.sp, color = brandInk()
         )
         !state.fullyDownloaded -> Button(
             onClick = onDownloadAll,
@@ -365,9 +366,9 @@ fun CourseAccessHeader(
             }
         }
         else -> Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("الكورس محمّل بالكامل — يعمل بلا إنترنت", fontSize = 13.sp, color = MaroonPrimary, modifier = Modifier.weight(1f))
+            Text("الكورس محمّل بالكامل — يعمل بلا إنترنت", fontSize = 13.sp, color = brandInk(), modifier = Modifier.weight(1f))
             TextButton(onClick = onDeleteAll) {
-                Text("حذف الكورس", color = MaroonPrimary)
+                Text("حذف الكورس", color = brandInk())
             }
         }
     }
@@ -384,8 +385,8 @@ private fun LessonActionButton(
     onDownloadClick: () -> Unit
 ) {
     when {
-        !canAccess -> Icon(Icons.Default.Lock, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(18.dp))
-        downloading -> CircularProgressIndicator(color = MaroonPrimary, modifier = Modifier.size(20.dp))
+        !canAccess -> Icon(Icons.Default.Lock, contentDescription = null, tint = brandInk(), modifier = Modifier.size(18.dp))
+        downloading -> CircularProgressIndicator(color = brandInk(), modifier = Modifier.size(20.dp))
         downloaded -> Button(
             onClick = onOpenClick,
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)

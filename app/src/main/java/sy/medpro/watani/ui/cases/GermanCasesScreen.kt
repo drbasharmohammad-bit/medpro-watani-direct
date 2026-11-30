@@ -32,7 +32,8 @@ import sy.medpro.watani.ui.icons.subjectIconRes
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.GoldAccentDark
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseOutline
+import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.lineColor
 
 /**
  * الحالات الألمانية — its OWN section for `v1/cases_de.json` (436
@@ -163,7 +164,7 @@ fun GermanCasesScreen(onBack: () -> Unit) {
                 ) {
                     Icon(Icons.Default.PendingActions, contentDescription = null, tint = GoldAccentDark, modifier = Modifier.size(56.dp))
                     Spacer(modifier = Modifier.height(14.dp))
-                    Text("تعذر تحميل الحالات الألمانية", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaroonPrimary)
+                    Text("تعذر تحميل الحالات الألمانية", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = errorMessage ?: "حدث خطأ أثناء التحميل.",
@@ -200,7 +201,7 @@ fun GermanCasesScreen(onBack: () -> Unit) {
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
                             label = { Text("بحث في الحالات الألمانية...") },
-                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaroonPrimary) },
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = brandInk()) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = MaterialTheme.shapes.medium
                         )
@@ -217,7 +218,7 @@ fun GermanCasesScreen(onBack: () -> Unit) {
                                     shape = MaterialTheme.shapes.large,
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                                    border = BorderStroke(1.dp, RoseOutline),
+                                    border = BorderStroke(1.dp, lineColor()),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
@@ -251,7 +252,7 @@ fun GermanCasesScreen(onBack: () -> Unit) {
                                                     }
                                                     Text(
                                                         text = caseItem.specialty ?: "Allgemeinmedizin",
-                                                        color = MaroonPrimary,
+                                                        color = brandInk(),
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 11.sp
                                                     )
@@ -278,7 +279,7 @@ fun GermanCasesScreen(onBack: () -> Unit) {
                                                         text = caseItem.title ?: "Klinischer Fall",
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 16.sp,
-                                                        color = MaroonPrimary,
+                                                        color = brandInk(),
                                                         modifier = Modifier.weight(1f)
                                                     )
                                                     if (locked) {

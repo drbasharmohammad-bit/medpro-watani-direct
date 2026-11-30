@@ -355,16 +355,23 @@ private fun FaMdList(block: FaMdBlock.ListBlock) {
 }
 
 /** The «اشرحها ببساطة» box of the 05-reference model: warm gold
- * gradient card, white icon tile, gold-deep title, warm-brown body. */
+ * gradient card, white icon tile, gold-deep title, warm-brown body.
+ * 1.2.62: dark variant (dark maroon gradient + surface-variant tile +
+ * faInk body) — the light gradient stayed a bright patch with
+ * low-contrast text in dark mode. */
 @Composable
 private fun FaSimpleBox(block: FaMdBlock.SimpleBox) {
+    val dark = sy.medpro.watani.ui.theme.wataniDarkTheme()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(17.dp))
             .background(
                 androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color(0xFFFFFDF6), Color(0xFFF8EFDA))
+                    if (dark) listOf(
+                        sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant,
+                        sy.medpro.watani.ui.theme.DarkMaroonSurface
+                    ) else listOf(Color(0xFFFFFDF6), Color(0xFFF8EFDA))
                 )
             )
             .padding(13.dp),
@@ -374,7 +381,7 @@ private fun FaSimpleBox(block: FaMdBlock.SimpleBox) {
             modifier = Modifier
                 .size(34.dp)
                 .clip(RoundedCornerShape(11.dp))
-                .background(Color.White),
+                .background(if (dark) sy.medpro.watani.ui.theme.DarkMaroonSurface else Color.White),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -392,7 +399,7 @@ private fun FaSimpleBox(block: FaMdBlock.SimpleBox) {
                 Text(
                     block.body.toAnnotated(),
                     fontFamily = NotoSansArabicFontFamily,
-                    fontSize = 12.3.sp, lineHeight = 21.5.sp, color = Color(0xFF5C4A33),
+                    fontSize = 12.3.sp, lineHeight = 21.5.sp, color = if (dark) faInk() else Color(0xFF5C4A33),
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
@@ -438,7 +445,17 @@ fun FaMdTable(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(if (r % 2 == 1) Color(0xFFFBF7F0) else Color.Transparent)
+                        .background(
+                            if (r % 2 == 1) {
+                                if (sy.medpro.watani.ui.theme.wataniDarkTheme()) {
+                                    sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
+                                } else {
+                                    Color(0xFFFBF7F0)
+                                }
+                            } else {
+                                Color.Transparent
+                            }
+                        )
                 ) {
                     for (c in 0 until colCount) {
                         val cell = row.getOrNull(c)
@@ -447,13 +464,13 @@ fun FaMdTable(
                             fontFamily = NotoSansArabicFontFamily,
                             fontWeight = if (c == 0) FontWeight.Bold else FontWeight.Normal,
                             fontSize = 11.sp, lineHeight = 17.sp,
-                            color = if (c == 0) FaColors.Maroon else faInk(),
+                            color = if (c == 0) faAccentText() else faInk(),
                             modifier = (if (wide) Modifier.width(150.dp) else Modifier.weight(1f))
                                 .padding(horizontal = 9.dp, vertical = 6.dp)
                         )
                     }
                 }
-                if (r < rows.lastIndex) HorizontalDivider(color = Color(0xFFF1E8DC), thickness = 1.dp)
+                if (r < rows.lastIndex) HorizontalDivider(color = faLine(), thickness = 1.dp)
             }
         }
     }

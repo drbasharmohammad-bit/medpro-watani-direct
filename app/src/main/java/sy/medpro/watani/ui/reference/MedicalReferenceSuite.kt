@@ -1344,7 +1344,7 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
                         modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = brandInk(), modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(step, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
@@ -1359,7 +1359,7 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text("الرايات الحمراء والتحذيرات السريرية الحاسمة (Red Flags):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = ErrorRed)
+                        Text("الرايات الحمراء والتحذيرات السريرية الحاسمة (Red Flags):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = errorInk())
                         Spacer(modifier = Modifier.height(6.dp))
                         selectedAlgorithm.redFlags.forEach { flag ->
                             Text("• $flag", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaroonDeep)
@@ -1377,7 +1377,7 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("جدول التشخيص التفريقي السريري المعتمد:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                        Text("جدول التشخيص التفريقي السريري المعتمد:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                         Spacer(modifier = Modifier.height(8.dp))
                         selectedAlgorithm.ddxComparison.forEach { (cond, hallmark, action) ->
                             Surface(
@@ -1388,9 +1388,9 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
                                     .padding(vertical = 4.dp)
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
-                                    Text(cond, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaroonPrimary)
+                                    Text(cond, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                                     Text("العلامة المميزة: $hallmark", fontSize = 12.sp)
-                                    Text("الاستقصاء/التدبير الحاسم: $action", fontSize = 12.sp, color = SuccessGreen, fontWeight = FontWeight.SemiBold)
+                                    Text("الاستقصاء/التدبير الحاسم: $action", fontSize = 12.sp, color = successInk(), fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -1430,9 +1430,9 @@ fun FirstLineDrugsScreen(onBack: () -> Unit) {
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(drug.conditionAr, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary, modifier = Modifier.weight(1f))
+                            Text(drug.conditionAr, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk(), modifier = Modifier.weight(1f))
                             Surface(color = MaroonPrimary.copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp)) {
-                                Text(drug.specialty, color = MaroonPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                Text(drug.specialty, color = brandInk(), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
@@ -1442,7 +1442,7 @@ fun FirstLineDrugsScreen(onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
-                                Text("خط العلاج الأول (Drug of Choice):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
+                                Text("خط العلاج الأول (Drug of Choice):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = successInk())
                                 Text(drug.firstLineDrug, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Text(drug.mechanismOrDose, fontSize = 12.sp)
                             }
@@ -1450,7 +1450,7 @@ fun FirstLineDrugsScreen(onBack: () -> Unit) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text("• البديل / الحالات الخاصة: ${drug.alternativeOrAllergy}", fontSize = 12.sp)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text("• تحذير ومضاد استطباب: ${drug.pregnancyOrContraindication}", fontSize = 12.sp, color = ErrorRed, fontWeight = FontWeight.SemiBold)
+                        Text("• تحذير ومضاد استطباب: ${drug.pregnancyOrContraindication}", fontSize = 12.sp, color = errorInk(), fontWeight = FontWeight.SemiBold)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text("المرجع: ${drug.sourceRef}", fontSize = 11.sp, color = GoldAccentDark)
                     }
@@ -1466,9 +1466,9 @@ fun QuickMedicalReferenceModal(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Science, contentDescription = null, tint = MaroonPrimary)
+                Icon(Icons.Default.Science, contentDescription = null, tint = brandInk())
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("القيم المخبرية المرجعية المعتمدة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                Text("القيم المخبرية المرجعية المعتمدة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             }
         },
         text = {
@@ -1487,7 +1487,7 @@ fun QuickMedicalReferenceModal(onDismiss: () -> Unit) {
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(lab.analyteName, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaroonPrimary)
+                                Text(lab.analyteName, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                                 Text(lab.category, fontSize = 10.sp, color = GoldAccentDark, fontWeight = FontWeight.Bold)
                             }
                             Text("المجال الطبيعي: ${lab.normalRange}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)

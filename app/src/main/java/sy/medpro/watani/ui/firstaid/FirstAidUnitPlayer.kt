@@ -720,7 +720,11 @@ private fun FaFlowStep(
                         when (r.state) {
                             FaStepState.DONE -> FaColors.Green
                             FaStepState.NOW -> FaColors.Maroon
-                            FaStepState.NEXT -> Color(0xFFF3E9E4)
+                            FaStepState.NEXT -> if (sy.medpro.watani.ui.theme.wataniDarkTheme()) {
+                                sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
+                            } else {
+                                Color(0xFFF3E9E4)
+                            }
                         }
                     ),
                 contentAlignment = Alignment.Center
@@ -734,7 +738,9 @@ private fun FaFlowStep(
                         "$number",
                         fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.5.sp,
-                        color = if (r.state == FaStepState.NOW) Color.White else FaColors.Maroon
+                        color = if (r.state == FaStepState.NOW) Color.White
+                            else if (r.state == FaStepState.NEXT && sy.medpro.watani.ui.theme.wataniDarkTheme()) faAccentText()
+                            else FaColors.Maroon
                     )
                 }
             }
@@ -778,7 +784,7 @@ private fun FaFlowStep(
                     .padding(start = 18.dp, top = 2.dp, bottom = 2.dp)
                     .width(2.dp)
                     .height(13.dp)
-                    .background(Color(0xFFEFE3D3))
+                    .background(if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonOutline else Color(0xFFEFE3D3))
             )
         }
     }

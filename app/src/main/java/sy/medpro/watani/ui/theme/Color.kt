@@ -54,3 +54,41 @@ val TextOnDark = Color(0xFFF5EDE3)
 val SuccessGreen = Color(0xFF2E7D32)
 val ErrorRed = Color(0xFFC62828)
 val WarningAmber = Color(0xFFEF6C00)
+
+// ── Dark-mode ink family (1.2.62 night-mode repair) ──────────────────
+// MaroonPrimary (#5E1224) used as TEXT on the dark maroon surfaces
+// measures 1.07–1.45:1 contrast — headings, labels and icons across the
+// trainer/drawer/quiz screens were effectively invisible in dark mode
+// (student complaint, Nov 2026). SuccessGreen/ErrorRed as text measured
+// 3.5/3.2:1 on DarkMaroonSurface — below WCAG AA for normal text.
+// The dark inks below keep the same identities lifted to values that
+// measure ≥7:1 on every dark surface of the scheme (verified by
+// DarkContrastTest). Use the *Ink() helpers for any text/icon drawn on
+// a theme surface; raw MaroonPrimary/SuccessGreen/ErrorRed stay correct
+// as CONTAINER colors and on light/gold surfaces, whose on-colors are
+// pinned separately.
+val BrandInkDark = Color(0xFFF0C6D0)
+val SuccessInkDark = Color(0xFF8FD0AB)
+val ErrorInkDark = Color(0xFFF2A794)
+val WarningInkDark = Color(0xFFFFB86B)
+
+/** Brand ink for text/icons on theme surfaces: maroon in light mode,
+ *  pale rose in dark mode. Never on gold/maroon containers. */
+@Composable
+fun brandInk(): Color = if (wataniDarkTheme()) BrandInkDark else MaroonPrimary
+
+/** Success/verdict ink on theme surfaces (AA in both modes). */
+@Composable
+fun successInk(): Color = if (wataniDarkTheme()) SuccessInkDark else SuccessGreen
+
+/** Error/verdict ink on theme surfaces (AA in both modes). */
+@Composable
+fun errorInk(): Color = if (wataniDarkTheme()) ErrorInkDark else ErrorRed
+
+/** Warning ink on theme surfaces (AA in both modes). */
+@Composable
+fun warningInk(): Color = if (wataniDarkTheme()) WarningInkDark else WarningAmber
+
+/** Hairline/border color on theme surfaces. */
+@Composable
+fun lineColor(): Color = if (wataniDarkTheme()) DarkMaroonOutline else RoseOutline

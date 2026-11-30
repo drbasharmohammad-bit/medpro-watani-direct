@@ -425,6 +425,8 @@ object WorkerActivationApi {
             "invalid code", "invalid_code" -> "كود التفعيل غير صحيح أو غير موجود."
             "code bound to another account" -> "هذا الكود مستخدم بالفعل ومسجل بحساب آخر."
             "device limit reached", "device_limit" -> "تم تجاوز الحد الأقصى للأجهزة المسموحة (جهازان كحد أقصى للحساب الواحد)."
+            "phone_slot_taken" -> "هذا الحساب مسجّل عليه موبايل من قبل — كل حساب يحق له موبايل واحد وتابلت واحد. فعّل من موبايلك المسجّل أو تواصل مع الإدارة."
+            "tablet_slot_taken" -> "هذا الحساب مسجّل عليه تابلت من قبل — كل حساب يحق له موبايل واحد وتابلت واحد. فعّل من تابلتك المسجّل أو تواصل مع الإدارة."
             "expired", "code_expired", "access_expired" -> "انتهت مدة كود التفعيل — جدّد الكود من لوحة الإدارة أو أدخل كودًا جديدًا."
             "access_revoked", "invalid_token" -> "انتهى التفعيل على هذا الجهاز — أعد إدخال كود التفعيل."
             "rate_limited" -> "محاولات كثيرة جدًا — انتظر ساعة ثم أعد المحاولة."
@@ -608,6 +610,7 @@ object WorkerActivationApi {
                     put("code", trimmed)
                     put("uid", user.uid)
                     put("email", user.email ?: "")
+                    put("device", DeviceInfo.toJson(context))
                     put("displayName", user.displayName ?: "")
                     put("deviceId", deviceId(context))
                     put("idToken", idToken)
@@ -670,6 +673,7 @@ object WorkerActivationApi {
                     null
                 } ?: return@withContext false
                 val bodyJson = JSONObject().apply {
+                put("device", DeviceInfo.toJson(context))
                     put("idToken", idToken)
                     put("deviceId", deviceId(context))
                 }.toString()

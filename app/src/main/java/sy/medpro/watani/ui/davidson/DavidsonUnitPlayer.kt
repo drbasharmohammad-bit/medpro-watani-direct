@@ -54,8 +54,8 @@ import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.RoseSurfaceVariant
 import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.TextOnDark
-import sy.medpro.watani.ui.theme.TextPrimary
-import sy.medpro.watani.ui.theme.TextSecondary
+import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.wataniDarkTheme
 
 private const val SEGMENTS = 10
 private const val CHIP_BG_ALPHA = 0.12f
@@ -106,13 +106,13 @@ fun DavidsonUnitScreen(model: DavUnitModel) {
                 Text(
                     strings.loadFailedUnit,
                     modifier = Modifier.padding(16.dp),
-                    color = TextPrimary
+                    color = davInk()
                 )
             }
             unit == null -> {
                 DavPlayerTopBar(strings = strings, title = "", subtitle = "", onBack = model.onBack)
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaroonPrimary)
+                    CircularProgressIndicator(color = brandInk())
                 }
             }
             else -> DavUnitBody(model, unit!!)
@@ -257,12 +257,12 @@ private fun DavPlayerTopBar(
                     title,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaroonPrimary,
+                    color = brandInk(),
                     maxLines = 1
                 )
             }
             if (subtitle.isNotBlank()) {
-                Text(subtitle, fontSize = 12.5.sp, color = TextSecondary)
+                Text(subtitle, fontSize = 12.5.sp, color = davMuted())
             }
         }
         if (title.isNotBlank()) {
@@ -326,8 +326,10 @@ private data class DavTileSpec(
 
 @Composable
 private fun DavBottomTile(spec: DavTileSpec, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val bg = if (spec.maroon) MaroonPrimary else RoseSurfaceVariant
-    val fg = if (spec.maroon) TextOnDark else TextPrimary
+    val bg = if (spec.maroon) MaroonPrimary
+        else if (wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
+        else RoseSurfaceVariant
+    val fg = if (spec.maroon) TextOnDark else davInk()
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))

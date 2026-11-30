@@ -150,9 +150,9 @@ fun ProceduresWingScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    CircularProgressIndicator(color = MaroonPrimary)
+                    CircularProgressIndicator(color = brandInk())
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("جاري تحميل الإجراءات...", fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                    Text("جاري تحميل الإجراءات...", fontWeight = FontWeight.Bold, color = brandInk())
                 }
                 procedures.isEmpty() -> Column(
                     modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -161,7 +161,7 @@ fun ProceduresWingScreen(onBack: () -> Unit) {
                 ) {
                     Icon(Icons.Default.PendingActions, contentDescription = null, tint = GoldAccentDark, modifier = Modifier.size(56.dp))
                     Spacer(modifier = Modifier.height(14.dp))
-                    Text("تعذر تحميل الإجراءات", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaroonPrimary)
+                    Text("تعذر تحميل الإجراءات", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = errorMessage ?: "حدث خطأ أثناء تحميل الإجراءات. يرجى إعادة المحاولة.",
@@ -226,7 +226,7 @@ private fun ProceduresList(procedures: List<ProcedureDto>, onOpen: (ProcedureDto
         }
         grouped.forEach { (category, list) ->
             item(key = "cat_$category") {
-                Text(category, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary, modifier = Modifier.padding(top = 4.dp))
+                Text(category, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk(), modifier = Modifier.padding(top = 4.dp))
             }
             items(list, key = { it.id ?: it.ar ?: "" }) { proc ->
                 val best = remember(changes, proc.id) {
@@ -236,18 +236,18 @@ private fun ProceduresList(procedures: List<ProcedureDto>, onOpen: (ProcedureDto
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    border = BorderStroke(1.dp, RoseOutline),
+                    border = BorderStroke(1.dp, lineColor()),
                     modifier = Modifier.fillMaxWidth().clickable { onOpen(proc) }
                 ) {
                     Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Surface(shape = RoundedCornerShape(12.dp), color = MaroonPrimary.copy(alpha = 0.1f), modifier = Modifier.size(48.dp)) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Checklist, contentDescription = null, tint = MaroonPrimary)
+                                Icon(Icons.Default.Checklist, contentDescription = null, tint = brandInk())
                             }
                         }
                         Spacer(modifier = Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(proc.ar ?: "", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                            Text(proc.ar ?: "", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 "${proc.steps?.size ?: 0} خطوة" + if (best >= 0) " • أفضل ترتيب: $best%" else "",
@@ -255,7 +255,7 @@ private fun ProceduresList(procedures: List<ProcedureDto>, onOpen: (ProcedureDto
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                             )
                         }
-                        Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = MaroonPrimary)
+                        Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = brandInk())
                     }
                 }
             }
@@ -273,11 +273,11 @@ private fun BulletSection(title: String, items: List<String>?) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
             Spacer(modifier = Modifier.height(8.dp))
             items.forEach { line ->
                 Row(modifier = Modifier.padding(vertical = 3.dp)) {
-                    Text("•", color = MaroonPrimary, fontWeight = FontWeight.Bold)
+                    Text("•", color = brandInk(), fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(line, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
                 }
@@ -298,7 +298,7 @@ private fun ProcedureDetail(
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
         item {
-            Text(procedure.ar ?: "", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = MaroonPrimary)
+            Text(procedure.ar ?: "", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = brandInk())
             if (!procedure.en.isNullOrBlank()) {
                 Text(procedure.en, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             }
@@ -307,7 +307,7 @@ private fun ProcedureDetail(
         item { BulletSection("مضادات الاستطباب", procedure.contraindicationsAr) }
         item { BulletSection("التجهيزات", procedure.equipmentAr) }
         item {
-            Text("قائمة الفحص بالترتيب الصحيح:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+            Text("قائمة الفحص بالترتيب الصحيح:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         }
         items(procedure.orderedSteps(), key = { it.order ?: 0 }) { step ->
             Surface(
@@ -316,7 +316,7 @@ private fun ProcedureDetail(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
-                    Surface(color = MaroonPrimary, shape = RoundedCornerShape(8.dp)) {
+                    Surface(color = brandInk(), shape = RoundedCornerShape(8.dp)) {
                         Text(
                             "${step.order ?: ""}",
                             color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp,
@@ -332,7 +332,7 @@ private fun ProcedureDetail(
                         }
                         if (step.critical == true) {
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text("⚠ خطوة حرجة لسلامة المريض", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ErrorRed)
+                            Text("⚠ خطوة حرجة لسلامة المريض", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = errorInk())
                         }
                     }
                 }
@@ -348,7 +348,7 @@ private fun ProcedureDetail(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("المصادر", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                        Text("المصادر", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                         Spacer(modifier = Modifier.height(6.dp))
                         procedure.sources?.forEach { src ->
                             Text("• ${src.name ?: ""}", fontSize = 12.sp, lineHeight = 18.sp)
@@ -416,7 +416,7 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
         item {
-            Text(procedure.ar ?: "", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaroonPrimary)
+            Text(procedure.ar ?: "", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 if (result == null) "اضغط الخطوات بالترتيب الصحيح لبناء قائمة الفحص. اضغط خطوة مرتّبة لإعادتها."
@@ -429,7 +429,7 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
         val score = result
         if (score == null) {
             item {
-                Text("ترتيبك (${placed.size}/$total):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                Text("ترتيبك (${placed.size}/$total):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
             }
             if (placed.isEmpty()) {
                 item {
@@ -441,26 +441,26 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
                 Card(
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.08f)),
-                    border = BorderStroke(1.dp, RoseOutline),
+                    border = BorderStroke(1.dp, lineColor()),
                     modifier = Modifier.fillMaxWidth().clickable {
                         placed = placed - step
                         pool = pool + step
                     }
                 ) {
                     Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(color = MaroonPrimary, shape = RoundedCornerShape(8.dp)) {
+                        Surface(color = brandInk(), shape = RoundedCornerShape(8.dp)) {
                             Text("$pos", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(step.ar ?: "", fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                         if (step.critical == true) {
-                            Icon(Icons.Default.Warning, contentDescription = "خطوة حرجة", tint = ErrorRed, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Warning, contentDescription = "خطوة حرجة", tint = errorInk(), modifier = Modifier.size(18.dp))
                         }
                     }
                 }
             }
             item {
-                Text("الخطوات المتبقية:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary)
+                Text("الخطوات المتبقية:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
             }
             items(pool, key = { "s_${it.order}" }) { step ->
                 Card(
@@ -473,11 +473,11 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
                     }
                 ) {
                     Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.AddCircleOutline, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.AddCircleOutline, contentDescription = null, tint = brandInk(), modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(step.ar ?: "", fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                         if (step.critical == true) {
-                            Icon(Icons.Default.Warning, contentDescription = "خطوة حرجة", tint = ErrorRed, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Warning, contentDescription = "خطوة حرجة", tint = errorInk(), modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -530,7 +530,7 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
                 }
             }
             item {
-                Text("قائمة الفحص الصحيحة ومواضعك:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                Text("قائمة الفحص الصحيحة ومواضعك:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             }
             items(ordered, key = { "r_${it.order}" }) { step ->
                 val idx = ordered.indexOf(step)
@@ -571,10 +571,10 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
                             }
                             if (missedCritical) {
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Text("⚠ أخطأت خطوة حرجة — وضعتها في غير موضعها الصحيح.", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = ErrorRed)
+                                Text("⚠ أخطأت خطوة حرجة — وضعتها في غير موضعها الصحيح.", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = errorInk())
                             } else if (step.critical == true) {
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Text("خطوة حرجة لسلامة المريض", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                                Text("خطوة حرجة لسلامة المريض", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = brandInk())
                             }
                         }
                     }

@@ -25,6 +25,7 @@ import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.TelegramLinkApi
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 
 /** حالات شاشة ربط التليجرام الأربع: تحميل / غير مربوط / مربوط / خطأ شبكي. */
 private sealed interface TelegramLinkUiState {
@@ -147,9 +148,9 @@ fun TelegramLinkScreen(onBack: () -> Unit) {
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Send, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(28.dp))
+                        Icon(Icons.Default.Send, contentDescription = null, tint = brandInk(), modifier = Modifier.size(28.dp))
                         Spacer(modifier = Modifier.width(10.dp))
-                        Text("لماذا تربط تليجرامك؟", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                        Text("لماذا تربط تليجرامك؟", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
@@ -173,7 +174,7 @@ fun TelegramLinkScreen(onBack: () -> Unit) {
                 TelegramLinkUiState.Loading -> {
                     Box(modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator(color = MaroonPrimary)
+                            CircularProgressIndicator(color = brandInk())
                             Spacer(modifier = Modifier.height(12.dp))
                             Text("جارٍ التحقق من حالة الربط…", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                         }
@@ -214,7 +215,7 @@ fun TelegramLinkScreen(onBack: () -> Unit) {
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("الحالة: غير مربوط بعد", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                            Text("الحالة: غير مربوط بعد", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                             Spacer(modifier = Modifier.height(4.dp))
                             Text("حسابك هنا غير مرتبط بأي حساب تليجرام حاليًا.", fontSize = 13.sp)
                         }
@@ -244,7 +245,7 @@ fun TelegramLinkScreen(onBack: () -> Unit) {
                     )
                     if (actionMessage != null) {
                         Spacer(modifier = Modifier.height(10.dp))
-                        Text(actionMessage!!, fontSize = 13.sp, color = MaroonPrimary, lineHeight = 20.sp)
+                        Text(actionMessage!!, fontSize = 13.sp, color = brandInk(), lineHeight = 20.sp)
                     }
                 }
                 is TelegramLinkUiState.Linked -> {
@@ -254,9 +255,9 @@ fun TelegramLinkScreen(onBack: () -> Unit) {
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(26.dp))
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = brandInk(), modifier = Modifier.size(26.dp))
                                 Spacer(modifier = Modifier.width(10.dp))
-                                Text("حسابك مربوط ✓", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                                Text("حسابك مربوط ✓", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                             }
                             val linkedUsername = state.username
                             if (!linkedUsername.isNullOrBlank()) {
@@ -290,7 +291,7 @@ fun TelegramLinkScreen(onBack: () -> Unit) {
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
-                                Text("إلغاء الربط؟", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                                Text("إلغاء الربط؟", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     "لن تصلك تقارير الدراسة على تليجرام بعد الإلغاء، ويمكنك إعادة الربط في أي وقت.",

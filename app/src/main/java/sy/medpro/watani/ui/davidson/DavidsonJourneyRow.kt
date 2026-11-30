@@ -32,9 +32,9 @@ import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.RoseSurfaceVariant
 import sy.medpro.watani.ui.theme.SuccessGreen
+import sy.medpro.watani.ui.theme.successInk
+import sy.medpro.watani.ui.theme.wataniDarkTheme
 import sy.medpro.watani.ui.theme.TextOnDark
-import sy.medpro.watani.ui.theme.TextPrimary
-import sy.medpro.watani.ui.theme.TextSecondary
 
 private const val CHIP_BG_ALPHA = 0.12f
 
@@ -87,9 +87,9 @@ fun DavJourneyRow(data: DavJourneyRowData, onClick: () -> Unit) {
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(data.title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(data.title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = davInk())
                 if (data.sub.isNotBlank()) {
-                    Text(data.sub, fontSize = 12.5.sp, color = TextSecondary, maxLines = 1)
+                    Text(data.sub, fontSize = 12.5.sp, color = davMuted(), maxLines = 1)
                 }
             }
             val chip = data.chip
@@ -97,11 +97,13 @@ fun DavJourneyRow(data: DavJourneyRowData, onClick: () -> Unit) {
                 DavPill(
                     chip,
                     if (rowState == DavRowState.DONE) {
-                        SuccessGreen.copy(alpha = CHIP_BG_ALPHA)
+                        successInk().copy(alpha = CHIP_BG_ALPHA)
+                    } else if (wataniDarkTheme()) {
+                        sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
                     } else {
                         RoseSurfaceVariant
                     },
-                    if (rowState == DavRowState.DONE) SuccessGreen else TextSecondary
+                    if (rowState == DavRowState.DONE) successInk() else davMuted()
                 )
             }
         }

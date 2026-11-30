@@ -37,6 +37,9 @@ import sy.medpro.watani.ui.theme.RoseOutline
 import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.TextPrimary
+import sy.medpro.watani.ui.theme.TextSecondary
+import sy.medpro.watani.ui.theme.wataniDarkTheme
+import sy.medpro.watani.ui.theme.brandInk
 
 private const val ARC_START = -90f
 private const val ARC_FULL = 360f
@@ -47,6 +50,16 @@ private const val STOP_TITLE_PART = 3
 
 /** The mockups' back control: a small ivory rounded square
  * with a chevron that mirrors with the layout direction. */
+/** Davidson ink on theme surfaces (1.2.62 night-mode repair):
+ *  TextPrimary/TextSecondary are light-mode values — on the dark maroon
+ *  surfaces they measured ~1.4:1 / ~4.3:1. davInk/davMuted follow the
+ *  app's own dark state (LocalWataniDarkTheme via wataniDarkTheme()). */
+@Composable
+fun davInk(): Color = if (wataniDarkTheme()) TextOnDark else TextPrimary
+
+@Composable
+fun davMuted(): Color = if (wataniDarkTheme()) Color(0xFFD8C7B8) else TextSecondary
+
 @Composable
 fun DavBackButton(onClick: () -> Unit, dark: Boolean = false) {
     Box(
@@ -82,7 +95,7 @@ fun DavPill(text: String, background: Color, content: Color, onClick: (() -> Uni
 @Composable
 fun DavSectionHeader(title: String, subtitle: String) {
     Column {
-        Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+        Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = davInk())
         Text(subtitle, fontSize = 12.5.sp, color = GoldAccentDark)
     }
 }
@@ -170,7 +183,7 @@ fun DavStudyHeader(title: String, onBack: () -> Unit) {
             title,
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
-            color = MaroonPrimary,
+            color = brandInk(),
             maxLines = 2,
             modifier = Modifier.weight(1f)
         )

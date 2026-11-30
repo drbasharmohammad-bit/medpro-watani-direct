@@ -46,9 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.SuccessGreen
+import sy.medpro.watani.ui.theme.errorInk
 
 /**
  * «بطاقاتي» home (build 1.2.54, doctor's order): the student authors
@@ -208,7 +207,7 @@ fun UserCardsHome() {
                                         Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = MaroonPrimary)
                                     }
                                     IconButton(onClick = { UserCards.delete(context, card.id) }) {
-                                        Icon(Icons.Default.Delete, contentDescription = "حذف", tint = ErrorRed)
+                                        Icon(Icons.Default.Delete, contentDescription = "حذف", tint = errorInk())
                                     }
                                 }
                             }

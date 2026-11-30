@@ -35,11 +35,9 @@ import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonExitQuestionDto
 import sy.medpro.watani.data.DavidsonStore
-import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.RoseBackground
 import sy.medpro.watani.ui.theme.RoseSurface
-import sy.medpro.watani.ui.theme.TextPrimary
-import sy.medpro.watani.ui.theme.TextSecondary
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * Build 1.2.58, proposal 11 — the cumulative test: a mixed
@@ -70,12 +68,12 @@ fun DavidsonCumulativeScreen(store: DavidsonStore, lang: String, onBack: () -> U
         val loaded = pool
         when {
             loaded == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaroonPrimary)
+                CircularProgressIndicator(color = brandInk())
             }
             loaded.isEmpty() -> Text(
                 strings.cumulativeEmpty,
                 modifier = Modifier.padding(16.dp),
-                color = TextPrimary
+                color = davInk()
             )
             else -> DavCumulativeBody(
                 pool = loaded,
@@ -102,11 +100,11 @@ private fun DavCumulativeBody(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text(strings.cumulativeIntro, fontSize = 13.sp, color = TextSecondary)
+            Text(strings.cumulativeIntro, fontSize = 13.sp, color = davMuted())
         }
         itemsIndexed(questions) { qi, q ->
             Column {
-                Text(q.stem.orEmpty(), fontWeight = FontWeight.Medium, fontSize = 15.sp, color = TextPrimary)
+                Text(q.stem.orEmpty(), fontWeight = FontWeight.Medium, fontSize = 15.sp, color = davInk())
                 Spacer(Modifier.height(6.dp))
                 q.options.orEmpty().forEachIndexed { oi, option ->
                     Text(
@@ -118,7 +116,7 @@ private fun DavCumulativeBody(
                             }
                             .padding(vertical = 6.dp),
                         fontSize = 14.sp,
-                        color = TextPrimary
+                        color = davInk()
                     )
                 }
             }
@@ -136,7 +134,7 @@ private fun DavCumulativeBody(
             val r = result
             if (r != null) {
                 Spacer(Modifier.height(8.dp))
-                Text(r, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                Text(r, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = brandInk())
             }
             Spacer(Modifier.height(20.dp))
         }
@@ -156,10 +154,10 @@ fun DavCumulativeCard(strings: DavStrings, doneCount: Int, onOpen: () -> Unit) {
                 strings.cumulativeTile,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
-                color = MaroonPrimary
+                color = brandInk()
             )
             Spacer(Modifier.height(2.dp))
-            Text(strings.cumulativeSub(doneCount), fontSize = 13.sp, color = TextSecondary)
+            Text(strings.cumulativeSub(doneCount), fontSize = 13.sp, color = davMuted())
         }
     }
 }

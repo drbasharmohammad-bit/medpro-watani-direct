@@ -31,8 +31,11 @@ import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.quiz.QuestionCard
 import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseOutline
 import sy.medpro.watani.ui.theme.SuccessGreen
+import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.successInk
+import sy.medpro.watani.ui.theme.errorInk
+import sy.medpro.watani.ui.theme.lineColor
 
 /** Arabic label for the surface a mistake came from. */
 private fun bankLabel(bank: String): String = when (bank) {
@@ -139,7 +142,7 @@ fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, RoseOutline),
+                    border = BorderStroke(1.dp, lineColor()),
                     modifier = Modifier.fillMaxWidth().padding(16.dp)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -151,7 +154,7 @@ fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
                             Text(
                                 if (finished) "انتهت الجلسة: $correctCount صحيحة من ${items.size}"
                                 else "جلسة تدريب الأخطاء: أجبت عن $answeredCount من ${items.size}",
-                                fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary
+                                fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk()
                             )
                             TextButton(onClick = { sessionItems = null }) {
                                 Text(if (finished) "عودة للبنك" else "إنهاء الجلسة", fontSize = 13.sp)
@@ -211,7 +214,7 @@ fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
                     ) {
                         Surface(shape = CircleShape, color = MaroonPrimary.copy(alpha = 0.12f), modifier = Modifier.size(96.dp)) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(48.dp))
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = brandInk(), modifier = Modifier.size(48.dp))
                             }
                         }
                         Text("لا توجد أخطاء مسجلة حالياً.", fontWeight = FontWeight.Bold, fontSize = 17.sp, textAlign = TextAlign.Center)
@@ -296,7 +299,7 @@ fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
                         Card(
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, RoseOutline),
+                            border = BorderStroke(1.dp, lineColor()),
                             modifier = Modifier.fillMaxWidth().clickable { startSession(listOf(entry)) }
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
@@ -330,7 +333,7 @@ fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
                                     Text(
                                         "أخطأت في هذا السؤال ${entry.wrongCount} مرات",
                                         fontSize = 11.sp,
-                                        color = ErrorRed
+                                        color = errorInk()
                                     )
                                 }
                             }
@@ -348,11 +351,11 @@ fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
                                     modifier = Modifier.fillMaxWidth().padding(14.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = successInk(), modifier = Modifier.size(20.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         "أتقنتها (${mastered.size}) — اضغط ${if (showMastered) "للإخفاء" else "للعرض"}",
-                                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = SuccessGreen
+                                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = successInk()
                                     )
                                 }
                             }
@@ -387,9 +390,9 @@ fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
                             onClick = { showClearDialog = true },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = null, tint = ErrorRed, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Delete, contentDescription = null, tint = errorInk(), modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("مسح بنك الأخطاء", color = ErrorRed, fontSize = 13.sp)
+                            Text("مسح بنك الأخطاء", color = errorInk(), fontSize = 13.sp)
                         }
                     }
                 }
@@ -407,7 +410,7 @@ fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
                     MistakesBank.clear(context)
                     showClearDialog = false
                     subjectFilter = null
-                }) { Text("مسح الكل", color = ErrorRed, fontWeight = FontWeight.Bold) }
+                }) { Text("مسح الكل", color = errorInk(), fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { showClearDialog = false }) { Text("إلغاء") }

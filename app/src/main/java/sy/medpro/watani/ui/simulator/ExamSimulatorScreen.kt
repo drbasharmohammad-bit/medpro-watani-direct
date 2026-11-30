@@ -258,7 +258,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("تخصيص جلسة المحاكاة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                            Text("تخصيص جلسة المحاكاة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
 
                             Text("نطاق الاختصاصات:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             val specs = listOf("شامل - جميع الاختصاصات", "الباطنة والجراحة", "الأطفال والنسائية")
@@ -382,7 +382,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                                     isAns -> SuccessGreen.copy(alpha = 0.2f)
                                     else -> MaterialTheme.colorScheme.surface
                                 },
-                                border = BorderStroke(1.dp, RoseOutline),
+                                border = BorderStroke(1.dp, lineColor()),
                                 modifier = Modifier
                                     .size(38.dp)
                                     .clickable { currentIndex = idx }
@@ -422,7 +422,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                                     Surface(color = MaroonPrimary.copy(alpha = 0.12f), shape = RoundedCornerShape(6.dp)) {
                                         Text(
                                             q.specialty,
-                                            color = MaroonPrimary,
+                                            color = brandInk(),
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -612,7 +612,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(20.dp),
                                         strokeWidth = 2.dp,
-                                        color = MaroonPrimary
+                                        color = brandInk()
                                     )
                                 }
                                 is ExplanationUiState.Failed -> Column(

@@ -59,8 +59,7 @@ import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.RoseBackground
 import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.TextOnDark
-import sy.medpro.watani.ui.theme.TextPrimary
-import sy.medpro.watani.ui.theme.TextSecondary
+import sy.medpro.watani.ui.theme.brandInk
 
 private const val HERO_CHIP_ALPHA = 0.18f
 private const val ROW_EMERGENCY_INDEX = 3
@@ -142,14 +141,14 @@ fun DavidsonChapterScreen(
                 loaded?.chapterDto?.chapterTitle ?: strings.chapterLabel(chapter),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaroonPrimary,
+                color = brandInk(),
                 maxLines = 1
             )
         }
         when {
-            failed -> Text(strings.loadFailedIndex, modifier = Modifier.padding(16.dp), color = TextPrimary)
+            failed -> Text(strings.loadFailedIndex, modifier = Modifier.padding(16.dp), color = davInk())
             loaded == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaroonPrimary)
+                CircularProgressIndicator(color = brandInk())
             }
             else -> DavChapterContent(model = model, data = loaded!!)
         }
@@ -369,14 +368,14 @@ private fun DavHero(
                 ) {
                     Text(
                         if (stopLabel == null) strings.startChapter else strings.continueTitle,
-                        color = MaroonPrimary,
+                        color = brandInk(),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
                     if (stopLabel != null) {
                         Text(
                             strings.stoppedAtWord + ": " + stopLabel,
-                            color = TextSecondary,
+                            color = davMuted(),
                             fontSize = 12.sp,
                             maxLines = 1
                         )
@@ -506,10 +505,10 @@ private fun DavKitRow(strings: DavStrings, state: DavChapterState) {
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(icon, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(22.dp))
+                    Icon(icon, contentDescription = null, tint = brandInk(), modifier = Modifier.size(22.dp))
                     Spacer(Modifier.height(4.dp))
-                    Text(value.toString(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                    Text(label, fontSize = 11.5.sp, color = TextSecondary, maxLines = 1)
+                    Text(value.toString(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = davInk())
+                    Text(label, fontSize = 11.5.sp, color = davMuted(), maxLines = 1)
                 }
             }
         }

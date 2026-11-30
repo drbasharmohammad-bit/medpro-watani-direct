@@ -48,13 +48,12 @@ import sy.medpro.watani.data.DavidsonIndexDto
 import sy.medpro.watani.data.DavidsonLayerDto
 import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.ui.theme.GoldAccent
-import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.RoseBackground
 import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.RoseSurfaceVariant
 import sy.medpro.watani.ui.theme.SuccessGreen
-import sy.medpro.watani.ui.theme.TextPrimary
-import sy.medpro.watani.ui.theme.TextSecondary
+import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.wataniDarkTheme
 
 /** The four journey components a chapter card's segments
  * summarise: problems, skills, units, drills. */
@@ -145,12 +144,12 @@ fun DavidsonTrackScreen(
         ) {
             DavBackButton(onClick = onBack)
             Spacer(Modifier.width(12.dp))
-            Text(strings.trackName, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+            Text(strings.trackName, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = brandInk())
         }
         when {
-            failed -> Text(strings.loadFailedIndex, modifier = Modifier.padding(16.dp), color = TextPrimary)
+            failed -> Text(strings.loadFailedIndex, modifier = Modifier.padding(16.dp), color = davInk())
             index == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaroonPrimary)
+                CircularProgressIndicator(color = brandInk())
             }
             else -> DavTrackContent(
                 model = DavTrackModel(store, lang, strings, onNavigate, onOpenPdf),
@@ -281,7 +280,7 @@ private fun DavMapSectionTitle(title: String) {
         title,
         fontSize = 17.sp,
         fontWeight = FontWeight.Bold,
-        color = MaroonPrimary,
+        color = brandInk(),
         modifier = Modifier.padding(top = 6.dp)
     )
 }
@@ -338,10 +337,10 @@ private fun DavChapterCard(data: DavChapterCardData, strings: DavStrings, onClic
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(data.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = TextPrimary)
+                    Text(data.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = davInk())
                     if (data.sub.isNotBlank()) {
                         Spacer(Modifier.height(3.dp))
-                        Text(data.sub, fontSize = 12.5.sp, color = TextSecondary)
+                        Text(data.sub, fontSize = 12.5.sp, color = davMuted())
                     }
                 }
                 if (data.complete) {
@@ -355,8 +354,8 @@ private fun DavChapterCard(data: DavChapterCardData, strings: DavStrings, onClic
                 } else if (data.unitsTotal > 0) {
                     DavPill(
                         strings.doneChip(data.unitsDone, data.unitsTotal),
-                        RoseSurfaceVariant,
-                        TextSecondary
+                        if (wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant else RoseSurfaceVariant,
+                        davMuted()
                     )
                 }
             }
@@ -379,7 +378,7 @@ private fun DavDownloadRow(
         }
         if (downloading) {
             Spacer(Modifier.width(10.dp))
-            CircularProgressIndicator(color = MaroonPrimary, modifier = Modifier.size(20.dp))
+            CircularProgressIndicator(color = brandInk(), modifier = Modifier.size(20.dp))
         }
     }
 }
