@@ -4804,5 +4804,31 @@
     <ID>TooManyFunctions:DavidsonModels.kt$DavidsonAccess</ID>
     <ID>TooManyFunctions:DavidsonStore.kt$DavidsonStore</ID>
     <ID>TooManyFunctions:DavidsonSectionScreen.kt$sy.medpro.watani.ui.davidson.DavidsonSectionScreen.kt</ID>
+    <ID>MagicNumber:Color.kt$0xFF8FD0AB</ID>
+    <ID>MagicNumber:Color.kt$0xFFF0C6D0</ID>
+    <ID>MagicNumber:Color.kt$0xFFF2A794</ID>
+    <ID>MagicNumber:Color.kt$0xFFFFB86B</ID>
+    <ID>MagicNumber:DavidsonInk.kt$0xFFD8C7B8</ID>
+    <ID>MaxLineLength:AllDrawerScreens.kt$LinearProgressIndicator(progress = { (ratio.toFloat() / 100f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp), color = brandInk())</ID>
+    <ID>MaxLineLength:AllDrawerScreens.kt$Text(group.title ?: "موضوع", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk(), modifier = Modifier.weight(1f))</ID>
+    <ID>MaxLineLength:AllDrawerScreens.kt$Text(if (selectedOptionIndex == correctIdx) "إجابة صحيحة!" else "إجابة غير صحيحة. الجواب الصحيح: ${options.getOrNull(correctIdx)}", fontWeight = FontWeight.Bold, color = brandInk())</ID>
+    <ID>MaxLineLength:AllDrawerScreens.kt$Text(mistake.subjectTitle, color = brandInk(), fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))</ID>
+    <ID>MaxLineLength:AnkiFlashcardScreen.kt$Text("لا توجد بطاقات مستحقة الآن في هذا النطاق.", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk(), textAlign = TextAlign.Center)</ID>
+    <ID>MaxLineLength:AnkiFlashcardScreen.kt$Text("لقد أتقنت جميع البطاقات المتاحة.", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk(), textAlign = TextAlign.Center)</ID>
+    <ID>MaxLineLength:CasesScreen.kt$Text(localized(de, "الاستقصاءات المخبرية والشعاعية (Diagnostic Tests):", "Labor und Bildgebung (Diagnostic Tests):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())</ID>
+    <ID>MaxLineLength:CasesScreen.kt$Text(localized(de, "التشخيص التفريقي والتشخيص النهائي (Diagnosis):", "Differenzialdiagnose und Enddiagnose (Diagnosis):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())</ID>
+    <ID>MaxLineLength:CasesScreen.kt$Text(localized(de, "الشرح العلمي والتدبير السريري:", "Wissenschaftliche Erklärung und klinisches Management:"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())</ID>
+    <ID>MaxLineLength:CasesScreen.kt$Text(localized(de, "الفحص السريري العضوي (Physical Examinations):", "Körperliche Untersuchung (Physical Examinations):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())</ID>
+    <ID>MaxLineLength:CasesScreen.kt$Text(localized(de, "القصة السريرية والسوابق الموجهة (History):", "Krankengeschichte und Vorgeschichte (History):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())</ID>
+    <ID>MaxLineLength:CasesScreen.kt$Text(localized(de, "القصة الكاملة كما في السجل:", "Die vollständige Geschichte laut Akte:"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())</ID>
+    <ID>MaxLineLength:CasesScreen.kt$Text(localized(de, "القصة المرضية — اسأل المريض بنفسك (History):", "Anamnese — Befragen Sie den Patienten selbst (History):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())</ID>
+    <ID>MaxLineLength:CasesScreen.kt$Text(localized(de, "كشفتَ كل الوقائع الحاسمة في هذه الحالة. أحسنت.", "Sie haben alle entscheidenden Fakten dieses Falls aufgedeckt. Gut gemacht."), color = successInk(), fontWeight = FontWeight.Bold, fontSize = 12.sp)</ID>
+    <ID>MaxLineLength:CasesScreen.kt$Text(localized(de, "نقاط التعلم السريرية الأساسية (Learning Points):", "Klinische Lernpunkte (Learning Points):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())</ID>
+    <ID>MaxLineLength:CasesScreen.kt$Text(localized(de, "وقائع حاسمة لم تُكشف (${score.missedFacts.size}):", "Nicht aufgedeckte entscheidende Fakten (${score.missedFacts.size}):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())</ID>
+    <ID>MaxLineLength:EmergencyRoomScreen.kt$Text("الحالة ${caseIndex + 1} من ${visibleCases.size}: ${c.title}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())</ID>
+    <ID>MaxLineLength:MedicalReferenceSuite.kt$Text("• تحذير ومضاد استطباب: ${drug.pregnancyOrContraindication}", fontSize = 12.sp, color = errorInk(), fontWeight = FontWeight.SemiBold)</ID>
+    <ID>MaxLineLength:MedicalReferenceSuite.kt$Text(drug.specialty, color = brandInk(), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))</ID>
+    <ID>MaxLineLength:NewClinicalFeaturesScreens.kt$Text("الحالة الإسعافية رقم ${currentScenarioIndex + 1} من ${scenarios.size}:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())</ID>
+    <ID>MaxLineLength:OfflineMedicalEncyclopediaScreens.kt$Text("جدول توضع الاحتشاء السريع والشريان الموافق (STEMI Localization)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())</ID>
   </CurrentIssues>
 </SmellBaseline>

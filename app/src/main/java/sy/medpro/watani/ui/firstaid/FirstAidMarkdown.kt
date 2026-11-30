@@ -442,34 +442,7 @@ fun FaMdTable(
                 }
             }
             rows.forEachIndexed { r, row ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            if (r % 2 == 1) {
-                                if (sy.medpro.watani.ui.theme.wataniDarkTheme()) {
-                                    sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
-                                } else {
-                                    Color(0xFFFBF7F0)
-                                }
-                            } else {
-                                Color.Transparent
-                            }
-                        )
-                ) {
-                    for (c in 0 until colCount) {
-                        val cell = row.getOrNull(c)
-                        Text(
-                            cell?.toAnnotated() ?: AnnotatedString(""),
-                            fontFamily = NotoSansArabicFontFamily,
-                            fontWeight = if (c == 0) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = 11.sp, lineHeight = 17.sp,
-                            color = if (c == 0) faAccentText() else faInk(),
-                            modifier = (if (wide) Modifier.width(150.dp) else Modifier.weight(1f))
-                                .padding(horizontal = 9.dp, vertical = 6.dp)
-                        )
-                    }
-                }
+                FaMdBodyRow(row = row, colCount = colCount, wide = wide, zebra = r % 2 == 1)
                 if (r < rows.lastIndex) HorizontalDivider(color = faLine(), thickness = 1.dp)
             }
         }
@@ -481,6 +454,46 @@ fun FaMdTable(
             } else {
                 table()
             }
+        }
+    }
+}
+
+/** One body row of [FaMdTable] (extracted 1.2.62 — LongMethod budget).
+ *  Zebra striping follows the theme: dark surface variant at night,
+ *  ivory tint by day; the first column is the bold accent label. */
+@Composable
+private fun FaMdBodyRow(
+    row: List<List<FaInlineSpan>>,
+    colCount: Int,
+    wide: Boolean,
+    zebra: Boolean
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (zebra) {
+                    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) {
+                        sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
+                    } else {
+                        Color(0xFFFBF7F0)
+                    }
+                } else {
+                    Color.Transparent
+                }
+            )
+    ) {
+        for (c in 0 until colCount) {
+            val cell = row.getOrNull(c)
+            Text(
+                cell?.toAnnotated() ?: AnnotatedString(""),
+                fontFamily = NotoSansArabicFontFamily,
+                fontWeight = if (c == 0) FontWeight.Bold else FontWeight.Normal,
+                fontSize = 11.sp, lineHeight = 17.sp,
+                color = if (c == 0) faAccentText() else faInk(),
+                modifier = (if (wide) Modifier.width(150.dp) else Modifier.weight(1f))
+                    .padding(horizontal = 9.dp, vertical = 6.dp)
+            )
         }
     }
 }
