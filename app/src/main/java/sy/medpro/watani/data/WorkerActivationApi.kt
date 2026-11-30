@@ -24,6 +24,7 @@ import java.net.URLEncoder
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import sy.medpro.watani.BuildConfig
 
 /**
  * Typed signal that the gateway rejected this device's activation
@@ -91,6 +92,12 @@ object WorkerActivationApi {
 
     /** Last FCM token uploaded to /v1/devices/register (dedup key). */
     private const val KEY_LAST_FCM_TOKEN = "last_fcm_token"
+
+    /** App version at the last successful /v1/devices/register upload
+     * (companion dedup key): an app update alone — same FCM token —
+     * must re-upload once, so subscribers whose devices were registered
+     * before 1.2.62 deliver their device info after updating. */
+    private const val KEY_LAST_FCM_UPLOAD_APP_VERSION = "last_fcm_upload_app_version"
 
     // Phase-2 hardening (Nov 2026): gentle lease + min-version state,
     // stored in the same (now encrypted) prefs files. The lease stamp
@@ -707,12 +714,33 @@ object WorkerActivationApi {
         }
 
     /**
+     * Pure upload decision for POST /v1/devices/register (unit-tested):
+     * upload when the FCM token changed OR the app version changed
+     * since the last successful upload; skip only when both are
+     * unchanged. The version arm is what lets subscribers whose
+     * devices were registered before 1.2.62 — and whose FCM token may
+     * never rotate — deliver their device info exactly once after
+     * updating, after which the dedup is back to its old behaviour.
+     */
+    fun shouldUploadDeviceRegister(
+        lastUploadedToken: String?,
+        lastUploadedAppVersion: String?,
+        currentToken: String,
+        currentAppVersion: String
+    ): Boolean = lastUploadedToken != currentToken || lastUploadedAppVersion != currentAppVersion
+
+    /**
      * Uploads the current FCM token to POST /v1/devices/register so the
-     * admin panel can push to this device. Best-effort and idempotent:
-     * never throws, uploads only when the token changed since the last
-     * successful upload, and silently skips when nobody is signed in
-     * (the next sign-in/activation upload covers it). Called at
-     * activation, at sign-in, and from onNewToken.
+     * admin panel can push to this device. The body also carries the
+     * [DeviceInfo] object so the gateway can complete the device
+     * record of subscribers registered before 1.2.62 (activation and
+     * restore already send it; this is the only other device call).
+     * Best-effort and idempotent: never throws, uploads only when
+     * [shouldUploadDeviceRegister] says the token or the app version
+     * changed since the last successful upload, and silently skips
+     * when nobody is signed in (the next sign-in/activation upload
+     * covers it). Called at activation, at sign-in, and from
+     * onNewToken.
      */
     suspend fun uploadFcmToken(context: Context) {
         try {
@@ -723,7 +751,14 @@ object WorkerActivationApi {
                     return@withContext
                 }
                 val prefs = activationPrefs(context, null)
-                if (prefs.getString(KEY_LAST_FCM_TOKEN, null) == token) return@withContext
+                val currentAppVersion = BuildConfig.VERSION_NAME
+                if (!shouldUploadDeviceRegister(
+                        lastUploadedToken = prefs.getString(KEY_LAST_FCM_TOKEN, null),
+                        lastUploadedAppVersion = prefs.getString(KEY_LAST_FCM_UPLOAD_APP_VERSION, null),
+                        currentToken = token,
+                        currentAppVersion = currentAppVersion
+                    )
+                ) return@withContext
                 val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser ?: return@withContext
                 val idToken = try {
                     user.getIdToken(false).await().token
@@ -734,6 +769,7 @@ object WorkerActivationApi {
                     put("idToken", idToken)
                     put("deviceId", deviceId(context))
                     put("fcmToken", token)
+                    put("device", DeviceInfo.toJson(context))
                 }.toString()
                 val request = Request.Builder()
                     .url("$WORKER_BASE/v1/devices/register")
@@ -743,7 +779,10 @@ object WorkerActivationApi {
                 client.newCall(request).execute().use { resp ->
                     val text = resp.body?.string() ?: "{}"
                     if (resp.isSuccessful && JSONObject(text).optBoolean("ok", false)) {
-                        prefs.edit().putString(KEY_LAST_FCM_TOKEN, token).apply()
+                        prefs.edit()
+                            .putString(KEY_LAST_FCM_TOKEN, token)
+                            .putString(KEY_LAST_FCM_UPLOAD_APP_VERSION, currentAppVersion)
+                            .apply()
                     }
                 }
             }
