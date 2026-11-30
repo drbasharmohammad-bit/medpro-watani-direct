@@ -786,8 +786,10 @@ fun QuestionCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             val rawStem = question.text ?: ""
-            val styledStem = remember(rawStem, highlightKeywords) {
-                if (highlightKeywords) buildHighlightedClinicalStem(rawStem, featuredCardBackground(), brandInk())
+            val highlightCard = featuredCardBackground()
+            val highlightInk = brandInk()
+            val styledStem = remember(rawStem, highlightKeywords, highlightCard, highlightInk) {
+                if (highlightKeywords) buildHighlightedClinicalStem(rawStem, highlightCard, highlightInk)
                 else AnnotatedString(rawStem)
             }
 
