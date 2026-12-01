@@ -827,9 +827,12 @@ data class FirstAidBankQuestionDto(
  * UWorld enrichment (build 1.2.63): per-subject files at
  * `uwenrich/<subject>.json` keyed by the published question id. Stats are
  * the source bank's responder statistics; images are the source's
- * original figures at explanation/attached positions only (stem images
- * never enter the bank by the doctor's rule, and videos never exist
- * here). Files published dormant — older builds never request them.
+ * original figures at stem/attached/explanation positions (the stem
+ * questions were restored to the bank by the doctor's order of
+ * 1 Dec 2026, reversing the 30 Nov deletion; since build 1.2.65 the
+ * stem/attached figures render with the question before answering).
+ * Videos never exist here. Files published dormant — older builds
+ * never request them.
  */
 @JsonClass(generateAdapter = true)
 data class UworldEnrichFileDto(

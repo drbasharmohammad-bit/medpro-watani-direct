@@ -53,7 +53,6 @@ import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.QuizSectionSpan
 import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.data.WataniRepository
-import sy.medpro.watani.ui.ImageDecode
 import sy.medpro.watani.data.WataniGatewaySync
 import sy.medpro.watani.data.findConceptUnit
 import sy.medpro.watani.data.getCorrectIndices
@@ -655,6 +654,7 @@ fun QuestionCard(
     onOptionSelected: (Int) -> Unit
 ) {
     val context = LocalContext.current
+    val figureRepo = remember { WataniRepository(context) }
     val shareScope = rememberCoroutineScope()
     // Account binding: favorites live per account, never in one shared store.
     val favUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
@@ -816,6 +816,14 @@ fun QuestionCard(
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface
             )
+
+            // Question figures (build 1.2.65, the doctor's rule): a
+            // figure the question itself carries (stem/attached
+            // positions) is part of the question — it renders here,
+            // above the options, BEFORE any answer. Pure explanation
+            // figures stay below, in the enrichment block under the
+            // revealed answer (see QuestionFigures.kt).
+            QuestionAreaFigures(figureRepo, enrichment)
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -1110,8 +1118,11 @@ fun QuestionCard(
  * The enrichment block under a revealed answer (build 1.2.63): how many
  * students answered this question at the source bank, how many of them
  * answered correctly, the difficulty, and the question's original
- * figures (explanation/attached positions only — stem figures never
- * enter the bank, and there are no videos by the doctor's rule).
+ * explanation figures. Since build 1.2.65 the stem/attached figures no
+ * longer wait for this block — they render with the question itself,
+ * above the options, before any answer (the doctor's rule; see
+ * QuestionFigures.kt) — so this block draws the explanation figures
+ * only, and nothing is drawn twice. There are no videos here, ever.
  * Renders nothing when the record carries neither stats nor figures.
  */
 @Composable
@@ -1119,7 +1130,7 @@ private fun UworldEnrichmentBlock(enrichment: UworldEnrichDto) {
     val context = LocalContext.current
     val repo = remember { WataniRepository(context) }
     val stats = enrichment.stats
-    val images = enrichment.images.orEmpty().filter { !it.file.isNullOrBlank() }
+    val images = explanationFigureFiles(enrichment)
     if (stats?.peopleTaken == null && images.isEmpty()) return
     Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
         val s = stats
@@ -1160,35 +1171,14 @@ private fun UworldEnrichmentBlock(enrichment: UworldEnrichDto) {
                 }
             }
         }
-        images.forEach { img ->
+        images.forEach { file ->
             Spacer(modifier = Modifier.height(10.dp))
-            UworldFigureImage(repo = repo, fileName = img.file!!)
+            UworldFigureImage(
+                repo = repo,
+                fileName = file,
+                contentDescription = EXPLANATION_FIGURE_DESCRIPTION
+            )
         }
-    }
-}
-
-/** One enrichment figure: local cache first, on-demand download
- * otherwise (the First Aid media pattern); nothing renders until the
- * bitmap is actually on the device. */
-@Composable
-private fun UworldFigureImage(repo: WataniRepository, fileName: String) {
-    var bitmap by remember(fileName) { mutableStateOf<android.graphics.Bitmap?>(null) }
-    LaunchedEffect(fileName) {
-        val local = repo.getUworldMediaFile(fileName)
-        val file = if (local.exists() && local.length() > 0) local
-            else repo.downloadUworldMedia(fileName).getOrNull()
-        if (file != null && file.exists()) {
-            bitmap = ImageDecode.decodeFileDownsampled(file.absolutePath, ImageDecode.ENRICH_FIGURE_TARGET_WIDTH_PX)
-        }
-    }
-    val bmp = bitmap
-    if (bmp != null) {
-        Image(
-            bitmap = bmp.asImageBitmap(),
-            contentDescription = null,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)),
-            contentScale = ContentScale.FillWidth
-        )
     }
 }
 

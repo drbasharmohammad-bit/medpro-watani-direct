@@ -98,8 +98,8 @@ android {
     // of sticking forever. Journey progress (seen layer items,
     // drill assessments, reading position, case answers) is
     // recorded per language track in the Davidson store.
-    versionCode = 74338
-    versionName = "1.2.64"
+    versionCode = 74339
+    versionName = "1.2.65"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
