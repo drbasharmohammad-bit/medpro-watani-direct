@@ -19,9 +19,13 @@ import sy.medpro.watani.ui.viewmodel.ScreenState
  * tab's home and clear the back stack; back pops to where the
  * student was. Since 1.2.49 «دورة كاملة» is hard-locked: its list
  * entry point refuses with the lock message and never pushes its
- * state (proven in depth by FullDawraLockIntegrationTest). The tab
- * set itself — the bottom bar's universe — is pinned: nine tabs
- * with the First Aid tab carrying its published name.
+ * state (proven in depth by FullDawraLockIntegrationTest). The
+ * AppTab enum is the section-state universe (ten states since
+ * 1.2.56); the bottom bar renders a fixed seven of them. Since
+ * 1.2.66 DAVIDSON is NOT one of the bar's seven — its only entry
+ * is the Library card (DavidsonLibraryEntryIntegrationTest) —
+ * but it stays a first-class section state the Library entry
+ * lands on through the same setTab path.
  *
  * Scope note: the drawer composable and the bottom bar composable
  * live inside MainActivity's content, behind a persisted Firebase
@@ -54,12 +58,33 @@ class NavigationStateIntegrationTest {
     }
 
     @Test
-    fun tabSetIsTheNinePublishedTabs() {
+    fun tabSetIsTheTenSectionStates() {
         assertEquals(EXPECTED_TAB_COUNT, AppTab.entries.size)
         assertEquals("First Aid - Med Pro", AppTab.FIRSTAID.title)
         assertTrue(AppTab.entries.contains(AppTab.FIRSTAID))
         assertTrue(AppTab.entries.contains(AppTab.CASES))
         assertTrue(AppTab.entries.contains(AppTab.BANK))
+        assertTrue(AppTab.entries.contains(AppTab.DAVIDSON))
+    }
+
+    @Test
+    fun davidsonIsAReachableSectionStateFromTheLibraryEntry() {
+        // 1.2.66: the Library's Davidson card enters the section
+        // through MainActivity.requestTab → setTab(DAVIDSON) —
+        // the state machine must land on the section home with a
+        // cleared back stack, exactly like a tab switch, and a
+        // later bar-tab switch must leave it cleanly.
+        val vm = viewModel()
+        vm.setTab(AppTab.LIBRARY)
+        vm.setTab(AppTab.DAVIDSON)
+        var state = vm.uiState.value
+        assertEquals(AppTab.DAVIDSON, state.currentTab)
+        assertEquals(ScreenState.Home, state.screenState)
+
+        vm.setTab(AppTab.HOME)
+        state = vm.uiState.value
+        assertEquals(AppTab.HOME, state.currentTab)
+        assertEquals(ScreenState.Home, state.screenState)
     }
 
     @Test
@@ -90,6 +115,9 @@ class NavigationStateIntegrationTest {
     private companion object {
         // 1.2.56: + DAVIDSON (hidden for everyone but the owner
         // while its switch is HIDDEN — see DavidsonAccessTest).
+        // 1.2.66: DAVIDSON leaves the bottom bar (the bar renders
+        // a fixed seven tabs); the enum keeps it as the section
+        // state the Library card enters, so the count stays 10.
         const val EXPECTED_TAB_COUNT = 10
     }
 }

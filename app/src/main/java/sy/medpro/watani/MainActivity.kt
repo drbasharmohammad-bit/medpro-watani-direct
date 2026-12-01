@@ -1301,19 +1301,20 @@ class MainActivity : ComponentActivity() {
                                         // indicator at the top of the bar plus the
                                         // bold maroon label (the old gold dot under
                                         // the label is gone).
-                                        // Build 1.2.56 — the Davidson tab is
-                                        // appended ONLY when the section is
-                                        // visible for this account (owner-only
-                                        // while HIDDEN; everyone once the
-                                        // switch flips). For every other
-                                        // account the bar is byte-identical
-                                        // to 1.2.55.
-                                        val davidsonVisible = sy.medpro.watani.data.DavidsonAccess.isVisible(
-                                            sy.medpro.watani.data.SectionSwitchStore.state(
-                                                context, sy.medpro.watani.data.SectionKey.DAVIDSON
-                                            ),
-                                            currentUser?.email
-                                        )
+                                        // Build 1.2.66 — Davidson has NO
+                                        // bottom-bar tab anymore (the
+                                        // doctor's order): the bar is the
+                                        // fixed seven tabs for EVERY
+                                        // account, and the course's only
+                                        // entry is the card inside the
+                                        // Library (DavidsonLibraryEntry,
+                                        // gated by the same DavidsonAccess
+                                        // visibility — owner-only while
+                                        // HIDDEN). While the student is
+                                        // inside Davidson (entered from
+                                        // the Library) no bar tab is
+                                        // selected and the indicator is
+                                        // not drawn.
                                         val tabs = listOf(
                                             AppTab.HOME to "الرئيسية",
                                             AppTab.BANK to "بنك",
@@ -1322,23 +1323,25 @@ class MainActivity : ComponentActivity() {
                                             AppTab.FIRSTAID to "First Aid",
                                             AppTab.LEADERBOARD to "الصدارة",
                                             AppTab.TOOLS to "أدوات"
-                                        ) + if (davidsonVisible) listOf(AppTab.DAVIDSON to "Davidson") else emptyList()
+                                        )
                                         val cellWidth = maxWidth / tabs.size
                                         val selectedIndex = tabs.indexOfFirst { it.first == uiState.currentTab }
-                                            .let { if (it >= 0) it else 0 }
                                         val indicatorOffset by animateDpAsState(
-                                            targetValue = cellWidth * selectedIndex + (cellWidth - 28.dp) / 2,
+                                            targetValue = cellWidth * selectedIndex.coerceAtLeast(0) +
+                                                (cellWidth - 28.dp) / 2,
                                             animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                                             label = "bottomBarIndicator"
                                         )
-                                        Box(
-                                            modifier = Modifier
-                                                .offset(x = indicatorOffset, y = 6.dp)
-                                                .width(28.dp)
-                                                .height(3.5.dp)
-                                                .clip(RoundedCornerShape(99.dp))
-                                                .background(LibColors.Gold)
-                                        )
+                                        if (selectedIndex >= 0) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .offset(x = indicatorOffset, y = 6.dp)
+                                                    .width(28.dp)
+                                                    .height(3.5.dp)
+                                                    .clip(RoundedCornerShape(99.dp))
+                                                    .background(LibColors.Gold)
+                                            )
+                                        }
                                         Row(modifier = Modifier.fillMaxSize()) {
                                             tabs.forEach { (tab, label) ->
                                                 val selected = uiState.currentTab == tab
@@ -1802,7 +1805,14 @@ class MainActivity : ComponentActivity() {
                                                                     onReaderFullscreenChange = { readerFullscreen = it },
                                                                     onOpenQuestionById = { qid ->
                                                                         viewModel.openQuestionById(qid)
-                                                                    }
+                                                                    },
+                                                                    // Build 1.2.66 — the
+                                                                    // Library's Davidson
+                                                                    // card enters the
+                                                                    // section through the
+                                                                    // same owner-aware
+                                                                    // gate as every tab.
+                                                                    onOpenDavidson = { requestTab(AppTab.DAVIDSON) }
                                                                 )
                                                             }
                                                         }

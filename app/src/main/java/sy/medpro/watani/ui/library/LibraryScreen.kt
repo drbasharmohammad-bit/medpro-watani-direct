@@ -144,7 +144,12 @@ private fun List<LibraryItem>.bookletPaths(): List<String> =
 fun LibraryScreen(
     viewModel: LibraryViewModel = viewModel(),
     onReaderFullscreenChange: ((Boolean) -> Unit)? = null,
-    onOpenQuestionById: (String) -> Unit = {}
+    onOpenQuestionById: (String) -> Unit = {},
+    // Build 1.2.66 — opens the Davidson course section. The
+    // course's only entry is its card in this screen's Entries
+    // list (the bottom-bar tab is gone); MainActivity routes the
+    // callback through the owner-aware requestTab gate.
+    onOpenDavidson: () -> Unit = {}
 ) {
     // Team 1 (entry-activation): the Library is gated again per the
     // 30 Oct entry spec — Questions + Library require activation, all
@@ -205,6 +210,18 @@ fun LibraryScreen(
     // observe this one download. A finished download bumps the
     // refresh key so the pack state reloads from disk.
     val context = LocalContext.current
+    // Build 1.2.66 — the Davidson course's only entry: a card in
+    // the Entries list below, present ONLY when DavidsonAccess
+    // grants visibility for the signed-in account (owner-only
+    // while the section switch is HIDDEN — the same decision
+    // that appended the bottom-bar tab until 1.2.65). For every
+    // other account the entry does not exist: no card, no slot.
+    val davidsonEntryVisible = sy.medpro.watani.data.DavidsonAccess.isVisible(
+        sy.medpro.watani.data.SectionSwitchStore.state(
+            context, sy.medpro.watani.data.SectionKey.DAVIDSON
+        ),
+        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
+    )
     val conceptsDownloadState by ConceptsPackManager.state.collectAsState()
     val conceptsDownloading = conceptsDownloadState.downloading
     val conceptsProgress = conceptsDownloadState.progress
@@ -559,6 +576,11 @@ fun LibraryScreen(
                             coursesCount = courses.size,
                             onClick = { libraryRoute = LibraryRoute.Courses }
                         )
+                    }
+                }
+                if (davidsonEntryVisible) {
+                    item {
+                        DavidsonEntryCard(onClick = onOpenDavidson)
                     }
                 }
                 if (conceptState.loaded) {
@@ -1595,6 +1617,61 @@ private fun LibraryVideoRow(
  * tab opens on these parallel entries, as the books entry used to
  * sit beside the videos. Rendered only when the library actually
  * has videos. */
+/**
+ * Build 1.2.66 — the Davidson course entry card in the Library's
+ * Entries list, in the same identity as the videos/courses entry
+ * cards (deep-maroon card, gold icon and arrow). It is composed
+ * ONLY when DavidsonAccess grants the signed-in account
+ * visibility (owner-only while the section switch is HIDDEN);
+ * the gate lives in [LibraryScreen], this card is the pure
+ * visual + click surface the layer-3 test composes.
+ */
+@Composable
+fun DavidsonEntryCard(onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        colors = CardDefaults.cardColors(containerColor = MaroonDeep),
+        elevation = CardDefaults.cardElevation(2.dp),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.MenuBook,
+                contentDescription = null,
+                tint = GoldAccent,
+                modifier = Modifier.size(30.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "كورس دافيدسون",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    "Davidson التفاعلي — وحدات بترتيب فصول الكتاب، كتيّب لكل فصل واختبار خروج، يعمل بلا إنترنت",
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.85f),
+                    lineHeight = 17.sp
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = GoldAccent,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}
+
 @Composable
 private fun VideosEntryCard(
     totalVideos: Int,
