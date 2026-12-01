@@ -63,7 +63,7 @@ import sy.medpro.watani.ui.reference.QuickMedicalReferenceModal
 import sy.medpro.watani.ui.explanation.ExplanationSection
 import sy.medpro.watani.ui.explanation.explanationContentOf
 import sy.medpro.watani.ui.explanation.ExplanationUiState
-import sy.medpro.watani.ui.explanation.normalizeExplanationKey
+import sy.medpro.watani.ui.explanation.explanationKeyOf
 import sy.medpro.watani.ui.explanation.rememberExplanationState
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.*
@@ -697,7 +697,12 @@ fun QuestionCard(
     val favPrefs = remember(favUid) { context.getSharedPreferences(favPrefsName, android.content.Context.MODE_PRIVATE) }
     var favList by remember(favUid) { mutableStateOf(favPrefs.getStringSet("fav_list", emptySet()) ?: emptySet()) }
     val qId = question.id ?: question.text ?: "سؤال $questionNumber"
-    val qLookupKey = normalizeExplanationKey(question.id)
+    // Architectural key rule (Damascus readiness, build 1.2.67):
+    // the explanation layer is keyed by text id for the national
+    // bank and by NUMERIC qid for the university banks — the UI
+    // resolves id-or-qid by text normalization, so a Damascus
+    // question binds its record whichever field carries the key.
+    val qLookupKey = explanationKeyOf(question.id, question.qid)
     // Unified explanation rule (Nov 2026): a question with a non-blank
     // embedded explanation (shown below from the file itself) never
     // consults the separate explanation layer — the lookup is disabled,

@@ -1,6 +1,7 @@
 package sy.medpro.watani.data
 
 import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
 
 /**
  * Per-family count checks for the root self-loading packs (the
@@ -163,5 +164,43 @@ object SectionCountChecks {
             "خطأ في تطابق عدد جولات اقلبها الداخلي (المتوقع $declaredCount والفعلي $actualCount)"
         }
         return actualCount
+    }
+
+    /**
+     * Explanation-layer files (build 1.2.67, Damascus readiness —
+     * the family is registered before the layer ever rides a
+     * section manifest, per the 1.2.64 lesson). Two real shapes,
+     * parsed generically so this data-layer check needs no UI-layer
+     * DTO: a SHARD is a JSON array of record objects (the count is
+     * the array size, and every element must be an object), and the
+     * layer INDEX is an object whose `files` map declares each
+     * shard's record count (the count is their sum). An empty or
+     * malformed file fails loudly like every other family.
+     */
+    fun verifyExplanationsCount(path: String, jsonString: String, moshi: Moshi): Int {
+        return if (path.endsWith("index.json")) {
+            val indexType = Types.newParameterizedType(
+                Map::class.java, String::class.java, Any::class.java
+            )
+            val index = moshi.adapter<Map<String, Any?>>(indexType).fromJson(jsonString)
+                ?: error("ملف فهرس الشروحات غير صالح — أعد التحميل.")
+            val files = index["files"] as? Map<*, *>
+                ?: error("ملف فهرس الشروحات غير صالح — أعد التحميل.")
+            var total = 0
+            for (entry in files.values) {
+                val count = (entry as? Map<*, *>)?.get("count") as? Number
+                    ?: error("ملف فهرس الشروحات غير صالح — أعد التحميل.")
+                total += count.toInt()
+            }
+            check(total > 0) { "فهرس الشروحات بلا سجلات — أعد التحميل." }
+            total
+        } else {
+            val listType = Types.newParameterizedType(List::class.java, Any::class.java)
+            val records = moshi.adapter<List<Any?>>(listType).fromJson(jsonString)
+                ?: error("ملف شروحات غير صالح — أعد التحميل.")
+            check(records.isNotEmpty()) { "ملف شروحات فارغ — أعد التحميل." }
+            check(records.all { it is Map<*, *> }) { "ملف شروحات غير صالح — أعد التحميل." }
+            records.size
+        }
     }
 }

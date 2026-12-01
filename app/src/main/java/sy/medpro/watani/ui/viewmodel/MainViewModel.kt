@@ -402,7 +402,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val ids = (envelope.topics.orEmpty().flatMap { it.questions.orEmpty() } +
                 envelope.sessions.orEmpty().flatMap { it.questions.orEmpty() })
                 .filter { it.explanation.isNullOrBlank() }
-                .mapNotNull { it.id }
+                // id-or-qid, normalized (Damascus readiness, 1.2.67):
+                // a university-bank question whose layer key is its
+                // numeric qid prefetches exactly like an id question.
+                .mapNotNull { sy.medpro.watani.ui.explanation.explanationKeyOf(it.id, it.qid) }
             if (ids.isEmpty()) return null
             // Shared process-lifetime repository (not a fresh instance):
             // its in-memory index + shard cache are the same ones the

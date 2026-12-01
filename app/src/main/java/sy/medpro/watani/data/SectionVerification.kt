@@ -28,6 +28,7 @@ enum class SectionFamily {
     DAWRA_SESSIONS,
     YEARS,
     SUBJECT,
+    EXPLANATIONS,
     UNKNOWN
 }
 
@@ -148,6 +149,14 @@ object SectionVerification {
         path.startsWith("firstaid/") -> SectionFamily.FIRST_AID
         path.startsWith("uwenrich/") -> SectionFamily.UWORLD_ENRICH
         path.startsWith("uworlden/") -> SectionFamily.UWORLD_ENGLISH
+        // The explanation layer (build 1.2.67, Damascus readiness):
+        // registered BEFORE it can ever ride a section manifest, so
+        // a layer file classified here verifies through its own
+        // branch instead of dying as UNKNOWN — the exact 1.2.64
+        // defect. (Today the layer is fetched by ExplanationRepository
+        // through the gateway; this registration is what makes any
+        // future manifest-carried arrival work with no APK change.)
+        path.startsWith("explanations/") -> SectionFamily.EXPLANATIONS
         path.startsWith("dawrat_sessions/") -> SectionFamily.DAWRA_SESSIONS
         isYearsFilePath(path) -> SectionFamily.YEARS
         path.startsWith("questions/") || path.startsWith("questions_en/") ||
@@ -177,6 +186,7 @@ object SectionVerification {
             SectionFamily.DAWRA_SESSIONS -> SectionBankCounts.verifyDawraSessionsCount(jsonString, moshi)
             SectionFamily.YEARS -> SectionBankCounts.verifyYearsCount(jsonString, moshi)
             SectionFamily.SUBJECT -> SectionBankCounts.verifySubjectCount(jsonString, moshi)
+            SectionFamily.EXPLANATIONS -> SectionCountChecks.verifyExplanationsCount(path, jsonString, moshi)
             SectionFamily.UNKNOWN -> error(
                 "عائلة ملف غير معروفة لهذا القسم — أعد التحميل."
             )

@@ -156,7 +156,18 @@ data class QuestionDto(
     @Json(name = "source") val source: String?,
     @Json(name = "session") val session: String?,
     @Json(name = "topics") val topics: List<Any>?,
-    @Json(name = "free") val free: Boolean?
+    @Json(name = "free") val free: Boolean?,
+    // Damascus-layer key (architectural rule; readiness wired in
+    // build 1.2.67): the university banks' explanation layer is
+    // keyed by the NUMERIC qid while the national layer is keyed by
+    // the text id, and the UI resolves id-or-qid by text
+    // normalization (explanationKeyOf). Today's published
+    // dawrat_jami3at files carry the number inside `id` itself, so
+    // this stays null for them; the field exists so a file that
+    // carries `qid` separately binds its explanation layer with no
+    // APK change. Nullable with a default like every wave field
+    // above: absent -> null -> the id is used exactly as before.
+    @Json(name = "qid") val qid: Any? = null
 )
 
 @JsonClass(generateAdapter = true)

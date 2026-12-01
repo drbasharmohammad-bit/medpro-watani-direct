@@ -36,7 +36,7 @@ import sy.medpro.watani.ui.SlimBarTitle
 import sy.medpro.watani.ui.explanation.ExplanationSection
 import sy.medpro.watani.ui.explanation.GatedExplanationSection
 import sy.medpro.watani.ui.explanation.ExplanationUiState
-import sy.medpro.watani.ui.explanation.normalizeExplanationKey
+import sy.medpro.watani.ui.explanation.explanationKeyOf
 import sy.medpro.watani.ui.explanation.rememberExplanationState
 import sy.medpro.watani.ui.simulator.ExamSimulatorScreen
 import sy.medpro.watani.ui.theme.GoldAccent
@@ -383,7 +383,7 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
             // Unified explanation rule (Nov 2026): an embedded explanation
             // (displayed below on submit) disables the layer lookup.
             val dailyExplanationState = rememberExplanationState(
-                normalizeExplanationKey(q.id),
+                explanationKeyOf(q.id, q.qid),
                 enabled = q.explanation.isNullOrBlank()
             )
 

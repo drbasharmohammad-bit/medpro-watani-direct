@@ -100,7 +100,12 @@ class SectionFamilyGuardTest {
             "questions_en/Cardiology.json" to SectionFamily.SUBJECT,
             "uworld/قلبية.json" to SectionFamily.SUBJECT,
             "dawrat_jami3at/damascus/أذنية.json" to SectionFamily.SUBJECT,
-            "dawrat_jami3at/hama/قلبية.json" to SectionFamily.SUBJECT
+            "dawrat_jami3at/hama/قلبية.json" to SectionFamily.SUBJECT,
+            // The explanation layer (1.2.67, Damascus readiness):
+            // registered before it ever rides a section manifest,
+            // so its files verify instead of dying as UNKNOWN.
+            "explanations/index.json" to SectionFamily.EXPLANATIONS,
+            "explanations/أذنية.json" to SectionFamily.EXPLANATIONS
         )
         for ((path, family) in expected) {
             assertEquals("path=$path", family, SectionVerification.familyOf(path))
@@ -229,6 +234,18 @@ class SectionFamilyGuardTest {
             "firstaid/step2bank_links.json",
             """{"version":"1","units":{"u1":[{"id":"q1"}]},"sections":{"s1":[{"id":"q2"},{"id":"q3"}]}}""",
             3
+        ),
+        // Explanation layer (1.2.67): a shard is a record array
+        // (count = its size); the index sums its files' counts.
+        Triple(
+            "explanations/أذنية.json",
+            """[{"qid":322594,"explanation":{"summary":"s","why_correct":"w","why_wrong":{"A":"x"}}},{"qid":322663,"explanation":{"summary":"s2","why_correct":"w2","why_wrong":{"B":"y"}}}]""",
+            2
+        ),
+        Triple(
+            "explanations/index.json",
+            """{"version":"1","files":{"أذنية.json":{"count":2},"قلبية.json":{"count":3}},"qid_index":{"322594":"أذنية.json"}}""",
+            5
         )
     )
 
