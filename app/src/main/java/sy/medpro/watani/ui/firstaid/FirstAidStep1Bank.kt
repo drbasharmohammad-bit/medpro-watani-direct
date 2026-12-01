@@ -20,7 +20,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.Step1BankIndexDto
+import sy.medpro.watani.data.Step1BankQuestionDto
+import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
@@ -109,3 +112,60 @@ private fun FaBankLangToggle(langAr: Boolean, onToggleLang: (Boolean) -> Unit) {
         }
     }
 }
+
+
+// ---------------------------------------------------------------------
+// Step 1 practice bank (1.2.63): subject blocks + display language.
+// The bank is bilingual in one record set (the Davidson two-track
+// model): the toggle picks the language the whole quiz renders in.
+// ---------------------------------------------------------------------
+
+/** The Step 1 bank mirrors the current UWorld Step 1 edition (1.2.63). */
+internal const val STEP1_BANK_YEAR = 2026
+
+internal val BANK_LABELS_EN = listOf("A", "B", "C", "D", "E", "F", "G", "H")
+internal val BANK_LABELS_AR = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز", "ح")
+
+/** One Step 1 bank record in the chosen display language. The key is
+ * carried as a 0-based number, which the quiz key resolver accepts for
+ * every label set. Arabic falls back to the English field when a
+ * translation field is absent. */
+internal fun Step1BankQuestionDto.toBankQuestionDto(ar: Boolean): QuestionDto {
+    val correctIdx = ((correct ?: 1) - 1).coerceAtLeast(0)
+    return if (ar) {
+        val opts = optionsAr?.takeIf { it.isNotEmpty() } ?: optionsEn.orEmpty()
+        QuestionDto(
+            id = id,
+            text = stemAr?.takeIf { it.isNotBlank() } ?: stemEn,
+            options = opts,
+            optionLabels = BANK_LABELS_AR.take(opts.size),
+            correct = correctIdx,
+            correctIndices = null,
+            explanation = explanationAr?.takeIf { it.isNotBlank() } ?: explanationEn,
+            years = listOf(STEP1_BANK_YEAR),
+            source = "UWorld Step 1",
+            session = null,
+            topics = null,
+            free = false
+        )
+    } else {
+        val opts = optionsEn.orEmpty()
+        QuestionDto(
+            id = id,
+            text = stemEn,
+            options = opts,
+            optionLabels = BANK_LABELS_EN.take(opts.size),
+            correct = correctIdx,
+            correctIndices = null,
+            explanation = explanationEn,
+            years = listOf(STEP1_BANK_YEAR),
+            source = "UWorld Step 1",
+            session = null,
+            topics = null,
+            free = false
+        )
+    }
+}
+
+internal fun Step1BankQuestionDto.toEnrichDto(): UworldEnrichDto =
+    UworldEnrichDto(stats = stats, images = images)
