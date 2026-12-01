@@ -26,6 +26,10 @@ object ImageDecode {
      * the widest phone/tablet render slot without waste. */
     const val FIGURE_TARGET_WIDTH_PX = 1200
 
+    /** UWorld enrichment figures render wider than book figures
+     * (1.2.63): they carry fine print (ECG traces, lab tables). */
+    const val ENRICH_FIGURE_TARGET_WIDTH_PX = 1400
+
     /** Width cap for the auscultation waveform strip. */
     const val WAVEFORM_TARGET_WIDTH_PX = 1080
 

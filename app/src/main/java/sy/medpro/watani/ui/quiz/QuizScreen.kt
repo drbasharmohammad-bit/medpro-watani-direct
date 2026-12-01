@@ -1178,7 +1178,7 @@ private fun UworldFigureImage(repo: WataniRepository, fileName: String) {
         val file = if (local.exists() && local.length() > 0) local
             else repo.downloadUworldMedia(fileName).getOrNull()
         if (file != null && file.exists()) {
-            bitmap = ImageDecode.decodeFileDownsampled(file.absolutePath, 1400)
+            bitmap = ImageDecode.decodeFileDownsampled(file.absolutePath, ImageDecode.ENRICH_FIGURE_TARGET_WIDTH_PX)
         }
     }
     val bmp = bitmap

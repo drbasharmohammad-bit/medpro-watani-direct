@@ -971,7 +971,8 @@ private fun FaHome(
                             fontSize = 14.5.sp, color = faHeading()
                         )
                         Text(
-                            "${step1BankIndex.total ?: 0} سؤالًا بالعربية والإنجليزية — تدريب مرتبط بوحدات مسار Step 1 وبنوك مستقلة حسب المواد، بإحصائيات المجاوبين وصور الشرح",
+                            "${step1BankIndex.total ?: 0} سؤالًا بالعربية والإنجليزية — تدريب مرتبط بوحدات " +
+                                "مسار Step 1 وبنوك مستقلة حسب المواد، بإحصائيات المجاوبين وصور الشرح",
                             fontFamily = NotoSansArabicFontFamily,
                             fontSize = 11.8.sp, lineHeight = 18.sp, color = faMuted()
                         )
@@ -1426,6 +1427,9 @@ private suspend fun validateFaPdfFile(file: File): String? = withContext(Dispatc
 // model): the toggle picks the language the whole quiz renders in.
 // ---------------------------------------------------------------------
 
+/** The Step 1 bank mirrors the current UWorld Step 1 edition (1.2.63). */
+private const val STEP1_BANK_YEAR = 2026
+
 private val BANK_LABELS_EN = listOf("A", "B", "C", "D", "E", "F", "G", "H")
 private val BANK_LABELS_AR = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز", "ح")
 
@@ -1445,7 +1449,7 @@ private fun Step1BankQuestionDto.toBankQuestionDto(ar: Boolean): QuestionDto {
             correct = correctIdx,
             correctIndices = null,
             explanation = explanationAr?.takeIf { it.isNotBlank() } ?: explanationEn,
-            years = listOf(2026),
+            years = listOf(STEP1_BANK_YEAR),
             source = "UWorld Step 1",
             session = null,
             topics = null,
@@ -1461,7 +1465,7 @@ private fun Step1BankQuestionDto.toBankQuestionDto(ar: Boolean): QuestionDto {
             correct = correctIdx,
             correctIndices = null,
             explanation = explanationEn,
-            years = listOf(2026),
+            years = listOf(STEP1_BANK_YEAR),
             source = "UWorld Step 1",
             session = null,
             topics = null,
@@ -1472,73 +1476,3 @@ private fun Step1BankQuestionDto.toBankQuestionDto(ar: Boolean): QuestionDto {
 
 private fun Step1BankQuestionDto.toEnrichDto(): UworldEnrichDto =
     UworldEnrichDto(stats = stats, images = images)
-
-@Composable
-private fun FaStep1BankHome(
-    index: Step1BankIndexDto?,
-    langAr: Boolean,
-    onToggleLang: (Boolean) -> Unit,
-    onBack: () -> Unit,
-    onOpenSubject: (String, String) -> Unit
-) {
-    Column(modifier = Modifier.fillMaxSize().background(faBackground())) {
-        FaScreenHeader(
-            title = "بنك أسئلة Step 1",
-            subtitle = "${index?.total ?: 0} سؤالًا — بنوك مستقلة حسب المواد، والتدريب المرتبط بالوحدات من داخل كل وحدة",
-            onBack = onBack
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(bottom = 10.dp)
-        ) {
-            listOf(false to "English", true to "العربية").forEach { (ar, label) ->
-                val selected = langAr == ar
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(if (selected) faGoldTint() else faChipCodeBg())
-                        .clickable { onToggleLang(ar) }
-                        .padding(horizontal = 14.dp, vertical = 7.dp)
-                ) {
-                    Text(
-                        label,
-                        fontFamily = NotoSansArabicFontFamily,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        fontSize = 12.5.sp,
-                        color = if (selected) faGoldText() else faMuted()
-                    )
-                }
-            }
-        }
-        val subjects = index?.subjects.orEmpty()
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            items(subjects.size) { i ->
-                val meta = subjects[i]
-                FaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { onOpenSubject(meta.code ?: "", meta.nameEn ?: "") }
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text(
-                            meta.nameEn ?: meta.code ?: "",
-                            fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                            fontSize = 14.5.sp, color = faHeading()
-                        )
-                        Text(
-                            "${meta.count ?: 0} سؤالًا",
-                            fontFamily = NotoSansArabicFontFamily,
-                            fontSize = 11.8.sp, color = faMuted()
-                        )
-                    }
-                }
-            }
-            item { Spacer(modifier = Modifier.height(8.dp)) }
-        }
-    }
-}
