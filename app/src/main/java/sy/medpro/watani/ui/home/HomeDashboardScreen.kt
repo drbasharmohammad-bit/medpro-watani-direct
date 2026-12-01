@@ -660,6 +660,11 @@ private fun ExamCountdownCard() {
  * العرض محصور بسقف 640dp ومتوسّط أفقيًا: على التابلت لا تتمدد
  * البطاقة بعرض الشاشة كله فتبقى مقروءة بلا فراغات مشوّهة.
  */
+/** Girl goal-ring geometry (1.2.67): milestone roses sit on the
+ * ring starting at the top (-90°) and sweeping the full circle. */
+private const val GOAL_RING_START_DEGREES = -90.0
+private const val GOAL_RING_FULL_DEGREES = 360.0
+
 @Composable
 private fun MyDayGoalsCard() {
     val girl = wataniGirlTheme()
@@ -782,7 +787,9 @@ private fun MyDayGoalsCard() {
                         }
                         if (girl) {
                             GirlGoalMilestones.forEach { milestone ->
-                                val angleRad = Math.toRadians(-90.0 + 360.0 * milestone.toDouble())
+                                val angleRad = Math.toRadians(
+                                    GOAL_RING_START_DEGREES + GOAL_RING_FULL_DEGREES * milestone.toDouble()
+                                )
                                 SmallRose(
                                     modifier = Modifier
                                         .align(Alignment.TopStart)

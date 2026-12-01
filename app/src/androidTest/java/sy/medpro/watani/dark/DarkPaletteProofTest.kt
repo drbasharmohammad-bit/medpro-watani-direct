@@ -77,19 +77,22 @@ class DarkPaletteProofTest {
         FileOutputStream(target).use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
-        // AGP pulls whatever the test writes into the
-        // additionalTestOutputDir argument back to the host BEFORE
-        // it uninstalls the app (the run-as pull after the task
-        // loses that race — the same silent 42-byte error text the
-        // bidi artifact carries). Write the proof there too so the
-        // screenshots actually reach the artifact.
-        val extraDir = InstrumentationRegistry.getArguments()
-            .getString("additionalTestOutputDir")
-        if (extraDir != null) {
-            val extra = File(extraDir, name)
-            extra.parentFile?.mkdirs()
-            FileOutputStream(extra).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        // AGP pulls whatever the test writes into its
+        // additionalTestOutputDir back to the host BEFORE it
+        // uninstalls the app (the run-as pull after the task loses
+        // that race — the same silent 42-byte error text the bidi
+        // artifact carries). That directory IS the test app's own
+        // external files dir — resolved through the context API,
+        // never the raw argument path (raw Android/data paths are
+        // not writable under scoped storage and an ENOENT here
+        // must never fail a proof test: the copy is evidence, the
+        // assertions are the proof — so it is fully guarded).
+        runCatching {
+            val extraDir = instrumentation.context.getExternalFilesDir(null)
+            if (extraDir != null) {
+                FileOutputStream(File(extraDir, name)).use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
             }
         }
         bitmap.recycle()
