@@ -848,6 +848,34 @@ data class UworldEnrichDto(
     @Json(name = "images") val images: List<UworldImageDto>?
 )
 
+/**
+ * UWorld English sidecar (build 1.2.65): the original English of a
+ * published UWorld question — stem, options, and the full original
+ * explanation (whose final section is the educational objective) —
+ * in `uworlden/<subject>.json`, keyed by the published question id,
+ * the Step 1 bank field pattern (stemEn/optionsEn/explanationEn).
+ * A record exists only where the English original was proven
+ * question by question against the source bank; the published
+ * questions without a record (1,240 with no counterpart at the
+ * source) simply stay Arabic in both views. Options are stored in
+ * OUR published option order, so the question's correct key stays
+ * true in both languages.
+ */
+@JsonClass(generateAdapter = true)
+data class UworldEnglishFileDto(
+    @Json(name = "version") val version: String?,
+    @Json(name = "subject") val subject: String?,
+    @Json(name = "count") val count: Int?,
+    @Json(name = "records") val records: Map<String, UworldEnglishDto>?
+)
+
+@JsonClass(generateAdapter = true)
+data class UworldEnglishDto(
+    @Json(name = "stemEn") val stemEn: String?,
+    @Json(name = "optionsEn") val optionsEn: List<String>?,
+    @Json(name = "explanationEn") val explanationEn: String?
+)
+
 @JsonClass(generateAdapter = true)
 data class UworldStatsDto(
     @Json(name = "people_taken") val peopleTaken: Int?,

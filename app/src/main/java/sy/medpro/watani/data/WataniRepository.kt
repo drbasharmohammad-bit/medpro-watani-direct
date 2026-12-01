@@ -1313,6 +1313,15 @@ class WataniRepository(private val context: Context) {
     suspend fun getUworldEnrichment(subjectName: String): UworldEnrichFileDto? =
         getFirstAidSection("uwenrich/$subjectName.json", UworldEnrichFileDto::class.java)
 
+    /**
+     * UWorld English originals for one subject (build 1.2.65): the
+     * proven English stem/options/explanation per published
+     * question id, from the uworlden sidecar files. Requested only
+     * by the UWorld quiz, like the enrichment beside it.
+     */
+    suspend fun getUworldEnglish(subjectName: String): UworldEnglishFileDto? =
+        getFirstAidSection("uworlden/$subjectName.json", UworldEnglishFileDto::class.java)
+
     /** First Aid Step 1 practice bank: index, per-subject files, links. */
     suspend fun getStep1BankIndex(): Step1BankIndexDto? =
         getFirstAidSection("firstaid/step1bank/index.json", Step1BankIndexDto::class.java)

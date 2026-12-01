@@ -92,6 +92,25 @@ object SectionBankCounts {
         return actualCount
     }
 
+    // Build 1.2.65: the UWorld English sidecar files (uworlden/) —
+    // the same records-map shape as the enrichment family: the
+    // declared count must equal the parsed record count, and an
+    // empty file is a failure, never a silent zero. Without this
+    // branch the family would classify UNKNOWN and the English
+    // layer could never download (the 1.2.63 defect class).
+    fun verifyUworldEnglishCount(jsonString: String, moshi: Moshi): Int {
+        val english = moshi.adapter(UworldEnglishFileDto::class.java).fromJson(jsonString)
+        val declaredCount = english?.count ?: 0
+        val actualCount = english?.records?.size ?: 0
+        check(english != null && actualCount > 0) {
+            "خطأ في تطابق عدد سجلات إنجليزية الأسئلة الداخلي (المتوقع $declaredCount والفعلي $actualCount)"
+        }
+        check(declaredCount <= 0 || actualCount == declaredCount) {
+            "خطأ في تطابق عدد سجلات إنجليزية الأسئلة الداخلي (المتوقع $declaredCount والفعلي $actualCount)"
+        }
+        return actualCount
+    }
+
     // Build 1.2.36: the First Aid family — without this branch
     // every firstaid file would fall into the subject check,
     // count 0 and never download (the exact 1.2.1 defect class).

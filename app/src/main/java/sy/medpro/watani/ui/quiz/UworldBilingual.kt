@@ -1,0 +1,94 @@
+package sy.medpro.watani.ui.quiz
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import sy.medpro.watani.data.QuestionDto
+import sy.medpro.watani.data.UworldEnglishDto
+import sy.medpro.watani.ui.theme.GoldAccent
+import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
+
+/** Option labels for the English view (UWorld questions carry up
+ * to ten options). */
+internal val UWORLD_LABELS_EN = listOf("A", "B", "C", "D", "E", "F", "G", "H", "I", "J")
+
+/** The published bank's Arabic label set, for resolving a letter
+ * key when a record's own labels are somehow absent. */
+private val UWORLD_LABELS_AR = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ي")
+
+/**
+ * One published UWorld question in its English view (build 1.2.65,
+ * the Step 1 bank pattern): stem, options and explanation come from
+ * the proven English record; the correct key is re-expressed as a
+ * 0-based index (the quiz key resolver accepts a number for every
+ * label set), resolved from the Arabic record's own letter so both
+ * languages mark the same option — the English options are stored
+ * in our published order for exactly this. The Arabic-authored
+ * structured explanation fields do not exist in English and are
+ * cleared, so the English view shows the original explanation only.
+ * A question with no English record (or an empty option list)
+ * returns unchanged — it stays Arabic in both views.
+ */
+internal fun QuestionDto.withUworldEnglish(en: UworldEnglishDto?): QuestionDto {
+    if (en == null) return this
+    val opts = en.optionsEn?.takeIf { it.isNotEmpty() } ?: return this
+    val idx = when (val c = correct) {
+        is Number -> c.toInt()
+        is String -> optionLabels?.indexOf(c)?.takeIf { it >= 0 }
+            ?: UWORLD_LABELS_AR.indexOf(c).takeIf { it >= 0 } ?: 0
+        else -> 0
+    }
+    return copy(
+        text = en.stemEn?.takeIf { it.isNotBlank() } ?: text,
+        options = opts,
+        optionLabels = UWORLD_LABELS_EN.take(opts.size),
+        correct = idx,
+        correctIndices = null,
+        explanation = en.explanationEn?.takeIf { it.isNotBlank() } ?: explanation,
+        whyCorrect = null,
+        whyWrong = null,
+        summary = null,
+        zubda = null
+    )
+}
+
+/** AR/EN display toggle for UWorld quizzes (build 1.2.65): the
+ * Step 1 bank chip pattern in the quiz palette — the student reads
+ * each question in the language they prefer. */
+@Composable
+internal fun UworldLangToggle(langAr: Boolean, onToggleLang: (Boolean) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(false to "English", true to "العربية").forEach { (ar, label) ->
+            val selected = langAr == ar
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (selected) MaroonPrimary else MaroonPrimary.copy(alpha = 0.08f)
+                    )
+                    .clickable { onToggleLang(ar) }
+                    .padding(horizontal = 14.dp, vertical = 7.dp)
+            ) {
+                Text(
+                    label,
+                    fontFamily = NotoSansArabicFontFamily,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    fontSize = 12.5.sp,
+                    color = if (selected) GoldAccent else MaroonPrimary
+                )
+            }
+        }
+    }
+}

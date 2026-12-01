@@ -2017,9 +2017,14 @@ class MainActivity : ComponentActivity() {
                                                         onBack = { viewModel.goBack() },
                                                         sourcePath = screen.sourcePath,
                                                         subjectName = screen.subjectName,
-                                                        ltr = screen.ltr,
+                                                        ltr = screen.ltr ||
+                                                            (screen.english.isNotEmpty() && !screen.uwLangAr),
                                                         sections = screen.sections,
                                                         enrichment = screen.enrichment,
+                                                        langAr = screen.uwLangAr,
+                                                        onToggleLang = if (screen.english.isNotEmpty()) {
+                                                            { ar -> viewModel.setUworldQuizLanguage(ar) }
+                                                        } else null,
                                                         onOpenConceptUnit = { unitId ->
                                                             viewModel.openConceptUnit(unitId)
                                                         }

@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import sy.medpro.watani.data.*
+import sy.medpro.watani.ui.quiz.withUworldEnglish
 
 enum class AppTab(val title: String) {
     HOME("الرئيسية"),
@@ -56,7 +57,19 @@ sealed class ScreenState {
         /** UWorld enrichment (1.2.63): responder statistics + original
          * figures per question id, loaded only for uworld/ quizzes.
          * Empty for every other bank. */
-        val enrichment: Map<String, UworldEnrichDto> = emptyMap()
+        val enrichment: Map<String, UworldEnrichDto> = emptyMap(),
+        /** UWorld English sidecar (1.2.65): the proven English
+         * original per question id (uworlden/), loaded only for
+         * uworld/ quizzes. Questions without a record stay Arabic
+         * in both views. Empty for every other bank. */
+        val english: Map<String, UworldEnglishDto> = emptyMap(),
+        /** The pristine Arabic question list of a UWorld quiz: the
+         * language toggle re-derives the rendered list from it, so
+         * switching back restores the Arabic exactly. */
+        val baseQuestions: List<QuestionDto> = emptyList(),
+        /** UWorld quiz display language (1.2.65): true = Arabic
+         * (the default); false = English where a record exists. */
+        val uwLangAr: Boolean = true
     ) : ScreenState()
     /** «دورة كاملة» (1.2.26): the named-dawra list, assembled from
      * the downloaded questions/ shards. */
@@ -524,6 +537,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 envelope?.subjectName?.let { repository.getUworldEnrichment(it)?.records }
                     ?: emptyMap()
             } else emptyMap()
+            // UWorld English sidecar (1.2.65): the proven English
+            // originals for this subject's questions, from the
+            // uworlden files — the quiz opens in Arabic and offers
+            // the language toggle when any record exists.
+            val english = if (path.startsWith("uworld/")) {
+                envelope?.subjectName?.let { repository.getUworldEnglish(it)?.records }
+                    ?: emptyMap()
+            } else emptyMap()
             navigateTo(
                 ScreenState.Quiz(
                     topicName,
@@ -531,8 +552,39 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     sourcePath = path,
                     subjectName = envelope?.subjectName,
                     ltr = path.startsWith("questions_en/"),
-                    enrichment = enrichment
+                    enrichment = enrichment,
+                    english = english,
+                    baseQuestions = questions
                 )
+            )
+        }
+    }
+
+    /**
+     * UWorld quiz language toggle (1.2.65, the Step 1 bank pattern):
+     * re-derives the rendered questions from the pristine Arabic
+     * list — English where a proven uworlden record exists, Arabic
+     * otherwise, and the exact Arabic again on switching back. The
+     * same remap is applied to a copy waiting in the back stack, so
+     * returning to the quiz keeps the chosen language.
+     */
+    fun setUworldQuizLanguage(ar: Boolean) {
+        fun remap(screen: ScreenState): ScreenState {
+            val quiz = screen as? ScreenState.Quiz ?: return screen
+            if (quiz.english.isEmpty() || quiz.baseQuestions.isEmpty() || quiz.uwLangAr == ar) {
+                return screen
+            }
+            val rendered = if (ar) {
+                quiz.baseQuestions
+            } else {
+                quiz.baseQuestions.map { it.withUworldEnglish(quiz.english[it.id]) }
+            }
+            return quiz.copy(questions = rendered, uwLangAr = ar)
+        }
+        _uiState.update { current ->
+            current.copy(
+                screenState = remap(current.screenState),
+                backStack = current.backStack.map { remap(it) }
             )
         }
     }

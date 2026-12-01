@@ -85,6 +85,11 @@ class SectionFamilyGuardTest {
             // so no statistics or figures ever downloaded).
             "uwenrich/قلبية.json" to SectionFamily.UWORLD_ENRICH,
             "uwenrich/الأطفال.json" to SectionFamily.UWORLD_ENRICH,
+            // UWorld English sidecar family (build 1.2.65: without
+            // its own family these would classify UNKNOWN and the
+            // English layer could never download).
+            "uworlden/قلبية.json" to SectionFamily.UWORLD_ENGLISH,
+            "uworlden/النسائية والتوليد.json" to SectionFamily.UWORLD_ENGLISH,
             // Standalone dawra files.
             "dawrat_sessions/آذار 2023.json" to SectionFamily.DAWRA_SESSIONS,
             // «حسب السنوات» twins (the 1.2.44 device defect).
@@ -201,6 +206,11 @@ class SectionFamilyGuardTest {
             2
         ),
         Triple(
+            "uworlden/قلبية.json",
+            """{"version":"1","subject":"قلبية","count":2,"records":{"UW-1":{},"UW-2":{}}}""",
+            2
+        ),
+        Triple(
             "firstaid/step1bank/index.json",
             """{"version":"1","total":3,"subjects":[{"code":"ANAT","count":1},{"code":"PHARM","count":2}]}""",
             3
@@ -255,6 +265,12 @@ class SectionFamilyGuardTest {
             // Enrichment: declared 5 records, the file holds 1.
             "uwenrich/قلبية.json" to
                 """{"version":"1","count":5,"records":{"UW-1":{}}}""",
+            // English sidecar: declared 5 records, the file holds 1.
+            "uworlden/قلبية.json" to
+                """{"version":"1","count":5,"records":{"UW-1":{}}}""",
+            // English sidecar: structurally valid but empty.
+            "uworlden/قلبية.json" to
+                """{"version":"1","count":0,"records":{}}""",
             // Bank index: total 9, the subjects sum to 1.
             "firstaid/step1bank/index.json" to
                 """{"version":"1","total":9,"subjects":[{"code":"ANAT","count":1}]}""",
