@@ -476,7 +476,10 @@ private fun OsceExamRunnerScreen(
                     val checkItem = checklist[idx]
                     val isChecked = checkedItems.contains(idx)
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = if (isChecked) successInk().copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isChecked) successInk().copy(alpha = 0.08f)
+                            else MaterialTheme.colorScheme.surface
+                        ),
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, if (isChecked) successInk() else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
                         modifier = Modifier

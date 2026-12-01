@@ -493,7 +493,10 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                     }
                                 } else {
                                     Spacer(modifier = Modifier.height(2.dp))
-                                    Text(localized(de, "اضغط لطرح السؤال على المريض...", "Tippen, um die Frage zu stellen..."), fontSize = 11.sp, color = goldInk())
+                                    Text(
+                                        localized(de, "اضغط لطرح السؤال على المريض...", "Tippen, um die Frage zu stellen..."),
+                                        fontSize = 11.sp, color = goldInk()
+                                    )
                                 }
                             }
                         }
@@ -586,7 +589,10 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                 }
                             } else {
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text(localized(de, "اضغط لإجراء الفحص وكشف الموجودات...", "Tippen, um zu untersuchen und die Befunde zu zeigen..."), fontSize = 11.sp, color = goldInk())
+                                Text(
+                                    localized(de, "اضغط لإجراء الفحص وكشف الموجودات...", "Tippen, um zu untersuchen und die Befunde zu zeigen..."),
+                                    fontSize = 11.sp, color = goldInk()
+                                )
                             }
                         }
                     }
@@ -632,7 +638,10 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                 }
                             } else {
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text(localized(de, "اضغط لطلب الاستقصاء وقراءة النتيجة...", "Tippen, um den Test anzufordern und das Ergebnis zu lesen..."), fontSize = 11.sp, color = goldInk())
+                                Text(
+                                    localized(de, "اضغط لطلب الاستقصاء وقراءة النتيجة...", "Tippen, um den Test anzufordern und das Ergebnis zu lesen..."),
+                                    fontSize = 11.sp, color = goldInk()
+                                )
                             }
                         }
                     }
@@ -826,7 +835,10 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                             }
                                             if (fact.revealerIds.isNotEmpty()) {
                                                 val revealerNames = fact.revealerIds.joinToString(localized(de, "، ", ", ")) { revealerTexts[it] ?: it }
-                                                Text(localized(de, "كان يكشفها: $revealerNames", "Aufzudecken durch: $revealerNames"), fontSize = 12.sp, color = goldInk(), fontWeight = FontWeight.SemiBold)
+                                                Text(
+                                                    localized(de, "كان يكشفها: $revealerNames", "Aufzudecken durch: $revealerNames"),
+                                                    fontSize = 12.sp, color = goldInk(), fontWeight = FontWeight.SemiBold
+                                                )
                                             }
                                         }
                                     }

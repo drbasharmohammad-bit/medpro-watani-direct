@@ -21,7 +21,7 @@ import sy.medpro.watani.ui.davidson.DavidsonChapterScreen
 import sy.medpro.watani.ui.davidson.DavidsonTrackScreen
 import sy.medpro.watani.ui.firstaid.FirstAidSectionScreen
 import sy.medpro.watani.ui.library.LibraryScreen
-import sy.medpro.watani.ui.theme.AppThemeMode
+import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.theme.WataniTheme
 import sy.medpro.watani.ui.tools.ToolsScreen
 import java.io.File
@@ -159,12 +159,12 @@ class ThemeCoverageProofTest {
     // ---------------- Davidson (the reported defect) ----------------
 
     @Test
-    fun davidsonTrack_dark() = davidsonTrack(AppThemeMode.DARK, "dark_dav_track")
+    fun davidsonTrack_dark() = davidsonTrack(ThemeMode.DARK, "dark_dav_track")
 
     @Test
-    fun davidsonTrack_girl() = davidsonTrack(AppThemeMode.GIRL, "girl_dav_track")
+    fun davidsonTrack_girl() = davidsonTrack(ThemeMode.GIRL, "girl_dav_track")
 
-    private fun davidsonTrack(mode: AppThemeMode, shotName: String) {
+    private fun davidsonTrack(mode: ThemeMode, shotName: String) {
         seedDavidson()
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = DavidsonStore(context)
@@ -178,12 +178,12 @@ class ThemeCoverageProofTest {
     }
 
     @Test
-    fun davidsonChapter_dark() = davidsonChapter(AppThemeMode.DARK, "dark_dav_chapter")
+    fun davidsonChapter_dark() = davidsonChapter(ThemeMode.DARK, "dark_dav_chapter")
 
     @Test
-    fun davidsonChapter_girl() = davidsonChapter(AppThemeMode.GIRL, "girl_dav_chapter")
+    fun davidsonChapter_girl() = davidsonChapter(ThemeMode.GIRL, "girl_dav_chapter")
 
-    private fun davidsonChapter(mode: AppThemeMode, shotName: String) {
+    private fun davidsonChapter(mode: ThemeMode, shotName: String) {
         seedDavidson()
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = DavidsonStore(context)
@@ -200,12 +200,12 @@ class ThemeCoverageProofTest {
     // ---------------- Tools ----------------
 
     @Test
-    fun tools_dark() = tools(AppThemeMode.DARK, "dark_tools")
+    fun tools_dark() = tools(ThemeMode.DARK, "dark_tools")
 
     @Test
-    fun tools_girl() = tools(AppThemeMode.GIRL, "girl_tools")
+    fun tools_girl() = tools(ThemeMode.GIRL, "girl_tools")
 
-    private fun tools(mode: AppThemeMode, shotName: String) {
+    private fun tools(mode: ThemeMode, shotName: String) {
         composeRule.setContent {
             WataniTheme(mode = mode) {
                 ToolsScreen(onToolClick = {})
@@ -217,12 +217,12 @@ class ThemeCoverageProofTest {
     // ---------------- Cases ----------------
 
     @Test
-    fun cases_dark() = cases(AppThemeMode.DARK, "dark_cases")
+    fun cases_dark() = cases(ThemeMode.DARK, "dark_cases")
 
     @Test
-    fun cases_girl() = cases(AppThemeMode.GIRL, "girl_cases")
+    fun cases_girl() = cases(ThemeMode.GIRL, "girl_cases")
 
-    private fun cases(mode: AppThemeMode, shotName: String) {
+    private fun cases(mode: ThemeMode, shotName: String) {
         composeRule.setContent {
             WataniTheme(mode = mode) {
                 CasesScreen(cases = fakeCases(), onCaseClick = {})
@@ -235,12 +235,12 @@ class ThemeCoverageProofTest {
     // ---------------- Concepts ----------------
 
     @Test
-    fun concepts_dark() = concepts(AppThemeMode.DARK, "dark_concepts")
+    fun concepts_dark() = concepts(ThemeMode.DARK, "dark_concepts")
 
     @Test
-    fun concepts_girl() = concepts(AppThemeMode.GIRL, "girl_concepts")
+    fun concepts_girl() = concepts(ThemeMode.GIRL, "girl_concepts")
 
-    private fun concepts(mode: AppThemeMode, shotName: String) {
+    private fun concepts(mode: ThemeMode, shotName: String) {
         composeRule.setContent {
             WataniTheme(mode = mode) {
                 ConceptsSubjectsScreen(units = fakeUnits(), onSubjectClick = {}, onBack = {})
@@ -253,12 +253,12 @@ class ThemeCoverageProofTest {
     // ---------------- FSRS cards home ----------------
 
     @Test
-    fun userCards_dark() = userCards(AppThemeMode.DARK, "dark_cards")
+    fun userCards_dark() = userCards(ThemeMode.DARK, "dark_cards")
 
     @Test
-    fun userCards_girl() = userCards(AppThemeMode.GIRL, "girl_cards")
+    fun userCards_girl() = userCards(ThemeMode.GIRL, "girl_cards")
 
-    private fun userCards(mode: AppThemeMode, shotName: String) {
+    private fun userCards(mode: ThemeMode, shotName: String) {
         composeRule.setContent {
             WataniTheme(mode = mode) {
                 UserCardsHome()
@@ -270,12 +270,12 @@ class ThemeCoverageProofTest {
     // ---------------- First Aid ----------------
 
     @Test
-    fun firstAid_dark() = firstAid(AppThemeMode.DARK, "dark_firstaid")
+    fun firstAid_dark() = firstAid(ThemeMode.DARK, "dark_firstaid")
 
     @Test
-    fun firstAid_girl() = firstAid(AppThemeMode.GIRL, "girl_firstaid")
+    fun firstAid_girl() = firstAid(ThemeMode.GIRL, "girl_firstaid")
 
-    private fun firstAid(mode: AppThemeMode, shotName: String) {
+    private fun firstAid(mode: ThemeMode, shotName: String) {
         composeRule.setContent {
             WataniTheme(mode = mode) {
                 FirstAidSectionScreen()
@@ -290,12 +290,12 @@ class ThemeCoverageProofTest {
     // ---------------- Library ----------------
 
     @Test
-    fun library_dark() = library(AppThemeMode.DARK, "dark_library")
+    fun library_dark() = library(ThemeMode.DARK, "dark_library")
 
     @Test
-    fun library_girl() = library(AppThemeMode.GIRL, "girl_library")
+    fun library_girl() = library(ThemeMode.GIRL, "girl_library")
 
-    private fun library(mode: AppThemeMode, shotName: String) {
+    private fun library(mode: ThemeMode, shotName: String) {
         composeRule.setContent {
             WataniTheme(mode = mode) {
                 LibraryScreen()

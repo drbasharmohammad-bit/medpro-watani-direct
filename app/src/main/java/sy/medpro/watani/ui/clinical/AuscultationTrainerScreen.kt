@@ -249,7 +249,11 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(statusText, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
-                        LinearProgressIndicator(progress = { downloadProgress }, modifier = Modifier.fillMaxWidth().height(8.dp), color = MaterialTheme.colorScheme.primary)
+                        LinearProgressIndicator(
+                            progress = { downloadProgress },
+                            modifier = Modifier.fillMaxWidth().height(8.dp),
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
                 auscultationEnvelope?.clips.isNullOrEmpty() -> {
@@ -327,7 +331,10 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                                 Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                                         Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text("استمع للصوت وحدد النتيجة السريرية الأرجح:", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+                                            Text(
+                                                "استمع للصوت وحدد النتيجة السريرية الأرجح:",
+                                                fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk()
+                                            )
                                             Spacer(modifier = Modifier.height(16.dp))
                                             Button(shape = MaterialTheme.shapes.medium,
                                                 onClick = { playAudio(qClip) },

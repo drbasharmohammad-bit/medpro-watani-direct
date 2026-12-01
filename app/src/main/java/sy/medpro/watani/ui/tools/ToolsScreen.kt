@@ -180,6 +180,18 @@ fun ToolsScreen(
     }
 }
 
+
+/** Tile accents are raw design tokens in the static TOOL_GROUPS data;
+ * resolve them to the theme-following ink at the use site (raw
+ * maroon/gold-text/green are unreadable on dark surfaces). */
+@Composable
+private fun toolAccentInk(accent: Color): Color = when (accent) {
+    LibColors.Maroon, LibColors.MaroonDeep -> libAccentText()
+    LibColors.GoldText -> libGoldText()
+    LibColors.Green -> libGreenText()
+    else -> accent
+}
+
 @Composable
 private fun ToolTile(
     tool: ToolEntry,
@@ -195,15 +207,7 @@ private fun ToolTile(
         sy.medpro.watani.data.ToolGate.decide(gate.counts[it.id] ?: 0, gate.freeLimit, gate.activated)
     }
     val locked = decision?.access == sy.medpro.watani.data.ToolGate.Access.LOCKED
-    // Tile accents are raw design tokens in the static TOOL_GROUPS
-    // data; resolve them to the theme-following ink at the use site
-    // (raw maroon/gold-text/green are unreadable on dark surfaces).
-    val accentInk = when (tool.accent) {
-        LibColors.Maroon, LibColors.MaroonDeep -> libAccentText()
-        LibColors.GoldText -> libGoldText()
-        LibColors.Green -> libGreenText()
-        else -> tool.accent
-    }
+    val accentInk = toolAccentInk(tool.accent)
     LibCard(
         onClick = { onToolClick(tool.target) },
         modifier = modifier

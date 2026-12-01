@@ -336,7 +336,10 @@ private fun IcuInfusionCalculatorPane() {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(drug.nameAr, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (isSelected) brandInk() else MaterialTheme.colorScheme.onSurface)
+                                    Text(
+                                        drug.nameAr, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                                        color = if (isSelected) brandInk() else MaterialTheme.colorScheme.onSurface
+                                    )
                                     Text(
                                         text = "التمديد القياسي: ${drug.standardDilutionMg.toInt()} mg في ${drug.standardVolumeMl.toInt()} mL (${concentrationMcgPerMl.toInt()} mcg/mL)",
                                         fontSize = 11.sp,
@@ -663,7 +666,11 @@ private fun SanfordRenalAntibioticsPane() {
                     )
 
                     Surface(
-                        color = if (crCl < 30f) errorInk().copy(alpha = 0.12f) else if (crCl < 50f) warningInk().copy(alpha = 0.15f) else successInk().copy(alpha = 0.12f),
+                        color = when {
+                            crCl < 30f -> errorInk().copy(alpha = 0.12f)
+                            crCl < 50f -> warningInk().copy(alpha = 0.15f)
+                            else -> successInk().copy(alpha = 0.12f)
+                        },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
