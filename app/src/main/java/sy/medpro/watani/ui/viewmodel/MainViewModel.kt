@@ -571,18 +571,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setUworldQuizLanguage(ar: Boolean) {
         fun remap(screen: ScreenState): ScreenState {
             val quiz = screen as? ScreenState.Quiz
-            return if (quiz == null || quiz.english.isEmpty() ||
-                quiz.baseQuestions.isEmpty() || quiz.uwLangAr == ar
-            ) {
-                screen
-            } else {
-                val rendered = if (ar) {
-                    quiz.baseQuestions
-                } else {
-                    quiz.baseQuestions.map { it.withUworldEnglish(quiz.english[it.id]) }
-                }
-                quiz.copy(questions = rendered, uwLangAr = ar)
+            val stale = quiz?.takeIf {
+                it.english.isNotEmpty() && it.baseQuestions.isNotEmpty() && it.uwLangAr != ar
             }
+            return stale?.let { q ->
+                val rendered = if (ar) {
+                    q.baseQuestions
+                } else {
+                    q.baseQuestions.map { it.withUworldEnglish(q.english[it.id]) }
+                }
+                q.copy(questions = rendered, uwLangAr = ar)
+            } ?: screen
         }
         _uiState.update { current ->
             current.copy(

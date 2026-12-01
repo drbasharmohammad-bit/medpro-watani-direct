@@ -222,9 +222,10 @@ class QuestionFiguresPreAnswerIntegrationTest {
                 "ooopowaNGjRq0KhBowaNGkQRAACfRgDEvQHL5QAAAABJRU5ErkJggg=="
         /** UW-2025-CARD-001's enrichment record, byte for byte as
          * published in uwenrich/القلبية.json after the restoration. */
-        const val REAL_RECORD_JSON = """{"stats": {"people_taken": 5071, "correct_taken": 3195, "percent_correct": 63.0, "choice_percents": [6, 4, 63, 11, 17], "difficult""" +
-            """y": "medium"}, "images": [{"file": "20551.webp", "position": "stem", "w": 1200, "h": 189}, {"file": "20837.webp", "position": "exp""" +
-            """lanation", "w": 700, "h": 515}, {"file": "19810.webp", "position": "explanation", "w": 1200, "h": 480}, {"file": "19534.webp", "po""" +
-            """sition": "explanation", "w": 1200, "h": 1063}, {"file": "19778.webp", "position": "attached", "w": 700, "h": 515}]}"""
+        const val REAL_RECORD_JSON = """{"stats": {"people_taken": 5071, "correct_taken": 3195, "percent_correct": 63.0, "choice_percents": [6, 4""" +
+            """, 63, 11, 17], "difficulty": "medium"}, "images": [{"file": "20551.webp", "position": "stem", "w": 1200, """ +
+            """"h": 189}, {"file": "20837.webp", "position": "explanation", "w": 700, "h": 515}, {"file": "19810.webp", """ +
+            """"position": "explanation", "w": 1200, "h": 480}, {"file": "19534.webp", "position": "explanation", "w": 1""" +
+            """200, "h": 1063}, {"file": "19778.webp", "position": "attached", "w": 700, "h": 515}]}"""
     }
 }

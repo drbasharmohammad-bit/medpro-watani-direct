@@ -128,21 +128,7 @@ class UworldBilingualToggleIntegrationTest {
             ).fetchSemanticsNodes().size == 2
         }
 
-        // Switch to English in the same session.
-        composeRule.onNodeWithText("English").performClick()
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
-            composeRule.onAllNodesWithText(EN_STEM_OPENING, substring = true)
-                .fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.onAllNodesWithText(AR_STEM_OPENING, substring = true)
-            .assertCountEquals(0)
-        composeRule.onNodeWithText("Atropine", substring = true).assertExists()
-        // The stem figure is drawn in the English view too, before
-        // answering — the student never answers blind in either
-        // language.
-        composeRule.onAllNodesWithContentDescription(
-            QUESTION_FIGURE_DESCRIPTION, useUnmergedTree = true
-        ).assertCountEquals(2)
+        switchToEnglishAndAssert()
 
         answerInEnglishAndReveal()
 
@@ -196,6 +182,27 @@ class UworldBilingualToggleIntegrationTest {
 
     /** Answers the (correct) option in English and reveals:
      * the original English explanation is what shows. */
+
+    /** Switches the session to English and proves the English
+     * stem/options replaced the Arabic ones, figures intact. */
+    private fun switchToEnglishAndAssert() {
+        // Switch to English in the same session.
+        composeRule.onNodeWithText("English").performClick()
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText(EN_STEM_OPENING, substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onAllNodesWithText(AR_STEM_OPENING, substring = true)
+            .assertCountEquals(0)
+        composeRule.onNodeWithText("Atropine", substring = true).assertExists()
+        // The stem figure is drawn in the English view too, before
+        // answering — the student never answers blind in either
+        // language.
+        composeRule.onAllNodesWithContentDescription(
+            QUESTION_FIGURE_DESCRIPTION, useUnmergedTree = true
+        ).assertCountEquals(2)
+    }
+
     private fun answerInEnglishAndReveal() {
         // Answer in English and reveal: the original English
         // explanation is what shows.
@@ -228,9 +235,10 @@ class UworldBilingualToggleIntegrationTest {
         const val TINY_PNG_B64 =
             "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOME1JhoAZg" +
                 "ooopowaNGjRq0KhBowaNGkQRAACfRgDEvQHL5QAAAABJRU5ErkJggg=="
-        const val REAL_RECORD_JSON = """{"stats": {"people_taken": 5071, "correct_taken": 3195, "percent_correct": 63.0, "choice_percents": [6, 4, 63, 11, 17], "difficult""" +
-            """y": "medium"}, "images": [{"file": "20551.webp", "position": "stem", "w": 1200, "h": 189}, {"file": "20837.webp", "position": "exp""" +
-            """lanation", "w": 700, "h": 515}, {"file": "19810.webp", "position": "explanation", "w": 1200, "h": 480}, {"file": "19534.webp", "po""" +
-            """sition": "explanation", "w": 1200, "h": 1063}, {"file": "19778.webp", "position": "attached", "w": 700, "h": 515}]}"""
+        const val REAL_RECORD_JSON = """{"stats": {"people_taken": 5071, "correct_taken": 3195, "percent_correct": 63.0, "choice_percents": [6, 4""" +
+            """, 63, 11, 17], "difficulty": "medium"}, "images": [{"file": "20551.webp", "position": "stem", "w": 1200, """ +
+            """"h": 189}, {"file": "20837.webp", "position": "explanation", "w": 700, "h": 515}, {"file": "19810.webp", """ +
+            """"position": "explanation", "w": 1200, "h": 480}, {"file": "19534.webp", "position": "explanation", "w": 1""" +
+            """200, "h": 1063}, {"file": "19778.webp", "position": "attached", "w": 700, "h": 515}]}"""
     }
 }
