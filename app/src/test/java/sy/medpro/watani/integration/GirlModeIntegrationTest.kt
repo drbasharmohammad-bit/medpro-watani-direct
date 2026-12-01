@@ -251,13 +251,17 @@ class GirlModeIntegrationTest {
     }
 
     @Test
-    fun girlTopBar_composesInGirlAndLight() {
+    fun girlTopBar_composesInGirlMode() {
         composeRule.setContent {
             WataniTheme(mode = ThemeMode.GIRL) {
                 SlimMainBar(title = "Med Pro", onMenuClick = {})
             }
         }
         composeRule.onNodeWithText("Med Pro").assertIsDisplayed()
+    }
+
+    @Test
+    fun girlTopBar_composesInLightMode() {
         composeRule.setContent {
             WataniTheme(mode = ThemeMode.LIGHT) {
                 SlimMainBar(title = "Med Pro", onMenuClick = {})
