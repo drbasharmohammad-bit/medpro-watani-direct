@@ -3,6 +3,7 @@ package sy.medpro.watani.coverage
 import android.app.UiAutomation
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -39,6 +40,7 @@ import java.security.MessageDigest
  * Library. Davidson data is seeded into the store cache with matching SHA-256
  * manifest fingerprints so the screens render real content with no network.
  */
+@OptIn(ExperimentalTestApi::class)
 class ThemeCoverageProofTest {
 
     @get:Rule
