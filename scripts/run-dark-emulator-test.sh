@@ -28,6 +28,12 @@ if [ "$code" != "0" ]; then
 fi
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+# The CI emulator's Pixel Launcher can hang under load and throw
+# its ANR dialog over the app mid-test (it covered two proof
+# screenshots in run 46714194349). The tests never go HOME, so
+# stopping the launcher beforehand removes the ANR source; the
+# test's shoot() also sweeps any such dialog away as a backstop.
+adb shell am force-stop com.google.android.apps.nexuslauncher || true
 adb shell am instrument -w \
   -e class sy.medpro.watani.dark.DarkPaletteProofTest \
   sy.medpro.watani.test/androidx.test.runner.AndroidJUnitRunner \

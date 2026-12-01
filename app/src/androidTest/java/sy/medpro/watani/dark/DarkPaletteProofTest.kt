@@ -66,6 +66,28 @@ class DarkPaletteProofTest {
     private fun shoot(name: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         composeRule.waitForIdle()
+        // Sweep a system ANR dialog off the display first: on the
+        // CI emulator the Pixel Launcher can hang under load and
+        // its "isn't responding" dialog (with its dimming scrim)
+        // lands ON TOP of the app in the screenshot — it ruined
+        // two otherwise-good proof shots in run 46714194349. The
+        // sweep clicks the dialog's own «Wait» button through the
+        // accessibility tree and is fully guarded: a screenshot
+        // nicety must never fail a proof test.
+        runCatching {
+            val automation = instrumentation.uiAutomation
+            for (window in automation.windows) {
+                val root = window.root ?: continue
+                val anrNodes = root.findAccessibilityNodeInfosByText("isn't responding")
+                if (anrNodes.isNullOrEmpty()) continue
+                val waitNode = root.findAccessibilityNodeInfosByText("Wait")
+                    ?.firstOrNull()
+                waitNode?.performAction(
+                    android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK
+                )
+                Thread.sleep(900)
+            }
+        }
         Thread.sleep(600)
         val bitmap = instrumentation.uiAutomation.takeScreenshot()
         // Same provisioning discipline as BidiProofTest: the system

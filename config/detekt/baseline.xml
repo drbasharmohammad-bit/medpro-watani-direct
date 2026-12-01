@@ -4623,6 +4623,7 @@
     <ID>TooManyFunctions:ReverseScoring.kt$sy.medpro.watani.ui.reverse.ReverseScoring.kt</ID>
     <ID>TooManyFunctions:ReverseTrainerScreen.kt$sy.medpro.watani.ui.reverse.ReverseTrainerScreen.kt</ID>
     <ID>TooManyFunctions:StudyNotifications.kt$StudyNotifications</ID>
+    <ID>TooManyFunctions:SectionCountChecks.kt$SectionCountChecks</ID>
     <ID>TooManyFunctions:WataniRepository.kt$WataniRepository</ID>
     <ID>TooManyFunctions:Widgets.kt$Widgets</ID>
     <ID>TooManyFunctions:WorkerActivationApi.kt$WorkerActivationApi</ID>

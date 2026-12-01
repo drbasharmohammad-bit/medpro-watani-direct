@@ -239,12 +239,15 @@ class SectionFamilyGuardTest {
         // (count = its size); the index sums its files' counts.
         Triple(
             "explanations/أذنية.json",
-            """[{"qid":322594,"explanation":{"summary":"s","why_correct":"w","why_wrong":{"A":"x"}}},{"qid":322663,"explanation":{"summary":"s2","why_correct":"w2","why_wrong":{"B":"y"}}}]""",
+            """[{"qid":322594,"explanation":{"summary":"s","why_correct":"w",""" +
+                """"why_wrong":{"A":"x"}}},{"qid":322663,"explanation":{"summary":"s2",""" +
+                """"why_correct":"w2","why_wrong":{"B":"y"}}}]""",
             2
         ),
         Triple(
             "explanations/index.json",
-            """{"version":"1","files":{"أذنية.json":{"count":2},"قلبية.json":{"count":3}},"qid_index":{"322594":"أذنية.json"}}""",
+            """{"version":"1","files":{"أذنية.json":{"count":2},"قلبية.json":{"count":3}},""" +
+                """"qid_index":{"322594":"أذنية.json"}}""",
             5
         )
     )
