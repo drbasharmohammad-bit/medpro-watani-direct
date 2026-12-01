@@ -12,6 +12,15 @@ import kotlin.math.pow
  * needs 4.5:1 for normal text), SuccessGreen 3.5:1, ErrorRed 3.2:1.
  * These tests pin the dark ink family to AA on every dark surface of
  * the scheme so the defect can never silently return.
+ *
+ * 1.2.67 night-palette rebuild — the surfaces themselves are now the
+ * NEUTRAL CHARCOAL family (Material dark guidance: #121212 base,
+ * lightness-stepped surfaces, brand colour as a limited lifted
+ * accent). The token names (DarkMaroon*) are unchanged, so this whole
+ * matrix re-verifies against the new values automatically; the two
+ * tests below additionally pin (a) the countdown pairs behind the
+ * doctor's «الوضع الليلي سيء» screenshot at explicit high contrast
+ * and (b) the lifted dark primary at the WCAG UI floor.
  */
 class DarkContrastTest {
 
@@ -72,6 +81,35 @@ class DarkContrastTest {
         assertTrue(contrast(MaroonPrimary, DarkMaroonSurface) < 2.0)
         assertTrue(contrast(SuccessGreen, DarkMaroonSurface) < 4.5)
         assertTrue(contrast(ErrorRed, DarkMaroonSurface) < 4.5)
+    }
+
+    @Test
+    fun countdownPairs_meetExplicitHighContrast() {
+        // The doctor's 1.2.67 screenshot defect, pinned shut: the
+        // countdown digits are TextOnDark on DarkFeaturedContainer
+        // (libGoldTint() in dark) and the card title is TextOnDark on
+        // DarkMaroonSurface. The old maroon-on-maroon digits measured
+        // 1.07:1; both pairs are now pinned at AAA level (>= 7:1).
+        assertTrue(contrast(TextOnDark, DarkFeaturedContainer) >= 7.0)
+        assertTrue(contrast(TextOnDark, DarkMaroonSurface) >= 7.0)
+        assertTrue(contrast(TextOnDark, DarkMaroonBackground) >= 7.0)
+    }
+
+    @Test
+    fun darkPrimaryLift_meetsUiContrastOnDarkSurfaces() {
+        // Material dark guidance made numeric: the lifted burgundy
+        // passes the WCAG UI-component floor (3:1) as a foreground on
+        // every dark surface, and white button text on it passes AA.
+        listOf(
+            DarkMaroonBackground, DarkMaroonSurface,
+            DarkMaroonSurfaceVariant, DarkFeaturedContainer
+        ).forEach { surface ->
+            assertTrue(
+                "DarkPrimaryLift on $surface = ${contrast(DarkPrimaryLift, surface)}",
+                contrast(DarkPrimaryLift, surface) >= 3.0
+            )
+        }
+        assertTrue(contrast(Color.White, DarkPrimaryLift) >= 4.5)
     }
 
     @Test

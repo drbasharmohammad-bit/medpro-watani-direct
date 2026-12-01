@@ -84,16 +84,20 @@ class DarkThemePremiumIntegrationTest {
         return out
     }
 
+    // 1.2.67 re-pin: the dark values are the NEUTRAL CHARCOAL palette
+    // (Material dark guidance) — #121212 background / #1F1F1F surface.
+    // The token names (DarkMaroon*) are unchanged; only values moved,
+    // by the doctor's direct order after his maroon-flood screenshot.
     @Test
     fun appDarkToggleDrivesPremiumSurfacesDark() {
         val c = capture(darkTheme = true)
         assertEquals(true, c.dark)
-        assertEquals(Color(0xFF1A0A10), c.faBg) // DarkMaroonBackground
-        assertEquals(Color(0xFF26101A), c.faSurface) // DarkMaroonSurface
+        assertEquals(Color(0xFF121212), c.faBg) // DarkMaroonBackground
+        assertEquals(Color(0xFF1F1F1F), c.faSurface) // DarkMaroonSurface
         assertEquals(Color(0xFFF5EDE3), c.faHeading) // TextOnDark
         assertEquals(DarkFeaturedContainer, c.faGoldTint) // dark gold tint
-        assertEquals(Color(0xFF1A0A10), c.libBg)
-        assertEquals(Color(0xFF26101A), c.libSurface)
+        assertEquals(Color(0xFF121212), c.libBg)
+        assertEquals(Color(0xFF1F1F1F), c.libSurface)
         assertEquals(DarkFeaturedContainer, c.libGoldTint)
         assertEquals(DarkFeaturedContainer, c.featured)
     }
@@ -126,7 +130,7 @@ class DarkThemePremiumIntegrationTest {
         assertEquals(FaColors.Bg, out.faBg)
         dark = true
         composeRule.waitForIdle()
-        assertEquals(Color(0xFF1A0A10), out.faBg)
-        assertEquals(Color(0xFF1A0A10), out.libBg)
+        assertEquals(Color(0xFF121212), out.faBg)
+        assertEquals(Color(0xFF121212), out.libBg)
     }
 }

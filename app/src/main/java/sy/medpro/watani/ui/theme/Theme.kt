@@ -20,7 +20,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = MaroonLight,
+    // 1.2.67: primary/tertiary are the LIFTED burgundy (DarkPrimaryLift)
+    // — Material dark guidance desaturates + lightens the brand colour
+    // until it passes WCAG on dark surfaces; surfaces are the neutral
+    // charcoal family (see Color.kt). Burgundy stays an accent only.
+    primary = DarkPrimaryLift,
     onPrimary = Color.White,
     primaryContainer = MaroonDark,
     onPrimaryContainer = MaroonContainer,
@@ -28,7 +32,7 @@ private val DarkColorScheme = darkColorScheme(
     onSecondary = OnFeaturedContainer,
     secondaryContainer = DarkMaroonSurfaceVariant,
     onSecondaryContainer = TextOnDark,
-    tertiary = MaroonLight,
+    tertiary = DarkPrimaryLift,
     onTertiary = Color.White,
     background = DarkMaroonBackground,
     onBackground = TextOnDark,

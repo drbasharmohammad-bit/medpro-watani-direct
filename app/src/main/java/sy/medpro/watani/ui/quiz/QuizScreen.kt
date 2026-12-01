@@ -658,6 +658,7 @@ fun QuestionCard(
     // (deep-rose tint + border + radio). Read once here — the option
     // rows below are built in a non-composable loop.
     val girl = wataniGirlTheme()
+    val dark = wataniDarkTheme()
     val figureRepo = remember { WataniRepository(context) }
     val shareScope = rememberCoroutineScope()
     // Account binding: favorites live per account, never in one shared store.
@@ -846,6 +847,10 @@ fun QuestionCard(
                     isAnswered && isCorrectOpt -> LibColors.Green
                     isAnswered && isSelected && !isCorrectOpt -> ErrorRed
                     isSelected && girl -> GirlAccent.copy(alpha = 0.55f)
+                    // 1.2.67 night palette: raw maroon measured 1.25:1
+                    // on the dark surface — the selection state was
+                    // nearly invisible; dark takes the lifted burgundy.
+                    isSelected && dark -> DarkPrimaryLift
                     isSelected -> LibColors.Maroon
                     else -> libLine()
                 }

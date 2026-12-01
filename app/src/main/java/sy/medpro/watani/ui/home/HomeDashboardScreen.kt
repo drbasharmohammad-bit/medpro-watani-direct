@@ -463,6 +463,14 @@ fun HomeDashboardScreen(
 @Composable
 private fun ExamCountdownCard() {
     val girl = wataniGirlTheme()
+    // 1.2.67 night palette: the card's maroon texts/icons (title,
+    // digits, separators, exam-day tile) measured ~1.1:1 on the old
+    // dark maroon surfaces — the doctor's «الوضع الليلي سيء»
+    // screenshot. In dark mode they take the ivory ink (12.9:1 on
+    // the featured surface, pinned by DarkContrastTest); light and
+    // Girl keep their exact colours.
+    val dark = wataniDarkTheme()
+    val countdownInk = if (dark) TextOnDark else LibColors.Maroon
     val context = LocalContext.current
     val stats by OfflineStudyVault.statsFlow.collectAsState()
     val target = stats.examDateMillis ?: stats.adminExamDateMillis
@@ -525,14 +533,14 @@ private fun ExamCountdownCard() {
                             fontFamily = NotoKufiFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 19.sp,
-                            color = girlColor(girl, LibColors.Maroon, LibColors.MaroonDeep)
+                            color = if (dark) TextOnDark else girlColor(girl, LibColors.Maroon, LibColors.MaroonDeep)
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                 } else {
                     Icon(
                         Icons.Default.Event, contentDescription = null,
-                        tint = LibColors.Maroon, modifier = Modifier.size(22.dp)
+                        tint = countdownInk, modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                 }
@@ -541,7 +549,7 @@ private fun ExamCountdownCard() {
                         "العد التنازلي للامتحان الوطني",
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
-                        color = LibColors.Maroon
+                        color = countdownInk
                     )
                     Text(
                         "يُحفظ على جهازك ويعمل دون إنترنت",
@@ -576,7 +584,7 @@ private fun ExamCountdownCard() {
                         girlText(girl, "حان موعد الامتحان! بالتوفيق يا طبيبة المستقبل", "حان موعد الامتحان! بالتوفيق يا طبيب المستقبل"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = LibColors.Maroon
+                        color = countdownInk
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedButton(
@@ -599,11 +607,11 @@ private fun ExamCountdownCard() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         CountdownUnit(modifier = Modifier.weight(1f), value = sy.medpro.watani.data.CountdownDigits.unit(days), label = "يوماً")
-                        Text(":", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = LibColors.Maroon)
+                        Text(":", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = countdownInk)
                         CountdownUnit(modifier = Modifier.weight(1f), value = sy.medpro.watani.data.CountdownDigits.unit(hours, 2), label = "ساعة")
-                        Text(":", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = LibColors.Maroon)
+                        Text(":", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = countdownInk)
                         CountdownUnit(modifier = Modifier.weight(1f), value = sy.medpro.watani.data.CountdownDigits.unit(minutes, 2), label = "دقيقة")
-                        Text(":", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = LibColors.Maroon)
+                        Text(":", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = countdownInk)
                         CountdownUnit(modifier = Modifier.weight(1f), value = sy.medpro.watani.data.CountdownDigits.unit(seconds, 2), label = "ثانية")
                     }
                     Spacer(modifier = Modifier.height(10.dp))
@@ -932,6 +940,11 @@ private fun MyDayGoalsCard() {
 
 @Composable
 private fun CountdownUnit(modifier: Modifier = Modifier, value: String, label: String) {
+    // 1.2.67: the digits sit on libGoldTint() — DarkFeaturedContainer
+    // in dark mode — where raw maroon measured 1.07:1 (the doctor's
+    // screenshot). Dark takes the ivory ink: 12.88:1, pinned by
+    // DarkContrastTest.countdownPairs_meetExplicitHighContrast.
+    val digitColor = if (wataniDarkTheme()) TextOnDark else LibColors.Maroon
     Surface(
         color = libGoldTint(),
         shape = MaterialTheme.shapes.medium,
@@ -941,7 +954,7 @@ private fun CountdownUnit(modifier: Modifier = Modifier, value: String, label: S
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(vertical = 10.dp)
         ) {
-            Text(value, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = LibColors.Maroon)
+            Text(value, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = digitColor)
             Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
         }
     }

@@ -34,9 +34,11 @@ val GoldAccentDark = Color(0xFF8A6D2F)
 // (libGoldTint()) in light mode.
 val FeaturedContainer = Color(0xFFF7EFDC)
 val OnFeaturedContainer = Color(0xFF42091A)
-// Dark-mode counterpart of FeaturedContainer: a dark maroon so featured
-// cards keep the maroon identity with readable light text in dark mode.
-val DarkFeaturedContainer = Color(0xFF402228)
+// Dark-mode counterpart of FeaturedContainer: a warm bronze-charcoal
+// (1.2.67 night palette) so featured cards keep a warm identity with
+// readable ivory text in dark mode — without flooding the screen in
+// saturated maroon.
+val DarkFeaturedContainer = Color(0xFF2C2620)
 
 // Light Theme Surfaces & Backgrounds (Premium ivory family; the
 // historical "Rose" names are kept because app code references them)
@@ -45,11 +47,27 @@ val RoseSurface = Color(0xFFFFFFFF)
 val RoseSurfaceVariant = Color(0xFFF3E9E4)
 val RoseOutline = Color(0xFFEFE6DA)
 
-// Dark Theme Surfaces & Backgrounds (Dark Maroon Surfaces)
-val DarkMaroonBackground = Color(0xFF1A0A10)
-val DarkMaroonSurface = Color(0xFF26101A)
-val DarkMaroonSurfaceVariant = Color(0xFF381824)
-val DarkMaroonOutline = Color(0xFF6E4C55)
+// Dark Theme Surfaces & Backgrounds — NEUTRAL CHARCOAL family
+// (1.2.67 night-mode rebuild, the doctor's direct order «ابحث و زبط
+// الوضع الليلي بشكل جيد» after his device screenshot showed Home
+// drowned in saturated maroon with the countdown digits at 1.07:1).
+// Research basis (Material Design dark-theme guidance, m2.material.io):
+// large surfaces are dark GREY, never black and never brand-tinted —
+// the recommended base is #121212; depth is expressed by LIGHTNESS
+// steps (white-overlay elevation), not by hue; brand colour is a
+// LIMITED accent, desaturated/lifted until it passes WCAG AA on the
+// dark surfaces. The historical "DarkMaroon" names are kept because
+// ~15 files reference them; the VALUES are now charcoal: background
+// #121212 (Material's baseline), cards one lightness step up, raised
+// surfaces a second step, hairlines a warm neutral grey. Maroon
+// survives ONLY as accent (buttons, headers, DarkPrimaryLift) per
+// the doctor's standing rule — never as a surface flood. Every text
+// ink of the scheme measures >= 7:1 on every surface below
+// (DarkContrastTest pins the matrix).
+val DarkMaroonBackground = Color(0xFF121212)
+val DarkMaroonSurface = Color(0xFF1F1F1F)
+val DarkMaroonSurfaceVariant = Color(0xFF2A2A2A)
+val DarkMaroonOutline = Color(0xFF55504B)
 
 // Typography & Semantic Colors
 val TextPrimary = Color(0xFF2B2320)
@@ -75,6 +93,19 @@ val BrandInkDark = Color(0xFFF0C6D0)
 val SuccessInkDark = Color(0xFF8FD0AB)
 val ErrorInkDark = Color(0xFFF2A794)
 val WarningInkDark = Color(0xFFFFB86B)
+
+// ── Dark-mode lifted primary (1.2.67 night palette) ─────────────────
+// Material dark guidance: the brand primary is DESATURATED and
+// LIFTED until it passes WCAG on dark surfaces at every elevation.
+// Raw MaroonLight (#7A2233) as the dark scheme's primary measured
+// ~1.9:1 on the dark background — progress indicators, switches and
+// selection controls drawn in it were nearly invisible. DarkPrimaryLift
+// keeps the burgundy identity at a value that measures >= 3.1:1 as a
+// foreground on EVERY dark surface (WCAG UI-component floor) and
+// 4.58:1 under white button text (AA). Used ONLY by the dark
+// ColorScheme and dark progress/selection accents; filled brand
+// buttons keep their explicit maroon containers in every mode.
+val DarkPrimaryLift = Color(0xFFB25A6E)
 
 /** Brand ink for text/icons on theme surfaces: maroon in light mode,
  *  pale rose in dark mode. Never on gold/maroon containers. */

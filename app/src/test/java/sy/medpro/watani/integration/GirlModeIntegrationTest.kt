@@ -184,14 +184,18 @@ class GirlModeIntegrationTest {
         assertEquals(c.faBg, c.faRead)
     }
 
+    // 1.2.67 note: the DARK values pinned here are the new neutral
+    // charcoal palette (#121212 family) — the Girl layer still does
+    // not touch them; the palette itself was rebuilt by the doctor's
+    // direct night-mode order in 1.2.67.
     @Test
     fun darkModeIsUntouchedByTheGirlLayer() {
         val c = capture(ThemeMode.DARK)
         assertEquals(ThemeMode.DARK, c.mode)
         assertEquals(true, c.dark)
         assertEquals(false, c.girl)
-        assertEquals(Color(0xFF1A0A10), c.libBg) // DarkMaroonBackground
-        assertEquals(Color(0xFF1A0A10), c.libScreenBg)
+        assertEquals(Color(0xFF121212), c.libBg) // DarkMaroonBackground
+        assertEquals(Color(0xFF121212), c.libScreenBg)
         assertEquals(c.background, c.study)
         assertEquals(c.libBg, c.libRead)
         assertEquals(c.faBg, c.faRead)

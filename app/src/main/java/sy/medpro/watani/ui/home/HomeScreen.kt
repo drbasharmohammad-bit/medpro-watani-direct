@@ -37,8 +37,11 @@ import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.library.LibGoldBar
 import sy.medpro.watani.ui.library.libInk
 import sy.medpro.watani.ui.library.libMuted
+import sy.medpro.watani.ui.theme.DarkPrimaryLift
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.screenBackdrop
+import sy.medpro.watani.ui.theme.wataniDarkTheme
 import sy.medpro.watani.ui.viewmodel.AppTab
 
 val universitiesMap = mapOf(
@@ -340,7 +343,9 @@ fun SectionCard(
                     Icon(
                         Icons.Default.MenuBook,
                         contentDescription = null,
-                        tint = LibColors.Maroon,
+                        // 1.2.67 night palette: raw maroon on the dark
+                        // card measured 1.25:1 — ivory ink in dark mode.
+                        tint = if (wataniDarkTheme()) TextOnDark else LibColors.Maroon,
                         modifier = Modifier.size(44.dp)
                     )
                 }
@@ -382,7 +387,7 @@ fun SectionCard(
                         } else {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(36.dp),
-                                color = LibColors.Maroon,
+                                color = if (wataniDarkTheme()) DarkPrimaryLift else LibColors.Maroon,
                                 strokeWidth = 3.dp
                             )
                         }
@@ -399,10 +404,13 @@ fun SectionCard(
                         }
                     }
                 } else {
-                    OutlinedButton(border = BorderStroke(1.dp, LibColors.Maroon),
+                    // 1.2.67 night palette: the outlined «تحميل» button's
+                    // maroon border/text measured ~1.3:1 on the dark card;
+                    // dark mode takes the ivory ink for both.
+                    OutlinedButton(border = BorderStroke(1.dp, if (wataniDarkTheme()) TextOnDark else LibColors.Maroon),
                         onClick = onDownloadClick,
                         shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = LibColors.Maroon)
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (wataniDarkTheme()) TextOnDark else LibColors.Maroon)
                     ) {
                         Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
