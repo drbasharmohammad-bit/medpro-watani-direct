@@ -14,7 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNode
+import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -122,7 +122,7 @@ class GirlPaletteProofTest {
                 GirlRoot { HomeDashboardScreen(manifestVersion = null) }
             }
         }
-        composeRule.onNode(hasText("العد التنازلي للامتحان الوطني", substring = true))
+        composeRule.onNodeWithText("العد التنازلي للامتحان الوطني", substring = true)
             .assertIsDisplayed()
         // Let the falling petals get mid-flight before the shot.
         Thread.sleep(2200)
@@ -171,7 +171,7 @@ class GirlPaletteProofTest {
                 }
             }
         }
-        composeRule.onNode(hasText("القلبية", substring = true)).assertIsDisplayed()
+        composeRule.onNodeWithText("القلبية", substring = true).assertIsDisplayed()
         composeRule.onAllNodesWithText("تحميل", substring = true)
             .onFirst().assertIsDisplayed()
         shoot("girl_2_bank.png")
@@ -208,7 +208,7 @@ class GirlPaletteProofTest {
                 )
             }
         }
-        composeRule.onNode(hasText("احتشاء عضلة قلبية سفلي", substring = true))
+        composeRule.onNodeWithText("احتشاء عضلة قلبية سفلي", substring = true)
             .assertIsDisplayed()
             .performClick()
         composeRule.waitForIdle()
@@ -216,13 +216,13 @@ class GirlPaletteProofTest {
         // Open the explanation (the student's own flow) for the
         // second shot: the explanation on the flat paper-pink
         // study surface.
-        composeRule.onNode(hasScrollAction())
+        composeRule.onAllNodes(hasScrollAction()).onFirst()
             .performScrollToNode(hasText("إظهار الشرح"))
         composeRule.onNodeWithText("إظهار الشرح").performClick()
         composeRule.waitForIdle()
-        composeRule.onNode(hasScrollAction())
+        composeRule.onAllNodes(hasScrollAction()).onFirst()
             .performScrollToNode(hasText("إعادة التروية الفورية", substring = true))
-        composeRule.onNode(hasText("إعادة التروية الفورية", substring = true))
+        composeRule.onNodeWithText("إعادة التروية الفورية", substring = true)
             .assertIsDisplayed()
         shoot("girl_4_quiz_explanation.png")
     }
