@@ -170,31 +170,6 @@ class SectionFamilyGuardTest {
                 """{"unit":{"id":"FA1-U1"},"quiz":[{}]}""",
                 1
             ),
-            Triple(
-                "uwenrich/قلبية.json",
-                """{"version":"1","subject":"قلبية","count":2,"records":{"UW-1":{},"UW-2":{}}}""",
-                2
-            ),
-            Triple(
-                "firstaid/step1bank/index.json",
-                """{"version":"1","total":3,"subjects":[{"code":"ANAT","count":1},{"code":"PHARM","count":2}]}""",
-                3
-            ),
-            Triple(
-                "firstaid/step1bank/ANAT.json",
-                """{"version":"1","code":"ANAT","count":2,"questions":[{},{}]}""",
-                2
-            ),
-            Triple(
-                "firstaid/step1bank/links.json",
-                """{"version":"1","units":{"u1":["a","b"]},"sections":{"s1":["c"]}}""",
-                3
-            ),
-            Triple(
-                "firstaid/step2bank_links.json",
-                """{"version":"1","units":{"u1":[{"id":"q1"}]},"sections":{"s1":[{"id":"q2"},{"id":"q3"}]}}""",
-                3
-            ),
             Triple("dawrat_sessions/آذار 2023.json", """[{"id":"q1"}]""", 1),
             Triple(
                 IntegrationTestSupport.UNI_YEARS_PATH,
@@ -207,7 +182,7 @@ class SectionFamilyGuardTest {
                 1
             )
         )
-        for ((path, json, count) in cases) {
+        for ((path, json, count) in cases + newBranchPayloadCases()) {
             assertEquals(
                 "path=$path",
                 count,
@@ -215,6 +190,37 @@ class SectionFamilyGuardTest {
             )
         }
     }
+
+    /** Minimal honest payloads for the branches 1.2.64 added
+     * (kept out of the suite above so that method stays within
+     * the detekt LongMethod limit). */
+    private fun newBranchPayloadCases(): List<Triple<String, String, Int>> = listOf(
+        Triple(
+            "uwenrich/قلبية.json",
+            """{"version":"1","subject":"قلبية","count":2,"records":{"UW-1":{},"UW-2":{}}}""",
+            2
+        ),
+        Triple(
+            "firstaid/step1bank/index.json",
+            """{"version":"1","total":3,"subjects":[{"code":"ANAT","count":1},{"code":"PHARM","count":2}]}""",
+            3
+        ),
+        Triple(
+            "firstaid/step1bank/ANAT.json",
+            """{"version":"1","code":"ANAT","count":2,"questions":[{},{}]}""",
+            2
+        ),
+        Triple(
+            "firstaid/step1bank/links.json",
+            """{"version":"1","units":{"u1":["a","b"]},"sections":{"s1":["c"]}}""",
+            3
+        ),
+        Triple(
+            "firstaid/step2bank_links.json",
+            """{"version":"1","units":{"u1":[{"id":"q1"}]},"sections":{"s1":[{"id":"q2"},{"id":"q3"}]}}""",
+            3
+        )
+    )
 
     // ---------- the 1.2.63 new paths, each through its own branch (1.2.64) ----------
 
