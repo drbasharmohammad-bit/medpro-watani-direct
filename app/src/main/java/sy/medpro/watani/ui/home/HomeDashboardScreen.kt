@@ -22,7 +22,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -109,12 +108,6 @@ fun HomeDashboardScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
-        // Seasonal appearance (1.2.68): the gateway pack's banner
-        // + greeting, first on Home, inside its window only —
-        // renders nothing at all outside it (see SeasonalBanner).
-        item {
-            SeasonalBanner()
-        }
         // Home header (doctor's device ruling, build 1.2.55):
         // the M logo with the student's name BESIDE it in the
         // same row, larger than before; the «Med Pro» word no
@@ -1098,68 +1091,3 @@ internal fun HomeBrandHeader(displayName: String) {
     }
 }
 
-/**
- * Seasonal banner (1.2.68): the gateway pack's image + greeting
- * at the top of Home while the pack is inside its window. Reads
- * the stored pack + on-disk cache synchronously (never the
- * network); outside the window — or when nothing visible was
- * downloaded — it composes NOTHING, so Home is byte-for-byte the
- * default. Surfaces and ink come from the theme tokens
- * (featuredCardBackground / brandInk), so the card follows all
- * three modes (light / dark / Girl) like every audited surface.
- */
-@Composable
-private fun SeasonalBanner() {
-    val context = LocalContext.current
-    val appearance = remember(context) {
-        sy.medpro.watani.data.SeasonalPackStore.appearance(context)
-    }
-    if (appearance !is sy.medpro.watani.data.SeasonalAppearance.Active) return
-    val imageFile = appearance.imageFile
-    val bitmap = remember(imageFile) {
-        imageFile?.let {
-            try {
-                android.graphics.BitmapFactory.decodeFile(it.absolutePath)
-                    ?.asImageBitmap()
-            } catch (_: Exception) {
-                null
-            }
-        }
-    }
-    val greeting = appearance.pack.greetingText
-    if (bitmap == null && greeting.isBlank()) return
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(featuredCardBackground())
-            .padding(14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        if (bitmap != null) {
-            androidx.compose.foundation.Image(
-                bitmap = bitmap,
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(150.dp)
-                    .clip(RoundedCornerShape(14.dp)),
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop
-            )
-        }
-        if (greeting.isNotBlank()) {
-            Text(
-                text = greeting,
-                fontFamily = NotoKufiFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
-                color = brandInk(),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = if (bitmap != null) 10.dp else 0.dp)
-            )
-        }
-    }
-}

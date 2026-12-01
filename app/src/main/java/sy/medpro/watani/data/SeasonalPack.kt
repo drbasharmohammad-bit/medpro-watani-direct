@@ -11,24 +11,35 @@ import java.io.File
  * The gateway serves the pack as the `seasonalPack` object of
  * GET /v1/config (app_config key `seasonal_pack`, owner-edited
  * from the admin panel's «المظهر الموسمي» card and validated by
- * the gateway before storage). Shape:
+ * the gateway before storage). The pack is a SERIES OF DATED
+ * ENTRIES (the doctor's Liberation Day ruling: 5–8 Dec 2026,
+ * one entry per day — الوفاء / الذكرى / النصر / اليوم الوطني —
+ * each with its own animation, banner and greeting):
  *
  *   { "enabled": true,
- *     "animationUrl": "https://…/intro.json",   (Lottie, optional)
- *     "imageUrl": "https://…/banner.png",       (optional)
- *     "greetingText": "…",                      (optional)
- *     "startAt": 1735689600000, "endAt": 1736294400000 }
+ *     "entries": [
+ *       { "animationUrl": "https://…/day1.json",
+ *         "imageUrl": "https://…/day1.png",
+ *         "greetingText": "…",
+ *         "startAt": 1796446800000, "endAt": 1796533199999 },
+ *       … ] }
  *
- * Appearance ONLY — no behaviour, no data, no gating: inside the
- * window the intro plays the pack's animation over the default
- * brand intro and Home carries its banner/greeting; outside the
- * window (or when the pack is absent, disabled, malformed, or
- * its assets failed to download) the app is pixel-for-pixel the
- * default. The window is inclusive at both ends, in epoch
- * milliseconds, exactly as the panel sends it.
+ * The entry whose window contains «now» is the look of the
+ * moment; outside every window the appearance is the default,
+ * automatically. (A legacy single-entry shape — flat
+ * animationUrl/imageUrl/greetingText/startAt/endAt fields — is
+ * still parsed as a one-entry pack.)
+ *
+ * Appearance ONLY — no behaviour, no data, no gating, and the
+ * ENTRY SCREEN ONLY (the doctor's explicit correction: nothing
+ * inside the app changes): inside an entry's window the intro
+ * plays its animation over the default brand intro; when the
+ * pack is absent, disabled, malformed, or its animation failed
+ * to download, the app is pixel-for-pixel the default. Windows are
+ * inclusive at both ends, in epoch milliseconds, exactly as
+ * the panel sends them.
  */
-data class SeasonalPack(
-    val enabled: Boolean,
+data class SeasonalEntry(
     val animationUrl: String,
     val imageUrl: String,
     val greetingText: String,
@@ -36,16 +47,19 @@ data class SeasonalPack(
     val endMs: Long
 ) {
     fun isActiveAt(nowMs: Long): Boolean =
-        enabled && startMs > 0L && endMs >= startMs && nowMs in startMs..endMs
+        startMs > 0L && endMs >= startMs && nowMs in startMs..endMs
 
-    /** Identity of the pack's asset set: any field change means
-     * the cached files belong to another pack and are refetched. */
+    /** Identity of this entry's asset set: any field change
+     * means cached files belong to another entry version and
+     * are refetched. Also names the entry's cache directory. */
     fun fingerprint(): String =
-        listOf(animationUrl, imageUrl, greetingText, startMs, endMs, enabled)
+        listOf(animationUrl, imageUrl, greetingText, startMs, endMs)
             .joinToString("|")
 
+    fun cacheKey(): String =
+        Integer.toHexString(fingerprint().hashCode())
+
     fun toJson(): JSONObject = JSONObject()
-        .put("enabled", enabled)
         .put("animationUrl", animationUrl)
         .put("imageUrl", imageUrl)
         .put("greetingText", greetingText)
@@ -56,63 +70,100 @@ data class SeasonalPack(
         private const val MAX_GREETING = 300
         private const val MAX_URL = 1000
 
-        /** Parses the `seasonalPack` object out of a GET
-         * /v1/config body. Null when the field is absent or the
-         * object is malformed in any way — a bad pack must read
-         * as NO pack, never as a crash or a half-applied look. */
-        fun parse(config: JSONObject?): SeasonalPack? {
-            val obj = config?.optJSONObject("seasonalPack") ?: return null
-            return fromJson(obj)
-        }
-
-        /** Parses one pack object (also the stored-prefs shape). */
-        fun fromJson(obj: JSONObject?): SeasonalPack? {
+        /** Parses one entry object; null when malformed in any
+         * way — a bad entry reads as NO entry, never a crash. */
+        fun fromJson(obj: JSONObject?): SeasonalEntry? {
             if (obj == null) return null
             val animationUrl = obj.optString("animationUrl", "").trim()
             val imageUrl = obj.optString("imageUrl", "").trim()
             val greeting = obj.optString("greetingText", "").trim()
             if (animationUrl.length > MAX_URL || imageUrl.length > MAX_URL) return null
-            if (animationUrl.isNotEmpty() && !animationUrl.startsWith("https://")) return null
+            if (animationUrl.isNotEmpty() && !animationUrl.startsWith("https://")) {
+                return null
+            }
             if (imageUrl.isNotEmpty() && !imageUrl.startsWith("https://")) return null
             if (greeting.length > MAX_GREETING) return null
             val startMs = obj.optLong("startAt", 0L)
             val endMs = obj.optLong("endAt", 0L)
             if (startMs <= 0L || endMs < startMs) return null
-            val enabled = obj.optBoolean("enabled", false)
-            // An enabled pack with nothing to show is no pack.
-            if (enabled && animationUrl.isEmpty() && imageUrl.isEmpty() &&
-                greeting.isEmpty()
-            ) {
-                return null
-            }
-            return SeasonalPack(
-                enabled = enabled,
-                animationUrl = animationUrl,
-                imageUrl = imageUrl,
-                greetingText = greeting,
-                startMs = startMs,
-                endMs = endMs
-            )
+            // Entry-screen-only scope (the doctor's correction,
+            // 1.2.68): an entry without an entry animation can
+            // never show anything — image/greeting fields are
+            // carried as inert metadata only.
+            if (animationUrl.isEmpty()) return null
+            return SeasonalEntry(animationUrl, imageUrl, greeting, startMs, endMs)
         }
     }
 }
 
-/** What the UI layers render: the default look, or the active
- * pack with whichever of its assets are actually on disk. */
+/** The whole pack: an on/off switch plus its dated entries. */
+data class SeasonalPack(
+    val enabled: Boolean,
+    val entries: List<SeasonalEntry>
+) {
+    /** The entry in force at [nowMs] (first matching window),
+     * or null outside every window / when the pack is off. */
+    fun activeEntry(nowMs: Long): SeasonalEntry? {
+        if (!enabled) return null
+        return entries.firstOrNull { it.isActiveAt(nowMs) }
+    }
+
+    fun toJson(): JSONObject {
+        val arr = org.json.JSONArray()
+        for (entry in entries) arr.put(entry.toJson())
+        return JSONObject().put("enabled", enabled).put("entries", arr)
+    }
+
+    companion object {
+        private const val MAX_ENTRIES = 12
+
+        /** Parses the `seasonalPack` object out of a GET
+         * /v1/config body (or the stored-prefs shape). Null when
+         * the field is absent, the pack holds no valid entry, or
+         * it is disabled with nothing to keep — a bad pack reads
+         * as NO pack. A disabled-but-valid pack still parses (its
+         * entries stay stored for the owner's next switch-on). */
+        fun parse(config: JSONObject?): SeasonalPack? {
+            val obj = config?.optJSONObject("seasonalPack") ?: return null
+            return fromJson(obj)
+        }
+
+        fun fromJson(obj: JSONObject?): SeasonalPack? {
+            if (obj == null) return null
+            val enabled = obj.optBoolean("enabled", false)
+            val entries = mutableListOf<SeasonalEntry>()
+            val arr = obj.optJSONArray("entries")
+            if (arr != null) {
+                for (i in 0 until minOf(arr.length(), MAX_ENTRIES)) {
+                    SeasonalEntry.fromJson(arr.optJSONObject(i))?.let { entries += it }
+                }
+            } else {
+                // Legacy flat shape: one entry spanning the window.
+                SeasonalEntry.fromJson(obj)?.let { entries += it }
+            }
+            if (entries.isEmpty()) return null
+            return SeasonalPack(enabled = enabled, entries = entries)
+        }
+    }
+}
+
+/** What the entry screen renders: the default intro, or the
+ * active entry with its animation file on disk. (The seasonal
+ * pack touches the ENTRY screen only — nothing inside the app
+ * changes, per the doctor's explicit correction.) */
 sealed interface SeasonalAppearance {
     object Default : SeasonalAppearance
     class Active(
-        val pack: SeasonalPack,
-        val animationFile: File?,
-        val imageFile: File?
+        val entry: SeasonalEntry,
+        val animationFile: File
     ) : SeasonalAppearance
 }
 
 /**
  * The pure appearance decision (Layer-3 tested): ACTIVE only
- * inside the pack's window and only when at least one visible
+ * inside an entry's window and only when at least one visible
  * element exists (a downloaded animation, a downloaded image,
- * or a greeting text). A pack whose downloads failed resolves
+ * or a greeting text). An entry whose downloads failed resolves
  * to Default — entry is never blocked and never half-themed.
  */
 object SeasonalAppearancePolicy {
@@ -120,19 +171,11 @@ object SeasonalAppearancePolicy {
     fun resolve(
         pack: SeasonalPack?,
         nowMs: Long,
-        animationFile: File?,
-        imageFile: File?
+        animationFile: File?
     ): SeasonalAppearance {
-        if (pack == null || !pack.isActiveAt(nowMs)) return SeasonalAppearance.Default
-        val anim = animationFile?.takeIf {
-            pack.animationUrl.isNotEmpty() && it.exists() && it.length() > 0L
-        }
-        val img = imageFile?.takeIf {
-            pack.imageUrl.isNotEmpty() && it.exists() && it.length() > 0L
-        }
-        if (anim == null && img == null && pack.greetingText.isEmpty()) {
-            return SeasonalAppearance.Default
-        }
-        return SeasonalAppearance.Active(pack, anim, img)
+        val entry = pack?.activeEntry(nowMs) ?: return SeasonalAppearance.Default
+        val anim = animationFile?.takeIf { it.exists() && it.length() > 0L }
+            ?: return SeasonalAppearance.Default
+        return SeasonalAppearance.Active(entry, anim)
     }
 }

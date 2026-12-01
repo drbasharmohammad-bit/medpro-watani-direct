@@ -10,6 +10,7 @@ import java.io.File
  * cache, so a slow or dead network can never delay or break the
  * student's entry; the worst case is the default look.
  *
+ * One cache instance serves ONE entry (its own directory).
  * The transport is injected so the cache contract (fetch once,
  * refetch on fingerprint change, failure leaves no half state
  * and never throws) is Layer-3 testable on the JVM
@@ -23,8 +24,6 @@ class SeasonalAssetCache(
 
     fun animationFile(): File = File(dir, "anim.json")
 
-    fun imageFile(): File = File(dir, "banner.img")
-
     private fun fingerprintFile(): File = File(dir, "fingerprint.txt")
 
     /**
@@ -35,7 +34,7 @@ class SeasonalAssetCache(
      * and leaves the fingerprint unwritten, so a later launch
      * retries the download instead of blessing a half pack.
      */
-    fun ensure(pack: SeasonalPack): Boolean {
+    fun ensure(pack: SeasonalEntry): Boolean {
         return try {
             dir.mkdirs()
             val fp = pack.fingerprint()
@@ -45,18 +44,13 @@ class SeasonalAssetCache(
                 null
             }
             if (stored == fp) return assetsPresent(pack)
-            // Another pack (or none): its files are not this
-            // pack's — drop them before fetching fresh ones.
+            // Another entry version: its file is not this
+            // entry's — drop it before fetching fresh.
             animationFile().delete()
-            imageFile().delete()
             fingerprintFile().delete()
-            var ok = true
-            if (pack.animationUrl.isNotEmpty()) {
-                ok = fetchTo(pack.animationUrl, animationFile()) && ok
-            }
-            if (pack.imageUrl.isNotEmpty()) {
-                ok = fetchTo(pack.imageUrl, imageFile()) && ok
-            }
+            // Entry-screen-only scope: the animation is the one
+            // asset the app ever fetches or reads.
+            val ok = fetchTo(pack.animationUrl, animationFile())
             if (ok && assetsPresent(pack)) {
                 fingerprintFile().writeText(fp)
                 true
@@ -83,12 +77,8 @@ class SeasonalAssetCache(
         }
     }
 
-    private fun assetsPresent(pack: SeasonalPack): Boolean {
-        val animOk = pack.animationUrl.isEmpty() ||
-            (animationFile().exists() && animationFile().length() > 0L)
-        val imgOk = pack.imageUrl.isEmpty() ||
-            (imageFile().exists() && imageFile().length() > 0L)
-        return animOk && imgOk
+    private fun assetsPresent(pack: SeasonalEntry): Boolean {
+        return animationFile().exists() && animationFile().length() > 0L
     }
 
     /** Drops every cached asset (pack removed at the gateway). */

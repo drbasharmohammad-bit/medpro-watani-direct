@@ -1,5 +1,6 @@
 package sy.medpro.watani.integration
 
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,63 +9,87 @@ import org.junit.Test
 import sy.medpro.watani.data.SeasonalAppearance
 import sy.medpro.watani.data.SeasonalAppearancePolicy
 import sy.medpro.watani.data.SeasonalAssetCache
+import sy.medpro.watani.data.SeasonalEntry
 import sy.medpro.watani.data.SeasonalPack
 import java.io.File
 import java.nio.file.Files
 
 /**
- * Layer 3 — the 1.2.68 server-driven seasonal appearance pack,
- * driven through the REAL production seams ([SeasonalPack.parse]
- * — the exact parser of the GET /v1/config body —
- * [SeasonalAssetCache] — the exact download-once cache
- * SeasonalPackStore wires to OkHttp — and
- * [SeasonalAppearancePolicy] — the exact decision the intro and
- * Home render by) with a scripted fake transport and a fake
- * «test animation» asset, reproducing the doctor's contract:
+ * Layer 3 — the 1.2.68 server-driven seasonal appearance pack
+ * (dated-entries model), driven through the REAL production
+ * seams ([SeasonalPack.parse] — the exact parser of the GET
+ * /v1/config body — [SeasonalAssetCache] — the exact
+ * download-once cache SeasonalPackStore wires to OkHttp, one
+ * instance per entry directory — and [SeasonalAppearancePolicy]
+ * — the exact decision the intro and Home render by) with a
+ * scripted fake transport, reproducing the doctor's contract
+ * for the Liberation Day pack (5–8 Dec 2026, one entry per day:
+ * الوفاء / الذكرى / النصر / اليوم الوطني):
  *
- *  1. Inside the window the pack is ACTIVE and its animation
- *     shows; the assets are fetched exactly ONCE and then read
+ *  1. Each day resolves to ITS OWN entry — its animation, its
+ *     banner, its greeting — and the day after the last entry
+ *     the appearance is the DEFAULT again, automatically, even
+ *     with every asset sitting in the cache.
+ *  2. Assets are fetched exactly ONCE per entry and then read
  *     from cache on every later launch.
- *  2. Before the start and after the end the appearance is the
- *     DEFAULT — even with the assets sitting in the cache.
  *  3. A failed download never blocks or half-applies: the
  *     appearance resolves to Default, the cache keeps no
- *     fingerprint (so a later launch retries), and nothing
- *     throws.
- *  4. A malformed or disabled pack parses to NO pack.
- *  5. A changed pack (new fingerprint) refetches its assets;
- *     the old pack's files are never served for it.
+ *     fingerprint (so a later launch retries), nothing throws.
+ *  4. A malformed entry is dropped, a malformed or empty pack
+ *     parses to NO pack; a disabled pack never activates.
+ *  5. A changed entry (new fingerprint) refetches its assets.
  */
 class SeasonalPackIntegrationTest {
 
-    private val startMs = 1_800_000_000_000L
-    private val endMs = startMs + 7L * 86_400_000L
-    private val insideMs = startMs + 86_400_000L
+    private val dayMs = 86_400_000L
+    // 5 Dec 2026 00:00 Damascus (UTC+3) = 2026-12-04T21:00:00Z.
+    private val day1Start = 1_796_076_000_000L
 
-    private val animUrl = "https://example.test/seasonal/intro.json"
-    private val imageUrl = "https://example.test/seasonal/banner.png"
-    private val animBytes = "{\"v\":\"5.7\",\"fr\":30,\"layers\":[]}".toByteArray()
-    private val imageBytes = ByteArray(64) { (it * 3 % 251).toByte() }
-
-    private fun packJson(
-        enabled: Boolean = true,
-        animationUrl: String = animUrl,
-        imageUrl: String = imageUrl,
-        greeting: String = "كل عام وأنتم بخير",
-        start: Long = startMs,
-        end: Long = endMs
+    private fun entryJson(
+        dayIndex: Int,
+        greeting: String,
+        start: Long,
+        end: Long
     ): JSONObject = JSONObject()
-        .put("enabled", enabled)
-        .put("animationUrl", animationUrl)
-        .put("imageUrl", imageUrl)
+        .put("animationUrl", "https://example.test/seasonal/day$dayIndex.json")
+        .put("imageUrl", "https://example.test/seasonal/day$dayIndex.png")
         .put("greetingText", greeting)
         .put("startAt", start)
         .put("endAt", end)
 
-    private fun configWith(pack: JSONObject?): JSONObject {
-        val cfg = JSONObject()
-        if (pack != null) cfg.put("seasonalPack", pack)
-        return cfg
+    private val greetings = listOf("يوم الوفاء", "يوم الذكرى", "يوم النصر", "اليوم الوطني")
+
+    /** The Liberation-shaped pack: 4 consecutive day entries. */
+    private fun liberationConfig(): JSONObject {
+        val entries = JSONArray()
+        for (i in 0 until 4) {
+            entries.put(
+                entryJson(
+                    dayIndex = i + 1,
+                    greeting = greetings[i],
+                    start = day1Start + i * dayMs,
+                    end = day1Start + (i + 1) * dayMs - 1
+                )
+            )
+        }
+        return JSONObject().put(
+            "seasonalPack",
+            JSONObject().put("enabled", true).put("entries", entries)
+        )
+    }
+
+    private fun animBytes(day: Int) =
+        "{\"v\":\"5.7\",\"fr\":30,\"day\":$day,\"layers\":[]}".toByteArray()
+
+    private fun imageBytes(day: Int) = ByteArray(64) { (day * 7 + it * 3 % 251).toByte() }
+
+    private fun payloads(): Map<String, ByteArray> {
+        val map = mutableMapOf<String, ByteArray>()
+        for (i in 1..4) {
+            map["https://example.test/seasonal/day$i.json"] = animBytes(i)
+            map["https://example.test/seasonal/day$i.png"] = imageBytes(i)
+        }
+        return map
     }
 
     private class FakeFetch(
@@ -80,168 +105,205 @@ class SeasonalPackIntegrationTest {
         }
     }
 
-    @Test
-    fun insideWindow_packActive_assetsFetchedOnce_thenCached() {
-        val dir = Files.createTempDirectory("seasonal-active").toFile()
-        val cacheDir = File(dir, "seasonal")
-        val pack = SeasonalPack.parse(configWith(packJson()))
-        assertTrue(pack != null)
-        pack!!
-        val fake = FakeFetch(mapOf(animUrl to animBytes, imageUrl to imageBytes))
-        val cache = SeasonalAssetCache(cacheDir, fake::fetch)
+    /** Mirrors SeasonalPackStore: one cache per entry directory. */
+    private fun cacheFor(
+        root: File,
+        entry: SeasonalEntry,
+        fake: FakeFetch
+    ): SeasonalAssetCache =
+        SeasonalAssetCache(File(root, entry.cacheKey()), fake::fetch)
 
-        // First launch inside the window: assets download.
-        assertTrue(cache.ensure(pack))
-        assertEquals(1, fake.calls[animUrl])
-        assertEquals(1, fake.calls[imageUrl])
-        val active = SeasonalAppearancePolicy.resolve(
-            pack, insideMs, cache.animationFile(), cache.imageFile()
+    private fun resolveAt(
+        pack: SeasonalPack,
+        root: File,
+        fake: FakeFetch,
+        nowMs: Long
+    ): SeasonalAppearance {
+        val entry = pack.activeEntry(nowMs)
+        val cache = entry?.let { cacheFor(root, it, fake) }
+        return SeasonalAppearancePolicy.resolve(
+            pack, nowMs, cache?.animationFile()
         )
-        assertTrue(active is SeasonalAppearance.Active)
-        active as SeasonalAppearance.Active
-        assertEquals(cache.animationFile(), active.animationFile)
-        assertEquals(cache.imageFile(), active.imageFile)
-        assertEquals("كل عام وأنتم بخير", active.pack.greetingText)
-
-        // Second launch: everything from cache, zero new fetches.
-        assertTrue(cache.ensure(pack))
-        assertEquals(1, fake.calls[animUrl])
-        assertEquals(1, fake.calls[imageUrl])
     }
 
     @Test
-    fun outsideWindow_defaultAppearance_evenWithCachedAssets() {
-        val dir = Files.createTempDirectory("seasonal-outside").toFile()
-        val cacheDir = File(dir, "seasonal")
-        val pack = SeasonalPack.parse(configWith(packJson()))!!
-        val fake = FakeFetch(mapOf(animUrl to animBytes, imageUrl to imageBytes))
-        val cache = SeasonalAssetCache(cacheDir, fake::fetch)
-        assertTrue(cache.ensure(pack))
+    fun liberationPack_eachDayResolvesToItsOwnEntry_thenDefault() {
+        val dir = Files.createTempDirectory("seasonal-days").toFile()
+        val pack = SeasonalPack.parse(liberationConfig())
+        assertTrue(pack != null)
+        pack!!
+        assertEquals(4, pack.entries.size)
+        val fake = FakeFetch(payloads())
+        // Prefetch every entry (what refreshAssets does).
+        for (entry in pack.entries) {
+            assertTrue(cacheFor(dir, entry, fake).ensure(entry))
+        }
 
+        for (i in 0 until 4) {
+            val noon = day1Start + i * dayMs + dayMs / 2
+            val resolved = resolveAt(pack, dir, fake, noon)
+            assertTrue("day ${i + 1} must be active", resolved is SeasonalAppearance.Active)
+            resolved as SeasonalAppearance.Active
+            assertEquals(greetings[i], resolved.entry.greetingText)
+            assertEquals(
+                animBytes(i + 1).size.toLong(),
+                resolved.animationFile?.length()
+            )
+        }
+        // The morning after the last day: default again.
+        val after = day1Start + 4 * dayMs + 3_600_000L
+        assertTrue(resolveAt(pack, dir, fake, after) is SeasonalAppearance.Default)
+        // And the day before the first: default.
         assertTrue(
-            SeasonalAppearancePolicy.resolve(
-                pack, startMs - 1, cache.animationFile(), cache.imageFile()
-            ) is SeasonalAppearance.Default
+            resolveAt(pack, dir, fake, day1Start - 3_600_000L)
+                is SeasonalAppearance.Default
         )
-        assertTrue(
-            SeasonalAppearancePolicy.resolve(
-                pack, endMs + 1, cache.animationFile(), cache.imageFile()
-            ) is SeasonalAppearance.Default
-        )
-        // The window edges themselves are inside (inclusive).
-        assertTrue(
-            SeasonalAppearancePolicy.resolve(
-                pack, startMs, cache.animationFile(), cache.imageFile()
-            ) is SeasonalAppearance.Active
-        )
-        assertTrue(
-            SeasonalAppearancePolicy.resolve(
-                pack, endMs, cache.animationFile(), cache.imageFile()
-            ) is SeasonalAppearance.Active
-        )
+    }
+
+    @Test
+    fun assetsFetchedOncePerEntry_thenServedFromCache() {
+        val dir = Files.createTempDirectory("seasonal-once").toFile()
+        val pack = SeasonalPack.parse(liberationConfig())!!
+        val fake = FakeFetch(payloads())
+        val entry = pack.entries[1]
+        val cache = cacheFor(dir, entry, fake)
+        assertTrue(cache.ensure(entry))
+        assertTrue(cache.ensure(entry))
+        assertEquals(1, fake.calls[entry.animationUrl])
+        // Entry-screen-only scope: the banner image is never fetched.
+        assertEquals(null, fake.calls[entry.imageUrl])
     }
 
     @Test
     fun failedDownload_defaultAppearance_noFingerprint_retryNextLaunch() {
         val dir = Files.createTempDirectory("seasonal-fail").toFile()
-        val cacheDir = File(dir, "seasonal")
-        val pack = SeasonalPack.parse(configWith(packJson()))!!
+        val pack = SeasonalPack.parse(liberationConfig())!!
+        val entry = pack.entries[0]
         val failing = FakeFetch(
-            mapOf(animUrl to animBytes, imageUrl to imageBytes),
-            failing = setOf(animUrl, imageUrl)
+            payloads(),
+            failing = setOf(entry.animationUrl, entry.imageUrl)
         )
-        val cache = SeasonalAssetCache(cacheDir, failing::fetch)
-
-        // The download fails: ensure reports false, nothing throws,
-        // and the appearance is the plain default — entry proceeds.
-        assertFalse(cache.ensure(pack))
+        val cache = cacheFor(dir, entry, failing)
+        assertFalse(cache.ensure(entry))
         assertTrue(
             SeasonalAppearancePolicy.resolve(
-                pack, insideMs, cache.animationFile(), cache.imageFile()
+                pack, entry.startMs + 1_000L, cache.animationFile()
             ) is SeasonalAppearance.Default
         )
-
-        // No fingerprint was blessed: a later launch with a healthy
-        // network retries and lands the pack.
-        val healthy = FakeFetch(mapOf(animUrl to animBytes, imageUrl to imageBytes))
-        val retryCache = SeasonalAssetCache(cacheDir, healthy::fetch)
-        assertTrue(retryCache.ensure(pack))
+        // Later launch, healthy network: the pack lands.
+        val healthy = FakeFetch(payloads())
+        val retryCache = cacheFor(dir, entry, healthy)
+        assertTrue(retryCache.ensure(entry))
         assertTrue(
             SeasonalAppearancePolicy.resolve(
-                pack, insideMs, retryCache.animationFile(), retryCache.imageFile()
+                pack, entry.startMs + 1_000L, retryCache.animationFile()
             ) is SeasonalAppearance.Active
         )
     }
 
     @Test
-    fun greetingOnlyPack_activeWithoutAnyDownload() {
-        val dir = Files.createTempDirectory("seasonal-text").toFile()
-        val cacheDir = File(dir, "seasonal")
-        val pack = SeasonalPack.parse(
-            configWith(packJson(animationUrl = "", imageUrl = ""))
-        )!!
-        val fake = FakeFetch(emptyMap())
-        val cache = SeasonalAssetCache(cacheDir, fake::fetch)
-        assertTrue(cache.ensure(pack))
-        assertTrue(fake.calls.isEmpty())
-        val resolved = SeasonalAppearancePolicy.resolve(
-            pack, insideMs, cache.animationFile(), cache.imageFile()
+    fun entryWithoutAnimation_neverActivates() {
+        // Entry-screen-only scope: an entry carrying no entry
+        // animation has nothing to show — the intro stays default
+        // even inside its window, and nothing is downloaded.
+        val dir = Files.createTempDirectory("seasonal-noanim").toFile()
+        val entry = SeasonalEntry(
+            animationUrl = "",
+            imageUrl = "",
+            greetingText = "كل عام وأنتم بخير",
+            startMs = day1Start,
+            endMs = day1Start + dayMs - 1
         )
-        assertTrue(resolved is SeasonalAppearance.Active)
+        val pack = SeasonalPack(enabled = true, entries = listOf(entry))
+        val fake = FakeFetch(emptyMap())
+        val cache = cacheFor(dir, entry, fake)
+        assertFalse(cache.ensure(entry))
+        assertTrue(
+            SeasonalAppearancePolicy.resolve(
+                pack, day1Start + 1_000L, cache.animationFile()
+            ) is SeasonalAppearance.Default
+        )
     }
 
     @Test
-    fun malformedOrDisabledPack_parsesToNoPack() {
-        // Field absent entirely.
-        assertEquals(null, SeasonalPack.parse(configWith(null)))
-        assertEquals(null, SeasonalPack.parse(JSONObject()))
-        // Disabled pack stays parsed (the store keeps it for its
-        // window logic) but never activates.
-        val disabled = SeasonalPack.parse(configWith(packJson(enabled = false)))
+    fun malformedEntriesDropped_disabledPackNeverActivates() {
+        // One good entry + one http (rejected) + one empty
+        // (rejected): the pack keeps only the good one.
+        val entries = JSONArray()
+            .put(entryJson(1, "يوم الوفاء", day1Start, day1Start + dayMs - 1))
+            .put(
+                JSONObject()
+                    .put("animationUrl", "http://insecure.test/a.json")
+                    .put("imageUrl", "")
+                    .put("greetingText", "x")
+                    .put("startAt", day1Start)
+                    .put("endAt", day1Start + dayMs - 1)
+            )
+            .put(entryJson(2, "", day1Start, day1Start + dayMs - 1)
+                .put("animationUrl", "").put("imageUrl", ""))
+        val cfg = JSONObject().put(
+            "seasonalPack",
+            JSONObject().put("enabled", true).put("entries", entries)
+        )
+        val pack = SeasonalPack.parse(cfg)
+        assertTrue(pack != null)
+        assertEquals(1, pack!!.entries.size)
+
+        // Disabled: parses, never activates.
+        val disabledCfg = JSONObject().put(
+            "seasonalPack",
+            JSONObject().put("enabled", false).put("entries", entries)
+        )
+        val disabled = SeasonalPack.parse(disabledCfg)
         assertTrue(disabled != null)
         assertTrue(
             SeasonalAppearancePolicy.resolve(
-                disabled, insideMs, null, null
+                disabled, day1Start + 1_000L, null
             ) is SeasonalAppearance.Default
         )
-        // Non-https asset URL: rejected wholesale.
-        assertEquals(
-            null,
-            SeasonalPack.parse(
-                configWith(packJson(animationUrl = "http://insecure.test/a.json"))
-            )
+
+        // Absent field / empty pack: no pack at all.
+        assertEquals(null, SeasonalPack.parse(JSONObject()))
+        val emptyCfg = JSONObject().put(
+            "seasonalPack",
+            JSONObject().put("enabled", true).put("entries", JSONArray())
         )
-        // End before start: rejected.
-        assertEquals(
-            null,
-            SeasonalPack.parse(configWith(packJson(start = endMs, end = startMs)))
-        )
-        // Enabled but nothing to show: rejected.
-        assertEquals(
-            null,
-            SeasonalPack.parse(
-                configWith(packJson(animationUrl = "", imageUrl = "", greeting = ""))
-            )
-        )
+        assertEquals(null, SeasonalPack.parse(emptyCfg))
     }
 
     @Test
-    fun changedPack_refetchesAssets_oldFilesNeverServed() {
-        val dir = Files.createTempDirectory("seasonal-change").toFile()
-        val cacheDir = File(dir, "seasonal")
-        val first = SeasonalPack.parse(configWith(packJson()))!!
-        val fake = FakeFetch(mapOf(animUrl to animBytes, imageUrl to imageBytes))
-        val cache = SeasonalAssetCache(cacheDir, fake::fetch)
-        assertTrue(cache.ensure(first))
-        assertEquals(1, fake.calls[animUrl])
+    fun legacyFlatShape_parsesAsOneEntryPack() {
+        val cfg = JSONObject().put(
+            "seasonalPack",
+            JSONObject()
+                .put("enabled", true)
+                .put("animationUrl", "https://example.test/seasonal/day1.json")
+                .put("imageUrl", "")
+                .put("greetingText", "موسم واحد")
+                .put("startAt", day1Start)
+                .put("endAt", day1Start + dayMs - 1)
+        )
+        val pack = SeasonalPack.parse(cfg)
+        assertTrue(pack != null)
+        assertEquals(1, pack!!.entries.size)
+        assertEquals("موسم واحد", pack.entries[0].greetingText)
+    }
 
-        // The owner swaps the greeting at the gateway: same URLs,
-        // new fingerprint → assets are refetched, not trusted.
-        val second = SeasonalPack.parse(
-            configWith(packJson(greeting = "موسم جديد"))
-        )!!
-        assertTrue(cache.ensure(second))
-        assertEquals(2, fake.calls[animUrl])
-        assertEquals(2, fake.calls[imageUrl])
+    @Test
+    fun changedEntry_refetchesAssets() {
+        val dir = Files.createTempDirectory("seasonal-change").toFile()
+        val first = SeasonalEntry(
+            "https://example.test/seasonal/day1.json",
+            "https://example.test/seasonal/day1.png",
+            "يوم الوفاء", day1Start, day1Start + dayMs - 1
+        )
+        val fake = FakeFetch(payloads())
+        assertTrue(cacheFor(dir, first, fake).ensure(first))
+        assertEquals(1, fake.calls[first.animationUrl])
+        // Same URLs, new greeting: a new fingerprint — and a new
+        // cache directory — so assets are fetched for it afresh.
+        val second = first.copy(greetingText = "يوم الوفاء — نسخة معدّلة")
+        assertTrue(cacheFor(dir, second, fake).ensure(second))
+        assertEquals(2, fake.calls[first.animationUrl])
     }
 }

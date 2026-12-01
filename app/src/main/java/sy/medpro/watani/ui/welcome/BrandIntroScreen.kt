@@ -244,9 +244,9 @@ fun BrandIntroScreen(onDone: () -> Unit) {
         // for any download (assets are prefetched in the
         // background by SeasonalPackStore.refreshAssets).
         val seasonal = remember(context) { SeasonalPackStore.appearance(context) }
-        if (seasonal is SeasonalAppearance.Active && seasonal.animationFile != null) {
+        if (seasonal is SeasonalAppearance.Active) {
             val composition by rememberLottieComposition(
-                LottieCompositionSpec.File(seasonal.animationFile)
+                LottieCompositionSpec.File(seasonal.animationFile.absolutePath)
             )
             LottieAnimation(
                 composition = composition,

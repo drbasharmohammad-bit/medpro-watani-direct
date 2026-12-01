@@ -22,7 +22,11 @@ import java.util.concurrent.TimeUnit
  * [appearance] — stored pack + on-disk cache only, NO network,
  * NO waiting. Asset downloads happen exclusively inside
  * [refreshAssets], off the entry path; their failure changes
- * nothing but the look (the default renders instead).
+ * nothing but the look (the default renders instead). Each
+ * dated entry caches into its OWN directory (named by the
+ * entry's fingerprint key), so the four Liberation days never
+ * overwrite one another and a day whose turn comes tomorrow is
+ * already on disk tonight.
  */
 object SeasonalPackStore {
 
@@ -64,47 +68,63 @@ object SeasonalPackStore {
             editor.putString(KEY_PACK, pack.toJson().toString())
         }
         editor.apply()
-        if (pack == null) cache(context).clear()
+        if (pack == null) clearAllCaches(context)
     }
 
-    /** The look to render right now: stored pack + asset cache,
-     * decided by the pure [SeasonalAppearancePolicy]. */
+    /** The look to render right now: the stored pack's active
+     * entry + its own cache, decided by the pure
+     * [SeasonalAppearancePolicy]. */
     fun appearance(
         context: Context,
         nowMs: Long = System.currentTimeMillis()
     ): SeasonalAppearance {
-        val cache = cache(context)
+        val pack = currentPack(context)
+        val entry = pack?.activeEntry(nowMs)
+        val cache = entry?.let { cacheFor(context, it) }
         return SeasonalAppearancePolicy.resolve(
-            pack = currentPack(context),
+            pack = pack,
             nowMs = nowMs,
-            animationFile = cache.animationFile(),
-            imageFile = cache.imageFile()
+            animationFile = cache?.animationFile()
         )
     }
 
     /**
-     * Downloads the stored pack's assets once (background, from
-     * [AppVersionGate.refreshFromServer]'s coroutine). Runs when
-     * the pack is enabled and its window has not ended yet — so
-     * a season starting tomorrow is already cached tonight.
-     * Never throws: any failure simply keeps the default look.
+     * Downloads every upcoming entry's assets once (background,
+     * from [AppVersionGate.refreshFromServer]'s coroutine): any
+     * entry whose window has not ended yet — so a day starting
+     * tomorrow is cached tonight. Never throws: a failed
+     * prefetch is invisible (the default look renders instead).
      */
     suspend fun refreshAssets(context: Context) {
         try {
             val pack = currentPack(context) ?: return
-            if (!pack.enabled || pack.endMs < System.currentTimeMillis()) return
+            if (!pack.enabled) return
+            val now = System.currentTimeMillis()
             withContext(Dispatchers.IO) {
-                cache(context).ensure(pack)
+                for (entry in pack.entries) {
+                    if (entry.endMs >= now) {
+                        cacheFor(context, entry).ensure(entry)
+                    }
+                }
             }
         } catch (_: Exception) {
             // Appearance only — a failed prefetch is invisible.
         }
     }
 
-    private fun cache(context: Context): SeasonalAssetCache =
-        SeasonalAssetCache(File(context.filesDir, "seasonal")) { url ->
-            fetchBytes(url)
+    private fun cacheFor(context: Context, entry: SeasonalEntry): SeasonalAssetCache =
+        SeasonalAssetCache(
+            File(File(context.filesDir, "seasonal"), entry.cacheKey())
+        ) { url -> fetchBytes(url) }
+
+    private fun clearAllCaches(context: Context) {
+        try {
+            File(context.filesDir, "seasonal").deleteRecursively()
+        } catch (_: Exception) {
+            // A cache that cannot be cleared is never read for a
+            // pack that is gone — the store stops asking.
         }
+    }
 
     /** One plain public-https GET (the owner pastes asset URLs
      * hosted on the content site; no gateway, no credentials —
