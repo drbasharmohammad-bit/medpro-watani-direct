@@ -43,7 +43,7 @@ class SeasonalAssetCache(
             } catch (_: Exception) {
                 null
             }
-            if (stored == fp) return assetsPresent(pack)
+            if (stored == fp) return assetsPresent()
             // Another entry version: its file is not this
             // entry's — drop it before fetching fresh.
             animationFile().delete()
@@ -51,7 +51,7 @@ class SeasonalAssetCache(
             // Entry-screen-only scope: the animation is the one
             // asset the app ever fetches or reads.
             val ok = fetchTo(pack.animationUrl, animationFile())
-            if (ok && assetsPresent(pack)) {
+            if (ok && assetsPresent()) {
                 fingerprintFile().writeText(fp)
                 true
             } else {
@@ -80,7 +80,7 @@ class SeasonalAssetCache(
         }
     }
 
-    private fun assetsPresent(pack: SeasonalEntry): Boolean {
+    private fun assetsPresent(): Boolean {
         return animationFile().exists() && animationFile().length() > 0L
     }
 

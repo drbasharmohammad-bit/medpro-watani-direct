@@ -325,13 +325,15 @@ class HlsTreeDownloader(
             if (lines.isNotEmpty() && lines.first() == header) {
                 for (line in lines.drop(1)) {
                     val parts = line.split('\t')
-                    val name = parts.getOrNull(0) ?: continue
-                    val size = parts.getOrNull(1)?.toLongOrNull() ?: continue
-                    val f = File(tmpDir, name)
-                    if (f.exists() && f.length() == size + ENCRYPTED_OVERHEAD) {
-                        meta[name] = size
-                    } else {
-                        f.delete()
+                    val name = parts.getOrNull(0)
+                    val size = parts.getOrNull(1)?.toLongOrNull()
+                    if (name != null && size != null) {
+                        val f = File(tmpDir, name)
+                        if (f.exists() && f.length() == size + ENCRYPTED_OVERHEAD) {
+                            meta[name] = size
+                        } else {
+                            f.delete()
+                        }
                     }
                 }
             } else {
