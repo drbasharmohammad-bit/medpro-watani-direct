@@ -18,6 +18,7 @@ import org.robolectric.annotation.Config
 import sy.medpro.watani.ui.davidson.davInk
 import sy.medpro.watani.ui.davidson.davMuted
 import sy.medpro.watani.ui.firstaid.faBackground
+import sy.medpro.watani.ui.firstaid.faReadingBackground
 import sy.medpro.watani.ui.firstaid.faScreenBackground
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.library.libBackground
@@ -25,13 +26,16 @@ import sy.medpro.watani.ui.library.libGoldTint
 import sy.medpro.watani.ui.library.libHeading
 import sy.medpro.watani.ui.library.libInk
 import sy.medpro.watani.ui.library.libMuted
+import sy.medpro.watani.ui.library.libReadingBackground
 import sy.medpro.watani.ui.library.libScreenBackground
 import sy.medpro.watani.ui.library.libSurface
 import sy.medpro.watani.ui.theme.GirlBackground
-import sy.medpro.watani.ui.theme.GirlInk
-import sy.medpro.watani.ui.theme.GirlMuted
+import sy.medpro.watani.ui.theme.GirlSoftText
 import sy.medpro.watani.ui.theme.GirlOutline
-import sy.medpro.watani.ui.theme.GirlRose
+import sy.medpro.watani.ui.theme.GirlAccent
+import sy.medpro.watani.ui.theme.GirlCardSurface
+import sy.medpro.watani.ui.theme.GirlPaper
+import sy.medpro.watani.ui.theme.studySurface
 import sy.medpro.watani.ui.theme.GirlSurfaceVariant
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.RoseDivider
@@ -95,6 +99,9 @@ class GirlModeIntegrationTest {
         var libHeading: Color? = null
         var faBg: Color? = null
         var faScreenBg: Color? = null
+        var study: Color? = null
+        var libRead: Color? = null
+        var faRead: Color? = null
         var davInk: Color? = null
         var davMuted: Color? = null
     }
@@ -121,6 +128,9 @@ class GirlModeIntegrationTest {
                 out.libHeading = libHeading()
                 out.faBg = faBackground()
                 out.faScreenBg = faScreenBackground()
+                out.study = studySurface()
+                out.libRead = libReadingBackground()
+                out.faRead = faReadingBackground()
                 out.davInk = davInk()
                 out.davMuted = davMuted()
             }
@@ -135,23 +145,28 @@ class GirlModeIntegrationTest {
         assertEquals(ThemeMode.GIRL, c.mode)
         assertEquals(false, c.dark)
         assertEquals(true, c.girl)
-        assertEquals(GirlRose, c.primary) // #A12B4E — buttons / active states
+        assertEquals(GirlAccent, c.primary) // #A4133C — the single interactive accent (research spec)
         assertEquals(GirlBackground, c.background) // #FBF1F2
         assertEquals(Color.White, c.surface)
-        assertEquals(GirlInk, c.onSurface) // #4A0E1E
+        assertEquals(MaroonPrimary, c.onSurface) // #5E1224 — AAA primary text (research spec)
         assertEquals(GirlSurfaceVariant, c.featured) // #FBE9EC
         assertEquals(GirlOutline, c.line) // #F0D7DE
         assertEquals(GirlBackground, c.libBg)
         assertEquals(Color.Transparent, c.libScreenBg) // root gradient shows
         assertEquals(Color.White, c.libSurface)
-        assertEquals(GirlInk, c.libInk)
-        assertEquals(GirlMuted, c.libMuted) // #9A6070
-        assertEquals(Color.White, c.libGoldTint) // models' white tiles
+        assertEquals(LibColors.Maroon, c.libInk)
+        assertEquals(GirlSoftText, c.libMuted) // #7A4453 — spec secondary text
+        assertEquals(GirlCardSurface, c.libGoldTint) // #FDF3F5 — spec card colour
         assertEquals(LibColors.Maroon, c.libHeading) // #5E1224
         assertEquals(GirlBackground, c.faBg)
         assertEquals(Color.Transparent, c.faScreenBg)
-        assertEquals(GirlInk, c.davInk)
-        assertEquals(GirlMuted, c.davMuted)
+        assertEquals(MaroonPrimary, c.davInk)
+        assertEquals(GirlSoftText, c.davMuted)
+        // Research spec: study/reading surfaces are the flat
+        // paper pink #FBEBEF in Girl mode.
+        assertEquals(GirlPaper, c.study)
+        assertEquals(GirlPaper, c.libRead)
+        assertEquals(GirlPaper, c.faRead)
     }
 
     @Test
@@ -164,6 +179,9 @@ class GirlModeIntegrationTest {
         assertEquals(LibColors.Bg, c.libBg)
         assertEquals(LibColors.Bg, c.libScreenBg)
         assertEquals(LibColors.GoldTint, c.libGoldTint)
+        assertEquals(c.background, c.study)
+        assertEquals(LibColors.Bg, c.libRead)
+        assertEquals(c.faBg, c.faRead)
     }
 
     @Test
@@ -174,6 +192,9 @@ class GirlModeIntegrationTest {
         assertEquals(false, c.girl)
         assertEquals(Color(0xFF1A0A10), c.libBg) // DarkMaroonBackground
         assertEquals(Color(0xFF1A0A10), c.libScreenBg)
+        assertEquals(c.background, c.study)
+        assertEquals(c.libBg, c.libRead)
+        assertEquals(c.faBg, c.faRead)
     }
 
     @Test

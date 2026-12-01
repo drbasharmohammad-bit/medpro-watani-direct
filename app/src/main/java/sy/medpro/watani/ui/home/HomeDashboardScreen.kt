@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -50,8 +51,6 @@ import sy.medpro.watani.ui.theme.*
 
 // Legacy home hub: one long declarative composition, kept as a
 // single function by design (same scoped suppression as HomeScreen).
-@Suppress("LongMethod")
-@Composable
 /** Girl-mode variant pickers (1.2.66): the feminine/rose variant
  *  applies ONLY in Girl mode; both other modes take the neutral
  *  value. Tiny helpers, so the mode branches stay out of the big
@@ -66,9 +65,19 @@ private fun girlColor(girl: Boolean, rose: Color, other: Color): Color =
  *  translucent white; other modes keep the maroon brush. */
 private fun Modifier.readinessBackground(girl: Boolean): Modifier =
     if (girl) {
-        background(Color.White.copy(alpha = 0.55f))
+        background(GirlCardSurface)
     } else {
         background(brush = LibColors.MaroonBrush)
+    }
+
+/** The readiness play circle: Girl gets the primary-button
+ *  treatment (maroon disc, ivory glyph — research spec); other
+ *  modes keep the gold brush disc. */
+private fun Modifier.playCircleBackground(girl: Boolean): Modifier =
+    if (girl) {
+        background(LibColors.Maroon)
+    } else {
+        background(brush = LibColors.GoldBrush)
     }
 
 /** The readiness card's second line, per mode and progress. */
@@ -92,6 +101,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.roseDividerItem(girl:
     }
 }
 
+@Suppress("LongMethod")
+@Composable
 fun HomeDashboardScreen(
     manifestVersion: String?,
     onOpenSupport: () -> Unit = {},
@@ -127,8 +138,13 @@ fun HomeDashboardScreen(
     // dashboard (the doctor's scope — they stop on every study
     // screen because this composable exists nowhere else).
     val girl = wataniGirlTheme()
+    // Research spec: petals stop at the first scroll and are fully
+    // off when the system asks for reduced motion.
+    val homeListState = rememberLazyListState()
+    val reduceMotion = remember { systemReduceMotion(context) }
     Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
+        state = homeListState,
         modifier = Modifier
             .fillMaxSize()
             .background(libScreenBackground())
@@ -187,7 +203,7 @@ fun HomeDashboardScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = girlText(girl, "تابعي من حيث توقفتِ", "تابع من حيث توقفت"),
-                                color = girlColor(girl, GirlRoseDeep, LibColors.GoldSoft),
+                                color = girlColor(girl, GirlAccent, LibColors.GoldSoft),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp
                             )
@@ -209,13 +225,13 @@ fun HomeDashboardScreen(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(CircleShape)
-                                .background(LibColors.GoldBrush),
+                                .playCircleBackground(girl),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 Icons.Default.PlayArrow,
                                 contentDescription = null,
-                                tint = LibColors.MaroonDeep,
+                                tint = girlColor(girl, GirlIvory, LibColors.MaroonDeep),
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -473,7 +489,7 @@ fun HomeDashboardScreen(
         // بطاقة البومودورو: العدّاد الحي من محرك المؤقت المشترك نفسه.
         // بطاقة المراجعة المستحقة — شرطية: لا تُرسم عند صفر العناصر.
     }
-    if (girl) {
+    if (girl && !reduceMotion && !homeListState.isScrollInProgress) {
         FallingPetals(modifier = Modifier.fillMaxSize())
     }
     }
@@ -559,7 +575,7 @@ private fun ExamCountdownCard() {
                             fontFamily = NotoKufiFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 19.sp,
-                            color = girlColor(girl, GirlRoseDeep, LibColors.MaroonDeep)
+                            color = girlColor(girl, LibColors.Maroon, LibColors.MaroonDeep)
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
@@ -596,8 +612,8 @@ private fun ExamCountdownCard() {
                     Button(
                         onClick = { showPicker = true },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = girlColor(girl, GirlRose, LibColors.Gold),
-                            contentColor = girlColor(girl, GirlOnRose, LibColors.MaroonDeep)
+                            containerColor = girlColor(girl, LibColors.Maroon, LibColors.Gold),
+                            contentColor = girlColor(girl, GirlIvory, LibColors.MaroonDeep)
                         ),
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = MaterialTheme.shapes.medium
@@ -776,7 +792,7 @@ private fun MyDayGoalsCard() {
                                 style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
                             )
                             drawArc(
-                                color = if (girl) GirlPetalDeep else LibColors.Maroon,
+                                color = if (girl) GirlAccent else LibColors.Maroon,
                                 startAngle = -90f,
                                 sweepAngle = 360f * fraction,
                                 useCenter = false,

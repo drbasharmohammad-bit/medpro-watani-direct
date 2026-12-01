@@ -132,7 +132,7 @@ fun FirstAidQuizPlayer(
         if (finished) onFinish(correctCount, keyedTotal)
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
+    Column(modifier = Modifier.fillMaxSize().background(faReadingBackground())) {
         FaScreenHeader(title = title, subtitle = subtitle, onBack = onClose)
         if (finished || items.isEmpty()) {
             FaQuizResult(

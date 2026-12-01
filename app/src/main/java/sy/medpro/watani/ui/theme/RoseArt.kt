@@ -219,15 +219,15 @@ fun FallingPetals(modifier: Modifier = Modifier) {
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 16_000, easing = LinearEasing)),
+        animationSpec = infiniteRepeatable(tween(durationMillis = 13_000, easing = LinearEasing)),
         label = "girlPetalPhase"
     )
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        for (i in 0 until 8) {
+        for (i in 0 until 6) {
             val seed = (i * 0.618f) % 1f
-            val speed = 0.55f + seed * 0.5f
+            val speed = 0.92f + seed * 0.13f
             val progress = (phase * speed + seed * 1.7f) % 1f
             val y = -30f + progress * (h + 60f)
             val x = (0.06f + seed * 0.88f) * w +
@@ -240,7 +240,7 @@ fun FallingPetals(modifier: Modifier = Modifier) {
                     color = if (i % 3 == 0) GirlPetalLight else GirlPetalMid,
                     topLeft = Offset(x - petalW / 2f, y - petalH / 2f),
                     size = Size(petalW, petalH),
-                    alpha = 0.42f
+                    alpha = 0.38f + seed * 0.14f
                 )
             }
         }
@@ -254,19 +254,3 @@ val RoseSprigMiniSize: androidx.compose.ui.unit.Dp = 108.dp
 
 /** Alpha of a pending (not-yet-done) rose progress marker. */
 const val PendingRoseAlpha: Float = 0.35f
-
-/** Warm-pink paper filter for the PDF reader in Girl mode (the
- *  reader's NORMAL display mode only): a gentle pink tint matrix
- *  in the same spirit as the reader's own warm sepia. Lives here
- *  so the reader file gains no new numeric literals. */
-fun girlPinkPaperFilter(): androidx.compose.ui.graphics.ColorFilter =
-    androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-        androidx.compose.ui.graphics.ColorMatrix(
-            floatArrayOf(
-                1.00f, 0.03f, 0.00f, 0f, 4f,
-                0.00f, 0.93f, 0.02f, 0f, 1f,
-                0.03f, 0.00f, 0.99f, 0f, 6f,
-                0f, 0f, 0f, 1f, 0f
-            )
-        )
-    )

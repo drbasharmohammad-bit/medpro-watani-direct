@@ -105,7 +105,7 @@ fun faHeading(): Color = when {
 /** Body ink. */
 @Composable
 fun faInk(): Color = when {
-    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlInk
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> FaColors.Maroon
     sy.medpro.watani.ui.theme.wataniDarkTheme() -> MaterialTheme.colorScheme.onSurface
     else -> FaColors.Ink
 }
@@ -113,7 +113,7 @@ fun faInk(): Color = when {
 /** Secondary text: the design's warm muted in light mode. */
 @Composable
 fun faMuted(): Color = when {
-    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlMuted
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlSoftText
     sy.medpro.watani.ui.theme.wataniDarkTheme() -> MaterialTheme.colorScheme.onSurfaceVariant
     else -> FaColors.Muted
 }
@@ -128,7 +128,7 @@ fun faMuted(): Color = when {
 
 @Composable
 fun faGoldTint(): Color = when {
-    sy.medpro.watani.ui.theme.wataniGirlTheme() -> Color.White
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlCardSurface
     sy.medpro.watani.ui.theme.wataniDarkTheme() -> sy.medpro.watani.ui.theme.DarkFeaturedContainer
     else -> FaColors.GoldTint
 }
@@ -366,3 +366,14 @@ fun FaFeedbackVerdict(item: FaQuizItem, selected: Int) {
     )
 }
 
+
+/** Reading-surface background (research spec): First Aid study
+ *  surfaces (unit player, flashcards, quiz, interactive) sit on
+ *  the flat paper pink in Girl mode. Other modes = faBackground(). */
+@Composable
+fun faReadingBackground(): Color =
+    if (sy.medpro.watani.ui.theme.wataniGirlTheme()) {
+        sy.medpro.watani.ui.theme.GirlPaper
+    } else {
+        faBackground()
+    }

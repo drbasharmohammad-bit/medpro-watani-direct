@@ -96,7 +96,7 @@ import sy.medpro.watani.ui.theme.MaroonDeep
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.WataniTheme
-import sy.medpro.watani.ui.theme.GirlRose
+import sy.medpro.watani.ui.theme.GirlAccent
 import sy.medpro.watani.ui.theme.GirlTabInactive
 import sy.medpro.watani.ui.theme.RoseSprig
 import sy.medpro.watani.ui.theme.RoseSprigCornerSize
@@ -1105,7 +1105,7 @@ class MainActivity : ComponentActivity() {
                                                                     onCheckedChange = {
                                                                         applyThemeMode(if (it) ThemeMode.GIRL else ThemeMode.LIGHT)
                                                                     },
-                                                                    colors = SwitchDefaults.colors(checkedThumbColor = GirlRose)
+                                                                    colors = SwitchDefaults.colors(checkedThumbColor = GirlAccent)
                                                                 )
                                                             }
                                                         }
@@ -1466,7 +1466,7 @@ class MainActivity : ComponentActivity() {
                                                                         .align(Alignment.TopEnd)
                                                                         .offset(x = 8.dp, y = (-3).dp)
                                                                         .clip(CircleShape)
-                                                                        .background(if (girlMode) GirlRose else LibColors.Maroon)
+                                                                        .background(if (girlMode) GirlAccent else LibColors.Maroon)
                                                                         .padding(horizontal = 4.dp, vertical = 1.dp)
                                                                 ) {
                                                                     Text(
@@ -1484,7 +1484,7 @@ class MainActivity : ComponentActivity() {
                                                                 // Girl (models): rose
                                                                 // active, soft
                                                                 // rose-grey idle.
-                                                                girlMode && selected -> GirlRose
+                                                                girlMode && selected -> GirlAccent
                                                                 girlMode -> GirlTabInactive
                                                                 selected -> LibColors.Maroon
                                                                 else -> MaterialTheme.colorScheme.onSurfaceVariant

@@ -487,13 +487,12 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
             )
         )
     }
-    // Warm-pink paper (Girl mode): the shared pink tint filter —
-    // page bitmap only, like the warm sepia above.
-    val pinkColorFilter = remember { sy.medpro.watani.ui.theme.girlPinkPaperFilter() }
+    // Girl mode (research spec): NO tint filter over the page —
+    // medical figures and tables keep their true colours; the
+    // paper pink lives in the page-slot surface (#FBEBEF) only.
     val pageColorFilter = when {
         nightMode -> nightColorFilter
         warmMode -> warmColorFilter
-        girlPaperMode -> pinkColorFilter
         else -> null
     }
 
@@ -1586,7 +1585,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                     when {
                                         nightMode -> Color.Black
                                         warmMode -> Color(0xFFF3E5C8)
-                                        girlPaperMode -> sy.medpro.watani.ui.theme.GirlSurfaceVariant
+                                        girlPaperMode -> sy.medpro.watani.ui.theme.GirlPaper
                                         else -> Color.White
                                     }
                                 )
@@ -1808,7 +1807,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                 when {
                                     nightMode -> Color.Black
                                     warmMode -> Color(0xFFF3E5C8)
-                                    girlPaperMode -> sy.medpro.watani.ui.theme.GirlSurfaceVariant
+                                    girlPaperMode -> sy.medpro.watani.ui.theme.GirlPaper
                                     else -> Color.White
                                 }
                             ),

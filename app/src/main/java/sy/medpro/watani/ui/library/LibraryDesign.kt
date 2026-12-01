@@ -103,14 +103,14 @@ fun libHeading(): Color = when {
 
 @Composable
 fun libInk(): Color = when {
-    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlInk
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> LibColors.Maroon
     sy.medpro.watani.ui.theme.wataniDarkTheme() -> MaterialTheme.colorScheme.onSurface
     else -> LibColors.Ink
 }
 
 @Composable
 fun libMuted(): Color = when {
-    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlMuted
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlSoftText
     sy.medpro.watani.ui.theme.wataniDarkTheme() -> MaterialTheme.colorScheme.onSurfaceVariant
     else -> LibColors.Muted
 }
@@ -121,8 +121,8 @@ fun libMuted(): Color = when {
 
 @Composable
 fun libGoldTint(): Color = when {
-    // Girl: the models' countdown tiles are plain white.
-    sy.medpro.watani.ui.theme.wataniGirlTheme() -> Color.White
+    // Girl: the research-spec card colour #FDF3F5.
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlCardSurface
     sy.medpro.watani.ui.theme.wataniDarkTheme() -> sy.medpro.watani.ui.theme.DarkFeaturedContainer
     else -> LibColors.GoldTint
 }
@@ -151,7 +151,7 @@ fun libVidLinkBg(): Color = when {
 @Suppress("MagicNumber") // the literal IS the design token this helper names
 @Composable
 fun libBarLabel(): Color = when {
-    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlMuted
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlSoftText
     sy.medpro.watani.ui.theme.wataniDarkTheme() -> Color(0xFFCBBBA6)
     else -> LibColors.BarLabel
 }
@@ -198,11 +198,12 @@ fun LibGoldBar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 6.dp
                     .clip(RoundedCornerShape(99.dp))
                     .background(
                         if (girl) {
-                            Brush.linearGradient(
-                                listOf(
-                                    sy.medpro.watani.ui.theme.GirlPetalDeep,
-                                    LibColors.Gold
-                                )
+                            // Research spec: progress carries
+                            // meaning, so it takes the single
+                            // interactive accent — gold is
+                            // decoration only (1.95–2.30:1).
+                            androidx.compose.ui.graphics.SolidColor(
+                                sy.medpro.watani.ui.theme.GirlAccent
                             )
                         } else {
                             LibColors.GoldBrush
@@ -311,8 +312,8 @@ fun LibPrimaryButton(
             .background(
                 when {
                     !enabled -> LibColors.Maroon.copy(alpha = 0.45f)
-                    // Girl (models): primary actions are the deep rose.
-                    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlRose
+                    // Research spec: the primary button is maroon
+                    // in EVERY mode (Girl text turns ivory below).
                     else -> LibColors.Maroon
                 }
             )
@@ -321,7 +322,12 @@ fun LibPrimaryButton(
     ) {
         Text(
             text, fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-            fontSize = 15.sp, color = Color.White
+            fontSize = 15.sp,
+            color = if (sy.medpro.watani.ui.theme.wataniGirlTheme()) {
+                sy.medpro.watani.ui.theme.GirlIvory
+            } else {
+                Color.White
+            }
         )
     }
 }
@@ -362,3 +368,14 @@ fun libBookletCountWord(count: Int): String = when {
     count in 3..10 -> "كتيّبات"
     else -> "كتيّبًا"
 }
+
+/** Reading-surface background (research spec): Concepts are long
+ *  reading — in Girl mode they sit on the flat paper pink, never
+ *  on the browsing gradient. Other modes = libBackground(). */
+@Composable
+fun libReadingBackground(): Color =
+    if (sy.medpro.watani.ui.theme.wataniGirlTheme()) {
+        sy.medpro.watani.ui.theme.GirlPaper
+    } else {
+        libBackground()
+    }

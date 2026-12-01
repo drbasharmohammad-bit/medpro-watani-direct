@@ -112,7 +112,7 @@ val GirlRose = Color(0xFFA12B4E)
 val GirlRoseDeep = Color(0xFFB03A5F)
 val GirlInk = Color(0xFF4A0E1E)
 val GirlMuted = Color(0xFF9A6070)
-val GirlSoftText = Color(0xFF7C4353)
+val GirlSoftText = Color(0xFF7A4453)
 val GirlBackground = Color(0xFFFBF1F2)
 val GirlSurfaceVariant = Color(0xFFFBE9EC)
 val GirlOutline = Color(0xFFF0D7DE)
@@ -128,3 +128,13 @@ val GirlGradientLow = Color(0xFFFAF3EE)
 val GirlOnRose = Color(0xFFFFF3F5)
 val GirlCardWhite = Color(0xFFFDF1F4)
 val GirlBarSurface = Color(0xF2FFFFFF)
+// Research spec (1 Dec 2026, girl-mode-research): the single
+// interactive accent, the fixed paper-pink reading surface, the
+// deep gold for meaning-bearing icons (decorative gold #C2A059
+// fails even the 3:1 icon floor), the spec card colour, and the
+// ivory of the primary button (maroon + ivory, 12.28:1).
+val GirlAccent = Color(0xFFA4133C)
+val GirlPaper = Color(0xFFFBEBEF)
+val GirlDeepGold = Color(0xFF8C6D1F)
+val GirlCardSurface = Color(0xFFFDF3F5)
+val GirlIvory = Color(0xFFFAF6F0)

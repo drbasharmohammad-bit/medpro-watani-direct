@@ -19,14 +19,14 @@ val DavMutedDark: Color = Color(0xFFD8C7B8)
 
 @Composable
 fun davInk(): Color = when {
-    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlInk
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.MaroonPrimary
     wataniDarkTheme() -> TextOnDark
     else -> TextPrimary
 }
 
 @Composable
 fun davMuted(): Color = when {
-    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlMuted
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlSoftText
     wataniDarkTheme() -> DavMutedDark
     else -> TextSecondary
 }

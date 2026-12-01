@@ -218,7 +218,7 @@ fun QuizScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .background(screenBackdrop())
+                    .background(studySurface())
             ) {
                 if (questions.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -845,7 +845,7 @@ fun QuestionCard(
                 val borderColor = when {
                     isAnswered && isCorrectOpt -> LibColors.Green
                     isAnswered && isSelected && !isCorrectOpt -> ErrorRed
-                    isSelected && girl -> GirlRose.copy(alpha = 0.55f)
+                    isSelected && girl -> GirlAccent.copy(alpha = 0.55f)
                     isSelected -> LibColors.Maroon
                     else -> libLine()
                 }
@@ -859,7 +859,7 @@ fun QuestionCard(
                 val backgroundColor = when {
                     isAnswered && isCorrectOpt -> LibColors.Green.copy(alpha = 0.10f)
                     isAnswered && isSelected && !isCorrectOpt -> ErrorRed.copy(alpha = 0.10f)
-                    isSelected && girl -> GirlRose.copy(alpha = 0.10f)
+                    isSelected && girl -> GirlAccent.copy(alpha = 0.10f)
                     else -> MaterialTheme.colorScheme.surface
                 }
 
@@ -880,7 +880,7 @@ fun QuestionCard(
                                 selected = isSelected,
                                 onClick = null,
                                 colors = RadioButtonDefaults.colors(
-                                    selectedColor = if (girl) GirlRose else MaroonPrimary
+                                    selectedColor = if (girl) GirlAccent else MaroonPrimary
                                 )
                             )
                             Spacer(modifier = Modifier.width(8.dp))
