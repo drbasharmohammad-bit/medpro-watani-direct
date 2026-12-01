@@ -152,6 +152,18 @@ fun wataniDarkTheme(): Boolean = LocalWataniDarkTheme.current
 @Composable
 fun wataniThemeMode(): ThemeMode = LocalWataniThemeMode.current
 
+/**
+ * Girl-mode screen-transition timing (1.2.67 bars/touches package):
+ * a touch softer than the shared spec (fade 200/180, slide 1/8) —
+ * longer fades and a shallower slide, applied ONLY inside Girl
+ * mode; the other two modes keep their existing specs untouched.
+ */
+object GirlMotion {
+    const val FADE_IN_MS = 280
+    const val FADE_OUT_MS = 220
+    const val SLIDE_DIVISOR = 16
+}
+
 /** True in the «Girl» appearance mode (1.2.66). */
 @Composable
 fun wataniGirlTheme(): Boolean = LocalWataniThemeMode.current == ThemeMode.GIRL
@@ -219,8 +231,28 @@ fun WataniTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,
-            shapes = WataniShapes,
-            content = content
-        )
+            shapes = WataniShapes
+        ) {
+            // 1.2.67 Girl touches package: inside Girl mode ONLY,
+            // every card/button ripple is the mode's petal pink
+            // (the LocalIndication override lives inside the theme,
+            // so it reaches every clickable in the tree and touches
+            // nothing else — no behaviour, no data, and the other
+            // two modes keep the stock Material ripple).
+            if (mode == ThemeMode.GIRL) {
+                CompositionLocalProvider(
+                    androidx.compose.foundation.LocalIndication provides GirlRippleIndication
+                ) {
+                    content()
+                }
+            } else {
+                content()
+            }
+        }
     }
 }
+
+/** The Girl mode touch ripple: petal-deep pink (see [WataniTheme]). */
+private val GirlRippleIndication = androidx.compose.material3.ripple(
+    color = GirlPetalDeep
+)

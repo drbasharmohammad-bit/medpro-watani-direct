@@ -681,8 +681,15 @@ class WataniRepository(private val context: Context) {
             val file = getSectionFile(path)
             val tempFile = File(file.parentFile, "${file.name}.tmp")
 
-            fetchSectionToTemp(path, entry, tempFile, onProgress)
-                .getOrElse { return@withContext Result.failure(it) }
+            // 1.2.67 weak-connection fix: the fetch runs under
+            // SectionDownloadRetry — a mid-body drop on a flaky
+            // connection no longer kills the attempt; it backs off
+            // (2s/5s/12s, 3 retries) and resumes by Range from the
+            // temp bytes already on disk. Terminal decisions (gate,
+            // activation) surface immediately, unchanged.
+            SectionDownloadRetry.run {
+                fetchSectionToTemp(path, entry, tempFile, onProgress)
+            }.getOrElse { return@withContext Result.failure(it) }
 
             // Phase-2 hardening (Nov 2026) — verification order is
             // UNCHANGED, only the final persisted form changed:
@@ -756,7 +763,10 @@ class WataniRepository(private val context: Context) {
         // content and download without it, like any free section.
         val gateFailure = if (WorkerActivationApi.requiresActivation(path)) {
             val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(context)
-            if (gate.allowed) null else Exception(gate.userMessage)
+            // 1.2.67: a gate refusal is a decision, not network
+            // weather — marked terminal so SectionDownloadRetry
+            // never retries it (message text unchanged).
+            if (gate.allowed) null else TerminalSectionFetchException(gate.userMessage)
         } else {
             null
         }
@@ -774,7 +784,9 @@ class WataniRepository(private val context: Context) {
         return when {
             gateFailure != null -> Result.failure(gateFailure)
             baseRequest == null -> Result.failure(
-                Exception("هذا القسم يحتاج كود تفعيل — فعّل حسابك من نافذة التفعيل أولاً.")
+                // 1.2.67: terminal for the retry policy (no token
+                // can appear by retrying) — message unchanged.
+                TerminalSectionFetchException("هذا القسم يحتاج كود تفعيل — فعّل حسابك من نافذة التفعيل أولاً.")
             )
             else -> executeSectionFetch(path, entry, tempFile, baseRequest, onProgress)
         }

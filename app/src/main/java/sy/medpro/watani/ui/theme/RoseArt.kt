@@ -6,6 +6,7 @@
 
 package sy.medpro.watani.ui.theme
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -20,7 +21,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -251,6 +256,78 @@ fun FallingPetals(modifier: Modifier = Modifier) {
 /** Corner-bouquet sizes of the models (146dp hero, 108dp twin). */
 val RoseSprigCornerSize: androidx.compose.ui.unit.Dp = 146.dp
 val RoseSprigMiniSize: androidx.compose.ui.unit.Dp = 108.dp
+
+// ── 1.2.67 Girl bars/touches package ────────────────────────────────
+
+/** Celebration bounds (research spec, same family as the Home
+ * petals): a SHORT one-shot burst — never a loop, never on a study
+ * surface. Ten petals, one 2.4s fall, then nothing. */
+const val CELEBRATION_PETAL_COUNT: Int = 10
+const val CELEBRATION_DURATION_MS: Int = 2400
+
+/**
+ * One-shot celebration petals — Girl mode only, RESULT surfaces
+ * only (the daily-goal card on the day the goal is achieved, a
+ * finished sitting's results card, the simulator's report). The
+ * spec's hard bounds are structural here: a single finite pass
+ * (no infinite transition), a plain Canvas (it can never intercept
+ * touches or block the surface under it), and callers gate it on
+ * the system reduce-motion setting exactly like the Home petals.
+ * Fires once per composition when [trigger] turns true; a trigger
+ * that stays true never refires.
+ */
+@Suppress("MagicNumber")
+@Composable
+fun GirlCelebrationPetals(trigger: Boolean, modifier: Modifier = Modifier) {
+    val progress = remember { Animatable(0f) }
+    var running by remember { mutableStateOf(false) }
+    LaunchedEffect(trigger) {
+        if (trigger && !running && progress.value == 0f) {
+            running = true
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = CELEBRATION_DURATION_MS, easing = LinearEasing)
+            )
+            running = false
+        }
+    }
+    if (!running) return
+    val p = progress.value
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val fade = if (p > 0.75f) (1f - p) * 4f else 1f
+        for (i in 0 until CELEBRATION_PETAL_COUNT) {
+            val seed = (i * 0.618f) % 1f
+            val y = -30f + p * (h * 0.85f + 30f) * (0.9f + seed * 0.2f)
+            val x = (0.05f + seed * 0.9f) * w +
+                sin((p * 6.283f * (1f + seed) + seed * 40f).toDouble()).toFloat() * 16f
+            val petalW = 14f + seed * 10f
+            val petalH = petalW * 0.72f
+            val rot = 28f + seed * 50f + p * 50f * (if (i % 2 == 0) 1f else -1f)
+            withTransform({ rotate(rot, Offset(x, y)) }) {
+                drawOval(
+                    color = when (i % 3) {
+                        0 -> GirlPetalLight
+                        1 -> GirlPetalMid
+                        else -> GirlPetalDeep
+                    },
+                    topLeft = Offset(x - petalW / 2f, y - petalH / 2f),
+                    size = Size(petalW, petalH),
+                    alpha = (0.5f + seed * 0.2f) * fade
+                )
+            }
+        }
+    }
+}
+
+/** The daily-goal ring's milestone fractions in Girl mode: a small
+ * rose sits on the ring at each quarter, dimmed until reached. */
+val GirlGoalMilestones: List<Float> = listOf(0.25f, 0.5f, 0.75f, 1f)
+
+/** Pure milestone verdict for the goal ring (unit-pinned). */
+fun girlGoalMilestoneReached(fraction: Float, milestone: Float): Boolean =
+    fraction >= milestone
 
 /** Alpha of a pending (not-yet-done) rose progress marker. */
 const val PENDING_ROSE_ALPHA: Float = 0.35f

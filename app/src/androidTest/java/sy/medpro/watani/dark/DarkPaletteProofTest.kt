@@ -134,6 +134,7 @@ class DarkPaletteProofTest {
                     manifestError = null,
                     downloadedSections = downloaded,
                     downloadingPaths = emptySet(),
+                    downloadError = null,
                     casesList = emptyList(),
                     onTabSelected = {},
                     onRefreshManifest = {},

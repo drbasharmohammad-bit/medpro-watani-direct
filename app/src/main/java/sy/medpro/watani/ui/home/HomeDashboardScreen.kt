@@ -1,6 +1,8 @@
 package sy.medpro.watani.ui.home
 import sy.medpro.watani.ui.library.libGoldTint
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -26,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
+import kotlin.math.cos
+import kotlin.math.sin
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -667,6 +671,13 @@ private fun MyDayGoalsCard() {
         DailyGoalEngine.snapshot(context)
     }
     val items = remember(refresh) { DayGoalsStore.todayItems(context) }
+    // 1.2.67 Girl celebration gate: the daily goal counts as
+    // achieved only when the student set one and today's answered
+    // count reaches it; the celebration also honours the system
+    // reduce-motion setting, exactly like the Home petals.
+    val goalAchieved = snapshot.hasStudentGoal && snapshot.goal > 0 &&
+        snapshot.doneToday >= snapshot.goal
+    val reduceMotion = remember { systemReduceMotion(context) }
     var showTargetDialog by remember { mutableStateOf(false) }
     var newGoalText by remember { mutableStateOf("") }
 
@@ -741,6 +752,18 @@ private fun MyDayGoalsCard() {
                         val fraction = if (snapshot.hasStudentGoal) {
                             DailyGoalMath.progressFraction(snapshot.doneToday, snapshot.goal)
                         } else 0f
+                        // 1.2.67 Girl ring: inside Girl mode the ring
+                        // FILLS gradually (an animated sweep toward
+                        // the real fraction) and a small rose sits on
+                        // the ring at each quarter milestone — dimmed
+                        // until reached, full once reached. The other
+                        // modes keep the static ring, unchanged.
+                        val animatedFraction by animateFloatAsState(
+                            targetValue = fraction,
+                            animationSpec = tween(durationMillis = 900),
+                            label = "girlGoalRingFill"
+                        )
+                        val ringFraction = if (girl) animatedFraction else fraction
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             drawArc(
                                 color = if (girl) GirlLine.copy(alpha = 0.55f) else LibColors.Maroon.copy(alpha = 0.15f),
@@ -752,10 +775,31 @@ private fun MyDayGoalsCard() {
                             drawArc(
                                 color = if (girl) GirlAccent else LibColors.Maroon,
                                 startAngle = -90f,
-                                sweepAngle = 360f * fraction,
+                                sweepAngle = 360f * ringFraction,
                                 useCenter = false,
                                 style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
                             )
+                        }
+                        if (girl) {
+                            GirlGoalMilestones.forEach { milestone ->
+                                val angleRad = Math.toRadians(-90.0 + 360.0 * milestone.toDouble())
+                                SmallRose(
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .offset(
+                                            x = (38f + 34.5f * cos(angleRad).toFloat()).dp - 6.5.dp,
+                                            y = (38f + 34.5f * sin(angleRad).toFloat()).dp - 6.5.dp
+                                        )
+                                        .size(13.dp)
+                                        .alpha(
+                                            if (girlGoalMilestoneReached(fraction, milestone)) {
+                                                1f
+                                            } else {
+                                                PENDING_ROSE_ALPHA
+                                            }
+                                        )
+                                )
+                            }
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
@@ -934,6 +978,17 @@ private fun MyDayGoalsCard() {
                     )
                 }
             }
+        }
+        // 1.2.67 Girl celebration: on the day the daily goal is
+        // achieved, one short bounded burst of petals falls over
+        // the goal card — Girl mode only, one shot, reduce-motion
+        // honoured, and the Canvas never intercepts the card's
+        // touches (GirlCelebrationPetals' structural bounds).
+        if (girl) {
+            GirlCelebrationPetals(
+                trigger = goalAchieved && !reduceMotion,
+                modifier = Modifier.matchParentSize()
+            )
         }
     }
 }

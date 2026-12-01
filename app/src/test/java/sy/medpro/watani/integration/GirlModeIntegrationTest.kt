@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,12 +32,19 @@ import sy.medpro.watani.ui.library.libMuted
 import sy.medpro.watani.ui.library.libReadingBackground
 import sy.medpro.watani.ui.library.libScreenBackground
 import sy.medpro.watani.ui.library.libSurface
+import sy.medpro.watani.ui.SlimMainBar
+import sy.medpro.watani.ui.theme.CELEBRATION_DURATION_MS
+import sy.medpro.watani.ui.theme.CELEBRATION_PETAL_COUNT
 import sy.medpro.watani.ui.theme.GirlBackground
+import sy.medpro.watani.ui.theme.GirlBarGlass
+import sy.medpro.watani.ui.theme.GirlCelebrationPetals
+import sy.medpro.watani.ui.theme.GirlGoalMilestones
 import sy.medpro.watani.ui.theme.GirlSoftText
 import sy.medpro.watani.ui.theme.GirlOutline
 import sy.medpro.watani.ui.theme.GirlAccent
 import sy.medpro.watani.ui.theme.GirlCardSurface
 import sy.medpro.watani.ui.theme.GirlPaper
+import sy.medpro.watani.ui.theme.girlGoalMilestoneReached
 import sy.medpro.watani.ui.theme.studySurface
 import sy.medpro.watani.ui.theme.GirlSurfaceVariant
 import sy.medpro.watani.ui.theme.MaroonPrimary
@@ -214,5 +224,78 @@ class GirlModeIntegrationTest {
             }
         }
         composeRule.waitForIdle()
+    }
+
+    // ── 1.2.67 Girl bars/touches package ────────────────────────────
+    // The doctor's device verdict on 1.2.66 was that the two bars
+    // carried none of the mode's identity. The package: both bars
+    // wear one translucent pink glass, the header gains a gold-pink
+    // hairline, the selected tab gains a capsule + rose, badges go
+    // deep-rose, the ripple and transitions soften, the goal ring
+    // gains milestone roses, and bounded one-shot petals celebrate
+    // completions on RESULT surfaces only. These pins hold the
+    // shared tokens and the structural bounds; the placements
+    // themselves live in SlimBars / MainActivity / the goal card /
+    // the result surfaces and are appearance-only.
+
+    @Test
+    fun girlBarGlass_isOneTranslucentPinkGlassForBothBars() {
+        // The exact shared token (gradient top pink, 90% alpha).
+        assertEquals(Color(0xE6FBDCE6), GirlBarGlass)
+        assertEquals(0.9f, GirlBarGlass.alpha, 0.01f)
+        // A pink, not a red and not a neutral: red > blue > green.
+        assertTrue(GirlBarGlass.red > GirlBarGlass.blue)
+        assertTrue(GirlBarGlass.blue > GirlBarGlass.green)
+        // Translucent (glass over content), never an opaque slab.
+        assertTrue(GirlBarGlass.alpha < 1f)
+    }
+
+    @Test
+    fun girlTopBar_composesInGirlAndLight() {
+        composeRule.setContent {
+            WataniTheme(mode = ThemeMode.GIRL) {
+                SlimMainBar(title = "Med Pro", onMenuClick = {})
+            }
+        }
+        composeRule.onNodeWithText("Med Pro").assertIsDisplayed()
+        composeRule.setContent {
+            WataniTheme(mode = ThemeMode.LIGHT) {
+                SlimMainBar(title = "Med Pro", onMenuClick = {})
+            }
+        }
+        composeRule.onNodeWithText("Med Pro").assertIsDisplayed()
+    }
+
+    @Test
+    fun celebrationBounds_areTheResearchLimits() {
+        // A short one-shot burst: few petals, seconds not loops.
+        assertEquals(10, CELEBRATION_PETAL_COUNT)
+        assertTrue(CELEBRATION_PETAL_COUNT <= 12)
+        assertEquals(2400, CELEBRATION_DURATION_MS)
+        assertTrue(CELEBRATION_DURATION_MS in 1500..3000)
+    }
+
+    @Test
+    fun celebrationPetals_idleTriggerComposesAndStaysSilent() {
+        composeRule.setContent {
+            WataniTheme(mode = ThemeMode.GIRL) {
+                Column {
+                    GirlCelebrationPetals(trigger = false, modifier = Modifier.size(120.dp))
+                    androidx.compose.material3.Text("نتيجة الجلسة")
+                }
+            }
+        }
+        composeRule.onNodeWithText("نتيجة الجلسة").assertIsDisplayed()
+    }
+
+    @Test
+    fun girlGoalMilestones_areTheFourQuarters_withHonestReachedLogic() {
+        assertEquals(listOf(0.25f, 0.5f, 0.75f, 1f), GirlGoalMilestones)
+        assertTrue(girlGoalMilestoneReached(0.25f, 0.25f))
+        assertTrue(girlGoalMilestoneReached(0.5f, 0.5f))
+        assertTrue(girlGoalMilestoneReached(1f, 1f))
+        assertTrue(!girlGoalMilestoneReached(0.24f, 0.25f))
+        assertTrue(!girlGoalMilestoneReached(0.99f, 1f))
+        assertTrue(!girlGoalMilestoneReached(0f, 0.25f))
     }
 }

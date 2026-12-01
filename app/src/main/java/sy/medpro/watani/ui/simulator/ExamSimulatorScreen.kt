@@ -30,6 +30,9 @@ import sy.medpro.watani.data.SubjectEnvelope
 import sy.medpro.watani.data.getCorrectIndices
 import sy.medpro.watani.ui.SlimSubBar
 import sy.medpro.watani.ui.SlimBarTitle
+import sy.medpro.watani.ui.theme.GirlCelebrationPetals
+import sy.medpro.watani.ui.theme.systemReduceMotion
+import sy.medpro.watani.ui.theme.wataniGirlTheme
 import sy.medpro.watani.ui.reference.QuickMedicalReferenceModal
 import sy.medpro.watani.ui.explanation.ExplanationSection
 import sy.medpro.watani.ui.explanation.GatedExplanationSection
@@ -527,6 +530,11 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                 }
                 val percent = if (activeQuestions.isEmpty()) 0 else (correctCount * 100) / activeQuestions.size
 
+                // 1.2.67 Girl celebration: the report is a RESULT
+                // surface (the session is finished) — in Girl mode
+                // one bounded burst of petals marks the completion.
+                // It never appears during solving (RUNNING branch).
+                Box(modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
@@ -643,6 +651,13 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                             Text("بدء جلسة محاكاة جديدة")
                         }
                     }
+                }
+                if (wataniGirlTheme()) {
+                    GirlCelebrationPetals(
+                        trigger = !systemReduceMotion(LocalContext.current),
+                        modifier = Modifier.matchParentSize()
+                    )
+                }
                 }
             }
         }

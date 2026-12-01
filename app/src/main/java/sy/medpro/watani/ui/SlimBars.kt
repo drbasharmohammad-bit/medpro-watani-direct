@@ -32,7 +32,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sy.medpro.watani.ui.theme.GirlBarSurface
+import sy.medpro.watani.ui.theme.GirlBarGlass
+import sy.medpro.watani.ui.theme.GirlDeepGold
+import sy.medpro.watani.ui.theme.GirlLine
+import sy.medpro.watani.ui.theme.GirlPetalMid
 import sy.medpro.watani.ui.theme.MaroonPrimary
 
 /**
@@ -132,41 +135,63 @@ fun SlimMainBar(
     title: String,
     onMenuClick: () -> Unit
 ) {
-    // Girl mode (1.2.66, approved models): the header follows the
-    // models' light chrome — near-white bar, maroon title, and the
-    // small rose beside the title. Other modes keep the maroon bar.
+    // Girl mode: 1.2.66 gave the header the models' light chrome
+    // (near-white bar, maroon title, the small rose beside the
+    // title); the doctor's 1.2.67 verdict was that the bar still
+    // read as a separate slab with none of the mode's identity.
+    // The bar now wears the mode's pink glass (GirlBarGlass — the
+    // gradient's own top pink, translucent) so it MELTS into the
+    // page gradient, and a thin gold-pink hairline seals its lower
+    // edge. Other modes keep the maroon bar, byte-identical.
     val girl = sy.medpro.watani.ui.theme.wataniGirlTheme()
-    val barColor = if (girl) GirlBarSurface else MaroonPrimary
+    val barColor = if (girl) GirlBarGlass else MaroonPrimary
     val contentColor = if (girl) MaroonPrimary else Color.White
-    Surface(color = barColor) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .height(SlimBarHeights.MAIN)
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onMenuClick) {
-                Icon(
-                    Icons.Default.Menu,
-                    contentDescription = "القائمة",
-                    tint = contentColor
+    androidx.compose.foundation.layout.Column {
+        Surface(color = barColor) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .height(SlimBarHeights.MAIN)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onMenuClick) {
+                    Icon(
+                        Icons.Default.Menu,
+                        contentDescription = "القائمة",
+                        tint = contentColor
+                    )
+                }
+                SlimBarTitle(
+                    text = title,
+                    maxFontSize = 18.sp,
+                    color = contentColor
                 )
+                if (girl) {
+                    androidx.compose.foundation.layout.Spacer(
+                        Modifier.padding(horizontal = 3.dp)
+                    )
+                    sy.medpro.watani.ui.theme.SmallRose(
+                        Modifier.padding(horizontal = 2.dp).size(20.dp)
+                    )
+                }
             }
-            SlimBarTitle(
-                text = title,
-                maxFontSize = 18.sp,
-                color = contentColor
+        }
+        if (girl) {
+            // The gold-pink hairline under the header (1.2.67):
+            // deep gold melting through the models' line pink into
+            // petal pink — a 1.5dp seal, decoration only.
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.5.dp)
+                    .androidx.compose.foundation.background(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            listOf(GirlDeepGold, GirlLine, GirlPetalMid)
+                        )
+                    )
             )
-            if (girl) {
-                androidx.compose.foundation.layout.Spacer(
-                    Modifier.padding(horizontal = 3.dp)
-                )
-                sy.medpro.watani.ui.theme.SmallRose(
-                    Modifier.padding(horizontal = 2.dp).size(20.dp)
-                )
-            }
         }
     }
 }

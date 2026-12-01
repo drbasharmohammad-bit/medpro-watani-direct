@@ -97,6 +97,11 @@ import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.WataniTheme
 import sy.medpro.watani.ui.theme.GirlAccent
+import sy.medpro.watani.ui.theme.GirlBarGlass
+import sy.medpro.watani.ui.theme.GirlMotion
+import sy.medpro.watani.ui.theme.GirlPetalDeep
+import sy.medpro.watani.ui.theme.GirlRoseDeep
+import sy.medpro.watani.ui.theme.GirlSurfaceVariant
 import sy.medpro.watani.ui.theme.GirlTabInactive
 import sy.medpro.watani.ui.theme.RoseSprig
 import sy.medpro.watani.ui.theme.RoseSprigCornerSize
@@ -1377,10 +1382,29 @@ class MainActivity : ComponentActivity() {
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
-                                            .navigationBarsPadding(),
+                                            .navigationBarsPadding()
+                                            // 1.2.67 Girl bars package: in
+                                            // Girl mode the floating bar is
+                                            // pink GLASS (GirlBarGlass) with
+                                            // a soft PINK shadow (the Surface
+                                            // shadow is switched off and the
+                                            // tinted modifier shadow replaces
+                                            // it); other modes unchanged.
+                                            .then(
+                                                if (girlMode) {
+                                                    Modifier.shadow(
+                                                        elevation = 10.dp,
+                                                        shape = MaterialTheme.shapes.extraLarge,
+                                                        ambientColor = GirlPetalDeep.copy(alpha = 0.35f),
+                                                        spotColor = GirlPetalDeep.copy(alpha = 0.35f)
+                                                    )
+                                                } else {
+                                                    Modifier
+                                                }
+                                            ),
                                         shape = MaterialTheme.shapes.extraLarge,
-                                        color = MaterialTheme.colorScheme.surface,
-                                        shadowElevation = 4.dp
+                                        color = if (girlMode) GirlBarGlass else MaterialTheme.colorScheme.surface,
+                                        shadowElevation = if (girlMode) 0.dp else 4.dp
                                     ) {
                                     BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(72.dp)) {
                                         // Direction-2 tab icons (Nov 2026): custom
@@ -1420,7 +1444,14 @@ class MainActivity : ComponentActivity() {
                                             animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                                             label = "bottomBarIndicator"
                                         )
-                                        if (selectedIndex >= 0) {
+                                        // 1.2.67 Girl bars package: the gold
+                                        // indicator line is the LIGHT/DARK
+                                        // selection language; in Girl mode
+                                        // selection is carried by the pink
+                                        // capsule + small rose inside the
+                                        // selected cell (below), so the
+                                        // line is not drawn.
+                                        if (selectedIndex >= 0 && !girlMode) {
                                             Box(
                                                 modifier = Modifier
                                                     .offset(x = indicatorOffset, y = 6.dp)
@@ -1455,6 +1486,27 @@ class MainActivity : ComponentActivity() {
                                                         },
                                                     contentAlignment = Alignment.Center
                                                 ) {
+                                                    // 1.2.67 Girl bars package:
+                                                    // the selected tab sits in a
+                                                    // soft pink capsule with a
+                                                    // small rose above it — the
+                                                    // mode's selection language,
+                                                    // Girl mode only.
+                                                    if (girlMode && selected) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .matchParentSize()
+                                                                .padding(horizontal = 5.dp, vertical = 7.dp)
+                                                                .clip(RoundedCornerShape(99.dp))
+                                                                .background(GirlSurfaceVariant)
+                                                        )
+                                                        SmallRose(
+                                                            modifier = Modifier
+                                                                .align(Alignment.TopCenter)
+                                                                .offset(y = 1.dp)
+                                                                .size(13.dp)
+                                                        )
+                                                    }
                                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                                         Box {
                                                             Image(
@@ -1468,7 +1520,14 @@ class MainActivity : ComponentActivity() {
                                                                         .align(Alignment.TopEnd)
                                                                         .offset(x = 8.dp, y = (-3).dp)
                                                                         .clip(CircleShape)
-                                                                        .background(if (girlMode) GirlAccent else LibColors.Maroon)
+                                                                        // 1.2.67: in Girl mode the
+                                                                        // count badge wears the
+                                                                        // mode's deep-rose pink
+                                                                        // (GirlRoseDeep — clearly
+                                                                        // pink, white text 5.9:1),
+                                                                        // not the red-leaning
+                                                                        // accent.
+                                                                        .background(if (girlMode) GirlRoseDeep else LibColors.Maroon)
                                                                         .padding(horizontal = 4.dp, vertical = 1.dp)
                                                                 ) {
                                                                     Text(
@@ -1695,13 +1754,29 @@ class MainActivity : ComponentActivity() {
                                             AnimatedContent(
                                                 targetState = uiState.screenState,
                                                 transitionSpec = {
-                                                    (fadeIn(animationSpec = tween(200)) + slideInVertically(
-                                                        initialOffsetY = { it / 8 },
-                                                        animationSpec = tween(200)
-                                                    )) togetherWith (fadeOut(animationSpec = tween(180)) + slideOutVertically(
-                                                        targetOffsetY = { it / 8 },
-                                                        animationSpec = tween(180)
-                                                    ))
+                                                    // 1.2.67 Girl touches: inside
+                                                    // Girl mode only, the detail
+                                                    // transitions soften (longer
+                                                    // fades, shallower slide —
+                                                    // GirlMotion); the other modes
+                                                    // keep the shared spec exactly.
+                                                    if (girlMode) {
+                                                        (fadeIn(animationSpec = tween(GirlMotion.FADE_IN_MS)) + slideInVertically(
+                                                            initialOffsetY = { it / GirlMotion.SLIDE_DIVISOR },
+                                                            animationSpec = tween(GirlMotion.FADE_IN_MS)
+                                                        )) togetherWith (fadeOut(animationSpec = tween(GirlMotion.FADE_OUT_MS)) + slideOutVertically(
+                                                            targetOffsetY = { it / GirlMotion.SLIDE_DIVISOR },
+                                                            animationSpec = tween(GirlMotion.FADE_OUT_MS)
+                                                        ))
+                                                    } else {
+                                                        (fadeIn(animationSpec = tween(200)) + slideInVertically(
+                                                            initialOffsetY = { it / 8 },
+                                                            animationSpec = tween(200)
+                                                        )) togetherWith (fadeOut(animationSpec = tween(180)) + slideOutVertically(
+                                                            targetOffsetY = { it / 8 },
+                                                            animationSpec = tween(180)
+                                                        ))
+                                                    }
                                                 },
                                                 label = "screenTransition"
                                             ) { screen ->
@@ -1710,7 +1785,23 @@ class MainActivity : ComponentActivity() {
                                                     AnimatedContent(
                                                         targetState = uiState.currentTab,
                                                         transitionSpec = {
-                                                            fadeIn(animationSpec = tween(200)) togetherWith fadeOut(animationSpec = tween(180))
+                                                            // 1.2.67 Girl touches: tab
+                                                            // switches soften the same
+                                                            // way inside Girl mode only
+                                                            // (fade + a shallow slide);
+                                                            // other modes keep the
+                                                            // plain fade, unchanged.
+                                                            if (girlMode) {
+                                                                (fadeIn(animationSpec = tween(GirlMotion.FADE_IN_MS)) + slideInVertically(
+                                                                    initialOffsetY = { it / GirlMotion.SLIDE_DIVISOR },
+                                                                    animationSpec = tween(GirlMotion.FADE_IN_MS)
+                                                                )) togetherWith (fadeOut(animationSpec = tween(GirlMotion.FADE_OUT_MS)) + slideOutVertically(
+                                                                    targetOffsetY = { it / GirlMotion.SLIDE_DIVISOR },
+                                                                    animationSpec = tween(GirlMotion.FADE_OUT_MS)
+                                                                ))
+                                                            } else {
+                                                                fadeIn(animationSpec = tween(200)) togetherWith fadeOut(animationSpec = tween(180))
+                                                            }
                                                         },
                                                         label = "tabTransition"
                                                     ) { tab ->

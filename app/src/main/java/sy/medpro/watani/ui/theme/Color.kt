@@ -159,6 +159,13 @@ val GirlGradientLow = Color(0xFFFAF3EE)
 val GirlOnRose = Color(0xFFFFF3F5)
 val GirlCardWhite = Color(0xFFFDF1F4)
 val GirlBarSurface = Color(0xF2FFFFFF)
+// 1.2.67 Girl bars package (the doctor's device verdict on 1.2.66:
+// the two bars carried none of the mode's identity): BOTH bars now
+// wear one translucent pink glass — the gradient's own top pink at
+// 90% alpha — so the header melts into the page gradient instead of
+// sitting on it as a separate slab, and the floating bottom bar
+// floats as pink glass over the content with a soft pink shadow.
+val GirlBarGlass = Color(0xE6FBDCE6)
 // Research spec (1 Dec 2026, girl-mode-research): the single
 // interactive accent, the fixed paper-pink reading surface, the
 // deep gold for meaning-bearing icons (decorative gold #C2A059

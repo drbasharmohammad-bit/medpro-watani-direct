@@ -558,6 +558,16 @@ private fun DawraResultsCard(
     }
     val totalAnswered = rows.sumOf { it.second }
     val totalCorrect = rows.sumOf { it.third }
+    // 1.2.67 Girl celebration: this card is the sitting's END
+    // surface — in Girl mode, the moment every question of the
+    // sitting is answered, one bounded burst of petals falls over
+    // the card (result surface only, never while solving; system
+    // reduce-motion honoured like every Girl motion).
+    val girl = wataniGirlTheme()
+    val totalQuestions = sections.sumOf { it.count }
+    val allAnswered = totalQuestions > 0 && totalAnswered >= totalQuestions
+    val reduceMotion = remember { systemReduceMotion(LocalContext.current) }
+    Box(modifier = Modifier.fillMaxWidth()) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -598,6 +608,13 @@ private fun DawraResultsCard(
                 color = brandInk()
             )
         }
+    }
+    if (girl) {
+        GirlCelebrationPetals(
+            trigger = allAnswered && !reduceMotion,
+            modifier = Modifier.matchParentSize()
+        )
+    }
     }
 }
 
