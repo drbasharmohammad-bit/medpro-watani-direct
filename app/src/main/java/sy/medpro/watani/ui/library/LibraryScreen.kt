@@ -811,6 +811,10 @@ private fun SubjectsGridScreen(
         emptyList()
     }
 
+    // Tablet pass (1.2.68): subject grid widens by columns, never
+    // by stretching the two phone tiles.
+    val subjectColumns = sy.medpro.watani.ui.gridColumns()
+
     LazyColumn(
         Modifier.fillMaxSize().background(libScreenBackground()),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
@@ -968,7 +972,7 @@ private fun SubjectsGridScreen(
             }
         }
 
-        items(subjects.chunked(2)) { pair ->
+        items(subjects.chunked(subjectColumns)) { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEach { subject ->
                     SubjectGridCard(
@@ -978,7 +982,7 @@ private fun SubjectsGridScreen(
                         onClick = { onOpenSubject(subject.routeKey()) }
                     )
                 }
-                if (pair.size == 1) {
+                repeat(subjectColumns - pair.size) {
                     Spacer(Modifier.weight(1f))
                 }
             }

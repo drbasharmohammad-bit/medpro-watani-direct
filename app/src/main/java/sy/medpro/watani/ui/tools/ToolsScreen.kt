@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.tools
+import sy.medpro.watani.ui.gridColumns
 import sy.medpro.watani.ui.library.libGoldTint
 import sy.medpro.watani.ui.library.libAccentText
 import sy.medpro.watani.ui.library.libGoldText
@@ -143,6 +144,9 @@ fun ToolsScreen(
     toolsFreeLimit: Int = sy.medpro.watani.data.ToolGate.DEFAULT_FREE_LIMIT
 ) {
     val gate = ToolGateUiState(toolsActivated, toolCounts, toolsFreeLimit)
+    // Tablet pass (1.2.68): 2 columns on phones, 3/4 on wider
+    // windows — tiles never stretch into a widened phone layout.
+    val toolColumns = gridColumns()
     Column(modifier = Modifier.fillMaxSize().background(libScreenBackground())) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -158,17 +162,17 @@ fun ToolsScreen(
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
-                val rows = group.tools.chunked(2)
+                val rows = group.tools.chunked(toolColumns)
                 rows.forEachIndexed { rowIndex, pair ->
                     item(key = "row_${group.header}_$rowIndex") {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            ToolTile(pair[0], onToolClick, Modifier.weight(1f), gate)
-                            if (pair.size > 1) {
-                                ToolTile(pair[1], onToolClick, Modifier.weight(1f), gate)
-                            } else {
+                            pair.forEach { tool ->
+                                ToolTile(tool, onToolClick, Modifier.weight(1f), gate)
+                            }
+                            repeat(toolColumns - pair.size) {
                                 Spacer(modifier = Modifier.weight(1f))
                             }
                         }

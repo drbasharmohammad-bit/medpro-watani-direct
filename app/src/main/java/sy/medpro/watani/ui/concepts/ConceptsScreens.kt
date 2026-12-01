@@ -469,6 +469,8 @@ fun ConceptsSubjectsScreen(
     // gold bar visualizes the subject's watani weight relative to
     // the heaviest subject (the very number the list is sorted by).
     val maxWatani = remember(groups) { groups.maxOfOrNull { it.totalWatani } ?: 0 }
+    // Tablet pass (1.2.68): same column widening as the library grid.
+    val subjectColumns = sy.medpro.watani.ui.gridColumns()
     DrawerScreenScaffold(title = "ادرس مع ميد برو", onBack = onBack) { padding ->
         LazyColumn(
             state = listState,
@@ -489,7 +491,7 @@ fun ConceptsSubjectsScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
-            items(groups.chunked(2), key = { it.first().subject }) { pair ->
+            items(groups.chunked(subjectColumns), key = { it.first().subject }) { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     pair.forEach { group ->
                         ConceptSubjectGridCard(
@@ -499,7 +501,7 @@ fun ConceptsSubjectsScreen(
                             onClick = { onSubjectClick(group.subject) }
                         )
                     }
-                    if (pair.size == 1) {
+                    repeat(subjectColumns - pair.size) {
                         Spacer(Modifier.weight(1f))
                     }
                 }

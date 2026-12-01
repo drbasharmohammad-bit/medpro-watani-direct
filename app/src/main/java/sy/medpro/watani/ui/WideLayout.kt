@@ -39,3 +39,17 @@ fun isMediumWidth(): Boolean = currentWindowWidth() >= WidthBreakpoints.MEDIUM
 
 @Composable
 fun isExpandedWidth(): Boolean = currentWindowWidth() >= WidthBreakpoints.EXPANDED
+
+/**
+ * Card-grid column count following the same breakpoints (build
+ * 1.2.68 tablet-compat pass): phones keep the long-standing
+ * 2-column rows; medium windows (tablets, ≥600 dp) get 3 and
+ * expanded windows (≥840 dp) get 4, so tiles widen by adding
+ * columns instead of stretching the phone layout.
+ */
+@Composable
+fun gridColumns(): Int = when {
+    isExpandedWidth() -> 4
+    isMediumWidth() -> 3
+    else -> 2
+}
