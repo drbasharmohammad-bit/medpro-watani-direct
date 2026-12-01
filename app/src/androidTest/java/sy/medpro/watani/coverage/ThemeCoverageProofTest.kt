@@ -65,14 +65,12 @@ class ThemeCoverageProofTest {
      */
     @Composable
     private fun ProofRoot(mode: ThemeMode, content: @Composable () -> Unit) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    if (mode == ThemeMode.GIRL) girlBackgroundBrush()
-                    else MaterialTheme.colorScheme.background
-                )
-        ) { content() }
+        val backdrop = if (mode == ThemeMode.GIRL) {
+            Modifier.background(girlBackgroundBrush())
+        } else {
+            Modifier.background(MaterialTheme.colorScheme.background)
+        }
+        Box(modifier = Modifier.fillMaxSize().then(backdrop)) { content() }
     }
 
     private fun shoot(name: String) {
