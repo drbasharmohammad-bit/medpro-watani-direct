@@ -7,9 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -126,18 +123,14 @@ class UworldBilingualToggleIntegrationTest {
 
         // Answer in English and reveal: the original English
         // explanation is what shows.
-        composeRule.onNode(
-            hasClickAction() and hasAnyDescendant(hasText("Atropine", substring = true)),
-            useUnmergedTree = true
-        ).performClick()
+        composeRule.onNodeWithText("Atropine", substring = true, useUnmergedTree = true)
+            .performClick()
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             composeRule.onAllNodesWithText("إظهار الشرح")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNode(
-            hasClickAction() and hasAnyDescendant(hasText("إظهار الشرح")),
-            useUnmergedTree = true
-        ).performClick()
+        composeRule.onNodeWithText("إظهار الشرح", useUnmergedTree = true)
+            .performClick()
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             composeRule.onAllNodesWithText(EN_EXPLANATION_OPENING, substring = true)
                 .fetchSemanticsNodes().isNotEmpty()

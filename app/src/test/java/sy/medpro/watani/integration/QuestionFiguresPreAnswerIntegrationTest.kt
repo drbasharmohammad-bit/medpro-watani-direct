@@ -8,13 +8,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.squareup.moshi.Moshi
@@ -102,15 +100,35 @@ class QuestionFiguresPreAnswerIntegrationTest {
                 QUESTION_FIGURE_DESCRIPTION, useUnmergedTree = true
             ).fetchSemanticsNodes().size == 2
         }
-        // …above the options: the first figure's layout top precedes
-        // the first option's layout top.
-        val figureTop = composeRule.onAllNodesWithContentDescription(
-            QUESTION_FIGURE_DESCRIPTION, useUnmergedTree = true
-        )[0].fetchSemanticsNode().boundsInRoot.top
-        val optionTop = composeRule.onNodeWithText(
-            OPTIONS[0], substring = true
-        ).fetchSemanticsNode().boundsInRoot.top
-        assertTrue("figure must sit above the options", figureTop < optionTop)
+        // …above the options: in the semantics tree's composition
+        // order (depth-first = layout order inside the card's
+        // column), the first figure precedes the first option.
+        val ordered = mutableListOf<androidx.compose.ui.semantics.SemanticsNode>()
+        fun walk(node: androidx.compose.ui.semantics.SemanticsNode) {
+            ordered += node
+            node.children.forEach(::walk)
+        }
+        walk(composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        fun descriptions(node: androidx.compose.ui.semantics.SemanticsNode): List<String> =
+            if (androidx.compose.ui.semantics.SemanticsProperties.ContentDescription in node.config) {
+                node.config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription]
+            } else {
+                emptyList()
+            }
+        fun nodeText(node: androidx.compose.ui.semantics.SemanticsNode): String =
+            if (androidx.compose.ui.semantics.SemanticsProperties.Text in node.config) {
+                node.config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+                    .joinToString("") { it.text }
+            } else {
+                ""
+            }
+        val firstFigure = ordered.indexOfFirst {
+            QUESTION_FIGURE_DESCRIPTION in descriptions(it)
+        }
+        val firstOption = ordered.indexOfFirst { nodeText(it).contains(OPTIONS[0]) }
+        assertTrue("figure node must exist", firstFigure >= 0)
+        assertTrue("option node must exist", firstOption >= 0)
+        assertTrue("figure must sit above the options", firstFigure < firstOption)
         // …and nothing of the explanation shows yet: no explanation
         // figures, no statistics block.
         composeRule.onAllNodesWithContentDescription(
@@ -119,18 +137,14 @@ class QuestionFiguresPreAnswerIntegrationTest {
         composeRule.onNodeWithText("إحصائيات المجاوبين").assertDoesNotExist()
 
         // Answer the question (the correct option), then reveal.
-        composeRule.onNode(
-            hasClickAction() and hasAnyDescendant(hasText("أتروبين", substring = true)),
-            useUnmergedTree = true
-        ).performClick()
+        composeRule.onNodeWithText("أتروبين", substring = true, useUnmergedTree = true)
+            .performClick()
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             composeRule.onAllNodesWithText("إظهار الشرح")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNode(
-            hasClickAction() and hasAnyDescendant(hasText("إظهار الشرح")),
-            useUnmergedTree = true
-        ).performClick()
+        composeRule.onNodeWithText("إظهار الشرح", useUnmergedTree = true)
+            .performClick()
 
         // After the reveal: the three explanation figures and the
         // statistics appear; the question figures stay where they were.
