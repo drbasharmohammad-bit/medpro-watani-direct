@@ -39,9 +39,20 @@ else
   code=1
 fi
 mkdir -p dark_screenshots
-adb exec-out run-as sy.medpro.watani cat /storage/emulated/0/Android/data/sy.medpro.watani/files/dark_1_home.png > dark_screenshots/dark_1_home.png 2>/dev/null || true
-adb exec-out run-as sy.medpro.watani cat /storage/emulated/0/Android/data/sy.medpro.watani/files/dark_2_bank.png > dark_screenshots/dark_2_bank.png 2>/dev/null || true
-adb exec-out run-as sy.medpro.watani cat /storage/emulated/0/Android/data/sy.medpro.watani/files/dark_3_quiz.png > dark_screenshots/dark_3_quiz.png 2>/dev/null || true
+# Pull as the adb SHELL (plain adb pull): on these emulator images
+# the shell can read the app's external files dir (the discovery
+# listing below proves it), while `run-as ... cat <absolute path>`
+# is denied by scoped storage and silently yields an error string.
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/dark_1_home.png dark_screenshots/dark_1_home.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/dark_2_bank.png dark_screenshots/dark_2_bank.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/dark_3_quiz.png dark_screenshots/dark_3_quiz.png 2>/dev/null || true
+# Fallback for any file the pull missed: run-as with the same path.
+for f in dark_1_home.png dark_2_bank.png dark_3_quiz.png; do
+  size=$(stat -c%s "dark_screenshots/$f" 2>/dev/null || echo 0)
+  if [ "$size" -lt 1000 ]; then
+    adb exec-out run-as sy.medpro.watani cat /storage/emulated/0/Android/data/sy.medpro.watani/files/$f > dark_screenshots/$f 2>/dev/null || true
+  fi
+done
 # Never ship an error text as a "screenshot": a real PNG is far
 # larger than the 42-byte run-as failure string.
 for f in dark_screenshots/*.png; do
