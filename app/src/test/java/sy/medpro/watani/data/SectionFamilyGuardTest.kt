@@ -59,6 +59,32 @@ class SectionFamilyGuardTest {
             "firstaid/banks_step2.json" to SectionFamily.FIRST_AID,
             "firstaid/units1/FA1-U1.json" to SectionFamily.FIRST_AID,
             "firstaid/units2/FA2-U1.json" to SectionFamily.FIRST_AID,
+            // First Aid Step 1 practice bank — all fifteen paths
+            // (index + thirteen subjects + links) plus the Step 2
+            // links file (build 1.2.64: in 1.2.63 these classified
+            // FIRST_AID but had no count branch and never
+            // downloaded).
+            "firstaid/step1bank/index.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/ANAT.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/BEHAV.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/BIOCH.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/BIOSTAT.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/EMBRYO.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/GENE.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/HISTO.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/IMMUNE.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/MICRO.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/PATHO.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/PATHOPHYS.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/PHARM.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/PHYSIO.json" to SectionFamily.FIRST_AID,
+            "firstaid/step1bank/links.json" to SectionFamily.FIRST_AID,
+            "firstaid/step2bank_links.json" to SectionFamily.FIRST_AID,
+            // UWorld enrichment family (build 1.2.64: in 1.2.63
+            // these classified UNKNOWN and were rejected loudly,
+            // so no statistics or figures ever downloaded).
+            "uwenrich/قلبية.json" to SectionFamily.UWORLD_ENRICH,
+            "uwenrich/الأطفال.json" to SectionFamily.UWORLD_ENRICH,
             // Standalone dawra files.
             "dawrat_sessions/آذار 2023.json" to SectionFamily.DAWRA_SESSIONS,
             // «حسب السنوات» twins (the 1.2.44 device defect).
@@ -144,6 +170,31 @@ class SectionFamilyGuardTest {
                 """{"unit":{"id":"FA1-U1"},"quiz":[{}]}""",
                 1
             ),
+            Triple(
+                "uwenrich/قلبية.json",
+                """{"version":"1","subject":"قلبية","count":2,"records":{"UW-1":{},"UW-2":{}}}""",
+                2
+            ),
+            Triple(
+                "firstaid/step1bank/index.json",
+                """{"version":"1","total":3,"subjects":[{"code":"ANAT","count":1},{"code":"PHARM","count":2}]}""",
+                3
+            ),
+            Triple(
+                "firstaid/step1bank/ANAT.json",
+                """{"version":"1","code":"ANAT","count":2,"questions":[{},{}]}""",
+                2
+            ),
+            Triple(
+                "firstaid/step1bank/links.json",
+                """{"version":"1","units":{"u1":["a","b"]},"sections":{"s1":["c"]}}""",
+                3
+            ),
+            Triple(
+                "firstaid/step2bank_links.json",
+                """{"version":"1","units":{"u1":[{"id":"q1"}]},"sections":{"s1":[{"id":"q2"},{"id":"q3"}]}}""",
+                3
+            ),
             Triple("dawrat_sessions/آذار 2023.json", """[{"id":"q1"}]""", 1),
             Triple(
                 IntegrationTestSupport.UNI_YEARS_PATH,
@@ -162,6 +213,60 @@ class SectionFamilyGuardTest {
                 count,
                 SectionVerification.verifySectionCount(path, json, moshi)
             )
+        }
+    }
+
+    // ---------- the 1.2.63 new paths, each through its own branch (1.2.64) ----------
+
+    @Test
+    fun everyStep1BankSubjectPathVerifiesThroughItsOwnBranch() {
+        // The thirteen subject files of the fifteen step1bank
+        // paths (index + links are covered by the minimal-payload
+        // suite above): each must parse as a Step 1 bank subject
+        // and return its real question count — in 1.2.63 every one
+        // of them fell into the unit check, counted 0 and failed.
+        val codes = listOf(
+            "ANAT", "BEHAV", "BIOCH", "BIOSTAT", "EMBRYO", "GENE",
+            "HISTO", "IMMUNE", "MICRO", "PATHO", "PATHOPHYS",
+            "PHARM", "PHYSIO"
+        )
+        for (code in codes) {
+            assertEquals(
+                "code=$code",
+                1,
+                SectionVerification.verifySectionCount(
+                    "firstaid/step1bank/$code.json",
+                    """{"version":"1","code":"$code","count":1,"questions":[{}]}""",
+                    moshi
+                )
+            )
+        }
+    }
+
+    @Test
+    fun newBranchesRejectLyingOrEmptyPayloads() {
+        val bad = listOf(
+            // Enrichment: declared 5 records, the file holds 1.
+            "uwenrich/قلبية.json" to
+                """{"version":"1","count":5,"records":{"UW-1":{}}}""",
+            // Bank index: total 9, the subjects sum to 1.
+            "firstaid/step1bank/index.json" to
+                """{"version":"1","total":9,"subjects":[{"code":"ANAT","count":1}]}""",
+            // Bank subject: declared 4 questions, the file holds 1.
+            "firstaid/step1bank/ANAT.json" to
+                """{"version":"1","code":"ANAT","count":4,"questions":[{}]}""",
+            // Links files: structurally valid but reference nothing.
+            "firstaid/step1bank/links.json" to
+                """{"version":"1","units":{},"sections":{}}""",
+            "firstaid/step2bank_links.json" to
+                """{"version":"1","units":{},"sections":{}}"""
+        )
+        for ((path, json) in bad) {
+            try {
+                SectionVerification.verifySectionCount(path, json, moshi)
+                fail("path=$path must fail verification")
+            } catch (_: IllegalStateException) {
+            }
         }
     }
 

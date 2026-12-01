@@ -73,6 +73,25 @@ object SectionBankCounts {
         return actualCount
     }
 
+    // Build 1.2.64: the UWorld enrichment family — the 1.2.63
+    // files at uwenrich/<subject>.json had NO family at all in
+    // 1.2.63 (UNKNOWN, rejected by the verifier), so they could
+    // never download and no statistics or figures ever rendered.
+    // Honest check: the real number of enrichment records against
+    // the file's own declared count.
+    fun verifyUworldEnrichCount(jsonString: String, moshi: Moshi): Int {
+        val enrich = moshi.adapter(UworldEnrichFileDto::class.java).fromJson(jsonString)
+        val declaredCount = enrich?.count ?: 0
+        val actualCount = enrich?.records?.size ?: 0
+        check(enrich != null && actualCount > 0) {
+            "خطأ في تطابق عدد سجلات إثراء الأسئلة الداخلي (المتوقع $declaredCount والفعلي $actualCount)"
+        }
+        check(declaredCount <= 0 || actualCount == declaredCount) {
+            "خطأ في تطابق عدد سجلات إثراء الأسئلة الداخلي (المتوقع $declaredCount والفعلي $actualCount)"
+        }
+        return actualCount
+    }
+
     // Build 1.2.36: the First Aid family — without this branch
     // every firstaid file would fall into the subject check,
     // count 0 and never download (the exact 1.2.1 defect class).
@@ -81,6 +100,12 @@ object SectionBankCounts {
     // count, so their real quiz size is returned (the manifest
     // entry's count is built from it — verified against all 154
     // published packages at merge time). One helper per shape.
+    // Build 1.2.64: the Step 1 practice-bank files and the Step 2
+    // links file get their own explicit branches BEFORE the unit
+    // default — in 1.2.63 they fell into the unit check, counted
+    // 0 and failed the download, so the bank index stayed null
+    // and its entry card never appeared. Their checks live in
+    // [Step1BankCounts].
     fun verifyFirstAidCount(path: String, jsonString: String, moshi: Moshi): Int = when {
         path.endsWith("index_step1.json") || path.endsWith("index_step2.json") ->
             verifyFirstAidIndexCount(jsonString, moshi)
@@ -88,6 +113,14 @@ object SectionBankCounts {
             verifyFirstAidIntegrationCount(jsonString, moshi)
         path == "firstaid/banks_step2.json" ->
             verifyFirstAidBanksCount(jsonString, moshi)
+        path == "firstaid/step1bank/index.json" ->
+            Step1BankCounts.verifyIndexCount(jsonString, moshi)
+        path == "firstaid/step1bank/links.json" ->
+            Step1BankCounts.verifyLinksCount(jsonString, moshi)
+        path == "firstaid/step2bank_links.json" ->
+            Step1BankCounts.verifyStep2LinksCount(jsonString, moshi)
+        path.startsWith("firstaid/step1bank/") ->
+            Step1BankCounts.verifySubjectCount(jsonString, moshi)
         else -> verifyFirstAidUnitCount(jsonString, moshi)
     }
 

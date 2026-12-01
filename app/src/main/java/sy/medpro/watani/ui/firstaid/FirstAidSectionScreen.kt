@@ -966,7 +966,7 @@ private fun FaHome(
                 FaCard(modifier = Modifier.fillMaxWidth(), onClick = onOpenStep1Bank) {
                     Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
                         Text(
-                            "بنك أسئلة Step 1 — تدريب",
+                            "بنك الأسئلة الأصلي — Step 1",
                             fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                             fontSize = 14.5.sp, color = faHeading()
                         )

@@ -46,7 +46,7 @@ fun FaStep1BankHome(
 ) {
     Column(modifier = Modifier.fillMaxSize().background(faBackground())) {
         FaScreenHeader(
-            title = "بنك أسئلة Step 1",
+            title = "بنك الأسئلة الأصلي — Step 1",
             subtitle = "${index?.total ?: 0} سؤالًا — بنوك مستقلة حسب المواد، والتدريب المرتبط بالوحدات من داخل كل وحدة",
             onBack = onBack
         )

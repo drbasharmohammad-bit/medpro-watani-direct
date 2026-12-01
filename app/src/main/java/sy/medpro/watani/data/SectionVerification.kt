@@ -23,6 +23,7 @@ enum class SectionFamily {
     CONCEPTS,
     REVERSE,
     FIRST_AID,
+    UWORLD_ENRICH,
     DAWRA_SESSIONS,
     YEARS,
     SUBJECT,
@@ -137,11 +138,14 @@ object SectionVerification {
         else -> null
     }
 
-    /** The prefix families: First Aid, the standalone dawrat, the
+    /** The prefix families: First Aid, the UWorld enrichment
+     * files (build 1.2.64 — the 1.2.63 files classified UNKNOWN
+     * here and could never download), the standalone dawrat, the
      * years twins, and — positively — the subject banks; anything
      * else is UNKNOWN. */
     private fun familyByPrefix(path: String): SectionFamily = when {
         path.startsWith("firstaid/") -> SectionFamily.FIRST_AID
+        path.startsWith("uwenrich/") -> SectionFamily.UWORLD_ENRICH
         path.startsWith("dawrat_sessions/") -> SectionFamily.DAWRA_SESSIONS
         isYearsFilePath(path) -> SectionFamily.YEARS
         path.startsWith("questions/") || path.startsWith("questions_en/") ||
@@ -166,6 +170,7 @@ object SectionVerification {
             SectionFamily.CONCEPTS -> SectionCountChecks.verifyConceptsCount(jsonString, moshi)
             SectionFamily.REVERSE -> SectionCountChecks.verifyReverseCount(jsonString, moshi)
             SectionFamily.FIRST_AID -> SectionBankCounts.verifyFirstAidCount(path, jsonString, moshi)
+            SectionFamily.UWORLD_ENRICH -> SectionBankCounts.verifyUworldEnrichCount(jsonString, moshi)
             SectionFamily.DAWRA_SESSIONS -> SectionBankCounts.verifyDawraSessionsCount(jsonString, moshi)
             SectionFamily.YEARS -> SectionBankCounts.verifyYearsCount(jsonString, moshi)
             SectionFamily.SUBJECT -> SectionBankCounts.verifySubjectCount(jsonString, moshi)
