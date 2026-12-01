@@ -184,8 +184,10 @@ class HlsDownloadResumeIntegrationTest {
 
         val result = fake.downloader().download(tmpDir, masterUrl, expectedTotal) {}
 
-        val done = result as? HlsTreeDownloader.Result.Done
-            ?: fail("the interrupted download must complete, was: $result")
+        if (result !is HlsTreeDownloader.Result.Done) {
+            fail("the interrupted download must complete, was: $result")
+        }
+        val done = result as HlsTreeDownloader.Result.Done
         // Integrity: the recorded plaintext total is exact, and
         // every file's recorded size is its true plaintext size.
         assertEquals(expectedTotal, done.meta.values.sum())
@@ -247,8 +249,10 @@ class HlsDownloadResumeIntegrationTest {
 
         val result = fake.downloader().download(tmpDir, masterUrl, expectedTotal) {}
 
-        val failed = result as? HlsTreeDownloader.Result.Failed
-            ?: fail("a terminal decision must fail the download, was: $result")
+        if (result !is HlsTreeDownloader.Result.Failed) {
+            fail("a terminal decision must fail the download, was: $result")
+        }
+        val failed = result as HlsTreeDownloader.Result.Failed
         assertTrue(failed.terminal)
         // One call per segment of the first variant (the batch
         // settles in parallel), zero retries, no attempt backoff.

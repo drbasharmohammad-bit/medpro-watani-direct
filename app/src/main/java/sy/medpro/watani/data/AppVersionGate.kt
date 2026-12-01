@@ -85,6 +85,11 @@ object AppVersionGate {
         ActivationPrices.parse(config)?.let {
             WorkerActivationApi.saveKnownActivationPrice(context, it)
         }
+        // المظهر الموسمي (1.2.68): نفس الجلبة تتعلّم `seasonalPack`
+        // وتُجهّز أصوله بالخلفية — طبقة مظهر فقط؛ أي فشل هنا لا
+        // يمسّ بوابة الإصدار ولا الدخول إطلاقًا.
+        SeasonalPackStore.updateFromConfig(context, config)
+        SeasonalPackStore.refreshAssets(context)
         return isUpdateRequired(context)
     }
 }

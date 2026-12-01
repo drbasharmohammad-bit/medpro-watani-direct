@@ -37,7 +37,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.rememberLottieComposition
 import kotlinx.coroutines.delay
+import sy.medpro.watani.data.SeasonalAppearance
+import sy.medpro.watani.data.SeasonalPackStore
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDark
 import sy.medpro.watani.ui.theme.MaroonInk
@@ -229,6 +234,25 @@ fun BrandIntroScreen(onDone: () -> Unit) {
                     }
                 }
             }
+        }
+        // Seasonal appearance (1.2.68): when the gateway's pack is
+        // inside its window AND its Lottie file is already cached
+        // on disk, the animation plays over the default intro —
+        // a pure visual layer: the intro's timing, tap-to-skip and
+        // single-finish contract above are untouched, a missing or
+        // unparseable file draws nothing, and entry never waits
+        // for any download (assets are prefetched in the
+        // background by SeasonalPackStore.refreshAssets).
+        val seasonal = remember(context) { SeasonalPackStore.appearance(context) }
+        if (seasonal is SeasonalAppearance.Active && seasonal.animationFile != null) {
+            val composition by rememberLottieComposition(
+                LottieCompositionSpec.File(seasonal.animationFile)
+            )
+            LottieAnimation(
+                composition = composition,
+                iterations = 1,
+                modifier = Modifier.fillMaxSize()
+            )
         }
     }
 }

@@ -14,7 +14,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -216,11 +215,11 @@ class GirlPaletteProofTest {
         // Open the explanation (the student's own flow) for the
         // second shot: the explanation on the flat paper-pink
         // study surface.
-        composeRule.onAllNodes(hasScrollAction()).onFirst()
+        composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText("إظهار الشرح"))
         composeRule.onNodeWithText("إظهار الشرح").performClick()
         composeRule.waitForIdle()
-        composeRule.onAllNodes(hasScrollAction()).onFirst()
+        composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText("إعادة التروية الفورية", substring = true))
         composeRule.onNodeWithText("إعادة التروية الفورية", substring = true)
             .assertIsDisplayed()
