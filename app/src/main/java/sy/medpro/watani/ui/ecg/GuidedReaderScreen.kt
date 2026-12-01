@@ -31,8 +31,7 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.EcgEnvelope
 import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.data.EcgStripDto
-import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseSurfaceVariant
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * The guided reader (build 1.2.4): the student reads one real strip
@@ -122,7 +121,7 @@ fun GuidedReaderScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = RoseSurfaceVariant)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text("أنهيت قراءة هذا الشريط", fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -149,7 +148,7 @@ fun GuidedReaderScreen(
                             "الخطوة ${step + 1} من 5: ${stepTitles[step]}",
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
-                            color = MaroonPrimary
+                            color = brandInk()
                         )
                         Spacer(Modifier.height(8.dp))
                         when (step) {
@@ -192,7 +191,7 @@ fun GuidedReaderScreen(
                                     colors = CardDefaults.cardColors(
                                         containerColor = when {
                                             !revealed -> MaterialTheme.colorScheme.surface
-                                            isCorrect -> RoseSurfaceVariant
+                                            isCorrect -> MaterialTheme.colorScheme.surfaceVariant
                                             isPicked -> MaterialTheme.colorScheme.errorContainer
                                             else -> MaterialTheme.colorScheme.surface
                                         }
@@ -215,7 +214,7 @@ fun GuidedReaderScreen(
                                         else -> "المحور الموثّق: ${guided?.axisAr ?: "—"}${strip.axis?.let { " ($it°)" } ?: ""}"
                                     },
                                     fontSize = 13.sp,
-                                    color = MaroonPrimary
+                                    color = brandInk()
                                 )
                                 @Suppress("UNUSED_EXPRESSION") correct
                             }

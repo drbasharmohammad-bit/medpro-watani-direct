@@ -827,7 +827,7 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
                     item { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     val c = visibleCases[caseIndex]
                     val node = c.node(nodeId ?: c.startNodeId)
-                    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.1f))) {
+                    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f))) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("الحالة ${caseIndex + 1} من ${visibleCases.size}: ${c.title}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                             Text(c.presentation, fontSize = 13.sp)

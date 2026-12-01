@@ -30,9 +30,9 @@ import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.icons.SubjectIcon
 import sy.medpro.watani.ui.icons.subjectIconRes
 import sy.medpro.watani.ui.theme.GoldAccent
-import sy.medpro.watani.ui.theme.GoldAccentDark
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.lineColor
 
 /**
@@ -162,7 +162,7 @@ fun GermanCasesScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(Icons.Default.PendingActions, contentDescription = null, tint = GoldAccentDark, modifier = Modifier.size(56.dp))
+                    Icon(Icons.Default.PendingActions, contentDescription = null, tint = goldInk(), modifier = Modifier.size(56.dp))
                     Spacer(modifier = Modifier.height(14.dp))
                     Text("تعذر تحميل الحالات الألمانية", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(8.dp))
@@ -239,7 +239,7 @@ fun GermanCasesScreen(onBack: () -> Unit) {
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Surface(
-                                                color = MaroonPrimary.copy(alpha = 0.1f),
+                                                color = brandInk().copy(alpha = 0.1f),
                                                 shape = MaterialTheme.shapes.small
                                             ) {
                                                 Row(
@@ -259,12 +259,12 @@ fun GermanCasesScreen(onBack: () -> Unit) {
                                                 }
                                             }
                                             Surface(
-                                                color = GoldAccent.copy(alpha = 0.2f),
+                                                color = goldInk().copy(alpha = 0.2f),
                                                 shape = MaterialTheme.shapes.small
                                             ) {
                                                 Text(
                                                     text = "+${caseItem.xpReward ?: 50} XP",
-                                                    color = GoldAccentDark,
+                                                    color = goldInk(),
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 11.sp,
                                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)

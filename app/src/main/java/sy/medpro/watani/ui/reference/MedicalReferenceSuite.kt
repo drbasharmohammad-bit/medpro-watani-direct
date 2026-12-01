@@ -1354,15 +1354,15 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
             item {
                 Card(
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = ErrorRed.copy(alpha = 0.09f)),
-                    border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.35f)),
+                    colors = CardDefaults.cardColors(containerColor = errorInk().copy(alpha = 0.09f)),
+                    border = BorderStroke(1.dp, errorInk().copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text("الرايات الحمراء والتحذيرات السريرية الحاسمة (Red Flags):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = errorInk())
                         Spacer(modifier = Modifier.height(6.dp))
                         selectedAlgorithm.redFlags.forEach { flag ->
-                            Text("• $flag", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaroonDeep)
+                            Text("• $flag", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk())
                             Spacer(modifier = Modifier.height(4.dp))
                         }
                     }
@@ -1381,7 +1381,7 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
                         Spacer(modifier = Modifier.height(8.dp))
                         selectedAlgorithm.ddxComparison.forEach { (cond, hallmark, action) ->
                             Surface(
-                                color = MaroonPrimary.copy(alpha = 0.06f),
+                                color = brandInk().copy(alpha = 0.06f),
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1431,13 +1431,13 @@ fun FirstLineDrugsScreen(onBack: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(drug.conditionAr, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk(), modifier = Modifier.weight(1f))
-                            Surface(color = MaroonPrimary.copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp)) {
+                            Surface(color = brandInk().copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp)) {
                                 Text(drug.specialty, color = brandInk(), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Surface(
-                            color = SuccessGreen.copy(alpha = 0.1f),
+                            color = successInk().copy(alpha = 0.1f),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1452,7 +1452,7 @@ fun FirstLineDrugsScreen(onBack: () -> Unit) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text("• تحذير ومضاد استطباب: ${drug.pregnancyOrContraindication}", fontSize = 12.sp, color = errorInk(), fontWeight = FontWeight.SemiBold)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text("المرجع: ${drug.sourceRef}", fontSize = 11.sp, color = GoldAccentDark)
+                        Text("المرجع: ${drug.sourceRef}", fontSize = 11.sp, color = goldInk())
                     }
                 }
             }
@@ -1478,7 +1478,7 @@ fun QuickMedicalReferenceModal(onDismiss: () -> Unit) {
             ) {
                 items(AccreditedMedicalData.normalLabs) { lab ->
                     Surface(
-                        color = MaroonPrimary.copy(alpha = 0.06f),
+                        color = brandInk().copy(alpha = 0.06f),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1488,7 +1488,7 @@ fun QuickMedicalReferenceModal(onDismiss: () -> Unit) {
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(lab.analyteName, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
-                                Text(lab.category, fontSize = 10.sp, color = GoldAccentDark, fontWeight = FontWeight.Bold)
+                                Text(lab.category, fontSize = 10.sp, color = goldInk(), fontWeight = FontWeight.Bold)
                             }
                             Text("المجال الطبيعي: ${lab.normalRange}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             Text(lab.criticalClinicalNote, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f))

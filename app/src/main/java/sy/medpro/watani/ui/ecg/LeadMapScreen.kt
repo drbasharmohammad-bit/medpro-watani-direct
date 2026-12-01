@@ -33,8 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.EcgEnvelope
 import sy.medpro.watani.ui.isMediumWidth
-import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseSurfaceVariant
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * Interactive lead map (build 1.2.4): tap a lead group and see which
@@ -75,7 +74,7 @@ fun LeadMapScreen(envelope: EcgEnvelope, store: EcgProgressStore, onBack: () -> 
                     modifier = Modifier.fillMaxWidth().clickable { selectEntry() },
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isSelected) RoseSurfaceVariant else MaterialTheme.colorScheme.surface
+                        containerColor = if (isSelected) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
@@ -95,7 +94,7 @@ fun LeadMapScreen(envelope: EcgEnvelope, store: EcgProgressStore, onBack: () -> 
                         if (isSelected) {
                             Spacer(Modifier.height(8.dp))
                             entry.wallAr?.let {
-                                Text("الجدار: $it", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaroonPrimary)
+                                Text("الجدار: $it", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = brandInk())
                             }
                             entry.arteryAr?.let {
                                 Text("الشريان: $it", fontSize = 14.sp)
@@ -131,7 +130,7 @@ fun LeadMapScreen(envelope: EcgEnvelope, store: EcgProgressStore, onBack: () -> 
                     "أتممت خريطة الاتجاهات كلها ✓",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaroonPrimary
+                    color = brandInk()
                 )
             }
         }

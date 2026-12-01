@@ -31,8 +31,8 @@ import sy.medpro.watani.data.FocusPhase
 import sy.medpro.watani.data.FocusTimerEngine
 import sy.medpro.watani.data.FocusTimerState
 import sy.medpro.watani.ui.theme.GoldAccent
-import sy.medpro.watani.ui.theme.GoldAccentDark
-import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.wataniDarkTheme
 
 /** المواد الـ27 الرسمية لوسم جلسة التركيز (نفس أسماء بنوك الأسئلة). */
@@ -221,7 +221,7 @@ fun FocusScreen() {
  */
 @Composable
 private fun FocusTimerHero(state: FocusTimerState, isBreak: Boolean, progress: Float, ringSize: Dp) {
-    val titleColor = if (wataniDarkTheme()) GoldAccent else MaroonPrimary
+    val titleColor = if (wataniDarkTheme()) GoldAccent else brandInk()
     val minutes = state.timeLeftSec / 60
     val seconds = state.timeLeftSec % 60
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -494,7 +494,7 @@ private fun FocusRunningControls(state: FocusTimerState, context: Context) {
  */
 @Composable
 private fun FocusStats(state: FocusTimerState) {
-    val numberColor = if (wataniDarkTheme()) GoldAccent else GoldAccentDark
+    val numberColor = if (wataniDarkTheme()) GoldAccent else goldInk()
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
             color = MaterialTheme.colorScheme.surface,

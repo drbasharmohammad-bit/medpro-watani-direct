@@ -66,6 +66,7 @@ import sy.medpro.watani.ui.auth.GoogleSignInHelper
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -112,7 +113,7 @@ private fun LogbookSignedOutState() {
     ) {
         Surface(shape = CircleShape, color = GoldAccent.copy(alpha = 0.18f), modifier = Modifier.size(96.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.NoteAlt, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(48.dp))
+                Icon(Icons.Default.NoteAlt, contentDescription = null, tint = brandInk(), modifier = Modifier.size(48.dp))
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -316,7 +317,7 @@ private fun SyncStatusBadge(info: LogbookSyncInfo) {
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(16.dp))
+        Icon(icon, contentDescription = null, tint = brandInk(), modifier = Modifier.size(16.dp))
         Text(" $text", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -329,7 +330,7 @@ private fun LogbookEmptyState(hasEntries: Boolean, onAdd: () -> Unit) {
     ) {
         Surface(shape = CircleShape, color = GoldAccent.copy(alpha = 0.18f), modifier = Modifier.size(96.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.MedicalServices, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(48.dp))
+                Icon(Icons.Default.MedicalServices, contentDescription = null, tint = brandInk(), modifier = Modifier.size(48.dp))
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -367,10 +368,10 @@ private fun LogbookEntryCard(entry: LogbookEntry, onClick: () -> Unit) {
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.MedicalServices, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.MedicalServices, contentDescription = null, tint = brandInk(), modifier = Modifier.size(20.dp))
                 Text(
                     " ${entry.specialty.ifBlank { "حالة" }}",
-                    fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonPrimary
+                    fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk()
                 )
                 Spacer(Modifier.weight(1f))
                 Text(formatDay(entry.seenDate), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -385,7 +386,7 @@ private fun LogbookEntryCard(entry: LogbookEntry, onClick: () -> Unit) {
             if (entry.tags.isNotEmpty()) {
                 Text(
                     entry.tags.joinToString("  ") { "#$it" },
-                    fontSize = 11.sp, color = MaroonPrimary, modifier = Modifier.padding(top = 4.dp)
+                    fontSize = 11.sp, color = brandInk(), modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }
@@ -410,7 +411,7 @@ private fun TemplatePickerDialog(onDismiss: () -> Unit, onPick: (String) -> Unit
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.MedicalServices, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.MedicalServices, contentDescription = null, tint = brandInk(), modifier = Modifier.size(18.dp))
                                 Text("  $sp", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                             }
                         }

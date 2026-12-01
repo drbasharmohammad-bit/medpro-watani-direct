@@ -74,19 +74,17 @@ import sy.medpro.watani.data.PrivacyConsent
 import sy.medpro.watani.data.ProfileNameStore
 import sy.medpro.watani.ui.drawer.PrivacyPolicyScreen
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
-import sy.medpro.watani.ui.theme.DarkMaroonOutline
 import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDark
 import sy.medpro.watani.ui.theme.MaroonInk
-import sy.medpro.watani.ui.theme.MaroonLight
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseBackground
-import sy.medpro.watani.ui.theme.RoseOutline
 import sy.medpro.watani.ui.theme.TajawalFontFamily
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.ThmanyahFontFamily
+import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.errorInk
+import sy.medpro.watani.ui.theme.lineColor
 
 /**
  * Entry gate (gate logic from build 1.2.3, presentation + name
@@ -382,7 +380,7 @@ fun SignInGate(
                                 fontFamily = NotoKufiFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp,
-                                color = if (dark) MaroonLight else MaroonPrimary,
+                                color = brandInk(),
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.Start
                             )
@@ -398,17 +396,17 @@ fun SignInGate(
                                 singleLine = true,
                                 shape = RoundedCornerShape(16.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = MaroonPrimary,
-                                    unfocusedBorderColor = if (dark) DarkMaroonOutline else RoseOutline,
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = lineColor(),
                                     focusedContainerColor = if (dark) {
                                         MaterialTheme.colorScheme.surfaceVariant
                                     } else {
-                                        RoseBackground
+                                        MaterialTheme.colorScheme.background
                                     },
                                     unfocusedContainerColor = if (dark) {
                                         MaterialTheme.colorScheme.surfaceVariant
                                     } else {
-                                        RoseBackground
+                                        MaterialTheme.colorScheme.background
                                     }
                                 )
                             )
@@ -583,13 +581,17 @@ private fun ConsentCheckboxRow(
     onCheckedChange: (Boolean) -> Unit,
     onOpenPolicy: () -> Unit
 ) {
+    // 1.2.68 theme audit: the link sits on the theme sheet — raw
+    // maroon measured 1.25:1 on the dark sheet (invisible at
+    // night); brandInk() keeps light byte-identical.
+    val linkInk = brandInk()
     val annotated = remember {
         buildAnnotatedString {
             append("أوافق على ")
             pushStringAnnotation(tag = "policyLink", annotation = "open")
             withStyle(
                 SpanStyle(
-                    color = MaroonPrimary,
+                    color = linkInk,
                     fontWeight = FontWeight.Bold,
                     textDecoration = TextDecoration.Underline
                 )
@@ -631,13 +633,15 @@ private fun ConsentCheckboxRow(
  */
 @Composable
 private fun PrivacyConsentLine(onOpenPolicy: (Int) -> Unit) {
+    // 1.2.68 theme audit: same sheet/link fix as ConsentCheckboxRow.
+    val linkInk = brandInk()
     val annotated = remember {
         buildAnnotatedString {
             append("بالمتابعة وتسجيل الدخول، أنت توافق على ")
             pushStringAnnotation(tag = "policyPart", annotation = "0")
             withStyle(
                 SpanStyle(
-                    color = MaroonPrimary,
+                    color = linkInk,
                     fontWeight = FontWeight.Bold,
                     textDecoration = TextDecoration.Underline
                 )
@@ -647,7 +651,7 @@ private fun PrivacyConsentLine(onOpenPolicy: (Int) -> Unit) {
             pushStringAnnotation(tag = "policyPart", annotation = "1")
             withStyle(
                 SpanStyle(
-                    color = MaroonPrimary,
+                    color = linkInk,
                     fontWeight = FontWeight.Bold,
                     textDecoration = TextDecoration.Underline
                 )
@@ -657,7 +661,7 @@ private fun PrivacyConsentLine(onOpenPolicy: (Int) -> Unit) {
             pushStringAnnotation(tag = "policyPart", annotation = "2")
             withStyle(
                 SpanStyle(
-                    color = MaroonPrimary,
+                    color = linkInk,
                     fontWeight = FontWeight.Bold,
                     textDecoration = TextDecoration.Underline
                 )

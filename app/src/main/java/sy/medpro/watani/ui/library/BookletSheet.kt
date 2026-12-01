@@ -148,14 +148,14 @@ fun BookletSheet(
                 ) {
                     Icon(
                         Icons.Default.MenuBook, contentDescription = null,
-                        tint = LibColors.GoldText, modifier = Modifier.size(28.dp)
+                        tint = libGoldText(), modifier = Modifier.size(28.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         "كتيّب القسم",
                         fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp, color = LibColors.GoldText
+                        fontSize = 12.sp, color = libGoldText()
                     )
                     Text(
                         chapterTitle,
@@ -247,7 +247,7 @@ fun BookletSheet(
                             Text(
                                 "جارٍ التنزيل…",
                                 fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                                fontSize = 13.5.sp, color = LibColors.Maroon
+                                fontSize = 13.5.sp, color = libAccentText()
                             )
                         }
                         Text(
@@ -294,7 +294,7 @@ fun BookletSheet(
                             Text(
                                 "تقدّم القراءة",
                                 fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                                fontSize = 13.5.sp, color = LibColors.Maroon
+                                fontSize = 13.5.sp, color = libAccentText()
                             )
                             Text(
                                 "صفحة ${readingSnapshot.first} من ${readingSnapshot.second}",

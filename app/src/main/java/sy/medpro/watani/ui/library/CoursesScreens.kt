@@ -276,7 +276,7 @@ fun LessonRow(
                         downloading -> "جارٍ التحميل…"
                         else -> "غير محمّل"
                     },
-                    fontSize = 11.sp, color = MaroonPrimary.copy(alpha = 0.7f)
+                    fontSize = 11.sp, color = brandInk().copy(alpha = 0.7f)
                 )
                 if (error != null) {
                     Text(error, fontSize = 11.sp, color = brandInk())

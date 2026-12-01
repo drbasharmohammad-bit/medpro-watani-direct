@@ -279,8 +279,8 @@ fun TelegramLinkScreen(onBack: () -> Unit) {
                         OutlinedButton(
                             onClick = { showUnlinkConfirm = true },
                             modifier = Modifier.fillMaxWidth().height(50.dp),
-                            border = BorderStroke(1.dp, MaroonPrimary),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaroonPrimary),
+                            border = BorderStroke(1.dp, brandInk()),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk()),
                             shape = MaterialTheme.shapes.medium
                         ) {
                             Text("إلغاء الربط", fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -317,8 +317,8 @@ fun TelegramLinkScreen(onBack: () -> Unit) {
                                     onClick = { showUnlinkConfirm = false },
                                     enabled = !isUnlinking,
                                     modifier = Modifier.fillMaxWidth().height(48.dp),
-                                    border = BorderStroke(1.dp, MaroonPrimary),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaroonPrimary),
+                                    border = BorderStroke(1.dp, brandInk()),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk()),
                                     shape = MaterialTheme.shapes.medium
                                 ) {
                                     Text("تراجع", fontSize = 15.sp)

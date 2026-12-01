@@ -382,7 +382,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                                 color = when {
                                     isCurrent -> MaroonPrimary
                                     isFlag -> WarningAmber
-                                    isAns -> SuccessGreen.copy(alpha = 0.2f)
+                                    isAns -> successInk().copy(alpha = 0.2f)
                                     else -> MaterialTheme.colorScheme.surface
                                 },
                                 border = BorderStroke(1.dp, lineColor()),
@@ -422,7 +422,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Surface(color = MaroonPrimary.copy(alpha = 0.12f), shape = RoundedCornerShape(6.dp)) {
+                                    Surface(color = brandInk().copy(alpha = 0.12f), shape = RoundedCornerShape(6.dp)) {
                                         Text(
                                             q.specialty,
                                             color = brandInk(),
@@ -448,8 +448,8 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                                 val isRule = ruledOutSet.contains(optIdx)
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (isSel) MaroonPrimary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.5.dp, if (isSel) MaroonPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+                                    color = if (isSel) brandInk().copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.5.dp, if (isSel) brandInk() else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .alpha(if (isRule) 0.45f else 1f)
@@ -496,7 +496,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        OutlinedButton(border = BorderStroke(1.dp, MaroonPrimary), shape = MaterialTheme.shapes.medium,
+                        OutlinedButton(border = BorderStroke(1.dp, brandInk()), shape = MaterialTheme.shapes.medium,
                             onClick = { if (currentIndex > 0) currentIndex-- },
                             enabled = currentIndex > 0,
                             modifier = Modifier.weight(1f)
@@ -582,14 +582,14 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                         Card(
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, if (isCorrect) SuccessGreen else ErrorRed),
+                            border = BorderStroke(1.dp, if (isCorrect) successInk() else errorInk()),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Text(
                                     "سؤال ${idx + 1} (${q.specialty}) — ${if (isCorrect) "إجابة صحيحة ✓" else "إجابة خاطئة ✗"}",
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isCorrect) SuccessGreen else ErrorRed,
+                                    color = if (isCorrect) successInk() else errorInk(),
                                     fontSize = 13.sp
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
@@ -601,8 +601,8 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                                             onClick = { simShowExplanation = true },
                                             modifier = Modifier.fillMaxWidth(),
                                             shape = RoundedCornerShape(10.dp),
-                                            border = BorderStroke(1.dp, MaroonPrimary),
-                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaroonPrimary)
+                                            border = BorderStroke(1.dp, brandInk()),
+                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk())
                                         ) {
                                             Text("إظهار الشرح", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                         }
@@ -633,7 +633,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                                         color = MaterialTheme.colorScheme.error
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    OutlinedButton(border = BorderStroke(1.dp, MaroonPrimary), shape = MaterialTheme.shapes.medium, onClick = ex.retry) {
+                                    OutlinedButton(border = BorderStroke(1.dp, brandInk()), shape = MaterialTheme.shapes.medium, onClick = ex.retry) {
                                         Text("إعادة تحميل الشرح", fontSize = 13.sp)
                                     }
                                 }

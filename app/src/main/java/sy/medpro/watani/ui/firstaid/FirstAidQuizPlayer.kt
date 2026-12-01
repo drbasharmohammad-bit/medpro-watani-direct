@@ -267,7 +267,7 @@ private fun FaOptionRow(letter: String, text: String, state: FaOptionState, onCl
         FaOptionState.CORRECT -> FaOptionColors(faGreenTint(), Color(0xFFBFE0CF), FaColors.Green, Color.White)
         FaOptionState.WRONG -> FaOptionColors(faRedTint(), Color(0xFFEFC9BF), FaColors.Red, Color.White)
         FaOptionState.CHOSEN -> FaOptionColors(faGoldTint(), FaColors.Gold, FaColors.Gold, Color.White)
-        else -> FaOptionColors(faNeutralOptionBg(), faLine(), Color.White, faMuted())
+        else -> FaOptionColors(faNeutralOptionBg(), faLine(), faSurface(), faMuted())
     }
     val bg = colors.bg
     val borderColor = colors.borderColor

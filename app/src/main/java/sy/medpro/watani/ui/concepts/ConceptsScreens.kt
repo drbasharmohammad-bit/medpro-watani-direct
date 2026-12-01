@@ -510,11 +510,12 @@ fun ConceptsSubjectsScreen(
 
 /** The counts line of a concepts subject card, in the library's
  * meta style (bold maroon numbers, muted words). */
+@Composable
 private fun conceptSubjectMeta(
     group: sy.medpro.watani.data.ConceptSubjectGroup
 ): androidx.compose.ui.text.AnnotatedString = buildAnnotatedString {
     val num = SpanStyle(
-        color = sy.medpro.watani.ui.library.LibColors.Maroon,
+        color = brandInk(),
         fontWeight = FontWeight.Bold
     )
     withStyle(num) { append(group.units.size.toString()) }
@@ -556,7 +557,7 @@ private fun ConceptSubjectGridCard(
                         Text(
                             group.subject.trim().firstOrNull()?.toString() ?: "؟",
                             fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp, color = sy.medpro.watani.ui.library.LibColors.Maroon
+                            fontSize = 17.sp, color = brandInk()
                         )
                     }
                 }
@@ -649,7 +650,7 @@ fun ConceptsTopicsScreen(
                             Text(
                                 (idx + 1).toString(),
                                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp, color = sy.medpro.watani.ui.library.LibColors.Maroon
+                                fontSize = 16.sp, color = brandInk()
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -784,7 +785,7 @@ private fun ConceptUnitContent(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         unit.subject ?: "",
-                        color = sy.medpro.watani.ui.library.LibColors.GoldText,
+                        color = goldInk(),
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
                     )
@@ -841,7 +842,7 @@ private fun ConceptUnitContent(
             item { ConceptBlockTitle("أفخاخ الدورات", Icons.Default.Warning) }
             items(traps) { trap ->
                 Surface(
-                    color = ErrorRed.copy(alpha = 0.06f),
+                    color = errorInk().copy(alpha = 0.06f),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -935,7 +936,7 @@ private fun ConceptUnitContent(
                                 Spacer(modifier = Modifier.height(10.dp))
                             }
                             Surface(
-                                color = GoldAccent.copy(alpha = 0.18f),
+                                color = goldInk().copy(alpha = 0.18f),
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -946,13 +947,13 @@ private fun ConceptUnitContent(
                                     Icon(
                                         Icons.Default.Lightbulb,
                                         contentDescription = null,
-                                        tint = sy.medpro.watani.ui.library.LibColors.GoldText,
+                                        tint = goldInk(),
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         mnemonic.hook,
-                                        color = sy.medpro.watani.ui.library.LibColors.GoldText,
+                                        color = goldInk(),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp,
                                         lineHeight = 22.sp
@@ -1002,7 +1003,7 @@ private fun ConceptSelfTestCard(
         Column(modifier = Modifier.padding(16.dp)) {
             if (!test.bank.isNullOrBlank()) {
                 Surface(
-                    color = MaroonPrimary.copy(alpha = 0.1f),
+                    color = brandInk().copy(alpha = 0.1f),
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
@@ -1022,13 +1023,13 @@ private fun ConceptSelfTestCard(
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = if (isCorrect) {
-                        SuccessGreen.copy(alpha = 0.10f)
+                        successInk().copy(alpha = 0.10f)
                     } else {
                         MaterialTheme.colorScheme.surface
                     },
                     border = BorderStroke(
                         1.dp,
-                        if (isCorrect) SuccessGreen
+                        if (isCorrect) successInk()
                         else sy.medpro.watani.ui.library.libLine()
                     ),
                     modifier = Modifier
@@ -1062,7 +1063,7 @@ private fun ConceptSelfTestCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, sy.medpro.watani.ui.library.libLine()),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaroonPrimary)
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk())
                 ) {
                     Text("إظهار الجواب", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }

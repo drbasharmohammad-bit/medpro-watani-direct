@@ -1,5 +1,8 @@
 package sy.medpro.watani.ui.tools
 import sy.medpro.watani.ui.library.libGoldTint
+import sy.medpro.watani.ui.library.libAccentText
+import sy.medpro.watani.ui.library.libGoldText
+import sy.medpro.watani.ui.library.libGreenText
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -151,7 +154,7 @@ fun ToolsScreen(
                         text = group.header,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
-                        color = LibColors.Maroon,
+                        color = libAccentText(),
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
@@ -192,6 +195,15 @@ private fun ToolTile(
         sy.medpro.watani.data.ToolGate.decide(gate.counts[it.id] ?: 0, gate.freeLimit, gate.activated)
     }
     val locked = decision?.access == sy.medpro.watani.data.ToolGate.Access.LOCKED
+    // Tile accents are raw design tokens in the static TOOL_GROUPS
+    // data; resolve them to the theme-following ink at the use site
+    // (raw maroon/gold-text/green are unreadable on dark surfaces).
+    val accentInk = when (tool.accent) {
+        LibColors.Maroon, LibColors.MaroonDeep -> libAccentText()
+        LibColors.GoldText -> libGoldText()
+        LibColors.Green -> libGreenText()
+        else -> tool.accent
+    }
     LibCard(
         onClick = { onToolClick(tool.target) },
         modifier = modifier
@@ -203,7 +215,7 @@ private fun ToolTile(
                     .background(libGoldTint(), RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(tool.icon, contentDescription = null, tint = tool.accent, modifier = Modifier.size(26.dp))
+                Icon(tool.icon, contentDescription = null, tint = accentInk, modifier = Modifier.size(26.dp))
             }
             Spacer(modifier = Modifier.height(10.dp))
             Text(tool.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 19.sp)
@@ -221,7 +233,7 @@ private fun ToolTile(
                         Icon(
                             Icons.Default.Lock,
                             contentDescription = null,
-                            tint = LibColors.GoldText,
+                            tint = libGoldText(),
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -229,7 +241,7 @@ private fun ToolTile(
                             "للمفعّلين — فعّل اشتراكك للمتابعة",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = LibColors.GoldText
+                            color = libGoldText()
                         )
                     }
                 } else {

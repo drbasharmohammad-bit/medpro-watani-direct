@@ -132,6 +132,33 @@ fun lineColor(): Color = when {
     else -> RoseOutline
 }
 
+/** Gold-family TEXT ink on theme surfaces (1.2.68 app-wide theme
+ *  audit): raw GoldAccentDark (#8A6D2F) as text measures ~2.9:1 on
+ *  the dark charcoal surfaces — the «اضغط…» hints and gold labels
+ *  across the cases/explanation/trainers screens were washed out
+ *  at night. Dark mode lifts to GoldAccent itself (~7:1 on the
+ *  charcoal family, the same move faGoldText made in 1.2.43);
+ *  Girl mode takes the research spec's deep gold for
+ *  meaning-bearing text; light mode keeps the design value
+ *  byte-identical. Never on gold/maroon containers. */
+/**
+ * The deep near-black plum ink (card titles on themed surfaces). In dark
+ * mode it lifts to the warm off-white primary text; light and Girl keep
+ * [MaroonInk] exactly, so light rendering is unchanged.
+ */
+@Composable
+fun deepInk(): Color = when {
+    wataniDarkTheme() -> TextOnDark
+    else -> MaroonInk
+}
+
+@Composable
+fun goldInk(): Color = when {
+    wataniGirlTheme() -> GirlDeepGold
+    wataniDarkTheme() -> GoldAccent
+    else -> GoldAccentDark
+}
+
 // ── Girl mode tokens (build 1.2.66, doctor's «Girl» mode) ───────────
 // Transcribed EXACTLY from the approved pink3r models
 // (~/workspace/pink-mode-models-2026-12-01/, build_pink3r.py + the

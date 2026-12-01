@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.CourseLogic
 import sy.medpro.watani.data.LibraryItem
 import sy.medpro.watani.ui.theme.GoldAccent
-import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * Build 1.2.53 — the course detail page's body (split out of
@@ -72,7 +72,7 @@ private fun CourseLessonsList(
     ) {
         if (!state.course.description.isNullOrBlank()) {
             item {
-                Text(state.course.description ?: "", fontSize = 13.sp, lineHeight = 19.sp, color = MaroonPrimary)
+                Text(state.course.description ?: "", fontSize = 13.sp, lineHeight = 19.sp, color = brandInk())
             }
         }
         item {
@@ -93,7 +93,7 @@ private fun CourseLessonsList(
         }
         if (state.openError != null) {
             item {
-                Text(state.openError ?: "", fontSize = 12.sp, color = MaroonPrimary)
+                Text(state.openError ?: "", fontSize = 12.sp, color = brandInk())
             }
         }
     }

@@ -28,7 +28,6 @@ import sy.medpro.watani.ui.SlimBarTitle
 import sy.medpro.watani.ui.icons.SubjectIcon
 import sy.medpro.watani.ui.icons.subjectIconRes
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.successInk
 import sy.medpro.watani.ui.theme.errorInk
@@ -365,7 +364,7 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
                         progress = { if (queue.isEmpty()) 0f else (currentIndex.toFloat() / queue.size.toFloat()).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().height(6.dp),
                         color = brandInk(),
-                        trackColor = MaroonPrimary.copy(alpha = 0.2f),
+                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
                     )
                     Text(
                         text = "${card.subject} — ${card.topic}",
@@ -494,7 +493,7 @@ private fun AnkiSubjectPicker(
                     onClick = { if (dueCount > 0) onDueSelected() },
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (dueCount > 0) MaroonPrimary.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant
+                        containerColor = if (dueCount > 0) brandInk().copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -552,7 +551,7 @@ private fun AnkiSubjectPicker(
                 Card(
                     onClick = onMixedSelected,
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.08f)),
+                    colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.08f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -576,7 +575,7 @@ private fun AnkiSubjectPicker(
                     onClick = { if (wrongCount > 0) onWrongSelected() },
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (wrongCount > 0) ErrorRed.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant
+                        containerColor = if (wrongCount > 0) errorInk().copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {

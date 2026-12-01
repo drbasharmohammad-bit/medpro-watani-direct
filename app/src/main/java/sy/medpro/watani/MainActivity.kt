@@ -95,6 +95,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import sy.medpro.watani.ui.theme.MaroonDeep
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.WataniTheme
 import sy.medpro.watani.ui.theme.GirlAccent
 import sy.medpro.watani.ui.theme.GirlBarGlass
@@ -1032,7 +1033,7 @@ class MainActivity : ComponentActivity() {
                                             onValueChange = { drawerQuery = it },
                                             singleLine = true,
                                             placeholder = { Text("ابحث في الأقسام…", fontSize = 13.sp) },
-                                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaroonPrimary) },
+                                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = brandInk()) },
                                             trailingIcon = if (drawerQuery.isNotEmpty()) {
                                                 { IconButton(onClick = { drawerQuery = "" }) { Icon(Icons.Default.Close, contentDescription = "مسح البحث") } }
                                             } else null,
@@ -1088,7 +1089,7 @@ class MainActivity : ComponentActivity() {
                                                                 modifier = Modifier.size(26.dp)
                                                             )
                                                         } else {
-                                                            Icon(icon, contentDescription = null, tint = MaroonPrimary)
+                                                            Icon(icon, contentDescription = null, tint = brandInk())
                                                         }
                                                     },
                                                     label = { Text(title, fontWeight = FontWeight.Medium, fontSize = 13.sp) },
@@ -1101,7 +1102,7 @@ class MainActivity : ComponentActivity() {
                                                                     onCheckedChange = {
                                                                         applyThemeMode(if (it) ThemeMode.DARK else ThemeMode.LIGHT)
                                                                     },
-                                                                    colors = SwitchDefaults.colors(checkedThumbColor = MaroonPrimary)
+                                                                    colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
                                                                 )
                                                             }
                                                         }
@@ -1951,7 +1952,7 @@ class MainActivity : ComponentActivity() {
                                                                                     ) {
                                                                                         CircularProgressIndicator(
                                                                                             modifier = Modifier.size(36.dp),
-                                                                                            color = MaroonPrimary,
+                                                                                            color = MaterialTheme.colorScheme.primary,
                                                                                             strokeWidth = 3.dp
                                                                                         )
                                                                                     }

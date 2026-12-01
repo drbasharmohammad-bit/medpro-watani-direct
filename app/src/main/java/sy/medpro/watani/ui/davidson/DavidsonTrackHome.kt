@@ -24,6 +24,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,12 +49,10 @@ import sy.medpro.watani.data.DavidsonIndexDto
 import sy.medpro.watani.data.DavidsonLayerDto
 import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.ui.theme.GoldAccent
-import sy.medpro.watani.ui.theme.RoseBackground
 import sy.medpro.watani.ui.theme.RoseSurface
-import sy.medpro.watani.ui.theme.RoseSurfaceVariant
 import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.brandInk
-import sy.medpro.watani.ui.theme.wataniDarkTheme
+import sy.medpro.watani.ui.theme.screenBackdrop
 
 /** The four journey components a chapter card's segments
  * summarise: problems, skills, units, drills. */
@@ -137,7 +136,7 @@ fun DavidsonTrackScreen(
             index = refreshed.index; layers = refreshed.layers; downloaded = refreshed.downloaded
         }
     }
-    Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
+    Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -323,7 +322,7 @@ private fun davChapterCardData(
 private fun DavChapterCard(data: DavChapterCardData, strings: DavStrings, onClick: () -> Unit) {
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth().clickable(enabled = data.chapter != null) { onClick() }
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -354,7 +353,7 @@ private fun DavChapterCard(data: DavChapterCardData, strings: DavStrings, onClic
                 } else if (data.unitsTotal > 0) {
                     DavPill(
                         strings.doneChip(data.unitsDone, data.unitsTotal),
-                        if (wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant else RoseSurfaceVariant,
+                        MaterialTheme.colorScheme.surfaceVariant,
                         davMuted()
                     )
                 }

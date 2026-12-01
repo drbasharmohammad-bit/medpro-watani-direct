@@ -121,7 +121,7 @@ fun AbgLabScreen(onBack: () -> Unit) {
             }
 
             item {
-                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.1f)), border = BorderStroke(1.dp, lineColor())) {
+                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f)), border = BorderStroke(1.dp, lineColor())) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("التفسير السريري الفوري:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                         Text("• الاضطراب الأولي: $primaryDisorder", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -180,8 +180,8 @@ fun EcgTrainerScreen(onBack: () -> Unit) {
                 val isSelected = selectedTrace == idx
                 Card(
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = if (isSelected) MaroonPrimary.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) MaroonPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+                    colors = CardDefaults.cardColors(containerColor = if (isSelected) brandInk().copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) brandInk() else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth().clickable { selectedTrace = idx }
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -272,7 +272,7 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
                 items(sc.second) { option ->
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = MaroonPrimary.copy(alpha = 0.06f),
+                        color = brandInk().copy(alpha = 0.06f),
                         border = BorderStroke(1.dp, lineColor()),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -297,7 +297,7 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
                 if (feedbackMessage.isNotEmpty()) {
                     item {
                         Surface(
-                            color = SuccessGreen.copy(alpha = 0.12f),
+                            color = successInk().copy(alpha = 0.12f),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -674,7 +674,7 @@ private fun HardcodedCalcDetailScreen(toolKey: String, onBack: () -> Unit) {
 private fun ScoreResultCard(scoreText: String, band: String, action: String) {
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.1f)),
+        colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f)),
         border = BorderStroke(1.dp, lineColor()),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1040,7 +1040,7 @@ private fun LabQuizTab(cases: List<LabQuizCase>) {
     val current = cases.getOrNull(index)
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (finished) {
-            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.1f)), border = BorderStroke(1.dp, lineColor()), modifier = Modifier.fillMaxWidth()) {
+            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f)), border = BorderStroke(1.dp, lineColor()), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("انتهى الاختبار!", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
                     Text("نتيجتك: $score من ${cases.size}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -1098,7 +1098,7 @@ private fun LabQuizTab(cases: List<LabQuizCase>) {
                         Text(
                             if (selectedOption == current.correctIndex) "إجابة صحيحة ✓" else "إجابة خاطئة — الصحيح: ${current.options[current.correctIndex]}",
                             fontWeight = FontWeight.Bold, fontSize = 15.sp,
-                            color = if (selectedOption == current.correctIndex) SuccessGreen else MaterialTheme.colorScheme.error
+                            color = if (selectedOption == current.correctIndex) successInk() else MaterialTheme.colorScheme.error
                         )
                         Text(current.explanation, fontSize = 13.sp, lineHeight = 20.sp)
                     }
@@ -1307,7 +1307,7 @@ private fun ScoreSpecBlock(spec: CalcSpec) {
         // extraNote and any UN documentation to its Value text, so the UI
         // does not render them separately.
         if (outcome is CalcOutcome.Value) {
-            Surface(color = MaroonPrimary.copy(alpha = 0.08f), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = brandInk().copy(alpha = 0.08f), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Text("النتيجة: ${outcome.text}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(12.dp))
             }
         } else if (outcome is CalcOutcome.Rejected && answered < required) {
@@ -1451,7 +1451,7 @@ private fun NumericSpecBlock(spec: CalcSpec) {
             }
         }
         if (outcome is CalcOutcome.Value) {
-            Surface(color = MaroonPrimary.copy(alpha = 0.08f), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = brandInk().copy(alpha = 0.08f), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Text("النتيجة: ${outcome.text}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(12.dp))
             }
         }

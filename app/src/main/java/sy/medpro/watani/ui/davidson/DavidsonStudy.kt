@@ -24,6 +24,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,11 +48,11 @@ import sy.medpro.watani.data.DavidsonLayerItemDto
 import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.data.DavidsonUnitDto
 import sy.medpro.watani.ui.theme.ErrorRed
-import sy.medpro.watani.ui.theme.MaroonContainer
-import sy.medpro.watani.ui.theme.RoseBackground
-import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.successInk
+import sy.medpro.watani.ui.theme.errorInk
+import sy.medpro.watani.ui.theme.featuredCardBackground
+import sy.medpro.watani.ui.theme.screenBackdrop
 import sy.medpro.watani.ui.theme.brandInk
 
 private const val CHIP_BG_ALPHA = 0.12f
@@ -93,7 +94,7 @@ fun DavidsonLayerScreen(
     // seen/open state is keyed by the GLOBAL item index, so
     // filtering never renumbers progress.
     val visible = layer?.let { DavidsonAccess.layerItemsForChapter(it, chapter) }.orEmpty()
-    Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
+    Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         DavStudyHeader(title = layer?.title ?: davLayerFallback(strings, file), onBack = onBack)
         when {
             failed -> Text(strings.layerUnavailable, modifier = Modifier.padding(16.dp), color = davInk())
@@ -135,7 +136,7 @@ private fun davLayerFallback(strings: DavStrings, file: String): String = when (
 private fun DavLayerItemCard(item: DavidsonLayerItemDto, seen: Boolean, open: Boolean, onToggle: () -> Unit) {
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth().clickable { onToggle() }
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -173,7 +174,7 @@ fun DavidsonCardsScreen(store: DavidsonStore, lang: String, unitId: String, onBa
         val loaded = withContext(Dispatchers.IO) { store.loadUnit(lang, unitId) }
         if (loaded == null) failed = true else unit = loaded
     }
-    Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
+    Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         DavStudyHeader(title = strings.cardsHeading, onBack = onBack)
         when {
             failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = davInk())
@@ -197,7 +198,7 @@ private fun DavFlashCard(card: DavidsonCardDto, strings: DavStrings) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (flipped) MaroonContainer else RoseSurface
+            containerColor = if (flipped) featuredCardBackground() else MaterialTheme.colorScheme.surface
         ),
         modifier = Modifier.fillMaxWidth().clickable { flipped = !flipped }
     ) {
@@ -231,7 +232,7 @@ fun DavidsonCaseScreen(
         if (loaded == null) failed = true else unit = loaded
     }
     val caseData = if (big) unit?.bigCase else unit?.case
-    Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
+    Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         DavStudyHeader(
             title = caseData?.title ?: if (big) strings.bigCaseTile else strings.caseTile,
             onBack = onBack
@@ -283,7 +284,7 @@ private fun DavCaseStepView(
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -305,7 +306,7 @@ private fun DavCaseStepView(
                         (if (isCorrect) strings.correctChoice else strings.wrongChoice) +
                             " — " + choice.feedback,
                         fontSize = 13.sp,
-                        color = if (isCorrect) SuccessGreen else ErrorRed,
+                        color = if (isCorrect) successInk() else errorInk(),
                         modifier = Modifier.padding(vertical = 4.dp)
                     )
                 }
@@ -338,7 +339,7 @@ private fun DavCaseChoiceBox(
                 when {
                     answered && isCorrect -> SuccessGreen.copy(alpha = CHIP_BG_ALPHA)
                     answered && isChosen -> ErrorRed.copy(alpha = CHIP_BG_ALPHA)
-                    else -> RoseBackground
+                    else -> MaterialTheme.colorScheme.background
                 }
             )
             .then(
@@ -364,7 +365,7 @@ fun DavidsonExitScreen(store: DavidsonStore, lang: String, unitId: String, onBac
         val loaded = withContext(Dispatchers.IO) { store.loadUnit(lang, unitId) }
         if (loaded == null) failed = true else unit = loaded
     }
-    Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
+    Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         DavStudyHeader(title = strings.exitTile, onBack = onBack)
         when {
             failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = davInk())

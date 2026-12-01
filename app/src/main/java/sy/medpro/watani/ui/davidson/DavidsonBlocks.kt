@@ -24,6 +24,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,16 +55,12 @@ import sy.medpro.watani.data.DavidsonBlockDto
 import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.data.DavidsonTermDto
 import sy.medpro.watani.ui.ImageDecode
-import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.GoldAccent
-import sy.medpro.watani.ui.theme.GoldAccentDark
-import sy.medpro.watani.ui.theme.MaroonContainer
-import sy.medpro.watani.ui.theme.MaroonInk
-import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseOutline
-import sy.medpro.watani.ui.theme.RoseSurface
-import sy.medpro.watani.ui.theme.RoseSurfaceVariant
+import sy.medpro.watani.ui.theme.deepInk
 import sy.medpro.watani.ui.theme.lineColor
+import sy.medpro.watani.ui.theme.errorInk
+import sy.medpro.watani.ui.theme.featuredCardBackground
+import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.brandInk
 
 private const val TERM_TAG = "davterm"
@@ -141,7 +138,7 @@ private fun DavParagraph(
     Column {
         val title = block.title
         if (!title.isNullOrBlank()) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaroonInk)
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = deepInk())
             Spacer(Modifier.height(4.dp))
         }
         val text = block.text
@@ -160,7 +157,7 @@ private fun DavBookBoxCard(
 ) {
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaroonContainer),
+        colors = CardDefaults.cardColors(containerColor = featuredCardBackground()),
         border = BorderStroke(1.5.dp, GoldAccent),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
@@ -169,14 +166,14 @@ private fun DavBookBoxCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 DavPill(
                     strings.fromTheChapter,
-                    MaroonPrimary.copy(alpha = PILL_BG_ALPHA),
-                    MaroonPrimary
+                    brandInk().copy(alpha = PILL_BG_ALPHA),
+                    brandInk()
                 )
                 Spacer(Modifier.weight(1f))
                 val number = DavidsonAccess.boxNumber(block.title)
                 Text(
                     strings.bookBox + (number?.let { " " + it } ?: ""),
-                    color = GoldAccentDark,
+                    color = goldInk(),
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )
@@ -186,7 +183,7 @@ private fun DavBookBoxCard(
                 DavidsonAccess.boxTitle(block.title),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaroonInk
+                color = deepInk()
             )
             val kindLabel = when (block.boxKind) {
                 "emergency" -> strings.boxKindEmergency
@@ -195,7 +192,7 @@ private fun DavBookBoxCard(
             }
             if (kindLabel != null) {
                 Spacer(Modifier.height(8.dp))
-                DavPill(kindLabel, RoseSurface, if (block.boxKind == "emergency") ErrorRed else MaroonPrimary)
+                DavPill(kindLabel, MaterialTheme.colorScheme.surfaceVariant, if (block.boxKind == "emergency") errorInk() else brandInk())
             }
             val text = block.text
             if (!text.isNullOrBlank()) {
@@ -215,7 +212,7 @@ private fun DavTableCard(block: DavidsonBlockDto, strings: DavStrings) {
     val body = if (block.columns != null) allRows else allRows.drop(1)
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, lineColor()),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -223,7 +220,7 @@ private fun DavTableCard(block: DavidsonBlockDto, strings: DavStrings) {
             val number = DavidsonAccess.boxNumber(block.title)
             Text(
                 strings.bookBox + (number?.let { " " + it } ?: ""),
-                color = GoldAccentDark,
+                color = goldInk(),
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.5.sp
             )
@@ -231,17 +228,17 @@ private fun DavTableCard(block: DavidsonBlockDto, strings: DavStrings) {
                 DavidsonAccess.boxTitle(block.title),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaroonInk
+                color = deepInk()
             )
             Spacer(Modifier.height(10.dp))
-            Row(modifier = Modifier.fillMaxWidth().background(MaroonContainer)) {
+            Row(modifier = Modifier.fillMaxWidth().background(featuredCardBackground())) {
                 for (cell in header) {
                     Text(
                         cell,
                         modifier = Modifier.weight(1f).padding(10.dp),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = GoldAccentDark
+                        color = goldInk()
                     )
                 }
             }
@@ -257,7 +254,7 @@ private fun DavTableCard(block: DavidsonBlockDto, strings: DavStrings) {
                         )
                     }
                 }
-                HorizontalDivider(color = RoseOutline)
+                HorizontalDivider(color = lineColor())
             }
         }
     }
@@ -291,18 +288,18 @@ private fun DavFigureCard(
     }
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row {
-                Icon(Icons.Filled.Image, null, tint = GoldAccentDark, modifier = Modifier.size(28.dp))
+                Icon(Icons.Filled.Image, null, tint = goldInk(), modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(strings.figureLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = GoldAccentDark)
+                    Text(strings.figureLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = goldInk())
                     val title = block.title
                     if (!title.isNullOrBlank()) {
-                        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaroonInk)
+                        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = deepInk())
                     }
                 }
             }
@@ -310,14 +307,14 @@ private fun DavFigureCard(
                 Spacer(Modifier.height(10.dp))
                 Box(
                     Modifier.fillMaxWidth().aspectRatio(ratio)
-                        .clip(RoundedCornerShape(12.dp)).background(RoseSurface),
+                        .clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface),
                     contentAlignment = Alignment.Center
                 ) {
                     val ready = bitmap
                     if (ready != null) {
                         Image(ready.asImageBitmap(), block.title, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
                     } else {
-                        Icon(Icons.Filled.Image, null, tint = GoldAccentDark, modifier = Modifier.size(30.dp))
+                        Icon(Icons.Filled.Image, null, tint = goldInk(), modifier = Modifier.size(30.dp))
                     }
                 }
             }
@@ -347,7 +344,7 @@ private fun DavExamMapCard(
         .filter { it.isNotBlank() }
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, GoldAccent),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -356,12 +353,12 @@ private fun DavExamMapCard(
                 strings.examMapLabel,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = GoldAccentDark
+                color = goldInk()
             )
             val title = block.title
             if (!title.isNullOrBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaroonInk)
+                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = deepInk())
             }
             Spacer(Modifier.height(10.dp))
             for (point in points) {
@@ -369,7 +366,7 @@ private fun DavExamMapCard(
                     Icon(
                         Icons.Filled.Check,
                         contentDescription = null,
-                        tint = GoldAccentDark,
+                        tint = goldInk(),
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(8.dp))
@@ -392,7 +389,8 @@ fun DavTermText(
     color: Color,
     onTerm: (DavidsonTermDto) -> Unit
 ) {
-    val annotated = remember(text, terms) { buildTermAnnotated(text, terms) }
+    val termInk = goldInk()
+    val annotated = remember(text, terms, termInk) { buildTermAnnotated(text, terms, termInk) }
     ClickableText(
         text = annotated,
         style = TextStyle(
@@ -409,7 +407,7 @@ fun DavTermText(
     )
 }
 
-private fun buildTermAnnotated(text: String, terms: List<DavidsonTermDto>): AnnotatedString {
+private fun buildTermAnnotated(text: String, terms: List<DavidsonTermDto>, termInk: Color): AnnotatedString {
     data class Match(val start: Int, val end: Int, val termIndex: Int)
     val found = mutableListOf<Match>()
     terms.forEachIndexed { ti, term ->
@@ -438,7 +436,7 @@ private fun buildTermAnnotated(text: String, terms: List<DavidsonTermDto>): Anno
         for (m in kept) {
             addStyle(
                 SpanStyle(
-                    color = GoldAccentDark,
+                    color = termInk,
                     background = GoldAccent.copy(alpha = TERM_BG_ALPHA),
                     textDecoration = TextDecoration.Underline,
                     fontWeight = FontWeight.SemiBold

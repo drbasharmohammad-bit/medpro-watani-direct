@@ -625,7 +625,7 @@ fun LibraryScreen(
                             Modifier.fillMaxWidth().padding(32.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator(color = MaroonPrimary)
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -761,7 +761,7 @@ private fun LibrarySearchField(
             )
         },
         leadingIcon = {
-            Icon(Icons.Default.Search, contentDescription = null, tint = LibColors.Maroon, modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.Search, contentDescription = null, tint = libAccentText(), modifier = Modifier.size(20.dp))
         },
         trailingIcon = {
             if (query.isNotEmpty()) {
@@ -888,7 +888,7 @@ private fun SubjectsGridScreen(
                             ) {
                                 Icon(
                                     Icons.Default.PlayArrow, contentDescription = null,
-                                    tint = LibColors.Maroon, modifier = Modifier.size(20.dp)
+                                    tint = libAccentText(), modifier = Modifier.size(20.dp)
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
@@ -1036,7 +1036,7 @@ private fun SubjectGridCard(
                         Text(
                             subject.name?.trim()?.firstOrNull()?.toString() ?: "؟",
                             fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp, color = LibColors.Maroon
+                            fontSize = 17.sp, color = libAccentText()
                         )
                     }
                 }
@@ -1047,14 +1047,15 @@ private fun SubjectGridCard(
                     modifier = Modifier.weight(1f)
                 )
             }
+            val metaAccent = libAccentText()
             val metaText = buildAnnotatedString {
-                withStyle(SpanStyle(color = LibColors.Maroon, fontWeight = FontWeight.Bold)) {
+                withStyle(SpanStyle(color = metaAccent, fontWeight = FontWeight.Bold)) {
                     append(videos.size.toString())
                 }
                 append(" فيديو")
                 append("  ·  ")
                 if (bookletCount > 0) {
-                    withStyle(SpanStyle(color = LibColors.Maroon, fontWeight = FontWeight.Bold)) {
+                    withStyle(SpanStyle(color = metaAccent, fontWeight = FontWeight.Bold)) {
                         append(bookletCount.toString())
                     }
                     append(" ")
@@ -1119,7 +1120,7 @@ private fun LibraryGroupLabel(text: String, countText: String? = null) {
         Text(
             text,
             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-            fontSize = 12.5.sp, color = LibColors.GoldText
+            fontSize = 12.5.sp, color = libGoldText()
         )
         Box(
             Modifier
@@ -1383,7 +1384,7 @@ private fun LibraryVideoRow(
                 ) {
                     Icon(
                         Icons.Default.PlayArrow, contentDescription = "تشغيل",
-                        tint = if (isDownloaded) Color.White else LibColors.Maroon,
+                        tint = if (isDownloaded) Color.White else libAccentText(),
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1417,7 +1418,7 @@ private fun LibraryVideoRow(
                             Text(
                                 "محمّل على الجهاز",
                                 fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp, color = LibColors.Green
+                                fontSize = 12.sp, color = libGreenText()
                             )
                         } else {
                             Text(
@@ -1437,7 +1438,7 @@ private fun LibraryVideoRow(
                             LinearProgressIndicator(
                                 progress = { downloadProgress.coerceIn(0f, 1f) },
                                 modifier = Modifier.width(56.dp),
-                                color = LibColors.Maroon
+                                color = MaterialTheme.colorScheme.primary
                             )
                             Text(
                                 "${(downloadProgress * 100).toInt()}٪",
@@ -1447,7 +1448,7 @@ private fun LibraryVideoRow(
                         } else {
                             CircularProgressIndicator(
                                 Modifier.size(36.dp),
-                                color = LibColors.Maroon, strokeWidth = 3.dp
+                                color = MaterialTheme.colorScheme.primary, strokeWidth = 3.dp
                             )
                         }
                     }
@@ -1471,7 +1472,7 @@ private fun LibraryVideoRow(
                     ) {
                         Icon(
                             Icons.Default.Download, "تحميل",
-                            tint = LibColors.GoldText, modifier = Modifier.size(19.dp)
+                            tint = libGoldText(), modifier = Modifier.size(19.dp)
                         )
                     }
                 }
@@ -1514,7 +1515,7 @@ private fun LibraryVideoRow(
                         ) {
                             Icon(
                                 Icons.Default.MenuBook, contentDescription = null,
-                                tint = LibColors.GoldText, modifier = Modifier.size(19.dp)
+                                tint = libGoldText(), modifier = Modifier.size(19.dp)
                             )
                         }
                         if (bookletDownloaded) {
@@ -1538,7 +1539,7 @@ private fun LibraryVideoRow(
                         Text(
                             "كتيّب القسم",
                             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp, color = LibColors.Maroon
+                            fontSize = 13.sp, color = libAccentText()
                         )
                         Text(
                             bookletMeta?.title?.takeIf { it.isNotBlank() }
@@ -1582,7 +1583,7 @@ private fun LibraryVideoRow(
                         Text(
                             "قرأت ${(bookletReadingFraction.coerceIn(0f, 1f) * 100).toInt()}٪",
                             fontFamily = NotoSansArabicFontFamily,
-                            fontSize = 11.sp, color = LibColors.GoldText
+                            fontSize = 11.sp, color = libGoldText()
                         )
                     }
                 }
@@ -1740,7 +1741,7 @@ private fun LibraryEmptyState(onReload: () -> Unit) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         Icons.Default.LibraryBooks, null,
-                        tint = if (sy.medpro.watani.ui.theme.wataniDarkTheme()) GoldAccent else MaroonPrimary,
+                        tint = if (sy.medpro.watani.ui.theme.wataniDarkTheme()) GoldAccent else sy.medpro.watani.ui.theme.brandInk(),
                         modifier = Modifier.size(48.dp)
                     )
                 }

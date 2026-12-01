@@ -31,6 +31,7 @@ import sy.medpro.watani.data.*
 import sy.medpro.watani.ui.SlimSubBar
 import sy.medpro.watani.ui.SlimBarTitle
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 import java.io.File
 
 /**
@@ -244,16 +245,16 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
             when {
                 isLoading -> {
                     Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(color = MaroonPrimary)
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(statusText, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
-                        LinearProgressIndicator(progress = { downloadProgress }, modifier = Modifier.fillMaxWidth().height(8.dp), color = MaroonPrimary)
+                        LinearProgressIndicator(progress = { downloadProgress }, modifier = Modifier.fillMaxWidth().height(8.dp), color = MaterialTheme.colorScheme.primary)
                     }
                 }
                 auscultationEnvelope?.clips.isNullOrEmpty() -> {
                     Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(64.dp))
+                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
                         Spacer(modifier = Modifier.height(12.dp))
                         Text("تعذر تحميل حزمة الأصوات.", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Spacer(modifier = Modifier.height(8.dp))
@@ -289,7 +290,7 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                                                     Icon(
                                                         imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                                         contentDescription = "تشغيل",
-                                                        tint = MaroonPrimary
+                                                        tint = brandInk()
                                                     )
                                                 }
                                                 Spacer(modifier = Modifier.width(8.dp))
@@ -307,7 +308,7 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                                                                 "ملاحظة: التشخيص المعروض هو تشخيص المريض المسجّل، وليس استنتاجًا من هذا الصوت.",
                                                                 fontSize = 13.sp,
                                                                 fontWeight = FontWeight.Bold,
-                                                                color = MaroonPrimary
+                                                                color = brandInk()
                                                             )
                                                         }
                                                     }
@@ -326,7 +327,7 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                                 Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                                         Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text("استمع للصوت وحدد النتيجة السريرية الأرجح:", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaroonPrimary)
+                                            Text("استمع للصوت وحدد النتيجة السريرية الأرجح:", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                                             Spacer(modifier = Modifier.height(16.dp))
                                             Button(shape = MaterialTheme.shapes.medium,
                                                 onClick = { playAudio(qClip) },

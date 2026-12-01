@@ -29,9 +29,7 @@ import sy.medpro.watani.data.MistakesSrs
 import sy.medpro.watani.data.getCorrectIndices
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.quiz.QuestionCard
-import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.successInk
 import sy.medpro.watani.ui.theme.errorInk
@@ -212,7 +210,7 @@ fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Surface(shape = CircleShape, color = MaroonPrimary.copy(alpha = 0.12f), modifier = Modifier.size(96.dp)) {
+                        Surface(shape = CircleShape, color = brandInk().copy(alpha = 0.12f), modifier = Modifier.size(96.dp)) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = brandInk(), modifier = Modifier.size(48.dp))
                             }
@@ -326,7 +324,7 @@ fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
                                         dueLabel(entry, now),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (MistakesSrs.isDue(entry, now)) ErrorRed else MaroonPrimary
+                                        color = if (MistakesSrs.isDue(entry, now)) errorInk() else brandInk()
                                     )
                                 }
                                 if (entry.wrongCount > 1) {
@@ -344,7 +342,7 @@ fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
                             Card(
                                 shape = RoundedCornerShape(14.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.35f)),
+                                border = BorderStroke(1.dp, successInk().copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth().clickable { showMastered = !showMastered }
                             ) {
                                 Row(

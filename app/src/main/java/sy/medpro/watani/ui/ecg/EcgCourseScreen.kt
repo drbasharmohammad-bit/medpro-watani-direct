@@ -65,7 +65,6 @@ import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.clinical.AuscultationTrainerScreen
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseSurfaceVariant
 import sy.medpro.watani.ui.theme.brandInk
 
 private data class UnitEntry(
@@ -390,7 +389,7 @@ fun EcgCourseScreen(onBack: () -> Unit) {
             when {
                 isLoading -> CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
-                    color = brandInk()
+                    color = MaterialTheme.colorScheme.primary
                 )
                 envelope == null -> Text(
                     "تعذّر تحميل محتوى الكورس — تحقق من الاتصال وحاول مجددًا.",
@@ -462,7 +461,7 @@ fun EcgCourseScreen(onBack: () -> Unit) {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = RoseSurfaceVariant)
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                             ) {
                                 Column(modifier = Modifier.padding(16.dp)) {
                                     Text("تقدّمك بالكورس", fontWeight = FontWeight.Bold, fontSize = 15.sp)

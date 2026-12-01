@@ -22,6 +22,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,16 +50,15 @@ import sy.medpro.watani.ui.theme.DarkMaroonBackground
 import sy.medpro.watani.ui.theme.DarkMaroonSurface
 import sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
 import sy.medpro.watani.ui.theme.GoldAccent
-import sy.medpro.watani.ui.theme.GoldAccentDark
-import sy.medpro.watani.ui.theme.MaroonContainer
 import sy.medpro.watani.ui.theme.MaroonDeep
 import sy.medpro.watani.ui.theme.MaroonInk
+import sy.medpro.watani.ui.theme.deepInk
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseSurface
-import sy.medpro.watani.ui.theme.RoseSurfaceVariant
 import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.successInk
+import sy.medpro.watani.ui.theme.featuredCardBackground
+import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.errorInk
 
 private const val TICK_MS = 1000L
@@ -340,7 +340,7 @@ private fun DavDrillCard(
 ) {
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
@@ -348,7 +348,7 @@ private fun DavDrillCard(
             Text(
                 strings.drillWord + " " + (idx + 1) +
                     (ref?.let { " — " + strings.bookBox + " " + it } ?: ""),
-                color = GoldAccentDark,
+                color = goldInk(),
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -379,11 +379,11 @@ private fun DavAnswerBlock(item: DavidsonLayerItemDto, strings: DavStrings, onAs
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(MaroonContainer)
+                .background(featuredCardBackground())
                 .padding(14.dp)
         ) {
             Column {
-                Text(strings.answerLabel, fontWeight = FontWeight.Bold, color = MaroonInk, fontSize = 14.sp)
+                Text(strings.answerLabel, fontWeight = FontWeight.Bold, color = deepInk(), fontSize = 14.sp)
                 Spacer(Modifier.height(6.dp))
                 Text(item.text.orEmpty(), color = davInk(), fontSize = 14.5.sp, lineHeight = 22.sp)
             }
@@ -405,7 +405,7 @@ private fun DavAnswerBlock(item: DavidsonLayerItemDto, strings: DavStrings, onAs
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(RoseSurfaceVariant)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .clickable { onAssess(false) }
                     .padding(12.dp),
                 contentAlignment = Alignment.Center

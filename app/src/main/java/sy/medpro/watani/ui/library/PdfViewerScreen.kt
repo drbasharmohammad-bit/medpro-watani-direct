@@ -69,6 +69,7 @@ import sy.medpro.watani.data.PdfiumTextEngine
 import sy.medpro.watani.data.SearchHit
 import sy.medpro.watani.data.WordBox
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.GoldAccent
 import java.io.File
 import java.util.concurrent.Executors
@@ -824,7 +825,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
             // dead screen while the book opens.
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = MaroonPrimary)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.height(14.dp))
                     Text("جارٍ فتح الكتاب…", color = Color.White, fontSize = 13.5.sp)
                 }
@@ -1843,7 +1844,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(36.dp),
-                                        color = MaroonPrimary,
+                                        color = MaterialTheme.colorScheme.primary,
                                         strokeWidth = 3.dp
                                     )
                                     Spacer(Modifier.height(10.dp))
@@ -2493,7 +2494,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(item.title, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                    Text("${item.page + 1}", fontSize = 12.sp, color = MaroonPrimary)
+                                    Text("${item.page + 1}", fontSize = 12.sp, color = brandInk())
                                 }
                             }
                         }
@@ -2532,7 +2533,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("الصفحة ${th.page + 1}", fontSize = 11.sp, color = MaroonPrimary)
+                                            Text("الصفحة ${th.page + 1}", fontSize = 11.sp, color = brandInk())
                                             Text(
                                                 th.text.take(80),
                                                 fontSize = 13.sp,
@@ -2593,7 +2594,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                         Text(recent.title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                                         Text(
                                             "صفحة ${recent.page + 1} من ${recent.totalPages}",
-                                            fontSize = 11.sp, color = MaroonPrimary
+                                            fontSize = 11.sp, color = brandInk()
                                         )
                                     }
                                 }
@@ -2634,7 +2635,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                             }
                             Text(
                                 "أنت في الصفحة ${currentPage + 1} — $remainingText",
-                                fontSize = 11.5.sp, color = MaroonPrimary
+                                fontSize = 11.5.sp, color = brandInk()
                             )
                         }
                     },

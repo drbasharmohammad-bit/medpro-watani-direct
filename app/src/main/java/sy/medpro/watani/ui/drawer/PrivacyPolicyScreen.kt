@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.ui.concepts.ConceptRichText
-import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * سياسة الخصوصية وشروط الاستخدام وإخلاء المسؤولية الطبية (بناء
@@ -100,7 +100,7 @@ fun PolicyBlockView(block: PolicyBlock) {
                 block.text,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaroonPrimary,
+                color = brandInk(),
                 lineHeight = 28.sp
             )
             Spacer(modifier = Modifier.height(10.dp))
@@ -111,7 +111,7 @@ fun PolicyBlockView(block: PolicyBlock) {
                 block.text,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaroonPrimary,
+                color = brandInk(),
                 lineHeight = 24.sp
             )
             Spacer(modifier = Modifier.height(6.dp))

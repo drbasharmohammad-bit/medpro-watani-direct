@@ -38,6 +38,7 @@ import sy.medpro.watani.data.AppUpdate
 import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * Phase-2 hardening (Nov 2026): the min-version block screen. Shown
@@ -124,7 +125,7 @@ fun UpdateRequiredScreen() {
         Icon(
             Icons.Default.SystemUpdate,
             contentDescription = null,
-            tint = MaroonPrimary,
+            tint = brandInk(),
             modifier = Modifier.size(72.dp)
         )
         Spacer(modifier = Modifier.height(24.dp))
@@ -132,7 +133,7 @@ fun UpdateRequiredScreen() {
             "يلزم تحديث التطبيق",
             fontWeight = FontWeight.Bold,
             fontSize = 24.sp, lineHeight = 36.sp,
-            color = MaroonPrimary,
+            color = brandInk(),
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(12.dp))
@@ -149,7 +150,7 @@ fun UpdateRequiredScreen() {
                 LinearProgressIndicator(
                     progress = { progress },
                     modifier = Modifier.fillMaxWidth(),
-                    color = MaroonPrimary
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(

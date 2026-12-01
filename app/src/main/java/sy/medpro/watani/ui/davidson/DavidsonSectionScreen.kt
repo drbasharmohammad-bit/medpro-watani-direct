@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,9 +35,8 @@ import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.ui.library.PdfViewerScreen
 import sy.medpro.watani.ui.theme.GoldAccent
-import sy.medpro.watani.ui.theme.RoseBackground
-import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.screenBackdrop
 
 /**
  * Build 1.2.57 — the Davidson section, redesigned on the
@@ -144,7 +144,7 @@ private fun DavidsonTracksHome(onOpenTrack: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(RoseBackground)
+            .background(screenBackdrop())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -167,7 +167,7 @@ private fun DavidsonTracksHome(onOpenTrack: (String) -> Unit) {
 private fun DavidsonTrackCard(title: String, subtitle: String, onClick: () -> Unit) {
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth().clickable { onClick() }
     ) {
         Row(modifier = Modifier.padding(16.dp)) {

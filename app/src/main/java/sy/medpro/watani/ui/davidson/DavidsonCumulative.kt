@@ -18,6 +18,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,9 +36,8 @@ import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonExitQuestionDto
 import sy.medpro.watani.data.DavidsonStore
-import sy.medpro.watani.ui.theme.RoseBackground
-import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.screenBackdrop
 
 /**
  * Build 1.2.58, proposal 11 — the cumulative test: a mixed
@@ -63,7 +63,7 @@ fun DavidsonCumulativeScreen(store: DavidsonStore, lang: String, onBack: () -> U
         }
         pool = loaded
     }
-    Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
+    Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         DavStudyHeader(title = strings.cumulativeTile, onBack = onBack)
         val loaded = pool
         when {
@@ -147,7 +147,7 @@ private fun DavCumulativeBody(
 fun DavCumulativeCard(strings: DavStrings, doneCount: Int, onOpen: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onOpen() },
-        colors = CardDefaults.cardColors(containerColor = RoseSurface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(

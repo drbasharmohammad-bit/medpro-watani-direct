@@ -159,7 +159,7 @@ fun ProceduresWingScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(Icons.Default.PendingActions, contentDescription = null, tint = GoldAccentDark, modifier = Modifier.size(56.dp))
+                    Icon(Icons.Default.PendingActions, contentDescription = null, tint = goldInk(), modifier = Modifier.size(56.dp))
                     Spacer(modifier = Modifier.height(14.dp))
                     Text("تعذر تحميل الإجراءات", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(8.dp))
@@ -240,7 +240,7 @@ private fun ProceduresList(procedures: List<ProcedureDto>, onOpen: (ProcedureDto
                     modifier = Modifier.fillMaxWidth().clickable { onOpen(proc) }
                 ) {
                     Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = RoundedCornerShape(12.dp), color = MaroonPrimary.copy(alpha = 0.1f), modifier = Modifier.size(48.dp)) {
+                        Surface(shape = RoundedCornerShape(12.dp), color = brandInk().copy(alpha = 0.1f), modifier = Modifier.size(48.dp)) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.Checklist, contentDescription = null, tint = brandInk())
                             }
@@ -311,7 +311,7 @@ private fun ProcedureDetail(
         }
         items(procedure.orderedSteps(), key = { it.order ?: 0 }) { step ->
             Surface(
-                color = MaroonPrimary.copy(alpha = 0.06f),
+                color = brandInk().copy(alpha = 0.06f),
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -440,7 +440,7 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
                 val pos = placed.indexOf(step) + 1
                 Card(
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.08f)),
+                    colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.08f)),
                     border = BorderStroke(1.dp, lineColor()),
                     modifier = Modifier.fillMaxWidth().clickable {
                         placed = placed - step
@@ -540,16 +540,16 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = when {
-                            missedCritical -> ErrorRed.copy(alpha = 0.08f)
-                            atRightPlace -> SuccessGreen.copy(alpha = 0.08f)
+                            missedCritical -> errorInk().copy(alpha = 0.08f)
+                            atRightPlace -> successInk().copy(alpha = 0.08f)
                             else -> MaterialTheme.colorScheme.surface
                         }
                     ),
                     border = BorderStroke(
                         1.dp,
                         when {
-                            missedCritical -> ErrorRed
-                            atRightPlace -> SuccessGreen
+                            missedCritical -> errorInk()
+                            atRightPlace -> successInk()
                             else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                         }
                     ),
@@ -559,7 +559,7 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
                         Icon(
                             if (atRightPlace) Icons.Default.CheckCircle else Icons.Default.Cancel,
                             contentDescription = null,
-                            tint = if (atRightPlace) SuccessGreen else ErrorRed,
+                            tint = if (atRightPlace) successInk() else errorInk(),
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))

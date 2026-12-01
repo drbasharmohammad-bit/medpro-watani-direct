@@ -150,7 +150,7 @@ fun LeaderboardScreen() {
                         item {
                             Card(
                                 shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaroonPrimary.copy(alpha = 0.1f)),
+                                colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -251,7 +251,7 @@ fun LeaderboardScreen() {
                                         }
                                     }
                                     Surface(
-                                        color = MaroonPrimary.copy(alpha = 0.1f),
+                                        color = brandInk().copy(alpha = 0.1f),
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
                                         Text(

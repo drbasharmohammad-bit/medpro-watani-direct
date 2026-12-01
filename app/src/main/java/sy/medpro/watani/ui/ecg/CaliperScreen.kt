@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.EcgEnvelope
 import sy.medpro.watani.ui.isExpandedWidth
-import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * Measurement bench (build 1.2.4): draggable calipers over a rhythm
@@ -99,7 +99,7 @@ fun CaliperScreen(envelope: EcgEnvelope, onBack: () -> Unit) {
                 }
             )
             if (readout.isNotBlank()) {
-                Text(readout, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MaroonPrimary)
+                Text(readout, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = brandInk())
             }
             Text(
                 "تلميح: الفرجار يلتصق بأقرب قمّة عند إفلاته. جرّب قياس PR (من بداية P إلى بداية QRS) وQT (من بداية QRS إلى نهاية T).",
@@ -115,7 +115,7 @@ fun CaliperScreen(envelope: EcgEnvelope, onBack: () -> Unit) {
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("حاسبة QTc (بازيت)", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text("حاسبة QTc (بازيت)", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(

@@ -404,7 +404,7 @@ fun EponymsAtlasScreen(onBack: () -> Unit) {
                     Card(
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, if (isMastered) SuccessGreen else RoseOutline),
+                        border = BorderStroke(1.dp, if (isMastered) successInk() else lineColor()),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -415,7 +415,7 @@ fun EponymsAtlasScreen(onBack: () -> Unit) {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    color = MaroonPrimary.copy(alpha = 0.12f),
+                                    color = brandInk().copy(alpha = 0.12f),
                                     shape = RoundedCornerShape(6.dp)
                                 ) {
                                     Text(
@@ -430,7 +430,7 @@ fun EponymsAtlasScreen(onBack: () -> Unit) {
                                     text = item.englishName,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = GoldAccentDark
+                                    color = goldInk()
                                 )
                             }
 
@@ -446,7 +446,7 @@ fun EponymsAtlasScreen(onBack: () -> Unit) {
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
-                                    Text("المرض أو الآلية الموافقة:", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MaroonDeep)
+                                    Text("المرض أو الآلية الموافقة:", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = brandInk())
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(item.associatedCondition, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                                 }
@@ -459,9 +459,9 @@ fun EponymsAtlasScreen(onBack: () -> Unit) {
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.Top) {
-                                    Icon(Icons.Default.Star, contentDescription = null, tint = GoldAccentDark, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Star, contentDescription = null, tint = goldInk(), modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(item.nationalExamKey, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaroonDeep)
+                                    Text(item.nationalExamKey, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk())
                                 }
                             }
 
@@ -540,7 +540,7 @@ fun OfflineEcgAtlasScreen(onBack: () -> Unit) {
                 Card(
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.5.dp, RoseOutline),
+                    border = BorderStroke(1.5.dp, lineColor()),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -553,7 +553,7 @@ fun OfflineEcgAtlasScreen(onBack: () -> Unit) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.MonitorHeart, contentDescription = null, tint = errorInk(), modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(selectedCase.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaroonDeep)
+                                Text(selectedCase.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                             }
                             Text("25 mm/s • 10 mm/mV", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = brandInk())
                         }
@@ -587,7 +587,7 @@ fun OfflineEcgAtlasScreen(onBack: () -> Unit) {
                         Text("التحليل التخطيطي والتدبير السريري المعتمد", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
 
                         Surface(
-                            color = MaroonPrimary.copy(alpha = 0.08f),
+                            color = brandInk().copy(alpha = 0.08f),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -598,7 +598,7 @@ fun OfflineEcgAtlasScreen(onBack: () -> Unit) {
                             }
                         }
 
-                        Text("المعايير التشخيصية على ورقة التخطيط:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaroonDeep)
+                        Text("المعايير التشخيصية على ورقة التخطيط:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                         selectedCase.ecgCriteria.forEach { crit ->
                             Row(verticalAlignment = Alignment.Top) {
                                 Text("• ", fontWeight = FontWeight.Bold, color = brandInk())
@@ -607,9 +607,9 @@ fun OfflineEcgAtlasScreen(onBack: () -> Unit) {
                         }
 
                         Surface(
-                            color = SuccessGreen.copy(alpha = 0.1f),
+                            color = successInk().copy(alpha = 0.1f),
                             shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.35f)),
+                            border = BorderStroke(1.dp, successInk().copy(alpha = 0.35f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
@@ -620,14 +620,14 @@ fun OfflineEcgAtlasScreen(onBack: () -> Unit) {
                         }
 
                         Surface(
-                            color = WarningAmber.copy(alpha = 0.14f),
+                            color = warningInk().copy(alpha = 0.14f),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
                                 Icon(Icons.Default.WarningAmber, contentDescription = null, tint = warningInk(), modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("فخ الامتحان الوطني: ${selectedCase.examTrap}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaroonDeep)
+                                Text("فخ الامتحان الوطني: ${selectedCase.examTrap}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk())
                             }
                         }
                     }
@@ -660,7 +660,7 @@ fun OfflineEcgAtlasScreen(onBack: () -> Unit) {
                             ) {
                                 Text(leads, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = brandInk(), modifier = Modifier.weight(1f))
                                 Text(wall, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                Text(artery, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaroonDeep, modifier = Modifier.weight(1.2f))
+                                Text(artery, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk(), modifier = Modifier.weight(1.2f))
                             }
                         }
                     }
@@ -914,7 +914,7 @@ fun SmartStudyPlannerScreen(onBack: () -> Unit) {
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, if (isDone) SuccessGreen else RoseOutline),
+                    border = BorderStroke(1.dp, if (isDone) successInk() else lineColor()),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -924,7 +924,7 @@ fun SmartStudyPlannerScreen(onBack: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                color = MaroonPrimary.copy(alpha = 0.12f),
+                                color = brandInk().copy(alpha = 0.12f),
                                 shape = RoundedCornerShape(6.dp)
                             ) {
                                 Text(
@@ -941,7 +941,7 @@ fun SmartStudyPlannerScreen(onBack: () -> Unit) {
                             ) {
                                 Text(
                                     text = "${phase.allocatedDays} أيام (${phase.totalHours} ساعة)",
-                                    color = MaroonDeep,
+                                    color = brandInk(),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)

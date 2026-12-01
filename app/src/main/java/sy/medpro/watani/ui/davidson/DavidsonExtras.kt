@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -45,14 +46,15 @@ import sy.medpro.watani.data.DavidsonTermDto
 import sy.medpro.watani.data.DavidsonUnitDto
 import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.GoldAccent
-import sy.medpro.watani.ui.theme.GoldAccentDark
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseBackground
-import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.lineColor
 import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.errorInk
+import sy.medpro.watani.ui.theme.goldInk
+import sy.medpro.watani.ui.theme.screenBackdrop
+import sy.medpro.watani.ui.theme.successInk
 
 private const val CHIP_BG_ALPHA = 0.12f
 private const val PILL_BG_ALPHA = 0.10f
@@ -76,15 +78,15 @@ fun DavCheckCard(
 ) {
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, GoldAccent),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             DavPill(
                 strings.checkLabel,
-                MaroonPrimary.copy(alpha = PILL_BG_ALPHA),
-                MaroonPrimary
+                brandInk().copy(alpha = PILL_BG_ALPHA),
+                brandInk()
             )
             Spacer(Modifier.height(10.dp))
             Text(
@@ -112,7 +114,7 @@ fun DavCheckCard(
                     (if (right) strings.correctChoice else strings.wrongChoice) +
                         " — " + check.explain,
                     fontSize = 13.sp,
-                    color = if (right) SuccessGreen else ErrorRed,
+                    color = if (right) successInk() else errorInk(),
                     lineHeight = 19.sp
                 )
             }
@@ -144,7 +146,7 @@ private fun DavCheckOption(
                 when {
                     answered && isCorrect -> SuccessGreen.copy(alpha = CHIP_BG_ALPHA)
                     answered && isChosen -> ErrorRed.copy(alpha = CHIP_BG_ALPHA)
-                    else -> RoseBackground
+                    else -> MaterialTheme.colorScheme.background
                 }
             )
             .then(
@@ -229,7 +231,7 @@ private fun DavRelatedCard(
     val unitId = entry.unitId?.takeIf { it.isNotBlank() }
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
             .fillMaxWidth()
             .then(if (unitId != null) Modifier.clickable { onOpenUnit(unitId) } else Modifier)
@@ -240,14 +242,14 @@ private fun DavRelatedCard(
                     strings.chapterLabel(entry.chapter ?: 0),
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = GoldAccentDark
+                    color = goldInk()
                 )
                 Spacer(Modifier.weight(1f))
                 if (unitId == null) {
                     DavPill(
                         strings.relatedUpcoming,
                         GoldAccent.copy(alpha = PILL_BG_ALPHA),
-                        GoldAccentDark
+                        goldInk()
                     )
                 }
             }
@@ -279,7 +281,7 @@ fun DavidsonZubdaScreen(store: DavidsonStore, lang: String, unitId: String, onBa
         val loaded = withContext(Dispatchers.IO) { store.loadUnit(lang, unitId) }
         if (loaded == null) failed = true else unit = loaded
     }
-    Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
+    Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         DavStudyHeader(title = strings.zubdaHeading, onBack = onBack)
         when {
             failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = davInk())
@@ -313,7 +315,7 @@ private fun DavZubdaSectionCard(
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, lineColor()),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -322,7 +324,7 @@ private fun DavZubdaSectionCard(
                 heading,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = GoldAccentDark
+                color = goldInk()
             )
             Spacer(Modifier.height(8.dp))
             for (point in points) {

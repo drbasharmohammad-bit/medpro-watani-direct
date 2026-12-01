@@ -183,7 +183,7 @@ fun ReferralClaimCard(state: ReferralUiState.Content, onClaim: (String) -> Unit)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     notice, fontSize = 13.sp,
-                    color = if (state.claimSucceeded) MaroonPrimary else MaterialTheme.colorScheme.error
+                    color = if (state.claimSucceeded) brandInk() else MaterialTheme.colorScheme.error
                 )
             }
             Spacer(Modifier.height(8.dp))

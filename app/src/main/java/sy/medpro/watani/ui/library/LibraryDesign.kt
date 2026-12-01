@@ -134,6 +134,33 @@ fun libLine(): Color = when {
     else -> LibColors.Line
 }
 
+/** Gold-family TEXT ink on Library surfaces (mirrors faGoldText):
+ *  the design's gold text in light/Girl mode; the lifted gold in
+ *  dark mode — raw GoldText (#8A6D2F) measures ~2.9:1 on the dark
+ *  charcoal surfaces. Never on gold/maroon containers. */
+@Composable
+fun libGoldText(): Color =
+    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) LibColors.Gold else LibColors.GoldText
+
+/** Maroon-family emphasis ink on Library surfaces (mirrors
+ *  faAccentText): the design's maroon in light/Girl mode; a light
+ *  dusty rose in dark mode — #5E1224 itself is unreadable on the
+ *  dark surfaces. Never on gold/maroon containers. */
+@Suppress("MagicNumber") // the literal IS the design token this helper names
+@Composable
+fun libAccentText(): Color = when {
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> Color(0xFFE3B7C2)
+    else -> LibColors.Maroon
+}
+
+/** Green TEXT ink on Library surfaces (mirrors faGreenText): the
+ *  design's green in light/Girl mode; a lifted green in dark mode.
+ *  Never on green/maroon containers. */
+@Suppress("MagicNumber") // the literal IS the design token this helper names
+@Composable
+fun libGreenText(): Color =
+    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) Color(0xFF8FD0AB) else LibColors.Green
+
 @Composable
 fun libPlayTint(): Color = when {
     sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlSurfaceVariant
@@ -182,12 +209,19 @@ fun LibGoldBar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 6.dp
     // Girl (models): track = translucent white, fill = the pink→gold
     // gradient (#E58AA5 → #C2A059). Other modes unchanged.
     val girl = sy.medpro.watani.ui.theme.wataniGirlTheme()
+    val dark = sy.medpro.watani.ui.theme.wataniDarkTheme()
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(99.dp))
-            .background(if (girl) Color.White.copy(alpha = 0.65f) else Color(0xFFF0E7DB))
+            .background(
+                when {
+                    girl -> Color.White.copy(alpha = 0.65f)
+                    dark -> sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
+                    else -> Color(0xFFF0E7DB)
+                }
+            )
     ) {
         val f = fraction.coerceIn(0f, 1f)
         if (f > 0f) {
@@ -221,14 +255,14 @@ fun LibChip(text: String, pdfStyle: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(if (pdfStyle) LibColors.GoldTint else LibColors.PlayTint)
+            .background(if (pdfStyle) libGoldTint() else libPlayTint())
             .padding(horizontal = 11.dp, vertical = 4.dp)
     ) {
         Text(
             text,
             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 11.5.sp,
-            color = if (pdfStyle) LibColors.GoldText else LibColors.Maroon
+            color = if (pdfStyle) libGoldText() else sy.medpro.watani.ui.theme.brandInk()
         )
     }
 }
@@ -251,7 +285,7 @@ fun LibIconButton(
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription, tint = LibColors.Maroon, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription, tint = libAccentText(), modifier = Modifier.size(20.dp))
     }
 }
 
@@ -349,7 +383,7 @@ fun LibGhostButton(text: String, modifier: Modifier = Modifier, onClick: () -> U
     ) {
         Text(
             text, fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-            fontSize = 15.sp, color = LibColors.Maroon
+            fontSize = 15.sp, color = libAccentText()
         )
     }
 }

@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.errorInk
 
 /**
@@ -115,7 +116,7 @@ fun UserCardsHome() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("بطاقاتي", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaroonPrimary)
+                        Text("بطاقاتي", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
                         Text(
                             when {
                                 cards.isEmpty() -> "لم تنشئ أي بطاقة بعد — اكتب بطاقاتك بنفسك وادرسها بتكرار متباعد ذكي (FSRS)."
@@ -161,7 +162,7 @@ fun UserCardsHome() {
                 if (cards.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.Style, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(56.dp))
+                            Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(56.dp))
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 "بطاقة جيدة = معلومة واحدة: الوجه يطلبها والخلف يعطيها.",
@@ -200,11 +201,11 @@ fun UserCardsHome() {
                                                 else -> "مراجعتها القادمة مجدولة"
                                             },
                                             fontSize = 11.sp,
-                                            color = MaroonPrimary
+                                            color = brandInk()
                                         )
                                     }
                                     IconButton(onClick = { editing = card }) {
-                                        Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = MaroonPrimary)
+                                        Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = brandInk())
                                     }
                                     IconButton(onClick = { UserCards.delete(context, card.id) }) {
                                         Icon(Icons.Default.Delete, contentDescription = "حذف", tint = errorInk())
@@ -233,7 +234,7 @@ private fun UserCardEditor(
     ) {
         Text(
             if (initial == null) "بطاقة جديدة" else "تعديل البطاقة",
-            fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaroonPrimary
+            fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk()
         )
         Text(
             "الوجه يطلب معلومة واحدة محددة، والخلف يعطي المعلومة نفسها بصياغة نظيفة.",
@@ -294,9 +295,9 @@ private fun UserCardStudySession(queue: List<UserCard>, onExit: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(Icons.Default.Style, contentDescription = null, tint = MaroonPrimary, modifier = Modifier.size(56.dp))
+            Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(56.dp))
             Spacer(modifier = Modifier.height(12.dp))
-            Text("أنهيت الجلسة", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaroonPrimary)
+            Text("أنهيت الجلسة", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
             Text("راجعت $reviewed بطاقة — ستعود إليك كل بطاقة في موعدها المجدول بـFSRS.", fontSize = 13.sp, textAlign = TextAlign.Center)
             Spacer(modifier = Modifier.height(16.dp))
             Button(
@@ -331,7 +332,7 @@ private fun UserCardStudySession(queue: List<UserCard>, onExit: () -> Unit) {
             ) {
                 Text(
                     if (!showAnswer) "الوجه (انقر لعرض الخلف):" else "الخلف:",
-                    fontWeight = FontWeight.Bold, color = MaroonPrimary, fontSize = 14.sp
+                    fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 14.sp
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 FlashcardFaceText(

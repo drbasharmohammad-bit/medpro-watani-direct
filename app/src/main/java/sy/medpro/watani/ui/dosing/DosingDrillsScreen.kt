@@ -162,7 +162,7 @@ fun DosingDrillsScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    CircularProgressIndicator(color = brandInk())
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.height(12.dp))
                     Text("جاري تحميل تدريبات الجرعات...", fontWeight = FontWeight.Bold, color = brandInk())
                 }
@@ -171,7 +171,7 @@ fun DosingDrillsScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(Icons.Default.PendingActions, contentDescription = null, tint = GoldAccentDark, modifier = Modifier.size(56.dp))
+                    Icon(Icons.Default.PendingActions, contentDescription = null, tint = goldInk(), modifier = Modifier.size(56.dp))
                     Spacer(modifier = Modifier.height(14.dp))
                     Text("تعذر تحميل تدريبات الجرعات", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(8.dp))
@@ -293,8 +293,8 @@ private fun DosingHome(
                 }
                 Card(
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = ErrorRed.copy(alpha = 0.06f)),
-                    border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.35f)),
+                    colors = CardDefaults.cardColors(containerColor = errorInk().copy(alpha = 0.06f)),
+                    border = BorderStroke(1.dp, errorInk().copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -347,7 +347,7 @@ private fun DosingDrillCard(
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(drill.drug ?: "", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
-                Surface(color = MaroonPrimary.copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp)) {
+                Surface(color = brandInk().copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp)) {
                     Text(
                         "تدريب $position من $total",
                         fontSize = 12.sp, fontWeight = FontWeight.Bold, color = brandInk(),
@@ -357,7 +357,7 @@ private fun DosingDrillCard(
             }
             LinearProgressIndicator(
                 progress = { position.toFloat() / total.coerceAtLeast(1) },
-                color = brandInk(),
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
             )
         }
@@ -398,14 +398,14 @@ private fun DosingDrillCard(
             val isCorrect = idx == correctIndex
             val container = when {
                 !answered -> MaterialTheme.colorScheme.surface
-                isCorrect -> SuccessGreen.copy(alpha = 0.1f)
-                isChosen -> ErrorRed.copy(alpha = 0.08f)
+                isCorrect -> successInk().copy(alpha = 0.1f)
+                isChosen -> errorInk().copy(alpha = 0.08f)
                 else -> MaterialTheme.colorScheme.surface
             }
             val border = when {
                 !answered -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-                isCorrect -> BorderStroke(1.dp, SuccessGreen)
-                isChosen -> BorderStroke(1.dp, ErrorRed)
+                isCorrect -> BorderStroke(1.dp, successInk())
+                isChosen -> BorderStroke(1.dp, errorInk())
                 else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
             }
             Card(
@@ -429,7 +429,7 @@ private fun DosingDrillCard(
                 val wasCorrect = chosen == correctIndex
                 Card(
                     colors = CardDefaults.cardColors(
-                        containerColor = if (wasCorrect) SuccessGreen.copy(alpha = 0.08f) else ErrorRed.copy(alpha = 0.06f)
+                        containerColor = if (wasCorrect) successInk().copy(alpha = 0.08f) else errorInk().copy(alpha = 0.06f)
                     ),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -438,7 +438,7 @@ private fun DosingDrillCard(
                         Text(
                             if (wasCorrect) "إجابة صحيحة ✓" else "إجابة خاطئة — الصواب: ${options.getOrNull(correctIndex) ?: ""}",
                             fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                            color = if (wasCorrect) SuccessGreen else ErrorRed
+                            color = if (wasCorrect) successInk() else errorInk()
                         )
                         if (!drill.explanationAr.isNullOrBlank()) {
                             Spacer(modifier = Modifier.height(6.dp))
@@ -507,7 +507,7 @@ private fun DosingSessionResult(
             items(score.missedDrillIds, key = { it }) { id ->
                 val drill = drillsById[id]
                 Surface(
-                    color = ErrorRed.copy(alpha = 0.06f),
+                    color = errorInk().copy(alpha = 0.06f),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {

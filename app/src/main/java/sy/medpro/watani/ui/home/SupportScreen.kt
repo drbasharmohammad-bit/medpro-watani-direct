@@ -25,6 +25,7 @@ import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.ThmanyahFontFamily
+import sy.medpro.watani.ui.theme.brandInk
 
 private const val FILTER_ALL = "الكل"
 private const val FILTER_FAVORITES = "المفضلة"
@@ -98,7 +99,7 @@ fun SupportScreen(onBack: () -> Unit) {
                                 ) {
                                     Text(
                                         text = SupportMessages.categoryTitle(message.categoryId),
-                                        color = LibColors.Maroon,
+                                        color = brandInk(),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -116,7 +117,7 @@ fun SupportScreen(onBack: () -> Unit) {
                                         Icon(
                                             imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                             contentDescription = if (isFavorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
-                                            tint = if (isFavorite) LibColors.Maroon else
+                                            tint = if (isFavorite) brandInk() else
                                                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                                         )
                                     }

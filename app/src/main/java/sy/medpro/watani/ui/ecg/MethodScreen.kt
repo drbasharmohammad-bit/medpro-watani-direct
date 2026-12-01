@@ -43,6 +43,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
 import sy.medpro.watani.data.EcgMethodLessonDto
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * «منهج القراءة المنهجية» (build 1.2.5): the long-form reading
@@ -97,7 +98,7 @@ fun MethodCourseScreen(
                             "${index + 1}",
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
-                            color = MaroonPrimary,
+                            color = brandInk(),
                             modifier = Modifier.padding(end = 12.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
@@ -112,7 +113,7 @@ fun MethodCourseScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = MaroonPrimary)
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = brandInk())
                     }
                 }
         }
@@ -176,7 +177,7 @@ private fun MethodLessonDetail(
             items(sections) { section ->
                 Column {
                     section.h?.let {
-                        Text(it, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                        Text(it, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                         Spacer(Modifier.height(4.dp))
                     }
                     section.t?.let {
@@ -203,7 +204,7 @@ private fun MethodLessonDetail(
                         "شرائط هذا الدرس — افتحها بالقارئ الموجَّه",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = MaroonPrimary
+                        color = brandInk()
                     )
                 }
                 items(stripIds) { stripId ->
@@ -225,7 +226,7 @@ private fun MethodLessonDetail(
                         "قائمة التحقق الختامية",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = MaroonPrimary
+                        color = brandInk()
                     )
                 }
                 itemsIndexed(checklist) { index, item ->
@@ -240,7 +241,7 @@ private fun MethodLessonDetail(
                             onCheckedChange = { on ->
                                 checked = if (on) checked + index else checked - index
                             },
-                            colors = CheckboxDefaults.colors(checkedColor = MaroonPrimary)
+                            colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
                         )
                         Text(item, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.weight(1f))
                     }

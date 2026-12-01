@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.EcgEnvelope
 import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.data.EcgPatternDto
-import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * Side-by-side learning (build 1.2.4): a NORM strip stacked directly
@@ -54,7 +54,7 @@ fun CompareScreen(envelope: EcgEnvelope, pattern: EcgPatternDto, onBack: () -> U
                 return@Column
             }
             val normBlock: @Composable () -> Unit = {
-            Text("الطبيعي", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+            Text("الطبيعي", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             EcgRhythmView(
                 strip = normStrip,
                 lead = lead,
@@ -63,7 +63,7 @@ fun CompareScreen(envelope: EcgEnvelope, pattern: EcgPatternDto, onBack: () -> U
             )
             }
             val patternBlock: @Composable () -> Unit = {
-            Text(pattern.ar ?: "النمط", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+            Text(pattern.ar ?: "النمط", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             EcgRhythmView(
                 strip = patternStrip,
                 lead = lead,
@@ -91,7 +91,7 @@ fun CompareScreen(envelope: EcgEnvelope, pattern: EcgPatternDto, onBack: () -> U
             val hooks = pattern.hooks ?: emptyList()
             if (hooks.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
-                Text("ما الذي يختلف؟ علامات اللمحة:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                Text("ما الذي يختلف؟ علامات اللمحة:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 hooks.forEach { hook -> Text("• $hook", fontSize = 14.sp) }
             }
         }

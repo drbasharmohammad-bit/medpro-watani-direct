@@ -1,5 +1,7 @@
 package sy.medpro.watani.ui.home
 import sy.medpro.watani.ui.library.libGoldTint
+import sy.medpro.watani.ui.library.libAccentText
+import sy.medpro.watani.ui.library.libGoldText
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -72,7 +74,7 @@ fun FullDawraEntryCard(onClick: () -> Unit) {
                 Icon(
                     Icons.Default.WorkspacePremium,
                     contentDescription = null,
-                    tint = LibColors.Maroon,
+                    tint = libAccentText(),
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -233,7 +235,7 @@ fun FullDawraListScreen(
                                             fontFamily = NotoKufiFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 26.sp, lineHeight = 39.sp,
-                                            color = LibColors.MaroonDeep
+                                            color = libHeading()
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(14.dp))
@@ -254,7 +256,7 @@ fun FullDawraListScreen(
                                             "${dawrat.sumOf { it.totalQuestions }} سؤالًا",
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
-                                            color = LibColors.GoldText
+                                            color = libGoldText()
                                         )
                                     }
                                 }
@@ -296,7 +298,7 @@ fun FullDawraListScreen(
                                             fontFamily = NotoKufiFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 20.sp,
-                                            color = LibColors.MaroonDeep
+                                            color = libHeading()
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(12.dp))
@@ -426,7 +428,7 @@ fun FullDawraDetailScreen(
                                 fontFamily = NotoKufiFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp,
-                                color = LibColors.MaroonDeep
+                                color = libHeading()
                             )
                         }
                         Spacer(modifier = Modifier.width(12.dp))
@@ -452,7 +454,7 @@ fun FullDawraDetailScreen(
                                 "$totalForDawra سؤالًا",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
-                                color = LibColors.GoldText
+                                color = libGoldText()
                             )
                         }
                     }
@@ -484,7 +486,7 @@ fun FullDawraDetailScreen(
                             "هذه الدورة عندك بملفها المستقل — كاملة وتعمل أوفلاين من ملفها وحده، بلا حاجة لأي مادة أخرى.",
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = LibColors.Maroon,
+                            color = libAccentText(),
                             modifier = Modifier.padding(16.dp)
                         )
                     }
@@ -497,7 +499,7 @@ fun FullDawraDetailScreen(
                                 "الأسرع: ملف الدورة المستقل",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
-                                color = LibColors.Maroon
+                                color = libAccentText()
                             )
                             Text(
                                 "حمّل ملف هذه الدورة كاملًا بضغطة واحدة فتعمل عندك كاملة أوفلاين من ملفها وحده — بدل تحميل مواد البنك كلها.",
@@ -529,7 +531,7 @@ fun FullDawraDetailScreen(
                                 "الدورة مجمّعة عندك بـ$totalForDawra سؤالًا — حمّل المواد الناقصة لتكملها:",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
-                                color = LibColors.Maroon
+                                color = libAccentText()
                             )
                             Text(
                                 "المواد التالية غير منزّلة على جهازك، وقد تحوي أسئلة إضافية من هذه الدورة.",
@@ -561,7 +563,7 @@ fun FullDawraDetailScreen(
                             "كل مواد البنك منزّلة عندك — الدورة مكتملة بـ$totalForDawra سؤالًا.",
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = LibColors.Maroon,
+                            color = libAccentText(),
                             modifier = Modifier.padding(16.dp)
                         )
                     }

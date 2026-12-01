@@ -186,7 +186,7 @@ fun CasesScreen(cases: List<ClinicalCaseDto>, onCaseClick: (ClinicalCaseDto) -> 
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    color = MaroonPrimary.copy(alpha = 0.1f),
+                                    color = brandInk().copy(alpha = 0.1f),
                                     shape = MaterialTheme.shapes.small
                                 ) {
                                     Row(
@@ -206,12 +206,12 @@ fun CasesScreen(cases: List<ClinicalCaseDto>, onCaseClick: (ClinicalCaseDto) -> 
                                     }
                                 }
                                 Surface(
-                                    color = GoldAccent.copy(alpha = 0.2f),
+                                    color = goldInk().copy(alpha = 0.2f),
                                     shape = MaterialTheme.shapes.small
                                 ) {
                                     Text(
                                         text = "+${caseItem.xpReward ?: 50} XP",
-                                        color = GoldAccentDark,
+                                        color = goldInk(),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -458,7 +458,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                 orderedDomains.forEach { domain ->
                     item {
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(domainTitles[domain] ?: domain, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = GoldAccentDark)
+                        Text(domainTitles[domain] ?: domain, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = goldInk())
                     }
                     items(grouped[domain].orEmpty(), key = { it.id ?: it.text ?: "" }) { question ->
                         val qid = question.id ?: ""
@@ -480,7 +480,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                 if (isAsked) {
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Surface(
-                                        color = MaroonPrimary.copy(alpha = 0.08f),
+                                        color = brandInk().copy(alpha = 0.08f),
                                         shape = MaterialTheme.shapes.small,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -493,7 +493,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                     }
                                 } else {
                                     Spacer(modifier = Modifier.height(2.dp))
-                                    Text(localized(de, "اضغط لطرح السؤال على المريض...", "Tippen, um die Frage zu stellen..."), fontSize = 11.sp, color = GoldAccentDark)
+                                    Text(localized(de, "اضغط لطرح السؤال على المريض...", "Tippen, um die Frage zu stellen..."), fontSize = 11.sp, color = goldInk())
                                 }
                             }
                         }
@@ -526,7 +526,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                             if (isRevealed) {
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Surface(
-                                    color = MaroonPrimary.copy(alpha = 0.08f),
+                                    color = brandInk().copy(alpha = 0.08f),
                                     shape = MaterialTheme.shapes.small,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -539,7 +539,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                 }
                             } else {
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text(localized(de, "اضغط لكشف الجواب...", "Tippen, um die Antwort zu zeigen..."), fontSize = 11.sp, color = GoldAccentDark)
+                                Text(localized(de, "اضغط لكشف الجواب...", "Tippen, um die Antwort zu zeigen..."), fontSize = 11.sp, color = goldInk())
                             }
                         }
                     }
@@ -572,7 +572,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                             if (isRevealed) {
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Surface(
-                                    color = SuccessGreen.copy(alpha = 0.1f),
+                                    color = successInk().copy(alpha = 0.1f),
                                     shape = MaterialTheme.shapes.small,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -586,7 +586,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                 }
                             } else {
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text(localized(de, "اضغط لإجراء الفحص وكشف الموجودات...", "Tippen, um zu untersuchen und die Befunde zu zeigen..."), fontSize = 11.sp, color = GoldAccentDark)
+                                Text(localized(de, "اضغط لإجراء الفحص وكشف الموجودات...", "Tippen, um zu untersuchen und die Befunde zu zeigen..."), fontSize = 11.sp, color = goldInk())
                             }
                         }
                     }
@@ -619,7 +619,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                             if (isRevealed) {
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Surface(
-                                    color = MaroonPrimary.copy(alpha = 0.08f),
+                                    color = brandInk().copy(alpha = 0.08f),
                                     shape = MaterialTheme.shapes.small,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -632,7 +632,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                 }
                             } else {
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text(localized(de, "اضغط لطلب الاستقصاء وقراءة النتيجة...", "Tippen, um den Test anzufordern und das Ergebnis zu lesen..."), fontSize = 11.sp, color = GoldAccentDark)
+                                Text(localized(de, "اضغط لطلب الاستقصاء وقراءة النتيجة...", "Tippen, um den Test anzufordern und das Ergebnis zu lesen..."), fontSize = 11.sp, color = goldInk())
                             }
                         }
                     }
@@ -650,14 +650,14 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                     val correctDiag = caseItem.correctDiagnosis?.toString() ?: ""
                     val isCorrect = option.trim().equals(correctDiag.trim(), ignoreCase = true)
                     val borderColor = when {
-                        showExplanation && isCorrect -> SuccessGreen
-                        showExplanation && isSelected && !isCorrect -> ErrorRed
-                        isSelected -> MaroonPrimary
+                        showExplanation && isCorrect -> successInk()
+                        showExplanation && isSelected && !isCorrect -> errorInk()
+                        isSelected -> brandInk()
                         else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                     }
                     val bg = when {
-                        showExplanation && isCorrect -> SuccessGreen.copy(alpha = 0.1f)
-                        showExplanation && isSelected && !isCorrect -> ErrorRed.copy(alpha = 0.1f)
+                        showExplanation && isCorrect -> successInk().copy(alpha = 0.1f)
+                        showExplanation && isSelected && !isCorrect -> errorInk().copy(alpha = 0.1f)
                         else -> MaterialTheme.colorScheme.surface
                     }
                     Surface(
@@ -679,7 +679,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                             RadioButton(
                                 selected = isSelected,
                                 onClick = null,
-                                colors = RadioButtonDefaults.colors(selectedColor = MaroonPrimary)
+                                colors = RadioButtonDefaults.colors(selectedColor = brandInk())
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
@@ -814,7 +814,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                 Card(
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                     shape = MaterialTheme.shapes.medium,
-                                    border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.6f))
+                                    border = BorderStroke(1.dp, errorInk().copy(alpha = 0.6f))
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp)) {
                                         Text(localized(de, "وقائع حاسمة لم تُكشف (${score.missedFacts.size}):", "Nicht aufgedeckte entscheidende Fakten (${score.missedFacts.size}):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
@@ -826,7 +826,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                             }
                                             if (fact.revealerIds.isNotEmpty()) {
                                                 val revealerNames = fact.revealerIds.joinToString(localized(de, "، ", ", ")) { revealerTexts[it] ?: it }
-                                                Text(localized(de, "كان يكشفها: $revealerNames", "Aufzudecken durch: $revealerNames"), fontSize = 12.sp, color = GoldAccentDark, fontWeight = FontWeight.SemiBold)
+                                                Text(localized(de, "كان يكشفها: $revealerNames", "Aufzudecken durch: $revealerNames"), fontSize = 12.sp, color = goldInk(), fontWeight = FontWeight.SemiBold)
                                             }
                                         }
                                     }

@@ -66,6 +66,8 @@ import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.library.libGoldText
 
 /**
  * «زوادة الطالب» (build 1.2.51) — tips from students, for students.
@@ -205,7 +207,7 @@ private fun TipsSubjectsContent(
                         Text(
                             "$count نصيحة",
                             fontSize = 12.sp,
-                            color = LibColors.GoldText,
+                            color = libGoldText(),
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -264,7 +266,7 @@ private fun TipsSubjectContent(
                         Text(
                             if (count > 0) "$count" else "—",
                             fontSize = 13.sp,
-                            color = LibColors.GoldText,
+                            color = libGoldText(),
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -493,7 +495,7 @@ private fun TipsAddContent(
             Switch(
                 checked = anonymous,
                 onCheckedChange = { anonymous = it },
-                colors = SwitchDefaults.colors(checkedThumbColor = MaroonPrimary)
+                colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text("بدون اسم", fontSize = 14.sp)
@@ -502,7 +504,7 @@ private fun TipsAddContent(
             Text(
                 "إضافة النصائح متاحة حاليًا للمفعّلين فقط — يمكنك تصفّح كل النصائح المنشورة بحرية.",
                 fontSize = 13.sp,
-                color = LibColors.GoldText,
+                color = libGoldText(),
                 fontWeight = FontWeight.Bold
             )
         }
@@ -590,7 +592,7 @@ private fun TipsMineContent(modifier: Modifier = Modifier) {
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { scope.launch { engine.syncNow() } }) {
-                Icon(Icons.Default.Refresh, contentDescription = "تحديث الحالة", tint = MaroonPrimary)
+                Icon(Icons.Default.Refresh, contentDescription = "تحديث الحالة", tint = brandInk())
             }
         }
         if (mine.isEmpty()) {
@@ -639,7 +641,7 @@ private fun TipsMineContent(modifier: Modifier = Modifier) {
                         Text(
                             "هذه النصيحة منشورة — تعديلها يعيدها إلى المراجعة قبل أن تظهر مجددًا.",
                             fontSize = 13.sp,
-                            color = LibColors.GoldText,
+                            color = libGoldText(),
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -715,9 +717,9 @@ private fun MineTipCard(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = when (tip.status) {
-                        TipLocalStatus.PUBLISHED -> LibColors.GoldText
+                        TipLocalStatus.PUBLISHED -> libGoldText()
                         TipLocalStatus.REJECTED -> MaterialTheme.colorScheme.error
-                        else -> MaroonPrimary
+                        else -> brandInk()
                     }
                 )
             }
@@ -740,7 +742,7 @@ private fun MineTipCard(
             )
             Row {
                 IconButton(onClick = onEdit) {
-                    Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = MaroonPrimary)
+                    Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = brandInk())
                 }
                 IconButton(onClick = onDelete) {
                     Icon(Icons.Default.Delete, contentDescription = "حذف", tint = MaterialTheme.colorScheme.error)
@@ -765,7 +767,7 @@ private fun TipsIntroHeader(onOpenMine: () -> Unit) {
                 modifier = Modifier.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Person, contentDescription = null, tint = MaroonPrimary)
+                Icon(Icons.Default.Person, contentDescription = null, tint = brandInk())
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text("إضافاتي", fontWeight = FontWeight.Bold, fontSize = 16.sp)

@@ -27,6 +27,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,10 +57,9 @@ import sy.medpro.watani.data.DavidsonUnitSummaryDto
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDark
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseBackground
-import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.screenBackdrop
 
 private const val HERO_CHIP_ALPHA = 0.18f
 private const val ROW_EMERGENCY_INDEX = 3
@@ -130,7 +130,7 @@ fun DavidsonChapterScreen(
         val result = withContext(Dispatchers.IO) { davLoadChapter(store, lang, chapter) }
         if (result == null) failed = true else loaded = result
     }
-    Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
+    Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -362,7 +362,7 @@ private fun DavHero(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(RoseSurface)
+                        .background(MaterialTheme.colorScheme.surface)
                         .clickable { onContinue() }
                         .padding(14.dp)
                 ) {
@@ -496,7 +496,7 @@ private fun DavKitRow(strings: DavStrings, state: DavChapterState) {
     )
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(modifier = Modifier.padding(vertical = 14.dp, horizontal = 8.dp)) {

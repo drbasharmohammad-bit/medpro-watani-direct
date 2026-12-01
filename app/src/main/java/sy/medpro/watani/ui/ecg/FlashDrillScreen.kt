@@ -36,8 +36,7 @@ import sy.medpro.watani.data.EcgEnvelope
 import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.data.EcgPatternDto
 import sy.medpro.watani.data.EcgStripDto
-import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseSurfaceVariant
+import sy.medpro.watani.ui.theme.brandInk
 import kotlin.random.Random
 
 private data class DrillQuestion(
@@ -159,7 +158,7 @@ fun FlashDrillScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = RoseSurfaceVariant)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text("انتهى التدريب", fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -167,7 +166,7 @@ fun FlashDrillScreen(
                     }
                 }
                 if (missedPatterns.isNotEmpty()) {
-                    Text("أنماط أخطأت فيها — راجعها:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text("أنماط أخطأت فيها — راجعها:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                     missedPatterns.forEach { pattern ->
                         OutlinedButton(
                             onClick = { pattern.id?.let { onOpenPattern(it) } },
@@ -196,14 +195,14 @@ fun FlashDrillScreen(
                 Text(
                     if (pickedId == null && !timedOut) "⏱ $secondsLeft ث" else "النقاط: $score",
                     fontSize = 14.sp,
-                    color = MaroonPrimary,
+                    color = brandInk(),
                     fontWeight = FontWeight.Bold
                 )
             }
             LinearProgressIndicator(
                 progress = { secondsLeft.toFloat() / secondsPerRound },
                 modifier = Modifier.fillMaxWidth(),
-                color = MaroonPrimary
+                color = MaterialTheme.colorScheme.primary
             )
             EcgRhythmView(
                 strip = q.strip,
@@ -223,7 +222,7 @@ fun FlashDrillScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = when {
                             !answered -> MaterialTheme.colorScheme.surface
-                            isCorrect -> RoseSurfaceVariant
+                            isCorrect -> MaterialTheme.colorScheme.surfaceVariant
                             isPicked -> MaterialTheme.colorScheme.errorContainer
                             else -> MaterialTheme.colorScheme.surface
                         }
@@ -256,7 +255,7 @@ fun FlashDrillScreen(
             }
             if (pickedId != null || timedOut) {
                 if (timedOut) {
-                    Text("انتهى الوقت — الجواب: ${q.correct.ar ?: ""}", fontSize = 13.sp, color = MaroonPrimary)
+                    Text("انتهى الوقت — الجواب: ${q.correct.ar ?: ""}", fontSize = 13.sp, color = brandInk())
                 }
                 Spacer(Modifier.height(4.dp))
                 Button(onClick = {

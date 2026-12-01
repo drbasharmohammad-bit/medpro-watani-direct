@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,11 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseSurface
-import sy.medpro.watani.ui.theme.RoseSurfaceVariant
 import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.successInk
-import sy.medpro.watani.ui.theme.wataniDarkTheme
+import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.TextOnDark
 
 private const val CHIP_BG_ALPHA = 0.12f
@@ -57,7 +56,7 @@ fun DavJourneyRow(data: DavJourneyRowData, onClick: () -> Unit) {
     val rowState = data.rowState
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = if (rowState == DavRowState.CURRENT) BorderStroke(1.5.dp, GoldAccent) else null,
         modifier = Modifier.fillMaxWidth().clickable { onClick() }
     ) {
@@ -68,7 +67,7 @@ fun DavJourneyRow(data: DavJourneyRowData, onClick: () -> Unit) {
             val circleBg = when (rowState) {
                 DavRowState.DONE -> SuccessGreen.copy(alpha = CHIP_BG_ALPHA)
                 DavRowState.CURRENT -> MaroonPrimary
-                DavRowState.TODO -> RoseSurfaceVariant
+                DavRowState.TODO -> MaterialTheme.colorScheme.surfaceVariant
             }
             Box(
                 modifier = Modifier.size(44.dp).clip(CircleShape).background(circleBg),
@@ -78,9 +77,9 @@ fun DavJourneyRow(data: DavJourneyRowData, onClick: () -> Unit) {
                     if (rowState == DavRowState.DONE) Icons.Filled.Check else data.icon,
                     contentDescription = null,
                     tint = when (rowState) {
-                        DavRowState.DONE -> SuccessGreen
+                        DavRowState.DONE -> successInk()
                         DavRowState.CURRENT -> TextOnDark
-                        DavRowState.TODO -> MaroonPrimary
+                        DavRowState.TODO -> brandInk()
                     },
                     modifier = Modifier.size(22.dp)
                 )
@@ -98,10 +97,8 @@ fun DavJourneyRow(data: DavJourneyRowData, onClick: () -> Unit) {
                     chip,
                     if (rowState == DavRowState.DONE) {
                         successInk().copy(alpha = CHIP_BG_ALPHA)
-                    } else if (wataniDarkTheme()) {
-                        sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
                     } else {
-                        RoseSurfaceVariant
+                        MaterialTheme.colorScheme.surfaceVariant
                     },
                     if (rowState == DavRowState.DONE) successInk() else davMuted()
                 )

@@ -274,7 +274,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                         Switch(
                             checked = config.strongAlarmEnabled,
                             onCheckedChange = { onToggle("strong", it) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = MaroonPrimary)
+                            colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
                         )
                     }
                     if (config.strongAlarmEnabled &&
@@ -342,7 +342,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                         Switch(
                             checked = config.mistakesEnabled,
                             onCheckedChange = { onToggle("mistakes", it) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = MaroonPrimary)
+                            colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -383,7 +383,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                         Switch(
                             checked = config.questionEnabled,
                             onCheckedChange = { onToggle("question", it) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = MaroonPrimary)
+                            colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -476,7 +476,7 @@ private fun ToggleCard(
                 Switch(
                     checked = enabled,
                     onCheckedChange = onToggle,
-                    colors = SwitchDefaults.colors(checkedThumbColor = MaroonPrimary)
+                    colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
                 )
             }
         }

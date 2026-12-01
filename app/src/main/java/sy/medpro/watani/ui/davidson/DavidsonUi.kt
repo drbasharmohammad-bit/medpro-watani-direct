@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,12 +32,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.ui.theme.GoldAccent
-import sy.medpro.watani.ui.theme.GoldAccentDark
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseOutline
-import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.TextOnDark
-import sy.medpro.watani.ui.theme.wataniDarkTheme
+import sy.medpro.watani.ui.theme.goldInk
+import sy.medpro.watani.ui.theme.lineColor
 import sy.medpro.watani.ui.theme.brandInk
 
 private const val ARC_START = -90f
@@ -54,14 +53,14 @@ fun DavBackButton(onClick: () -> Unit, dark: Boolean = false) {
         modifier = Modifier
             .size(40.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (dark) Color.White.copy(alpha = ALPHA_TRACK_DARK) else RoseSurface)
+            .background(if (dark) Color.White.copy(alpha = ALPHA_TRACK_DARK) else MaterialTheme.colorScheme.surface)
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
         Icon(
             Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = null,
-            tint = if (dark) TextOnDark else MaroonPrimary,
+            tint = if (dark) TextOnDark else brandInk(),
             modifier = Modifier.size(20.dp)
         )
     }
@@ -84,7 +83,7 @@ fun DavPill(text: String, background: Color, content: Color, onClick: (() -> Uni
 fun DavSectionHeader(title: String, subtitle: String) {
     Column {
         Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = davInk())
-        Text(subtitle, fontSize = 12.5.sp, color = GoldAccentDark)
+        Text(subtitle, fontSize = 12.5.sp, color = goldInk())
     }
 }
 
@@ -103,7 +102,7 @@ fun DavSegments(filled: Int, total: Int, dark: Boolean = false) {
                 i == filled && dark -> Color.White
                 i == filled -> MaroonPrimary
                 dark -> Color.White.copy(alpha = ALPHA_TRACK_DARK)
-                else -> RoseOutline
+                else -> lineColor()
             }
             Box(
                 modifier = Modifier

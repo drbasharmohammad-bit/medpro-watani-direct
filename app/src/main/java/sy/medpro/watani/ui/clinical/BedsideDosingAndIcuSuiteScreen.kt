@@ -322,9 +322,9 @@ private fun IcuInfusionCalculatorPane() {
                     AccreditedBedsideCatalog.icuDrugs.forEach { drug ->
                         val isSelected = selectedDrug.id == drug.id
                         Surface(
-                            color = if (isSelected) MaroonPrimary.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            color = if (isSelected) brandInk().copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                             shape = RoundedCornerShape(10.dp),
-                            border = if (isSelected) BorderStroke(1.5.dp, MaroonPrimary) else null,
+                            border = if (isSelected) BorderStroke(1.5.dp, brandInk()) else null,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp)
@@ -336,7 +336,7 @@ private fun IcuInfusionCalculatorPane() {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(drug.nameAr, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (isSelected) MaroonPrimary else MaterialTheme.colorScheme.onSurface)
+                                    Text(drug.nameAr, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (isSelected) brandInk() else MaterialTheme.colorScheme.onSurface)
                                     Text(
                                         text = "التمديد القياسي: ${drug.standardDilutionMg.toInt()} mg في ${drug.standardVolumeMl.toInt()} mL (${concentrationMcgPerMl.toInt()} mcg/mL)",
                                         fontSize = 11.sp,
@@ -370,7 +370,7 @@ private fun IcuInfusionCalculatorPane() {
                         value = weightKg,
                         onValueChange = { weightKg = it },
                         valueRange = 40f..140f,
-                        colors = SliderDefaults.colors(thumbColor = MaroonPrimary, activeTrackColor = MaroonPrimary)
+                        colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
                     )
 
                     Spacer(modifier = Modifier.height(6.dp))
@@ -391,7 +391,7 @@ private fun IcuInfusionCalculatorPane() {
                         value = doseMcgKgMin,
                         onValueChange = { doseMcgKgMin = it },
                         valueRange = selectedDrug.minDoseMcgKgMin..selectedDrug.maxDoseMcgKgMin,
-                        colors = SliderDefaults.colors(thumbColor = MaroonPrimary, activeTrackColor = MaroonPrimary)
+                        colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
                     )
                 }
             }
@@ -499,7 +499,7 @@ private fun FluidsAndParklandCalculatorPane() {
                         value = patientWeightKg,
                         onValueChange = { patientWeightKg = it },
                         valueRange = 15f..130f,
-                        colors = SliderDefaults.colors(thumbColor = MaroonPrimary, activeTrackColor = MaroonPrimary)
+                        colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
                     )
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -510,11 +510,11 @@ private fun FluidsAndParklandCalculatorPane() {
                         value = burnTbsaPercent,
                         onValueChange = { burnTbsaPercent = it },
                         valueRange = 10f..80f,
-                        colors = SliderDefaults.colors(thumbColor = ErrorRed, activeTrackColor = ErrorRed)
+                        colors = SliderDefaults.colors(thumbColor = errorInk(), activeTrackColor = errorInk())
                     )
 
                     Surface(
-                        color = MaroonPrimary.copy(alpha = 0.08f),
+                        color = brandInk().copy(alpha = 0.08f),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -570,11 +570,11 @@ private fun FluidsAndParklandCalculatorPane() {
                         value = measuredSerumNa,
                         onValueChange = { measuredSerumNa = it },
                         valueRange = 142f..175f,
-                        colors = SliderDefaults.colors(thumbColor = MaroonPrimary, activeTrackColor = MaroonPrimary)
+                        colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
                     )
 
                     Surface(
-                        color = WarningAmber.copy(alpha = 0.14f),
+                        color = warningInk().copy(alpha = 0.14f),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -583,7 +583,7 @@ private fun FluidsAndParklandCalculatorPane() {
                                 text = String.format(Locale.US, "عجز الماء الحر المقدر: %.2f ليتر (%.0f mL)", freeWaterDeficitL, freeWaterDeficitL * 1000f),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
-                                color = MaroonDeep
+                                color = brandInk()
                             )
                             Text(
                                 text = "• قاعدة الأمان الذهبية (Harrison's): لا يجوز خفض أو رفع صوديوم المصل بأكثر من 8–10 mEq/L خلال 24 ساعة لتجنب الوذمة الدماغية (في فرط الصوديوم) أو انحلال النخاعين الجسري المركزي ODS (في نقص الصوديوم).",
@@ -659,11 +659,11 @@ private fun SanfordRenalAntibioticsPane() {
                         value = serumCreatinine,
                         onValueChange = { serumCreatinine = it },
                         valueRange = 0.6f..6.0f,
-                        colors = SliderDefaults.colors(thumbColor = MaroonPrimary, activeTrackColor = MaroonPrimary)
+                        colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
                     )
 
                     Surface(
-                        color = if (crCl < 30f) ErrorRed.copy(alpha = 0.12f) else if (crCl < 50f) WarningAmber.copy(alpha = 0.15f) else SuccessGreen.copy(alpha = 0.12f),
+                        color = if (crCl < 30f) errorInk().copy(alpha = 0.12f) else if (crCl < 50f) warningInk().copy(alpha = 0.15f) else successInk().copy(alpha = 0.12f),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -676,7 +676,7 @@ private fun SanfordRenalAntibioticsPane() {
                                 text = String.format(Locale.US, "تصفية الكرياتينين المقدرة: %.0f mL/min", crCl),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
-                                color = if (crCl < 30f) ErrorRed else MaroonPrimary
+                                color = if (crCl < 30f) errorInk() else brandInk()
                             )
                             Text(
                                 text = when {
@@ -712,7 +712,7 @@ private fun SanfordRenalAntibioticsPane() {
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Surface(
-                        color = MaroonPrimary.copy(alpha = 0.09f),
+                        color = brandInk().copy(alpha = 0.09f),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -733,7 +733,7 @@ private fun SanfordRenalAntibioticsPane() {
                     Text("• CrCl 10–29: ${drug.crCl10To29}", fontSize = 12.sp)
                     Text("• CrCl < 10 / HD: ${drug.crClUnder10OrHd}", fontSize = 12.sp)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("ملاحظة Sanford: ${drug.clinicalNoteAr}", fontSize = 11.sp, color = GoldAccentDark, fontWeight = FontWeight.SemiBold)
+                    Text("ملاحظة Sanford: ${drug.clinicalNoteAr}", fontSize = 11.sp, color = goldInk(), fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -775,7 +775,7 @@ private fun HarrietLanePediatricDosingPane() {
                         value = childWeightKg,
                         onValueChange = { childWeightKg = it },
                         valueRange = 4f..45f,
-                        colors = SliderDefaults.colors(thumbColor = MaroonPrimary, activeTrackColor = MaroonPrimary)
+                        colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
                     )
                 }
             }
@@ -799,7 +799,7 @@ private fun HarrietLanePediatricDosingPane() {
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Surface(
-                        color = SuccessGreen.copy(alpha = 0.1f),
+                        color = successInk().copy(alpha = 0.1f),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -840,7 +840,7 @@ private fun HarrietLanePediatricDosingPane() {
 
                     Spacer(modifier = Modifier.height(6.dp))
                     Text("• المعادلة المعتمدة: ${med.doseMgPerKg} mg/kg/dose (الحد الأقصى للجرعة: ${med.maxSingleDoseMg.toInt()} mg)", fontSize = 11.sp)
-                    Text("• تنبيه Harriet Lane: ${med.noteAr}", fontSize = 11.sp, color = GoldAccentDark, fontWeight = FontWeight.Medium)
+                    Text("• تنبيه Harriet Lane: ${med.noteAr}", fontSize = 11.sp, color = goldInk(), fontWeight = FontWeight.Medium)
                 }
             }
         }

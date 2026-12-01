@@ -256,7 +256,7 @@ fun QuizScreen(
                                             )
                                         }
                                         Surface(
-                                            color = MaroonPrimary.copy(alpha = 0.1f),
+                                            color = brandInk().copy(alpha = 0.1f),
                                             shape = RoundedCornerShape(8.dp)
                                         ) {
                                             Text(
@@ -286,7 +286,7 @@ fun QuizScreen(
                                             "الدقة: $accuracyPercent% ($score صحيحة)",
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp,
-                                            color = if (accuracyPercent >= 60) SuccessGreen else MaroonPrimary
+                                            color = if (accuracyPercent >= 60) successInk() else brandInk()
                                         )
                                     }
 
@@ -657,7 +657,7 @@ private fun ExplanationTabChip(
                 text = text,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (selected) Color.White else MaroonPrimary
+                color = if (selected) Color.White else brandInk()
             )
         }
     }
@@ -820,7 +820,7 @@ fun QuestionCard(
                     }
                     if (!question.session.isNullOrEmpty()) {
                         Surface(
-                            color = MaroonPrimary.copy(alpha = 0.1f),
+                            color = brandInk().copy(alpha = 0.1f),
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
@@ -920,7 +920,7 @@ fun QuestionCard(
                                 selected = isSelected,
                                 onClick = null,
                                 colors = RadioButtonDefaults.colors(
-                                    selectedColor = if (girl) GirlAccent else MaroonPrimary
+                                    selectedColor = if (girl) GirlAccent else MaterialTheme.colorScheme.primary
                                 )
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -942,7 +942,7 @@ fun QuestionCard(
                                     Icon(
                                         imageVector = if (isRuledOut) Icons.Default.Undo else Icons.Default.StrikethroughS,
                                         contentDescription = "شطب واستبعاد الخيار",
-                                        tint = if (isRuledOut) MaroonPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                                        tint = if (isRuledOut) brandInk() else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -1142,7 +1142,7 @@ fun QuestionCard(
                                 color = MaterialTheme.colorScheme.error
                             )
                             Spacer(modifier = Modifier.height(6.dp))
-                            OutlinedButton(border = BorderStroke(1.dp, MaroonPrimary), shape = MaterialTheme.shapes.medium, onClick = ex.retry) {
+                            OutlinedButton(border = BorderStroke(1.dp, if (dark) DarkPrimaryLift else MaroonPrimary), shape = MaterialTheme.shapes.medium, onClick = ex.retry) {
                                 Text("إعادة تحميل الشرح", fontSize = 13.sp)
                             }
                         }

@@ -802,7 +802,7 @@ private fun DdxCasePlay(
                                     if (status.markedByStudent) Icons.Default.CheckCircle else Icons.Default.Cancel,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
-                                    tint = if (status.markedByStudent) MaroonPrimary else MaterialTheme.colorScheme.error
+                                    tint = if (status.markedByStudent) brandInk() else MaterialTheme.colorScheme.error
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(

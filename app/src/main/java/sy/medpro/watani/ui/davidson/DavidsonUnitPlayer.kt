@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,13 +50,11 @@ import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.data.DavidsonTermDto
 import sy.medpro.watani.data.DavidsonUnitDto
 import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseBackground
-import sy.medpro.watani.ui.theme.RoseSurface
-import sy.medpro.watani.ui.theme.RoseSurfaceVariant
 import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.brandInk
-import sy.medpro.watani.ui.theme.wataniDarkTheme
+import sy.medpro.watani.ui.theme.screenBackdrop
+import sy.medpro.watani.ui.theme.successInk
 
 private const val SEGMENTS = 10
 private const val CHIP_BG_ALPHA = 0.12f
@@ -99,7 +98,7 @@ fun DavidsonUnitScreen(model: DavUnitModel) {
             withContext(Dispatchers.IO) { model.store.prefetchFigures(loaded) }
         }
     }
-    Column(modifier = Modifier.fillMaxSize().background(RoseBackground)) {
+    Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         when {
             failed -> {
                 DavPlayerTopBar(strings = strings, title = "", subtitle = "", onBack = model.onBack)
@@ -266,7 +265,7 @@ private fun DavPlayerTopBar(
             }
         }
         if (title.isNotBlank()) {
-            DavPill(strings.offlineOkChip, SuccessGreen.copy(alpha = CHIP_BG_ALPHA), SuccessGreen)
+            DavPill(strings.offlineOkChip, SuccessGreen.copy(alpha = CHIP_BG_ALPHA), successInk())
         }
     }
 }
@@ -282,7 +281,7 @@ private fun DavBottomBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(RoseSurface)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -327,8 +326,7 @@ private data class DavTileSpec(
 @Composable
 private fun DavBottomTile(spec: DavTileSpec, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val bg = if (spec.maroon) MaroonPrimary
-        else if (wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
-        else RoseSurfaceVariant
+        else MaterialTheme.colorScheme.surfaceVariant
     val fg = if (spec.maroon) TextOnDark else davInk()
     Column(
         modifier = modifier

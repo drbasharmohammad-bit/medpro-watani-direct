@@ -1,5 +1,7 @@
 package sy.medpro.watani.ui.home
 import sy.medpro.watani.ui.library.libGoldTint
+import sy.medpro.watani.ui.library.libAccentText
+import sy.medpro.watani.ui.library.libGreenText
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -412,7 +414,7 @@ fun HomeDashboardScreen(
                 ) {
                     Icon(
                         Icons.Default.CloudDone, contentDescription = null,
-                        tint = LibColors.Green, modifier = Modifier.size(24.dp)
+                        tint = libGreenText(), modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -939,7 +941,7 @@ private fun MyDayGoalsCard() {
                             DayGoalsStore.saveItems(context, DayGoalsMath.removeItem(items, item.id))
                             afterChange()
                         }) {
-                            Icon(Icons.Default.Delete, contentDescription = "حذف الهدف", tint = LibColors.Maroon)
+                            Icon(Icons.Default.Delete, contentDescription = "حذف الهدف", tint = libAccentText())
                         }
                     }
                 }
@@ -984,7 +986,7 @@ private fun MyDayGoalsCard() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Default.Timer, contentDescription = null,
-                        tint = LibColors.Maroon, modifier = Modifier.size(15.dp)
+                        tint = libAccentText(), modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(

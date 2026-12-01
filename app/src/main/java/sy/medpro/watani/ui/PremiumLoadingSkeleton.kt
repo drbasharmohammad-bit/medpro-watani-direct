@@ -25,11 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
-import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
-import sy.medpro.watani.ui.theme.RoseSurfaceVariant
-import sy.medpro.watani.ui.theme.wataniDarkTheme
 
 /**
  * Shared Premium loading skeleton (build 1.2.48, performance list
@@ -51,10 +47,11 @@ import sy.medpro.watani.ui.theme.wataniDarkTheme
  * animation competing with real content rendering on slow devices.
  */
 
-/** Track-block colour of skeleton placeholders, per theme. */
+/** Track-block colour of skeleton placeholders: the scheme's
+ *  surfaceVariant in every mode (light = RoseSurfaceVariant,
+ *  dark = DarkMaroonSurfaceVariant, Girl = GirlSurfaceVariant). */
 @Composable
-private fun skeletonTrack(): Color =
-    if (wataniDarkTheme()) DarkMaroonSurfaceVariant else RoseSurfaceVariant
+private fun skeletonTrack(): Color = MaterialTheme.colorScheme.surfaceVariant
 
 @Composable
 fun PremiumListSkeleton(
@@ -78,7 +75,7 @@ fun PremiumListSkeleton(
             verticalAlignment = Alignment.CenterVertically
         ) {
             CircularProgressIndicator(
-                color = MaroonPrimary, modifier = Modifier.size(19.dp), strokeWidth = 2.2.dp
+                color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp), strokeWidth = 2.2.dp
             )
             Spacer(modifier = Modifier.width(9.dp))
             Text(

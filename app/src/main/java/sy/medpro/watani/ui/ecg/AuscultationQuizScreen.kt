@@ -38,8 +38,7 @@ import kotlinx.coroutines.launch
 import sy.medpro.watani.data.AuscultationClipDto
 import sy.medpro.watani.data.PackDownloadManager
 import sy.medpro.watani.data.WataniRepository
-import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.RoseSurfaceVariant
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * Auscultation quiz inside the cardiology course (build 1.2.4): ten
@@ -203,13 +202,13 @@ fun AuscultationQuizScreen(store: EcgProgressStore, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             when {
-                isLoading -> CircularProgressIndicator(color = MaroonPrimary)
+                isLoading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 loadFailed -> Text("حزمة الأصوات غير متاحة — نزّلها أولًا من وحدة الإصغاء القلبي.", fontSize = 14.sp)
                 finished -> {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = RoseSurfaceVariant)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text("انتهى الاختبار", fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -247,7 +246,7 @@ fun AuscultationQuizScreen(store: EcgProgressStore, onBack: () -> Unit) {
                             }
                         )
                     }
-                    Text("ما هذا الصوت؟", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaroonPrimary)
+                    Text("ما هذا الصوت؟", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                     val correct = clip?.let { titleOf(it) }
                     options.forEach { option ->
                         val answered = picked != null
@@ -262,7 +261,7 @@ fun AuscultationQuizScreen(store: EcgProgressStore, onBack: () -> Unit) {
                             colors = CardDefaults.cardColors(
                                 containerColor = when {
                                     !answered -> MaterialTheme.colorScheme.surface
-                                    isCorrect -> RoseSurfaceVariant
+                                    isCorrect -> MaterialTheme.colorScheme.surfaceVariant
                                     isPicked -> MaterialTheme.colorScheme.errorContainer
                                     else -> MaterialTheme.colorScheme.surface
                                 }

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.activation
+import sy.medpro.watani.ui.library.libGoldText
 import sy.medpro.watani.ui.library.libGoldTint
 import sy.medpro.watani.ui.library.libLine
 
@@ -356,7 +357,7 @@ private fun ActivationFeatureRow(text: String) {
             ) {
                 Icon(
                     Icons.Filled.Check, contentDescription = null,
-                    tint = LibColors.GoldText, modifier = Modifier.size(18.dp)
+                    tint = libGoldText(), modifier = Modifier.size(18.dp)
                 )
             }
             Text(

@@ -22,9 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sy.medpro.watani.ui.theme.GoldAccentDark
-import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.lineColor
 
 /**
@@ -62,8 +61,8 @@ fun GatedExplanationSection(content: ExplanationContent?, modifier: Modifier = M
                 .fillMaxWidth()
                 .padding(top = 12.dp),
             shape = RoundedCornerShape(10.dp),
-            border = BorderStroke(1.dp, MaroonPrimary),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaroonPrimary)
+            border = BorderStroke(1.dp, brandInk()),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk())
         ) {
             Text(
                 text = "إظهار الشرح",
@@ -198,7 +197,7 @@ fun ExplanationSection(content: ExplanationContent?, modifier: Modifier = Modifi
                 text = content.flags.joinToString(separator = "  •  "),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = GoldAccentDark
+                color = goldInk()
             )
         }
     }

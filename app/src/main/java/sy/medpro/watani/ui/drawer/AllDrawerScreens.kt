@@ -39,7 +39,7 @@ import sy.medpro.watani.ui.explanation.ExplanationUiState
 import sy.medpro.watani.ui.explanation.explanationKeyOf
 import sy.medpro.watani.ui.explanation.rememberExplanationState
 import sy.medpro.watani.ui.simulator.ExamSimulatorScreen
-import sy.medpro.watani.ui.theme.GoldAccent
+import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.WidthBreakpoints
@@ -104,7 +104,7 @@ fun ProfileScreen(onBack: () -> Unit) {
 
     DrawerScreenScaffold(title = "الملف الشخصي", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp).padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Surface(shape = RoundedCornerShape(50.dp), color = MaroonPrimary.copy(alpha = 0.2f), modifier = Modifier.size(96.dp)) {
+            Surface(shape = RoundedCornerShape(50.dp), color = brandInk().copy(alpha = 0.2f), modifier = Modifier.size(96.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.Person, contentDescription = null, tint = brandInk(), modifier = Modifier.size(48.dp))
                 }
@@ -194,7 +194,7 @@ fun ProfileScreen(onBack: () -> Unit) {
                             Text(
                                 profileSaveMessage!!,
                                 fontSize = 13.sp,
-                                color = if (profileSaveMessage!!.startsWith("تم")) MaroonPrimary else MaterialTheme.colorScheme.error
+                                color = if (profileSaveMessage!!.startsWith("تم")) brandInk() else MaterialTheme.colorScheme.error
                             )
                         }
                     }
@@ -480,8 +480,8 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
                                         onClick = { dailyShowExplanation = true },
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = MaterialTheme.shapes.medium,
-                                        border = BorderStroke(1.dp, MaroonPrimary),
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaroonPrimary)
+                                        border = BorderStroke(1.dp, brandInk()),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk())
                                     ) {
                                         Text("إظهار الشرح", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                     }
@@ -511,7 +511,7 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
                                         color = MaterialTheme.colorScheme.error
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    OutlinedButton(border = BorderStroke(1.dp, MaroonPrimary), shape = MaterialTheme.shapes.medium, onClick = ex.retry) {
+                                    OutlinedButton(border = BorderStroke(1.dp, brandInk()), shape = MaterialTheme.shapes.medium, onClick = ex.retry) {
                                         Text("إعادة تحميل الشرح", fontSize = 13.sp)
                                     }
                                 }
@@ -663,13 +663,13 @@ fun WrongAnswersScreen(onBack: () -> Unit, onOpenAnkiWrong: (() -> Unit)? = null
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = GoldAccent.copy(alpha = 0.18f),
+                            color = goldInk().copy(alpha = 0.18f),
                             modifier = Modifier.size(96.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Default.CheckCircle, contentDescription = null,
-                                    tint = if (sy.medpro.watani.ui.theme.wataniDarkTheme()) GoldAccent else MaroonPrimary,
+                                    tint = brandInk(),
                                     modifier = Modifier.size(48.dp)
                                 )
                             }
@@ -700,7 +700,7 @@ fun WrongAnswersScreen(onBack: () -> Unit, onOpenAnkiWrong: (() -> Unit)? = null
                     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Surface(color = MaroonPrimary.copy(alpha = 0.1f), shape = MaterialTheme.shapes.extraSmall) {
+                                Surface(color = brandInk().copy(alpha = 0.1f), shape = MaterialTheme.shapes.extraSmall) {
                                     Text(mistake.subjectTitle, color = brandInk(), fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                                 }
                                 TextButton(onClick = { OfflineStudyVault.removeMistake(context, mistake.id) }) {
@@ -804,7 +804,7 @@ fun BadgesScreen(onBack: () -> Unit) {
                         Icon(
                             imageVector = if (unlocked) Icons.Default.WorkspacePremium else Icons.Default.Lock,
                             contentDescription = null,
-                            tint = if (unlocked) MaroonPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+                            tint = if (unlocked) brandInk() else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
                             modifier = Modifier.size(36.dp)
                         )
                         Spacer(modifier = Modifier.width(16.dp))
@@ -839,13 +839,13 @@ fun FavoritesScreen(onBack: () -> Unit) {
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = GoldAccent.copy(alpha = 0.18f),
+                        color = goldInk().copy(alpha = 0.18f),
                         modifier = Modifier.size(96.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 Icons.Default.Favorite, contentDescription = null,
-                                tint = if (sy.medpro.watani.ui.theme.wataniDarkTheme()) GoldAccent else MaroonPrimary,
+                                tint = brandInk(),
                                 modifier = Modifier.size(48.dp)
                             )
                         }
@@ -1070,7 +1070,7 @@ fun ContactScreen(onBack: () -> Unit) {
                             Spacer(modifier = Modifier.height(8.dp))
                         }
                         if (contactLinks.wataniChannel.isNotBlank()) {
-                            OutlinedButton(border = BorderStroke(1.dp, MaroonPrimary), shape = MaterialTheme.shapes.medium, onClick = { openLink(contactLinks.wataniChannel) }, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(border = BorderStroke(1.dp, brandInk()), shape = MaterialTheme.shapes.medium, onClick = { openLink(contactLinks.wataniChannel) }, modifier = Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.Send, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("القناة الرسمية")
@@ -1078,7 +1078,7 @@ fun ContactScreen(onBack: () -> Unit) {
                             Spacer(modifier = Modifier.height(8.dp))
                         }
                         if (contactLinks.medproChannel.isNotBlank()) {
-                            OutlinedButton(border = BorderStroke(1.dp, MaroonPrimary), shape = MaterialTheme.shapes.medium, onClick = { openLink(contactLinks.medproChannel) }, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(border = BorderStroke(1.dp, brandInk()), shape = MaterialTheme.shapes.medium, onClick = { openLink(contactLinks.medproChannel) }, modifier = Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.Send, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("منصة Med Pro SY")
@@ -1086,7 +1086,7 @@ fun ContactScreen(onBack: () -> Unit) {
                             Spacer(modifier = Modifier.height(8.dp))
                         }
                         if (contactLinks.instagram.isNotBlank()) {
-                            OutlinedButton(border = BorderStroke(1.dp, MaroonPrimary), shape = MaterialTheme.shapes.medium, onClick = { openLink(contactLinks.instagram) }, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(border = BorderStroke(1.dp, brandInk()), shape = MaterialTheme.shapes.medium, onClick = { openLink(contactLinks.instagram) }, modifier = Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.CameraAlt, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("إنستغرام")
@@ -1115,7 +1115,7 @@ fun ContactScreen(onBack: () -> Unit) {
                             Text(info.supportMessage ?: "تواصل معنا عبر القنوات الرسمية أدناه:", fontSize = 13.sp)
                             if (!info.adminEmail.isNullOrBlank()) {
                                 Spacer(modifier = Modifier.height(16.dp))
-                                OutlinedButton(border = BorderStroke(1.dp, MaroonPrimary), shape = MaterialTheme.shapes.medium, onClick = {
+                                OutlinedButton(border = BorderStroke(1.dp, brandInk()), shape = MaterialTheme.shapes.medium, onClick = {
                                     // Sweep fix M-4: the mailto intent was the
                                     // only unguarded startActivity on this
                                     // screen — on a device with no mail app it
@@ -1147,7 +1147,7 @@ fun ContactScreen(onBack: () -> Unit) {
                             Text("تعذّر تحميل قنوات الدعم الرسمي — تحقق من الاتصال.", fontSize = 13.sp)
                             Spacer(modifier = Modifier.height(8.dp))
                             OutlinedButton(
-                                border = BorderStroke(1.dp, MaroonPrimary),
+                                border = BorderStroke(1.dp, brandInk()),
                                 shape = MaterialTheme.shapes.medium,
                                 onClick = { guideLoadFailed = false; loadGuide() },
                                 modifier = Modifier.fillMaxWidth()

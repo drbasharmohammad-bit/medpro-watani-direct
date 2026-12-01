@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
 
 // ---------------------------------------------------------------
 // Section-switch lock (build 1.2.53): rendered by MainActivity
@@ -41,7 +42,7 @@ fun TipsLockedScreen(
             Text(
                 text = if (needsActivation) "زوادة الطالب للمفعّلين" else "زوادة الطالب مقفلة حاليًا",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaroonPrimary
+                color = brandInk()
             )
             Spacer(Modifier.height(8.dp))
             Text(

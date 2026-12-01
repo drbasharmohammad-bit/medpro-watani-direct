@@ -174,7 +174,7 @@ fun OsceStationsScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(Icons.Default.PendingActions, contentDescription = null, tint = GoldAccentDark, modifier = Modifier.size(56.dp))
+                    Icon(Icons.Default.PendingActions, contentDescription = null, tint = goldInk(), modifier = Modifier.size(56.dp))
                     Spacer(modifier = Modifier.height(14.dp))
                     Text("تعذر تحميل محطات الامتحان السريري", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(8.dp))
@@ -284,7 +284,7 @@ fun OsceStationsScreen(onBack: () -> Unit) {
                                 ) {
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
-                                        color = MaroonPrimary.copy(alpha = 0.1f),
+                                        color = brandInk().copy(alpha = 0.1f),
                                         modifier = Modifier.size(48.dp)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
@@ -370,7 +370,7 @@ private fun OsceStationDetailScreen(
             }
             items(station.tasks!!) { task ->
                 Surface(
-                    color = MaroonPrimary.copy(alpha = 0.06f),
+                    color = brandInk().copy(alpha = 0.06f),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -476,9 +476,9 @@ private fun OsceExamRunnerScreen(
                     val checkItem = checklist[idx]
                     val isChecked = checkedItems.contains(idx)
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = if (isChecked) SuccessGreen.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface),
+                        colors = CardDefaults.cardColors(containerColor = if (isChecked) successInk().copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, if (isChecked) SuccessGreen else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+                        border = BorderStroke(1.dp, if (isChecked) successInk() else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -504,7 +504,7 @@ private fun OsceExamRunnerScreen(
                                 fontWeight = FontWeight.Medium
                             )
                             Surface(
-                                color = MaroonPrimary.copy(alpha = 0.1f),
+                                color = brandInk().copy(alpha = 0.1f),
                                 shape = RoundedCornerShape(6.dp)
                             ) {
                                 Text(
@@ -568,12 +568,12 @@ private fun OsceExamRunnerScreen(
                 }
                 items(station.keyPoints!!) { kp ->
                     Surface(
-                        color = MaroonPrimary.copy(alpha = 0.08f),
+                        color = brandInk().copy(alpha = 0.08f),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = GoldAccentDark, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Star, contentDescription = null, tint = goldInk(), modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(kp, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         }
@@ -587,7 +587,7 @@ private fun OsceExamRunnerScreen(
                 }
                 items(station.learningPoints!!) { lp ->
                     Surface(
-                        color = SuccessGreen.copy(alpha = 0.1f),
+                        color = successInk().copy(alpha = 0.1f),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
