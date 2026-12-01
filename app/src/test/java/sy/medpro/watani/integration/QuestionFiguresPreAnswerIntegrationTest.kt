@@ -7,7 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -137,14 +141,18 @@ class QuestionFiguresPreAnswerIntegrationTest {
         composeRule.onNodeWithText("إحصائيات المجاوبين").assertDoesNotExist()
 
         // Answer the question (the correct option), then reveal.
-        composeRule.onNodeWithText("أتروبين", substring = true, useUnmergedTree = true)
-            .performClick()
+        composeRule.onNode(
+            hasClickAction() and hasAnyDescendant(hasText("أتروبين", substring = true)),
+            useUnmergedTree = true
+        ).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             composeRule.onAllNodesWithText("إظهار الشرح")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("إظهار الشرح", useUnmergedTree = true)
-            .performClick()
+        composeRule.onNode(
+            hasClickAction() and hasAnyDescendant(hasText("إظهار الشرح")),
+            useUnmergedTree = true
+        ).performSemanticsAction(SemanticsActions.OnClick)
 
         // After the reveal: the three explanation figures and the
         // statistics appear; the question figures stay where they were.
