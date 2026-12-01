@@ -100,6 +100,8 @@ import sy.medpro.watani.ui.theme.GirlAccent
 import sy.medpro.watani.ui.theme.GirlTabInactive
 import sy.medpro.watani.ui.theme.RoseSprig
 import sy.medpro.watani.ui.theme.RoseSprigCornerSize
+import sy.medpro.watani.ui.theme.SPRIG_CORNER_ALPHA
+import sy.medpro.watani.ui.theme.SPRIG_MINI_ALPHA
 import sy.medpro.watani.ui.theme.RoseSprigMiniSize
 import sy.medpro.watani.ui.theme.SmallRose
 import sy.medpro.watani.ui.theme.ThemeMode
@@ -1514,7 +1516,7 @@ class MainActivity : ComponentActivity() {
                                                 .align(androidx.compose.ui.AbsoluteAlignment.TopLeft)
                                                 .offset(x = (-24).dp, y = (-16).dp)
                                                 .size(RoseSprigCornerSize)
-                                                .alpha(0.85f)
+                                                .alpha(SPRIG_CORNER_ALPHA)
                                         )
                                         RoseSprig(
                                             mirrored = true,
@@ -1522,7 +1524,7 @@ class MainActivity : ComponentActivity() {
                                                 .align(androidx.compose.ui.AbsoluteAlignment.BottomRight)
                                                 .offset(x = 16.dp, y = 10.dp)
                                                 .size(RoseSprigMiniSize)
-                                                .alpha(0.45f)
+                                                .alpha(SPRIG_MINI_ALPHA)
                                         )
                                     }
                                     AnimatedContent(

@@ -4831,6 +4831,7 @@
     <ID>MagicNumber:Color.kt$0xFFFBEBEF</ID>
     <ID>MagicNumber:Color.kt$0xFF8C6D1F</ID>
     <ID>MagicNumber:Color.kt$0xFFFDF3F5</ID>
+    <ID>MagicNumber:Color.kt$0xFF7A4453</ID>
     <ID>MagicNumber:DavidsonInk.kt$0xFFD8C7B8</ID>
     <ID>MaxLineLength:AllDrawerScreens.kt$LinearProgressIndicator(progress = { (ratio.toFloat() / 100f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp), color = brandInk())</ID>
     <ID>MaxLineLength:AllDrawerScreens.kt$Text(group.title ?: "موضوع", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk(), modifier = Modifier.weight(1f))</ID>

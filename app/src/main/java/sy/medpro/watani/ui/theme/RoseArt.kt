@@ -253,4 +253,8 @@ val RoseSprigCornerSize: androidx.compose.ui.unit.Dp = 146.dp
 val RoseSprigMiniSize: androidx.compose.ui.unit.Dp = 108.dp
 
 /** Alpha of a pending (not-yet-done) rose progress marker. */
-const val PendingRoseAlpha: Float = 0.35f
+const val PENDING_ROSE_ALPHA: Float = 0.35f
+
+/** Corner-bouquet alphas of the models (hero sprig, faint twin). */
+const val SPRIG_CORNER_ALPHA: Float = 0.85f
+const val SPRIG_MINI_ALPHA: Float = 0.45f
