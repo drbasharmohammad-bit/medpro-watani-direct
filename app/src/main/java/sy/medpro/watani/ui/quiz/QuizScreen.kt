@@ -53,7 +53,7 @@ import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.QuizSectionSpan
 import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.data.WataniRepository
-import sy.medpro.watani.ui.common.ImageDecode
+import sy.medpro.watani.ui.ImageDecode
 import sy.medpro.watani.data.WataniGatewaySync
 import sy.medpro.watani.data.findConceptUnit
 import sy.medpro.watani.data.getCorrectIndices
