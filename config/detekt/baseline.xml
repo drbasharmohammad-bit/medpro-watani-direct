@@ -702,7 +702,7 @@
     <ID>MagicNumber:Color.kt$0xFF5E1224</ID>
     <ID>MagicNumber:Color.kt$0xFF2E7D32</ID>
     <ID>MagicNumber:Color.kt$0xFF2C2620</ID>
-    <ID>MagicNumber:Color.kt$0xFFE6FBDCE6</ID>
+    <ID>MagicNumber:Color.kt$0xE6FBDCE6</ID>
     <ID>MagicNumber:Color.kt$0xFFB25A6E</ID>
     <ID>MagicNumber:Color.kt$0xFFC62828</ID>
     <ID>MagicNumber:Color.kt$0xFFEF6C00</ID>
@@ -871,6 +871,8 @@
     <ID>MagicNumber:GuidedReaderScreen.kt$35</ID>
     <ID>MagicNumber:GuidedReaderScreen.kt$4</ID>
     <ID>MagicNumber:GuidedReaderScreen.kt$75</ID>
+    <ID>MagicNumber:HomeDashboardScreen.kt$-90.0</ID>
+    <ID>MagicNumber:HomeDashboardScreen.kt$360.0</ID>
     <ID>MagicNumber:HomeDashboardScreen.kt$0.05f</ID>
     <ID>MagicNumber:HomeDashboardScreen.kt$0xFF4527A0</ID>
     <ID>MagicNumber:HomeDashboardScreen.kt$0xFFB71C1C</ID>

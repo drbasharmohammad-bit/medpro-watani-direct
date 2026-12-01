@@ -529,6 +529,30 @@ private fun DawraSectionHeader(subjectName: String, count: Int) {
 }
 
 /**
+ * Per-span (answered, correct) counts for [DawraResultsCard],
+ * extracted so the card itself stays a flat composition (and
+ * under the detekt complexity threshold): a question counts as
+ * answered only when it was actually graded (F-08).
+ */
+private fun dawraSpanCounts(
+    sections: List<QuizSectionSpan>,
+    questions: List<QuestionDto>,
+    selectedAnswers: Map<Int, Int>
+): List<Triple<String, Int, Int>> = sections.map { span ->
+    var answered = 0
+    var correct = 0
+    for (index in span.startIndex until (span.startIndex + span.count)) {
+        val question = questions.getOrNull(index) ?: continue
+        val selected = selectedAnswers[index] ?: continue
+        val correctIndices = getCorrectIndices(question, question.options ?: emptyList())
+        if (correctIndices.isEmpty()) continue
+        answered++
+        if (correctIndices.contains(selected)) correct++
+    }
+    Triple(span.subjectName, answered, correct)
+}
+
+/**
  * «دورة كاملة» (1.2.26): the sitting's end card — the total result
  * plus the per-subject distribution, computed live from the same
  * answers and the same grading rule as the rest of the screen
@@ -542,19 +566,7 @@ private fun DawraResultsCard(
     selectedAnswers: Map<Int, Int>
 ) {
     val rows = remember(sections, questions, selectedAnswers) {
-        sections.map { span ->
-            var answered = 0
-            var correct = 0
-            for (index in span.startIndex until (span.startIndex + span.count)) {
-                val question = questions.getOrNull(index) ?: continue
-                val selected = selectedAnswers[index] ?: continue
-                val correctIndices = getCorrectIndices(question, question.options ?: emptyList())
-                if (correctIndices.isEmpty()) continue
-                answered++
-                if (correctIndices.contains(selected)) correct++
-            }
-            Triple(span.subjectName, answered, correct)
-        }
+        dawraSpanCounts(sections, questions, selectedAnswers)
     }
     val totalAnswered = rows.sumOf { it.second }
     val totalCorrect = rows.sumOf { it.third }

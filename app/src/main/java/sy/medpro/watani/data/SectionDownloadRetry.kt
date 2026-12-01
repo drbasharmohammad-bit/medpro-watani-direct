@@ -91,13 +91,12 @@ object SectionDownloadRetry {
             try {
                 val result = fetch()
                 val error = result.exceptionOrNull()
-                outcome = if (result.isSuccess || error == null ||
-                    !SectionDownloadRetryPolicy.isRetryable(error) ||
-                    retriesUsed >= SectionDownloadRetryPolicy.MAX_RETRIES
-                ) {
-                    result
-                } else {
-                    null
+                outcome = when {
+                    result.isSuccess -> result
+                    error == null -> result
+                    !SectionDownloadRetryPolicy.isRetryable(error) -> result
+                    retriesUsed >= SectionDownloadRetryPolicy.MAX_RETRIES -> result
+                    else -> null
                 }
             } catch (e: CancellationException) {
                 throw e
