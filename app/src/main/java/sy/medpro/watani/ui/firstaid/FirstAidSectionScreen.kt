@@ -51,7 +51,14 @@ import sy.medpro.watani.data.FirstAidBanksDto
 import sy.medpro.watani.data.FirstAidBookletDto
 import sy.medpro.watani.data.FirstAidIndexDto
 import sy.medpro.watani.data.FirstAidIntegrationDto
+import sy.medpro.watani.data.QuestionDto
+import sy.medpro.watani.data.Step1BankIndexDto
+import sy.medpro.watani.data.Step1BankLinksDto
+import sy.medpro.watani.data.Step1BankQuestionDto
+import sy.medpro.watani.data.Step2BankLinksDto
+import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.data.WataniRepository
+import sy.medpro.watani.ui.quiz.QuizScreen
 import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.ui.activation.ActivationPromptDialog
 import sy.medpro.watani.ui.library.PdfViewerScreen
@@ -67,6 +74,16 @@ private sealed interface FaDest {
     data object Integration : FaDest
     data object Banks : FaDest
     data class BankTest(val testIndex: Int) : FaDest
+    /** Step 1 practice bank home (1.2.63): subject blocks + language. */
+    data object BankS1 : FaDest
+    /** A bank quiz played with the existing UWorld question UI
+     * (1.2.63): payload assembled by the host from the bank links. */
+    data class BankQuiz(
+        val title: String,
+        val questions: List<QuestionDto>,
+        val enrichment: Map<String, UworldEnrichDto>,
+        val ltr: Boolean
+    ) : FaDest
     data object DueReview : FaDest
     data class Pdf(val file: File, val title: String) : FaDest
 }
@@ -105,6 +122,16 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
     var index2 by remember { mutableStateOf<FirstAidIndexDto?>(null) }
     var integration by remember { mutableStateOf<FirstAidIntegrationDto?>(null) }
     var banks by remember { mutableStateOf<FirstAidBanksDto?>(null) }
+    // Step 1 practice bank (1.2.63): index + links land in the
+    // background like the printed banks; the per-subject question
+    // files load lazily on first bank entry and stay cached.
+    var step1BankIndex by remember { mutableStateOf<Step1BankIndexDto?>(null) }
+    var step1Links by remember { mutableStateOf<Step1BankLinksDto?>(null) }
+    var step2Links by remember { mutableStateOf<Step2BankLinksDto?>(null) }
+    var step1BySubject by remember { mutableStateOf<Map<String, List<Step1BankQuestionDto>>>(emptyMap()) }
+    var step1Loaded by remember { mutableStateOf(false) }
+    var bankLangAr by remember { mutableStateOf(false) }
+    var bankBusy by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     // 1.2.45: bumping the tick re-runs the section load — the failed
@@ -143,6 +170,9 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
         kotlinx.coroutines.coroutineScope {
             val dIntegration = async { repo.getFirstAidIntegration() }
             val dBanks = async { repo.getFirstAidBanks() }
+            val dS1Index = async { repo.getStep1BankIndex() }
+            val dS1Links = async { repo.getStep1BankLinks() }
+            val dS2Links = async { repo.getStep2BankLinks() }
             val d1 = async { repo.getFirstAidIndex(1) }
             val d2 = async { repo.getFirstAidIndex(2) }
             index1 = d1.await()
@@ -151,6 +181,9 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
             loading = false
             integration = dIntegration.await()
             banks = dBanks.await()
+            step1BankIndex = dS1Index.await()
+            step1Links = dS1Links.await()
+            step2Links = dS2Links.await()
         }
     }
 
@@ -205,7 +238,6 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
             }
         )
     }
-
     /** Path unit ids of [step] in course order (sessions excluded). */
     fun pathIdsOf(step: Int): List<String> =
         indexOf(step)?.units.orEmpty()
@@ -250,6 +282,100 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
         else showActivation = true
     }
 
+    // ---- Step 1 practice bank (1.2.63) --------------------------------
+    // The bank layer follows the printed-banks precedent: never free,
+    // opened only for code-activated accounts, same prompt otherwise.
+
+    /** Loads every Step 1 bank subject file once (cached afterwards in
+     * the repository's section cache + this state). */
+    suspend fun ensureStep1Loaded() {
+        if (step1Loaded) return
+        val idx = step1BankIndex ?: repo.getStep1BankIndex()?.also { step1BankIndex = it }
+        val map = mutableMapOf<String, List<Step1BankQuestionDto>>()
+        for (meta in idx?.subjects.orEmpty()) {
+            val code = meta.code ?: continue
+            val subj = repo.getStep1BankSubject(code)
+            if (subj?.questions != null) map[code] = subj.questions
+        }
+        step1BySubject = map
+        step1Loaded = true
+    }
+
+    fun openStep1Bank() {
+        if (!FirstAidAccessRules.canOpenBanks(activated)) { showActivation = true; return }
+        scope.launch {
+            bankBusy = true
+            ensureStep1Loaded()
+            bankBusy = false
+            if (step1BySubject.isNotEmpty()) push(FaDest.BankS1)
+        }
+    }
+
+    fun openStep1SubjectQuiz(code: String, nameEn: String) {
+        val records = step1BySubject[code].orEmpty()
+        if (records.isEmpty()) return
+        push(
+            FaDest.BankQuiz(
+                title = "بنك Step 1 — $nameEn",
+                questions = records.map { it.toBankQuestionDto(bankLangAr) },
+                enrichment = records.associate { (it.id ?: "") to it.toEnrichDto() },
+                ltr = !bankLangAr
+            )
+        )
+    }
+
+    /** Bank practice tied to one course unit: the Step 1 bank for
+     * step-1 units, the published UWorld bank for step-2 units. */
+    fun openUnitBank(step: Int, unitId: String) {
+        if (!FirstAidAccessRules.canOpenBanks(activated)) { showActivation = true; return }
+        scope.launch {
+            bankBusy = true
+            if (step == 1) {
+                ensureStep1Loaded()
+                val byId = step1BySubject.values.flatten().associateBy { it.id }
+                val records = step1Links?.units?.get(unitId).orEmpty().mapNotNull { byId[it] }
+                bankBusy = false
+                if (records.isNotEmpty()) {
+                    push(
+                        FaDest.BankQuiz(
+                            title = "تدريب الوحدة — بنك Step 1",
+                            questions = records.map { it.toBankQuestionDto(bankLangAr) },
+                            enrichment = records.associate { (it.id ?: "") to it.toEnrichDto() },
+                            ltr = !bankLangAr
+                        )
+                    )
+                }
+            } else {
+                val refs = step2Links?.units?.get(unitId).orEmpty()
+                val questions = mutableListOf<QuestionDto>()
+                val enrich = mutableMapOf<String, UworldEnrichDto>()
+                for ((subject, srefs) in refs.groupBy { it.subject }) {
+                    if (subject.isNullOrBlank()) continue
+                    val envelope = repo.getSubjectEnvelope("uworld/$subject.json")
+                    val byId = envelope?.topics.orEmpty()
+                        .flatMap { it.questions.orEmpty() }.associateBy { it.id }
+                    val fileRecords = repo.getUworldEnrichment(subject)?.records.orEmpty()
+                    for (ref in srefs) {
+                        val q = ref.id?.let { byId[it] } ?: continue
+                        questions += q
+                        ref.id?.let { id -> fileRecords[id]?.let { e -> enrich[id] = e } }
+                    }
+                }
+                bankBusy = false
+                if (questions.isNotEmpty()) {
+                    push(
+                        FaDest.BankQuiz(
+                            title = "أسئلة UWorld المرتبطة بالوحدة",
+                            questions = questions,
+                            enrichment = enrich,
+                            ltr = false
+                        )
+                    )
+                }
+            }
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(faBackground())) {
         when {
             loading -> PremiumListSkeleton(caption = "جارٍ تحميل القسم…")
@@ -270,7 +396,18 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
 
             else -> {
                 val current = dest
-                if (current is FaDest.Pdf) {
+                if (current is FaDest.BankQuiz) {
+                    // Bank quizzes own the whole window with the
+                    // existing UWorld question UI (1.2.63), exactly
+                    // like the booklet reader owns it for Pdf.
+                    QuizScreen(
+                        title = current.title,
+                        questions = current.questions,
+                        onBack = { pop() },
+                        ltr = current.ltr,
+                        enrichment = current.enrichment
+                    )
+                } else if (current is FaDest.Pdf) {
                     // Booklet integrity gate (1.2.37): before the
                     // reader opens, the file must actually parse as a
                     // PDF (PDFium since 1.2.52, pageCount > 0, on IO). A file
@@ -377,7 +514,9 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                             onOpenIntegration = { push(FaDest.Integration) },
                             onOpenBanks = { openBanks() },
                             onOpenDueReview = { push(FaDest.DueReview) },
-                            onOpenBooklet = { s, booklet -> openBooklet(s, booklet) }
+                            onOpenBooklet = { s, booklet -> openBooklet(s, booklet) },
+                            step1BankIndex = step1BankIndex,
+                            onOpenStep1Bank = { openStep1Bank() }
                         )
 
                         is FaDest.Path -> indexOf(current.step)?.let { idx ->
@@ -401,7 +540,16 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                                 unitTitleOf = { s, id -> unitTitleOf(s, id) },
                                 onBack = { pop() },
                                 onOpenUnit = { s, id, _ -> openUnit(s, id, false) },
-                                onOpenBookletPdf = { file, title -> push(FaDest.Pdf(file, title)) }
+                                onOpenBookletPdf = { file, title -> push(FaDest.Pdf(file, title)) },
+                                bankActionLabel = when (current.step) {
+                                    1 -> step1Links?.units?.get(current.unitId)
+                                        ?.takeIf { it.isNotEmpty() }
+                                        ?.let { "تدريب: أسئلة Step 1 المرتبطة بهذه الوحدة (${it.size})" }
+                                    else -> step2Links?.units?.get(current.unitId)
+                                        ?.takeIf { it.isNotEmpty() }
+                                        ?.let { "أسئلة UWorld المرتبطة بهذه الوحدة (${it.size})" }
+                                },
+                                onBankAction = { openUnitBank(current.step, current.unitId) }
                             )
                         }
 
@@ -447,10 +595,38 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                             onBack = { pop() }
                         )
 
+                        FaDest.BankS1 -> FaStep1BankHome(
+                            index = step1BankIndex,
+                            langAr = bankLangAr,
+                            onToggleLang = { bankLangAr = it },
+                            onBack = { pop() },
+                            onOpenSubject = { code, nameEn -> openStep1SubjectQuiz(code, nameEn) }
+                        )
+
+                        is FaDest.BankQuiz -> Unit // handled full-screen above
                         is FaDest.Pdf -> Unit // handled full-screen above
                     }
                 }
                 }
+            }
+        }
+    }
+    if (bankBusy) {
+        // Bank payload assembly (1.2.63): subject files parse on IO in
+        // the repository; this overlay is the visible busy state until
+        // the quiz destination is pushed (never an unresolved wait —
+        // the launch always ends by pushing or by clearing the flag).
+        Box(
+            modifier = Modifier.fillMaxSize().background(faBackground()),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CircularProgressIndicator(color = faAccentText())
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    "جارٍ تجهيز أسئلة البنك…",
+                    fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp, color = faMuted()
+                )
             }
         }
     }
@@ -473,7 +649,9 @@ private fun FaHome(
     onOpenIntegration: () -> Unit,
     onOpenBanks: () -> Unit,
     onOpenDueReview: () -> Unit,
-    onOpenBooklet: (Int, sy.medpro.watani.data.FirstAidBookletDto) -> Unit
+    onOpenBooklet: (Int, sy.medpro.watani.data.FirstAidBookletDto) -> Unit,
+    step1BankIndex: Step1BankIndexDto? = null,
+    onOpenStep1Bank: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -776,6 +954,26 @@ private fun FaHome(
                             )
                         }
                         FaChip("ابدأ المراجعة", faGoldTint(), faGoldText())
+                    }
+                }
+            }
+        }
+
+        // Step 1 practice bank entry (1.2.63).
+        if (step1BankIndex != null) {
+            item {
+                FaCard(modifier = Modifier.fillMaxWidth(), onClick = onOpenStep1Bank) {
+                    Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
+                        Text(
+                            "بنك أسئلة Step 1 — تدريب",
+                            fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp, color = faHeading()
+                        )
+                        Text(
+                            "${step1BankIndex.total ?: 0} سؤالًا بالعربية والإنجليزية — تدريب مرتبط بوحدات مسار Step 1 وبنوك مستقلة حسب المواد، بإحصائيات المجاوبين وصور الشرح",
+                            fontFamily = NotoSansArabicFontFamily,
+                            fontSize = 11.8.sp, lineHeight = 18.sp, color = faMuted()
+                        )
                     }
                 }
             }
@@ -1220,3 +1418,126 @@ private suspend fun validateFaPdfFile(file: File): String? = withContext(Dispatc
     )
 }
 
+
+// ---------------------------------------------------------------------
+// Step 1 practice bank (1.2.63): subject blocks + display language.
+// The bank is bilingual in one record set (the Davidson two-track
+// model): the toggle picks the language the whole quiz renders in.
+// ---------------------------------------------------------------------
+
+private val BANK_LABELS_EN = listOf("A", "B", "C", "D", "E", "F", "G", "H")
+private val BANK_LABELS_AR = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز", "ح")
+
+/** One Step 1 bank record in the chosen display language. The key is
+ * carried as a 0-based number, which the quiz key resolver accepts for
+ * every label set. Arabic falls back to the English field when a
+ * translation field is absent. */
+private fun Step1BankQuestionDto.toBankQuestionDto(ar: Boolean): QuestionDto {
+    val correctIdx = ((correct ?: 1) - 1).coerceAtLeast(0)
+    return if (ar) {
+        val opts = optionsAr?.takeIf { it.isNotEmpty() } ?: optionsEn.orEmpty()
+        QuestionDto(
+            id = id,
+            text = stemAr?.takeIf { it.isNotBlank() } ?: stemEn,
+            options = opts,
+            optionLabels = BANK_LABELS_AR.take(opts.size),
+            correct = correctIdx,
+            correctIndices = null,
+            explanation = explanationAr?.takeIf { it.isNotBlank() } ?: explanationEn,
+            years = listOf(2026),
+            source = "UWorld Step 1",
+            session = null,
+            topics = null,
+            free = false
+        )
+    } else {
+        val opts = optionsEn.orEmpty()
+        QuestionDto(
+            id = id,
+            text = stemEn,
+            options = opts,
+            optionLabels = BANK_LABELS_EN.take(opts.size),
+            correct = correctIdx,
+            correctIndices = null,
+            explanation = explanationEn,
+            years = listOf(2026),
+            source = "UWorld Step 1",
+            session = null,
+            topics = null,
+            free = false
+        )
+    }
+}
+
+private fun Step1BankQuestionDto.toEnrichDto(): UworldEnrichDto =
+    UworldEnrichDto(stats = stats, images = images)
+
+@Composable
+private fun FaStep1BankHome(
+    index: Step1BankIndexDto?,
+    langAr: Boolean,
+    onToggleLang: (Boolean) -> Unit,
+    onBack: () -> Unit,
+    onOpenSubject: (String, String) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize().background(faBackground())) {
+        FaScreenHeader(
+            title = "بنك أسئلة Step 1",
+            subtitle = "${index?.total ?: 0} سؤالًا — بنوك مستقلة حسب المواد، والتدريب المرتبط بالوحدات من داخل كل وحدة",
+            onBack = onBack
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(bottom = 10.dp)
+        ) {
+            listOf(false to "English", true to "العربية").forEach { (ar, label) ->
+                val selected = langAr == ar
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (selected) faGoldTint() else faChipCodeBg())
+                        .clickable { onToggleLang(ar) }
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        label,
+                        fontFamily = NotoSansArabicFontFamily,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        fontSize = 12.5.sp,
+                        color = if (selected) faGoldText() else faMuted()
+                    )
+                }
+            }
+        }
+        val subjects = index?.subjects.orEmpty()
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            items(subjects.size) { i ->
+                val meta = subjects[i]
+                FaCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onOpenSubject(meta.code ?: "", meta.nameEn ?: "") }
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            meta.nameEn ?: meta.code ?: "",
+                            fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp, color = faHeading()
+                        )
+                        Text(
+                            "${meta.count ?: 0} سؤالًا",
+                            fontFamily = NotoSansArabicFontFamily,
+                            fontSize = 11.8.sp, color = faMuted()
+                        )
+                    }
+                }
+            }
+            item { Spacer(modifier = Modifier.height(8.dp)) }
+        }
+    }
+}

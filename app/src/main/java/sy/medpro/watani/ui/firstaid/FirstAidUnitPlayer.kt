@@ -87,7 +87,12 @@ fun FirstAidUnitPlayer(
     unitTitleOf: (Int, String) -> String?,
     onBack: () -> Unit,
     onOpenUnit: (step: Int, unitId: String, isSession: Boolean) -> Unit,
-    onOpenBookletPdf: (File, String) -> Unit
+    onOpenBookletPdf: (File, String) -> Unit,
+    // UWorld bank practice for this unit (1.2.63): the host passes a
+    // label only when the bank links tie questions to this unit; the
+    // tap is routed back to the host, which owns the bank gate.
+    bankActionLabel: String? = null,
+    onBankAction: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val repo = remember { WataniRepository(context) }
@@ -185,7 +190,9 @@ fun FirstAidUnitPlayer(
             onBack = onBack,
             onStage = { stage = it },
             onOpenUnit = onOpenUnit,
-            onOpenBooklet = { booklet -> bookletOpener.openIn(scope, booklet) }
+            onOpenBooklet = { booklet -> bookletOpener.openIn(scope, booklet) },
+            bankActionLabel = bankActionLabel,
+            onBankAction = onBankAction
         )
 
         FaStage.PRECHECK -> FirstAidQuizPlayer(
@@ -384,7 +391,9 @@ private fun FaUnitHome(
     onBack: () -> Unit,
     onStage: (FaStage) -> Unit,
     onOpenUnit: (Int, String, Boolean) -> Unit,
-    onOpenBooklet: (FirstAidBookletDto) -> Unit
+    onOpenBooklet: (FirstAidBookletDto) -> Unit,
+    bankActionLabel: String? = null,
+    onBankAction: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val meta = pack.unit
@@ -518,6 +527,27 @@ private fun FaUnitHome(
                             r = row,
                             last = i == steps.lastIndex,
                             onClick = { onStage(row.stage) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // UWorld bank practice linked to this unit (1.2.63): shown
+        // only when the host's links tie bank questions to this unit.
+        if (bankActionLabel != null) {
+            item {
+                FaCard(modifier = Modifier.fillMaxWidth(), onClick = onBankAction) {
+                    Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
+                        Text(
+                            bankActionLabel,
+                            fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp, color = faHeading()
+                        )
+                        Text(
+                            "أسئلة من بنك UWorld — بإحصائيات المجاوبين وصور الشرح الأصلية",
+                            fontFamily = NotoSansArabicFontFamily,
+                            fontSize = 11.8.sp, color = faMuted()
                         )
                     }
                 }

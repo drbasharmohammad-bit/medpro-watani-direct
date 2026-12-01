@@ -822,3 +822,111 @@ data class FirstAidBankQuestionDto(
     @Json(name = "explanation") val explanation: String?,
     @Json(name = "garbled") val garbled: Boolean?
 )
+
+/**
+ * UWorld enrichment (build 1.2.63): per-subject files at
+ * `uwenrich/<subject>.json` keyed by the published question id. Stats are
+ * the source bank's responder statistics; images are the source's
+ * original figures at explanation/attached positions only (stem images
+ * never enter the bank by the doctor's rule, and videos never exist
+ * here). Files published dormant — older builds never request them.
+ */
+@JsonClass(generateAdapter = true)
+data class UworldEnrichFileDto(
+    @Json(name = "version") val version: String?,
+    @Json(name = "subject") val subject: String?,
+    @Json(name = "count") val count: Int?,
+    @Json(name = "records") val records: Map<String, UworldEnrichDto>?
+)
+
+@JsonClass(generateAdapter = true)
+data class UworldEnrichDto(
+    @Json(name = "stats") val stats: UworldStatsDto?,
+    @Json(name = "images") val images: List<UworldImageDto>?
+)
+
+@JsonClass(generateAdapter = true)
+data class UworldStatsDto(
+    @Json(name = "people_taken") val peopleTaken: Int?,
+    @Json(name = "correct_taken") val correctTaken: Int?,
+    @Json(name = "percent_correct") val percentCorrect: Double?,
+    @Json(name = "choice_percents") val choicePercents: List<Int>?,
+    @Json(name = "difficulty") val difficulty: String?
+)
+
+@JsonClass(generateAdapter = true)
+data class UworldImageDto(
+    @Json(name = "file") val file: String?,
+    @Json(name = "position") val position: String?,
+    @Json(name = "w") val w: Int?,
+    @Json(name = "h") val h: Int?
+)
+
+/**
+ * First Aid Step 1 practice bank (build 1.2.63): bilingual records at
+ * `firstaid/step1bank/<CODE>.json` with an index and unit/section links.
+ * `correct` is the source's 1-based correct index. Display language is a
+ * UI choice (the Davidson two-track model); both languages ship in the
+ * same record.
+ */
+@JsonClass(generateAdapter = true)
+data class Step1BankIndexDto(
+    @Json(name = "version") val version: String?,
+    @Json(name = "total") val total: Int?,
+    @Json(name = "subjects") val subjects: List<Step1BankSubjectMetaDto>?
+)
+
+@JsonClass(generateAdapter = true)
+data class Step1BankSubjectMetaDto(
+    @Json(name = "code") val code: String?,
+    @Json(name = "nameEn") val nameEn: String?,
+    @Json(name = "count") val count: Int?,
+    @Json(name = "file") val file: String?
+)
+
+@JsonClass(generateAdapter = true)
+data class Step1BankSubjectDto(
+    @Json(name = "version") val version: String?,
+    @Json(name = "subject") val subject: String?,
+    @Json(name = "code") val code: String?,
+    @Json(name = "count") val count: Int?,
+    @Json(name = "questions") val questions: List<Step1BankQuestionDto>?
+)
+
+@JsonClass(generateAdapter = true)
+data class Step1BankQuestionDto(
+    @Json(name = "id") val id: String?,
+    @Json(name = "ext") val ext: String?,
+    @Json(name = "stemEn") val stemEn: String?,
+    @Json(name = "optionsEn") val optionsEn: List<String>?,
+    /** 1-based correct index, as printed by the source bank. */
+    @Json(name = "correct") val correct: Int?,
+    @Json(name = "explanationEn") val explanationEn: String?,
+    @Json(name = "stemAr") val stemAr: String?,
+    @Json(name = "optionsAr") val optionsAr: List<String>?,
+    @Json(name = "explanationAr") val explanationAr: String?,
+    @Json(name = "faUnit") val faUnit: String?,
+    @Json(name = "faSection") val faSection: String?,
+    @Json(name = "stats") val stats: UworldStatsDto?,
+    @Json(name = "images") val images: List<UworldImageDto>?
+)
+
+@JsonClass(generateAdapter = true)
+data class Step1BankLinksDto(
+    @Json(name = "version") val version: String?,
+    @Json(name = "units") val units: Map<String, List<String>>?,
+    @Json(name = "sections") val sections: Map<String, List<String>>?
+)
+
+@JsonClass(generateAdapter = true)
+data class Step2BankLinksDto(
+    @Json(name = "version") val version: String?,
+    @Json(name = "units") val units: Map<String, List<Step2LinkedRefDto>>?,
+    @Json(name = "sections") val sections: Map<String, List<Step2LinkedRefDto>>?
+)
+
+@JsonClass(generateAdapter = true)
+data class Step2LinkedRefDto(
+    @Json(name = "id") val id: String?,
+    @Json(name = "subject") val subject: String?
+)

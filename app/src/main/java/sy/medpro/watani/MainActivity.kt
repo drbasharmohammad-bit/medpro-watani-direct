@@ -2019,6 +2019,7 @@ class MainActivity : ComponentActivity() {
                                                         subjectName = screen.subjectName,
                                                         ltr = screen.ltr,
                                                         sections = screen.sections,
+                                                        enrichment = screen.enrichment,
                                                         onOpenConceptUnit = { unitId ->
                                                             viewModel.openConceptUnit(unitId)
                                                         }

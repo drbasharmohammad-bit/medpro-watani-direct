@@ -52,7 +52,11 @@ sealed class ScreenState {
          * question list of an assembled full-dawra quiz. Empty for
          * every ordinary quiz — QuizScreen then renders exactly as
          * before (no separators, no per-subject results card). */
-        val sections: List<QuizSectionSpan> = emptyList()
+        val sections: List<QuizSectionSpan> = emptyList(),
+        /** UWorld enrichment (1.2.63): responder statistics + original
+         * figures per question id, loaded only for uworld/ quizzes.
+         * Empty for every other bank. */
+        val enrichment: Map<String, UworldEnrichDto> = emptyMap()
     ) : ScreenState()
     /** «دورة كاملة» (1.2.26): the named-dawra list, assembled from
      * the downloaded questions/ shards. */
@@ -514,13 +518,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val envelope = repository.getSubjectEnvelope(path)
             val topic = envelope?.topics?.find { it.name == topicName }
             val questions = topic?.questions ?: emptyList()
+            // UWorld enrichment (1.2.63): stats + original figures for
+            // this subject's questions, from the dormant uwenrich files.
+            val enrichment = if (path.startsWith("uworld/")) {
+                envelope?.subjectName?.let { repository.getUworldEnrichment(it)?.records }
+                    ?: emptyMap()
+            } else emptyMap()
             navigateTo(
                 ScreenState.Quiz(
                     topicName,
                     questions,
                     sourcePath = path,
                     subjectName = envelope?.subjectName,
-                    ltr = path.startsWith("questions_en/")
+                    ltr = path.startsWith("questions_en/"),
+                    enrichment = enrichment
                 )
             )
         }

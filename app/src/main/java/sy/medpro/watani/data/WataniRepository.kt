@@ -1304,6 +1304,29 @@ class WataniRepository(private val context: Context) {
     suspend fun getFirstAidBanks(): FirstAidBanksDto? =
         getFirstAidSection("firstaid/banks_step2.json", FirstAidBanksDto::class.java)
 
+    /**
+     * UWorld enrichment for one subject (build 1.2.63): responder
+     * statistics + original explanation/attached figures, keyed by the
+     * published question id. Dormant files — requested only by the
+     * UWorld quiz and the First Aid bank layer.
+     */
+    suspend fun getUworldEnrichment(subjectName: String): UworldEnrichFileDto? =
+        getFirstAidSection("uwenrich/$subjectName.json", UworldEnrichFileDto::class.java)
+
+    /** First Aid Step 1 practice bank: index, per-subject files, links. */
+    suspend fun getStep1BankIndex(): Step1BankIndexDto? =
+        getFirstAidSection("firstaid/step1bank/index.json", Step1BankIndexDto::class.java)
+
+    suspend fun getStep1BankSubject(code: String): Step1BankSubjectDto? =
+        getFirstAidSection("firstaid/step1bank/$code.json", Step1BankSubjectDto::class.java)
+
+    suspend fun getStep1BankLinks(): Step1BankLinksDto? =
+        getFirstAidSection("firstaid/step1bank/links.json", Step1BankLinksDto::class.java)
+
+    /** Step 2 unit/section links into the published UWorld bank. */
+    suspend fun getStep2BankLinks(): Step2BankLinksDto? =
+        getFirstAidSection("firstaid/step2bank_links.json", Step2BankLinksDto::class.java)
+
     /** Local file of a First Aid booklet PDF (library-download pattern:
      * a plain filesDir asset, downloaded on first open, then read by
      * the existing PdfViewerScreen). [relativePath] is the index's
@@ -1437,6 +1460,52 @@ class WataniRepository(private val context: Context) {
                 val base = mediaFile.substringAfterLast('/')
                 val request = okhttp3.Request.Builder()
                     .url("${WataniApi.BASE_URL}firstaid/media/$unitId/$base")
+                    .build()
+                val resp = client.newCall(request).execute()
+                if (!resp.isSuccessful) {
+                    if (tempFile.exists()) tempFile.delete()
+                    return@withContext Result.failure(Exception("فشل تحميل الشكل (HTTP ${resp.code})"))
+                }
+                val body = resp.body ?: return@withContext Result.failure(Exception("استجابة شكل فارغة"))
+                body.byteStream().use { inputStream ->
+                    java.io.FileOutputStream(tempFile).use { outputStream ->
+                        inputStream.copyTo(outputStream)
+                    }
+                }
+                if (tempFile.exists()) {
+                    if (targetFile.exists()) targetFile.delete()
+                    tempFile.renameTo(targetFile)
+                }
+                Result.success(targetFile)
+            } catch (e: Exception) {
+                if (tempFile.exists()) tempFile.delete()
+                Result.failure(Exception("تعذر تحميل الشكل — تحقق من الاتصال.", e))
+            }
+        }
+
+    /** Local file of one UWorld enrichment figure (build 1.2.63):
+     * figures live in one flat cache dir, downloaded on demand from
+     * `uwenrich/media/` and then read offline forever. */
+    fun getUworldMediaFile(fileName: String): File {
+        val dir = File(context.filesDir, "uwenrich_media")
+        if (!dir.exists()) dir.mkdirs()
+        return File(dir, fileName.substringAfterLast('/'))
+    }
+
+    /** Downloads one enrichment figure to its local file (no-op success
+     * when already present), same tmp-then-rename discipline as the
+     * First Aid media downloads. */
+    suspend fun downloadUworldMedia(fileName: String): Result<File> =
+        withContext(Dispatchers.IO) {
+            val targetFile = getUworldMediaFile(fileName)
+            val tempFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
+            try {
+                if (targetFile.exists() && targetFile.length() > 0) {
+                    return@withContext Result.success(targetFile)
+                }
+                val base = fileName.substringAfterLast('/')
+                val request = okhttp3.Request.Builder()
+                    .url("${WataniApi.BASE_URL}uwenrich/media/$base")
                     .build()
                 val resp = client.newCall(request).execute()
                 if (!resp.isSuccessful) {

@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -28,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
@@ -48,6 +51,9 @@ import sy.medpro.watani.data.MistakesBank
 import sy.medpro.watani.data.OfflineStudyVault
 import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.QuizSectionSpan
+import sy.medpro.watani.data.UworldEnrichDto
+import sy.medpro.watani.data.WataniRepository
+import sy.medpro.watani.ui.common.ImageDecode
 import sy.medpro.watani.data.WataniGatewaySync
 import sy.medpro.watani.data.findConceptUnit
 import sy.medpro.watani.data.getCorrectIndices
@@ -77,7 +83,11 @@ fun QuizScreen(
     // full-dawra quiz. Empty (the default) for every ordinary quiz —
     // the screen then renders and records exactly as before.
     sections: List<QuizSectionSpan> = emptyList(),
-    onOpenConceptUnit: (String) -> Unit = {}
+    onOpenConceptUnit: (String) -> Unit = {},
+    // UWorld enrichment (1.2.63): responder statistics + original
+    // figures per question id. Empty (the default) for every other
+    // bank — those quizzes render exactly as before.
+    enrichment: Map<String, UworldEnrichDto> = emptyMap()
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -376,6 +386,7 @@ fun QuizScreen(
                                 highlightKeywords = highlightKeywords,
                                 timeSpentSeconds = timeTaken,
                                 subjectLabel = cardSubjectLabel,
+                                enrichment = question.id?.let { enrichment[it] },
                                 conceptUnitId = conceptUnit?.id,
                                 onOpenConceptUnit = onOpenConceptUnit,
                                 onToggleRuleOut = { optIdx ->
@@ -637,6 +648,7 @@ fun QuestionCard(
     ltr: Boolean = false,
     timeSpentSeconds: Int? = null,
     subjectLabel: String = "",
+    enrichment: UworldEnrichDto? = null,
     conceptUnitId: String? = null,
     onOpenConceptUnit: (String) -> Unit = {},
     onToggleRuleOut: (Int) -> Unit = {},
@@ -879,6 +891,19 @@ fun QuestionCard(
                                     )
                                 }
                             } else {
+                                // UWorld enrichment (1.2.63): the share of
+                                // responders who picked this option, shown
+                                // once the question is answered.
+                                val choicePct = enrichment?.stats?.choicePercents?.getOrNull(optIndex)
+                                if (choicePct != null) {
+                                    Text(
+                                        text = "$choicePct٪",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
                                 if (isCorrectOpt) {
                                     Icon(Icons.Default.CheckCircle, contentDescription = null, tint = LibColors.Green)
                                 } else if (isSelected) {
@@ -1067,11 +1092,104 @@ fun QuestionCard(
                         }
                         ExplanationUiState.Absent, ExplanationUiState.Idle -> Unit
                     }
+                    // UWorld enrichment (1.2.63): responder statistics
+                    // and the source's original figures, revealed with
+                    // the explanation (or at once when the question has
+                    // no explanation to reveal).
+                    if (showExplanation || !hasExplanation) {
+                        enrichment?.let { UworldEnrichmentBlock(enrichment = it) }
+                    }
                 }
             }
         }
     }
 
+}
+
+/**
+ * The enrichment block under a revealed answer (build 1.2.63): how many
+ * students answered this question at the source bank, how many of them
+ * answered correctly, the difficulty, and the question's original
+ * figures (explanation/attached positions only — stem figures never
+ * enter the bank, and there are no videos by the doctor's rule).
+ * Renders nothing when the record carries neither stats nor figures.
+ */
+@Composable
+private fun UworldEnrichmentBlock(enrichment: UworldEnrichDto) {
+    val context = LocalContext.current
+    val repo = remember { WataniRepository(context) }
+    val stats = enrichment.stats
+    val images = enrichment.images.orEmpty().filter { !it.file.isNullOrBlank() }
+    if (stats?.peopleTaken == null && images.isEmpty()) return
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        val s = stats
+        if (s != null && s.peopleTaken != null) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = "إحصائيات المجاوبين",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = brandInk()
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    val pct = s.percentCorrect
+                    Text(
+                        text = "أجاب عن هذا السؤال ${s.peopleTaken} طالبًا" +
+                            (if (pct != null) " — أجاب صحيحًا $pct٪ منهم" else ""),
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    s.difficulty?.takeIf { it.isNotBlank() }?.let { diff ->
+                        val label = when (diff.lowercase()) {
+                            "easy" -> "سهل"
+                            "medium" -> "متوسط"
+                            "hard" -> "صعب"
+                            else -> diff
+                        }
+                        Text(
+                            text = "الصعوبة: $label",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+        images.forEach { img ->
+            Spacer(modifier = Modifier.height(10.dp))
+            UworldFigureImage(repo = repo, fileName = img.file!!)
+        }
+    }
+}
+
+/** One enrichment figure: local cache first, on-demand download
+ * otherwise (the First Aid media pattern); nothing renders until the
+ * bitmap is actually on the device. */
+@Composable
+private fun UworldFigureImage(repo: WataniRepository, fileName: String) {
+    var bitmap by remember(fileName) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(fileName) {
+        val local = repo.getUworldMediaFile(fileName)
+        val file = if (local.exists() && local.length() > 0) local
+            else repo.downloadUworldMedia(fileName).getOrNull()
+        if (file != null && file.exists()) {
+            bitmap = ImageDecode.decodeFileDownsampled(file.absolutePath, 1400)
+        }
+    }
+    val bmp = bitmap
+    if (bmp != null) {
+        Image(
+            bitmap = bmp.asImageBitmap(),
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)),
+            contentScale = ContentScale.FillWidth
+        )
+    }
 }
 
 /** Image-only share: renders the spec card, saves it to cacheDir and
