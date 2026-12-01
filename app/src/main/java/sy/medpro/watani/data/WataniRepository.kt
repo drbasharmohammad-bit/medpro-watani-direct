@@ -1504,9 +1504,12 @@ class WataniRepository(private val context: Context) {
                     return@withContext Result.success(targetFile)
                 }
                 val base = fileName.substringAfterLast('/')
-                val request = okhttp3.Request.Builder()
-                    .url("${WataniApi.BASE_URL}uwenrich/media/$base")
-                    .build()
+                // Enrichment figures are restricted content (1.2.63):
+                // routed through the gateway with the activation token
+                // by the shared switch point — null when no usable
+                // token exists (the caller then shows no figure).
+                val request = WorkerActivationApi.contentRequest(context, "uwenrich/media/$base")
+                    ?: return@withContext Result.failure(Exception("الشكل ضمن المحتوى المقيّد — فعّل التطبيق أولًا."))
                 val resp = client.newCall(request).execute()
                 if (!resp.isSuccessful) {
                     if (tempFile.exists()) tempFile.delete()

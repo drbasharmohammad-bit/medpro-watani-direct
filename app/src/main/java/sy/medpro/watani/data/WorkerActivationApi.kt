@@ -146,7 +146,15 @@ object WorkerActivationApi {
         // Standalone per-dawra files (1.2.32): the same R2-mirrored
         // restricted class as questions/ — the gateway's
         // RESTRICTED_PREFIXES gained the same entry in the same round.
-        "dawrat_sessions/"
+        "dawrat_sessions/",
+        // UWorld enrichment figures (1.2.63): R2-mirrored and
+        // gateway-served like the banks — the figure files alone
+        // (~4.8k) would push the Pages deployment past its 20,000-file
+        // ceiling, so only the media/ subtree is restricted; the
+        // uwenrich/*.json indexes stay on the public manifest path.
+        // The gateway's RESTRICTED_PREFIXES gained the same entry in
+        // the same round.
+        "uwenrich/media/"
     )
 
     private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
