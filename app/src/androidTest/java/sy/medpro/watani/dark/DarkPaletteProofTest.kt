@@ -7,6 +7,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -73,6 +76,21 @@ class DarkPaletteProofTest {
         val target = File(dir, name)
         FileOutputStream(target).use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+        // AGP pulls whatever the test writes into the
+        // additionalTestOutputDir argument back to the host BEFORE
+        // it uninstalls the app (the run-as pull after the task
+        // loses that race — the same silent 42-byte error text the
+        // bidi artifact carries). Write the proof there too so the
+        // screenshots actually reach the artifact.
+        val extraDir = InstrumentationRegistry.getArguments()
+            .getString("additionalTestOutputDir")
+        if (extraDir != null) {
+            val extra = File(extraDir, name)
+            extra.parentFile?.mkdirs()
+            FileOutputStream(extra).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
         }
         bitmap.recycle()
         android.util.Log.i(
@@ -148,7 +166,11 @@ class DarkPaletteProofTest {
             }
         }
         composeRule.onNode(hasText("القلبية", substring = true)).assertIsDisplayed()
-        composeRule.onNode(hasText("تحميل", substring = true)).assertIsDisplayed()
+        // Every subject card carries its own «تحميل» button — the
+        // first one stands for all four (a plain onNode throws on
+        // the 4 matches).
+        composeRule.onAllNodesWithText("تحميل", substring = true)
+            .onFirst().assertIsDisplayed()
         shoot("dark_2_bank.png")
     }
 
@@ -189,8 +211,14 @@ class DarkPaletteProofTest {
         // The answered state (verdict borders + explanation entry)
         // is the dark surface under proof — shoot it at the top.
         shoot("dark_3_quiz.png")
-        // And the explanation itself must compose + scroll into
-        // view in dark mode (throws if it never appears).
+        // The explanation sits behind the «إظهار الشرح» button
+        // (the student's own flow since 1.2.3): scroll to it, open
+        // it, then the explanation text must scroll into view in
+        // dark mode (throws if it never appears).
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText("إظهار الشرح"))
+        composeRule.onNodeWithText("إظهار الشرح").performClick()
+        composeRule.waitForIdle()
         composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText("إعادة التروية الفورية", substring = true))
         composeRule.onNode(hasText("إعادة التروية الفورية", substring = true))
