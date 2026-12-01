@@ -595,6 +595,7 @@ jobs:
             dark_screenshots
             logcat-dark.txt
             discovery-dark.txt
+            instrument-dark.txt
             app/build/reports/androidTests
             app/build/outputs/androidTest-results
           if-no-files-found: ignore
