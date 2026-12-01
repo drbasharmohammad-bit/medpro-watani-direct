@@ -2318,38 +2318,33 @@ class WataniRepository(private val context: Context) {
         }
     }
 
-    private fun resolvePlaylistUrl(baseUrl: String, ref: String): String {
-        if (ref.startsWith("http://") || ref.startsWith("https://")) return ref
-        return java.net.URL(java.net.URL(baseUrl), ref).toString()
-    }
-
-    private fun playlistFileName(url: String): String =
-        url.substringAfterLast('/').substringBefore('?').takeIf { it.isNotBlank() } ?: "file"
-
-    /** Downloads an HLS tree: master + variant playlists + all segments,
-     * preserving relative names. No Range resume in this version (fresh
-     * temp dir per attempt); the PLAINTEXT byte total must equal
-     * item.size, exactly like the single-file flow.
-     *
-     * Phase-3 (§4.2): every fetched file is verified as plaintext and
-     * then stored ENCRYPTED — segments land in a `.part` plaintext file
-     * inside the tree's temp dir only for the moments between fetch and
-     * [sy.medpro.watani.security.ContentEncryption.encryptFile], which
-     * are deleted immediately; playlists are encrypted from memory. The
-     * finished tree (temp dir + `hls_meta.json`) is renamed into
-     * `library_hls_enc/<itemId>/` atomically, so a half-encrypted tree
-     * never appears as downloaded. No plaintext segment persists. */
+    /**
+     * Downloads an HLS tree (master + variant playlists + all
+     * segments) via [HlsTreeDownloader] — 1.2.68 resume fix (see
+     * library-video-diagnosis-2026-12-02): completed segments are
+     * KEPT in the temp tree between attempts and skipped on the
+     * next one, each segment retries on its own with backoff, and
+     * the whole download runs under the shared
+     * [SectionDownloadRetryPolicy] — the pre-1.2.68 flow deleted
+     * the temp tree on any single segment failure, so a large
+     * video could never finish on a flaky connection. Files land
+     * encrypted (Phase-3 §4.2) exactly as before; on success the
+     * finished tree + `hls_meta.json` are renamed into
+     * `library_hls_enc/<itemId>/` atomically, so a half-encrypted
+     * tree never appears as downloaded.
+     */
     private suspend fun downloadHlsItem(
         item: LibraryItem,
         onProgress: (Float) -> Unit
     ): LibraryDownloadResult {
-        val url = item.fileUrl ?: return LibraryDownloadResult.fail("رابط الملف غير متوفر في محتوى المكتبة")
+        val url = item.fileUrl
+            ?: return LibraryDownloadResult.fail("رابط الملف غير متوفر في محتوى المكتبة")
         if (isHlsEncTreeValid(item)) {
             return LibraryDownloadResult.ok(getLibraryHlsEncMasterFile(item))
         }
         // A legacy plain tree still on disk: migrate it instead of
-        // re-downloading (§4.4); a failed migration invalidates it and
-        // the fresh download below proceeds from zero.
+        // re-downloading (§4.4); a failed migration invalidates it
+        // and the fresh download below proceeds from zero.
         if (getLibraryHlsDir(item).exists()) {
             migratePlainHlsTree(item)
             if (isHlsEncTreeValid(item)) {
@@ -2357,145 +2352,111 @@ class WataniRepository(private val context: Context) {
             }
         }
         val encDir = getLibraryHlsEncDir(item)
-        val tmpDir = File(encDir.parentFile, encDir.name + ".dltmp")
-        if (tmpDir.exists()) tmpDir.deleteRecursively()
         if (encDir.exists()) encDir.deleteRecursively()
-        tmpDir.mkdirs()
-        var downloaded = 0L
-        val total = item.size ?: 0L
-        val meta = mutableMapOf<String, Long>()
-        fun fail(msg: String): LibraryDownloadResult {
-            tmpDir.deleteRecursively()
-            return LibraryDownloadResult.fail(msg)
+        // NOTE: the temp tree is deliberately NOT deleted here —
+        // it carries the resume record across attempts (the
+        // downloader itself wipes it only on a terminal failure
+        // or when its record belongs to another item version).
+        val tmpDir = File(encDir.parentFile, encDir.name + ".dltmp")
+        val downloader = HlsTreeDownloader(
+            fetchText = { targetUrl -> hlsFetchText(targetUrl) },
+            fetchSegment = { targetUrl, partFile ->
+                hlsFetchSegment(targetUrl, partFile)
+            },
+            encryptFile = { plain, target ->
+                sy.medpro.watani.security.ContentEncryption
+                    .encryptFile(context, plain, target)
+            },
+            encryptBytes = { bytes, target ->
+                sy.medpro.watani.security.ContentEncryption
+                    .encryptBytesToFile(bytes, target)
+            },
+            sleepMs = { ms -> Thread.sleep(ms) }
+        )
+        val result = downloader.download(tmpDir, url, item.size ?: 0L, onProgress)
+        return when (result) {
+            is HlsTreeDownloader.Result.Done -> {
+                if (!writeHlsMeta(tmpDir, result.meta)) {
+                    LibraryDownloadResult.fail("تعذر حفظ ملف المكتبة على الجهاز")
+                } else if (!tmpDir.renameTo(encDir)) {
+                    LibraryDownloadResult.fail("تعذر حفظ الملف على الجهاز")
+                } else {
+                    downloadLibrarySubtitle(item)
+                    onProgress(1f)
+                    LibraryDownloadResult.ok(getLibraryHlsEncMasterFile(item))
+                }
+            }
+            is HlsTreeDownloader.Result.Failed ->
+                LibraryDownloadResult.fail(result.message)
         }
-        // Guards the shared [meta]/[downloaded] bookkeeping now that
-        // segments fetch in parallel (1.2.48, performance item 9):
-        // the network fetch and the encryption stay outside the lock
-        // (each segment owns its files), only the three bookkeeping
-        // lines are serialized.
-        val bookkeepingLock = Any()
-        /** Fetches one segment to a transient `.part`, encrypts it to
-         * its final name inside the temp tree, deletes the `.part`. */
-        fun fetchSegmentEncrypted(targetUrl: String, fileName: String): Boolean {
-            val request = try {
-                WorkerActivationApi.contentRequestForUrl(context, targetUrl)
-            } catch (_: IllegalArgumentException) {
-                return false
-            } ?: return false
-            val partFile = File(tmpDir, "$fileName.part")
-            try {
-                client.newCall(request).execute().use { resp ->
-                    if (!resp.isSuccessful) return false
-                    val body = resp.body ?: return false
-                    partFile.parentFile?.mkdirs()
-                    body.byteStream().use { input ->
-                        java.io.FileOutputStream(partFile).use { output -> input.copyTo(output) }
+    }
+
+    /** Production playlist fetch for [HlsTreeDownloader]: one
+     * gateway-checked request, its outcome classified for the
+     * downloader's retry policy (401/403 = an activation decision,
+     * never network weather). */
+    private fun hlsFetchText(targetUrl: String): HlsTextFetch {
+        val request = try {
+            WorkerActivationApi.contentRequestForUrl(context, targetUrl)
+        } catch (_: IllegalArgumentException) {
+            return HlsTextFetch.Fail(HlsFailKind.INVALID_URL)
+        } ?: return HlsTextFetch.Fail(HlsFailKind.NEEDS_CODE)
+        return try {
+            client.newCall(request).execute().use { resp ->
+                when {
+                    resp.code == 401 || resp.code == 403 -> {
+                        WorkerActivationApi.notifyActivationLost(context)
+                        HlsTextFetch.Fail(HlsFailKind.AUTH)
+                    }
+                    !resp.isSuccessful -> HlsTextFetch.Fail(HlsFailKind.RETRYABLE)
+                    else -> {
+                        val text = resp.body?.string()
+                        if (text == null) {
+                            HlsTextFetch.Fail(HlsFailKind.RETRYABLE)
+                        } else {
+                            HlsTextFetch.Ok(text)
+                        }
                     }
                 }
-            } catch (_: Exception) {
-                partFile.delete()
-                return false
             }
-            val plainSize = partFile.length()
-            val ok = sy.medpro.watani.security.ContentEncryption
-                .encryptFile(context, partFile, File(tmpDir, fileName))
+        } catch (_: Exception) {
+            HlsTextFetch.Fail(HlsFailKind.RETRYABLE)
+        }
+    }
+
+    /** Production segment fetch for [HlsTreeDownloader]: streams
+     * the body into the caller's transient `.part` file; the
+     * downloader encrypts it into the tree and deletes the part. */
+    private fun hlsFetchSegment(targetUrl: String, partFile: File): HlsFailKind? {
+        val request = try {
+            WorkerActivationApi.contentRequestForUrl(context, targetUrl)
+        } catch (_: IllegalArgumentException) {
+            return HlsFailKind.INVALID_URL
+        } ?: return HlsFailKind.NEEDS_CODE
+        return try {
+            client.newCall(request).execute().use { resp ->
+                when {
+                    resp.code == 401 || resp.code == 403 -> {
+                        WorkerActivationApi.notifyActivationLost(context)
+                        HlsFailKind.AUTH
+                    }
+                    !resp.isSuccessful -> HlsFailKind.RETRYABLE
+                    else -> {
+                        val body = resp.body ?: return HlsFailKind.RETRYABLE
+                        partFile.parentFile?.mkdirs()
+                        body.byteStream().use { input ->
+                            java.io.FileOutputStream(partFile).use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                        null
+                    }
+                }
+            }
+        } catch (_: Exception) {
             partFile.delete()
-            if (!ok) return false
-            synchronized(bookkeepingLock) {
-                meta[fileName] = plainSize
-                downloaded += plainSize
-                if (total > 0) onProgress((downloaded.toFloat() / total).coerceIn(0f, 0.9f))
-            }
-            return true
+            HlsFailKind.RETRYABLE
         }
-        /** Fetches every segment of one playlist with bounded
-         * parallelism (1.2.48, performance item 9 — a video is dozens
-         * of independent segment files; the pre-1.2.48 chain fetched
-         * them one by one). False when any segment failed; the whole
-         * batch settles before the caller acts on the verdict, so a
-         * failure never races the temp-tree cleanup in [fail]. */
-        suspend fun fetchSegmentsParallel(playlistUrl: String, playlistText: String): Boolean {
-            val segUrls = HlsPlaylistRewrite.mediaReferences(playlistText)
-                .map { ref -> resolvePlaylistUrl(playlistUrl, ref) }
-            if (segUrls.isEmpty()) return true
-            val results = ParallelFetch.mapBounded(
-                segUrls, ParallelFetch.SEGMENT_CONCURRENCY
-            ) { segUrl ->
-                fetchSegmentEncrypted(segUrl, playlistFileName(segUrl))
-            }
-            return results.all { it }
-        }
-        /** Encrypts playlist text (already held in memory) into the tree. */
-        fun storePlaylistEncrypted(text: String, fileName: String): Boolean {
-            val bytes = text.toByteArray(Charsets.UTF_8)
-            if (!sy.medpro.watani.security.ContentEncryption
-                    .encryptBytesToFile(bytes, File(tmpDir, fileName))
-            ) return false
-            meta[fileName] = bytes.size.toLong()
-            downloaded += bytes.size
-            return true
-        }
-        fun readText(targetUrl: String): String? {
-            val request = try {
-                WorkerActivationApi.contentRequestForUrl(context, targetUrl)
-            } catch (_: IllegalArgumentException) {
-                return null
-            } ?: return null
-            return try {
-                client.newCall(request).execute().use { resp ->
-                    if (!resp.isSuccessful) return null
-                    resp.body?.string()
-                }
-            } catch (_: Exception) {
-                null
-            }
-        }
-        val masterText = readText(url)
-            ?: return fail("فشل التحميل — تأكد من اتصال الإنترنت.")
-        if (!storePlaylistEncrypted(masterText, playlistFileName(url))) {
-            return fail("فشل تشفير الملف")
-        }
-        val variantUrls = mutableListOf<String>()
-        val masterLines = masterText.lines()
-        for (i in masterLines.indices) {
-            if (masterLines[i].startsWith("#EXT-X-STREAM-INF")) {
-                val next = masterLines.getOrNull(i + 1)?.trim().orEmpty()
-                if (next.isNotEmpty() && !next.startsWith("#")) {
-                    variantUrls.add(resolvePlaylistUrl(url, next))
-                }
-            }
-        }
-        val playlistsToScan = if (variantUrls.isEmpty()) listOf(url to masterText) else emptyList()
-        for (variantUrl in variantUrls) {
-            val variantText = readText(variantUrl)
-                ?: return fail("فشل التحميل — تأكد من اتصال الإنترنت.")
-            if (!storePlaylistEncrypted(variantText, playlistFileName(variantUrl))) {
-                return fail("فشل تشفير الملف")
-            }
-            if (!fetchSegmentsParallel(variantUrl, variantText)) {
-                return fail("فشل التحميل — تأكد من اتصال الإنترنت.")
-            }
-        }
-        for ((playlistUrl, playlistText) in playlistsToScan) {
-            if (!fetchSegmentsParallel(playlistUrl, playlistText)) {
-                return fail("فشل التحميل — تأكد من اتصال الإنترنت.")
-            }
-        }
-        // Integrity, §4.3: plaintext byte total (recorded per file in
-        // the meta) must equal item.size — the on-disk ciphertext total
-        // is larger by 28 bytes per file and is never compared here.
-        if (total > 0 && downloaded != total) {
-            return fail("حجم الملف غير مطابق للمتوقع")
-        }
-        if (!writeHlsMeta(tmpDir, meta)) {
-            return fail("تعذر حفظ ملف المكتبة على الجهاز")
-        }
-        if (!tmpDir.renameTo(encDir)) {
-            return fail("تعذر حفظ الملف على الجهاز")
-        }
-        downloadLibrarySubtitle(item)
-        onProgress(1f)
-        return LibraryDownloadResult.ok(getLibraryHlsEncMasterFile(item))
     }
 
     /** Best-effort download of the item's SRT side-car. Never fails the
