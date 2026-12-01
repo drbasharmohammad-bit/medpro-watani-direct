@@ -31,7 +31,7 @@ import sy.medpro.watani.ui.SlimSubBar
 import sy.medpro.watani.ui.SlimBarTitle
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.library.LibColors
-import sy.medpro.watani.ui.library.libBackground
+import sy.medpro.watani.ui.library.libScreenBackground
 import sy.medpro.watani.ui.library.libHeading
 import sy.medpro.watani.ui.library.libMuted
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
@@ -188,7 +188,7 @@ fun FullDawraListScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(libBackground())
+                .background(libScreenBackground())
                 .padding(16.dp)
         ) {
             when {
@@ -403,7 +403,7 @@ fun FullDawraDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(libBackground())
+                .background(libScreenBackground())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

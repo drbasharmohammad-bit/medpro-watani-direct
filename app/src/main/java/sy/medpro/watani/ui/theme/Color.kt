@@ -5,10 +5,14 @@ import androidx.compose.ui.graphics.Color
 
 /** Featured/call-to-action card background: gold-tint ivory in light
  *  mode (Premium identity, libGoldTint()), dark maroon in dark mode,
- *  so onSurface text stays readable in both. */
+ *  so onSurface text stays readable in both. Girl mode (1.2.66): the
+ *  approved models' soft pink tint. */
 @Composable
-fun featuredCardBackground(): Color =
-    if (wataniDarkTheme()) DarkFeaturedContainer else FeaturedContainer
+fun featuredCardBackground(): Color = when {
+    wataniGirlTheme() -> GirlSurfaceVariant
+    wataniDarkTheme() -> DarkFeaturedContainer
+    else -> FeaturedContainer
+}
 
 // Brand Primary Maroon Family
 // Launcher/logo ink: the official app icon's own background (#2D1015 in
@@ -91,4 +95,35 @@ fun warningInk(): Color = if (wataniDarkTheme()) WarningInkDark else WarningAmbe
 
 /** Hairline/border color on theme surfaces. */
 @Composable
-fun lineColor(): Color = if (wataniDarkTheme()) DarkMaroonOutline else RoseOutline
+fun lineColor(): Color = when {
+    wataniGirlTheme() -> GirlOutline
+    wataniDarkTheme() -> DarkMaroonOutline
+    else -> RoseOutline
+}
+
+// ── Girl mode tokens (build 1.2.66, doctor's «Girl» mode) ───────────
+// Transcribed EXACTLY from the approved pink3r models
+// (~/workspace/pink-mode-models-2026-12-01/, build_pink3r.py + the
+// model-3 stylesheet): a light pink gradient over ivory, translucent
+// white cards, maroon ink, deep-rose primary, gold accents and the
+// drawn rose sprig. Girl is an APPEARANCE layer only — it never
+// changes behaviour, data or the light/dark schemes.
+val GirlRose = Color(0xFFA12B4E)
+val GirlRoseDeep = Color(0xFFB03A5F)
+val GirlInk = Color(0xFF4A0E1E)
+val GirlMuted = Color(0xFF9A6070)
+val GirlSoftText = Color(0xFF7C4353)
+val GirlBackground = Color(0xFFFBF1F2)
+val GirlSurfaceVariant = Color(0xFFFBE9EC)
+val GirlOutline = Color(0xFFF0D7DE)
+val GirlLine = Color(0xFFDFA9BC)
+val GirlPetalLight = Color(0xFFF7C9D6)
+val GirlPetalMid = Color(0xFFF2A7BB)
+val GirlPetalDeep = Color(0xFFE58AA5)
+val GirlIconRose = Color(0xFFC4507A)
+val GirlTabInactive = Color(0xFFA97F8C)
+val GirlGradientTop = Color(0xFFFBDCE6)
+val GirlGradientMid = Color(0xFFFBE9EC)
+val GirlGradientLow = Color(0xFFFAF3EE)
+val GirlOnRose = Color(0xFFFFF3F5)
+val GirlCardWhite = Color(0xFFFDF1F4)

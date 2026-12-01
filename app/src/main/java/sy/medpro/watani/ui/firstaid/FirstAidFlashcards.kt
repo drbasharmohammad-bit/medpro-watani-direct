@@ -71,7 +71,7 @@ fun FirstAidFlashcardsPlayer(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(faBackground())) {
+    Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
         FaScreenHeader(
             title = title,
             subtitle = if (cards.isEmpty()) null else "البطاقة ${minOf(index + 1, cards.size)} من ${cards.size}",
@@ -183,7 +183,7 @@ fun FirstAidGlossaryScreen(
     glossary: List<FirstAidGlossaryDto>,
     onClose: () -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize().background(faBackground())) {
+    Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
         FaScreenHeader(title = "قاموس الوحدة", subtitle = title, onBack = onClose)
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),

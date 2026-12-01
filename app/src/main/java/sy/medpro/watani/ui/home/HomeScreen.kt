@@ -38,6 +38,7 @@ import sy.medpro.watani.ui.library.LibGoldBar
 import sy.medpro.watani.ui.library.libInk
 import sy.medpro.watani.ui.library.libMuted
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.screenBackdrop
 import sy.medpro.watani.ui.viewmodel.AppTab
 
 val universitiesMap = mapOf(
@@ -113,7 +114,7 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(screenBackdrop())
         ) {
             // Segmented section selector inside Question Bank (No duplicate TopAppBar or Bottom NavigationBar)
             PrimaryScrollableTabRow(
@@ -558,7 +559,7 @@ fun TopicSelectionScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(MaterialTheme.colorScheme.background)
+                .background(screenBackdrop())
                 .padding(16.dp)
         ) {
             if (!downloaded || subjectEnvelope == null) {
@@ -849,7 +850,7 @@ fun UniversitySubjectsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(MaterialTheme.colorScheme.background)
+                .background(screenBackdrop())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

@@ -218,7 +218,7 @@ fun QuizScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(screenBackdrop())
             ) {
                 if (questions.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -654,6 +654,10 @@ fun QuestionCard(
     onOptionSelected: (Int) -> Unit
 ) {
     val context = LocalContext.current
+    // Girl mode (1.2.66): the models' selected-option treatment
+    // (deep-rose tint + border + radio). Read once here — the option
+    // rows below are built in a non-composable loop.
+    val girl = wataniGirlTheme()
     val figureRepo = remember { WataniRepository(context) }
     val shareScope = rememberCoroutineScope()
     // Account binding: favorites live per account, never in one shared store.
@@ -841,6 +845,7 @@ fun QuestionCard(
                 val borderColor = when {
                     isAnswered && isCorrectOpt -> LibColors.Green
                     isAnswered && isSelected && !isCorrectOpt -> ErrorRed
+                    isSelected && girl -> GirlRose.copy(alpha = 0.55f)
                     isSelected -> LibColors.Maroon
                     else -> libLine()
                 }
@@ -854,6 +859,7 @@ fun QuestionCard(
                 val backgroundColor = when {
                     isAnswered && isCorrectOpt -> LibColors.Green.copy(alpha = 0.10f)
                     isAnswered && isSelected && !isCorrectOpt -> ErrorRed.copy(alpha = 0.10f)
+                    isSelected && girl -> GirlRose.copy(alpha = 0.10f)
                     else -> MaterialTheme.colorScheme.surface
                 }
 
@@ -873,7 +879,9 @@ fun QuestionCard(
                             RadioButton(
                                 selected = isSelected,
                                 onClick = null,
-                                colors = RadioButtonDefaults.colors(selectedColor = MaroonPrimary)
+                                colors = RadioButtonDefaults.colors(
+                                    selectedColor = if (girl) GirlRose else MaroonPrimary
+                                )
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(

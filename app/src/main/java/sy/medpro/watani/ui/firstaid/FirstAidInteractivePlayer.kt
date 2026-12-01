@@ -48,7 +48,7 @@ fun FirstAidInteractivePlayer(
     val ordering = interactive.orderingExercises.orEmpty()
     val comparisons = interactive.comparisonTables.orEmpty()
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(faBackground()),
+        modifier = Modifier.fillMaxSize().background(faScreenBackground()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

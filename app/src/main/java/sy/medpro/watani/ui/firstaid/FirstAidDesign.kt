@@ -76,8 +76,17 @@ object FaColors {
 /** Page background: the design's warm ivory in light mode, the app's
  * own background in dark mode. */
 @Composable
-fun faBackground(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) MaterialTheme.colorScheme.background else FaColors.Bg
+fun faBackground(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlBackground
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> MaterialTheme.colorScheme.background
+    else -> FaColors.Bg
+}
+
+/** Root fill for full First Aid screens: transparent in Girl mode so
+ *  the root pink gradient shows; identical to [faBackground] otherwise. */
+@Composable
+fun faScreenBackground(): Color =
+    if (sy.medpro.watani.ui.theme.wataniGirlTheme()) Color.Transparent else faBackground()
 
 /** Card surface: white per the design in light mode; theme surface in dark. */
 @Composable
@@ -87,18 +96,27 @@ fun faSurface(): Color =
 /** Primary ink for headings: maroon-deep in light mode per the design,
  * theme onSurface in dark mode (maroon-deep is unreadable on dark). */
 @Composable
-fun faHeading(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) MaterialTheme.colorScheme.onSurface else FaColors.MaroonDeep
+fun faHeading(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> FaColors.Maroon
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> MaterialTheme.colorScheme.onSurface
+    else -> FaColors.MaroonDeep
+}
 
 /** Body ink. */
 @Composable
-fun faInk(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) MaterialTheme.colorScheme.onSurface else FaColors.Ink
+fun faInk(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlInk
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> MaterialTheme.colorScheme.onSurface
+    else -> FaColors.Ink
+}
 
 /** Secondary text: the design's warm muted in light mode. */
 @Composable
-fun faMuted(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) MaterialTheme.colorScheme.onSurfaceVariant else FaColors.Muted
+fun faMuted(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlMuted
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> MaterialTheme.colorScheme.onSurfaceVariant
+    else -> FaColors.Muted
+}
 
 // ---- Dark-adapted tints (1.2.43) -------------------------------------
 // The design's tint pills (gold/green/red) and hairlines are light-only
@@ -109,8 +127,11 @@ fun faMuted(): Color =
 // colour so every pill keeps its bg/fg contrast in both modes.
 
 @Composable
-fun faGoldTint(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkFeaturedContainer else FaColors.GoldTint
+fun faGoldTint(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> Color.White
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> sy.medpro.watani.ui.theme.DarkFeaturedContainer
+    else -> FaColors.GoldTint
+}
 
 @Composable
 fun faGoldText(): Color =
@@ -121,8 +142,11 @@ fun faGoldDeepText(): Color =
     if (sy.medpro.watani.ui.theme.wataniDarkTheme()) FaColors.GoldSoft else FaColors.GoldDeepText
 
 @Composable
-fun faChipCodeBg(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant else FaColors.ChipCodeBg
+fun faChipCodeBg(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlSurfaceVariant
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
+    else -> FaColors.ChipCodeBg
+}
 
 /** Text on [faChipCodeBg] (unit-code chips): maroon on the light tint,
  * gold-soft on the dark tint. */
@@ -151,8 +175,11 @@ fun faRedText(): Color =
     if (sy.medpro.watani.ui.theme.wataniDarkTheme()) Color(0xFFF2A794) else FaColors.Red
 
 @Composable
-fun faLine(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonOutline else FaColors.Line
+fun faLine(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlOutline
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> sy.medpro.watani.ui.theme.DarkMaroonOutline
+    else -> FaColors.Line
+}
 
 /** Progress-bar track: warm ivory in light mode, dark surface-variant
  * in dark mode. */

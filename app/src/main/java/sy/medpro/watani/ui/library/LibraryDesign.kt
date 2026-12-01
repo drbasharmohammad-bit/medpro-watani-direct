@@ -77,49 +77,84 @@ object LibColors {
 }
 
 @Composable
-fun libBackground(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) MaterialTheme.colorScheme.background else LibColors.Bg
+fun libBackground(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlBackground
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> MaterialTheme.colorScheme.background
+    else -> LibColors.Bg
+}
+
+/** Root fill for full Library-family screens: transparent in Girl
+ *  mode so the root pink gradient shows (the approved models' page
+ *  backdrop); identical to [libBackground] in the other modes. */
+@Composable
+fun libScreenBackground(): Color =
+    if (sy.medpro.watani.ui.theme.wataniGirlTheme()) Color.Transparent else libBackground()
 
 @Composable
 fun libSurface(): Color =
     if (sy.medpro.watani.ui.theme.wataniDarkTheme()) MaterialTheme.colorScheme.surface else Color.White
 
 @Composable
-fun libHeading(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) MaterialTheme.colorScheme.onSurface else LibColors.MaroonDeep
+fun libHeading(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> LibColors.Maroon
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> MaterialTheme.colorScheme.onSurface
+    else -> LibColors.MaroonDeep
+}
 
 @Composable
-fun libInk(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) MaterialTheme.colorScheme.onSurface else LibColors.Ink
+fun libInk(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlInk
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> MaterialTheme.colorScheme.onSurface
+    else -> LibColors.Ink
+}
 
 @Composable
-fun libMuted(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) MaterialTheme.colorScheme.onSurfaceVariant else LibColors.Muted
+fun libMuted(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlMuted
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> MaterialTheme.colorScheme.onSurfaceVariant
+    else -> LibColors.Muted
+}
 
 // ---- Dark-adapted tints (1.2.43, mirroring the Fa* helpers) ----------
 // Light tokens return EXACTLY in light mode; dark mode gets the deep
 // same-family tint so tiles/dividers stop glaring on dark surfaces.
 
 @Composable
-fun libGoldTint(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkFeaturedContainer else LibColors.GoldTint
+fun libGoldTint(): Color = when {
+    // Girl: the models' countdown tiles are plain white.
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> Color.White
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> sy.medpro.watani.ui.theme.DarkFeaturedContainer
+    else -> LibColors.GoldTint
+}
 
 @Composable
-fun libLine(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonOutline else LibColors.Line
+fun libLine(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlOutline
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> sy.medpro.watani.ui.theme.DarkMaroonOutline
+    else -> LibColors.Line
+}
 
 @Composable
-fun libPlayTint(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant else LibColors.PlayTint
+fun libPlayTint(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlSurfaceVariant
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
+    else -> LibColors.PlayTint
+}
 
 @Composable
-fun libVidLinkBg(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonSurface else LibColors.VidLinkBg
+fun libVidLinkBg(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> Color.White
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> sy.medpro.watani.ui.theme.DarkMaroonSurface
+    else -> LibColors.VidLinkBg
+}
 
 @Suppress("MagicNumber") // the literal IS the design token this helper names
 @Composable
-fun libBarLabel(): Color =
-    if (sy.medpro.watani.ui.theme.wataniDarkTheme()) Color(0xFFCBBBA6) else LibColors.BarLabel
+fun libBarLabel(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlMuted
+    sy.medpro.watani.ui.theme.wataniDarkTheme() -> Color(0xFFCBBBA6)
+    else -> LibColors.BarLabel
+}
 
 /** The design's clean card (.card/.subj/.vrow): white surface, one
  * soft shadow, no border. Box-based like FaCard (the pinned BOM's
@@ -144,12 +179,15 @@ fun LibCard(
  * anchored to the start side (right in RTL, as in the models). */
 @Composable
 fun LibGoldBar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 6.dp) {
+    // Girl (models): track = translucent white, fill = the pink→gold
+    // gradient (#E58AA5 → #C2A059). Other modes unchanged.
+    val girl = sy.medpro.watani.ui.theme.wataniGirlTheme()
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(99.dp))
-            .background(Color(0xFFF0E7DB))
+            .background(if (girl) Color.White.copy(alpha = 0.65f) else Color(0xFFF0E7DB))
     ) {
         val f = fraction.coerceIn(0f, 1f)
         if (f > 0f) {
@@ -158,7 +196,18 @@ fun LibGoldBar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 6.dp
                     .fillMaxWidth(f)
                     .height(height)
                     .clip(RoundedCornerShape(99.dp))
-                    .background(LibColors.GoldBrush)
+                    .background(
+                        if (girl) {
+                            Brush.linearGradient(
+                                listOf(
+                                    sy.medpro.watani.ui.theme.GirlPetalDeep,
+                                    LibColors.Gold
+                                )
+                            )
+                        } else {
+                            LibColors.GoldBrush
+                        }
+                    )
             )
         }
     }
@@ -259,7 +308,14 @@ fun LibPrimaryButton(
             .height(52.dp)
             .shadow(if (enabled) 4.dp else 0.dp, RoundedCornerShape(16.dp), clip = false)
             .clip(RoundedCornerShape(16.dp))
-            .background(if (enabled) LibColors.Maroon else LibColors.Maroon.copy(alpha = 0.45f))
+            .background(
+                when {
+                    !enabled -> LibColors.Maroon.copy(alpha = 0.45f)
+                    // Girl (models): primary actions are the deep rose.
+                    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlRose
+                    else -> LibColors.Maroon
+                }
+            )
             .then(if (enabled) Modifier.clickable { onClick() } else Modifier),
         contentAlignment = Alignment.Center
     ) {
@@ -280,7 +336,7 @@ fun LibGhostButton(text: String, modifier: Modifier = Modifier, onClick: () -> U
             .clip(RoundedCornerShape(16.dp))
             .background(libSurface())
             .border(
-                1.5.dp, LibColors.Line, RoundedCornerShape(16.dp)
+                1.5.dp, libLine(), RoundedCornerShape(16.dp)
             )
             .clickable { onClick() },
         contentAlignment = Alignment.Center

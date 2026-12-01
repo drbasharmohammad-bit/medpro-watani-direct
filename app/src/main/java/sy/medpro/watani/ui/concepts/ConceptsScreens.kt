@@ -474,7 +474,7 @@ fun ConceptsSubjectsScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .background(sy.medpro.watani.ui.library.libBackground())
+                .background(sy.medpro.watani.ui.library.libScreenBackground())
                 .padding(padding)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -612,7 +612,7 @@ fun ConceptsTopicsScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .background(sy.medpro.watani.ui.library.libBackground())
+                .background(sy.medpro.watani.ui.library.libScreenBackground())
                 .padding(padding)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

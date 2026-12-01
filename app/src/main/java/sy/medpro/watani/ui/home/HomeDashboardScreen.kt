@@ -14,6 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -41,7 +43,7 @@ import sy.medpro.watani.ui.library.LibAppLogo
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.library.LibGoldBar
-import sy.medpro.watani.ui.library.libBackground
+import sy.medpro.watani.ui.library.libScreenBackground
 import sy.medpro.watani.ui.library.libHeading
 import sy.medpro.watani.ui.library.libMuted
 import sy.medpro.watani.ui.theme.*
@@ -81,10 +83,15 @@ fun HomeDashboardScreen(
     val accuracy = if (totalAns == 0) 0 else (totalCor * 100) / totalAns
     val progressVal = if (totalAns == 0) 0.05f else (totalCor.toFloat() / totalAns.toFloat()).coerceIn(0.05f, 1f)
 
+    // Girl mode (1.2.66): the falling petals live ONLY on this home
+    // dashboard (the doctor's scope — they stop on every study
+    // screen because this composable exists nowhere else).
+    val girl = wataniGirlTheme()
+    Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(libBackground())
+            .background(libScreenBackground())
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 24.dp)
@@ -114,6 +121,16 @@ fun HomeDashboardScreen(
             ExamCountdownCard()
         }
 
+        // Girl mode: the models' rose divider between the countdown
+        // and the readiness card (home only).
+        if (girl) {
+            item {
+                RoseDivider(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)
+                )
+            }
+        }
+
         item {
             // Readiness — compact card (1.2.51, doctor's device
             // report: the hero block shouted over the whole home).
@@ -127,32 +144,47 @@ fun HomeDashboardScreen(
                     .fillMaxWidth()
                     .shadow(4.dp, RoundedCornerShape(20.dp), clip = false)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(brush = LibColors.MaroonBrush)
+                    // Girl (models): the readiness card is a light
+                    // translucent-white card with maroon ink — not the
+                    // maroon hero. Other modes keep the maroon brush.
+                    .then(
+                        if (girl) {
+                            Modifier.background(Color.White.copy(alpha = 0.55f))
+                        } else {
+                            Modifier.background(brush = LibColors.MaroonBrush)
+                        }
+                    )
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "تابع من حيث توقفت",
-                                color = LibColors.GoldSoft,
+                                text = if (girl) "تابعي من حيث توقفتِ" else "تابع من حيث توقفت",
+                                color = if (girl) GirlRoseDeep else LibColors.GoldSoft,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp
                             )
                             Text(
-                                text = "جاهزيتك للامتحان الوطني",
+                                text = if (girl) "جاهزيتكِ للامتحان الوطني" else "جاهزيتك للامتحان الوطني",
                                 fontFamily = NotoKufiFontFamily,
-                                color = Color.White,
+                                color = if (girl) LibColors.Maroon else Color.White,
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = if (totalAns == 0) {
+                                text = if (girl) {
+                                    if (totalAns == 0) {
+                                        "ابدئي أول جلسة اليوم — خطوة أقرب للنجاح"
+                                    } else {
+                                        "أجبتِ عن $totalAns سؤالًا حتى الآن — واصلي التقدّم"
+                                    }
+                                } else if (totalAns == 0) {
                                     "ابدأ أول جلسة اليوم — خطوة أقرب للنجاح"
                                 } else {
                                     "أجبت عن $totalAns سؤالًا حتى الآن — واصل التقدّم"
                                 },
-                                color = Color.White.copy(alpha = 0.85f),
+                                color = if (girl) GirlSoftText else Color.White.copy(alpha = 0.85f),
                                 fontSize = 12.sp
                             )
                         }
@@ -181,7 +213,7 @@ fun HomeDashboardScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = if (totalAns == 0) "—" else "$accuracy%",
-                            color = LibColors.GoldSoft,
+                            color = if (girl) LibColors.Maroon else LibColors.GoldSoft,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
@@ -229,7 +261,11 @@ fun HomeDashboardScreen(
                             color = LibColors.Maroon
                         )
                         Text(
-                            "نصائح زملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضف زوادتك أنت أيضًا.",
+                            if (girl) {
+                                "نصائح زميلاتك وزملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضيفي زوادتك أنتِ أيضًا."
+                            } else {
+                                "نصائح زملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضف زوادتك أنت أيضًا."
+                            },
                             fontSize = 12.sp,
                             color = libMuted()
                         )
@@ -357,7 +393,11 @@ fun HomeDashboardScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "لديك $reviewCount عنصرًا بانتظار المراجعة: ${stats.savedMistakes.size} من الأخطاء المحفوظة و${stats.wrongFlashcardIds.size} من البطاقات الخاطئة.",
+                            text = if (girl) {
+                                "لديكِ $reviewCount عنصرًا بانتظار المراجعة: ${stats.savedMistakes.size} من الأخطاء المحفوظة و${stats.wrongFlashcardIds.size} من البطاقات الخاطئة."
+                            } else {
+                                "لديك $reviewCount عنصرًا بانتظار المراجعة: ${stats.savedMistakes.size} من الأخطاء المحفوظة و${stats.wrongFlashcardIds.size} من البطاقات الخاطئة."
+                            },
                             fontSize = 13.sp,
                             lineHeight = 20.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
@@ -369,7 +409,7 @@ fun HomeDashboardScreen(
                             shape = MaterialTheme.shapes.medium,
                             modifier = Modifier.fillMaxWidth().height(46.dp)
                         ) {
-                            Text("ابدأ المراجعة", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(if (girl) "ابدئي المراجعة" else "ابدأ المراجعة", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                     }
                 }
@@ -415,6 +455,10 @@ fun HomeDashboardScreen(
         // بطاقة البومودورو: العدّاد الحي من محرك المؤقت المشترك نفسه.
         // بطاقة المراجعة المستحقة — شرطية: لا تُرسم عند صفر العناصر.
     }
+    if (girl) {
+        FallingPetals(modifier = Modifier.fillMaxSize())
+    }
+    }
 }
 
 /**
@@ -434,6 +478,7 @@ fun HomeDashboardScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExamCountdownCard() {
+    val girl = wataniGirlTheme()
     val context = LocalContext.current
     val stats by OfflineStudyVault.statsFlow.collectAsState()
     val target = stats.examDateMillis ?: stats.adminExamDateMillis
@@ -496,7 +541,7 @@ private fun ExamCountdownCard() {
                             fontFamily = NotoKufiFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 19.sp,
-                            color = LibColors.MaroonDeep
+                            color = if (girl) GirlRoseDeep else LibColors.MaroonDeep
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
@@ -525,7 +570,7 @@ private fun ExamCountdownCard() {
             when {
                 target == null -> {
                     Text(
-                        "حدد تاريخ امتحانك ليبدأ العد التنازلي.",
+                        if (girl) "حدّدي تاريخ امتحانكِ ليبدأ العدّ التنازلي." else "حدد تاريخ امتحانك ليبدأ العد التنازلي.",
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
                     )
@@ -533,7 +578,8 @@ private fun ExamCountdownCard() {
                     Button(
                         onClick = { showPicker = true },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = LibColors.Gold, contentColor = LibColors.MaroonDeep
+                            containerColor = if (girl) GirlRose else LibColors.Gold,
+                            contentColor = if (girl) GirlOnRose else LibColors.MaroonDeep
                         ),
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = MaterialTheme.shapes.medium
@@ -543,7 +589,7 @@ private fun ExamCountdownCard() {
                 }
                 target - now <= 0L -> {
                     Text(
-                        "حان موعد الامتحان! بالتوفيق يا طبيب المستقبل",
+                        if (girl) "حان موعد الامتحان! بالتوفيق يا طبيبة المستقبل" else "حان موعد الامتحان! بالتوفيق يا طبيب المستقبل",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = LibColors.Maroon
@@ -620,6 +666,7 @@ private fun ExamCountdownCard() {
  */
 @Composable
 private fun MyDayGoalsCard() {
+    val girl = wataniGirlTheme()
     val context = LocalContext.current
     val stats by OfflineStudyVault.statsFlow.collectAsState()
     val focusState by FocusTimerEngine.state.collectAsState()
@@ -704,14 +751,14 @@ private fun MyDayGoalsCard() {
                         } else 0f
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             drawArc(
-                                color = LibColors.Maroon.copy(alpha = 0.15f),
+                                color = if (girl) GirlLine.copy(alpha = 0.55f) else LibColors.Maroon.copy(alpha = 0.15f),
                                 startAngle = -90f,
                                 sweepAngle = 360f,
                                 useCenter = false,
                                 style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
                             )
                             drawArc(
-                                color = LibColors.Maroon,
+                                color = if (girl) GirlPetalDeep else LibColors.Maroon,
                                 startAngle = -90f,
                                 sweepAngle = 360f * fraction,
                                 useCenter = false,
@@ -736,6 +783,12 @@ private fun MyDayGoalsCard() {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = when {
+                                girl && !snapshot.hasStudentGoal ->
+                                    "لم تضبطي هدف أسئلة بعد. اضبطي رقمك بنفسك — عدد الأسئلة الذي تنجزينه كل يوم قرارك أنتِ."
+                                girl && snapshot.doneToday >= snapshot.goal ->
+                                    "هدف الأسئلة: ${snapshot.goal} — أنجزتِه كاملًا اليوم، أحسنتِ."
+                                girl ->
+                                    "هدف الأسئلة: ${snapshot.goal} سؤالًا في اليوم — أنجزتِ ${snapshot.doneToday} حتى الآن."
                                 !snapshot.hasStudentGoal ->
                                     "لم تضبط هدف أسئلة بعد. اضبط رقمك بنفسك — عدد الأسئلة الذي تنجزه كل يوم قرارك أنت."
                                 snapshot.doneToday >= snapshot.goal ->
@@ -767,7 +820,11 @@ private fun MyDayGoalsCard() {
                     )
                     if (items.isNotEmpty()) {
                         Text(
-                            "أنجزت ${DayGoalsMath.doneCount(items)} من ${items.size}",
+                            if (girl) {
+                                "أنجزتِ ${DayGoalsMath.doneCount(items)} من ${items.size}"
+                            } else {
+                                "أنجزت ${DayGoalsMath.doneCount(items)} من ${items.size}"
+                            },
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -775,7 +832,11 @@ private fun MyDayGoalsCard() {
                 }
                 if (items.isEmpty()) {
                     Text(
-                        "لا أهداف مكتوبة لليوم — اكتب مادة تدرسها اليوم أو أي هدف تريد إنجازه.",
+                        if (girl) {
+                            "لا أهداف مكتوبة لليوم — اكتبي مادة تدرسينها اليوم أو أي هدف تريدين إنجازه."
+                        } else {
+                            "لا أهداف مكتوبة لليوم — اكتب مادة تدرسها اليوم أو أي هدف تريد إنجازه."
+                        },
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         modifier = Modifier.padding(top = 6.dp)
@@ -786,13 +847,35 @@ private fun MyDayGoalsCard() {
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Checkbox(
-                            checked = item.done,
-                            onCheckedChange = {
-                                DayGoalsStore.saveItems(context, DayGoalsMath.toggleItem(items, item.id))
-                                afterChange()
+                        if (girl) {
+                            // Girl (doctor's scope): progress is
+                            // marked with roses instead of checkboxes
+                            // — a full rose for a done goal, a faint
+                            // rose for a pending one. Same toggle,
+                            // appearance only.
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clickable {
+                                        DayGoalsStore.saveItems(context, DayGoalsMath.toggleItem(items, item.id))
+                                        afterChange()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                SmallRose(
+                                    modifier = Modifier.size(24.dp)
+                                        .alpha(if (item.done) 1f else 0.35f)
+                                )
                             }
-                        )
+                        } else {
+                            Checkbox(
+                                checked = item.done,
+                                onCheckedChange = {
+                                    DayGoalsStore.saveItems(context, DayGoalsMath.toggleItem(items, item.id))
+                                    afterChange()
+                                }
+                            )
+                        }
                         Text(
                             item.text,
                             fontSize = 13.sp,
@@ -893,9 +976,17 @@ private fun CountdownUnit(modifier: Modifier = Modifier, value: String, label: S
  */
 @Composable
 internal fun HomeBrandHeader(displayName: String) {
+    val girl = wataniGirlTheme()
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             LibAppLogo()
+            if (girl) {
+                // The doctor's symbol touch: a small pink rose
+                // beside the logo in the app header, Girl mode only.
+                // The official logo asset itself is never touched.
+                Spacer(modifier = Modifier.width(6.dp))
+                SmallRose(modifier = Modifier.size(22.dp))
+            }
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = displayName,
@@ -910,15 +1001,22 @@ internal fun HomeBrandHeader(displayName: String) {
             )
         }
         Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "دراستك اليوم… خطوة أقرب للنجاح",
-            fontFamily = NotoKufiFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 17.sp,
-            lineHeight = 26.sp,
-            color = libHeading(),
-            maxLines = 1,
-            softWrap = false
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "دراستك اليوم… خطوة أقرب للنجاح",
+                fontFamily = NotoKufiFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp,
+                lineHeight = 26.sp,
+                color = libHeading(),
+                maxLines = 1,
+                softWrap = false
+            )
+            if (girl) {
+                // The models' small rose beside the tagline.
+                Spacer(modifier = Modifier.width(7.dp))
+                SmallRose(modifier = Modifier.size(21.dp))
+            }
+        }
     }
 }

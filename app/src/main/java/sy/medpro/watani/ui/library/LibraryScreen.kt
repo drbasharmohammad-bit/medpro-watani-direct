@@ -812,7 +812,7 @@ private fun SubjectsGridScreen(
     }
 
     LazyColumn(
-        Modifier.fillMaxSize().background(libBackground()),
+        Modifier.fillMaxSize().background(libScreenBackground()),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -1201,7 +1201,7 @@ private fun SubjectVideosScreen(
     val unlinked = filteredIndexed.filter { it.value.booklet.isNullOrBlank() }
 
     LazyColumn(
-        Modifier.fillMaxSize().background(libBackground()),
+        Modifier.fillMaxSize().background(libScreenBackground()),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {

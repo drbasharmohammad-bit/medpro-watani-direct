@@ -81,7 +81,7 @@ fun FirstAidPathScreen(
     val wide = isMediumWidth()
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(faBackground()),
+        modifier = Modifier.fillMaxSize().background(faScreenBackground()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

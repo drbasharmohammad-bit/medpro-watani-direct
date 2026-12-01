@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -51,6 +52,10 @@ import sy.medpro.watani.ui.theme.MaroonPrimary
  *    Scaffold's content, under the main bar, so an inset here would be
  *    pure dead space stacked on top of the main bar's own.
  */
+/** Girl mode main-bar surface: near-white at 95% over the
+ *  pink gradient (the models' light chrome). */
+private val GirlBarSurface = Color(0xF2FFFFFF)
+
 object SlimBarHeights {
     val MAIN = 52.dp
     val SUB = 48.dp
@@ -130,7 +135,13 @@ fun SlimMainBar(
     title: String,
     onMenuClick: () -> Unit
 ) {
-    Surface(color = MaroonPrimary) {
+    // Girl mode (1.2.66, approved models): the header follows the
+    // models' light chrome — near-white bar, maroon title, and the
+    // small rose beside the title. Other modes keep the maroon bar.
+    val girl = sy.medpro.watani.ui.theme.wataniGirlTheme()
+    val barColor = if (girl) GirlBarSurface else MaroonPrimary
+    val contentColor = if (girl) MaroonPrimary else Color.White
+    Surface(color = barColor) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -143,14 +154,22 @@ fun SlimMainBar(
                 Icon(
                     Icons.Default.Menu,
                     contentDescription = "القائمة",
-                    tint = Color.White
+                    tint = contentColor
                 )
             }
             SlimBarTitle(
                 text = title,
                 maxFontSize = 18.sp,
-                color = Color.White
+                color = contentColor
             )
+            if (girl) {
+                androidx.compose.foundation.layout.Spacer(
+                    Modifier.padding(horizontal = 3.dp)
+                )
+                sy.medpro.watani.ui.theme.SmallRose(
+                    Modifier.padding(horizontal = 2.dp).size(20.dp)
+                )
+            }
         }
     }
 }

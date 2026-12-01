@@ -442,6 +442,14 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
     }
     val nightMode = displayMode == "NIGHT"
     val warmMode = displayMode == "WARM"
+    // Girl mode (1.2.66, doctor's scope): warm-pink paper and a
+    // PINK highlighter inside this mode only. The yellow highlighter
+    // stays the only marker in light/dark, and the reader's own
+    // WARM/NIGHT display modes keep their exact look — the pink
+    // paper applies to the NORMAL display mode.
+    val girlReader = sy.medpro.watani.ui.theme.wataniGirlTheme()
+    val girlPaperMode = girlReader && displayMode == "NORMAL"
+    val highlightMarkColor = if (girlReader) Color(0xFFF48FB1) else Color(0xFFFFEB3B)
     fun cycleDisplayMode() {
         displayMode = when (displayMode) {
             "NORMAL" -> "WARM"
@@ -479,9 +487,24 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
             )
         )
     }
+    // Warm-pink paper (Girl mode): a gentle pink tint matrix in
+    // the same spirit as the warm sepia — page bitmap only.
+    val pinkColorFilter = remember {
+        ColorFilter.colorMatrix(
+            ColorMatrix(
+                floatArrayOf(
+                    1.00f, 0.03f, 0.00f, 0f, 4f,
+                    0.00f, 0.93f, 0.02f, 0f, 1f,
+                    0.03f, 0.00f, 0.99f, 0f, 6f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
+    }
     val pageColorFilter = when {
         nightMode -> nightColorFilter
         warmMode -> warmColorFilter
+        girlPaperMode -> pinkColorFilter
         else -> null
     }
 
@@ -1574,6 +1597,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                     when {
                                         nightMode -> Color.Black
                                         warmMode -> Color(0xFFF3E5C8)
+                                        girlPaperMode -> Color(0xFFFBE9EC)
                                         else -> Color.White
                                     }
                                 )
@@ -1743,7 +1767,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                     }
                                 }
                                 textHighlights.filter { it.page == page }.forEach { th ->
-                                    th.rects.forEach { r -> drawWordRect(r, Color(0xFFFFEB3B), 0.45f) }
+                                    th.rects.forEach { r -> drawWordRect(r, highlightMarkColor, 0.45f) }
                                 }
                                 if (searchHits.isNotEmpty()) {
                                     val pageWords = textIndex?.pages?.firstOrNull { it.page == page }?.words.orEmpty()
@@ -1756,7 +1780,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                                     if (isCurrentHit) {
                                                         drawWordRect(w, Color(0xFFFF9800), 0.55f, outline = true)
                                                     } else {
-                                                        drawWordRect(w, Color(0xFFFFEB3B), 0.35f)
+                                                        drawWordRect(w, highlightMarkColor, 0.35f)
                                                     }
                                                 }
                                             }
@@ -1770,7 +1794,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                         val top = offY + minOf(s.y, e.y) * fittedH
                                         val rectSize = Size(abs(e.x - s.x) * fittedW, abs(e.y - s.y) * fittedH)
                                         drawRect(
-                                            color = Color(0xFFFFEB3B), topLeft = Offset(left, top),
+                                            color = highlightMarkColor, topLeft = Offset(left, top),
                                             size = rectSize, alpha = 0.30f
                                         )
                                         drawRect(
@@ -1795,6 +1819,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                 when {
                                     nightMode -> Color.Black
                                     warmMode -> Color(0xFFF3E5C8)
+                                    girlPaperMode -> Color(0xFFFBE9EC)
                                     else -> Color.White
                                 }
                             ),

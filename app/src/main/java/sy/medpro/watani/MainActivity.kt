@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -95,6 +96,14 @@ import sy.medpro.watani.ui.theme.MaroonDeep
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.WataniTheme
+import sy.medpro.watani.ui.theme.GirlRose
+import sy.medpro.watani.ui.theme.GirlTabInactive
+import sy.medpro.watani.ui.theme.RoseSprig
+import sy.medpro.watani.ui.theme.SmallRose
+import sy.medpro.watani.ui.theme.ThemeMode
+import sy.medpro.watani.ui.theme.girlBackgroundBrush
+import sy.medpro.watani.ui.theme.storedValue
+import sy.medpro.watani.ui.theme.themeModeFromStored
 import sy.medpro.watani.ui.viewmodel.AppTab
 import sy.medpro.watani.ui.viewmodel.MainViewModel
 import sy.medpro.watani.ui.viewmodel.ScreenState
@@ -270,11 +279,27 @@ class MainActivity : ComponentActivity() {
         setContent {
             val context = androidx.compose.ui.platform.LocalContext.current
             val prefs = remember { context.getSharedPreferences("watani_settings", android.content.Context.MODE_PRIVATE) }
-            var darkTheme by remember { mutableStateOf(prefs.getBoolean("dark", false)) }
+            // Appearance mode (1.2.66): light / dark / «Girl». The
+            // stored «theme_mode» wins; the legacy «dark» boolean is
+            // the fallback and is kept in sync on every change (the
+            // home-screen widget reads it too). Switching is instant
+            // and fully reversible from the drawer's picker — the
+            // mode is an appearance layer only.
+            var themeMode by remember {
+                mutableStateOf(
+                    themeModeFromStored(
+                        prefs.getString("theme_mode", null),
+                        prefs.getBoolean("dark", false)
+                    )
+                )
+            }
             DisposableEffect(prefs) {
                 val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, key ->
-                    if (key == "dark") {
-                        darkTheme = sharedPreferences.getBoolean("dark", false)
+                    if (key == "dark" || key == "theme_mode") {
+                        themeMode = themeModeFromStored(
+                            sharedPreferences.getString("theme_mode", null),
+                            sharedPreferences.getBoolean("dark", false)
+                        )
                     }
                 }
                 prefs.registerOnSharedPreferenceChangeListener(listener)
@@ -282,7 +307,14 @@ class MainActivity : ComponentActivity() {
                     prefs.unregisterOnSharedPreferenceChangeListener(listener)
                 }
             }
-            WataniTheme(darkTheme = darkTheme) {
+            val applyThemeMode: (ThemeMode) -> Unit = { mode ->
+                prefs.edit()
+                    .putString("theme_mode", mode.storedValue())
+                    .putBoolean("dark", mode == ThemeMode.DARK)
+                    .apply()
+            }
+            val girlMode = themeMode == ThemeMode.GIRL
+            WataniTheme(mode = themeMode) {
                 // Auth state is observed so sign-in/out from any screen
                 // (profile, activation prompt) refreshes the UI without a
                 // manual trigger flag. Build 1.2.3 (doctor's order,
@@ -971,7 +1003,8 @@ class MainActivity : ComponentActivity() {
                                             "الأدوات" to listOf(
                                                 "الإشعارات والتذكير",
                                                 "إعدادات الويدجت",
-                                                "الوضع الليلي"
+                                                "الوضع الليلي",
+                                                "Girl"
                                             ),
                                             "الحساب والدعم" to listOf(
                                                 "الملف الشخصي",
@@ -1022,6 +1055,7 @@ class MainActivity : ComponentActivity() {
                                                     "الإشعارات والتذكير" -> Icons.Default.Notifications
                                                     "إعدادات الويدجت" -> Icons.Default.Widgets
                                                     "الوضع الليلي" -> Icons.Default.DarkMode
+                                                    "Girl" -> Icons.Default.LocalFlorist
                                                     "التواصل" -> Icons.Default.SupportAgent
                                                     "محطات OSCE" -> Icons.Default.MedicalServices
                                                     "القلب والإصغاء" -> Icons.Default.MonitorHeart
@@ -1032,7 +1066,13 @@ class MainActivity : ComponentActivity() {
                                                 }
                                                 NavigationDrawerItem(
                                                     icon = {
-                                                        if (drawerIconRes != null) {
+                                                        if (title == "Girl") {
+                                                            // The mode's symbol
+                                                            // (doctor's order): a
+                                                            // drawn pink rose —
+                                                            // never a stock icon.
+                                                            SmallRose(Modifier.size(26.dp))
+                                                        } else if (drawerIconRes != null) {
                                                             Image(
                                                                 painter = painterResource(drawerIconRes),
                                                                 contentDescription = null,
@@ -1044,15 +1084,31 @@ class MainActivity : ComponentActivity() {
                                                     },
                                                     label = { Text(title, fontWeight = FontWeight.Medium, fontSize = 13.sp) },
                                                     selected = false,
-                                                    badge = if (title == "الوضع الليلي") {
-                                                        {
-                                                            Switch(
-                                                                checked = darkTheme,
-                                                                onCheckedChange = { prefs.edit().putBoolean("dark", it).apply() },
-                                                                colors = SwitchDefaults.colors(checkedThumbColor = MaroonPrimary)
-                                                            )
+                                                    badge = when (title) {
+                                                        "الوضع الليلي" -> {
+                                                            {
+                                                                Switch(
+                                                                    checked = themeMode == ThemeMode.DARK,
+                                                                    onCheckedChange = {
+                                                                        applyThemeMode(if (it) ThemeMode.DARK else ThemeMode.LIGHT)
+                                                                    },
+                                                                    colors = SwitchDefaults.colors(checkedThumbColor = MaroonPrimary)
+                                                                )
+                                                            }
                                                         }
-                                                    } else null,
+                                                        "Girl" -> {
+                                                            {
+                                                                Switch(
+                                                                    checked = girlMode,
+                                                                    onCheckedChange = {
+                                                                        applyThemeMode(if (it) ThemeMode.GIRL else ThemeMode.LIGHT)
+                                                                    },
+                                                                    colors = SwitchDefaults.colors(checkedThumbColor = GirlRose)
+                                                                )
+                                                            }
+                                                        }
+                                                        else -> null
+                                                    },
                                                     onClick = {
                                                         if (title == "الوضع الليلي") {
                                                             // تبديل مباشر للوضع الليلي (بأمر الدكتور، نوفمبر 2026):
@@ -1060,7 +1116,15 @@ class MainActivity : ComponentActivity() {
                                                             // فيها سوى هذا المفتاح. الدرج يبقى مفتوحًا ليرى
                                                             // الطالب أثر التبديل فورًا، ومستمع التفضيلات أعلاه
                                                             // يطبّق السمة مباشرة.
-                                                            prefs.edit().putBoolean("dark", !darkTheme).apply()
+                                                            applyThemeMode(
+                                                                if (themeMode == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK
+                                                            )
+                                                        } else if (title == "Girl") {
+                                                            // وضع «Girl» (1.2.66): طبقة مظهر
+                                                            // وردية — تبديل فوري وقابل للعكس من
+                                                            // نفس المنتقي، والدرج يبقى مفتوحًا
+                                                            // لترى الطالبة التغيّر على التطبيق كله.
+                                                            applyThemeMode(if (girlMode) ThemeMode.LIGHT else ThemeMode.GIRL)
                                                         } else {
                                                             drawerOpen = false
                                                             if (title == "تسجيل الخروج") {
@@ -1252,6 +1316,26 @@ class MainActivity : ComponentActivity() {
                                 else -> "Med Pro"
                             }
                             Scaffold(
+                                // Girl mode: the Scaffold itself
+                                // carries the models' pink gradient
+                                // and a transparent container, so
+                                // every screen whose root fill is
+                                // transparent (screenBackdrop /
+                                // libScreenBackground /
+                                // faScreenBackground) floats over
+                                // it exactly as in the models. Other
+                                // modes: the default scheme background,
+                                // passed explicitly — unchanged.
+                                modifier = if (girlMode) {
+                                    Modifier.background(girlBackgroundBrush())
+                                } else {
+                                    Modifier
+                                },
+                                containerColor = if (girlMode) {
+                                    Color.Transparent
+                                } else {
+                                    MaterialTheme.colorScheme.background
+                                },
                                 topBar = {
                                     // Slim chrome (1.2.7): one 52dp row —
                                     // drawer icon + tab title only. The
@@ -1380,7 +1464,7 @@ class MainActivity : ComponentActivity() {
                                                                         .align(Alignment.TopEnd)
                                                                         .offset(x = 8.dp, y = (-3).dp)
                                                                         .clip(CircleShape)
-                                                                        .background(LibColors.Maroon)
+                                                                        .background(if (girlMode) GirlRose else LibColors.Maroon)
                                                                         .padding(horizontal = 4.dp, vertical = 1.dp)
                                                                 ) {
                                                                     Text(
@@ -1394,8 +1478,15 @@ class MainActivity : ComponentActivity() {
                                                         }
                                                         Text(
                                                             label,
-                                                            color = if (selected) LibColors.Maroon else
-                                                                MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            color = when {
+                                                                // Girl (models): rose
+                                                                // active, soft
+                                                                // rose-grey idle.
+                                                                girlMode && selected -> GirlRose
+                                                                girlMode -> GirlTabInactive
+                                                                selected -> LibColors.Maroon
+                                                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                                            },
                                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                                             style = MaterialTheme.typography.labelMedium,
                                                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -1409,6 +1500,29 @@ class MainActivity : ComponentActivity() {
                                 }
                             ) { innerPadding ->
                                 Box(modifier = Modifier.padding(innerPadding)) {
+                                    // Girl mode corner bouquets (the
+                                    // models' unified rose sprig):
+                                    // the full sprig at the top corner
+                                    // and its faint mirrored twin at
+                                    // the opposite bottom corner,
+                                    // behind all content.
+                                    if (girlMode) {
+                                        RoseSprig(
+                                            modifier = Modifier
+                                                .align(androidx.compose.ui.AbsoluteAlignment.TopLeft)
+                                                .offset(x = (-24).dp, y = (-16).dp)
+                                                .size(146.dp)
+                                                .alpha(0.85f)
+                                        )
+                                        RoseSprig(
+                                            mirrored = true,
+                                            modifier = Modifier
+                                                .align(androidx.compose.ui.AbsoluteAlignment.BottomRight)
+                                                .offset(x = 16.dp, y = 10.dp)
+                                                .size(108.dp)
+                                                .alpha(0.45f)
+                                        )
+                                    }
                                     AnimatedContent(
                                         targetState = drawerScreen,
                                         transitionSpec = {

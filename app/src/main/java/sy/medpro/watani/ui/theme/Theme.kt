@@ -41,6 +41,59 @@ private val DarkColorScheme = darkColorScheme(
     onError = Color.White
 )
 
+/**
+ * The app's three appearance modes (1.2.66): LIGHT and DARK are the
+ * original pair (structurally untouched); GIRL is the doctor's «Girl»
+ * mode — an appearance-only layer transcribed from the approved
+ * pink3r models (pink gradient over ivory, white cards, maroon ink,
+ * deep-rose primary, gold accents, drawn roses). The mode is chosen
+ * in the drawer's appearance picker and persisted as «theme_mode»
+ * in watani_settings (the legacy «dark» boolean is kept in sync so
+ * older builds/widgets reading it stay correct).
+ */
+enum class ThemeMode { LIGHT, DARK, GIRL }
+
+/** Stored-value mapping for the «theme_mode» preference. Pure and
+ *  unit-tested: an explicit stored value wins; the legacy «dark»
+ *  boolean is the fallback for installs that predate the key. */
+fun themeModeFromStored(stored: String?, legacyDark: Boolean): ThemeMode = when (stored) {
+    "girl" -> ThemeMode.GIRL
+    "dark" -> ThemeMode.DARK
+    "light" -> ThemeMode.LIGHT
+    else -> if (legacyDark) ThemeMode.DARK else ThemeMode.LIGHT
+}
+
+/** The «theme_mode» preference value for this mode. */
+fun ThemeMode.storedValue(): String = when (this) {
+    ThemeMode.LIGHT -> "light"
+    ThemeMode.DARK -> "dark"
+    ThemeMode.GIRL -> "girl"
+}
+
+private val GirlColorScheme = lightColorScheme(
+    primary = GirlRose,
+    onPrimary = GirlOnRose,
+    primaryContainer = GirlGradientTop,
+    onPrimaryContainer = MaroonPrimary,
+    secondary = GoldAccent,
+    onSecondary = OnFeaturedContainer,
+    secondaryContainer = FeaturedContainer,
+    onSecondaryContainer = OnMaroonContainer,
+    tertiary = GirlRoseDeep,
+    onTertiary = Color.White,
+    tertiaryContainer = GirlSurfaceVariant,
+    onTertiaryContainer = MaroonPrimary,
+    background = GirlBackground,
+    onBackground = GirlInk,
+    surface = Color.White,
+    onSurface = GirlInk,
+    surfaceVariant = GirlSurfaceVariant,
+    onSurfaceVariant = GirlSoftText,
+    outline = GirlOutline,
+    error = ErrorRed,
+    onError = Color.White
+)
+
 private val LightColorScheme = lightColorScheme(
     primary = MaroonPrimary,
     onPrimary = Color.White,
@@ -84,16 +137,63 @@ val WataniShapes = Shapes(
  */
 val LocalWataniDarkTheme = staticCompositionLocalOf { false }
 
+/** The app's active appearance mode (see [ThemeMode]). */
+val LocalWataniThemeMode = staticCompositionLocalOf { ThemeMode.LIGHT }
+
 /** True when the app itself is in dark mode (see [LocalWataniDarkTheme]). */
 @Composable
 fun wataniDarkTheme(): Boolean = LocalWataniDarkTheme.current
+
+/** The active appearance mode. */
+@Composable
+fun wataniThemeMode(): ThemeMode = LocalWataniThemeMode.current
+
+/** True in the «Girl» appearance mode (1.2.66). */
+@Composable
+fun wataniGirlTheme(): Boolean = LocalWataniThemeMode.current == ThemeMode.GIRL
+
+/** The Girl models' page backdrop: pink #FBDCE6 melting into the
+ *  Premium ivory #FAF6F0 (stops 0 / .34 / .78 / 1, as in the models'
+ *  stylesheet). Painted at the app root in Girl mode; screens whose
+ *  root fill is [screenBackdrop] let it show through. */
+fun girlBackgroundBrush(): androidx.compose.ui.graphics.Brush =
+    androidx.compose.ui.graphics.Brush.verticalGradient(
+        colorStops = arrayOf(
+            0f to GirlGradientTop,
+            0.34f to GirlGradientMid,
+            0.78f to GirlGradientLow,
+            1f to RoseBackground
+        )
+    )
+
+/** Root fill for full-screen surfaces: transparent in Girl mode (the
+ *  root gradient shows), the scheme background in the other modes. */
+@Composable
+fun screenBackdrop(): Color =
+    if (wataniGirlTheme()) Color.Transparent else MaterialTheme.colorScheme.background
 
 @Composable
 fun WataniTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    WataniTheme(
+        mode = if (darkTheme) ThemeMode.DARK else ThemeMode.LIGHT,
+        content = content
+    )
+}
+
+@Composable
+fun WataniTheme(
+    mode: ThemeMode,
+    content: @Composable () -> Unit
+) {
+    val colorScheme = when (mode) {
+        ThemeMode.LIGHT -> LightColorScheme
+        ThemeMode.DARK -> DarkColorScheme
+        ThemeMode.GIRL -> GirlColorScheme
+    }
+    val darkTheme = mode == ThemeMode.DARK
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -108,7 +208,8 @@ fun WataniTheme(
 
     CompositionLocalProvider(
         LocalLayoutDirection provides LayoutDirection.Rtl,
-        LocalWataniDarkTheme provides darkTheme
+        LocalWataniDarkTheme provides darkTheme,
+        LocalWataniThemeMode provides mode
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

@@ -18,7 +18,15 @@ import sy.medpro.watani.ui.theme.wataniDarkTheme
 val DavMutedDark: Color = Color(0xFFD8C7B8)
 
 @Composable
-fun davInk(): Color = if (wataniDarkTheme()) TextOnDark else TextPrimary
+fun davInk(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlInk
+    wataniDarkTheme() -> TextOnDark
+    else -> TextPrimary
+}
 
 @Composable
-fun davMuted(): Color = if (wataniDarkTheme()) DavMutedDark else TextSecondary
+fun davMuted(): Color = when {
+    sy.medpro.watani.ui.theme.wataniGirlTheme() -> sy.medpro.watani.ui.theme.GirlMuted
+    wataniDarkTheme() -> DavMutedDark
+    else -> TextSecondary
+}

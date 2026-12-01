@@ -44,7 +44,7 @@ fun FaStep1BankHome(
     onBack: () -> Unit,
     onOpenSubject: (String, String) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize().background(faBackground())) {
+    Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
         FaScreenHeader(
             title = "بنك الأسئلة الأصلي — Step 1",
             subtitle = "${index?.total ?: 0} سؤالًا — بنوك مستقلة حسب المواد، والتدريب المرتبط بالوحدات من داخل كل وحدة",

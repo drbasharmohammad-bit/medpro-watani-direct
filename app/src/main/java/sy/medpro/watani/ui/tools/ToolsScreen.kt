@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.library.LibColors
-import sy.medpro.watani.ui.library.libBackground
+import sy.medpro.watani.ui.library.libScreenBackground
 
 /**
  * Tools hub — grid redesign (Nov 2026, doctor's approved mockup):
@@ -140,7 +140,7 @@ fun ToolsScreen(
     toolsFreeLimit: Int = sy.medpro.watani.data.ToolGate.DEFAULT_FREE_LIMIT
 ) {
     val gate = ToolGateUiState(toolsActivated, toolCounts, toolsFreeLimit)
-    Column(modifier = Modifier.fillMaxSize().background(libBackground())) {
+    Column(modifier = Modifier.fillMaxSize().background(libScreenBackground())) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

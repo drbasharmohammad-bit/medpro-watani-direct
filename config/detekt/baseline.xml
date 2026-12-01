@@ -77,7 +77,7 @@
     <ID>CyclomaticComplexMethod:LeaderboardScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun LeaderboardScreen()</ID>
     <ID>CyclomaticComplexMethod:LibraryScreen.kt$@Composable private fun LibraryVideoRow( item: LibraryItem, viewModel: LibraryViewModel, downloadingIds: Set&lt;String&gt;, downloadProgress: Float? = null, downloadError: String? = null, bookletMeta: BookletMeta? = null, bookletDlState: BookletDlState? = null, bookletDownloaded: Boolean = false, bookletReadingFraction: Float = 0f, onOpenReader: (java.io.File?, String?) -&gt; Unit = { _, _ -&gt; }, onOpenError: (String) -&gt; Unit = {}, onBookletClick: () -&gt; Unit = {} )</ID>
     <ID>CyclomaticComplexMethod:LibraryScreen.kt$@Composable private fun SubjectVideosScreen( subject: LibrarySubject, viewModel: LibraryViewModel, downloadingIds: Set&lt;String&gt;, downloadingProgress: Map&lt;String, Float&gt;, downloadErrors: Map&lt;String, String&gt;, onBack: () -&gt; Unit, onOpenReader: (LibraryItem, java.io.File?, String?) -&gt; Unit, onOpenError: (String) -&gt; Unit, onBookletClick: (BookletSheetRequest) -&gt; Unit )</ID>
-    <ID>CyclomaticComplexMethod:LibraryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun LibraryScreen( viewModel: LibraryViewModel = viewModel(), onReaderFullscreenChange: ((Boolean) -&gt; Unit)? = null, onOpenQuestionById: (String) -&gt; Unit = {} )</ID>
+    <ID>CyclomaticComplexMethod:LibraryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun LibraryScreen( viewModel: LibraryViewModel = viewModel(), onReaderFullscreenChange: ((Boolean) -&gt; Unit)? = null, onOpenQuestionById: (String) -&gt; Unit = {}, onOpenDavidson: () -&gt; Unit = {} )</ID>
     <ID>CyclomaticComplexMethod:LogbookRepository.kt$LogbookRepository$suspend fun syncNow(context: Context)</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:MainViewModel.kt$MainViewModel$fun openFullDawra(dawraName: String)</ID>
@@ -284,7 +284,7 @@
     <ID>FunctionNaming:LibraryScreen.kt$@Composable private fun SubjectsGridScreen( subjects: List&lt;LibrarySubject&gt;, viewModel: LibraryViewModel, onBackToEntries: () -&gt; Unit, onOpenSubject: (String) -&gt; Unit )</ID>
     <ID>FunctionNaming:LibraryScreen.kt$@Composable private fun SummaryStat(value: String, label: String, modifier: Modifier = Modifier)</ID>
     <ID>FunctionNaming:LibraryScreen.kt$@Composable private fun VideosEntryCard( totalVideos: Int, subjectsCount: Int, onClick: () -&gt; Unit )</ID>
-    <ID>FunctionNaming:LibraryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun LibraryScreen( viewModel: LibraryViewModel = viewModel(), onReaderFullscreenChange: ((Boolean) -&gt; Unit)? = null, onOpenQuestionById: (String) -&gt; Unit = {} )</ID>
+    <ID>FunctionNaming:LibraryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun LibraryScreen( viewModel: LibraryViewModel = viewModel(), onReaderFullscreenChange: ((Boolean) -&gt; Unit)? = null, onOpenQuestionById: (String) -&gt; Unit = {}, onOpenDavidson: () -&gt; Unit = {} )</ID>
     <ID>FunctionNaming:LogbookScreen.kt$@Composable fun LogbookScreen(onBack: () -&gt; Unit)</ID>
     <ID>FunctionNaming:LogbookScreen.kt$@Composable private fun LogbookEditor(context: Context, uid: String, entry: LogbookEntry, onClose: () -&gt; Unit)</ID>
     <ID>FunctionNaming:LogbookScreen.kt$@Composable private fun LogbookEmptyState(hasEntries: Boolean, onAdd: () -&gt; Unit)</ID>
@@ -465,7 +465,7 @@
     <ID>LongMethod:LibraryScreen.kt$@Composable private fun SubjectGridCard( subject: LibrarySubject, viewModel: LibraryViewModel, modifier: Modifier = Modifier, onClick: () -&gt; Unit )</ID>
     <ID>LongMethod:LibraryScreen.kt$@Composable private fun SubjectVideosScreen( subject: LibrarySubject, viewModel: LibraryViewModel, downloadingIds: Set&lt;String&gt;, downloadingProgress: Map&lt;String, Float&gt;, downloadErrors: Map&lt;String, String&gt;, onBack: () -&gt; Unit, onOpenReader: (LibraryItem, java.io.File?, String?) -&gt; Unit, onOpenError: (String) -&gt; Unit, onBookletClick: (BookletSheetRequest) -&gt; Unit )</ID>
     <ID>LongMethod:LibraryScreen.kt$@Composable private fun SubjectsGridScreen( subjects: List&lt;LibrarySubject&gt;, viewModel: LibraryViewModel, onBackToEntries: () -&gt; Unit, onOpenSubject: (String) -&gt; Unit )</ID>
-    <ID>LongMethod:LibraryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun LibraryScreen( viewModel: LibraryViewModel = viewModel(), onReaderFullscreenChange: ((Boolean) -&gt; Unit)? = null, onOpenQuestionById: (String) -&gt; Unit = {} )</ID>
+    <ID>LongMethod:LibraryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun LibraryScreen( viewModel: LibraryViewModel = viewModel(), onReaderFullscreenChange: ((Boolean) -&gt; Unit)? = null, onOpenQuestionById: (String) -&gt; Unit = {}, onOpenDavidson: () -&gt; Unit = {} )</ID>
     <ID>LongMethod:LogbookRepository.kt$LogbookRepository$suspend fun syncNow(context: Context)</ID>
     <ID>LongMethod:LogbookScreen.kt$@Composable private fun LogbookEditor(context: Context, uid: String, entry: LogbookEntry, onClose: () -&gt; Unit)</ID>
     <ID>LongMethod:LogbookScreen.kt$@Composable private fun LogbookMain(context: Context, user: FirebaseUser)</ID>
@@ -4486,7 +4486,7 @@
     <ID>ReturnCount:GatewayHlsDataSource.kt$GatewayHlsDataSource$override fun getResponseHeaders(): Map&lt;String, List&lt;String&gt;&gt;</ID>
     <ID>ReturnCount:GatewayHlsDataSource.kt$GatewayHlsDataSource$override fun read(buffer: ByteArray, offset: Int, length: Int): Int</ID>
     <ID>ReturnCount:HlsPlaylistRewrite.kt$HlsPlaylistRewrite$private fun rewriteTagUri(line: String, rewrite: (String) -&gt; String): String</ID>
-    <ID>ReturnCount:LibraryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun LibraryScreen( viewModel: LibraryViewModel = viewModel(), onReaderFullscreenChange: ((Boolean) -&gt; Unit)? = null, onOpenQuestionById: (String) -&gt; Unit = {} )</ID>
+    <ID>ReturnCount:LibraryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun LibraryScreen( viewModel: LibraryViewModel = viewModel(), onReaderFullscreenChange: ((Boolean) -&gt; Unit)? = null, onOpenQuestionById: (String) -&gt; Unit = {}, onOpenDavidson: () -&gt; Unit = {} )</ID>
     <ID>ReturnCount:LogbookRepository.kt$LogbookRepository$@Synchronized fun discardLocal(context: Context, uid: String, id: String)</ID>
     <ID>ReturnCount:LogbookRepository.kt$LogbookRepository$@Synchronized fun flushDraft(context: Context, uid: String, draft: LogbookEntry)</ID>
     <ID>ReturnCount:LogbookRepository.kt$LogbookRepository$suspend fun syncNow(context: Context)</ID>

@@ -377,7 +377,7 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(faBackground())) {
+    Box(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
         when {
             loading -> PremiumListSkeleton(caption = "جارٍ تحميل القسم…")
 
@@ -618,7 +618,7 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
         // the quiz destination is pushed (never an unresolved wait —
         // the launch always ends by pushing or by clearing the flag).
         Box(
-            modifier = Modifier.fillMaxSize().background(faBackground()),
+            modifier = Modifier.fillMaxSize().background(faScreenBackground()),
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1132,7 +1132,7 @@ private fun FaIntegrationScreen(
     onOpenUnit: (Int, String) -> Unit,
     onOpenLinkedUnit: (Int, String) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize().background(faBackground())) {
+    Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
         FaScreenHeader(
             title = "طبقة التكامل",
             subtitle = "روابط مواضيع موثّقة بين الكتابين — وجلسات التكامل للمفعّلين بالكود",
@@ -1281,7 +1281,7 @@ private fun FaBanksList(
     onBack: () -> Unit,
     onOpenTest: (Int) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize().background(faBackground())) {
+    Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
         FaScreenHeader(
             title = "بنوك الكتاب المطبوعة — Step 2",
             subtitle = "خمسة اختبارات كما هي مطبوعة — الأسئلة بلا مفتاح مطبوع تُعرض بلا تصحيح آلي",
@@ -1349,7 +1349,7 @@ private fun FaDueReview(
     }
     val cards = deck
     if (cards == null) {
-        Column(modifier = Modifier.fillMaxSize().background(faBackground())) {
+        Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
             FaScreenHeader(title = "مراجعة المستحق اليوم", onBack = onBack)
             Box(
                 modifier = Modifier.fillMaxWidth().padding(top = 40.dp),

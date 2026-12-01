@@ -138,7 +138,7 @@ fun FirstAidUnitPlayer(
     val pack = pkg
     if (pack == null) {
         Column(
-            modifier = Modifier.fillMaxSize().background(faBackground())
+            modifier = Modifier.fillMaxSize().background(faScreenBackground())
                 .padding(horizontal = 16.dp)
         ) {
             FaScreenHeader(title = unitTitleOf(step, unitId) ?: unitId, onBack = onBack)
@@ -208,7 +208,7 @@ fun FirstAidUnitPlayer(
         )
 
         FaStage.REFERENCE -> Column(
-            modifier = Modifier.fillMaxSize().background(faBackground())
+            modifier = Modifier.fillMaxSize().background(faScreenBackground())
         ) {
             FaScreenHeader(title = "مرجع الوحدة", subtitle = title, onBack = { stage = FaStage.HOME })
             LazyColumn(modifier = Modifier.fillMaxWidth()) {
@@ -259,7 +259,7 @@ fun FirstAidUnitPlayer(
             if (interactive != null) {
                 FirstAidInteractivePlayer(interactive = interactive, onClose = { stage = FaStage.HOME })
             } else {
-                Column(modifier = Modifier.fillMaxSize().background(faBackground())) {
+                Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
                     FaScreenHeader(title = "التفاعليات", subtitle = title, onBack = { stage = FaStage.HOME })
                     Text(
                         "لا تفاعليات في هذه الوحدة.",
@@ -485,7 +485,7 @@ private fun FaUnitHome(
     val links = integration?.byUnit?.get(unitId).orEmpty()
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(faBackground()),
+        modifier = Modifier.fillMaxSize().background(faScreenBackground()),
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
         item {
