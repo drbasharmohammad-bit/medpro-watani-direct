@@ -5,6 +5,12 @@ import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -26,6 +32,7 @@ import sy.medpro.watani.ui.firstaid.FirstAidSectionScreen
 import sy.medpro.watani.ui.library.LibraryScreen
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.theme.WataniTheme
+import sy.medpro.watani.ui.theme.girlBackgroundBrush
 import sy.medpro.watani.ui.tools.ToolsScreen
 import java.io.File
 import java.io.FileOutputStream
@@ -47,6 +54,26 @@ class ThemeCoverageProofTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    /**
+     * The production root the screens float over: MainActivity's
+     * Scaffold paints the Girl gradient brush in Girl mode (and the
+     * scheme background otherwise) — screens whose own root fill is
+     * transparent (screenBackdrop / libScreenBackground /
+     * faScreenBackground) are composed over exactly that here, or
+     * the shots would show the bare activity window instead.
+     */
+    @Composable
+    private fun ProofRoot(mode: ThemeMode, content: @Composable () -> Unit) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    if (mode == ThemeMode.GIRL) girlBackgroundBrush()
+                    else MaterialTheme.colorScheme.background
+                )
+        ) { content() }
+    }
 
     private fun shoot(name: String) {
         composeRule.waitForIdle()
@@ -174,7 +201,7 @@ class ThemeCoverageProofTest {
         val store = DavidsonStore(context)
         composeRule.setContent {
             WataniTheme(mode = mode) {
-                DavidsonTrackScreen(store = store, lang = "ar", onBack = {}, onNavigate = {}, onOpenPdf = { _, _ -> })
+                ProofRoot(mode) { DavidsonTrackScreen(store = store, lang = "ar", onBack = {}, onNavigate = {}, onOpenPdf = { _, _ -> }) }
             }
         }
         composeRule.waitUntilAtLeastOneExists(hasText("الممارسة الطبية الجيدة", substring = true), 15_000)
@@ -194,7 +221,7 @@ class ThemeCoverageProofTest {
         val model = DavChapterModel(store, "ar", DavStrings("ar"), {}, { _, _ -> })
         composeRule.setContent {
             WataniTheme(mode = mode) {
-                DavidsonChapterScreen(model = model, chapter = 1, onBack = {})
+                ProofRoot(mode) { DavidsonChapterScreen(model = model, chapter = 1, onBack = {}) }
             }
         }
         // The header carries the chapter title once loading completes;
@@ -217,7 +244,7 @@ class ThemeCoverageProofTest {
     private fun tools(mode: ThemeMode, shotName: String) {
         composeRule.setContent {
             WataniTheme(mode = mode) {
-                ToolsScreen(onToolClick = {})
+                ProofRoot(mode) { ToolsScreen(onToolClick = {}) }
             }
         }
         shoot(shotName)
@@ -234,7 +261,7 @@ class ThemeCoverageProofTest {
     private fun cases(mode: ThemeMode, shotName: String) {
         composeRule.setContent {
             WataniTheme(mode = mode) {
-                CasesScreen(cases = fakeCases(), onCaseClick = {})
+                ProofRoot(mode) { CasesScreen(cases = fakeCases(), onCaseClick = {}) }
             }
         }
         composeRule.waitUntilAtLeastOneExists(hasText("ألم صدري حاد", substring = true), 10_000)
@@ -252,7 +279,7 @@ class ThemeCoverageProofTest {
     private fun concepts(mode: ThemeMode, shotName: String) {
         composeRule.setContent {
             WataniTheme(mode = mode) {
-                ConceptsSubjectsScreen(units = fakeUnits(), onSubjectClick = {}, onBack = {})
+                ProofRoot(mode) { ConceptsSubjectsScreen(units = fakeUnits(), onSubjectClick = {}, onBack = {}) }
             }
         }
         composeRule.waitUntilAtLeastOneExists(hasText("القلبية", substring = true), 10_000)
@@ -270,7 +297,7 @@ class ThemeCoverageProofTest {
     private fun userCards(mode: ThemeMode, shotName: String) {
         composeRule.setContent {
             WataniTheme(mode = mode) {
-                UserCardsHome()
+                ProofRoot(mode) { UserCardsHome() }
             }
         }
         shoot(shotName)
@@ -287,7 +314,7 @@ class ThemeCoverageProofTest {
     private fun firstAid(mode: ThemeMode, shotName: String) {
         composeRule.setContent {
             WataniTheme(mode = mode) {
-                FirstAidSectionScreen()
+                ProofRoot(mode) { FirstAidSectionScreen() }
             }
         }
         // Repository-driven: give the section time to settle into its shell,
@@ -307,7 +334,7 @@ class ThemeCoverageProofTest {
     private fun library(mode: ThemeMode, shotName: String) {
         composeRule.setContent {
             WataniTheme(mode = mode) {
-                LibraryScreen()
+                ProofRoot(mode) { LibraryScreen() }
             }
         }
         Thread.sleep(FA_SETTLE_MS)

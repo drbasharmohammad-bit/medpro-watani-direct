@@ -13,7 +13,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -199,7 +201,22 @@ fun LibCard(
         .clip(shape)
         .background(libSurface())
     if (onClick != null) m = m.clickable { onClick() }
-    Box(modifier = m) { content() }
+    Box(modifier = m) {
+        // Dark mode only (proof round 1.2.68): LibCard is a plain
+        // Box, so it provides no content colour — a Text without an
+        // explicit colour inside it fell back to the LocalContentColor
+        // default (black) and vanished on the dark surface (the tool
+        // tiles' titles). Provide the scheme's onSurface in dark mode;
+        // light and Girl keep the ambient colour untouched, so their
+        // rendering is unchanged byte-for-byte.
+        if (sy.medpro.watani.ui.theme.wataniDarkTheme()) {
+            CompositionLocalProvider(
+                LocalContentColor provides MaterialTheme.colorScheme.onSurface
+            ) { content() }
+        } else {
+            content()
+        }
+    }
 }
 
 /** The design's progress bar (.bar): warm track, gold gradient fill
