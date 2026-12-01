@@ -99,6 +99,8 @@ import sy.medpro.watani.ui.theme.WataniTheme
 import sy.medpro.watani.ui.theme.GirlRose
 import sy.medpro.watani.ui.theme.GirlTabInactive
 import sy.medpro.watani.ui.theme.RoseSprig
+import sy.medpro.watani.ui.theme.RoseSprigCornerSize
+import sy.medpro.watani.ui.theme.RoseSprigMiniSize
 import sy.medpro.watani.ui.theme.SmallRose
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.theme.girlBackgroundBrush
@@ -1511,7 +1513,7 @@ class MainActivity : ComponentActivity() {
                                             modifier = Modifier
                                                 .align(androidx.compose.ui.AbsoluteAlignment.TopLeft)
                                                 .offset(x = (-24).dp, y = (-16).dp)
-                                                .size(146.dp)
+                                                .size(RoseSprigCornerSize)
                                                 .alpha(0.85f)
                                         )
                                         RoseSprig(
@@ -1519,7 +1521,7 @@ class MainActivity : ComponentActivity() {
                                             modifier = Modifier
                                                 .align(androidx.compose.ui.AbsoluteAlignment.BottomRight)
                                                 .offset(x = 16.dp, y = 10.dp)
-                                                .size(108.dp)
+                                                .size(RoseSprigMiniSize)
                                                 .alpha(0.45f)
                                         )
                                     }

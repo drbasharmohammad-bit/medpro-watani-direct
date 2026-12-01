@@ -156,6 +156,7 @@ fun wataniGirlTheme(): Boolean = LocalWataniThemeMode.current == ThemeMode.GIRL
  *  Premium ivory #FAF6F0 (stops 0 / .34 / .78 / 1, as in the models'
  *  stylesheet). Painted at the app root in Girl mode; screens whose
  *  root fill is [screenBackdrop] let it show through. */
+@Suppress("MagicNumber") // the stops ARE the approved models' gradient
 fun girlBackgroundBrush(): androidx.compose.ui.graphics.Brush =
     androidx.compose.ui.graphics.Brush.verticalGradient(
         colorStops = arrayOf(

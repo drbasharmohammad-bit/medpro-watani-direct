@@ -4808,6 +4808,25 @@
     <ID>MagicNumber:Color.kt$0xFFF0C6D0</ID>
     <ID>MagicNumber:Color.kt$0xFFF2A794</ID>
     <ID>MagicNumber:Color.kt$0xFFFFB86B</ID>
+    <ID>MagicNumber:Color.kt$0xFFA12B4E</ID>
+    <ID>MagicNumber:Color.kt$0xFFB03A5F</ID>
+    <ID>MagicNumber:Color.kt$0xFF4A0E1E</ID>
+    <ID>MagicNumber:Color.kt$0xFF9A6070</ID>
+    <ID>MagicNumber:Color.kt$0xFF7C4353</ID>
+    <ID>MagicNumber:Color.kt$0xFFFBF1F2</ID>
+    <ID>MagicNumber:Color.kt$0xFFFBE9EC</ID>
+    <ID>MagicNumber:Color.kt$0xFFF0D7DE</ID>
+    <ID>MagicNumber:Color.kt$0xFFDFA9BC</ID>
+    <ID>MagicNumber:Color.kt$0xFFF7C9D6</ID>
+    <ID>MagicNumber:Color.kt$0xFFF2A7BB</ID>
+    <ID>MagicNumber:Color.kt$0xFFE58AA5</ID>
+    <ID>MagicNumber:Color.kt$0xFFC4507A</ID>
+    <ID>MagicNumber:Color.kt$0xFFA97F8C</ID>
+    <ID>MagicNumber:Color.kt$0xFFFBDCE6</ID>
+    <ID>MagicNumber:Color.kt$0xFFFAF3EE</ID>
+    <ID>MagicNumber:Color.kt$0xFFFFF3F5</ID>
+    <ID>MagicNumber:Color.kt$0xFFFDF1F4</ID>
+    <ID>MagicNumber:Color.kt$0xF2FFFFFF</ID>
     <ID>MagicNumber:DavidsonInk.kt$0xFFD8C7B8</ID>
     <ID>MaxLineLength:AllDrawerScreens.kt$LinearProgressIndicator(progress = { (ratio.toFloat() / 100f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp), color = brandInk())</ID>
     <ID>MaxLineLength:AllDrawerScreens.kt$Text(group.title ?: "موضوع", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk(), modifier = Modifier.weight(1f))</ID>

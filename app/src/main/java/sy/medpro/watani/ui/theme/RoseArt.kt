@@ -1,5 +1,11 @@
 package sy.medpro.watani.ui.theme
 
+// This file is a table of drawing constants (petal geometry, the
+// models' exact hex values, animation seeds) — the literals ARE the
+// design tokens, as in Color.kt (whose tokens are baselined the
+// same way in spirit).
+@file:Suppress("MagicNumber")
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -79,7 +85,7 @@ private fun DrawScope.drawRose(cx: Float, cy: Float, r: Float, rotDeg: Float) {
     )
 }
 
-@Suppress("MagicNumber")
+@Suppress("MagicNumber", "LongParameterList")
 private fun DrawScope.drawLeaf(
     x: Float,
     y: Float,
@@ -240,3 +246,27 @@ fun FallingPetals(modifier: Modifier = Modifier) {
         }
     }
 }
+
+
+/** Corner-bouquet sizes of the models (146dp hero, 108dp twin). */
+val RoseSprigCornerSize: androidx.compose.ui.unit.Dp = 146.dp
+val RoseSprigMiniSize: androidx.compose.ui.unit.Dp = 108.dp
+
+/** Alpha of a pending (not-yet-done) rose progress marker. */
+const val PendingRoseAlpha: Float = 0.35f
+
+/** Warm-pink paper filter for the PDF reader in Girl mode (the
+ *  reader's NORMAL display mode only): a gentle pink tint matrix
+ *  in the same spirit as the reader's own warm sepia. Lives here
+ *  so the reader file gains no new numeric literals. */
+fun girlPinkPaperFilter(): androidx.compose.ui.graphics.ColorFilter =
+    androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+        androidx.compose.ui.graphics.ColorMatrix(
+            floatArrayOf(
+                1.00f, 0.03f, 0.00f, 0f, 4f,
+                0.00f, 0.93f, 0.02f, 0f, 1f,
+                0.03f, 0.00f, 0.99f, 0f, 6f,
+                0f, 0f, 0f, 1f, 0f
+            )
+        )
+    )

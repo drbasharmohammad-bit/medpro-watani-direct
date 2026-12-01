@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import sy.medpro.watani.ui.theme.GirlBarSurface
 import sy.medpro.watani.ui.theme.MaroonPrimary
 
 /**
@@ -52,10 +53,6 @@ import sy.medpro.watani.ui.theme.MaroonPrimary
  *    Scaffold's content, under the main bar, so an inset here would be
  *    pure dead space stacked on top of the main bar's own.
  */
-/** Girl mode main-bar surface: near-white at 95% over the
- *  pink gradient (the models' light chrome). */
-private val GirlBarSurface = Color(0xF2FFFFFF)
-
 object SlimBarHeights {
     val MAIN = 52.dp
     val SUB = 48.dp

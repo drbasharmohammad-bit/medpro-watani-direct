@@ -52,6 +52,46 @@ import sy.medpro.watani.ui.theme.*
 // single function by design (same scoped suppression as HomeScreen).
 @Suppress("LongMethod")
 @Composable
+/** Girl-mode variant pickers (1.2.66): the feminine/rose variant
+ *  applies ONLY in Girl mode; both other modes take the neutral
+ *  value. Tiny helpers, so the mode branches stay out of the big
+ *  home composables' own branch counts. */
+private fun girlText(girl: Boolean, feminine: String, neutral: String): String =
+    if (girl) feminine else neutral
+
+private fun girlColor(girl: Boolean, rose: Color, other: Color): Color =
+    if (girl) rose else other
+
+/** The readiness card's background step: Girl gets the models'
+ *  translucent white; other modes keep the maroon brush. */
+private fun Modifier.readinessBackground(girl: Boolean): Modifier =
+    if (girl) {
+        background(Color.White.copy(alpha = 0.55f))
+    } else {
+        background(brush = LibColors.MaroonBrush)
+    }
+
+/** The readiness card's second line, per mode and progress. */
+private fun readinessSubText(girl: Boolean, totalAns: Int): String = when {
+    girl && totalAns == 0 -> "ابدئي أول جلسة اليوم — خطوة أقرب للنجاح"
+    girl -> "أجبتِ عن $totalAns سؤالًا حتى الآن — واصلي التقدّم"
+    totalAns == 0 -> "ابدأ أول جلسة اليوم — خطوة أقرب للنجاح"
+    else -> "أجبت عن $totalAns سؤالًا حتى الآن — واصل التقدّم"
+}
+
+/** Girl mode: the models' rose divider as its own LazyColumn item
+ *  (between the countdown and the readiness card, home only). */
+private fun androidx.compose.foundation.lazy.LazyListScope.roseDividerItem(girl: Boolean) {
+    if (girl) {
+        item {
+            RoseDivider(
+                modifier = Modifier.fillMaxWidth()
+                    .padding(horizontal = 10.dp)
+            )
+        }
+    }
+}
+
 fun HomeDashboardScreen(
     manifestVersion: String?,
     onOpenSupport: () -> Unit = {},
@@ -121,15 +161,8 @@ fun HomeDashboardScreen(
             ExamCountdownCard()
         }
 
-        // Girl mode: the models' rose divider between the countdown
-        // and the readiness card (home only).
-        if (girl) {
-            item {
-                RoseDivider(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)
-                )
-            }
-        }
+        // Girl mode: the models' rose divider (home only).
+        roseDividerItem(girl)
 
         item {
             // Readiness — compact card (1.2.51, doctor's device
@@ -144,47 +177,30 @@ fun HomeDashboardScreen(
                     .fillMaxWidth()
                     .shadow(4.dp, RoundedCornerShape(20.dp), clip = false)
                     .clip(RoundedCornerShape(20.dp))
-                    // Girl (models): the readiness card is a light
-                    // translucent-white card with maroon ink — not the
-                    // maroon hero. Other modes keep the maroon brush.
-                    .then(
-                        if (girl) {
-                            Modifier.background(Color.White.copy(alpha = 0.55f))
-                        } else {
-                            Modifier.background(brush = LibColors.MaroonBrush)
-                        }
-                    )
+                    // Girl (models): a light translucent-white
+                    // card with maroon ink, not the maroon hero.
+                    .readinessBackground(girl)
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (girl) "تابعي من حيث توقفتِ" else "تابع من حيث توقفت",
-                                color = if (girl) GirlRoseDeep else LibColors.GoldSoft,
+                                text = girlText(girl, "تابعي من حيث توقفتِ", "تابع من حيث توقفت"),
+                                color = girlColor(girl, GirlRoseDeep, LibColors.GoldSoft),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp
                             )
                             Text(
-                                text = if (girl) "جاهزيتكِ للامتحان الوطني" else "جاهزيتك للامتحان الوطني",
+                                text = girlText(girl, "جاهزيتكِ للامتحان الوطني", "جاهزيتك للامتحان الوطني"),
                                 fontFamily = NotoKufiFontFamily,
-                                color = if (girl) LibColors.Maroon else Color.White,
+                                color = girlColor(girl, LibColors.Maroon, Color.White),
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = if (girl) {
-                                    if (totalAns == 0) {
-                                        "ابدئي أول جلسة اليوم — خطوة أقرب للنجاح"
-                                    } else {
-                                        "أجبتِ عن $totalAns سؤالًا حتى الآن — واصلي التقدّم"
-                                    }
-                                } else if (totalAns == 0) {
-                                    "ابدأ أول جلسة اليوم — خطوة أقرب للنجاح"
-                                } else {
-                                    "أجبت عن $totalAns سؤالًا حتى الآن — واصل التقدّم"
-                                },
-                                color = if (girl) GirlSoftText else Color.White.copy(alpha = 0.85f),
+                                text = readinessSubText(girl, totalAns),
+                                color = girlColor(girl, GirlSoftText, Color.White.copy(alpha = 0.85f)),
                                 fontSize = 12.sp
                             )
                         }
@@ -213,7 +229,7 @@ fun HomeDashboardScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = if (totalAns == 0) "—" else "$accuracy%",
-                            color = if (girl) LibColors.Maroon else LibColors.GoldSoft,
+                            color = girlColor(girl, LibColors.Maroon, LibColors.GoldSoft),
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
@@ -261,11 +277,11 @@ fun HomeDashboardScreen(
                             color = LibColors.Maroon
                         )
                         Text(
-                            if (girl) {
-                                "نصائح زميلاتك وزملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضيفي زوادتك أنتِ أيضًا."
-                            } else {
+                            girlText(
+                                girl,
+                                "نصائح زميلاتك وزملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضيفي زوادتك أنتِ أيضًا.",
                                 "نصائح زملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضف زوادتك أنت أيضًا."
-                            },
+                            ),
                             fontSize = 12.sp,
                             color = libMuted()
                         )
@@ -393,11 +409,13 @@ fun HomeDashboardScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = if (girl) {
-                                "لديكِ $reviewCount عنصرًا بانتظار المراجعة: ${stats.savedMistakes.size} من الأخطاء المحفوظة و${stats.wrongFlashcardIds.size} من البطاقات الخاطئة."
-                            } else {
-                                "لديك $reviewCount عنصرًا بانتظار المراجعة: ${stats.savedMistakes.size} من الأخطاء المحفوظة و${stats.wrongFlashcardIds.size} من البطاقات الخاطئة."
-                            },
+                            text = girlText(
+                                girl,
+                                "لديكِ $reviewCount عنصرًا بانتظار المراجعة: " +
+                                    "${stats.savedMistakes.size} من الأخطاء المحفوظة و${stats.wrongFlashcardIds.size} من البطاقات الخاطئة.",
+                                "لديك $reviewCount عنصرًا بانتظار المراجعة: " +
+                                    "${stats.savedMistakes.size} من الأخطاء المحفوظة و${stats.wrongFlashcardIds.size} من البطاقات الخاطئة."
+                            ),
                             fontSize = 13.sp,
                             lineHeight = 20.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
@@ -409,7 +427,7 @@ fun HomeDashboardScreen(
                             shape = MaterialTheme.shapes.medium,
                             modifier = Modifier.fillMaxWidth().height(46.dp)
                         ) {
-                            Text(if (girl) "ابدئي المراجعة" else "ابدأ المراجعة", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(girlText(girl, "ابدئي المراجعة", "ابدأ المراجعة"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                     }
                 }
@@ -541,7 +559,7 @@ private fun ExamCountdownCard() {
                             fontFamily = NotoKufiFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 19.sp,
-                            color = if (girl) GirlRoseDeep else LibColors.MaroonDeep
+                            color = girlColor(girl, GirlRoseDeep, LibColors.MaroonDeep)
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
@@ -570,7 +588,7 @@ private fun ExamCountdownCard() {
             when {
                 target == null -> {
                     Text(
-                        if (girl) "حدّدي تاريخ امتحانكِ ليبدأ العدّ التنازلي." else "حدد تاريخ امتحانك ليبدأ العد التنازلي.",
+                        girlText(girl, "حدّدي تاريخ امتحانكِ ليبدأ العدّ التنازلي.", "حدد تاريخ امتحانك ليبدأ العد التنازلي."),
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
                     )
@@ -578,8 +596,8 @@ private fun ExamCountdownCard() {
                     Button(
                         onClick = { showPicker = true },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (girl) GirlRose else LibColors.Gold,
-                            contentColor = if (girl) GirlOnRose else LibColors.MaroonDeep
+                            containerColor = girlColor(girl, GirlRose, LibColors.Gold),
+                            contentColor = girlColor(girl, GirlOnRose, LibColors.MaroonDeep)
                         ),
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = MaterialTheme.shapes.medium
@@ -589,7 +607,7 @@ private fun ExamCountdownCard() {
                 }
                 target - now <= 0L -> {
                     Text(
-                        if (girl) "حان موعد الامتحان! بالتوفيق يا طبيبة المستقبل" else "حان موعد الامتحان! بالتوفيق يا طبيب المستقبل",
+                        girlText(girl, "حان موعد الامتحان! بالتوفيق يا طبيبة المستقبل", "حان موعد الامتحان! بالتوفيق يا طبيب المستقبل"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = LibColors.Maroon
@@ -864,7 +882,7 @@ private fun MyDayGoalsCard() {
                             ) {
                                 SmallRose(
                                     modifier = Modifier.size(24.dp)
-                                        .alpha(if (item.done) 1f else 0.35f)
+                                        .alpha(if (item.done) 1f else PendingRoseAlpha)
                                 )
                             }
                         } else {

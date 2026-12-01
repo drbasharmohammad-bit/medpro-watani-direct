@@ -449,7 +449,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
     // paper applies to the NORMAL display mode.
     val girlReader = sy.medpro.watani.ui.theme.wataniGirlTheme()
     val girlPaperMode = girlReader && displayMode == "NORMAL"
-    val highlightMarkColor = if (girlReader) Color(0xFFF48FB1) else Color(0xFFFFEB3B)
+    val highlightMarkColor = if (girlReader) sy.medpro.watani.ui.theme.GirlPetalMid else Color(0xFFFFEB3B)
     fun cycleDisplayMode() {
         displayMode = when (displayMode) {
             "NORMAL" -> "WARM"
@@ -487,20 +487,9 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
             )
         )
     }
-    // Warm-pink paper (Girl mode): a gentle pink tint matrix in
-    // the same spirit as the warm sepia — page bitmap only.
-    val pinkColorFilter = remember {
-        ColorFilter.colorMatrix(
-            ColorMatrix(
-                floatArrayOf(
-                    1.00f, 0.03f, 0.00f, 0f, 4f,
-                    0.00f, 0.93f, 0.02f, 0f, 1f,
-                    0.03f, 0.00f, 0.99f, 0f, 6f,
-                    0f, 0f, 0f, 1f, 0f
-                )
-            )
-        )
-    }
+    // Warm-pink paper (Girl mode): the shared pink tint filter —
+    // page bitmap only, like the warm sepia above.
+    val pinkColorFilter = remember { sy.medpro.watani.ui.theme.girlPinkPaperFilter() }
     val pageColorFilter = when {
         nightMode -> nightColorFilter
         warmMode -> warmColorFilter
@@ -1597,7 +1586,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                     when {
                                         nightMode -> Color.Black
                                         warmMode -> Color(0xFFF3E5C8)
-                                        girlPaperMode -> Color(0xFFFBE9EC)
+                                        girlPaperMode -> sy.medpro.watani.ui.theme.GirlSurfaceVariant
                                         else -> Color.White
                                     }
                                 )
@@ -1819,7 +1808,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                 when {
                                     nightMode -> Color.Black
                                     warmMode -> Color(0xFFF3E5C8)
-                                    girlPaperMode -> Color(0xFFFBE9EC)
+                                    girlPaperMode -> sy.medpro.watani.ui.theme.GirlSurfaceVariant
                                     else -> Color.White
                                 }
                             ),

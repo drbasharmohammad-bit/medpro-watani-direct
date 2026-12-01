@@ -139,16 +139,16 @@ private fun LibrarySubject.routeKey(): String =
 private fun List<LibraryItem>.bookletPaths(): List<String> =
     mapNotNull { it.booklet?.takeIf { p -> p.isNotBlank() } }.distinct()
 
+// Build 1.2.66 — the onOpenDavidson parameter opens the Davidson
+// course section. The course's only entry is its card in this
+// screen's Entries list (the bottom-bar tab is gone); MainActivity
+// routes the callback through the owner-aware requestTab gate.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     viewModel: LibraryViewModel = viewModel(),
     onReaderFullscreenChange: ((Boolean) -> Unit)? = null,
     onOpenQuestionById: (String) -> Unit = {},
-    // Build 1.2.66 — opens the Davidson course section. The
-    // course's only entry is its card in this screen's Entries
-    // list (the bottom-bar tab is gone); MainActivity routes the
-    // callback through the owner-aware requestTab gate.
     onOpenDavidson: () -> Unit = {}
 ) {
     // Team 1 (entry-activation): the Library is gated again per the
