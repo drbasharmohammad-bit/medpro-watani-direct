@@ -1,10 +1,10 @@
-package sy.medpro.watani.ui.theme
-
 // This file is a table of drawing constants (petal geometry, the
 // models' exact hex values, animation seeds) — the literals ARE the
 // design tokens, as in Color.kt (whose tokens are baselined the
 // same way in spirit).
 @file:Suppress("MagicNumber")
+
+package sy.medpro.watani.ui.theme
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
