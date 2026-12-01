@@ -4,7 +4,9 @@ import android.app.UiAutomation
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -195,7 +197,12 @@ class ThemeCoverageProofTest {
                 DavidsonChapterScreen(model = model, chapter = 1, onBack = {})
             }
         }
-        composeRule.waitUntilAtLeastOneExists(hasText("المعالجات", substring = true), 15_000)
+        // The header carries the chapter title once loading completes;
+        // the unit rows sit below the hero in a LazyColumn, so scroll
+        // the list until the second unit's row is composed, then shoot.
+        composeRule.waitUntilAtLeastOneExists(hasText("الممارسة الطبية الجيدة", substring = true), 15_000)
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("المعالجات", substring = true))
+        composeRule.waitUntilAtLeastOneExists(hasText("المعالجات", substring = true), 10_000)
         shoot(shotName)
     }
 

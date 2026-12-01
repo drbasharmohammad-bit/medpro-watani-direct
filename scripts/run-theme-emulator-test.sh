@@ -37,9 +37,9 @@ adb shell am force-stop com.google.android.apps.nexuslauncher || true
 adb shell am instrument -w \
   -e class sy.medpro.watani.coverage.ThemeCoverageProofTest \
   sy.medpro.watani.test/androidx.test.runner.AndroidJUnitRunner \
-  > instrument-dark.txt 2>&1
-cat instrument-dark.txt
-if grep -q "^OK (" instrument-dark.txt; then
+  > instrument-theme.txt 2>&1
+cat instrument-theme.txt
+if grep -q "^OK (" instrument-theme.txt; then
   code=0
 else
   code=1
@@ -74,19 +74,19 @@ for f in dark_dav_track.png girl_dav_track.png dark_dav_chapter.png girl_dav_cha
 done
 # Never ship an error text as a "screenshot": a real PNG is far
 # larger than the 42-byte run-as failure string.
-for f in dark_screenshots/*.png; do
+for f in theme_screenshots/*.png; do
   size=$(stat -c%s "$f" 2>/dev/null || echo 0)
   if [ "$size" -lt 1000 ]; then rm -f "$f"; fi
 done
 {
       echo "== instrument result =="
-      cat instrument-dark.txt
+      cat instrument-theme.txt
       echo "== ls Android/data =="
       adb shell ls /sdcard/Android/data/ 2>&1
       echo "== ls target files dir =="
       adb shell ls -la /sdcard/Android/data/sy.medpro.watani/files/ 2>&1
       echo "== ProofShoot logcat lines =="
       adb logcat -d -s ProofShoot 2>&1
-    } > discovery-dark.txt 2>&1 || true
+    } > discovery-theme.txt 2>&1 || true
 adb logcat -d -v threadtime > logcat-theme.txt 2>/dev/null || true
 exit $code
