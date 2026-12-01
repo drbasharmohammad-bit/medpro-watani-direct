@@ -33,10 +33,13 @@ object SeasonalPackStore {
     private const val PREFS_NAME = "seasonal_pack"
     private const val KEY_PACK = "pack_json"
 
+    private const val CONNECT_TIMEOUT_S = 15L
+    private const val READ_TIMEOUT_S = 20L
+
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
+            .connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS)
             .build()
     }
 

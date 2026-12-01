@@ -96,28 +96,42 @@ class HlsTreeDownloader(
         onProgress: (Float) -> Unit
     ): Result {
         var retriesUsed = 0
-        while (true) {
+        var result: Result? = null
+        while (result == null) {
             when (val outcome = attempt(tmpDir, masterUrl, expectedTotal, onProgress)) {
-                is AttemptOutcome.Done -> return Result.Done(outcome.meta)
+                is AttemptOutcome.Done -> result = Result.Done(outcome.meta)
                 is AttemptOutcome.Terminal -> {
                     tmpDir.deleteRecursively()
-                    return Result.Failed(outcome.message, terminal = true)
+                    result = Result.Failed(outcome.message, terminal = true)
                 }
                 is AttemptOutcome.Retryable -> {
                     if (retriesUsed >= SectionDownloadRetryPolicy.MAX_RETRIES) {
-                        return Result.Failed(outcome.message, terminal = false)
+                        result = Result.Failed(outcome.message, terminal = false)
+                    } else {
+                        retriesUsed++
+                        delayMs(SectionDownloadRetryPolicy.backoffMs(retriesUsed))
                     }
-                    retriesUsed++
-                    delayMs(SectionDownloadRetryPolicy.backoffMs(retriesUsed))
                 }
             }
         }
+        return checkNotNull(result)
     }
 
     // ----------------------------------------------------------------
     // One attempt: resume from the progress record, fetch the rest.
     // ----------------------------------------------------------------
 
+    /** The attempt-ending outcome of a text fetch, or null when
+     * it brought text. */
+    private fun TextOutcome.failureOutcome(): AttemptOutcome? = when (this) {
+        is TextOutcome.Ok -> null
+        is TextOutcome.RetryableFail -> AttemptOutcome.Retryable(MSG_NETWORK)
+        is TextOutcome.TerminalFail -> AttemptOutcome.Terminal(message)
+    }
+
+    // Guard-clause outcome propagation is the readable shape for
+    // this staged pipeline (fetch -> store -> segments -> gate).
+    @Suppress("ReturnCount")
     private suspend fun attempt(
         tmpDir: File,
         masterUrl: String,
@@ -127,13 +141,8 @@ class HlsTreeDownloader(
         tmpDir.mkdirs()
         val state = ResumeState(tmpDir, masterUrl, expectedTotal)
         val masterFetch = fetchTextWithRetry(masterUrl)
-        val masterText = when (masterFetch) {
-            is TextOutcome.Ok -> masterFetch.text
-            is TextOutcome.RetryableFail ->
-                return AttemptOutcome.Retryable(MSG_NETWORK)
-            is TextOutcome.TerminalFail ->
-                return AttemptOutcome.Terminal(masterFetch.message)
-        }
+        masterFetch.failureOutcome()?.let { return it }
+        val masterText = (masterFetch as TextOutcome.Ok).text
         storePlaylist(state, masterText, playlistFileName(masterUrl))?.let { return it }
         val variantUrls = variantUrlsOf(masterUrl, masterText)
         if (variantUrls.isEmpty()) {
@@ -142,13 +151,8 @@ class HlsTreeDownloader(
         }
         for (variantUrl in variantUrls) {
             val variantFetch = fetchTextWithRetry(variantUrl)
-            val variantText = when (variantFetch) {
-                is TextOutcome.Ok -> variantFetch.text
-                is TextOutcome.RetryableFail ->
-                    return AttemptOutcome.Retryable(MSG_NETWORK)
-                is TextOutcome.TerminalFail ->
-                    return AttemptOutcome.Terminal(variantFetch.message)
-            }
+            variantFetch.failureOutcome()?.let { return it }
+            val variantText = (variantFetch as TextOutcome.Ok).text
             storePlaylist(state, variantText, playlistFileName(variantUrl))?.let { return it }
             fetchSegments(state, variantUrl, variantText, onProgress, expectedTotal)
                 ?.let { return it }
@@ -170,13 +174,16 @@ class HlsTreeDownloader(
         text: String,
         fileName: String
     ): AttemptOutcome.Terminal? {
-        if (state.isRecorded(fileName)) return null
         val bytes = text.toByteArray(Charsets.UTF_8)
-        if (!encryptBytes(bytes, File(state.tmpDir, fileName))) {
-            return AttemptOutcome.Terminal(MSG_ENCRYPT)
+        return when {
+            state.isRecorded(fileName) -> null
+            !encryptBytes(bytes, File(state.tmpDir, fileName)) ->
+                AttemptOutcome.Terminal(MSG_ENCRYPT)
+            else -> {
+                state.record(fileName, bytes.size.toLong())
+                null
+            }
         }
-        state.record(fileName, bytes.size.toLong())
-        return null
     }
 
     /** Fetches every not-yet-recorded segment of one playlist
@@ -199,11 +206,12 @@ class HlsTreeDownloader(
             fetchOneSegment(state, segUrl, onProgress, expectedTotal)
         }
         val terminal = verdicts.filterIsInstance<FetchVerdict.TerminalFail>().firstOrNull()
-        if (terminal != null) return AttemptOutcome.Terminal(terminal.message)
-        if (verdicts.any { it is FetchVerdict.RetryableFail }) {
-            return AttemptOutcome.Retryable(MSG_NETWORK)
+        return when {
+            terminal != null -> AttemptOutcome.Terminal(terminal.message)
+            verdicts.any { it is FetchVerdict.RetryableFail } ->
+                AttemptOutcome.Retryable(MSG_NETWORK)
+            else -> null
         }
-        return null
     }
 
     /** One segment end-to-end: skip when recorded, else fetch to
@@ -211,6 +219,9 @@ class HlsTreeDownloader(
      * the tree, record it. The fetch and the encryption run
      * outside the state's lock — each segment owns its files;
      * only the bookkeeping is serialized (as pre-1.2.68). */
+    // Retry loop with verdict exits — guard clauses keep the
+    // retry/terminal bookkeeping readable.
+    @Suppress("ReturnCount")
     private fun fetchOneSegment(
         state: ResumeState,
         segUrl: String,
@@ -239,7 +250,7 @@ class HlsTreeDownloader(
         state.record(fileName, plainSize)
         if (expectedTotal > 0) {
             onProgress(
-                (state.downloaded().toFloat() / expectedTotal).coerceIn(0f, 0.9f)
+                (state.downloaded().toFloat() / expectedTotal).coerceIn(0f, PROGRESS_CAP)
             )
         }
         return FetchVerdict.Stored
@@ -255,6 +266,7 @@ class HlsTreeDownloader(
         class TerminalFail(val message: String) : TextOutcome
     }
 
+    @Suppress("ReturnCount")
     private fun fetchTextWithRetry(url: String): TextOutcome {
         var tries = 0
         while (true) {
@@ -357,6 +369,10 @@ class HlsTreeDownloader(
     }
 
     companion object {
+        /** Progress reports cap below 100% — completion is the
+         * caller's own signal once the tree is moved into place. */
+        const val PROGRESS_CAP: Float = 0.9f
+
         /** Ciphertext growth per stored file (12-byte IV + 16-byte
          * GCM tag) — the same constant [WataniRepository]'s
          * isHlsEncTreeValid verifies against. */

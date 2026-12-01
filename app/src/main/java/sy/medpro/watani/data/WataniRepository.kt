@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.Response
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
@@ -2395,6 +2396,9 @@ class WataniRepository(private val context: Context) {
      * gateway-checked request, its outcome classified for the
      * downloader's retry policy (401/403 = an activation decision,
      * never network weather). */
+    // The two request guards (bad URL / needs code) plus the
+    // transport result are three distinct exits by design.
+    @Suppress("ReturnCount")
     private fun hlsFetchText(targetUrl: String): HlsTextFetch {
         val request = try {
             WorkerActivationApi.contentRequestForUrl(context, targetUrl)
@@ -2402,31 +2406,29 @@ class WataniRepository(private val context: Context) {
             return HlsTextFetch.Fail(HlsFailKind.INVALID_URL)
         } ?: return HlsTextFetch.Fail(HlsFailKind.NEEDS_CODE)
         return try {
-            client.newCall(request).execute().use { resp ->
-                when {
-                    resp.code == 401 || resp.code == 403 -> {
-                        WorkerActivationApi.notifyActivationLost(context)
-                        HlsTextFetch.Fail(HlsFailKind.AUTH)
-                    }
-                    !resp.isSuccessful -> HlsTextFetch.Fail(HlsFailKind.RETRYABLE)
-                    else -> {
-                        val text = resp.body?.string()
-                        if (text == null) {
-                            HlsTextFetch.Fail(HlsFailKind.RETRYABLE)
-                        } else {
-                            HlsTextFetch.Ok(text)
-                        }
-                    }
-                }
-            }
+            client.newCall(request).execute().use { resp -> hlsTextFromResponse(resp) }
         } catch (_: Exception) {
             HlsTextFetch.Fail(HlsFailKind.RETRYABLE)
+        }
+    }
+
+    /** Classifies one playlist response for the downloader. */
+    private fun hlsTextFromResponse(resp: Response): HlsTextFetch {
+        val text = if (resp.isSuccessful) resp.body?.string() else null
+        return when {
+            resp.code == 401 || resp.code == 403 -> {
+                WorkerActivationApi.notifyActivationLost(context)
+                HlsTextFetch.Fail(HlsFailKind.AUTH)
+            }
+            text != null -> HlsTextFetch.Ok(text)
+            else -> HlsTextFetch.Fail(HlsFailKind.RETRYABLE)
         }
     }
 
     /** Production segment fetch for [HlsTreeDownloader]: streams
      * the body into the caller's transient `.part` file; the
      * downloader encrypts it into the tree and deletes the part. */
+    @Suppress("ReturnCount")
     private fun hlsFetchSegment(targetUrl: String, partFile: File): HlsFailKind? {
         val request = try {
             WorkerActivationApi.contentRequestForUrl(context, targetUrl)
@@ -2435,27 +2437,33 @@ class WataniRepository(private val context: Context) {
         } ?: return HlsFailKind.NEEDS_CODE
         return try {
             client.newCall(request).execute().use { resp ->
-                when {
-                    resp.code == 401 || resp.code == 403 -> {
-                        WorkerActivationApi.notifyActivationLost(context)
-                        HlsFailKind.AUTH
-                    }
-                    !resp.isSuccessful -> HlsFailKind.RETRYABLE
-                    else -> {
-                        val body = resp.body ?: return HlsFailKind.RETRYABLE
-                        partFile.parentFile?.mkdirs()
-                        body.byteStream().use { input ->
-                            java.io.FileOutputStream(partFile).use { output ->
-                                input.copyTo(output)
-                            }
-                        }
-                        null
-                    }
-                }
+                hlsSegmentFromResponse(resp, partFile)
             }
         } catch (_: Exception) {
             partFile.delete()
             HlsFailKind.RETRYABLE
+        }
+    }
+
+    /** Classifies one segment response; on success the body is
+     * streamed into [partFile] and null is returned. */
+    private fun hlsSegmentFromResponse(resp: Response, partFile: File): HlsFailKind? {
+        val body = if (resp.isSuccessful) resp.body else null
+        return when {
+            resp.code == 401 || resp.code == 403 -> {
+                WorkerActivationApi.notifyActivationLost(context)
+                HlsFailKind.AUTH
+            }
+            body == null -> HlsFailKind.RETRYABLE
+            else -> {
+                partFile.parentFile?.mkdirs()
+                body.byteStream().use { input ->
+                    java.io.FileOutputStream(partFile).use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                null
+            }
         }
     }
 

@@ -47,9 +47,13 @@ fun isExpandedWidth(): Boolean = currentWindowWidth() >= WidthBreakpoints.EXPAND
  * expanded windows (≥840 dp) get 4, so tiles widen by adding
  * columns instead of stretching the phone layout.
  */
+private const val GRID_COLUMNS_PHONE = 2
+private const val GRID_COLUMNS_MEDIUM = 3
+private const val GRID_COLUMNS_EXPANDED = 4
+
 @Composable
 fun gridColumns(): Int = when {
-    isExpandedWidth() -> 4
-    isMediumWidth() -> 3
-    else -> 2
+    isExpandedWidth() -> GRID_COLUMNS_EXPANDED
+    isMediumWidth() -> GRID_COLUMNS_MEDIUM
+    else -> GRID_COLUMNS_PHONE
 }

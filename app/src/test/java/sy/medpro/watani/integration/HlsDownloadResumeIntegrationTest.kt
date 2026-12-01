@@ -121,24 +121,29 @@ class HlsDownloadResumeIntegrationTest {
         fun fetchText(url: String): HlsTextFetch {
             val n = (textCalls[url] ?: 0) + 1
             textCalls[url] = n
-            if (n <= (failTextCalls[url] ?: 0)) {
-                return HlsTextFetch.Fail(HlsFailKind.RETRYABLE)
+            val text = playlists[url]
+            return when {
+                n <= (failTextCalls[url] ?: 0) -> HlsTextFetch.Fail(HlsFailKind.RETRYABLE)
+                text == null -> HlsTextFetch.Fail(HlsFailKind.RETRYABLE)
+                else -> HlsTextFetch.Ok(text)
             }
-            val text = playlists[url] ?: return HlsTextFetch.Fail(HlsFailKind.RETRYABLE)
-            return HlsTextFetch.Ok(text)
         }
 
         fun fetchSegment(url: String, partFile: File): HlsFailKind? {
             val n = (segmentCalls[url] ?: 0) + 1
             segmentCalls[url] = n
-            if (segmentTerminal != null) return segmentTerminal
-            if (n <= (failSegmentCalls[url] ?: 0)) {
-                // A mid-body drop: partial bytes land, then failure.
-                partFile.writeBytes(segments.getValue(url).copyOf(10))
-                return HlsFailKind.RETRYABLE
+            return when {
+                segmentTerminal != null -> segmentTerminal
+                n <= (failSegmentCalls[url] ?: 0) -> {
+                    // A mid-body drop: partial bytes land, then failure.
+                    partFile.writeBytes(segments.getValue(url).copyOf(10))
+                    HlsFailKind.RETRYABLE
+                }
+                else -> {
+                    partFile.writeBytes(segments.getValue(url))
+                    null
+                }
             }
-            partFile.writeBytes(segments.getValue(url))
-            return null
         }
 
         fun encryptFile(plain: File, target: File): Boolean {

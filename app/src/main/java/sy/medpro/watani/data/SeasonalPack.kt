@@ -71,7 +71,9 @@ data class SeasonalEntry(
         private const val MAX_URL = 1000
 
         /** Parses one entry object; null when malformed in any
-         * way — a bad entry reads as NO entry, never a crash. */
+         * way — a bad entry reads as NO entry, never a crash.
+         * Validation guard clauses are the readable shape here. */
+        @Suppress("ReturnCount")
         fun fromJson(obj: JSONObject?): SeasonalEntry? {
             if (obj == null) return null
             val animationUrl = obj.optString("animationUrl", "").trim()
@@ -141,8 +143,7 @@ data class SeasonalPack(
                 // Legacy flat shape: one entry spanning the window.
                 SeasonalEntry.fromJson(obj)?.let { entries += it }
             }
-            if (entries.isEmpty()) return null
-            return SeasonalPack(enabled = enabled, entries = entries)
+            return if (entries.isEmpty()) null else SeasonalPack(enabled = enabled, entries = entries)
         }
     }
 }
@@ -173,9 +174,12 @@ object SeasonalAppearancePolicy {
         nowMs: Long,
         animationFile: File?
     ): SeasonalAppearance {
-        val entry = pack?.activeEntry(nowMs) ?: return SeasonalAppearance.Default
+        val entry = pack?.activeEntry(nowMs)
         val anim = animationFile?.takeIf { it.exists() && it.length() > 0L }
-            ?: return SeasonalAppearance.Default
-        return SeasonalAppearance.Active(entry, anim)
+        return if (entry == null || anim == null) {
+            SeasonalAppearance.Default
+        } else {
+            SeasonalAppearance.Active(entry, anim)
+        }
     }
 }

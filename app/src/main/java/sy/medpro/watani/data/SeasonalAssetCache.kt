@@ -67,13 +67,16 @@ class SeasonalAssetCache(
             fetch(url)
         } catch (_: Exception) {
             null
-        } ?: return false
-        if (bytes.isEmpty()) return false
-        return try {
-            target.writeBytes(bytes)
-            target.length() > 0L
-        } catch (_: Exception) {
+        }
+        return if (bytes == null || bytes.isEmpty()) {
             false
+        } else {
+            try {
+                target.writeBytes(bytes)
+                target.length() > 0L
+            } catch (_: Exception) {
+                false
+            }
         }
     }
 
