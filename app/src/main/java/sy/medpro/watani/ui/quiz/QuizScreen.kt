@@ -566,7 +566,8 @@ private fun DawraResultsCard(
     val girl = wataniGirlTheme()
     val totalQuestions = sections.sumOf { it.count }
     val allAnswered = totalQuestions > 0 && totalAnswered >= totalQuestions
-    val reduceMotion = remember { systemReduceMotion(LocalContext.current) }
+    val cardContext = LocalContext.current
+    val reduceMotion = remember { systemReduceMotion(cardContext) }
     Box(modifier = Modifier.fillMaxWidth()) {
     Card(
         shape = RoundedCornerShape(16.dp),

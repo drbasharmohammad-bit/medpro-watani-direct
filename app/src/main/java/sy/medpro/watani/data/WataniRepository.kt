@@ -766,7 +766,9 @@ class WataniRepository(private val context: Context) {
             // 1.2.67: a gate refusal is a decision, not network
             // weather — marked terminal so SectionDownloadRetry
             // never retries it (message text unchanged).
-            if (gate.allowed) null else TerminalSectionFetchException(gate.userMessage)
+            if (gate.allowed) null else TerminalSectionFetchException(
+                gate.userMessage ?: "المحتوى المحمي غير متاح على هذا الجهاز."
+            )
         } else {
             null
         }

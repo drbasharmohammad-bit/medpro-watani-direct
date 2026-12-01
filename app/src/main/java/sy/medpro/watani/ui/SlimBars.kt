@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -186,7 +187,7 @@ fun SlimMainBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.5.dp)
-                    .androidx.compose.foundation.background(
+                    .background(
                         androidx.compose.ui.graphics.Brush.horizontalGradient(
                             listOf(GirlDeepGold, GirlLine, GirlPetalMid)
                         )
