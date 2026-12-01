@@ -38,6 +38,7 @@ import sy.medpro.watani.ui.library.LibGoldBar
 import sy.medpro.watani.ui.library.libInk
 import sy.medpro.watani.ui.library.libMuted
 import sy.medpro.watani.ui.theme.DarkPrimaryLift
+import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.screenBackdrop
@@ -123,7 +124,7 @@ fun HomeScreen(
             PrimaryScrollableTabRow(
                 selectedTabIndex = selectedBankSection.ordinal,
                 containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = LibColors.Maroon,
+                contentColor = brandInk(),
                 edgePadding = 12.dp
             ) {
                 BankSection.entries.forEach { section ->

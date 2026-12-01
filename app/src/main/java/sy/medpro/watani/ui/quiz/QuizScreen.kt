@@ -1024,8 +1024,8 @@ fun QuestionCard(
                             onClick = { showExplanation = true },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, MaroonPrimary),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaroonPrimary)
+                            border = BorderStroke(1.dp, if (dark) DarkPrimaryLift else MaroonPrimary),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = if (dark) DarkPrimaryLift else MaroonPrimary)
                         ) {
                             Text("إظهار الشرح", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }

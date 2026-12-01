@@ -35,6 +35,7 @@ import sy.medpro.watani.ui.library.libScreenBackground
 import sy.medpro.watani.ui.library.libHeading
 import sy.medpro.watani.ui.library.libMuted
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * «دورة كاملة» (build 1.2.26, doctor's order 16 Nov 2026): the
@@ -155,7 +156,7 @@ private fun FullDawraLockBadge() {
             fontFamily = NotoKufiFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 11.5.sp,
-            color = LibColors.Maroon
+            color = brandInk()
         )
     }
 }

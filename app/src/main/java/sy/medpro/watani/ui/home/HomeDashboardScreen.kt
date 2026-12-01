@@ -233,7 +233,7 @@ fun HomeDashboardScreen(
                             Icon(
                                 Icons.Default.Lightbulb,
                                 contentDescription = null,
-                                tint = LibColors.Maroon,
+                                tint = brandInk(),
                                 modifier = Modifier.size(26.dp)
                             )
                         }
@@ -244,7 +244,7 @@ fun HomeDashboardScreen(
                             "زوادة الطالب",
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp,
-                            color = LibColors.Maroon
+                            color = brandInk()
                         )
                         Text(
                             girlText(
@@ -282,7 +282,7 @@ fun HomeDashboardScreen(
                         ) {
                             Text(
                                 text = SupportMessages.categoryTitle(supportMessage.categoryId),
-                                color = LibColors.Maroon,
+                                color = brandInk(),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -293,17 +293,17 @@ fun HomeDashboardScreen(
                                 Icon(
                                     Icons.Default.Share,
                                     contentDescription = "مشاركة الرسالة كصورة",
-                                    tint = LibColors.Maroon
+                                    tint = brandInk()
                                 )
                             }
                             IconButton(onClick = { supportOffset++ }) {
-                                Icon(Icons.Default.Refresh, contentDescription = "رسالة أخرى", tint = LibColors.Maroon)
+                                Icon(Icons.Default.Refresh, contentDescription = "رسالة أخرى", tint = brandInk())
                             }
                             IconButton(onClick = { SupportFavorites.toggle(context, supportMessage.id) }) {
                                 Icon(
                                     imageVector = if (supportIsFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                     contentDescription = if (supportIsFavorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
-                                    tint = if (supportIsFavorite) LibColors.Maroon else LibColors.Maroon
+                                    tint = brandInk()
                                 )
                             }
                         }
@@ -342,13 +342,13 @@ fun HomeDashboardScreen(
                         modifier = Modifier.size(50.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Timer, contentDescription = null, tint = focusAccent, modifier = Modifier.size(26.dp))
+                            Icon(Icons.Default.Timer, contentDescription = null, tint = brandInk(), modifier = Modifier.size(26.dp))
                         }
                     }
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text("مؤقت التركيز", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Text(focusTimeText, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = focusAccent)
+                        Text(focusTimeText, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = brandInk())
                         Text(
                             "جلسات اليوم: ${focusState.sessionsToday} · تركيز اليوم: ${focusState.minutesToday} دقيقة",
                             fontSize = 12.sp,
@@ -373,9 +373,9 @@ fun HomeDashboardScreen(
                 LibCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.FactCheck, contentDescription = null, tint = reviewAccent, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Default.FactCheck, contentDescription = null, tint = brandInk(), modifier = Modifier.size(22.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("مراجعة مستحقة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = reviewAccent)
+                            Text("مراجعة مستحقة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -418,7 +418,7 @@ fun HomeDashboardScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             "حالة المزامنة وقاعدة البيانات",
-                            fontWeight = FontWeight.Bold, color = LibColors.Maroon, fontSize = 14.sp
+                            fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 14.sp
                         )
                         Text(
                             // User-facing sync status only: the raw manifest
@@ -668,6 +668,7 @@ private const val GOAL_RING_FULL_DEGREES = 360.0
 @Composable
 private fun MyDayGoalsCard() {
     val girl = wataniGirlTheme()
+    val dark = wataniDarkTheme()
     val context = LocalContext.current
     val stats by OfflineStudyVault.statsFlow.collectAsState()
     val focusState by FocusTimerEngine.state.collectAsState()
@@ -771,14 +772,22 @@ private fun MyDayGoalsCard() {
                         val ringFraction = if (girl) animatedFraction else fraction
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             drawArc(
-                                color = if (girl) GirlLine.copy(alpha = 0.55f) else LibColors.Maroon.copy(alpha = 0.15f),
+                                color = when {
+                                    girl -> GirlLine.copy(alpha = 0.55f)
+                                    dark -> DarkPrimaryLift.copy(alpha = 0.30f)
+                                    else -> LibColors.Maroon.copy(alpha = 0.15f)
+                                },
                                 startAngle = -90f,
                                 sweepAngle = 360f,
                                 useCenter = false,
                                 style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
                             )
                             drawArc(
-                                color = if (girl) GirlAccent else LibColors.Maroon,
+                                color = when {
+                                    girl -> GirlAccent
+                                    dark -> DarkPrimaryLift
+                                    else -> LibColors.Maroon
+                                },
                                 startAngle = -90f,
                                 sweepAngle = 360f * ringFraction,
                                 useCenter = false,
@@ -811,7 +820,7 @@ private fun MyDayGoalsCard() {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 "${snapshot.doneToday}",
-                                fontWeight = FontWeight.Bold, fontSize = 17.sp, color = LibColors.Maroon
+                                fontWeight = FontWeight.Bold, fontSize = 17.sp, color = brandInk()
                             )
                             Text(
                                 if (snapshot.hasStudentGoal) "من ${snapshot.goal}" else "اليوم",
@@ -822,7 +831,7 @@ private fun MyDayGoalsCard() {
                     }
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("أهدافي اليوم", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = LibColors.Maroon)
+                        Text("أهدافي اليوم", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = when {
@@ -858,7 +867,7 @@ private fun MyDayGoalsCard() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "أهداف اليوم المكتوبة",
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = LibColors.Maroon,
+                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk(),
                         modifier = Modifier.weight(1f)
                     )
                     if (items.isNotEmpty()) {
