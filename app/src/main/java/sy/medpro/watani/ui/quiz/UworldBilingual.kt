@@ -24,6 +24,8 @@ import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
  * to ten options). */
 internal val UWORLD_LABELS_EN = listOf("A", "B", "C", "D", "E", "F", "G", "H", "I", "J")
 
+private const val TOGGLE_IDLE_ALPHA = 0.08f
+
 /** The published bank's Arabic label set, for resolving a letter
  * key when a record's own labels are somehow absent. */
 private val UWORLD_LABELS_AR = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ي")
@@ -42,41 +44,48 @@ private val UWORLD_LABELS_AR = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز"
  * returns unchanged — it stays Arabic in both views.
  */
 internal fun QuestionDto.withUworldEnglish(en: UworldEnglishDto?): QuestionDto {
-    if (en == null) return this
-    val opts = en.optionsEn?.takeIf { it.isNotEmpty() } ?: return this
-    val idx = when (val c = correct) {
-        is Number -> c.toInt()
-        is String -> optionLabels?.indexOf(c)?.takeIf { it >= 0 }
-            ?: UWORLD_LABELS_AR.indexOf(c).takeIf { it >= 0 } ?: 0
-        else -> 0
+    val opts = en?.optionsEn?.takeIf { it.isNotEmpty() }
+    return if (en == null || opts == null) {
+        this
+    } else {
+        val idx = when (val c = correct) {
+            is Number -> c.toInt()
+            is String -> optionLabels?.indexOf(c)?.takeIf { it >= 0 }
+                ?: UWORLD_LABELS_AR.indexOf(c).takeIf { it >= 0 } ?: 0
+            else -> 0
+        }
+        copy(
+            text = en.stemEn?.takeIf { it.isNotBlank() } ?: text,
+            options = opts,
+            optionLabels = UWORLD_LABELS_EN.take(opts.size),
+            correct = idx,
+            correctIndices = null,
+            explanation = en.explanationEn?.takeIf { it.isNotBlank() } ?: explanation,
+            whyCorrect = null,
+            whyWrong = null,
+            summary = null,
+            zubda = null
+        )
     }
-    return copy(
-        text = en.stemEn?.takeIf { it.isNotBlank() } ?: text,
-        options = opts,
-        optionLabels = UWORLD_LABELS_EN.take(opts.size),
-        correct = idx,
-        correctIndices = null,
-        explanation = en.explanationEn?.takeIf { it.isNotBlank() } ?: explanation,
-        whyCorrect = null,
-        whyWrong = null,
-        summary = null,
-        zubda = null
-    )
 }
 
 /** AR/EN display toggle for UWorld quizzes (build 1.2.65): the
  * Step 1 bank chip pattern in the quiz palette — the student reads
  * each question in the language they prefer. */
 @Composable
-internal fun UworldLangToggle(langAr: Boolean, onToggleLang: (Boolean) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+internal fun UworldLangToggle(
+    langAr: Boolean,
+    onToggleLang: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(false to "English", true to "العربية").forEach { (ar, label) ->
             val selected = langAr == ar
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(
-                        if (selected) MaroonPrimary else MaroonPrimary.copy(alpha = 0.08f)
+                        if (selected) MaroonPrimary else MaroonPrimary.copy(alpha = TOGGLE_IDLE_ALPHA)
                     )
                     .clickable { onToggleLang(ar) }
                     .padding(horizontal = 14.dp, vertical = 7.dp)

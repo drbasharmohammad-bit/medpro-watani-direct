@@ -105,35 +105,7 @@ class QuestionFiguresPreAnswerIntegrationTest {
                 QUESTION_FIGURE_DESCRIPTION, useUnmergedTree = true
             ).fetchSemanticsNodes().size == 2
         }
-        // …above the options: in the semantics tree's composition
-        // order (depth-first = layout order inside the card's
-        // column), the first figure precedes the first option.
-        val ordered = mutableListOf<androidx.compose.ui.semantics.SemanticsNode>()
-        fun walk(node: androidx.compose.ui.semantics.SemanticsNode) {
-            ordered += node
-            node.children.forEach(::walk)
-        }
-        walk(composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode())
-        fun descriptions(node: androidx.compose.ui.semantics.SemanticsNode): List<String> =
-            if (androidx.compose.ui.semantics.SemanticsProperties.ContentDescription in node.config) {
-                node.config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription]
-            } else {
-                emptyList()
-            }
-        fun nodeText(node: androidx.compose.ui.semantics.SemanticsNode): String =
-            if (androidx.compose.ui.semantics.SemanticsProperties.Text in node.config) {
-                node.config[androidx.compose.ui.semantics.SemanticsProperties.Text]
-                    .joinToString("") { it.text }
-            } else {
-                ""
-            }
-        val firstFigure = ordered.indexOfFirst {
-            QUESTION_FIGURE_DESCRIPTION in descriptions(it)
-        }
-        val firstOption = ordered.indexOfFirst { nodeText(it).contains(OPTIONS[0]) }
-        assertTrue("figure node must exist", firstFigure >= 0)
-        assertTrue("option node must exist", firstOption >= 0)
-        assertTrue("figure must sit above the options", firstFigure < firstOption)
+        assertFigureSitsAboveTheOptions()
         // …and nothing of the explanation shows yet: no explanation
         // figures, no statistics block.
         composeRule.onAllNodesWithContentDescription(
@@ -194,6 +166,42 @@ class QuestionFiguresPreAnswerIntegrationTest {
         free = false
     )
 
+
+    /** Composition-order proof: depth-first semantics order
+     * (= layout order in the card column) — the first question
+     * figure precedes the first option. */
+    private fun assertFigureSitsAboveTheOptions() {
+        // …above the options: in the semantics tree's composition
+        // order (depth-first = layout order inside the card's
+        // column), the first figure precedes the first option.
+        val ordered = mutableListOf<androidx.compose.ui.semantics.SemanticsNode>()
+        fun walk(node: androidx.compose.ui.semantics.SemanticsNode) {
+            ordered += node
+            node.children.forEach(::walk)
+        }
+        walk(composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        fun descriptions(node: androidx.compose.ui.semantics.SemanticsNode): List<String> =
+            if (androidx.compose.ui.semantics.SemanticsProperties.ContentDescription in node.config) {
+                node.config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription]
+            } else {
+                emptyList()
+            }
+        fun nodeText(node: androidx.compose.ui.semantics.SemanticsNode): String =
+            if (androidx.compose.ui.semantics.SemanticsProperties.Text in node.config) {
+                node.config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+                    .joinToString("") { it.text }
+            } else {
+                ""
+            }
+        val firstFigure = ordered.indexOfFirst {
+            QUESTION_FIGURE_DESCRIPTION in descriptions(it)
+        }
+        val firstOption = ordered.indexOfFirst { nodeText(it).contains(OPTIONS[0]) }
+        assertTrue("figure node must exist", firstFigure >= 0)
+        assertTrue("option node must exist", firstOption >= 0)
+        assertTrue("figure must sit above the options", firstFigure < firstOption)
+    }
+
     private companion object {
         const val WAIT_MS = 15_000L
         const val CORRECT_INDEX = 2
@@ -214,6 +222,9 @@ class QuestionFiguresPreAnswerIntegrationTest {
                 "ooopowaNGjRq0KhBowaNGkQRAACfRgDEvQHL5QAAAABJRU5ErkJggg=="
         /** UW-2025-CARD-001's enrichment record, byte for byte as
          * published in uwenrich/القلبية.json after the restoration. */
-        const val REAL_RECORD_JSON = """{"stats": {"people_taken": 5071, "correct_taken": 3195, "percent_correct": 63.0, "choice_percents": [6, 4, 63, 11, 17], "difficulty": "medium"}, "images": [{"file": "20551.webp", "position": "stem", "w": 1200, "h": 189}, {"file": "20837.webp", "position": "explanation", "w": 700, "h": 515}, {"file": "19810.webp", "position": "explanation", "w": 1200, "h": 480}, {"file": "19534.webp", "position": "explanation", "w": 1200, "h": 1063}, {"file": "19778.webp", "position": "attached", "w": 700, "h": 515}]}"""
+        const val REAL_RECORD_JSON = """{"stats": {"people_taken": 5071, "correct_taken": 3195, "percent_correct": 63.0, "choice_percents": [6, 4, 63, 11, 17], "difficult""" +
+            """y": "medium"}, "images": [{"file": "20551.webp", "position": "stem", "w": 1200, "h": 189}, {"file": "20837.webp", "position": "exp""" +
+            """lanation", "w": 700, "h": 515}, {"file": "19810.webp", "position": "explanation", "w": 1200, "h": 480}, {"file": "19534.webp", "po""" +
+            """sition": "explanation", "w": 1200, "h": 1063}, {"file": "19778.webp", "position": "attached", "w": 700, "h": 515}]}"""
     }
 }

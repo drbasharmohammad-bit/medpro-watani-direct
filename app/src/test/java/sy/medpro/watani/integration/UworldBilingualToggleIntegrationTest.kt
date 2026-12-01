@@ -31,7 +31,14 @@ import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.data.UworldEnglishDto
 import sy.medpro.watani.ui.quiz.QUESTION_FIGURE_DESCRIPTION
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import sy.medpro.watani.ui.quiz.QuizScreen
+import sy.medpro.watani.ui.quiz.UworldLangToggle
 import sy.medpro.watani.ui.quiz.withUworldEnglish
 import sy.medpro.watani.ui.theme.WataniTheme
 
@@ -77,23 +84,34 @@ class UworldBilingualToggleIntegrationTest {
         var questions by mutableStateOf(listOf(arabic))
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
-                QuizScreen(
-                    title = "القلبية",
-                    questions = questions,
-                    onBack = {},
-                    sourcePath = "uworld/القلبية.json",
-                    subjectName = "القلبية",
-                    enrichment = mapOf(arabic.id!! to record),
-                    langAr = langAr,
-                    onToggleLang = { ar ->
-                        langAr = ar
-                        questions = if (ar) {
-                            listOf(arabic)
-                        } else {
-                            listOf(arabic.withUworldEnglish(english))
-                        }
-                    }
-                )
+                // Exactly what MainActivity composes for a UWorld
+                // quiz with a loaded English sidecar: the quiz with
+                // the language chips floating over it.
+                Box(modifier = Modifier.fillMaxSize()) {
+                    QuizScreen(
+                        title = "القلبية",
+                        questions = questions,
+                        onBack = {},
+                        sourcePath = "uworld/القلبية.json",
+                        subjectName = "القلبية",
+                        ltr = !langAr,
+                        enrichment = mapOf(arabic.id!! to record)
+                    )
+                    UworldLangToggle(
+                        langAr = langAr,
+                        onToggleLang = { ar ->
+                            langAr = ar
+                            questions = if (ar) {
+                                listOf(arabic)
+                            } else {
+                                listOf(arabic.withUworldEnglish(english))
+                            }
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 64.dp, end = 16.dp)
+                    )
+                }
             }
         }
 
@@ -126,24 +144,7 @@ class UworldBilingualToggleIntegrationTest {
             QUESTION_FIGURE_DESCRIPTION, useUnmergedTree = true
         ).assertCountEquals(2)
 
-        // Answer in English and reveal: the original English
-        // explanation is what shows.
-        composeRule.onNode(
-            hasClickAction() and hasAnyDescendant(hasText("Atropine", substring = true)),
-            useUnmergedTree = true
-        ).performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
-            composeRule.onAllNodesWithText("إظهار الشرح")
-                .fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.onNode(
-            hasClickAction() and hasAnyDescendant(hasText("إظهار الشرح")),
-            useUnmergedTree = true
-        ).performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
-            composeRule.onAllNodesWithText(EN_EXPLANATION_OPENING, substring = true)
-                .fetchSemanticsNodes().isNotEmpty()
-        }
+        answerInEnglishAndReveal()
 
         // Switch back: the exact Arabic question again.
         composeRule.onNodeWithText("العربية").performClick()
@@ -192,6 +193,30 @@ class UworldBilingualToggleIntegrationTest {
             "lightheadedness, and syncope."
     )
 
+
+    /** Answers the (correct) option in English and reveals:
+     * the original English explanation is what shows. */
+    private fun answerInEnglishAndReveal() {
+        // Answer in English and reveal: the original English
+        // explanation is what shows.
+        composeRule.onNode(
+            hasClickAction() and hasAnyDescendant(hasText("Atropine", substring = true)),
+            useUnmergedTree = true
+        ).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("إظهار الشرح")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNode(
+            hasClickAction() and hasAnyDescendant(hasText("إظهار الشرح")),
+            useUnmergedTree = true
+        ).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText(EN_EXPLANATION_OPENING, substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     private companion object {
         const val WAIT_MS = 15_000L
         const val AR_STEM_OPENING = "رجل عمره 78 سنة أُحضر إلى قسم الطوارئ"
@@ -203,6 +228,9 @@ class UworldBilingualToggleIntegrationTest {
         const val TINY_PNG_B64 =
             "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOME1JhoAZg" +
                 "ooopowaNGjRq0KhBowaNGkQRAACfRgDEvQHL5QAAAABJRU5ErkJggg=="
-        const val REAL_RECORD_JSON = """{"stats": {"people_taken": 5071, "correct_taken": 3195, "percent_correct": 63.0, "choice_percents": [6, 4, 63, 11, 17], "difficulty": "medium"}, "images": [{"file": "20551.webp", "position": "stem", "w": 1200, "h": 189}, {"file": "20837.webp", "position": "explanation", "w": 700, "h": 515}, {"file": "19810.webp", "position": "explanation", "w": 1200, "h": 480}, {"file": "19534.webp", "position": "explanation", "w": 1200, "h": 1063}, {"file": "19778.webp", "position": "attached", "w": 700, "h": 515}]}"""
+        const val REAL_RECORD_JSON = """{"stats": {"people_taken": 5071, "correct_taken": 3195, "percent_correct": 63.0, "choice_percents": [6, 4, 63, 11, 17], "difficult""" +
+            """y": "medium"}, "images": [{"file": "20551.webp", "position": "stem", "w": 1200, "h": 189}, {"file": "20837.webp", "position": "exp""" +
+            """lanation", "w": 700, "h": 515}, {"file": "19810.webp", "position": "explanation", "w": 1200, "h": 480}, {"file": "19534.webp", "po""" +
+            """sition": "explanation", "w": 1200, "h": 1063}, {"file": "19778.webp", "position": "attached", "w": 700, "h": 515}]}"""
     }
 }

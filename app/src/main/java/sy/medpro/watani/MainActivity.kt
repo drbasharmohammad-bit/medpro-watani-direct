@@ -85,6 +85,7 @@ import sy.medpro.watani.ui.offline.EponymsAtlasScreen
 import sy.medpro.watani.ui.offline.SmartStudyPlannerScreen
 import sy.medpro.watani.ui.tools.ToolsScreen
 import sy.medpro.watani.ui.quiz.QuizScreen
+import sy.medpro.watani.ui.quiz.UworldLangToggle
 import sy.medpro.watani.ui.reference.*
 import sy.medpro.watani.ui.osce.OsceStationsScreen
 import sy.medpro.watani.ui.features.*
@@ -2011,24 +2012,38 @@ class MainActivity : ComponentActivity() {
                                                     )
                                                 }
                                                 is ScreenState.Quiz -> {
-                                                    QuizScreen(
-                                                        title = screen.title,
-                                                        questions = screen.questions,
-                                                        onBack = { viewModel.goBack() },
-                                                        sourcePath = screen.sourcePath,
-                                                        subjectName = screen.subjectName,
-                                                        ltr = screen.ltr ||
-                                                            (screen.english.isNotEmpty() && !screen.uwLangAr),
-                                                        sections = screen.sections,
-                                                        enrichment = screen.enrichment,
-                                                        langAr = screen.uwLangAr,
-                                                        onToggleLang = if (screen.english.isNotEmpty()) {
-                                                            { ar -> viewModel.setUworldQuizLanguage(ar) }
-                                                        } else null,
-                                                        onOpenConceptUnit = { unitId ->
-                                                            viewModel.openConceptUnit(unitId)
+                                                    // UWorld bilingual (1.2.65): the
+                                                    // language chips float over the
+                                                    // quiz (below its top bar) only
+                                                    // when the English sidecar
+                                                    // loaded for this quiz.
+                                                    Box(modifier = Modifier.fillMaxSize()) {
+                                                        QuizScreen(
+                                                            title = screen.title,
+                                                            questions = screen.questions,
+                                                            onBack = { viewModel.goBack() },
+                                                            sourcePath = screen.sourcePath,
+                                                            subjectName = screen.subjectName,
+                                                            ltr = screen.ltr ||
+                                                                (screen.english.isNotEmpty() && !screen.uwLangAr),
+                                                            sections = screen.sections,
+                                                            enrichment = screen.enrichment,
+                                                            onOpenConceptUnit = { unitId ->
+                                                                viewModel.openConceptUnit(unitId)
+                                                            }
+                                                        )
+                                                        if (screen.english.isNotEmpty()) {
+                                                            UworldLangToggle(
+                                                                langAr = screen.uwLangAr,
+                                                                onToggleLang = { ar ->
+                                                                    viewModel.setUworldQuizLanguage(ar)
+                                                                },
+                                                                modifier = Modifier
+                                                                    .align(Alignment.TopEnd)
+                                                                    .padding(top = 64.dp, end = 16.dp)
+                                                            )
                                                         }
-                                                    )
+                                                    }
                                                 }
                                                 is ScreenState.ConceptUnit -> {
                                                     sy.medpro.watani.ui.concepts.ConceptUnitScreen(

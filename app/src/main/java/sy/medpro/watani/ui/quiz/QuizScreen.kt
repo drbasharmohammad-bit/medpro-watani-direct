@@ -86,14 +86,7 @@ fun QuizScreen(
     // UWorld enrichment (1.2.63): responder statistics + original
     // figures per question id. Empty (the default) for every other
     // bank — those quizzes render exactly as before.
-    enrichment: Map<String, UworldEnrichDto> = emptyMap(),
-    // UWorld bilingual (1.2.65): the Step 1 bank language pattern —
-    // when the caller supplies the toggle (a UWorld quiz whose
-    // English sidecar loaded), the chips render above the questions
-    // and the caller re-derives the question list per language.
-    // Null (the default) for every other quiz: no chips, no change.
-    langAr: Boolean = true,
-    onToggleLang: ((Boolean) -> Unit)? = null
+    enrichment: Map<String, UworldEnrichDto> = emptyMap()
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -239,11 +232,6 @@ fun QuizScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                         contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
-                        if (onToggleLang != null) {
-                            item {
-                                UworldLangToggle(langAr = langAr, onToggleLang = onToggleLang)
-                            }
-                        }
                         item {
                             Card(
                                 shape = RoundedCornerShape(16.dp),
