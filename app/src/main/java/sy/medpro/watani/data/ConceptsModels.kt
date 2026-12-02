@@ -24,6 +24,14 @@ import com.squareup.moshi.JsonClass
  *   "cross_links":[{"subject","text"}],
  *   "mnemonic":{"body","hook"}}]}
  *
+ * 1.2.70 IMG: a unit may also carry an OPTIONAL "image" — a path
+ * relative to the content root (v1/), e.g.
+ * "concept-images/<file>", pointing at the unit's clinical image
+ * published beside concepts.json. 236 of the 519 live units carry
+ * it (phase-2 record, 2 Dec 2026). Absent/blank = no image, and
+ * packs published before the field existed parse exactly as
+ * before (the DTO property defaults to null).
+ *
  * All fields are nullable end-to-end (same forgiving DTO style as the
  * skills/dosing layers); the UI hides whatever a partial unit omits.
  */
@@ -63,7 +71,12 @@ data class ConceptUnitDto(
     @Json(name = "self_test") val selfTest: List<ConceptSelfTestDto>?,
     @Json(name = "diff_table") val diffTable: ConceptDiffTableDto?,
     @Json(name = "cross_links") val crossLinks: List<ConceptCrossLinkDto>?,
-    @Json(name = "mnemonic") val mnemonic: ConceptMnemonicDto?
+    @Json(name = "mnemonic") val mnemonic: ConceptMnemonicDto?,
+    /** 1.2.70 IMG: optional clinical image, a path relative to the
+     * content root (e.g. "concept-images/<file>"); null/blank when
+     * the unit has none. Defaulted so older packs and older call
+     * sites are unaffected. */
+    @Json(name = "image") val image: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -248,6 +261,45 @@ fun resolveSelfTestCorrectIndex(correctIndex: Int?, optionsCount: Int): Int? {
     if (correctIndex in 1..optionsCount) return correctIndex - 1
     return null
 }
+
+// ------------------------------------------------------------------
+// 1.2.70 IMG: concept clinical images — pure path logic (no Android
+// imports; unit-tested in ConceptsLogicTest). The repository's
+// download/display code builds on these three functions only, so
+// the acceptance rule for an image reference lives in one place.
+// ------------------------------------------------------------------
+
+/**
+ * The usable form of a unit's `image` value: the relative path
+ * from the content root (e.g. "concept-images/<file>"), or null
+ * when the unit carries no image. A value that is blank, absolute,
+ * scheme-bearing, backslash-bearing or parent-climbing is NOT a
+ * pack image reference — it resolves to null and is never fetched
+ * or opened, so a malformed pack degrades to «no image» instead of
+ * pointing the app outside the published image folder.
+ */
+fun conceptImageRelativePath(image: String?): String? {
+    val raw = image?.trim().orEmpty()
+    if (raw.isEmpty()) return null
+    if (raw.startsWith("/") || raw.contains("://") || raw.contains('\\')) return null
+    val segments = raw.split('/').filter { it.isNotEmpty() }
+    if (segments.isEmpty() || segments.any { it == "." || it == ".." }) return null
+    return segments.joinToString("/")
+}
+
+/** The local cache file name of a unit's image (its base name), or
+ * null when the unit carries no usable image reference. Images
+ * live in ONE flat cache dir (the UWorld figures pattern), so the
+ * base name is the whole local identity of the file. */
+fun conceptImageFileName(image: String?): String? =
+    conceptImageRelativePath(image)?.substringAfterLast('/')
+
+/** The distinct image paths a pack's units reference, in unit
+ * order — the exact set the pack download must land on the device
+ * before the download may be called complete (the O3 bundle rule
+ * applied to this pack; see WataniRepository.downloadConceptsPack). */
+fun conceptImagePaths(units: List<ConceptUnitDto>): List<String> =
+    units.mapNotNull { conceptImageRelativePath(it.image) }.distinct()
 
 /**
  * Result of the light manifest check for the concepts pack

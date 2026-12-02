@@ -217,6 +217,76 @@ class ConceptsLogicTest {
         )
     }
 
+    // ---------------------------------------------------------------
+    // 1.2.70 IMG: the optional `image` field — parse compatibility
+    // (old packs without it, new packs with it) and the pure path
+    // acceptance rules the download/display layers share.
+    // ---------------------------------------------------------------
+
+    private fun parseEnvelope(json: String): ConceptsEnvelope {
+        val moshi = com.squareup.moshi.Moshi.Builder()
+            .add(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory())
+            .build()
+        return moshi.adapter(ConceptsEnvelope::class.java).fromJson(json)!!
+    }
+
+    @Test
+    fun imageFieldParsesWhenPresentAndDefaultsNullWhenAbsent() {
+        val withImage = parseEnvelope(
+            """{"version":1,"units":[{"id":"a","image":"concept-images/x.jpg"}]}"""
+        )
+        assertEquals("concept-images/x.jpg", withImage.units!!.single().image)
+        // A pack published before the field existed: same parse,
+        // image simply null — full backward compatibility.
+        val withoutImage = parseEnvelope(
+            """{"version":1,"units":[{"id":"a"}]}"""
+        )
+        assertNull(withoutImage.units!!.single().image)
+        val blankImage = parseEnvelope(
+            """{"version":1,"units":[{"id":"a","image":"  "}]}"""
+        )
+        assertNull(conceptImageRelativePath(blankImage.units!!.single().image))
+    }
+
+    @Test
+    fun imagePathAcceptanceRules() {
+        assertEquals(
+            "concept-images/gen_048_ecg_stemi.png",
+            conceptImageRelativePath("concept-images/gen_048_ecg_stemi.png")
+        )
+        assertEquals(
+            "gen_048_ecg_stemi.png",
+            conceptImageFileName("concept-images/gen_048_ecg_stemi.png")
+        )
+        // Absent / blank = no image.
+        assertNull(conceptImageRelativePath(null))
+        assertNull(conceptImageRelativePath(""))
+        assertNull(conceptImageRelativePath("   "))
+        assertNull(conceptImageFileName(null))
+        // Anything that is not a plain relative pack path is dropped.
+        assertNull(conceptImageRelativePath("/concept-images/x.png"))
+        assertNull(conceptImageRelativePath("https://example.com/x.png"))
+        assertNull(conceptImageRelativePath("../secret.png"))
+        assertNull(conceptImageRelativePath("concept-images/../secret.png"))
+        assertNull(conceptImageRelativePath("concept-images\\x.png"))
+    }
+
+    @Test
+    fun imagePathsCollectDistinctInUnitOrder() {
+        val units = listOf(
+            unit("a", "s", "t", 1).copy(image = "concept-images/1.png"),
+            unit("b", "s", "t", 1),
+            unit("c", "s", "t", 1).copy(image = "concept-images/2.png"),
+            unit("d", "s", "t", 1).copy(image = "concept-images/1.png"),
+            unit("e", "s", "t", 1).copy(image = "../escape.png")
+        )
+        assertEquals(
+            listOf("concept-images/1.png", "concept-images/2.png"),
+            conceptImagePaths(units)
+        )
+        assertEquals(emptyList<String>(), conceptImagePaths(emptyList()))
+    }
+
     @Test
     fun sectionVerificationCountsConceptsUnits() {
         val moshi = com.squareup.moshi.Moshi.Builder()
