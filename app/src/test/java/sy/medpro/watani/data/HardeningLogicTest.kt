@@ -48,10 +48,13 @@ class HardeningLogicTest {
     }
 
     @Test
-    fun lease_expiresOnlyAfterThirtyDays() {
+    fun lease_removed_neverExpiresAtAnyAge() {
+        // 1.2.70 B1 (doctor's DECISIONS item 1): the 30-day lease is
+        // abolished — this test REPLACES lease_expiresOnlyAfterThirtyDays,
+        // which asserted the removed policy. No stamp age expires.
         val now = 2_000_000_000_000L
         assertFalse(WorkerActivationApi.isLeaseExpired(now - 29L * 24 * 3600 * 1000, now))
-        assertTrue(WorkerActivationApi.isLeaseExpired(now - 31L * 24 * 3600 * 1000, now))
-        assertEquals(30L * 24 * 3600 * 1000, WorkerActivationApi.LEASE_DURATION_MS)
+        assertFalse(WorkerActivationApi.isLeaseExpired(now - 31L * 24 * 3600 * 1000, now))
+        assertFalse(WorkerActivationApi.isLeaseExpired(now - 365L * 24 * 3600 * 1000, now))
     }
 }

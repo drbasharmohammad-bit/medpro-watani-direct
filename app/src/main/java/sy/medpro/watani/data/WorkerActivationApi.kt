@@ -108,19 +108,15 @@ object WorkerActivationApi {
     private const val KEY_KNOWN_ACTIVATION_PRICE = "known_activation_price"
     private const val KEY_KNOWN_ACTIVATION_MONTHS = "known_activation_months"
 
-    /** Gentle-lease window: 30 days without a successful server
-     * verification locks DOWNLOADED restricted sections (free content
-     * is never affected, downloads are never deleted by this path). */
-    const val LEASE_DURATION_MS = 30L * 24 * 3600 * 1000
-
-    const val LEASE_EXPIRED_MESSAGE =
-        "مرّ وقت طويل دون اتصال بالخادم — اتصل بالإنترنت مرة واحدة لتجديد الوصول إلى الأقسام المحمّلة. المحتوى المجاني يعمل كالمعتاد."
-
-    /** Pure lease decision (unit-tested): a never-verified install
-     * (stamp 0 — e.g. activated before this build existed) is NOT
-     * locked; its next successful refresh/download stamps it. */
-    fun isLeaseExpired(lastVerifiedAtMs: Long, nowMs: Long): Boolean =
-        lastVerifiedAtMs != 0L && nowMs - lastVerifiedAtMs > LEASE_DURATION_MS
+    /** 1.2.70 (B1, doctor's DECISIONS item 1): the 30-day activation
+     * lease is REMOVED. An activated install stays activated offline
+     * with NO time limit; revocation is only ever learned when the
+     * student comes back online and the existing refresh path checks
+     * it — that check is untouched. This seam is kept (always false)
+     * so the removal itself stays unit-provable: no stamp age, not
+     * even a year offline, ever expires access. */
+    @Suppress("UNUSED_PARAMETER")
+    fun isLeaseExpired(lastVerifiedAtMs: Long, nowMs: Long): Boolean = false
 
     /**
      * THE gateway set: restricted prefixes under v1/ (contract) + the
@@ -491,15 +487,6 @@ object WorkerActivationApi {
                 .apply()
         } catch (_: Exception) {
         }
-    }
-
-    /** True when downloaded restricted sections must be treated as
-     * unavailable until one successful online verification. Free
-     * content is never gated by this. */
-    fun isRestrictedLeaseExpired(context: Context): Boolean {
-        val uid = currentUid() ?: return false
-        val last = activationPrefs(context, uid).getLong(KEY_LAST_VERIFIED_AT, 0L)
-        return isLeaseExpired(last, System.currentTimeMillis())
     }
 
     /** Last minVersion learned from GET /v1/config; 0 = never learned

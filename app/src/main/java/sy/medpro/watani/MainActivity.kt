@@ -541,10 +541,6 @@ class MainActivity : ComponentActivity() {
                             gateDialogMessage = gate.userMessage
                             return false
                         }
-                        if (sy.medpro.watani.data.WorkerActivationApi.isRestrictedLeaseExpired(context)) {
-                            gateDialogMessage = sy.medpro.watani.data.WorkerActivationApi.LEASE_EXPIRED_MESSAGE
-                            return false
-                        }
                     }
                     // Explicit tab entries preset the bank section
                     // (1.2.22 hoisting): a UNIVERSITIES/UWORLD entry
@@ -793,8 +789,6 @@ class MainActivity : ComponentActivity() {
                         val drawerGate = sy.medpro.watani.ui.security.RestrictedContentGate.check(context)
                         if (!drawerGate.allowed) {
                             gateDialogMessage = drawerGate.userMessage
-                        } else if (sy.medpro.watani.data.WorkerActivationApi.isRestrictedLeaseExpired(context)) {
-                            gateDialogMessage = sy.medpro.watani.data.WorkerActivationApi.LEASE_EXPIRED_MESSAGE
                         } else if (!sy.medpro.watani.data.WorkerActivationApi.isActivated(context)) {
                             pendingDrawer = title
                             showActivationPrompt = true

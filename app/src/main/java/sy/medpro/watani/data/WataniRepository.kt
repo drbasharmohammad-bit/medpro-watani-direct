@@ -945,15 +945,8 @@ class WataniRepository(private val context: Context) {
 
     suspend fun getSubjectEnvelope(path: String): SubjectEnvelope? = withContext(Dispatchers.IO) {
         try {
-            // Gentle lease: an expired lease makes downloaded
-            // restricted sections behave as unavailable (free paths
-            // are never gated here). The lease check stays FIRST —
-            // a cached envelope is never served past it (1.2.27).
-            // 1.2.47: the free-bank subjects are free paths for this
-            // gate too — their downloads never expire behind a lease.
-            if (WorkerActivationApi.requiresActivation(path) &&
-                WorkerActivationApi.isRestrictedLeaseExpired(context)
-            ) return@withContext null
+            // 1.2.70 B1: downloaded restricted sections are served
+            // from cache with no lease/time gate (lease removed).
             // Cache (1.2.27): served only when the registry holds
             // this path AND the entry was parsed from bytes with
             // the registry's current hash — a re-download swaps
@@ -1029,17 +1022,14 @@ class WataniRepository(private val context: Context) {
     /**
      * Standalone dawra file records (build 1.2.32): the downloaded
      * `dawrat_sessions/<session>.json` section parsed as unified
-     * question records. Same gentle-lease gate as [getSubjectEnvelope]
-     * (the path is restricted, so an expired lease makes it behave as
-     * unavailable and the caller falls back to the shard assembly);
-     * null when the file is not downloaded or does not parse.
+     * question records; null when the file is not downloaded or does
+     * not parse. (1.2.70 B1: the former 30-day lease gate on this
+     * restricted path is removed — an activated install's downloaded
+     * content opens offline without any time limit.)
      */
     suspend fun getDawraSessionRecords(path: String): List<DawraSessionQuestionDto>? =
         withContext(Dispatchers.IO) {
             try {
-                if (WorkerActivationApi.requiresActivation(path) &&
-                    WorkerActivationApi.isRestrictedLeaseExpired(context)
-                ) return@withContext null
                 // Parse cache (F5, 1.2.45): same registry-hash guard
                 // as getSubjectEnvelope — served only when parsed
                 // from bytes with the registry's current hash.
@@ -1074,9 +1064,6 @@ class WataniRepository(private val context: Context) {
      */
     suspend fun getYearsEnvelope(path: String): YearsEnvelope? = withContext(Dispatchers.IO) {
         try {
-            if (WorkerActivationApi.requiresActivation(path) &&
-                WorkerActivationApi.isRestrictedLeaseExpired(context)
-            ) return@withContext null
             // Parse cache (cache audit fix F5, 1.2.45): mirror of
             // getSubjectEnvelope — served only when the registry
             // holds this path AND the entry was parsed from bytes
@@ -1969,17 +1956,9 @@ class WataniRepository(private val context: Context) {
     private val libraryAdapter get() = moshi.adapter(LibraryEnvelope::class.java)
 
     suspend fun getLibraryEnvelope(): LibraryEnvelope? {
-        // Gentle lease: library.json is a restricted file — the
-        // lease check stays FIRST, before any cached value (1.2.27
-        // rule, same as getSubjectEnvelope).
-        val leaseBlocked = try {
-            WorkerActivationApi.isRestrictedLeaseExpired(context)
-        } catch (e: Exception) {
-            // The pre-1.2.48 body ran this check inside the envelope
-            // try, where a throwing check failed the whole read.
-            true
-        }
-        if (leaseBlocked) return null
+        // 1.2.70 B1: the former lease gate on this restricted file is
+        // removed with the lease itself — the cached copy is served
+        // offline without any time limit.
         // Books never surface in-app (see LibraryEnvelope.videosOnly):
         // the raw parse is what the 1.2.48 pack cache holds, and the
         // videosOnly projection is applied per call as before.
