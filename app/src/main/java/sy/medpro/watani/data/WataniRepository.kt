@@ -1945,8 +1945,12 @@ class WataniRepository(private val context: Context) {
             }
             Result.success(targetFile)
         } catch (e: Exception) {
+            // 1.2.70 D3: a failed UPDATE must never delete the working
+            // copy the student already has — only the temp is dropped.
+            // (The target delete inside the try above stays: it runs
+            // only after the replacement is fully downloaded and
+            // size-verified, immediately before the rename.)
             if (tempFile.exists()) tempFile.delete()
-            if (targetFile.exists()) targetFile.delete()
             Result.failure(Exception("تعذر تحميل الصوت — تحقق من الاتصال وحاول مجددًا.", e))
         }
     }
