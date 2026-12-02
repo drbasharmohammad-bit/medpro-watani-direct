@@ -47,6 +47,19 @@ class WataniRepository(private val context: Context) {
             })
     ).build()
 
+    /** 1.2.70 D9b: the SECTION-download view of the shared client
+     * — identical in every way except it has NO overall call
+     * timeout. The 120 s call cap (F2) made a large section on a
+     * very slow link mathematically unable to finish one attempt;
+     * Range resume meant no progress was lost, but the attempt was
+     * guaranteed to die. Section fetches keep the 60 s read timeout
+     * as their stall detector (the AppUpdate discipline). The
+     * interactive/Retrofit paths keep the F2 cap untouched. This
+     * derivation is superseded by the D12 NetworkFactory download
+     * profile when that lands. */
+    private val sectionDownloadClient: OkHttpClient =
+        client.newBuilder().callTimeout(0, TimeUnit.SECONDS).build()
+
     private val retrofit = Retrofit.Builder()
         .baseUrl(WataniApi.BASE_URL)
         .client(client)
@@ -842,12 +855,12 @@ class WataniRepository(private val context: Context) {
                 requestBuilder.header("If-Range", meta!!.etag)
             }
         }
-        var resp = client.newCall(requestBuilder.build()).execute()
+        var resp = sectionDownloadClient.newCall(requestBuilder.build()).execute()
         if (resp.code == 416) {
             if (tempFile.exists()) tempFile.delete()
             SectionResumeMeta.delete(metaFile)
             resp.close()
-            resp = client.newCall(baseRequest).execute()
+            resp = sectionDownloadClient.newCall(baseRequest).execute()
         }
         return resp.use {
             when {
