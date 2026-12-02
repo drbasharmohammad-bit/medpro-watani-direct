@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * 1.2.70 M12 — isDownloaded reads the fingerprint manifest exactly
@@ -16,6 +17,7 @@ import org.robolectric.RobolectricTestRunner
  * id (one manifest read + one full read + one SHA-256 per unit).
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class DavidsonStoreM12Test {
 
     private val context: Context = ApplicationProvider.getApplicationContext()

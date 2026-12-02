@@ -10,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Unified 1.2.70 build — RED tests written BEFORE the fixes
@@ -27,6 +28,7 @@ import org.robolectric.RobolectricTestRunner
  * disagreement IS the red state of the lease item.
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class Unified1270RedTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
