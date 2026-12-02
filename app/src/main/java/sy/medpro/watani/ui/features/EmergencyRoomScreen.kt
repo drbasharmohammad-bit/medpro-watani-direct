@@ -436,11 +436,18 @@ private val erCasesPilot: List<ErCase> = listOf(
 )
 
 // The original 5 pilot cases + the four merged waves (184 cases) = 189.
-// Wave lists live in waveA.kt / waveB.kt / waveC.kt / waveD.kt in this package.
-// The pilots are ordinary cases now: grouped by specialty like all others,
-// with no separate "pilot" label anywhere in the UI.
-private val erCases: List<ErCase> =
-    erCasesPilot + erCasesWaveA + erCasesWaveB + erCasesWaveC + erCasesWaveD
+// 1.2.70 C4: the waves are no longer Kotlin literals — they live
+// in assets/er_wave_a.json … er_wave_d.json (converted 1:1 from
+// the old waveA.kt … waveD.kt lists, same ErCase DTO) and load
+// through the one bundled-content reader. The pilots stay code
+// (they are this file's own seed). The pilots are ordinary cases
+// now: grouped by specialty like all others, with no separate
+// "pilot" label anywhere in the UI.
+private fun erWaveCases(context: android.content.Context): List<ErCase> =
+    sy.medpro.watani.data.BundledJsonContent.loadList(context, "er_wave_a.json", ErCase::class.java) +
+        sy.medpro.watani.data.BundledJsonContent.loadList(context, "er_wave_b.json", ErCase::class.java) +
+        sy.medpro.watani.data.BundledJsonContent.loadList(context, "er_wave_c.json", ErCase::class.java) +
+        sy.medpro.watani.data.BundledJsonContent.loadList(context, "er_wave_d.json", ErCase::class.java)
 
 // Specialty of each ER case (classified from its title/presentation).
 // Used only for grouping/filtering the case list — never for scoring.
@@ -667,6 +674,8 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
     var mistakes by remember { mutableStateOf<List<ErMistake>>(emptyList()) }
     var caseScores by remember { mutableStateOf<List<Pair<String, Int>>>(emptyList()) }
     var selectedSpecialty by remember { mutableStateOf("الكل") }
+    // C4: pilots (code) + waves (bundled JSON), composed once.
+    val erCases = remember(context) { erCasesPilot + erWaveCases(context) }
     // Specialty grouping: the working list is the selected specialty (or
     // all 189); the shift, numbering and next-case all run inside it.
     val visibleCases = remember(selectedSpecialty) {

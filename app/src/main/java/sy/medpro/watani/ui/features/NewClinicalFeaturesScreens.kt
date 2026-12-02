@@ -33,8 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.R
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
-import sy.medpro.watani.ui.clinical.calcSpecsSet1
-import sy.medpro.watani.ui.clinical.calcSpecsSet2
+import sy.medpro.watani.ui.clinical.calcSpecs
 import sy.medpro.watani.ui.clinical.CalcInputSpec
 import sy.medpro.watani.ui.clinical.CalcOutcome
 import sy.medpro.watani.ui.clinical.CalcSpec
@@ -453,7 +452,9 @@ fun ClinicalCalculatorsExpandedScreen(
     onBack: () -> Unit,
     initialCategory: String = CALC_CATEGORY_TITLES.first()
 ) {
-    val allCalcSpecs = remember { calcSpecsSet1 + calcSpecsSet2 }
+    val calcContext = androidx.compose.ui.platform.LocalContext.current
+    // 1.2.70 C4: the 56 specs load from bundled JSON (calcSpecs).
+    val allCalcSpecs = remember(calcContext) { calcSpecs(calcContext) }
     val specsById = remember(allCalcSpecs) { allCalcSpecs.associateBy { it.id } }
     var selectedCalcCategory by remember {
         mutableStateOf(

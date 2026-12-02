@@ -1,0 +1,41 @@
+package sy.medpro.watani.data
+
+import android.content.Context
+import com.squareup.moshi.Types
+
+/**
+ * 1.2.70 C4: THE one reader for bundled content that used to be
+ * Kotlin source — medical content (ER case waves, calculator
+ * specs) now lives as JSON in assets, in the SAME DTO shapes the
+ * code always used, and this object is the single conversion
+ * point: asset name → Moshi (the shared NetworkFactory instance)
+ * → typed list, memoized per process. A content typo fix from
+ * here on is a data publish, not an APK rebuild.
+ *
+ * Failure contract: a missing/corrupt asset yields an empty list
+ * (the sections render their decided empty states) — bundled
+ * content must never crash a screen.
+ */
+object BundledJsonContent {
+
+    private val moshi = sy.medpro.watani.security.NetworkFactory.moshi
+
+    private val cache = mutableMapOf<String, List<*>>()
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T> loadList(context: Context, assetName: String, elementClass: Class<T>): List<T> {
+        synchronized(cache) {
+            (cache[assetName] as? List<T>)?.let { return it }
+        }
+        val parsed: List<T> = try {
+            val text = context.applicationContext.assets.open(assetName)
+                .bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val type = Types.newParameterizedType(List::class.java, elementClass)
+            moshi.adapter<List<T>>(type).fromJson(text).orEmpty()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        synchronized(cache) { cache[assetName] = parsed }
+        return parsed
+    }
+}
