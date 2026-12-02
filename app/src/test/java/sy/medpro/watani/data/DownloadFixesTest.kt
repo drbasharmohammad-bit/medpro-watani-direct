@@ -1,5 +1,6 @@
 package sy.medpro.watani.data
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,5 +41,42 @@ class DownloadFixesTest {
         // Neither: any non-empty body passes; empty never does.
         assertTrue(DavidsonAccess.downloadMatchesManifest(50L, "abcdef0123456789", null, null, -1L))
         assertFalse(DavidsonAccess.downloadMatchesManifest(0L, "abcdef0123456789", null, null, -1L))
+    }
+
+    // D4 — the unified resume policy: a 206 may be appended ONLY
+    // when its Content-Range starts exactly at the requested
+    // offset; a 200 restarts the write; a 416 discards the partial;
+    // and the partial is kept on network failures, deleted only on
+    // verification failure.
+    @Test
+    fun d4_rangeResumeDecisions() {
+        assertEquals(
+            RangeResumePolicy.AppendDecision.APPEND,
+            RangeResumePolicy.decideAppend(206, 500L, 500L)
+        )
+        assertEquals(
+            RangeResumePolicy.AppendDecision.REJECT_AND_RETRY,
+            RangeResumePolicy.decideAppend(206, 400L, 500L)
+        )
+        assertEquals(
+            RangeResumePolicy.AppendDecision.REJECT_AND_RETRY,
+            RangeResumePolicy.decideAppend(206, null, 500L)
+        )
+        assertEquals(
+            RangeResumePolicy.AppendDecision.WRITE_FRESH,
+            RangeResumePolicy.decideAppend(200, null, 500L)
+        )
+        assertEquals(
+            RangeResumePolicy.AppendDecision.DISCARD_AND_RETRY,
+            RangeResumePolicy.decideAppend(416, null, 500L)
+        )
+        assertEquals(
+            RangeResumePolicy.AppendDecision.WRITE_FRESH,
+            RangeResumePolicy.decideAppend(200, null, 0L)
+        )
+        assertEquals(500L, RangeResumePolicy.parseContentRangeStart("bytes 500-999/2000"))
+        assertEquals(2000L, RangeResumePolicy.parseContentRangeTotal("bytes 500-999/2000"))
+        assertTrue(RangeResumePolicy.shouldKeepPartial(RangeResumePolicy.FailureKind.NETWORK))
+        assertFalse(RangeResumePolicy.shouldKeepPartial(RangeResumePolicy.FailureKind.VERIFICATION))
     }
 }

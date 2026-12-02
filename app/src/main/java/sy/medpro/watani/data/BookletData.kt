@@ -330,68 +330,136 @@ object BookletDownloadManager {
             setState(path, BookletDlState.Downloading(0f))
             try {
                 target.parentFile?.mkdirs()
-                val request = Request.Builder()
-                    .url(WataniApi.BASE_URL + path)
-                    .build()
-                val call = client.newCall(request)
-                calls[path] = call
-                call.execute().use { response ->
-                    if (!response.isSuccessful) {
-                        throw IOException("HTTP ${response.code}")
-                    }
-                    val body = response.body
-                        ?: throw IOException("استجابة فارغة من الخادم")
-                    val totalBytes = when {
-                        body.contentLength() > 0 -> body.contentLength()
-                        expectedSize > 0 -> expectedSize
-                        else -> -1L
-                    }
-                    body.byteStream().use { input ->
-                        temp.outputStream().use { output ->
-                            val buffer = ByteArray(16 * 1024)
-                            var readSoFar = 0L
-                            while (true) {
-                                if (!isActive) throw kotlinx.coroutines.CancellationException("cancelled")
-                                val n = input.read(buffer)
-                                if (n < 0) break
-                                output.write(buffer, 0, n)
-                                readSoFar += n
-                                if (totalBytes > 0) {
-                                    setState(
-                                        path,
-                                        BookletDlState.Downloading(
-                                            (readSoFar.toFloat() / totalBytes.toFloat())
-                                                .coerceIn(0f, 1f)
-                                        )
-                                    )
+                // 1.2.70 D4: unified retry + Range-resume policy —
+                // bounded attempts under SectionDownloadRetryPolicy,
+                // the partial KEPT on every network failure and
+                // resumed by Range, deleted ONLY on verification
+                // failure (size / PDF header) or explicit delete().
+                var attempt = 0
+                var lastError: Exception? = null
+                var installed = false
+                while (!installed) {
+                    try {
+                        var offset = if (temp.exists()) temp.length() else 0L
+                        if (expectedSize > 0 && offset > expectedSize) {
+                            temp.delete()
+                            offset = 0L
+                        }
+                        if (expectedSize > 0 && offset == expectedSize && offset > 0L) {
+                            // A previous attempt completed the temp
+                            // and died before installing: fall through
+                            // to verification with no network at all.
+                            verifyAndInstall(temp, target, expectedSize)
+                            installed = true
+                            break
+                        }
+                        val requestBuilder = Request.Builder()
+                            .url(WataniApi.BASE_URL + path)
+                        if (offset > 0L) {
+                            requestBuilder.header("Range", "bytes=$offset-")
+                        }
+                        val call = client.newCall(requestBuilder.build())
+                        calls[path] = call
+                        val stalePartial = call.execute().use { response ->
+                            if (response.code == 416) {
+                                true
+                            } else if (!response.isSuccessful) {
+                                throw IOException("HTTP ${response.code}")
+                            } else {
+                                val body = response.body
+                                    ?: throw IOException("استجابة فارغة من الخادم")
+                                val decision = RangeResumePolicy.decideAppend(
+                                    response.code,
+                                    RangeResumePolicy.parseContentRangeStart(
+                                        response.header("Content-Range")
+                                    ),
+                                    offset
+                                )
+                                when (decision) {
+                                    RangeResumePolicy.AppendDecision.DISCARD_AND_RETRY,
+                                    RangeResumePolicy.AppendDecision.REJECT_AND_RETRY -> true
+                                    else -> {
+                                        val append = decision ==
+                                            RangeResumePolicy.AppendDecision.APPEND
+                                        if (!append) offset = 0L
+                                        val totalBytes = when {
+                                            expectedSize > 0 -> expectedSize
+                                            append -> RangeResumePolicy.parseContentRangeTotal(
+                                                response.header("Content-Range")
+                                            ).takeIf { it > 0 } ?: -1L
+                                            body.contentLength() > 0 -> body.contentLength()
+                                            else -> -1L
+                                        }
+                                        body.byteStream().use { input ->
+                                            java.io.FileOutputStream(temp, append).use { output ->
+                                                val buffer = ByteArray(16 * 1024)
+                                                var readSoFar = offset
+                                                while (true) {
+                                                    if (!isActive) {
+                                                        throw kotlinx.coroutines.CancellationException(
+                                                            "cancelled"
+                                                        )
+                                                    }
+                                                    val n = input.read(buffer)
+                                                    if (n < 0) break
+                                                    output.write(buffer, 0, n)
+                                                    readSoFar += n
+                                                    if (totalBytes > 0) {
+                                                        setState(
+                                                            path,
+                                                            BookletDlState.Downloading(
+                                                                (readSoFar.toFloat() / totalBytes.toFloat())
+                                                                    .coerceIn(0f, 1f)
+                                                            )
+                                                        )
+                                                    }
+                                                }
+                                                if (totalBytes > 0 && readSoFar != totalBytes) {
+                                                    throw IOException(
+                                                        "short read: $readSoFar of $totalBytes"
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        false
+                                    }
                                 }
                             }
                         }
+                        calls.remove(path)
+                        if (stalePartial) {
+                            temp.delete()
+                            attempt++
+                            if (attempt > SectionDownloadRetryPolicy.MAX_RETRIES) {
+                                throw lastError ?: IOException("تعذر إكمال تنزيل الكتيّب")
+                            }
+                            kotlinx.coroutines.delay(
+                                SectionDownloadRetryPolicy.backoffMs(attempt)
+                            )
+                            continue
+                        }
+                        verifyAndInstall(temp, target, expectedSize)
+                        installed = true
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: IOException) {
+                        // Network failure: partial KEPT for resume.
+                        lastError = e
+                        attempt++
+                        if (attempt > SectionDownloadRetryPolicy.MAX_RETRIES) throw e
+                        kotlinx.coroutines.delay(
+                            SectionDownloadRetryPolicy.backoffMs(attempt)
+                        )
                     }
-                }
-                if (expectedSize > 0 && temp.length() != expectedSize) {
-                    val actual = temp.length()
-                    temp.delete()
-                    throw IOException(
-                        "حجم الكتيّب غير مطابق: المتوقع $expectedSize بايت والواصل فعليًا $actual بايت — حُذفت النسخة الناقصة."
-                    )
-                }
-                if (!hasPdfHeader(temp)) {
-                    temp.delete()
-                    throw IOException("الملف الواصل ليس PDF صالحًا — حُذف ولن يُفتح.")
-                }
-                if (target.exists()) target.delete()
-                if (!temp.renameTo(target)) {
-                    temp.copyTo(target, overwrite = true)
-                    temp.delete()
                 }
                 setState(path, BookletDlState.Downloaded)
             } catch (e: kotlinx.coroutines.CancellationException) {
-                temp.delete()
+                // D4: cancellation keeps the partial too — the next
+                // start resumes from it. (Explicit delete() still
+                // removes it.)
                 setState(path, BookletDlState.NotDownloaded)
                 throw e
             } catch (e: Exception) {
-                temp.delete()
                 setState(
                     path,
                     BookletDlState.Failed(e.message ?: "فشل تنزيل الكتيّب — تحقق من الاتصال وحاول مجددًا.")
@@ -403,6 +471,28 @@ object BookletDownloadManager {
             }
         }
         jobs[path] = job
+    }
+
+    /** Verification + install for one completed booklet temp
+     * (D4): a size or PDF-header mismatch is a VERIFICATION
+     * failure — the only failure kind that deletes the partial. */
+    private fun verifyAndInstall(temp: File, target: File, expectedSize: Long) {
+        if (expectedSize > 0 && temp.length() != expectedSize) {
+            val actual = temp.length()
+            temp.delete()
+            throw IOException(
+                "حجم الكتيّب غير مطابق: المتوقع $expectedSize بايت والواصل فعليًا $actual بايت — حُذفت النسخة الناقصة."
+            )
+        }
+        if (!hasPdfHeader(temp)) {
+            temp.delete()
+            throw IOException("الملف الواصل ليس PDF صالحًا — حُذف ولن يُفتح.")
+        }
+        if (target.exists()) target.delete()
+        if (!temp.renameTo(target)) {
+            temp.copyTo(target, overwrite = true)
+            temp.delete()
+        }
     }
 
     /** Cancels a running download; its coroutine cleans up. */

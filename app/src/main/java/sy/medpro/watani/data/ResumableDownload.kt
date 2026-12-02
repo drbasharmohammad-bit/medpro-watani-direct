@@ -1,0 +1,90 @@
+package sy.medpro.watani.data
+
+/**
+ * Unified retry + Range-resume policy for the booklet / media
+ * download paths (1.2.70 D4, generalising the sections' 1.2.67
+ * discipline to FirstAidBooklet, BookletDownloadManager,
+ * FirstAidMedia, UworldMedia and AuscultationAr — audit finding 4:
+ * those paths were single-attempt and deleted the partial on every
+ * failure, so a connection dropping at 90% restarted from zero on
+ * every tap).
+ *
+ * Pure and JVM-testable: the two decisions every resumable path
+ * must make identically —
+ *  1. whether a response may be APPENDED to the kept partial, and
+ *  2. whether a failure keeps the partial for the next attempt.
+ */
+object RangeResumePolicy {
+
+    enum class AppendDecision {
+        /** Write the body over the temp from byte 0 (truncate). */
+        WRITE_FRESH,
+
+        /** Append the body at the requested offset. */
+        APPEND,
+
+        /** The partial no longer matches the server's file (416):
+         * discard it and retry from zero. */
+        DISCARD_AND_RETRY,
+
+        /** A 206 whose Content-Range does not start at the
+         * requested offset: never append it — discard the partial
+         * and retry from zero (the sections' D6 rule, applied here
+         * from the start). */
+        REJECT_AND_RETRY
+    }
+
+    /** The append decision for one response to a request that
+     * asked to resume at [requestedOffset] (0 = no Range sent). */
+    fun decideAppend(
+        responseCode: Int,
+        contentRangeStart: Long?,
+        requestedOffset: Long
+    ): AppendDecision = when {
+        responseCode == 416 -> AppendDecision.DISCARD_AND_RETRY
+        requestedOffset <= 0L -> AppendDecision.WRITE_FRESH
+        responseCode == 200 -> AppendDecision.WRITE_FRESH
+        responseCode == 206 ->
+            if (contentRangeStart != null && contentRangeStart == requestedOffset) {
+                AppendDecision.APPEND
+            } else {
+                AppendDecision.REJECT_AND_RETRY
+            }
+        else -> AppendDecision.WRITE_FRESH
+    }
+
+    /** Start offset out of a `Content-Range: bytes a-b/TOTAL`
+     * header; null when absent or malformed. */
+    fun parseContentRangeStart(header: String?): Long? {
+        if (header.isNullOrBlank()) return null
+        val trimmed = header.trim()
+        if (!trimmed.startsWith("bytes")) return null
+        val dash = trimmed.indexOf('-')
+        if (dash < 0) return null
+        return trimmed.substring("bytes".length, dash).trim().toLongOrNull()
+    }
+
+    /** Total out of the same header; -1 when absent or malformed. */
+    fun parseContentRangeTotal(header: String?): Long {
+        if (header.isNullOrBlank()) return -1L
+        val slash = header.lastIndexOf('/')
+        if (slash < 0) return -1L
+        return header.substring(slash + 1).trim().toLongOrNull() ?: -1L
+    }
+
+    enum class FailureKind {
+        /** Transport weather: I/O drops, timeouts, HTTP errors,
+         * short reads. */
+        NETWORK,
+
+        /** The completed bytes failed verification (size, header,
+         * parse): the partial can never become valid. */
+        VERIFICATION
+    }
+
+    /** THE retention rule (D4): the partial is kept on network
+     * failures — the next attempt resumes from it — and deleted
+     * ONLY on verification failure. */
+    fun shouldKeepPartial(kind: FailureKind): Boolean =
+        kind == FailureKind.NETWORK
+}

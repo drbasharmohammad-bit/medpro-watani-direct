@@ -4,6 +4,7 @@ import android.content.Context
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -1349,6 +1350,132 @@ class WataniRepository(private val context: Context) {
         return File(dir, relativePath.replace('/', '_'))
     }
 
+
+    // ---------------------------------------------------------------
+    // D4 (1.2.70): unified resumable fetch for the booklet / media
+    // paths — bounded retries under SectionDownloadRetryPolicy, Range
+    // resume from the kept temp, append decisions by RangeResumePolicy.
+    // The partial is KEPT on every network failure and deleted ONLY
+    // by the caller's verification step (size / header / parse).
+    // ---------------------------------------------------------------
+    private enum class FetchOutcome { Done, StalePartial }
+
+    private suspend fun fetchToTempResumable(
+        requestFor: () -> okhttp3.Request?,
+        tempFile: File,
+        expectedSize: Long = 0L,
+        onProgress: (Float) -> Unit = {}
+    ): Result<File> {
+        var lastError: Exception? = null
+        var attempt = 0
+        while (true) {
+            try {
+                val base = requestFor()
+                    ?: return Result.failure(Exception("لا يوجد طلب صالح للتحميل"))
+                var offset = if (tempFile.exists()) tempFile.length() else 0L
+                if (expectedSize > 0 && offset > expectedSize) {
+                    tempFile.delete()
+                    offset = 0L
+                }
+                if (expectedSize > 0 && offset == expectedSize && offset > 0L) {
+                    // A previous attempt completed the temp and died
+                    // before installing it: it is already whole.
+                    return Result.success(tempFile)
+                }
+                val builder = base.newBuilder()
+                if (offset > 0L) builder.header("Range", "bytes=$offset-")
+                val outcome = client.newCall(builder.build()).execute().use { resp ->
+                    when {
+                        resp.code == 416 -> FetchOutcome.StalePartial
+                        !resp.isSuccessful -> throw java.io.IOException("HTTP ${resp.code}")
+                        else -> {
+                            val body = resp.body
+                                ?: throw java.io.IOException("empty body")
+                            val decision = RangeResumePolicy.decideAppend(
+                                resp.code,
+                                RangeResumePolicy.parseContentRangeStart(
+                                    resp.header("Content-Range")
+                                ),
+                                offset
+                            )
+                            when (decision) {
+                                RangeResumePolicy.AppendDecision.DISCARD_AND_RETRY,
+                                RangeResumePolicy.AppendDecision.REJECT_AND_RETRY ->
+                                    FetchOutcome.StalePartial
+                                else -> {
+                                    val append =
+                                        decision == RangeResumePolicy.AppendDecision.APPEND
+                                    if (!append) offset = 0L
+                                    val total = when {
+                                        expectedSize > 0L -> expectedSize
+                                        append -> RangeResumePolicy
+                                            .parseContentRangeTotal(resp.header("Content-Range"))
+                                            .takeIf { it > 0L } ?: -1L
+                                        else -> body.contentLength()
+                                    }
+                                    var downloaded = offset
+                                    body.byteStream().use { input ->
+                                        java.io.FileOutputStream(tempFile, append).use { out ->
+                                            val buffer = ByteArray(16 * 1024)
+                                            while (true) {
+                                                val n = input.read(buffer)
+                                                if (n < 0) break
+                                                out.write(buffer, 0, n)
+                                                downloaded += n
+                                                if (total > 0L) {
+                                                    onProgress(
+                                                        (downloaded.toFloat() / total.toFloat())
+                                                            .coerceIn(0f, 1f)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (total > 0L && downloaded != total) {
+                                        throw java.io.IOException(
+                                            "short read: $downloaded of $total"
+                                        )
+                                    }
+                                    FetchOutcome.Done
+                                }
+                            }
+                        }
+                    }
+                }
+                if (outcome == FetchOutcome.Done) return Result.success(tempFile)
+                // StalePartial: the temp was rejected — drop it and
+                // let the bounded loop retry from zero.
+                tempFile.delete()
+            } catch (e: java.io.IOException) {
+                // Network failure: the partial is KEPT for resume.
+                lastError = e
+            } catch (e: Exception) {
+                // Non-transport failure: not retried blindly, and the
+                // partial is still kept (only verification deletes).
+                return Result.failure(e)
+            }
+            attempt++
+            if (attempt > SectionDownloadRetryPolicy.MAX_RETRIES) break
+            delay(SectionDownloadRetryPolicy.backoffMs(attempt))
+        }
+        return Result.failure(lastError ?: Exception("تعذر إكمال التحميل"))
+    }
+
+    /** Installs a completed temp over its target (rename, copy
+     * fallback — the BookletDownloadManager discipline). */
+    private fun installTempFile(tempFile: File, targetFile: File): Boolean {
+        if (!tempFile.exists()) return false
+        if (targetFile.exists()) targetFile.delete()
+        if (tempFile.renameTo(targetFile)) return true
+        return try {
+            tempFile.copyTo(targetFile, overwrite = true)
+            tempFile.delete()
+            targetFile.exists() && targetFile.length() > 0L
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     suspend fun downloadFirstAidBooklet(
         relativePath: String,
         expectedSize: Long = 0L,
@@ -1379,70 +1506,61 @@ class WataniRepository(private val context: Context) {
         } catch (_: Exception) {
             false
         }
-        try {
-            if (targetFile.exists() && targetFile.length() > 0 &&
-                (expectedSize <= 0 || targetFile.length() == expectedSize)
-            ) {
-                if (hasPdfHeader(targetFile)) {
-                    return@withContext Result.success(targetFile)
-                }
-                // Cached copy has the right size but is not a PDF:
-                // drop it and fall through to a fresh download.
-                targetFile.delete()
+        if (targetFile.exists() && targetFile.length() > 0 &&
+            (expectedSize <= 0 || targetFile.length() == expectedSize)
+        ) {
+            if (hasPdfHeader(targetFile)) {
+                return@withContext Result.success(targetFile)
             }
-            val request = okhttp3.Request.Builder()
-                .url("${WataniApi.BASE_URL}$relativePath")
-                .build()
-            val resp = client.newCall(request).execute()
-            if (!resp.isSuccessful) {
-                if (tempFile.exists()) tempFile.delete()
-                return@withContext Result.failure(Exception("فشل تحميل الكتيّب (HTTP ${resp.code})"))
-            }
-            val body = resp.body ?: return@withContext Result.failure(Exception("استجابة كتيّب فارغة"))
-            body.byteStream().use { inputStream ->
-                java.io.FileOutputStream(tempFile).use { outputStream ->
-                    val buffer = ByteArray(8192)
-                    var read: Int
-                    var downloaded = 0L
-                    val total = body.contentLength().coerceAtLeast(1L)
-                    while (inputStream.read(buffer).also { read = it } != -1) {
-                        outputStream.write(buffer, 0, read)
-                        downloaded += read
-                        onProgress((downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f))
-                    }
-                }
-            }
-            // Post-transfer verification (1.2.37): expected size
-            // (when the index/manifest provides one) AND the PDF
-            // magic header. Any mismatch deletes the temp file and
-            // fails with a descriptive IOException — the corrupt
-            // bytes are never installed under the booklet's name.
-            if (expectedSize > 0 && tempFile.length() != expectedSize) {
-                val actualSize = tempFile.length()
-                if (tempFile.exists()) tempFile.delete()
-                return@withContext Result.failure(
-                    java.io.IOException(
-                        "حجم الكتيّب غير مطابق: المتوقع $expectedSize بايت والواصل فعليًا $actualSize بايت — حُذفت النسخة الناقصة."
-                    )
-                )
-            }
-            if (!hasPdfHeader(tempFile)) {
-                if (tempFile.exists()) tempFile.delete()
-                return@withContext Result.failure(
-                    java.io.IOException(
-                        "الملف المحمّل ليس كتيّب PDF صالحًا: ترويسة %PDF- مفقودة من أول الملف — حُذفت النسخة التالفة."
-                    )
-                )
-            }
-            if (tempFile.exists()) {
-                if (targetFile.exists()) targetFile.delete()
-                tempFile.renameTo(targetFile)
-            }
-            Result.success(targetFile)
-        } catch (e: Exception) {
-            if (tempFile.exists()) tempFile.delete()
-            Result.failure(Exception("تعذر تحميل الكتيّب — تحقق من الاتصال وحاول مجددًا.", e))
+            // Cached copy has the right size but is not a PDF:
+            // drop it and fall through to a fresh download.
+            targetFile.delete()
         }
+        // D4: resumable fetch — the partial survives network failures
+        // and resumes by Range on the next attempt; it is deleted
+        // only by the verification failures below.
+        val fetched = fetchToTempResumable(
+            requestFor = {
+                okhttp3.Request.Builder()
+                    .url("${WataniApi.BASE_URL}$relativePath")
+                    .build()
+            },
+            tempFile = tempFile,
+            expectedSize = expectedSize,
+            onProgress = onProgress
+        )
+        if (fetched.isFailure) {
+            return@withContext Result.failure(
+                fetched.exceptionOrNull()
+                    ?: Exception("تعذر تحميل الكتيّب — تحقق من الاتصال وحاول مجددًا.")
+            )
+        }
+        // Post-transfer verification (1.2.37, kept): expected size
+        // AND the PDF magic header. A mismatch is a VERIFICATION
+        // failure — the only kind that deletes the partial.
+        if (expectedSize > 0 && tempFile.length() != expectedSize) {
+            val actualSize = tempFile.length()
+            if (tempFile.exists()) tempFile.delete()
+            return@withContext Result.failure(
+                java.io.IOException(
+                    "حجم الكتيّب غير مطابق: المتوقع $expectedSize بايت والواصل فعليًا $actualSize بايت — حُذفت النسخة الناقصة."
+                )
+            )
+        }
+        if (!hasPdfHeader(tempFile)) {
+            if (tempFile.exists()) tempFile.delete()
+            return@withContext Result.failure(
+                java.io.IOException(
+                    "الملف المحمّل ليس كتيّب PDF صالحًا: ترويسة %PDF- مفقودة من أول الملف — حُذفت النسخة التالفة."
+                )
+            )
+        }
+        if (!installTempFile(tempFile, targetFile)) {
+            return@withContext Result.failure(
+                java.io.IOException("تعذر تثبيت الكتيّب على الجهاز.")
+            )
+        }
+        Result.success(targetFile)
     }
 
     /** Local file of one Step-1 First Aid media figure (disk asset on
@@ -1464,34 +1582,31 @@ class WataniRepository(private val context: Context) {
         withContext(Dispatchers.IO) {
             val targetFile = getFirstAidMediaFile(unitId, mediaFile)
             val tempFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
-            try {
-                if (targetFile.exists() && targetFile.length() > 0) {
-                    return@withContext Result.success(targetFile)
-                }
-                val base = mediaFile.substringAfterLast('/')
-                val request = okhttp3.Request.Builder()
-                    .url("${WataniApi.BASE_URL}firstaid/media/$unitId/$base")
-                    .build()
-                val resp = client.newCall(request).execute()
-                if (!resp.isSuccessful) {
-                    if (tempFile.exists()) tempFile.delete()
-                    return@withContext Result.failure(Exception("فشل تحميل الشكل (HTTP ${resp.code})"))
-                }
-                val body = resp.body ?: return@withContext Result.failure(Exception("استجابة شكل فارغة"))
-                body.byteStream().use { inputStream ->
-                    java.io.FileOutputStream(tempFile).use { outputStream ->
-                        inputStream.copyTo(outputStream)
-                    }
-                }
-                if (tempFile.exists()) {
-                    if (targetFile.exists()) targetFile.delete()
-                    tempFile.renameTo(targetFile)
-                }
-                Result.success(targetFile)
-            } catch (e: Exception) {
-                if (tempFile.exists()) tempFile.delete()
-                Result.failure(Exception("تعذر تحميل الشكل — تحقق من الاتصال.", e))
+            if (targetFile.exists() && targetFile.length() > 0) {
+                return@withContext Result.success(targetFile)
             }
+            // D4: resumable fetch (partial kept on network failure).
+            val base = mediaFile.substringAfterLast('/')
+            val fetched = fetchToTempResumable(
+                requestFor = {
+                    okhttp3.Request.Builder()
+                        .url("${WataniApi.BASE_URL}firstaid/media/$unitId/$base")
+                        .build()
+                },
+                tempFile = tempFile
+            )
+            if (fetched.isFailure) {
+                return@withContext Result.failure(
+                    fetched.exceptionOrNull()
+                        ?: Exception("تعذر تحميل الشكل — تحقق من الاتصال.")
+                )
+            }
+            if (!installTempFile(tempFile, targetFile)) {
+                return@withContext Result.failure(
+                    java.io.IOException("تعذر تثبيت الشكل على الجهاز.")
+                )
+            }
+            Result.success(targetFile)
         }
 
     /** Local file of one UWorld enrichment figure (build 1.2.63):
@@ -1510,37 +1625,39 @@ class WataniRepository(private val context: Context) {
         withContext(Dispatchers.IO) {
             val targetFile = getUworldMediaFile(fileName)
             val tempFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
-            try {
-                if (targetFile.exists() && targetFile.length() > 0) {
-                    return@withContext Result.success(targetFile)
-                }
-                val base = fileName.substringAfterLast('/')
-                // Enrichment figures are restricted content (1.2.63):
-                // routed through the gateway with the activation token
-                // by the shared switch point — null when no usable
-                // token exists (the caller then shows no figure).
-                val request = WorkerActivationApi.contentRequest(context, "uwenrich/media/$base")
-                    ?: return@withContext Result.failure(Exception("الشكل ضمن المحتوى المقيّد — فعّل التطبيق أولًا."))
-                val resp = client.newCall(request).execute()
-                if (!resp.isSuccessful) {
-                    if (tempFile.exists()) tempFile.delete()
-                    return@withContext Result.failure(Exception("فشل تحميل الشكل (HTTP ${resp.code})"))
-                }
-                val body = resp.body ?: return@withContext Result.failure(Exception("استجابة شكل فارغة"))
-                body.byteStream().use { inputStream ->
-                    java.io.FileOutputStream(tempFile).use { outputStream ->
-                        inputStream.copyTo(outputStream)
-                    }
-                }
-                if (tempFile.exists()) {
-                    if (targetFile.exists()) targetFile.delete()
-                    tempFile.renameTo(targetFile)
-                }
-                Result.success(targetFile)
-            } catch (e: Exception) {
-                if (tempFile.exists()) tempFile.delete()
-                Result.failure(Exception("تعذر تحميل الشكل — تحقق من الاتصال.", e))
+            if (targetFile.exists() && targetFile.length() > 0) {
+                return@withContext Result.success(targetFile)
             }
+            val base = fileName.substringAfterLast('/')
+            // Enrichment figures are restricted content (1.2.63):
+            // routed through the gateway with the activation token
+            // by the shared switch point — null when no usable
+            // token exists (the caller then shows no figure).
+            if (WorkerActivationApi.contentRequest(context, "uwenrich/media/$base") == null) {
+                return@withContext Result.failure(
+                    Exception("الشكل ضمن المحتوى المقيّد — فعّل التطبيق أولًا.")
+                )
+            }
+            // D4: resumable fetch; the request is rebuilt per attempt
+            // so a refreshed token is picked up between retries.
+            val fetched = fetchToTempResumable(
+                requestFor = {
+                    WorkerActivationApi.contentRequest(context, "uwenrich/media/$base")
+                },
+                tempFile = tempFile
+            )
+            if (fetched.isFailure) {
+                return@withContext Result.failure(
+                    fetched.exceptionOrNull()
+                        ?: Exception("تعذر تحميل الشكل — تحقق من الاتصال.")
+                )
+            }
+            if (!installTempFile(tempFile, targetFile)) {
+                return@withContext Result.failure(
+                    java.io.IOException("تعذر تثبيت الشكل على الجهاز.")
+                )
+            }
+            Result.success(targetFile)
         }
 
     /**
@@ -1855,50 +1972,47 @@ class WataniRepository(private val context: Context) {
     suspend fun downloadAuscultationAr(): Result<AuscultationArEnvelope> = withContext(Dispatchers.IO) {
         val file = getSectionFile("auscultation_ar.json")
         val tempFile = File(file.parentFile, "${file.name}.tmp")
-        try {
-            val fileUrl = "${WataniApi.BASE_URL}auscultation_ar.json"
-            val resp = client.newCall(okhttp3.Request.Builder().url(fileUrl).build()).execute()
-            if (!resp.isSuccessful) {
-                // Auscultation AR layer (Nov 2026): the Arabic
-                // description file is an OPTIONAL overlay that is
-                // currently absent server-side (404). Its absence is
-                // fully silent — no failure is surfaced to the user;
-                // the caller treats any non-success as "no Arabic
-                // overlay" and the audio material + cache layer are
-                // untouched. (Result.failure is kept as the internal
-                // signal only; the screen never displays it.)
-                resp.close()
-                if (tempFile.exists()) tempFile.delete()
-                return@withContext Result.failure(Exception("auscultation_ar unavailable (HTTP ${resp.code})"))
-            }
-            val body = resp.body
-                ?: return@withContext Result.failure(Exception("استجابة فارغة من الخادم."))
-            body.byteStream().use { inputStream ->
-                java.io.FileOutputStream(tempFile).use { outputStream ->
-                    inputStream.copyTo(outputStream)
-                }
-            }
-
-            val jsonString = tempFile.readText(Charsets.UTF_8)
-            val parsed = moshi.adapter(AuscultationArEnvelope::class.java).fromJson(jsonString)
-            val clips = parsed?.clips
-            if (parsed == null || clips.isNullOrEmpty() || parsed.count != clips.size) {
-                if (tempFile.exists()) tempFile.delete()
-                return@withContext Result.failure(Exception("محتوى ملف الوصف العربي غير مطابق"))
-            }
-
-            // Phase-2 hardening: validated plaintext is stored
-            // encrypted through the central section write point.
-            if (!writeSectionText("auscultation_ar.json", jsonString)) {
-                if (tempFile.exists()) tempFile.delete()
-                return@withContext Result.failure(Exception("تعذر حفظ ملف الوصف العربي"))
-            }
-            if (tempFile.exists()) tempFile.delete()
-            Result.success(parsed)
-        } catch (e: Exception) {
-            if (tempFile.exists()) tempFile.delete()
-            Result.failure(Exception("تعذر تحميل الوصف العربي — تحقق من الاتصال وحاول مجددًا.", e))
+        // D4: resumable fetch under the unified policy — the partial
+        // survives network failures and resumes by Range; it is
+        // deleted only when the downloaded content fails validation
+        // below. The overlay's absence stays fully silent exactly as
+        // before (any failure is the internal "no overlay" signal).
+        val fetched = fetchToTempResumable(
+            requestFor = {
+                okhttp3.Request.Builder()
+                    .url("${WataniApi.BASE_URL}auscultation_ar.json")
+                    .build()
+            },
+            tempFile = tempFile
+        )
+        if (fetched.isFailure) {
+            return@withContext Result.failure(
+                fetched.exceptionOrNull()
+                    ?: Exception("auscultation_ar unavailable")
+            )
         }
+        val parsed = try {
+            val jsonString = tempFile.readText(Charsets.UTF_8)
+            moshi.adapter(AuscultationArEnvelope::class.java).fromJson(jsonString)
+        } catch (e: Exception) {
+            null
+        }
+        val clips = parsed?.clips
+        if (parsed == null || clips.isNullOrEmpty() || parsed.count != clips.size) {
+            // Verification failure: the partial can never become
+            // valid — this is the one case that deletes it.
+            if (tempFile.exists()) tempFile.delete()
+            return@withContext Result.failure(Exception("محتوى ملف الوصف العربي غير مطابق"))
+        }
+        // Phase-2 hardening: validated plaintext is stored
+        // encrypted through the central section write point.
+        val jsonString = tempFile.readText(Charsets.UTF_8)
+        if (!writeSectionText("auscultation_ar.json", jsonString)) {
+            if (tempFile.exists()) tempFile.delete()
+            return@withContext Result.failure(Exception("تعذر حفظ ملف الوصف العربي"))
+        }
+        if (tempFile.exists()) tempFile.delete()
+        Result.success(parsed)
     }
 
     fun getAuscultationClipFile(fileName: String): File {
