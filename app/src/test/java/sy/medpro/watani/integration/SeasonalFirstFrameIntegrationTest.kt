@@ -92,26 +92,32 @@ class SeasonalFirstFrameIntegrationTest {
 
     @Test
     fun activeEntry_configuredDurationIsRespected() {
-        seedActiveEntry(durationMs = SHORT_STAY_MS)
+        seedActiveEntry(durationMs = MID_STAY_MS)
         var done = false
-        // Manual clock: with the default auto-advancing test clock,
-        // waitForIdle() fast-forwards straight through the stay's
-        // delay() — "not done yet" is unobservable. Driving the
-        // clock by hand makes the configured duration the only
-        // thing that can finish the entry.
-        composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
                 BrandIntroScreen(onDone = { done = true })
             }
         }
+        // Settle under the default auto-advancing clock FIRST: the
+        // composition and its animation load complete, and a 60s
+        // stay is far beyond what waitForIdle fast-forwards through
+        // (the 600s tap-skip case above proves the pattern).
+        // Driving the clock by hand from a COLD composition instead
+        // leaves waitForIdle waiting on a load only the advancing
+        // clock can finish — the deadlock that hung run
+        // 46854868907's unit-test step for over 15 minutes.
         composeRule.waitForIdle()
         assertFalse("the entry must not finish before its configured duration", done)
-        composeRule.mainClock.advanceTimeBy(SHORT_STAY_MS / 2)
+        // From the settled composition, drive the clock by hand:
+        // the configured duration becomes the only thing that can
+        // finish the entry.
+        composeRule.mainClock.autoAdvance = false
+        composeRule.mainClock.advanceTimeBy(MID_STAY_MS / 2)
         composeRule.runOnIdle {
             assertFalse("the entry must not finish at half its configured duration", done)
         }
-        composeRule.mainClock.advanceTimeBy(SHORT_STAY_MS)
+        composeRule.mainClock.advanceTimeBy(MID_STAY_MS)
         composeRule.runOnIdle {
             assertTrue("the entry must finish once its configured duration elapses", done)
         }
@@ -163,6 +169,7 @@ class SeasonalFirstFrameIntegrationTest {
     private companion object {
         const val WAIT_MS = 15_000L
         const val LONG_STAY_MS = 600_000L
+        const val MID_STAY_MS = 60_000L
         const val SHORT_STAY_MS = 2_500L
         const val PREFS_NAME = "seasonal_pack"
         const val KEY_PACK = "pack_json"

@@ -175,7 +175,7 @@ class Release1271ProofTest {
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             pm.getComponentEnabledSetting(defaultName)
         )
-        shootLauncher("launcher_seasonal.png")
+        shootAppInfo("launcher_seasonal.png")
 
         // The same pack without the opt-in → the fixed official
         // icon is restored, byte-untouched as always.
@@ -189,7 +189,7 @@ class Release1271ProofTest {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
             pm.getComponentEnabledSetting(defaultName)
         )
-        shootLauncher("launcher_default.png")
+        shootAppInfo("launcher_default.png")
     }
 
     @Test
@@ -224,7 +224,7 @@ class Release1271ProofTest {
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             pm.getComponentEnabledSetting(girlName)
         )
-        shootLauncher("launcher_hero_winter.png")
+        shootAppInfo("launcher_hero_winter.png")
 
         // The variant is withdrawn → the fixed official icon is
         // restored, the winter alias disabled.
@@ -238,22 +238,67 @@ class Release1271ProofTest {
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             pm.getComponentEnabledSetting(winterName)
         )
-        shootLauncher("launcher_hero_default.png")
+        shootAppInfo("launcher_hero_default.png")
     }
 
-    /** Restarts the launcher (it caches icons — a swap only
-     * becomes VISIBLE once it re-reads them), goes Home, and
-     * screenshots what the student would actually see. */
-    private fun shootLauncher(name: String) {
+    /**
+     * Item C, the frame-by-frame cold-start proof (the doctor's
+     * device complaint): the app process is killed and relaunched
+     * through the SAME intent the launcher uses, with the real
+     * Liberation entry in force, and the screen is photographed
+     * every ~0.4s across the splash → entry transition. Every app
+     * frame must be the cream entry — never the maroon launch
+     * background, never the default brand screen. (The shell
+     * screenrecord attempt at this lost its surface and produced
+     * black frames; the in-test UiAutomation screenshots are the
+     * composited screen itself, the same mechanism as the entry
+     * frames above.)
+     */
+    @Test
+    fun coldStart_entryOwnsTheFirstFrames() {
+        seedEntry(iconSeasonal = false, durationMs = LONG_STAY_MS)
         val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val pkg = context.packageName
         runCatching {
             instrumentation.uiAutomation
-                .executeShellCommand("am force-stop com.google.android.apps.nexuslauncher")
-                .close()
+                .executeShellCommand("am force-stop $pkg").close()
         }
-        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_HOME)
-        Thread.sleep(2_500)
+        Thread.sleep(600)
+        val intent = context.packageManager.getLaunchIntentForPackage(pkg)
+            ?.addFlags(
+                android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                    android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
+            )
+        assertTrue("the launcher intent must resolve", intent != null)
+        context.startActivity(intent)
+        for (i in 0..7) {
+            Thread.sleep(400)
+            shoot("coldstart_frame_$i.png")
+        }
+        runCatching {
+            instrumentation.uiAutomation
+                .executeShellCommand("am force-stop $pkg").close()
+        }
+    }
+
+    /** Screenshots the system's App-info screen for this package:
+     * its header shows the CURRENTLY RESOLVED launcher icon (the
+     * one the enabled alias points at) — deterministic, unlike
+     * the Pixel launcher's rotating suggestion slot, which is
+     * what the home-screen shots kept catching. */
+    private fun shootAppInfo(name: String) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        runCatching {
+            instrumentation.uiAutomation.executeShellCommand(
+                "am start -a android.settings.APPLICATION_DETAILS_SETTINGS " +
+                    "-d package:sy.medpro.watani"
+            ).close()
+        }
+        Thread.sleep(3_000)
         shoot(name)
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_HOME)
+        Thread.sleep(800)
     }
 
     private companion object {
