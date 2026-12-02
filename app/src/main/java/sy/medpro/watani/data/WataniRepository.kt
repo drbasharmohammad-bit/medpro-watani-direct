@@ -441,12 +441,30 @@ class WataniRepository(context: Context) {
     /** The miniature seed, synchronously (see [saveManifestSeed]):
      * a ManifestResponse whose file entries carry names only. Null
      * when no seed was ever written. Pure parse of the line format
-     * lives in [parseManifestSeed] so it is unit-testable. */
+     * lives in [parseManifestSeed] so it is unit-testable.
+     *
+     * Legacy fallback (CI 46831231686, F1 regression): an install
+     * whose disk holds ONLY the full manifest cache — written
+     * before M2 existed, so no miniature seed file was ever saved
+     * — used to seed NOTHING synchronously (manifestVersion null
+     * at the first frame, the F1 spinner back). When the seed file
+     * is absent, the seed is derived ONCE from the full disk
+     * manifest (its stored version + entries are exactly what F1
+     * seeded) and the miniature seed is persisted alongside, so
+     * every later cold start takes the miniature path alone and
+     * the full decrypt+parse stays on IO in
+     * [loadCachedManifestAsync]. The M2 design stands for every
+     * install that has the seed file. */
     fun cachedManifestSeed(): ManifestResponse? {
         return try {
             val file = manifestSeedFile()
-            if (!file.exists()) return null
-            parseManifestSeed(file.readText(Charsets.UTF_8))
+            if (file.exists()) {
+                parseManifestSeed(file.readText(Charsets.UTF_8))
+            } else {
+                val full = loadManifestCache() ?: return null
+                saveManifestSeed(full)
+                full
+            }
         } catch (_: Exception) {
             null
         }
