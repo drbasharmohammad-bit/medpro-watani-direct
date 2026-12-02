@@ -234,6 +234,17 @@ fun BrandIntroScreen(onDone: () -> Unit) {
             .clickable { finish() },
         contentAlignment = Alignment.Center
     ) {
+        // 1.2.71 item C (the doctor's device finding): while a
+        // seasonal entry is in force, the entry owns the screen
+        // from the FIRST frame — the default brand column is not
+        // composed underneath the animation at all. The Lottie
+        // composition lands a few frames after the first frame;
+        // whatever sits underneath IS the flash the student saw
+        // (the maroon icon tile and the light wordmark on cream —
+        // «the red interface» flipping into the entry). With no
+        // entry in force the default column renders exactly as
+        // before, pixel for pixel.
+        if (seasonal !is SeasonalAppearance.Active) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             // ---------- Logo with its copper halo ----------
             AnimatedVisibility(visible = shown, enter = entrance(0, 0.22f)) {
@@ -353,6 +364,7 @@ fun BrandIntroScreen(onDone: () -> Unit) {
                     }
                 }
             }
+        }
         }
         // Seasonal appearance (1.2.68): when the gateway's pack is
         // inside its window AND its Lottie file is already cached

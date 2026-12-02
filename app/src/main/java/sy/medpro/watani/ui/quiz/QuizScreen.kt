@@ -117,7 +117,109 @@ fun QuizScreen(
     var activeQuestionTimerSeconds by remember { mutableStateOf(0) }
     var highlightKeywords by remember { mutableStateOf(true) }
     var showReferenceSheet by remember { mutableStateOf(false) }
-    var score by remember { mutableStateOf(0) }
+    // 1.2.71 (Dr. Morhaf): the score is DERIVED from the answers,
+    // never accumulated — a sitting restored from the progress
+    // store (below) recomputes its exact score, where the old
+    // accumulated counter restarted at zero after any restore
+    // (the latent half of F-14). F-08 semantics are preserved: a
+    // question whose key is invalid (empty correctIndices) never
+    // counts, exactly as the old guarded increment behaved.
+    val score = remember(selectedAnswers, questions) {
+        questions.indices.count { index ->
+            val selected = selectedAnswers[index]
+            selected != null && getCorrectIndices(
+                questions[index],
+                questions[index].options ?: emptyList()
+            ).contains(selected)
+        }
+    }
+
+    // 1.2.71 (Dr. Morhaf): durable per-quiz progress. The store is
+    // keyed by the quiz's identity and, inside it, by each
+    // QUESTION's own key (id / qid / stem hash) — never by the
+    // presented index — so leaving and returning restores the
+    // sitting exactly, a shuffled order cannot rebind an answer
+    // to the wrong question, and the UWorld language copies (same
+    // question ids, different source paths) stay separate
+    // sittings. The restore is SILENT by construction: it only
+    // fills state — every vault/mistakes record still happens
+    // exclusively inside the tap handler below.
+    val quizKey = remember(sourcePath, subjectName, title) {
+        sy.medpro.watani.data.QuizProgressKeys.quizKey(sourcePath, subjectName, title)
+    }
+    val questionKeys = remember(questions) {
+        questions.map { question ->
+            sy.medpro.watani.data.QuizProgressKeys.questionKey(
+                question.id, question.qid, question.text
+            )
+        }
+    }
+    var progressRestored by remember { mutableStateOf(false) }
+    LaunchedEffect(quizKey) {
+        val saved = kotlinx.coroutines.withContext(Dispatchers.IO) {
+            sy.medpro.watani.data.QuizProgressStore.load(context, quizKey)
+        }
+        if (saved != null) {
+            // Fill-only merge: an answer given in the moments
+            // before the restore landed is never overwritten.
+            val mergedAnswers = selectedAnswers.toMutableMap()
+            saved.answers.forEach { (qKey, option) ->
+                val index = questionKeys.indexOf(qKey)
+                if (index >= 0 && index !in mergedAnswers) mergedAnswers[index] = option
+            }
+            selectedAnswers = mergedAnswers
+            val mergedRuledOut = ruledOutMap.toMutableMap()
+            saved.ruledOut.forEach { (qKey, indices) ->
+                val index = questionKeys.indexOf(qKey)
+                if (index >= 0 && index !in mergedRuledOut) mergedRuledOut[index] = indices
+            }
+            ruledOutMap = mergedRuledOut
+        }
+        progressRestored = true
+    }
+    // Persist on every change once the restore has run (saves are
+    // gated so the pre-restore empty state can never clobber the
+    // stored sitting, and an all-empty state writes nothing — the
+    // reset button's clear() is therefore final).
+    LaunchedEffect(selectedAnswers, ruledOutMap, progressRestored) {
+        if (!progressRestored) return@LaunchedEffect
+        if (selectedAnswers.isEmpty() && ruledOutMap.isEmpty()) return@LaunchedEffect
+        val answersSnapshot = selectedAnswers
+        val ruledOutSnapshot = ruledOutMap
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            sy.medpro.watani.data.QuizProgressStore.save(
+                context,
+                quizKey,
+                sy.medpro.watani.data.QuizProgress(
+                    answers = answersSnapshot.entries.associate { (index, option) ->
+                        questionKeys[index] to option
+                    },
+                    ruledOut = ruledOutSnapshot.entries.associate { (index, indices) ->
+                        questionKeys[index] to indices
+                    }
+                )
+            )
+        }
+    }
+    // 1.2.71: presented order for the randomise button — a list of
+    // ORIGINAL question indices (null = the bank's own order).
+    // «دورة كاملة» sittings (sections non-empty) never shuffle:
+    // their order is structural, and the button is not rendered.
+    var questionOrder by androidx.compose.runtime.saveable.rememberSaveable {
+        mutableStateOf<List<Int>?>(null)
+    }
+    val displayOrder = remember(questions, questionOrder) {
+        val order = questionOrder
+        if (order == null || order.size != questions.size ||
+            order.toSet() != questions.indices.toSet()
+        ) {
+            questions.indices.toList()
+        } else {
+            order
+        }
+    }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    var showResetConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedAnswers.size) {
         activeQuestionTimerSeconds = 0
@@ -227,6 +329,39 @@ fun QuizScreen(
                 QuickMedicalReferenceModal(onDismiss = { showReferenceSheet = false })
             }
 
+            if (showResetConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showResetConfirm = false },
+                    title = { Text("إعادة تعيين تقدم هذا الاختبار؟") },
+                    text = {
+                        Text(
+                            "ستُمسح إجاباتك وخياراتك المشطوبة المحفوظة في هذا الاختبار فقط " +
+                                "وتبدأ من جديد. إحصاءاتك العامة وبنك أخطائك لا يتأثران."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showResetConfirm = false
+                                selectedAnswers = emptyMap()
+                                ruledOutMap = emptyMap()
+                                questionTimes = emptyMap()
+                                questionOrder = null
+                                scope.launch {
+                                    kotlinx.coroutines.withContext(Dispatchers.IO) {
+                                        sy.medpro.watani.data.QuizProgressStore.clear(context, quizKey)
+                                    }
+                                    listState.animateScrollToItem(0)
+                                }
+                            }
+                        ) { Text("إعادة التعيين") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showResetConfirm = false }) { Text("إلغاء") }
+                    }
+                )
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -270,6 +405,7 @@ fun QuizScreen(
                     }
                 } else {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -359,12 +495,62 @@ fun QuizScreen(
                                                 Icon(Icons.Default.Science, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
                                             }
                                         )
+                                        // 1.2.71 (Dr. Morhaf): redo the
+                                        // sitting shuffled — same
+                                        // subject, fresh order; answers
+                                        // stay bound to their questions
+                                        // by id. «دورة كاملة» is
+                                        // excluded (its order is the
+                                        // sitting's structure).
+                                        if (sections.isEmpty()) {
+                                            AssistChip(
+                                                onClick = {
+                                                    questionOrder = if (questionOrder == null) {
+                                                        questions.indices.shuffled()
+                                                    } else {
+                                                        null
+                                                    }
+                                                    scope.launch { listState.animateScrollToItem(0) }
+                                                },
+                                                label = { Text(if (questionOrder == null) "خلط الأسئلة" else "استعادة الترتيب", fontSize = 11.sp) },
+                                                leadingIcon = {
+                                                    Icon(Icons.Default.Shuffle, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
+                                                }
+                                            )
+                                        }
+                                        // 1.2.71 (Dr. Morhaf): reset
+                                        // THIS quiz only — its saved
+                                        // progress is wiped and the
+                                        // screen zeroes; vault stats
+                                        // and the mistakes bank are
+                                        // not touched.
+                                        AssistChip(
+                                            onClick = { showResetConfirm = true },
+                                            label = { Text("إعادة تعيين", fontSize = 11.sp) },
+                                            leadingIcon = {
+                                                Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
+                                            }
+                                        )
                                     }
                                 }
                             }
                         }
 
-                        itemsIndexed(questions) { index, question ->
+                        // 1.2.71: items iterate the PRESENTED order
+                        // (displayOrder = original indices) and are
+                        // keyed by the ORIGINAL index, so a shuffled
+                        // sitting keeps every card's state (open
+                        // explanation included) attached to its own
+                        // question. Everything inside still works on
+                        // the original index: answers, timers, the
+                        // mistakes bank's indexInFile and the dawra
+                        // spans are index-true by construction.
+                        itemsIndexed(
+                            displayOrder,
+                            key = { _, originalIndex -> originalIndex }
+                        ) { displayPosition, originalIndex ->
+                            val question = questions[originalIndex]
+                            val index = originalIndex
                             val options = question.options ?: emptyList()
                             val selectedOption = selectedAnswers[index]
                             val isAnswered = selectedOption != null
@@ -418,7 +604,7 @@ fun QuizScreen(
                                     Spacer(modifier = Modifier.height(12.dp))
                                 }
                             QuestionCard(
-                                questionNumber = index + 1,
+                                questionNumber = displayPosition + 1,
                                 question = question,
                                 options = options,
                                 ltr = ltr,
@@ -453,9 +639,10 @@ fun QuizScreen(
                                         // is never graded, scored, or recorded.
                                         if (correctIndices.isNotEmpty()) {
                                             val isCor = correctIndices.contains(optionIndex)
-                                            if (isCor) {
-                                                score++
-                                            }
+                                            // 1.2.71: no score++ here anymore —
+                                            // the score is derived from
+                                            // selectedAnswers above, so a
+                                            // restored sitting recomputes it.
                                             val correctText = options.getOrNull(correctIndices.firstOrNull() ?: 0) ?: ""
                                             val selectedText = options.getOrNull(optionIndex) ?: ""
                                             // Optimistic persistence (1.2.48,
@@ -769,7 +956,12 @@ fun QuestionCard(
     // reveals all of it (embedded text, structured fields, layer
     // content) inline in this card's natural scroll column: no text
     // clipping, no capped height, no nested scroll.
-    var showExplanation by remember(question.id) { mutableStateOf(false) }
+    // 1.2.71 companion fix (Morhaf investigation): the open state
+    // was a plain remember inside a keyless lazy item — scrolling
+    // the card off destroyed it and the explanation collapsed.
+    // Saveable state + the caller's item keys keep it attached to
+    // its question for the whole session.
+    var showExplanation by androidx.compose.runtime.saveable.rememberSaveable(question.id) { mutableStateOf(false) }
     // «الزبدة» tabs (build 1.2.10, doctor's final order 13 Nov 2026):
     // when the question carries a zubda field — its existing تجميعة
     // block, split out of the merged explanation string by the content
@@ -779,7 +971,7 @@ fun QuestionCard(
     // swaps the zubda text into the same card area. A question with no
     // zubda shows NO tab row at all and behaves exactly as in 1.2.9
     // (the same no-content-no-card rule, one level up).
-    var explanationTab by remember(question.id) { mutableStateOf(0) }
+    var explanationTab by androidx.compose.runtime.saveable.rememberSaveable(question.id) { mutableStateOf(0) }
     val hasZubda = !question.zubda.isNullOrBlank()
     val isFav = favList.contains(qId)
 

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import sy.medpro.watani.data.MistakesBank
 import sy.medpro.watani.data.OfflineStudyVault
 import sy.medpro.watani.data.SubjectEnvelope
@@ -42,83 +43,73 @@ import sy.medpro.watani.ui.explanation.rememberExplanationState
 import sy.medpro.watani.ui.theme.*
 import java.io.File
 
-private data class SimQuestion(
-    val id: Int,
-    val specialty: String,
-    val stem: String,
-    val options: List<String>,
-    val correctIndex: Int,
-    val explanation: String,
-    val natId: String? = null
-)
-
-private val sampleExamQuestions = listOf(
-    SimQuestion(
-        1,
-        "الباطنة القلبية",
-        "مريض 62 عاماً مدخن ومرض سكري راجع الإسعاف بألم صدري عاصر خلف القص منذ ساعتين مع تعرق غزير. تخطيط القلب أظهر ارتفاع القطعة ST في المساري II, III, aVF مع هبوط ضغط (85/55 ملم زئبقي) واحتقان وداجيين وإصغاء رئتين صافٍ. ما الخطوة العلاجية الإسعافية الأولى لرفع الضغط؟",
-        listOf(
-            "إعطاء السوائل الوريدية (Normal Saline 0.9%) بحذر",
-            "إعطاء النتروغليسرين تحت اللسان فوراً",
-            "إعطاء الفوروسيميد وريدياً",
-            "إعطاء حاصرات بيتا الوريدية بجرعة عالية"
-        ),
-        0,
-        "احتشاء سفلي (II, III, aVF) مترافق بالثلاثية السريرية لاحتشاء البطين الأيمن (هبوط ضغط + ارتفاع JVP + رئتين صافيتين). البطين الأيمن يعتمد على الحمل القبلي (Preload) لذلك يعالج بالسوائل الوريدية وتُمنع النترات والمدرات لأنها تسبب وهطاً دورانياً."
-    ),
-    SimQuestion(
-        2,
-        "الجراحة العامة",
-        "مريضة 44 عاماً بدينة راجعت بألم في المراق الأيمن ينتشر للكتف الأيمن مع ترفع حروري (38.8°C) واصفرار صلبتين وتخليط ذهني وهبوط ضغط (80/50 ملم زئبقي). ما الإجراء النوعي الإسعافي لتصريف الطرق الصفراوية بعد الإنعاش؟",
-        listOf(
-            "تصوير وتصريف الطرق الصفراوية بالتنظير الراجع (ERCP)",
-            "استئصال المرارة التنظيري الفوري",
-            "تفتيت الحصيات بالأمواج الصادمة من خارج الجسم",
-            "المراقبة المحافظة بالصادات الفموية فقط"
-        ),
-        0,
-        "خماسية رينولدز (ثلاثية شاركو + صدمة + تبدل وعي) تشخص التهاب الطرق الصفراوية الصاعد الوخيم، والـ ERCP هو الإجراء المعياري الأول لفك الانسداد وتصريف القيح."
-    ),
-    SimQuestion(
-        3,
-        "طب الأطفال",
-        "رضيع بعمر 4 أسابيع أُحضر بشكوى إقياءات نافورية غير صفراوية تزداد تدريجياً بعد كل رضاعة، مع بقاء الرضيع جائعاً. ما الاضطراب الشاردي والاستقلابي الكلاسيكي المتوقع؟",
-        listOf(
-            "قلاء استقلابي ناقص الكلور وناقص البوتاسيوم",
-            "حماض استقلابي مرتفع الفجوة الأنيونية",
-            "حماض استقلابي مفرط الكلور",
-            "قلاء تنفسي مع فرط بوتاسيوم الدم"
-        ),
-        0,
-        "في تضيق البواب الضخامي الوليدي يفقد الرضيع حمض كلور الماء المعدي (HCl) بالإقياءات المتكررة مع تفعيل الألدوستيرون الثانوي للتجفاف، مما يسبب قلاءً استقلابياً ناقص الكلور وناقص البوتاسيوم."
-    ),
-    SimQuestion(
-        4,
-        "النسائية والتوليد",
-        "حامل في الأسبوع 33 راجعت بنزف تناسلي أحمر قانئ غزير غير مؤلم تماماً بدأ أثناء النوم. الرحم لينة غير متقبضة ودقات قلب الجنين 145/د. ما الإجراء المحظور قطعياً في هذه اللحظة؟",
-        listOf(
-            "إجراء المس المهبلي الإصبعي لفحص عنق الرحم",
-            "إجراء الإيكو لتحديد موقع المشيمة",
-            "فتح خطين وريديين وسحب زمرة وتصالب",
-            "مراقبة تخطيط قلب الجنين (CTG)"
-        ),
-        0,
-        "النزف الأحمر القانئ غير المؤلم في الثلث الثالث يوجه للمشيمة المنزاحة (Placenta Previa)، ويُمنع المس المهبلي منعاً باتاً قبل نفي المشيمة المنزاحة بالإيكو لتجنب النزف الصاعق."
-    ),
-    SimQuestion(
-        5,
-        "الباطنة الصدرية",
-        "مريض 70 عاماً راجع بذات رئة مكتسبة من المجتمع، وبدء تخليط ذهني حديث، وتسرع تنفس (34/د)، وتوتر شرياني 85/55 ملم زئبقي، ويوريا الدم 52 ملغ/دل. كم يبلغ حرز CURB-65 وما مكان التدبير المعتمد؟",
-        listOf(
-            "حرز 5 من 5 — قبول في العناية المشددة (ICU)",
-            "حرز 1 من 5 — علاج خارج المشفى بصاد فموي",
-            "حرز 2 من 5 — مراقبة منزلية",
-            "حرز 0 من 5 — لا يحتاج صادات"
-        ),
-        0,
-        "معايير CURB-65 الخمسة متحققة جميعاً (تخليط ذهني، يوريا > 42 ملغ/دل أو BUN > 19، تنفس ≥ 30، ضغط < 90/60، عمر ≥ 65) مما يستوجب القبول في العناية المشددة."
-    )
-)
+/**
+ * Builds one sitting (1.2.71, diagnosis items B-1/B-2/B-3/B-6):
+ * reads the downloaded section cache, maps every envelope
+ * question to an [ExamPoolQuestion] candidate, then lets
+ * [ExamPoolBuilder] apply the chip's EXPLICIT scope, dedupe and
+ * the exam-size sample — or the option-shuffled built-in
+ * fallback when nothing relevant is downloaded. Runs on IO
+ * (called inside withContext): the old code did this whole read
+ * + Moshi parse synchronously inside the Start button's onClick
+ * on the main thread — with the full banks downloaded that froze
+ * the tap for seconds.
+ */
+private fun buildExamQuestions(
+    context: android.content.Context,
+    scope: ExamScope
+): List<ExamPoolQuestion> {
+    val candidates = mutableListOf<ExamPoolQuestion>()
+    val dir = File(context.filesDir, "sections_cache")
+    if (dir.exists() && dir.isDirectory) {
+        val moshi = com.squareup.moshi.Moshi.Builder()
+            .add(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory())
+            .build()
+        val adapter = moshi.adapter(SubjectEnvelope::class.java)
+        dir.listFiles()?.forEach { file ->
+            if (!file.name.endsWith(".json")) return@forEach
+            if (file.name.contains("cases") || file.name.contains("guide") ||
+                file.name.contains("osce")
+            ) {
+                return@forEach
+            }
+            try {
+                val text = sy.medpro.watani.data.SectionCacheCrypto.readText(context, file)
+                    ?: return@forEach
+                val env = adapter.fromJson(text) ?: return@forEach
+                val subjName = env.subjectName ?: file.name.substringBefore(".json")
+                env.topics?.forEach { topic ->
+                    topic.questions?.forEach { q ->
+                        val opts = q.options ?: emptyList()
+                        // F-08: an invalid key excludes the question
+                        // from the simulation entirely (unchanged).
+                        val correctIdx = getCorrectIndices(q, opts).firstOrNull()
+                        if (correctIdx != null) {
+                            candidates += ExamPoolQuestion(
+                                id = q.id,
+                                specialty = subjName,
+                                stem = q.text ?: "",
+                                options = opts,
+                                correctIndex = correctIdx,
+                                explanation = q.explanation ?: ""
+                            )
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                // A file that is not a subject envelope (e.g. the
+                // «دورة كاملة» arrays) contributes nothing — the
+                // same skip the old inline parser applied.
+            }
+        }
+    }
+    val pool = ExamPoolBuilder.buildPool(candidates, scope)
+    return if (pool.isEmpty()) {
+        ExamPoolBuilder.fallbackExam(kotlin.random.Random.Default)
+    } else {
+        ExamPoolBuilder.takeExam(pool, kotlin.random.Random.Default)
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -133,7 +124,12 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
     var ruledOut by remember { mutableStateOf(mapOf<Int, Set<Int>>()) }
     var flaggedQuestions by remember { mutableStateOf(setOf<Int>()) }
     var showLabModal by remember { mutableStateOf(false) }
-    var activeQuestions by remember { mutableStateOf(sampleExamQuestions) }
+    var activeQuestions by remember { mutableStateOf(ExamPoolBuilder.sampleQuestions()) }
+    // 1.2.71 B-1: the pool build moved off the main thread; while
+    // it runs the Start button shows its loading state instead of
+    // freezing on the tap.
+    var buildingExam by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     // Back-navigation fix (1.2.22): the system back button steps
     // exactly like the top-bar back — from RUNNING/REPORT it returns
@@ -155,31 +151,37 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
             OfflineStudyVault.ensureInitialized(context)
             activeQuestions.forEachIndexed { idx, q ->
                 val userAns = answers[idx]
-                val isCor = userAns == q.correctIndex
-                val selText = q.options.getOrNull(userAns ?: -1) ?: ""
-                val corText = q.options.getOrNull(q.correctIndex) ?: ""
-                OfflineStudyVault.recordQuestionAttempt(
-                    context = context,
-                    subjectTitle = q.specialty,
-                    questionId = "sim_${q.id}_$idx",
-                    questionText = q.stem,
-                    selectedOptionText = selText,
-                    correctOptionText = corText,
-                    explanation = q.explanation,
-                    isCorrect = isCor
-                )
+                val isSample = q.id?.startsWith("SAMPLE") == true
+                // 1.2.71 B-4: an UNANSWERED question used to be
+                // recorded in the study vault as a WRONG attempt
+                // (userAns null graded false with an empty
+                // selection), polluting the student's statistics.
+                // Only real attempts are recorded now — the same
+                // guard the mistakes-bank call below always had.
+                if (userAns != null) {
+                    OfflineStudyVault.recordQuestionAttempt(
+                        context = context,
+                        subjectTitle = q.specialty,
+                        questionId = "sim_${q.id ?: "sample"}_$idx",
+                        questionText = q.stem,
+                        selectedOptionText = q.options.getOrNull(userAns) ?: "",
+                        correctOptionText = q.options.getOrNull(q.correctIndex) ?: "",
+                        explanation = q.explanation,
+                        isCorrect = userAns == q.correctIndex
+                    )
+                }
                 // بنك أخطائي (1.2.5): questions the student actually
                 // answered wrong join the mistakes bank (unanswered
                 // ones stay out — never attempted, nothing to review).
-                // Real bank questions key on their natId; the built-in
+                // Real bank questions key on their bank id; the built-in
                 // sample questions fall back to the stem-hash key.
                 if (userAns != null && userAns != q.correctIndex) {
                     MistakesBank.recordWrong(
                         context = context,
                         bank = "simulator",
                         file = "",
-                        questionId = q.natId,
-                        indexInFile = if (q.natId != null) idx else -1,
+                        questionId = if (isSample) null else q.id,
+                        indexInFile = if (isSample) -1 else idx,
                         subject = q.specialty,
                         stem = q.stem,
                         options = q.options,
@@ -289,67 +291,54 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Button(
                                 onClick = {
-                                    val dir = File(context.filesDir, "sections_cache")
-                                    val list = mutableListOf<SimQuestion>()
-                                    if (dir.exists() && dir.isDirectory) {
-                                        dir.listFiles()?.forEach { file ->
-                                            if (file.name.endsWith(".json") && !file.name.contains("cases") && !file.name.contains("guide") && !file.name.contains("osce")) {
-                                                try {
-                                                    val text = sy.medpro.watani.data.SectionCacheCrypto.readText(context, file) ?: throw IllegalStateException("section cache unreadable")
-                                                    val moshi = com.squareup.moshi.Moshi.Builder().add(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory()).build()
-                                                    val env = moshi.adapter(SubjectEnvelope::class.java).fromJson(text)
-                                                    val subjName = env?.subjectName ?: file.name.substringBefore(".json")
-                                                    env?.topics?.forEach { topic ->
-                                                        topic.questions?.forEach { q ->
-                                                            val qSpec = subjName
-                                                            val opts = q.options ?: emptyList()
-                                                            // F-08: invalid key -> the question is
-                                                            // excluded from the simulation entirely
-                                                            // instead of being graded as option 0.
-                                                            val correctIdx = getCorrectIndices(q, opts).firstOrNull()
-                                                            if (opts.isNotEmpty() && correctIdx != null) {
-                                                                list.add(
-                                                                    SimQuestion(
-                                                                        id = list.size + 1,
-                                                                        specialty = qSpec,
-                                                                        stem = q.text ?: "",
-                                                                        options = opts,
-                                                                        correctIndex = correctIdx,
-                                                                        explanation = q.explanation ?: "",
-                                                                        natId = q.id
-                                                                    )
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-                                                } catch (_: Exception) {}
-                                            }
+                                    if (buildingExam) return@Button
+                                    buildingExam = true
+                                    val requestedScope = when (selectedSpecialty) {
+                                        "الباطنة والجراحة" -> ExamScope.INTERNAL_AND_SURGERY
+                                        "الأطفال والنسائية" -> ExamScope.PEDS_AND_OBGYN
+                                        else -> ExamScope.ALL
+                                    }
+                                    // 1.2.71 B-1: the pool is built on
+                                    // IO; the exam starts when it is
+                                    // ready (the button shows the
+                                    // loading state meanwhile).
+                                    scope.launch {
+                                        val built = kotlinx.coroutines.withContext(
+                                            kotlinx.coroutines.Dispatchers.IO
+                                        ) {
+                                            buildExamQuestions(context, requestedScope)
                                         }
+                                        activeQuestions = built
+                                        answers = emptyMap()
+                                        ruledOut = emptyMap()
+                                        flaggedQuestions = emptySet()
+                                        currentIndex = 0
+                                        buildingExam = false
+                                        mode = "RUNNING"
+                                        // بوابة الأدوات (1.2.54): بدء امتحان
+                                        // محاكاة مولّد = استخدام واحد للأداة.
+                                        sy.medpro.watani.data.ToolUsageStore.recordUse(context, "exam_simulator")
                                     }
-                                    val filtered = when (selectedSpecialty) {
-                                        "الباطنة والجراحة" -> list.filter { it.specialty.contains("باطنة", true) || it.specialty.contains("جراحة", true) }
-                                        "الأطفال والنسائية" -> list.filter { it.specialty.contains("أطفال", true) || it.specialty.contains("نسائية", true) }
-                                        else -> list
-                                    }
-                                    activeQuestions = if (filtered.isNotEmpty()) filtered.shuffled().take(15) else sampleExamQuestions
-
-                                    answers = emptyMap()
-                                    ruledOut = emptyMap()
-                                    flaggedQuestions = emptySet()
-                                    currentIndex = 0
-                                    mode = "RUNNING"
-                                    // بوابة الأدوات (1.2.54): بدء امتحان
-                                    // محاكاة مولّد = استخدام واحد للأداة.
-                                    sy.medpro.watani.data.ToolUsageStore.recordUse(context, "exam_simulator")
                                 },
+                                enabled = !buildingExam,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                                 shape = MaterialTheme.shapes.medium) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = null)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("بدء الامتحان التجريبي الآن", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                if (buildingExam) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.dp,
+                                        color = Color.White
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("جارٍ تجهيز الأسئلة…", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                } else {
+                                    Icon(Icons.Default.PlayArrow, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("بدء الامتحان التجريبي الآن", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
@@ -565,20 +554,29 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                         }
                     }
 
-                    itemsIndexed(activeQuestions) { idx, q ->
+                    // 1.2.71 B-5: keyed items + saveable open state —
+                    // the report's explanation used to collapse when
+                    // its card scrolled off and back (the same
+                    // keyless-remember defect as the quiz cards).
+                    itemsIndexed(
+                        activeQuestions,
+                        key = { idx, q -> q.id ?: "exam-$idx" }
+                    ) { idx, q ->
                         val userAns = answers[idx]
                         val isCorrect = userAns == q.correctIndex
                         // Unified explanation rule (Nov 2026): the embedded
                         // explanation is already rendered above — the layer
                         // lookup runs only when it is blank.
                         val simExplanationState = rememberExplanationState(
-                            normalizeExplanationKey(q.natId),
+                            normalizeExplanationKey(q.id),
                             enabled = q.explanation.isBlank()
                         )
                         // «إظهار الشرح» (build 1.2.3): the embedded
                         // explanation in the review list is gated by
                         // the same button as everywhere else.
-                        var simShowExplanation by remember(q.natId ?: idx.toString()) { mutableStateOf(false) }
+                        var simShowExplanation by androidx.compose.runtime.saveable.rememberSaveable(
+                            q.id ?: idx.toString()
+                        ) { mutableStateOf(false) }
                         Card(
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),

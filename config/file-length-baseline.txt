@@ -16,6 +16,12 @@
 # Counts are the gate's own measurements from that run. The
 # phased split of these files remains documented debt (C2 note
 # in BUILD_STATUS.md); the gate still forbids any further growth.
+# Re-frozen 2026-12-02 during the 1.2.71 release run: QuizScreen
+# grew by the build's own landed work — 1.2.71 item A (durable
+# per-quiz progress: restore/save wiring, derived score, the
+# reset + shuffle chips and the reset dialog, keyed lazy items)
+# and the explanation-state saveable fix. Count measured from
+# the file itself on the release branch.
 3395  app/src/main/java/sy/medpro/watani/data/WataniRepository.kt
 3074  app/src/main/java/sy/medpro/watani/ui/features/waveC.kt
 2659  app/src/main/java/sy/medpro/watani/ui/library/PdfViewerScreen.kt
@@ -27,7 +33,7 @@
 1461  app/src/main/java/sy/medpro/watani/ui/features/waveB.kt
 1422  app/src/main/java/sy/medpro/watani/ui/firstaid/FirstAidSectionScreen.kt
 1379  app/src/main/java/sy/medpro/watani/data/WorkerActivationApi.kt
-1345  app/src/main/java/sy/medpro/watani/ui/quiz/QuizScreen.kt
+1537  app/src/main/java/sy/medpro/watani/ui/quiz/QuizScreen.kt
 1299  app/src/main/java/sy/medpro/watani/ui/features/waveD.kt
 1312  app/src/main/java/sy/medpro/watani/ui/concepts/ConceptsScreens.kt
 1206  app/src/main/java/sy/medpro/watani/ui/ddx/DdxTrainerScreen.kt

@@ -1,0 +1,234 @@
+package sy.medpro.watani.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.google.firebase.auth.FirebaseAuth
+import org.json.JSONObject
+
+/**
+ * Per-quiz answer progress (build 1.2.71, Dr. Morhaf's
+ * recommendation) — the persistence [QuizScreen] never had.
+ *
+ * The investigation behind the build: every bank renders through
+ * QuizScreen, whose answers lived only in the composition (and in
+ * `rememberSaveable`, which the screen-state navigation discards).
+ * Any detour — back to the subject, a concept detour, another
+ * screen — zeroed the sitting, which is exactly what the doctor
+ * reported («after I press show-explanation everything I did
+ * disappears» — the button itself erases nothing; LEAVING does).
+ *
+ * Shape, following [MistakesBank]: per-account SharedPreferences
+ * (`watani_quiz_progress`, suffixed with the account uid), one
+ * org.json book, an in-memory cache behind a lock. The book is
+ * keyed per QUIZ (source path + subject + title) and, inside a
+ * quiz, per QUESTION — by the question's own id (or qid, or a
+ * normalized stem hash), NEVER by its presented index, so a
+ * shuffled order or a language switch can never rebind an answer
+ * to the wrong question.
+ *
+ * Pure core ([QuizProgressKeys] + [QuizProgressBook]) is
+ * unit-tested; the store half is a thin persistence shell.
+ */
+data class QuizProgress(
+    val answers: Map<String, Int> = emptyMap(),
+    val ruledOut: Map<String, Set<Int>> = emptyMap(),
+    val updatedAt: Long = 0L
+)
+
+object QuizProgressKeys {
+
+    /**
+     * One quiz's identity: its source path (which bank/file it was
+     * opened from), its subject and its title. Two sittings of the
+     * same topic share progress; the Arabic and English copies of
+     * a bank are DIFFERENT quizzes (different source paths) even
+     * though their questions share ids — the student answers each
+     * copy separately.
+     */
+    fun quizKey(sourcePath: String?, subjectName: String?, title: String): String =
+        listOf(sourcePath, subjectName, title)
+            .joinToString(separator = "|") { it?.trim().orEmpty() }
+
+    /**
+     * One question's identity inside a quiz: its own id first
+     * (the explanation-key rule — `id` beats `qid`), then a
+     * numeric/string qid normalized to plain digits, then the
+     * normalized stem hash (the same FNV hash [MistakeKeys] uses).
+     */
+    fun questionKey(id: String?, qid: Any?, stem: String?): String {
+        val cleanId = id?.trim().orEmpty()
+        val qidText = when (qid) {
+            null -> ""
+            is Double -> if (qid % 1.0 == 0.0) qid.toLong().toString() else qid.toString()
+            is Float -> if (qid % 1.0f == 0.0f) qid.toLong().toString() else qid.toString()
+            is Number -> qid.toString()
+            else -> qid.toString().trim()
+        }
+        return when {
+            cleanId.isNotEmpty() -> "id:$cleanId"
+            qidText.isNotBlank() -> "id:$qidText"
+            else -> "stem:" + MistakeKeys.stemHash(stem ?: "")
+        }
+    }
+}
+
+object QuizProgressBook {
+
+    /** The book stays bounded: a student's whole library of
+     * in-progress quizzes is small; anything past the cap is by
+     * definition stale and pruned oldest-first on write. */
+    const val MAX_QUIZZES = 100
+
+    fun upsert(
+        book: Map<String, QuizProgress>,
+        quizKey: String,
+        progress: QuizProgress
+    ): Map<String, QuizProgress> {
+        val next = book.toMutableMap()
+        next[quizKey] = progress
+        if (next.size > MAX_QUIZZES) {
+            val oldestFirst = next.entries.sortedBy { it.value.updatedAt }
+            val excess = next.size - MAX_QUIZZES
+            oldestFirst.take(excess).forEach { next.remove(it.key) }
+        }
+        return next
+    }
+
+    fun remove(book: Map<String, QuizProgress>, quizKey: String): Map<String, QuizProgress> =
+        if (quizKey in book) book - quizKey else book
+}
+
+object QuizProgressStore {
+
+    private const val PREF_BASE = "watani_quiz_progress"
+    private const val KEY_BOOK_JSON = "book_json"
+
+    private val lock = Any()
+    private var cache: MutableMap<String, QuizProgress>? = null
+    private var cacheOwner: String? = null
+
+    private fun ownerUid(): String? = try {
+        FirebaseAuth.getInstance().currentUser?.uid
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun prefs(context: Context): SharedPreferences {
+        val uid = ownerUid()
+        val name = if (uid.isNullOrBlank()) PREF_BASE else "${PREF_BASE}_$uid"
+        return context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE)
+    }
+
+    private fun loadLocked(context: Context): MutableMap<String, QuizProgress> {
+        val owner = ownerUid()
+        val cached = cache
+        if (cached != null && cacheOwner == owner) return cached
+        val raw = prefs(context).getString(KEY_BOOK_JSON, null)
+        val loaded = if (raw.isNullOrBlank()) mutableMapOf() else parseBook(raw)
+        cache = loaded
+        cacheOwner = owner
+        return loaded
+    }
+
+    private fun persistLocked(context: Context, book: Map<String, QuizProgress>) {
+        prefs(context).edit().putString(KEY_BOOK_JSON, serializeBook(book)).apply()
+    }
+
+    /** The saved progress of one quiz, or null when the student
+     * never answered in it (or reset it). */
+    fun load(context: Context, quizKey: String): QuizProgress? = synchronized(lock) {
+        loadLocked(context)[quizKey]
+    }
+
+    /** Writes one quiz's progress (stamped now), replacing its
+     * previous entry. Called on every answer / rule-out tap. */
+    fun save(context: Context, quizKey: String, progress: QuizProgress) {
+        synchronized(lock) {
+            val stamped = progress.copy(updatedAt = System.currentTimeMillis())
+            val next = QuizProgressBook.upsert(loadLocked(context), quizKey, stamped)
+            cache = next.toMutableMap()
+            cacheOwner = ownerUid()
+            persistLocked(context, next)
+        }
+    }
+
+    /** The reset button: this quiz's entry is wiped; every other
+     * quiz, the vault stats and the mistakes bank are untouched. */
+    fun clear(context: Context, quizKey: String) {
+        synchronized(lock) {
+            val next = QuizProgressBook.remove(loadLocked(context), quizKey)
+            cache = next.toMutableMap()
+            cacheOwner = ownerUid()
+            persistLocked(context, next)
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // org.json shape:
+    // {"quizzes":{"<quizKey>":{"answers":{"<qKey>":2},
+    //   "ruledOut":{"<qKey>":[0,3]},"updatedAt":123}}}
+    // ---------------------------------------------------------------
+
+    private fun serializeBook(book: Map<String, QuizProgress>): String {
+        val quizzes = JSONObject()
+        for ((quizKey, progress) in book) {
+            val answers = JSONObject()
+            for ((qKey, option) in progress.answers) answers.put(qKey, option)
+            val ruledOut = JSONObject()
+            for ((qKey, indices) in progress.ruledOut) {
+                val arr = org.json.JSONArray()
+                indices.sorted().forEach { arr.put(it) }
+                ruledOut.put(qKey, arr)
+            }
+            quizzes.put(
+                quizKey,
+                JSONObject()
+                    .put("answers", answers)
+                    .put("ruledOut", ruledOut)
+                    .put("updatedAt", progress.updatedAt)
+            )
+        }
+        return JSONObject().put("quizzes", quizzes).toString()
+    }
+
+    private fun parseBook(raw: String): MutableMap<String, QuizProgress> = try {
+        val out = mutableMapOf<String, QuizProgress>()
+        val quizzes = JSONObject(raw).optJSONObject("quizzes")
+        if (quizzes != null) {
+            val keys = quizzes.keys()
+            while (keys.hasNext()) {
+                val quizKey = keys.next()
+                val entry = quizzes.optJSONObject(quizKey) ?: continue
+                val answers = mutableMapOf<String, Int>()
+                entry.optJSONObject("answers")?.let { obj ->
+                    val answerKeys = obj.keys()
+                    while (answerKeys.hasNext()) {
+                        val qKey = answerKeys.next()
+                        if (obj.has(qKey)) answers[qKey] = obj.getInt(qKey)
+                    }
+                }
+                val ruledOut = mutableMapOf<String, Set<Int>>()
+                entry.optJSONObject("ruledOut")?.let { obj ->
+                    val ruledKeys = obj.keys()
+                    while (ruledKeys.hasNext()) {
+                        val qKey = ruledKeys.next()
+                        val arr = obj.optJSONArray(qKey) ?: continue
+                        val indices = mutableSetOf<Int>()
+                        for (i in 0 until arr.length()) indices += arr.getInt(i)
+                        ruledOut[qKey] = indices
+                    }
+                }
+                out[quizKey] = QuizProgress(
+                    answers = answers,
+                    ruledOut = ruledOut,
+                    updatedAt = entry.optLong("updatedAt", 0L)
+                )
+            }
+        }
+        out
+    } catch (_: Exception) {
+        // A corrupt book degrades to "no saved progress" — the
+        // quizzes themselves are never affected.
+        mutableMapOf()
+    }
+}

@@ -302,6 +302,19 @@ class MainActivity : ComponentActivity() {
                     .getInsetsController(window, window.decorView)
                 barController.isAppearanceLightStatusBars = true
                 barController.isAppearanceLightNavigationBars = true
+                // 1.2.71 item C: the WINDOW background too. Before
+                // the first frame the window shows the launch
+                // theme's background (maroon + logo tile); with an
+                // entry in force that maroon phase is exactly the
+                // «red interface» the doctor photographed flashing
+                // before the cream entry. Repainting the window
+                // background cream here — before setContent — makes
+                // the entry own every frame the app itself draws.
+                // No entry in force: nothing is written and the
+                // launch background stays as shipped.
+                window.setBackgroundDrawable(
+                    android.graphics.drawable.ColorDrawable(creamArgb)
+                )
             }
         } catch (_: Exception) { }
         // 1.2.23: re-seed the local reminder alarms (they survive via
