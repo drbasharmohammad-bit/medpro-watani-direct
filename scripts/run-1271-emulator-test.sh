@@ -44,22 +44,29 @@ if grep -q "^OK (" instrument-announce.txt; then :; else code=1; fi
 mkdir -p proof1271_screenshots/coldstart
 adb shell am force-stop sy.medpro.watani || true
 sleep 1
+# Record the whole cold start on-device; SIGINT stops
+# screenrecord cleanly so the file is finalised for pulling.
 adb shell screenrecord --size 720x1560 --bit-rate 4000000 /sdcard/coldstart.mp4 &
-REC_PID=$!
-sleep 0.3
-adb shell am start -n sy.medpro.watani/.MainActivity >/dev/null 2>&1 \
+sleep 0.5
+adb shell am start -W -n sy.medpro.watani/.MainActivity >/dev/null 2>&1 \
   || adb shell monkey -p sy.medpro.watani -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
-for i in $(seq -w 1 10); do
-  adb shell screencap -p /sdcard/cold_f$i.png || true
+# Stills straddling the splash -> entry transition: exec-out is a
+# single round-trip (the old shell-file + pull path lost most
+# frames under load). Delays are cumulative: ~0s, 0s, 0.4s, 0.8s,
+# 1.6s, 2.8s, 4.8s, 7.8s after launch.
+n=0
+for d in 0 0 0.4 0.4 0.8 1.2 2 3; do
+  sleep $d
+  n=$((n + 1))
+  fn=$(printf "frame_%02d.png" $n)
+  adb exec-out screencap -p > "proof1271_screenshots/coldstart/$fn" 2>/dev/null || true
 done
+adb shell pkill -2 screenrecord || true
 sleep 2
-kill $REC_PID 2>/dev/null || true
-sleep 1
 adb pull /sdcard/coldstart.mp4 proof1271_screenshots/coldstart/coldstart.mp4 2>/dev/null || true
-for i in $(seq -w 1 10); do
-  adb pull /sdcard/cold_f$i.png "proof1271_screenshots/coldstart/frame_$i.png" 2>/dev/null || true
-  size=$(stat -c%s "proof1271_screenshots/coldstart/frame_$i.png" 2>/dev/null || echo 0)
-  if [ "$size" -lt 1000 ]; then rm -f "proof1271_screenshots/coldstart/frame_$i.png"; fi
+for f in proof1271_screenshots/coldstart/frame_*.png; do
+  size=$(stat -c%s "$f" 2>/dev/null || echo 0)
+  if [ "$size" -lt 1000 ]; then rm -f "$f"; fi
 done
 adb shell am force-stop sy.medpro.watani || true
 

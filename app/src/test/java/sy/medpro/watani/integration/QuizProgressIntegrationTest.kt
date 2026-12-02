@@ -178,10 +178,19 @@ class QuizProgressIntegrationTest {
     }
 
     private fun tapClickableWithText(text: String) {
-        composeRule.onNode(
+        // The DEEPEST matching node wins: fetch order is pre-order
+        // (ancestors first), and an ancestor container can carry a
+        // click action of its own — the first match is not
+        // necessarily the control that owns the text (the option
+        // Surface, the chip). Taking the last match targets the
+        // innermost clickable that contains the text.
+        val collection = composeRule.onAllNodes(
             hasClickAction() and hasAnyDescendant(hasText(text)),
             useUnmergedTree = true
-        ).performSemanticsAction(SemanticsActions.OnClick)
+        )
+        val count = collection.fetchSemanticsNodes().size
+        assertTrue("no clickable node contains: $text", count > 0)
+        collection[count - 1].performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun progressShows(answered: Int, total: Int): Boolean =
@@ -189,7 +198,18 @@ class QuizProgressIntegrationTest {
             .fetchSemanticsNodes().isNotEmpty()
 
     private fun assertProgress(answered: Int, total: Int) {
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) { progressShows(answered, total) }
+        try {
+            composeRule.waitUntil(timeoutMillis = WAIT_MS) { progressShows(answered, total) }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            // Self-diagnosing: the failure message carries the
+            // whole semantics tree, so a CI failure shows exactly
+            // what the screen held instead of a bare timeout.
+            throw AssertionError(
+                "progress $answered/$total never showed; tree:\n" +
+                    composeRule.onRoot(useUnmergedTree = true).printToString(),
+                e
+            )
+        }
     }
 
     private fun semanticsWalk(): List<SemanticsNode> {

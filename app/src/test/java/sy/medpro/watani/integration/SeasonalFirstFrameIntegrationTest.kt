@@ -94,15 +94,27 @@ class SeasonalFirstFrameIntegrationTest {
     fun activeEntry_configuredDurationIsRespected() {
         seedActiveEntry(durationMs = SHORT_STAY_MS)
         var done = false
+        // Manual clock: with the default auto-advancing test clock,
+        // waitForIdle() fast-forwards straight through the stay's
+        // delay() — "not done yet" is unobservable. Driving the
+        // clock by hand makes the configured duration the only
+        // thing that can finish the entry.
+        composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
                 BrandIntroScreen(onDone = { done = true })
             }
         }
         composeRule.waitForIdle()
-        Thread.sleep(SHORT_STAY_MS / 2)
         assertFalse("the entry must not finish before its configured duration", done)
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) { done }
+        composeRule.mainClock.advanceTimeBy(SHORT_STAY_MS / 2)
+        composeRule.runOnIdle {
+            assertFalse("the entry must not finish at half its configured duration", done)
+        }
+        composeRule.mainClock.advanceTimeBy(SHORT_STAY_MS)
+        composeRule.runOnIdle {
+            assertTrue("the entry must finish once its configured duration elapses", done)
+        }
     }
 
     @Test
