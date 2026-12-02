@@ -1042,6 +1042,7 @@ class MainActivity : ComponentActivity() {
                                                 "المختبرات وغازات الدم"
                                             ),
                                             "الأدوات" to listOf(
+                                                "مركز الإعلانات",
                                                 "الإشعارات والتذكير",
                                                 "إعدادات الويدجت",
                                                 "الوضع الليلي",
@@ -1093,6 +1094,7 @@ class MainActivity : ComponentActivity() {
                                                     "ملاحظاتي" -> Icons.Default.NoteAlt
                                                     "سجلّ حالاتي" -> Icons.Default.Assignment
                                                     "زوادة الطالب" -> Icons.Default.Lightbulb
+                                                    "مركز الإعلانات" -> Icons.Default.Campaign
                                                     "الإشعارات والتذكير" -> Icons.Default.Notifications
                                                     "إعدادات الويدجت" -> Icons.Default.Widgets
                                                     "الوضع الليلي" -> Icons.Default.DarkMode
@@ -1702,6 +1704,13 @@ class MainActivity : ComponentActivity() {
                                                         )
                                                     }
                                                 }
+                                                // مركز الإعلانات (1.2.70، A2): مدخله من
+                                                // الدرج الجانبي (مجموعة «الأدوات») حصرًا —
+                                                // الدرج قائمة تنقّل قائمة بذاتها، فلا
+                                                // تتكرر بطاقة على الرئيسية ولا بتبويب
+                                                // الأدوات، وتبقى «الإشعارات والتذكير»
+                                                // (إعدادات تنبيهات الجهاز) وجهة منفصلة.
+                                                "مركز الإعلانات" -> sy.medpro.watani.ui.announce.AnnouncementCenterScreen(onBack = { drawerScreen = null })
                                                 "الإشعارات والتذكير" -> sy.medpro.watani.ui.notify.NotificationSettingsScreen(onBack = { drawerScreen = null })
                                                 "إعدادات الويدجت" -> sy.medpro.watani.ui.widget.WidgetSettingsScreen(onBack = { drawerScreen = null })
                                                 "الحالات الألمانية" -> GermanCasesScreen(onBack = { drawerScreen = null })
