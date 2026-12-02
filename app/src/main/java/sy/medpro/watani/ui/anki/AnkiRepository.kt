@@ -46,53 +46,65 @@ class AnkiRepository(private val context: Context) {
         sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
     )
 
-    suspend fun load(): AnkiSet = withContext(Dispatchers.IO) {
-        // Working copy: adopted cache first, bundled asset as the
-        // guaranteed floor. Both are parsed through the same strict
-        // validation; an invalid cache falls back to the asset.
-        // Audit fix (21 Nov 2026, N+1 sweep N1-02): the parse is
-        // MEMOIZED per process (keyed by the text's SHA-256) and the
-        // remote freshness fetch runs AT MOST ONCE per process. The
-        // old code re-parsed the whole 5.2MB / 9,071-card set AND
-        // re-downloaded it (up to 3 attempts) on EVERY entry into
-        // the Anki screen, which also delayed the cards until the
-        // fetch settled — on a dead connection, for its full retry
-        // cycle. Adoption semantics are unchanged: a newer remote is
-        // still fully validated and atomically persisted, just not
-        // re-fetched on every screen entry within one session.
+    /**
+     * 1.2.70 O2 — THE LOCAL SEAM: the working copy that is ALREADY
+     * on the device (adopted cache first, bundled asset as the
+     * guaranteed floor), parsed through the same strict validation
+     * (an invalid cache falls back to the asset). No network is
+     * touched here, ever — this is what [load] now returns
+     * immediately, and what the O2 test pins.
+     */
+    suspend fun loadLocal(): AnkiSet = withContext(Dispatchers.IO) {
         val cachedText = readCache()
         val cachedSet = cachedText?.let { memoizedParse(it) }
-        val working: Pair<String?, AnkiSet> = when {
-            cachedSet != null -> cachedText to cachedSet
+        when {
+            cachedSet != null -> cachedSet
             else -> {
                 val assetText = readBundledAsset()
-                assetText to (assetText?.let { memoizedParse(it) }
-                    ?: AnkiSet(version = null, subjects = emptyList()))
+                assetText?.let { memoizedParse(it) }
+                    ?: AnkiSet(version = null, subjects = emptyList())
             }
         }
-        var workingText = working.first
-        var workingSet = working.second
+    }
 
-        if (!sessionFetchDone) {
-            sessionFetchDone = true
-            val remoteText = fetchRemote()
-            if (remoteText != null) {
-                val remoteSet = memoizedParse(remoteText)
-                val remoteVersion = remoteSet?.version?.takeIf { it.isNotBlank() }
-                val workingVersion = workingSet.version?.takeIf { it.isNotBlank() }
-                if (remoteSet != null && remoteVersion != null &&
-                    AnkiValidation.isStrictlyNewer(remoteVersion, workingVersion)
-                ) {
-                    // Atomic adoption: content + version persist together,
-                    // only after full validation above.
-                    if (persistCache(remoteText)) {
-                        workingText = remoteText
-                        workingSet = remoteSet
-                    }
-                }
+    /**
+     * 1.2.70 O2: local-first delivery. The old load() awaited the
+     * remote freshness fetch (up to 3 attempts × the DOWNLOAD
+     * profile's timeouts) BEFORE returning the working copy — on a
+     * dead connection the cards waited out the whole retry cycle
+     * although a complete set was already on the device (the audit's
+     * F-O2, and the real defect behind the anki.json size item Z5).
+     * Now: the local set returns at once, and the freshness fetch
+     * runs as a BACKGROUND refresh (still at most once per process,
+     * N1-02). A strictly-newer remote is validated and atomically
+     * persisted exactly as before, then published on [refreshedSet]
+     * so an open screen adopts it live; otherwise it is simply the
+     * working copy the next entry loads.
+     */
+    suspend fun load(): AnkiSet {
+        val local = loadLocal()
+        startBackgroundRefresh(local)
+        return local
+    }
+
+    private fun startBackgroundRefresh(workingSet: AnkiSet) {
+        if (sessionFetchDone) return
+        sessionFetchDone = true
+        refreshScope.launch {
+            val remoteText = fetchRemote() ?: return@launch
+            val remoteSet = memoizedParse(remoteText) ?: return@launch
+            val remoteVersion = remoteSet.version?.takeIf { it.isNotBlank() }
+                ?: return@launch
+            val workingVersion = workingSet.version?.takeIf { it.isNotBlank() }
+            if (!AnkiValidation.isStrictlyNewer(remoteVersion, workingVersion)) {
+                return@launch
+            }
+            // Atomic adoption: content + version persist together,
+            // only after full validation above.
+            if (persistCache(remoteText)) {
+                _refreshedSet.value = remoteSet
             }
         }
-        workingSet
     }
 
     /** validatedParse behind a per-process memo: the same text is
@@ -148,7 +160,22 @@ class AnkiRepository(private val context: Context) {
         return null
     }
 
-    private companion object {
+    companion object {
+        /** O2: the set adopted by the background refresh during
+         * this process (null until one lands). The flashcards
+         * screen collects it and swaps its working set live. */
+        private val _refreshedSet =
+            kotlinx.coroutines.flow.MutableStateFlow<AnkiSet?>(null)
+        val refreshedSet: kotlinx.coroutines.flow.StateFlow<AnkiSet?> =
+            _refreshedSet.asStateFlow()
+
+        /** O2: the refresh's own scope — documented fire-and-forget
+         * (M11 pattern): a SupervisorJob on IO, owned by the
+         * process, never by a screen. */
+        private val refreshScope = kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
+        )
+
         /** N1-02: the remote freshness fetch runs once per process. */
         @Volatile
         var sessionFetchDone: Boolean = false

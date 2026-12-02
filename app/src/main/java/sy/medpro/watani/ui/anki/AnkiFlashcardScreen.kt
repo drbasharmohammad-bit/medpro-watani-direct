@@ -46,6 +46,14 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
         set = AnkiRepository(context.applicationContext).load()
     }
 
+    // 1.2.70 O2: load() now returns the on-device set immediately
+    // and refreshes in the background; when the refresh adopts a
+    // newer set it lands here and swaps the working set live.
+    val refreshedSet by AnkiRepository.refreshedSet.collectAsStateWithLifecycle()
+    LaunchedEffect(refreshedSet) {
+        refreshedSet?.let { set = it }
+    }
+
     val loadedSet = set
     val subjects = loadedSet?.subjects.orEmpty()
     val allCards = remember(loadedSet) { loadedSet?.cards.orEmpty() }
