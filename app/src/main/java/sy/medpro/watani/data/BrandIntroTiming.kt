@@ -7,23 +7,27 @@ import java.io.File
  * Brand-intro stay timing (the 1.8s default since 1.2.21;
  * seasonal extension 1.2.69, the doctor's order after the
  * Liberation Day trial: the fixed 1.8s cut the corrected 4.5s
- * entry animation mid-play).
+ * entry animation mid-play — and his amendment the same day:
+ * the duration is FLEXIBLE, read from the seasonal entry
+ * itself, not fixed in code).
  *
- * The rule is deliberately narrow: the intro's stay is
- * [DEFAULT_STAY_MS] EXACTLY as before, unless a seasonal entry
- * is in force ([SeasonalAppearance.Active]) AND its cached
- * animation's own duration is known and longer — then the stay
- * covers the whole animation plus a small tail margin, so the
- * settled final frame is seen before the intro advances.
+ * The stay is decided by a strict fallback chain:
+ *  1. A seasonal entry in force ([SeasonalAppearance.Active])
+ *     carrying a valid `durationMs` (> 0, set from the
+ *     gateway/panel per entry) → the stay IS that value.
+ *  2. Otherwise, when the entry's cached animation duration
+ *     can be measured from the Lottie file's own header
+ *     (fr / ip / op — the same fields the player itself runs
+ *     by), the stay covers the whole animation plus a small
+ *     tail margin, so the settled final frame is seen before
+ *     the intro advances.
+ *  3. Otherwise → [DEFAULT_STAY_MS], exactly as since 1.2.21.
+ *
+ * The chain only ever reads what is already on disk (the
+ * appearance resolves from cache only), and any unreadable or
+ * headerless file reads as "unknown" — never a longer guess.
  * Tap-to-skip is untouched either way: a tap finishes at once,
  * whatever the stay.
- *
- * The animation duration is read from the Lottie file's own
- * header (fr / ip / op — the same fields the player itself
- * runs by), off the entry path's critical timing: the file is
- * already on disk (appearance resolves from cache only), and
- * any unreadable or headerless file reads as "unknown", which
- * falls back to the default stay — never a longer guess.
  */
 object BrandIntroTiming {
 
@@ -31,21 +35,24 @@ object BrandIntroTiming {
     const val DEFAULT_STAY_MS = 1800L
 
     /** Small tail after a seasonal animation's last frame, so
-     * the settled frame registers before the intro advances. */
+     * the settled frame registers before the intro advances
+     * (fallback chain step 2 only — a configured `durationMs`
+     * is used exactly as set). */
     const val SEASONAL_TAIL_MS = 300L
 
     private const val MILLIS_PER_SECOND = 1000.0
 
-    /** The intro's stay for this launch: the default, extended
-     * only by an active seasonal entry with a known, longer
-     * animation duration. Never shorter than the default. */
+    /** The intro's stay for this launch, by the fallback chain
+     * in the class doc: the active entry's configured
+     * `durationMs` when valid, else its measured animation
+     * duration + tail, else the default. Never shorter than
+     * the default on the measured path. */
     fun stayMs(appearance: SeasonalAppearance, animationDurationMs: Long?): Long {
-        val extended = if (appearance is SeasonalAppearance.Active) {
-            animationDurationMs?.let { it + SEASONAL_TAIL_MS }
-        } else {
-            null
-        }
-        return maxOf(DEFAULT_STAY_MS, extended ?: DEFAULT_STAY_MS)
+        if (appearance !is SeasonalAppearance.Active) return DEFAULT_STAY_MS
+        val configured = appearance.entry.durationMs
+        if (configured > 0L) return configured
+        val measured = animationDurationMs ?: return DEFAULT_STAY_MS
+        return maxOf(DEFAULT_STAY_MS, measured + SEASONAL_TAIL_MS)
     }
 
     /** The duration encoded in a Lottie file's header:

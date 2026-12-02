@@ -78,10 +78,12 @@ import sy.medpro.watani.ui.theme.ThmanyahFontFamily
  * no sleeps, no network, no disk waits.
  *
  * Seasonal extension (1.2.69): when a seasonal entry is in
- * force, the stay extends to cover its animation's full
- * duration plus a small tail ([BrandIntroTiming]) — the fixed
- * 1.8s used to cut the Liberation Day animation mid-play.
- * With no entry in force the stay is the 1.8s above, exactly.
+ * force, the stay follows [BrandIntroTiming]'s chain — the
+ * entry's own configured `durationMs` first (the duration is
+ * flexible, set per entry from the gateway), else its
+ * animation's measured duration plus a small tail, else the
+ * 1.8s above, exactly. The fixed 1.8s used to cut the
+ * Liberation Day animation mid-play.
  */
 @Composable
 fun BrandIntroScreen(onDone: () -> Unit) {
@@ -98,9 +100,10 @@ fun BrandIntroScreen(onDone: () -> Unit) {
     // resolved from the stored pack + on-disk cache only (no
     // network, no waiting — see the render block below). It is
     // resolved up here because it also drives the stay: with an
-    // entry in force the intro stays for its animation's full
-    // duration + a small tail (1.2.69, BrandIntroTiming); with
-    // none, the stay is the default 1.8s exactly.
+    // entry in force the intro stays by BrandIntroTiming's
+    // chain (the entry's configured durationMs, else its
+    // animation's measured duration + a small tail — 1.2.69);
+    // with none, the stay is the default 1.8s exactly.
     val seasonal = remember(context) { SeasonalPackStore.appearance(context) }
     val stayMs = remember(seasonal) {
         BrandIntroTiming.stayMs(
@@ -268,8 +271,9 @@ fun BrandIntroScreen(onDone: () -> Unit) {
         // file draws nothing, and entry never waits for any
         // download (assets are prefetched in the background by
         // SeasonalPackStore.refreshAssets). The one timing
-        // change (1.2.69): the stay extends to the animation's
-        // full duration (BrandIntroTiming, resolved above).
+        // change (1.2.69): the stay follows the entry's
+        // configured durationMs / measured animation duration
+        // (BrandIntroTiming, resolved above).
         if (seasonal is SeasonalAppearance.Active) {
             val composition by rememberLottieComposition(
                 LottieCompositionSpec.File(seasonal.animationFile.absolutePath)

@@ -21,8 +21,13 @@ import java.io.File
  *       { "animationUrl": "https://…/day1.json",
  *         "imageUrl": "https://…/day1.png",
  *         "greetingText": "…",
+ *         "durationMs": 4500,
  *         "startAt": 1796446800000, "endAt": 1796533199999 },
  *       … ] }
+ *
+ * `durationMs` is optional (1.2.69): the owner-set stay of the
+ * entry screen while this entry is in force — see
+ * [BrandIntroTiming] for the fallback chain when it is absent.
  *
  * The entry whose window contains «now» is the look of the
  * moment; outside every window the appearance is the default,
@@ -44,7 +49,15 @@ data class SeasonalEntry(
     val imageUrl: String,
     val greetingText: String,
     val startMs: Long,
-    val endMs: Long
+    val endMs: Long,
+    /** Owner-set intro stay for this entry, in milliseconds
+     * (1.2.69 amendment: the duration is FLEXIBLE, read from
+     * the entry itself — not fixed in code). 0 = absent; the
+     * intro then falls back to the animation's measured
+     * duration, then to the default stay (BrandIntroTiming).
+     * Deliberately NOT part of [fingerprint]: it changes no
+     * asset, so a duration-only edit must not refetch files. */
+    val durationMs: Long = 0L
 ) {
     fun isActiveAt(nowMs: Long): Boolean =
         startMs > 0L && endMs >= startMs && nowMs in startMs..endMs
@@ -65,6 +78,7 @@ data class SeasonalEntry(
         .put("greetingText", greetingText)
         .put("startAt", startMs)
         .put("endAt", endMs)
+        .put("durationMs", durationMs)
 
     companion object {
         private const val MAX_GREETING = 300
@@ -88,12 +102,16 @@ data class SeasonalEntry(
             val startMs = obj.optLong("startAt", 0L)
             val endMs = obj.optLong("endAt", 0L)
             if (startMs <= 0L || endMs < startMs) return null
+            // Optional owner-set intro stay: only a positive
+            // value is a setting; anything else reads as absent
+            // (it never invalidates the entry itself).
+            val durationMs = obj.optLong("durationMs", 0L).takeIf { it > 0L } ?: 0L
             // Entry-screen-only scope (the doctor's correction,
             // 1.2.68): an entry without an entry animation can
             // never show anything — image/greeting fields are
             // carried as inert metadata only.
             if (animationUrl.isEmpty()) return null
-            return SeasonalEntry(animationUrl, imageUrl, greeting, startMs, endMs)
+            return SeasonalEntry(animationUrl, imageUrl, greeting, startMs, endMs, durationMs)
         }
     }
 }
