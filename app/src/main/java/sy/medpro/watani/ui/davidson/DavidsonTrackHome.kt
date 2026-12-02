@@ -122,13 +122,9 @@ fun DavidsonTrackScreen(
     var reloadTick by remember(lang) { mutableStateOf(0) }
     var layers by remember(lang) { mutableStateOf<Map<String, DavidsonLayerDto>>(emptyMap()) }
     var downloaded by remember(lang) { mutableStateOf(false) }
-    // 1.2.72 D2: the whole-track download round is owned by the
-    // process-wide manager — its scope outlives this screen, so
-    // navigating away no longer kills the round — and the screen
-    // only renders the round's published state for its language:
-    // the file counter while it runs, the decided failure text
-    // when it ends in failure.
-    val downloadManager = DavidsonTrackDownloadManager.shared
+    // 1.2.72 D2: the download round is owned by the process-wide
+    // manager (its scope outlives this screen); the screen only
+    // renders its published state for this language.
     val dlState = rememberDavDownloadState(lang) { downloaded = true }
     val downloading = dlState.running && dlState.lang == lang
     val downloadFailed = !dlState.running && dlState.failed && dlState.lang == lang
@@ -171,11 +167,7 @@ fun DavidsonTrackScreen(
                     layers = layers,
                     downloading = downloading,
                     downloaded = downloaded,
-                    onDownload = {
-                        downloadManager.start(lang) { onProgress ->
-                            store.downloadTrack(lang, onProgress)
-                        }
-                    },
+                    onDownload = { startDavTrackDownload(store, lang) },
                     downloadDone = if (dlState.lang == lang) dlState.done else 0,
                     downloadTotal = if (dlState.lang == lang) dlState.total else 0,
                     downloadFailed = downloadFailed
@@ -379,6 +371,13 @@ private fun DavChapterCard(data: DavChapterCardData, strings: DavStrings, onClic
             Spacer(Modifier.height(12.dp))
             DavSegments(filled = data.filled, total = CHAPTER_SEGMENTS)
         }
+    }
+}
+
+/** Starts the manager's whole-track round for [lang]. */
+private fun startDavTrackDownload(store: DavidsonStore, lang: String) {
+    DavidsonTrackDownloadManager.shared.start(lang) { onProgress ->
+        store.downloadTrack(lang, onProgress)
     }
 }
 
