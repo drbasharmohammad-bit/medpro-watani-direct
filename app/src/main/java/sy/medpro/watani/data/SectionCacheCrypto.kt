@@ -86,8 +86,22 @@ object SectionCacheCrypto {
      * plaintext JSON file to encrypted form on first read. Returns null
      * when the file is missing, undecryptable and not legacy JSON.
      */
+    /** 1.2.70 M4b: ciphertext size above which a section read takes
+     * the STREAMING path (decrypt to a temp plaintext file with the
+     * existing ContentEncryption.decryptFile, then parse/read from
+     * that file) instead of holding the whole ciphertext + plaintext
+     * + String in memory at once. The on-disk format is byte-for-byte
+     * the current one — only the read path changes. */
+    const val STREAM_READ_THRESHOLD_BYTES = 4L * 1024 * 1024
+
     fun readText(context: Context, file: File): String? {
         if (!file.exists()) return null
+        if (file.length() > STREAM_READ_THRESHOLD_BYTES) {
+            readTextStreaming(context, file)?.let { return it }
+            // Streaming failed: fall through to the in-memory path —
+            // it also owns the legacy-plaintext decision below, so a
+            // large LEGACY file still migrates exactly as before.
+        }
         ContentEncryption.decryptFileToText(file)?.let { return it }
         // Legacy plaintext (pre-hardening cache): accept only real JSON
         // text that predates this install's encrypted store (SEC-S8
@@ -104,5 +118,22 @@ object SectionCacheCrypto {
         if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return null
         writeText(context, file, plain)
         return plain
+    }
+
+    /** 1.2.70 M4b streaming read: decrypts [file] to a temp plaintext
+     * file via the existing streaming GCM path
+     * (ContentEncryption.decryptFile — same key, same IV+tag format),
+     * reads the text from that file, and always deletes the temp.
+     * Returns null on any failure (caller falls back). */
+    private fun readTextStreaming(context: Context, file: File): String? {
+        val tmp = File(file.parentFile, file.name + ".stream.tmp")
+        return try {
+            if (!ContentEncryption.decryptFile(context, file, tmp)) return null
+            tmp.readText(Charsets.UTF_8)
+        } catch (_: Exception) {
+            null
+        } finally {
+            try { tmp.delete() } catch (_: Exception) { }
+        }
     }
 }

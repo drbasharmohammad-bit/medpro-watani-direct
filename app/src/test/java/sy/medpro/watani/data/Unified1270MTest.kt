@@ -39,4 +39,15 @@ class Unified1270MTest {
     }
 }
 
+
+    // M4b — the streaming-read threshold is the audited 4MB and the
+    // streaming path is what readText takes above it. Red before:
+    // the constant (and path) did not exist — every read held the
+    // whole file in memory three times over.
+    @Test
+    fun m4b_streamThresholdIsFourMegabytes() {
+        org.junit.Assert.assertEquals(
+            4L * 1024 * 1024, SectionCacheCrypto.STREAM_READ_THRESHOLD_BYTES
+        )
+    }
 }
