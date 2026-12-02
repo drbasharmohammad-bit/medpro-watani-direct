@@ -50,6 +50,9 @@ data class ReleaseNotes(
             return fromJson(obj)
         }
 
+        // Validation guard clauses are the readable shape here
+        // (same pattern as SeasonalEntry.fromJson).
+        @Suppress("ReturnCount")
         fun fromJson(obj: JSONObject?): ReleaseNotes? {
             if (obj == null) return null
             val buildCode = obj.optInt("buildCode", 0)
@@ -82,9 +85,9 @@ object ReleaseNotesPolicy {
         notes: ReleaseNotes?,
         currentVersionCode: Long,
         lastSeenBuildCode: Int
-    ): Boolean {
-        if (notes == null || currentVersionCode <= 0L) return false
-        if (notes.buildCode.toLong() != currentVersionCode) return false
-        return lastSeenBuildCode != notes.buildCode
-    }
+    ): Boolean =
+        notes != null &&
+            currentVersionCode > 0L &&
+            notes.buildCode.toLong() == currentVersionCode &&
+            lastSeenBuildCode != notes.buildCode
 }

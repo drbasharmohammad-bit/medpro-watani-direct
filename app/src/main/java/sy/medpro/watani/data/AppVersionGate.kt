@@ -94,6 +94,11 @@ object AppVersionGate {
         // يمسّ بوابة الإصدار ولا الدخول إطلاقًا.
         SeasonalPackStore.updateFromConfig(context, config)
         SeasonalPackStore.refreshAssets(context)
+        // الأيقونة الموسمية (1.2.70، الحزمة A3): نفس الجلبة تحسم
+        // أي alias أيقونة مفعّل — مدخل نافذ بعلم iconSeasonal
+        // صريح ⇒ الموسمية، وكل حالة أخرى (بما فيها انتهاء
+        // النافذة) ⇒ الأصلية. الشعار الرسمي نفسه لا يُمسّ.
+        LauncherIconSwitcher.applyFromStoredPack(context)
         return isUpdateRequired(context)
     }
 }

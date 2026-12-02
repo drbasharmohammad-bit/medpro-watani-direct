@@ -28,9 +28,8 @@ data class Announcement(
     companion object {
         /** One row; null when it carries no usable id. */
         fun fromJson(obj: JSONObject?): Announcement? {
-            if (obj == null) return null
-            val id = obj.optLong("id", 0L)
-            if (id <= 0L) return null
+            val id = obj?.optLong("id", 0L) ?: 0L
+            if (obj == null || id <= 0L) return null
             val expires = if (obj.isNull("expires_at")) {
                 null
             } else {

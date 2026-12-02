@@ -57,7 +57,15 @@ data class SeasonalEntry(
      * duration, then to the default stay (BrandIntroTiming).
      * Deliberately NOT part of [fingerprint]: it changes no
      * asset, so a duration-only edit must not refetch files. */
-    val durationMs: Long = 0L
+    val durationMs: Long = 0L,
+    /** Seasonal launcher icon opt-in (1.2.70, package A3): only
+     * an entry that EXPLICITLY carries `iconSeasonal: true`
+     * may switch the launcher icon to the seasonal alias while
+     * its window is in force (see [LauncherIconPolicy]). Absent
+     * or false = the icon NEVER switches for this entry. Also
+     * deliberately NOT part of [fingerprint]: it changes no
+     * entry-screen asset. */
+    val iconSeasonal: Boolean = false
 ) {
     fun isActiveAt(nowMs: Long): Boolean =
         startMs > 0L && endMs >= startMs && nowMs in startMs..endMs
@@ -79,6 +87,7 @@ data class SeasonalEntry(
         .put("startAt", startMs)
         .put("endAt", endMs)
         .put("durationMs", durationMs)
+        .put("iconSeasonal", iconSeasonal)
 
     companion object {
         private const val MAX_GREETING = 300
@@ -106,12 +115,17 @@ data class SeasonalEntry(
             // value is a setting; anything else reads as absent
             // (it never invalidates the entry itself).
             val durationMs = obj.optLong("durationMs", 0L).takeIf { it > 0L } ?: 0L
+            // Seasonal icon opt-in (1.2.70, A3): only an explicit
+            // JSON true counts — anything else is "not requested".
+            val iconSeasonal = obj.optBoolean("iconSeasonal", false)
             // Entry-screen-only scope (the doctor's correction,
             // 1.2.68): an entry without an entry animation can
             // never show anything — image/greeting fields are
             // carried as inert metadata only.
             if (animationUrl.isEmpty()) return null
-            return SeasonalEntry(animationUrl, imageUrl, greeting, startMs, endMs, durationMs)
+            return SeasonalEntry(
+                animationUrl, imageUrl, greeting, startMs, endMs, durationMs, iconSeasonal
+            )
         }
     }
 }

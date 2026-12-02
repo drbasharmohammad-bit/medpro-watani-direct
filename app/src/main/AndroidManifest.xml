@@ -62,13 +62,48 @@
             android:label="@string/app_name"
             android:theme="@style/Theme.MyApplication"
             android:launchMode="singleTop"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden">
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
+
+        <!-- Seasonal launcher icon (build 1.2.70, package A3):
+             the LAUNCHER entry lives on two activity-aliases of
+             MainActivity, switched at runtime by
+             data/LauncherIconSwitcher under the seasonal pack's
+             windows (an in-force entry must explicitly carry
+             iconSeasonal=true; every other state = default).
+             The DEFAULT alias is enabled and carries the official
+             icon exactly as before. The SEASONAL alias is DISABLED
+             by default and carries the same official artwork with
+             only a frame/corner badge drawn around it — the
+             official logo file itself is never modified. -->
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivityDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivitySeasonal"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_seasonal"
+            android:roundIcon="@mipmap/ic_launcher_seasonal_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <provider
             android:name="androidx.core.content.FileProvider"

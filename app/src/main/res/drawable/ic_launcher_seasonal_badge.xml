@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Seasonal overlay for the launcher icon (1.2.70, A3),
+     drawn in the adaptive-icon 108x108 viewport ON TOP of the
+     official artwork: a thin antique-gold frame inset inside
+     the safe zone and a gold corner badge (disc + star) at the
+     bottom-end corner. The artwork underneath is the official
+     logo file, byte-for-byte; this drawable contains no part
+     of the logo itself. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Gold frame, inset 10 units inside the canvas edge. -->
+    <path
+        android:pathData="M14,14 L94,14 L94,94 L14,94 Z"
+        android:strokeColor="#C2A059"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+    <!-- Corner badge disc (bottom-end): gold ring, maroon core. -->
+    <path
+        android:pathData="M84,84 m-13,0 a13,13 0,1 1,26 0 a13,13 0,1 1,-26 0"
+        android:fillColor="#C2A059" />
+    <path
+        android:pathData="M84,84 m-10,0 a10,10 0,1 1,20 0 a10,10 0,1 1,-20 0"
+        android:fillColor="#2D1015" />
+    <!-- Badge star, gold, centred on the disc. -->
+    <path
+        android:pathData="M84,77 L86.1,81.9 L91.4,82.4 L87.4,85.9 L88.6,91.1 L84,88.3 L79.4,91.1 L80.6,85.9 L76.6,82.4 L81.9,81.9 Z"
+        android:fillColor="#C2A059" />
+</vector>

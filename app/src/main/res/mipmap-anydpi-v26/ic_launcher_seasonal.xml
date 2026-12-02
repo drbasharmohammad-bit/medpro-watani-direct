@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Seasonal launcher icon (1.2.70, A3): SAME background and
+     SAME official artwork as the official adaptive icon; the
+     foreground only adds a frame + corner badge AROUND the
+     artwork (drawable/ic_launcher_seasonal_foreground). The
+     official logo files are never modified. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_seasonal_foreground" />
+</adaptive-icon>
