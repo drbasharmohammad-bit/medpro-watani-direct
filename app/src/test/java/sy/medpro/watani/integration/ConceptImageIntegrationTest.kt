@@ -81,7 +81,15 @@ class ConceptImageIntegrationTest {
                 CONCEPT_IMAGE_DESCRIPTION, useUnmergedTree = true
             ).fetchSemanticsNodes().size == 1
         }
-        composeRule.onNodeWithText(IMG_TOPIC).assertExists()
+        // The topic text legitimately appears on more than one
+        // node of the composed page (header card + section label),
+        // so existence is asserted over all matches, exactly as
+        // the sibling tests below do — the ordering proof itself
+        // lives in assertImageSitsAboveTheExplanation.
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText(IMG_TOPIC)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         assertImageSitsAboveTheExplanation()
     }
 

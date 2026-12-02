@@ -144,6 +144,7 @@ class Unified1270RedTest {
             fileName = name,
             expectedSize = 999L
         )
+        tempAsDir.delete()
 
         assertTrue("the sabotaged update attempt must fail", result.isFailure)
         assertTrue(
@@ -151,6 +152,5 @@ class Unified1270RedTest {
             target.exists()
         )
         assertEquals(3L, target.length())
-        tempAsDir.delete()
     }
 }
