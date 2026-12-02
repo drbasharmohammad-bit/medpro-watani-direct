@@ -60,11 +60,10 @@ object BrandIntroTiming {
      * is missing, empty, unparseable, or its header carries no
      * usable frame range — the caller falls back to the
      * default stay. */
-    fun animationDurationMs(animationFile: File?): Long? {
+    fun animationDurationMs(file: File?): Long? {
+        val usable = file?.takeIf { it.exists() && it.length() > 0L }
         val header = try {
-            durationFile
-                ?.takeIf { it.exists() && it.length() > 0L }
-                ?.let { JSONObject(it.readText()) }
+            usable?.let { JSONObject(it.readText()) }
         } catch (_: Exception) {
             null
         }
