@@ -161,10 +161,31 @@ object TipsRepository {
                                 .joinToString("") { "%02x".format(it) }
                                 .substring(0, SHA_PREFIX_LENGTH)
                             if (verifyAgainstEntry(written, streamedHash, entry)) {
-                                tmp.renameTo(file)
-                                val hash = entry?.hash?.trim()?.takeIf { it.isNotEmpty() }
-                                    ?: streamedHash
-                                storePackHash(context, subject, hash)
+                                // 1.2.70 D10: the hash is stored ONLY
+                                // after a CONFIRMED install — a failed
+                                // rename used to record the new hash
+                                // while the old file stayed in place,
+                                // so the stale pack posed as current
+                                // until the manifest changed again.
+                                var installedOk = tmp.renameTo(file)
+                                if (!installedOk) {
+                                    // BookletDownloadManager fallback:
+                                    // copy over, then confirm by size.
+                                    installedOk = try {
+                                        tmp.copyTo(file, overwrite = true)
+                                        tmp.delete()
+                                        file.exists() && file.length() == written
+                                    } catch (_: Exception) {
+                                        false
+                                    }
+                                }
+                                if (installedOk) {
+                                    val hash = entry?.hash?.trim()?.takeIf { it.isNotEmpty() }
+                                        ?: streamedHash
+                                    storePackHash(context, subject, hash)
+                                } else {
+                                    tmp.delete()
+                                }
                             } else {
                                 tmp.delete()
                             }
