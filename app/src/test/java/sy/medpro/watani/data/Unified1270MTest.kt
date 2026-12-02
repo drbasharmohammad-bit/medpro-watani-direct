@@ -38,4 +38,5 @@ class Unified1270MTest {
         org.junit.Assert.assertNull(WataniRepository.parseManifestSeed(""))
     }
 }
+
 }

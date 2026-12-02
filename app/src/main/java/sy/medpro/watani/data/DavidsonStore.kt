@@ -196,10 +196,22 @@ class DavidsonStore(context: Context) {
     }
 
     /** sha256[:16] of a local file — the content manifest's
-     * fingerprint convention. */
+     * fingerprint convention.
+     *
+     * 1.2.70 M4a: the digest is fed in 64KB chunks — the old body
+     * read the WHOLE file into memory (`file.readBytes()`) for a
+     * 16-char fingerprint, on files that can be whole PDF booklets.
+     * The chunked update produces the identical digest. */
     private fun sha256File16(file: File): String? = runCatching {
-        MessageDigest.getInstance("SHA-256").digest(file.readBytes())
-            .joinToString("") { "%02x".format(it) }.substring(0, MANIFEST_HASH_LENGTH)
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(HASH_CHUNK_BYTES)
+            var read: Int
+            while (input.read(buffer).also { read = it } != -1) {
+                digest.update(buffer, 0, read)
+            }
+        }
+        digest.digest().joinToString("") { "%02x".format(it) }.substring(0, MANIFEST_HASH_LENGTH)
     }.getOrNull()
 
     /** One cached figure's silent revalidation — CHEAP since
@@ -702,6 +714,9 @@ class DavidsonStore(context: Context) {
     companion object {
         const val PREFS_NAME = "davidson_progress"
         private const val MANIFEST_HASH_LENGTH = 16
+
+        /** 1.2.70 M4a: sha256File16 chunk size. */
+        private const val HASH_CHUNK_BYTES = 64 * 1024
         private const val MAX_FETCH_ATTEMPTS = 3
         private const val STREAM_BUFFER_BYTES = 64 * 1024
         private const val MANIFEST_CACHE_TTL_MS = 5L * 60 * 1000
