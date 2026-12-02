@@ -345,7 +345,7 @@ class MainActivity : ComponentActivity() {
                 // «زوادة الطالب» (1.2.51): connectivity return is one
                 // of the outbox flush triggers — silent, best-effort.
                 try {
-                    sy.medpro.watani.data.TipsRepository.onAppStart(this@MainActivity)
+                    sy.medpro.watani.data.TipsRepository.onAppStartScheduled(this@MainActivity) // 1.2.70 S5: deduped single scheduled run
                 } catch (_: Exception) { }
             }
         }
@@ -354,7 +354,7 @@ class MainActivity : ComponentActivity() {
         // «زوادة الطالب» (1.2.51): app start is an outbox flush
         // trigger (silent; a signed-out start is a no-op).
         try {
-            sy.medpro.watani.data.TipsRepository.onAppStart(this)
+            sy.medpro.watani.data.TipsRepository.onAppStartScheduled(this) // 1.2.70 S5: deduped single scheduled run
         } catch (_: Exception) { }
         // TEAM-3 device-protection (single wiring line): FLAG_SECURE on this
         // window (same call as before, via SecurityChecks) + app-close sweep

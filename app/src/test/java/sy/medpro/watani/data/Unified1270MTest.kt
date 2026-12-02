@@ -50,4 +50,15 @@ class Unified1270MTest {
             4L * 1024 * 1024, SectionCacheCrypto.STREAM_READ_THRESHOLD_BYTES
         )
     }
+
+    // S5 — the scheduled onAppStart gate: one run at a time, runs
+    // spaced by the minimum interval. Red before: no gate existed;
+    // MainActivity fired onAppStart twice per cold start.
+    @Test
+    fun s5_onAppStartGateCollapsesDuplicates() {
+        org.junit.Assert.assertTrue(TipsRepository.onAppStartGateOpen(100_000L, 0L, false))
+        org.junit.Assert.assertFalse(TipsRepository.onAppStartGateOpen(100_000L, 0L, true))
+        org.junit.Assert.assertFalse(TipsRepository.onAppStartGateOpen(110_000L, 100_000L, false))
+        org.junit.Assert.assertTrue(TipsRepository.onAppStartGateOpen(131_000L, 100_000L, false))
+    }
 }

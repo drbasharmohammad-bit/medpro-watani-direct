@@ -314,6 +314,54 @@ object TipsRepository {
 
     fun syncInBackground(context: Context) = onAppStart(context)
 
+    // 1.2.70 S5: onAppStart used to fire TWICE per cold start from
+    // MainActivity (once directly in onCreate, once again from the
+    // network callback's first onAvailable) and again at every
+    // connectivity return. The internal outbox gate made that
+    // harmless but wasteful at the most contended moment of the
+    // process. This scheduled variant is the ONE entry MainActivity
+    // uses now: concurrent/duplicate calls collapse into a single
+    // run, and runs are spaced by [ON_APP_START_MIN_INTERVAL_MS].
+    @Volatile
+    private var onAppStartInFlight = false
+
+    @Volatile
+    private var lastOnAppStartRunMs = 0L
+
+    fun onAppStartScheduled(context: Context) {
+        val now = System.currentTimeMillis()
+        synchronized(this) {
+            if (onAppStartInFlight) return
+            if (now - lastOnAppStartRunMs < ON_APP_START_MIN_INTERVAL_MS) return
+            onAppStartInFlight = true
+            lastOnAppStartRunMs = now
+        }
+        val eng = engine(context)
+        if (eng == null) {
+            synchronized(this) { onAppStartInFlight = false }
+            return
+        }
+        // FIRE-AND-FORGET (1.2.70 M11, unified wording): deliberately
+        // ownerless — short, self-contained, fully try/caught; its
+        // result is awaited by nobody and the outbox re-drives any
+        // loss at the next trigger.
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                eng.syncNow()
+            } catch (_: Exception) {
+            } finally {
+                synchronized(this@TipsRepository) { onAppStartInFlight = false }
+            }
+        }
+    }
+
+    /** Pure S5 gate decision (unit-testable): may a scheduled run
+     * start at [nowMs] given the last run and in-flight state? */
+    fun onAppStartGateOpen(nowMs: Long, lastRunMs: Long, inFlight: Boolean): Boolean =
+        !inFlight && nowMs - lastRunMs >= ON_APP_START_MIN_INTERVAL_MS
+
+    private const val ON_APP_START_MIN_INTERVAL_MS = 30_000L
+
     // ---------------------------------------------------------------
     // Writing gate (GET /v1/config → tipsWriting)
     // ---------------------------------------------------------------
