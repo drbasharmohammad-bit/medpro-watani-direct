@@ -18,9 +18,9 @@ import sy.medpro.watani.R
 import java.io.ByteArrayOutputStream
 
 /**
- * 1.2.70 Z3: the packaged-assets strip removes ONLY the CJK CMap
- * collections from PDFBox's resources (see the merge-assets hook
- * in app/build.gradle.kts). This test is the behavioural half of
+ * 1.2.70 Z3: the packaging strip removes ONLY the CJK CMap
+ * collections from PDFBox's resources (see the androidResources
+ * ignoreAssetsPattern in app/build.gradle.kts). This test is the behavioural half of
  * that item: PDFBox text extraction — the reader's fallback text
  * layer — still works for the two scripts this app actually
  * serves, Latin and Arabic, using fonts the app itself bundles.

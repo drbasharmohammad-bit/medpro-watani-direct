@@ -140,6 +140,29 @@ android {
       excludes += "org/bouncycastle/pqc/**"
     }
   }
+
+  // 1.2.70 Z3 (mechanism corrected during the release run): PDFBox's
+  // CJK CMaps are excluded at packaging time via aapt's asset-ignore
+  // pattern — the same prefix list the original implementation used
+  // (Adobe-CNS1/GB1/Japan1/Korea1, UniCNS/UniGB/UniJIS/UniKS and the
+  // encoding-specific maps, ~3.4MB). The first implementation hooked
+  // a script doLast onto the merge*Assets tasks; that made Gradle's
+  // configuration cache fail to store ("cannot serialize Gradle
+  // script object" on :app:mergeDebugAssets) and failed every CI
+  // retry AFTER green test runs — run 46834983461. The aapt pattern
+  // is the platform mechanism for exactly this, touches no task,
+  // and the strip is proven on the packaged APK itself. The aapt
+  // default ignore list is preserved verbatim at the head of the
+  // pattern. Identity and Latin CMaps — everything Arabic/English
+  // extraction resolves through — are kept.
+  androidResources {
+    ignoreAssetsPattern =
+      "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~" +
+      ":Adobe-CNS1*:Adobe-GB1*:Adobe-Japan1*:Adobe-Korea1*" +
+      ":UniCNS*:UniGB*:UniJIS*:UniKS*:HKscs*:Hbc*:GB-*:GBK*:GBpc*" +
+      ":CNS-EUC*:ETen*:ETHK*:B5-*:B5pc*:KSC-*:KSCpc*:EUC-JP*" +
+      ":90ms*:90pv*:83pv*:Add-*:Ext-*:RKSJ*:Katakana*:Hiragana*:Hankaku*"
+  }
 }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
@@ -310,43 +333,16 @@ detekt {
   }
 }
 
-// ---------------------------------------------------------------------------
-// 1.2.70 Z3: strip PDFBox's CJK CMaps from the packaged assets.
-// pdfbox-android ships the full Adobe CMap collection under
-// assets/com/tom_roush/pdfbox/resources/cmap — the CJK collections
-// (Adobe-CNS1/GB1/Japan1/Korea1 and the UniCNS/UniGB/UniJIS/UniKS
-// maps, ~3.4MB) can never serve this app's Arabic/English medical
-// PDFs: PDFBox here is the text-layer FALLBACK only, and Arabic /
-// Latin documents resolve through Identity and the Latin CMaps,
-// which are all kept. The strip runs on the MERGED assets (the
-// only place library assets are materialized), for every variant.
-// A CJK-encoded PDF would lose its fallback text extraction —
-// accepted and recorded: no such document exists in the library,
-// and the primary text engine (PDFium) is untouched by this.
-// ---------------------------------------------------------------------------
-val pdfBoxCjkCMapPrefixes = listOf(
-  "Adobe-CNS1", "Adobe-GB1", "Adobe-Japan1", "Adobe-Korea1",
-  "UniCNS", "UniGB", "UniJIS", "UniKS", "HKscs", "Hbc", "GB-", "GBK", "GBpc",
-  "CNS-EUC", "ETen", "ETHK", "B5-", "B5pc", "KSC-", "KSCpc", "EUC-JP",
-  "90ms", "90pv", "83pv", "Add-", "Ext-", "RKSJ", "Katakana", "Hiragana", "Hankaku"
-)
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
-  doLast {
-    val merged = outputs.files.singleFile
-    val cmapDir = File(merged, "com/tom_roush/pdfbox/resources/cmap")
-    if (cmapDir.isDirectory) {
-      var removed = 0
-      var removedBytes = 0L
-      cmapDir.listFiles()?.forEach { f ->
-        if (pdfBoxCjkCMapPrefixes.any { prefix -> f.name.startsWith(prefix) }) {
-          removedBytes += f.length()
-          if (f.delete()) removed++
-        }
-      }
-      println("Z3: stripped $removed CJK CMap files (${removedBytes} bytes) from ${cmapDir.path}")
-    }
-  }
-}
+// 1.2.70 Z3 lives in the android block above (androidResources
+// ignoreAssetsPattern): pdfbox-android ships the full Adobe CMap
+// collection under assets/com/tom_roush/pdfbox/resources/cmap and
+// the CJK collections can never serve this app's Arabic/English
+// medical PDFs — PDFBox here is the text-layer FALLBACK only, and
+// Arabic/Latin documents resolve through Identity and the Latin
+// CMaps, which are all kept. A CJK-encoded PDF would lose its
+// fallback text extraction — accepted and recorded: no such
+// document exists in the library, and the primary text engine
+// (PDFium) is untouched by this.
 
 // JaCoCo coverage over the CI unit-test run. Measurement only in this
 // round: the baseline percentage is announced in the audit execution
