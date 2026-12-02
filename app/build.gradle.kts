@@ -24,80 +24,8 @@ android {
     applicationId = "sy.medpro.watani"
     minSdk = 24
     targetSdk = 36
-    // 1.2.19 (Nov 2026): everything in 1.2.18 (Android 7 crash fix via
-    // core library desugaring + firebase-ai removal) PLUS the in-app
-    // Privacy Policy / Terms / Medical Disclaimer screen (approved
-    // POLICY_TEXT.md bundled as an asset; consent links under the
-    // sign-in button open it at their section; permanent drawer item).
-    // Ascending versionCode so it installs as an update over 1.2.22.
-    // 1.2.23 (Nov 2026): real phone notifications (explicit permission,
-    // daily study reminder + mistakes-due alert, boot-resilient),
-    // home-screen widget (exam countdown + daily goal + focus minutes),
-    // smart daily goal card, and the upgraded immersive focus timer
-    // (modes, subject tagging, light stats).
-    // 1.2.24 (Nov 2026): widget family redesign (doctor's ruling after
-    // testing 1.2.23 on his phone) — three sizes (countdown-only /
-    // day / large resizable), live per-second countdown via a
-    // self-ticking Chronometer, and student-set daily goals only:
-    // his own question target plus free-text day goals edited in the
-    // «أهدافي اليوم» home card and mirrored to the widgets instantly;
-    // the auto goal survives only as an optional dialog suggestion.
-    // 1.2.25 (Nov 2026): widget v3 built exactly on the doctor's
-    // approved visual mockups — Syrian-landmark photo backgrounds
-    // (30 landmarks, deterministic daily rotation or the student's
-    // fixed pick, blended under the approved burgundy gradient),
-    // unit-labeled chronometer (ساعة/دقيقة/ثانية), genuinely
-    // different content per size, a rich in-app widget-settings
-    // screen, and quick-action buttons that each open their OWN
-    // intended screen in the app (focus / mistakes bank / questions
-    // tab / library) via per-button routed PendingIntents.
-    // 1.2.26 (Nov 2026): «دورة كاملة» — a third path at the top of
-    // بنك الوطني (beside the per-subject paths, whose own
-    // «حسب المواضيع | حسب السنوات» toggle is untouched): one named
-    // dawra assembled at runtime from every downloaded subject
-    // shard, in the official 27-subject order with in-session
-    // subject separators, explicit coverage (missing subjects are
-    // listed with the same download action, never hidden), and the
-    // sitting runs on the existing quiz engine — same card,
-    // explanation/الزبدة, mistakes bank and vault recording — with
-    // an end card showing the total plus the per-subject split.
-    // 1.2.30 (Nov 2026): the five lock-screen features the doctor
-    // approved from the prepared mocks — (1) a permanent silent
-    // countdown card (exam countdown + daily-goal progress) on the
-    // lock screen, (2) the question of the day as a morning
-    // lock-screen notification whose tap opens the daily-challenge
-    // screen (wired into navigation at last), (3) a live focus
-    // session bar (foreground service + countdown chronometer +
-    // pause/finish actions) so a pomodoro survives app closure,
-    // (4) the mistakes-due alert on its own independent time with
-    // a «ابدأ المراجعة» action that opens the review session
-    // directly, and (5) a strong full-screen study alarm page over
-    // the lock screen with start/snooze, falling back to the plain
-    // reminder when the full-screen permission is absent. All five
-    // are opt-in and OFF by default, managed from the existing
-    // «الإشعارات والتذكير» screen; sign-in/consent (1.2.29) and
-    // every other existing behavior are untouched.
-    // 1.2.57 (Nov 2026): Davidson sample rebuilt on the doctor's
-    // approved mockups (branch feature/davidson-course, sample
-    // only — NOT a public release, minVersion untouched, the
-    // section stays HIDDEN/owner-only): the track home becomes
-    // the chapter hero with a progress ring, a truthful
-    // «أكمل من حيث توقفت» resume pill and the patient's-journey
-    // rows in Davidson's own order; the unit player becomes the
-    // deep reader (segmented block progress, gold-framed book
-    // boxes, comparison tables, examination maps, tappable
-    // glossary terms, bottom bar into cards/case/exit test);
-    // and the immersive emergency mode drills the chapter's
-    // emergency boxes under a session timer with self-assessed
-    // answers. The five phase-0 display defects are fixed in
-    // code: layer and section titles follow the track language
-    // (layer titles read from the layer files themselves), the
-    // unit card carries its full title and contents, the
-    // booklet URL includes the language track (was a 404), and
-    // the index is silently revalidated on section open instead
-    // of sticking forever. Journey progress (seen layer items,
-    // drill assessments, reading position, case answers) is
-    // recorded per language track in the Davidson store.
+    // Release diary for 1.2.19–1.2.57 moved to BUILD_STATUS.md
+    // (1.2.70 C10: the build file describes the present only).
     versionCode = 74343
     versionName = "1.2.69"
 
