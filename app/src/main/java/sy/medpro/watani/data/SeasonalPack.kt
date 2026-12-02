@@ -188,7 +188,13 @@ sealed interface SeasonalAppearance {
     object Default : SeasonalAppearance
     class Active(
         val entry: SeasonalEntry,
-        val animationFile: File
+        val animationFile: File,
+        /** 1.2.70 S2: the animation's duration as stored beside
+         * the cached file at cache time (SeasonalAssetCache) —
+         * the intro's stay chain reads this instead of parsing
+         * the whole Lottie file on the main thread. Null = not
+         * stored; the chain falls back exactly as before. */
+        val animationDurationMs: Long? = null
     ) : SeasonalAppearance
 }
 
@@ -204,14 +210,15 @@ object SeasonalAppearancePolicy {
     fun resolve(
         pack: SeasonalPack?,
         nowMs: Long,
-        animationFile: File?
+        animationFile: File?,
+        storedAnimationDurationMs: Long? = null
     ): SeasonalAppearance {
         val entry = pack?.activeEntry(nowMs)
         val anim = animationFile?.takeIf { it.exists() && it.length() > 0L }
         return if (entry == null || anim == null) {
             SeasonalAppearance.Default
         } else {
-            SeasonalAppearance.Active(entry, anim)
+            SeasonalAppearance.Active(entry, anim, storedAnimationDurationMs)
         }
     }
 }

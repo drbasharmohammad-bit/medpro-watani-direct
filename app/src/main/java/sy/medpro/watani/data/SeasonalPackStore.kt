@@ -85,7 +85,10 @@ object SeasonalPackStore {
         return SeasonalAppearancePolicy.resolve(
             pack = pack,
             nowMs = nowMs,
-            animationFile = cache?.animationFile()
+            animationFile = cache?.animationFile(),
+            // 1.2.70 S2: the duration stored at cache time (a tiny
+            // sidecar read — no Lottie parse on this path).
+            storedAnimationDurationMs = cache?.storedAnimationDurationMs()
         )
     }
 

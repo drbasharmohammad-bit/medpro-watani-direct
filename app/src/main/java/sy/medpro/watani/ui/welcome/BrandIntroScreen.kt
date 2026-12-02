@@ -130,12 +130,18 @@ fun BrandIntroScreen(onDone: () -> Unit) {
             SeasonalStatusBarOverride.setClaimed(it is SeasonalAppearance.Active)
         }
     }
+    // 1.2.70 S2: the measured duration comes from the appearance
+    // itself — computed and stored beside the animation file at
+    // CACHE time by SeasonalAssetCache. The pre-S2 code read and
+    // parsed the whole Lottie file HERE, on the main thread, in a
+    // remember during composition, at every seasonal cold start.
+    // The stay chain itself (BrandIntroTiming.stayMs: configured
+    // durationMs -> measured + 300ms tail -> 1800 default) is
+    // byte-for-byte the 1.2.69 behaviour.
     val stayMs = remember(seasonal) {
         BrandIntroTiming.stayMs(
             seasonal,
-            BrandIntroTiming.animationDurationMs(
-                (seasonal as? SeasonalAppearance.Active)?.animationFile
-            )
+            (seasonal as? SeasonalAppearance.Active)?.animationDurationMs
         )
     }
 
