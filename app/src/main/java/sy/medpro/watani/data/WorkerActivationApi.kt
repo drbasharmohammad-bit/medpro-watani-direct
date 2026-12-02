@@ -1,6 +1,7 @@
 package sy.medpro.watani.data
 
 import android.content.Context
+import androidx.annotation.WorkerThread
 import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -1038,7 +1039,27 @@ object WorkerActivationApi {
      *
      * Call only from a background thread: a restricted fetch with an
      * expired token performs one blocking refresh here.
+     *
+     * 1.2.70 M5 — DECISION (after reading every caller): the chain
+     * stays SYNCHRONOUS and is now fenced with @WorkerThread instead
+     * of being converted to suspend. Reason: the call graph is not
+     * coroutine-shaped at its edges — GatewayHlsDataSource.open()
+     * is a Media3 DataSource callback on a loader thread (it cannot
+     * suspend), and WataniRepository's HLS fetchers
+     * (hlsFetchText/hlsFetchBytes) are plain blocking functions on
+     * IO threads by design. A suspend conversion would still need
+     * exactly one runBlocking bridge at the HLS edge, i.e. the same
+     * blocking call with extra machinery around it. So:
+     * [firebaseIdTokenBlocking] is THE one documented synchronous
+     * bridge in the app (time-bounded like googleIdToken), and
+     * @WorkerThread on this function, [contentRequestForUrl] and
+     * the bridge makes any future main-thread caller a lint error
+     * instead of a silent freeze. Verified callers, all background:
+     * WataniRepository (inside withContext(Dispatchers.IO) download
+     * paths + the blocking HLS fetchers), ExplanationRepository
+     * (IO fetch paths), GatewayHlsDataSource (Media3 loader thread).
      */
+    @WorkerThread
     fun contentRequest(context: Context, rawRelativePath: String): Request? {
         val rel = normalizeRelativePath(rawRelativePath)
         if (!isRestrictedPath(rel)) {
@@ -1071,12 +1092,17 @@ object WorkerActivationApi {
 
     /**
      * Blocking Firebase ID-token read for [contentRequest]'s
-     * free-bank branch (contentRequest is a background-thread API;
-     * its restricted branch already blocks on a token refresh).
+     * free-bank branch — 1.2.70 M5: THE single documented
+     * synchronous bridge of the request-building path (see the
+     * decision note on [contentRequest]); do not add another
+     * runBlocking to this path. (contentRequest is a
+     * background-thread API; its restricted branch already blocks
+     * on a token refresh.)
      * Time-bounded exactly like the suspending [googleIdToken]
      * (hotfix 1.2.34): a stalled refresh returns null and the
      * caller degrades to the sign-in/activation prompt at once.
      */
+    @WorkerThread
     private fun firebaseIdTokenBlocking(): String? {
         return try {
             val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
@@ -1107,6 +1133,7 @@ object WorkerActivationApi {
      * double-encoding guard). Callers must NOT turn this into an
      * activation prompt: it is a malformed URL, not a missing token.
      */
+    @WorkerThread
     fun contentRequestForUrl(context: Context, absoluteUrl: String): Request? {
         if (!absoluteUrl.startsWith(WataniApi.BASE_URL)) {
             return Request.Builder().url(absoluteUrl).build()
