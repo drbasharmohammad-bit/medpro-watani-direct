@@ -1,6 +1,7 @@
 package sy.medpro.watani.ui.home
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycleimport sy.medpro.watani.ui.library.libGoldTint
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import sy.medpro.watani.ui.library.libGoldTint
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
