@@ -148,7 +148,6 @@ dependencies {
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
-  implementation(libs.androidx.navigation.compose)
   implementation(libs.converter.moshi)
   // Core library desugaring runtime (1.2.18) — pairs with
   // isCoreLibraryDesugaringEnabled above; ships the j$.* backport of
@@ -187,9 +186,7 @@ dependencies {
   implementation(libs.pdfium.android)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
-  implementation(libs.logging.interceptor)
   implementation(libs.moshi.kotlin)
-  implementation(libs.coil.compose)
   implementation(libs.lottie.compose)
   implementation(libs.okhttp)
   implementation(libs.retrofit)
