@@ -266,13 +266,14 @@ object DavidsonAccess {
     /** Exit-test pass threshold — the First Aid rule. */
     const val EXIT_PASS_PERCENT = 60
 
-    const val BASE_URL = "https://watani-content.pages.dev/v1/davidson/"
+    // 1.2.70 C8: derived from the single host source.
+    const val BASE_URL = AppEndpoints.CONTENT_V1_URL + "davidson/"
 
     /** The published content manifest (build 1.2.59): per-path
      * size + sha256[:16] for every content file — the cheap
      * freshness truth the figure revalidation checks against
      * instead of re-downloading whole images on every open. */
-    const val CONTENT_MANIFEST_URL = "https://watani-content.pages.dev/v1/manifest.json"
+    const val CONTENT_MANIFEST_URL = AppEndpoints.CONTENT_V1_URL + "manifest.json"
 
     fun isOwner(signedInEmail: String?): Boolean =
         signedInEmail?.trim()?.equals(OWNER_EMAIL, ignoreCase = true) == true

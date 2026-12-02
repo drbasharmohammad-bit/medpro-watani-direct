@@ -53,7 +53,8 @@ object CourseLogic {
     const val ACCESS_ACTIVATED = "activated"
 
     /** Content origin the relative lesson paths resolve against. */
-    const val CONTENT_ORIGIN = "https://watani-content.pages.dev/v1/"
+    // 1.2.70 C8: derived from the single host source.
+    const val CONTENT_ORIGIN = AppEndpoints.CONTENT_V1_URL
 
     /**
      * Access decision: "free" is open to every signed-in student;

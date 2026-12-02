@@ -10,7 +10,7 @@ import okhttp3.OkHttpClient
  * the SubjectPublicKeyInfo DER, base64 — the OkHttp pin format).
  *
  * Live chain (both hosts, Let's Encrypt):
- *  - leaf CN=*.workers.dev / CN=watani-content.pages.dev, issued by YE2,
+ *  - leaf CN=*.workers.dev / CN=<content host>, issued by YE2,
  *    expires 2027-01-08 (workers.dev) / 2027-01-11 (pages.dev). Leaf
  *    certificates rotate roughly every 60-90 days.
  *  - intermediate "YE2" (valid 2025-09-03 → 2028-09-02).
@@ -39,8 +39,10 @@ object NetworkPinning {
     /** Emergency kill switch — see the class docs above. */
     const val PINNING_ENABLED = true
 
-    const val WORKER_HOST = "watani-api.drbasharmohammad.workers.dev"
-    const val CONTENT_HOST = "watani-content.pages.dev"
+    // 1.2.70 C8: hosts derive from the single source (AppEndpoints);
+    // only the SPKI pins themselves live here, beside the pinner.
+    const val WORKER_HOST = sy.medpro.watani.data.AppEndpoints.WORKER_HOST
+    const val CONTENT_HOST = sy.medpro.watani.data.AppEndpoints.CONTENT_HOST
 
     // Leaf pins (rotate ~90 days; kept current as defence in depth —
     // the intermediate pin below is what guarantees continuity).

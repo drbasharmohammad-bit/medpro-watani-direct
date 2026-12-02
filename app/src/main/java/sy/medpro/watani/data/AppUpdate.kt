@@ -71,7 +71,8 @@ object AppUpdate {
 
     /** The fixed update address on the content host; replaced in
      * place per release. */
-    const val FALLBACK_APK_URL = "https://watani-content.pages.dev/apk/watani-latest.apk"
+    // 1.2.70 C8: derived from the single host source.
+    const val FALLBACK_APK_URL = AppEndpoints.CONTENT_ORIGIN + "/apk/watani-latest.apk"
 
     /** GitHub release mirror of the live build (release asset on
      * the app repository — a different network path than the
@@ -82,13 +83,11 @@ object AppUpdate {
      * can never again pin an old release the way the hand-written
      * v1.2.46 constant did while the tree built 1.2.69. */
     val GITHUB_APK_URL: String =
-        "https://github.com/drbasharmohammad-bit/medpro-watani-direct/releases/download/" +
+        AppEndpoints.GITHUB_RELEASES_BASE +
             "v${BuildConfig.VERSION_NAME}/watani-latest.apk"
 
-    private val ALLOWED_HOSTS = setOf(
-        "watani-content.pages.dev",
-        "github.com"
-    )
+    // 1.2.70 C8: the allowlist derives from the single host source.
+    private val ALLOWED_HOSTS = AppEndpoints.UPDATE_ALLOWED_HOSTS
 
     private const val UPDATE_DIR = "updates"
     private const val UPDATE_FILE = "watani-update.apk"

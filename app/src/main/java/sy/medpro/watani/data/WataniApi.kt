@@ -15,6 +15,7 @@ interface WataniApi {
     suspend fun downloadFile(@Url fileUrl: String): Response<ResponseBody>
 
     companion object {
-        const val BASE_URL = "https://watani-content.pages.dev/v1/"
+        // 1.2.70 C8: derived from the single host source.
+        const val BASE_URL = AppEndpoints.CONTENT_V1_URL
     }
 }

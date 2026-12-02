@@ -34,7 +34,8 @@ object PrivacyConsent {
     const val CURRENT_POLICY_VERSION = "1.1"
 
     /** The permanent official page (also printed in the document). */
-    const val OFFICIAL_POLICY_URL = "https://watani-content.pages.dev/privacy.html"
+    // 1.2.70 C8: derived from the single host source.
+    const val OFFICIAL_POLICY_URL = AppEndpoints.CONTENT_ORIGIN + "/privacy.html"
 
     private const val PREFS_NAME = "privacy_consent"
     private const val KEY_ACCEPTED_VERSION = "accepted_policy_version"

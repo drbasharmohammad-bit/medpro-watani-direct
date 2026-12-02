@@ -76,7 +76,8 @@ enum class RefreshOutcome {
  */
 object WorkerActivationApi {
 
-    const val WORKER_BASE = "https://watani-api.drbasharmohammad.workers.dev"
+    // 1.2.70 C8: derived from the single host source.
+    const val WORKER_BASE = AppEndpoints.WORKER_BASE
 
     /** Legacy global prefs file (pre-per-account storage; kept as the
      * migration source and for device-level keys). Per-account files
@@ -1115,13 +1116,13 @@ object WorkerActivationApi {
 
     /**
      * Same switch point for absolute content URLs (e.g. LibraryItem.fileUrl
-     * values such as https://watani-content.pages.dev/v1/books/...).
+     * values such as https://<content-host>/v1/books/...).
      * Pages /v1/ URLs are mapped to their relative path and routed above;
      * any other host is fetched directly, unchanged.
      */
     /**
      * Same switch point for absolute content URLs (e.g. LibraryItem.fileUrl
-     * values such as https://watani-content.pages.dev/v1/books/...).
+     * values such as https://<content-host>/v1/books/...).
      * Pages /v1/ URLs are mapped to their relative path and routed above;
      * any other host is fetched directly, unchanged.
      *
