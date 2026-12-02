@@ -261,10 +261,18 @@ class Release1271ProofTest {
         }
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_HOME)
         Thread.sleep(1_500)
-        val device = androidx.test.uiautomator.UiDevice.getInstance(instrumentation)
-        val width = device.displayWidth
-        val height = device.displayHeight
-        device.swipe(width / 2, height * 3 / 4, width / 2, height / 4, 12)
+        // Drawer opens with an upward swipe. UiDevice is not on
+        // this project's androidTest classpath, so the swipe goes
+        // through the shell's input command with the display size
+        // from the target context's metrics.
+        val metrics = instrumentation.targetContext.resources.displayMetrics
+        val w = metrics.widthPixels
+        val h = metrics.heightPixels
+        runCatching {
+            instrumentation.uiAutomation.executeShellCommand(
+                "input swipe ${w / 2} ${h * 3 / 4} ${w / 2} ${h / 4} 300"
+            ).close()
+        }
         Thread.sleep(2_500)
         shoot(name)
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_HOME)
