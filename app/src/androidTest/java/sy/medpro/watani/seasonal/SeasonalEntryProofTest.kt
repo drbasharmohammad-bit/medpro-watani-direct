@@ -4,9 +4,13 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.view.WindowCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -15,6 +19,9 @@ import sy.medpro.watani.data.SeasonalAppearance
 import sy.medpro.watani.data.SeasonalEntry
 import sy.medpro.watani.data.SeasonalPack
 import sy.medpro.watani.data.SeasonalPackStore
+import sy.medpro.watani.ui.theme.SeasonalCream
+import sy.medpro.watani.ui.theme.ThemeMode
+import sy.medpro.watani.ui.theme.WataniTheme
 import sy.medpro.watani.ui.welcome.BrandIntroScreen
 import java.io.File
 import java.io.FileOutputStream
@@ -177,6 +184,58 @@ class SeasonalEntryProofTest {
     fun day7Nasr_v2_settledFrame() {
         playEntry("entry-day7-nasr.json", "يوم النصر", 7_200L)
         shoot("seasonal_day7.png")
+    }
+
+    @Test
+    fun mainDay_v2_productionThemeRecomposition_barStaysCream() {
+        // 1.2.70 S-BAR proof (the doctor's real-device bug the
+        // 1.2.69 round missed): the cases above compose
+        // BrandIntroScreen ALONE, but production wraps it in
+        // WataniTheme from MainActivity — and the theme's
+        // SideEffect re-applied the maroon status bar after
+        // EVERY recomposition, stomping the intro's one-shot
+        // cream DisposableEffect on a real device. This case
+        // composes the FULL production wrapper, lets the entry
+        // settle, then FORCES the theme to recompose twice
+        // (mode flips LIGHT -> DARK -> LIGHT re-run its
+        // SideEffect each time) while the entry is in force:
+        // the bar must STILL be the pack cream with dark icons
+        // at the shot — asserted on the window itself and
+        // photographed for the eye check.
+        seedEntry("entry-main.json", "اليوم الوطني السوري — عيد التحرير")
+        composeRule.runOnUiThread { composeRule.activity.enableEdgeToEdge() }
+        val mode = mutableStateOf(ThemeMode.LIGHT)
+        composeRule.setContent {
+            WataniTheme(mode = mode.value) {
+                BrandIntroScreen(onDone = {})
+            }
+        }
+        composeRule.waitForIdle()
+        Thread.sleep(3_000L)
+        composeRule.runOnUiThread { mode.value = ThemeMode.DARK }
+        composeRule.waitForIdle()
+        Thread.sleep(500L)
+        composeRule.runOnUiThread { mode.value = ThemeMode.LIGHT }
+        composeRule.waitForIdle()
+        Thread.sleep(500L)
+        var barArgb = 0
+        var lightStatusBars = false
+        composeRule.runOnUiThread {
+            @Suppress("DEPRECATION")
+            barArgb = composeRule.activity.window.statusBarColor
+            lightStatusBars = WindowCompat.getInsetsController(
+                composeRule.activity.window, composeRule.activity.window.decorView
+            ).isAppearanceLightStatusBars
+        }
+        assertEquals(
+            "status bar must stay the pack cream after theme recompositions",
+            SeasonalCream.toArgb(), barArgb
+        )
+        assertTrue(
+            "status bar icons must stay dark on the cream",
+            lightStatusBars
+        )
+        shoot("seasonal_theme_recompose.png")
     }
 
     @Test
