@@ -45,40 +45,78 @@ object Blake2b {
 
     /** One-shot digest of [data] with [digestSize] bytes of output (1..64). */
     fun hash(data: ByteArray, digestSize: Int = 8): ByteArray {
-        require(digestSize in 1..64) { "digestSize out of range" }
-        val h = IV.copyOf()
-        // Parameter block (unkeyed, fanout 1, depth 1):
-        // h[0] ^= 0x01010000 ^ digestSize
-        h[0] = h[0] xor (0x01010000L or digestSize.toLong())
+        val digest = Digest(digestSize)
+        digest.update(data, 0, data.size)
+        return digest.digest()
+    }
 
-        var offset = 0
-        var bytesCompressed = 0L
-        // All blocks except the last are compressed with last=false.
-        while (data.size - offset > 128) {
-            bytesCompressed += 128
-            compress(h, data, offset, bytesCompressed, last = false)
-            offset += 128
+    /**
+     * Incremental BLAKE2b (1.2.70 D5): the same compression schedule
+     * as the one-shot [hash] — full 128-byte blocks are compressed
+     * as non-final the moment MORE than one block is buffered, and
+     * the final (<= 128 byte) remainder is compressed with the
+     * last-block flag — so streamed files hash identically to
+     * whole-array inputs without ever holding the file in memory.
+     * Correctness is pinned by Blake2bTest's vectors through [hash]
+     * (which now runs on this class) plus a chunked-update test.
+     */
+    class Digest(private val digestSize: Int = 8) {
+        private val h: LongArray
+        private var pending = ByteArray(0)
+        private var bytesCompressed = 0L
+        private var finished = false
+
+        init {
+            require(digestSize in 1..64) { "digestSize out of range" }
+            h = IV.copyOf()
+            // Parameter block (unkeyed, fanout 1, depth 1):
+            // h[0] ^= 0x01010000 ^ digestSize
+            h[0] = h[0] xor (0x01010000L or digestSize.toLong())
         }
-        val remaining = data.size - offset
-        val lastBlock = ByteArray(128)
-        System.arraycopy(data, offset, lastBlock, 0, remaining)
-        bytesCompressed += remaining
-        compress(h, lastBlock, 0, bytesCompressed, last = true)
 
-        val out = ByteArray(digestSize)
-        var produced = 0
-        var word = 0
-        while (produced < digestSize) {
-            val le = h[word]
-            var b = 0
-            while (b < 8 && produced < digestSize) {
-                out[produced] = ((le ushr (8 * b)) and 0xFF).toByte()
-                produced++
-                b++
+        fun update(data: ByteArray, offset: Int = 0, length: Int = data.size - offset) {
+            check(!finished) { "digest already finished" }
+            if (length <= 0) return
+            val merged = ByteArray(pending.size + length)
+            System.arraycopy(pending, 0, merged, 0, pending.size)
+            System.arraycopy(data, offset, merged, pending.size, length)
+            var pos = 0
+            // Compress every full block that is NOT the final one:
+            // exactly the one-shot loop's condition.
+            while (merged.size - pos > 128) {
+                bytesCompressed += 128
+                compress(h, merged, pos, bytesCompressed, last = false)
+                pos += 128
             }
-            word++
+            pending = merged.copyOfRange(pos, merged.size)
         }
-        return out
+
+        fun digest(): ByteArray {
+            check(!finished) { "digest already finished" }
+            finished = true
+            val lastBlock = ByteArray(128)
+            System.arraycopy(pending, 0, lastBlock, 0, pending.size)
+            bytesCompressed += pending.size
+            compress(h, lastBlock, 0, bytesCompressed, last = true)
+
+            val out = ByteArray(digestSize)
+            var produced = 0
+            var word = 0
+            while (produced < digestSize) {
+                val le = h[word]
+                var b = 0
+                while (b < 8 && produced < digestSize) {
+                    out[produced] = ((le ushr (8 * b)) and 0xFF).toByte()
+                    produced++
+                    b++
+                }
+                word++
+            }
+            return out
+        }
+
+        fun digestHex(): String =
+            digest().joinToString("") { "%02x".format(it) }
     }
 
     fun hashHex(data: ByteArray, digestSize: Int = 8): String =

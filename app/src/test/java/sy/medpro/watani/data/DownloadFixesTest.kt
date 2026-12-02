@@ -79,4 +79,42 @@ class DownloadFixesTest {
         assertTrue(RangeResumePolicy.shouldKeepPartial(RangeResumePolicy.FailureKind.NETWORK))
         assertFalse(RangeResumePolicy.shouldKeepPartial(RangeResumePolicy.FailureKind.VERIFICATION))
     }
+
+    // D5 — the incremental Blake2b (which the streaming section
+    // verification feeds in 64 KB chunks) must agree with the
+    // one-shot digest on multi-block inputs, including the block
+    // boundary sizes where the final-block rule bites; and the
+    // streaming SectionVerification file overload must agree with
+    // the ByteArray overload it replaces on the install path.
+    @Test
+    fun d5_streamingHashesMatchOneShot() {
+        val sizes = listOf(0, 1, 127, 128, 129, 255, 256, 300, 100_000)
+        for (size in sizes) {
+            val data = ByteArray(size) { (it * 31 + 7).toByte() }
+            val expected = Blake2b.hashHex(data, digestSize = 8)
+            val incremental = Blake2b.Digest(digestSize = 8)
+            var pos = 0
+            while (pos < data.size) {
+                val n = minOf(7, data.size - pos)
+                incremental.update(data, pos, n)
+                pos += n
+            }
+            assertEquals("size $size", expected, incremental.digestHex())
+        }
+        val bytes = ByteArray(50_000) { (it * 17 + 3).toByte() }
+        val file = java.io.File.createTempFile("d5-stream", ".json")
+        try {
+            file.writeBytes(bytes)
+            assertEquals(
+                SectionVerification.manifestHashHex("questions/x.json", bytes),
+                SectionVerification.manifestHashHex("questions/x.json", file)
+            )
+            assertEquals(
+                SectionVerification.manifestHashHex("cases.json", bytes),
+                SectionVerification.manifestHashHex("cases.json", file)
+            )
+        } finally {
+            file.delete()
+        }
+    }
 }

@@ -137,14 +137,37 @@ object TipsRepository {
                 val request = Request.Builder().url(url).get().build()
                 client.newCall(request).execute().use { response ->
                     if (response.isSuccessful) {
-                        val bytes = response.body?.bytes()
-                        if (bytes != null && verifyAgainstEntry(bytes, entry)) {
-                            val tmp = File(file.parentFile, file.name + ".tmp")
-                            tmp.writeBytes(bytes)
-                            tmp.renameTo(file)
-                            val hash = entry?.hash?.trim()?.takeIf { it.isNotEmpty() }
-                                ?: sha256Prefix16(bytes)
-                            storePackHash(context, subject, hash)
+                        // D5: stream the pack straight to its temp
+                        // file, computing size + sha256[:16] as it
+                        // lands — the body is never held in memory.
+                        val tmp = File(file.parentFile, file.name + ".tmp")
+                        val body = response.body
+                        if (body != null) {
+                            val digest = MessageDigest.getInstance("SHA-256")
+                            var written = 0L
+                            body.byteStream().use { input ->
+                                java.io.FileOutputStream(tmp).use { out ->
+                                    val buffer = ByteArray(16 * 1024)
+                                    while (true) {
+                                        val n = input.read(buffer)
+                                        if (n < 0) break
+                                        out.write(buffer, 0, n)
+                                        digest.update(buffer, 0, n)
+                                        written += n
+                                    }
+                                }
+                            }
+                            val streamedHash = digest.digest()
+                                .joinToString("") { "%02x".format(it) }
+                                .substring(0, SHA_PREFIX_LENGTH)
+                            if (verifyAgainstEntry(written, streamedHash, entry)) {
+                                tmp.renameTo(file)
+                                val hash = entry?.hash?.trim()?.takeIf { it.isNotEmpty() }
+                                    ?: streamedHash
+                                storePackHash(context, subject, hash)
+                            } else {
+                                tmp.delete()
+                            }
                         }
                     }
                 }
@@ -155,14 +178,20 @@ object TipsRepository {
         cachedPack(context, subject)
     }
 
-    private fun verifyAgainstEntry(bytes: ByteArray, entry: ManifestFileEntry?): Boolean {
+    /** Streaming form (D5): the verdict over a landed temp file's
+     * size + streamed sha256[:16], identical rules to before. */
+    private fun verifyAgainstEntry(
+        written: Long,
+        streamedHash: String,
+        entry: ManifestFileEntry?
+    ): Boolean {
         val expectedSize = entry?.size
         val expectedHash = entry?.hash?.trim()?.takeIf { it.isNotEmpty() }
         return when {
-            entry == null -> bytes.isNotEmpty()
-            expectedSize != null && expectedSize > 0 && bytes.size.toLong() != expectedSize -> false
+            entry == null -> written > 0L
+            expectedSize != null && expectedSize > 0 && written != expectedSize -> false
             expectedHash == null -> true
-            else -> sha256Prefix16(bytes).equals(expectedHash, ignoreCase = true)
+            else -> streamedHash.equals(expectedHash, ignoreCase = true)
         }
     }
 

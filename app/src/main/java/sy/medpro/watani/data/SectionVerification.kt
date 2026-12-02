@@ -79,6 +79,60 @@ object SectionVerification {
         }
     }
 
+    /**
+     * Streaming family hash of a staged FILE (1.2.70 D5): the file
+     * is read in 64 KB chunks — Blake2b incrementally for the
+     * questions family, SHA-256 via MessageDigest for the rest —
+     * and never held whole in memory. Identical outputs to the
+     * ByteArray overload by construction (same digest code paths).
+     */
+    fun manifestHashHex(path: String, file: java.io.File): String {
+        return if (path.startsWith("questions")) {
+            val digest = Blake2b.Digest(digestSize = 8)
+            file.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    digest.update(buffer, 0, n)
+                }
+            }
+            digest.digestHex()
+        } else {
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    digest.update(buffer, 0, n)
+                }
+            }
+            digest.digest().joinToString("") { "%02x".format(it) }.take(16)
+        }
+    }
+
+    /** F-01 over a staged FILE (1.2.70 D5): size from the file's
+     * length, hash streamed — no whole-file ByteArray anywhere. */
+    fun manifestMismatch(
+        path: String,
+        file: java.io.File,
+        declaredSize: Long?,
+        declaredHash: String?
+    ): String? {
+        if (declaredSize != null && file.length() != declaredSize) {
+            return "حجم ملف القسم غير مطابق للفهرس (المتوقع $declaredSize والفعلي ${file.length()}) — أعد التحميل."
+        }
+        val hash = declaredHash?.trim().orEmpty()
+        if (hash.isNotEmpty()) {
+            val computed = manifestHashHex(path, file)
+            if (!computed.equals(hash, ignoreCase = true)) {
+                return "بصمة ملف القسم غير مطابقة للفهرس — أعد التحميل."
+            }
+        }
+        return null
+    }
+
     /** F-01: size + hash agreement with the manifest entry. */
     fun manifestMismatch(path: String, bytes: ByteArray, declaredSize: Long?, declaredHash: String?): String? {
         if (declaredSize != null && bytes.size.toLong() != declaredSize) {

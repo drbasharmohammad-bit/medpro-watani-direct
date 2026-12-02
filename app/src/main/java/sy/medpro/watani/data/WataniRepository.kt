@@ -564,6 +564,11 @@ class WataniRepository(private val context: Context) {
     private fun writeSectionText(path: String, text: String): Boolean =
         SectionCacheCrypto.writeText(context, getSectionFile(path), text)
 
+    /** D5: streaming install — encrypts a verified plaintext FILE
+     * into the section store without loading it into memory. */
+    private fun writeSectionFile(path: String, plainFile: File): Boolean =
+        SectionCacheCrypto.writeFile(context, getSectionFile(path), plainFile)
+
     suspend fun downloadSection(
         path: String,
         entry: ManifestFileEntry,
@@ -654,7 +659,6 @@ class WataniRepository(private val context: Context) {
         val path: String,
         val entry: ManifestFileEntry,
         val tempFile: File,
-        val bytes: ByteArray,
         val computedHash: String,
         val actualCount: Int
     )
@@ -703,20 +707,24 @@ class WataniRepository(private val context: Context) {
             // working copy is replaced only by the checked encrypted
             // write (F-07 spirit): a failed verification or a failed
             // encryption leaves the previously installed copy untouched.
-            val installedBytes = tempFile.readBytes()
+            // D5: verification streams the staged file — size from
+            // its length, family hash computed in 64 KB chunks
+            // (incremental Blake2b / SHA-256); the file is never
+            // read whole into a ByteArray. The count parse below is
+            // the one remaining text read (a single String).
             val mismatch = SectionVerification.manifestMismatch(
-                path, installedBytes, entry.size, entry.hash
+                path, tempFile, entry.size, entry.hash
             )
             if (mismatch != null) {
                 tempFile.delete()
                 return@withContext Result.failure(Exception(mismatch))
             }
-            val computedHash = SectionVerification.manifestHashHex(path, installedBytes)
+            val computedHash = SectionVerification.manifestHashHex(path, tempFile)
 
             // F-02/F-03/F-04: content verification (pure core in
             // SectionVerification): real parse + honest declared-count
             // comparison, no coerced counts anywhere.
-            val jsonString = String(installedBytes, Charsets.UTF_8)
+            val jsonString = tempFile.readText(Charsets.UTF_8)
             val actualCount = try {
                 SectionVerification.verifySectionCount(path, jsonString, moshi)
             } catch (e: IllegalStateException) {
@@ -729,7 +737,6 @@ class WataniRepository(private val context: Context) {
                     path = path,
                     entry = entry,
                     tempFile = tempFile,
-                    bytes = installedBytes,
                     computedHash = computedHash,
                     actualCount = actualCount
                 )
@@ -899,7 +906,10 @@ class WataniRepository(private val context: Context) {
      * untouched.
      */
     private fun installStagedSectionDownload(staged: StagedSectionDownload): Result<Int> {
-        if (!writeSectionBytes(staged.path, staged.bytes)) {
+        // D5: the GCM encryption streams from the staged temp file
+        // directly (ContentEncryption.encryptFile) — no in-memory
+        // copy of the section exists at install time.
+        if (!writeSectionFile(staged.path, staged.tempFile)) {
             staged.tempFile.delete()
             return Result.failure(Exception("تعذر حفظ ملف القسم على الجهاز — أعد المحاولة."))
         }
@@ -2133,17 +2143,28 @@ class WataniRepository(private val context: Context) {
                     lastError = Exception("استجابة فارغة من الخادم.")
                     null
                 } ?: continue
-                val text = body.string()
-                val parsed = libraryAdapter.fromJson(text)
-                    ?: throw Exception("ملف المكتبة غير صالح")
+                // D5: the index streams to a temp file and is parsed
+                // from it (Moshi over a buffered source), then stored
+                // ENCRYPTED by streaming from that same file — the
+                // body is never materialised as one String + bytes.
+                val libraryTemp = File(context.cacheDir, "library_fetch.tmp")
+                body.byteStream().use { input ->
+                    java.io.FileOutputStream(libraryTemp).use { out ->
+                        input.copyTo(out)
+                    }
+                }
+                val parsed = libraryTemp.inputStream().use { input ->
+                    libraryAdapter.fromJson(okio.Buffer().readFrom(input))
+                } ?: throw Exception("ملف المكتبة غير صالح")
                 // Phase-2 hardening: the index is verified (parsed)
                 // on plaintext above, then stored ENCRYPTED through
                 // the central section write point. F-07 spirit kept:
                 // a failed save surfaces as a failure, never as
                 // success, and the old copy stays as fallback.
-                if (!writeSectionText("library.json", text)) {
+                if (!writeSectionFile("library.json", libraryTemp)) {
                     throw Exception("تعذر حفظ ملف المكتبة على الجهاز")
                 }
+                libraryTemp.delete()
                 WorkerActivationApi.noteServerVerified(context)
                 // Books never surface in-app (see LibraryEnvelope.videosOnly);
                 // the stored copy stays complete — only the returned

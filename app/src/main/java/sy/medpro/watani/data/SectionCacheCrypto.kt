@@ -49,6 +49,14 @@ object SectionCacheCrypto {
         return ContentEncryption.encryptBytesToFile(bytes, file)
     }
 
+    /** Encrypts a verified plaintext FILE into [file] with the
+     * streaming GCM path (ContentEncryption.encryptFile) — the
+     * plaintext is never loaded into memory (1.2.70 D5). */
+    fun writeFile(context: Context, file: File, plainFile: File): Boolean {
+        file.parentFile?.mkdirs()
+        return ContentEncryption.encryptFile(context, plainFile, file)
+    }
+
     /** Encrypts verified plaintext [text] into [file] (atomic). */
     fun writeText(context: Context, file: File, text: String): Boolean =
         writeBytes(context, file, text.toByteArray(Charsets.UTF_8))
