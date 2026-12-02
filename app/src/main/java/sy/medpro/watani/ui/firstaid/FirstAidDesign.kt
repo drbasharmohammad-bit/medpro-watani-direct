@@ -50,7 +50,9 @@ import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 object FaColors {
     val Maroon = Color(0xFF5E1224)
     val MaroonDeep = Color(0xFF42091A)
-    val MaroonMid = Color(0xFF7A2233)
+    // 1.2.70 C9: alias of the theme's single definition
+    // (MaroonLight, #7A2233) — see LibColors.
+    val MaroonMid = sy.medpro.watani.ui.theme.MaroonLight
     val Gold = Color(0xFFC2A059)
     val GoldSoft = Color(0xFFE9D9B4)
     val GoldTint = Color(0xFFF7EFDC)
