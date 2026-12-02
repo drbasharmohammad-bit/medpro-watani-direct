@@ -1331,6 +1331,32 @@ class MainActivity : ComponentActivity() {
                                                             } else if (title == "المريض الافتراضي") {
                                                                 drawerScreen = null
                                                                 viewModel.setTab(AppTab.CASES)
+                                                            } else if (title == "الاشتراك وتفعيل الحساب") {
+                                                                // 1.2.71 paywall package
+                                                                // (the doctor's order): the
+                                                                // drawer's activation entry
+                                                                // opens the payment page —
+                                                                // the Library model — for a
+                                                                // student who is not
+                                                                // activated yet; the account
+                                                                // screen stays for an
+                                                                // activated student (status
+                                                                // + remove-activation live
+                                                                // there). Policy:
+                                                                // ActivationEntryPolicy.
+                                                                when (
+                                                                    sy.medpro.watani.data.ActivationEntryPolicy.target(
+                                                                        sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
+                                                                    )
+                                                                ) {
+                                                                    sy.medpro.watani.data.ActivationEntryTarget.PAYMENT_PAGE -> {
+                                                                        pendingTab = null
+                                                                        pendingDrawer = null
+                                                                        showActivationPrompt = true
+                                                                    }
+                                                                    sy.medpro.watani.data.ActivationEntryTarget.ACCOUNT_SCREEN ->
+                                                                        drawerScreen = title
+                                                                }
                                                             } else if (title == "المراجعة الذكية Anki") {
                                                                 // 1.2.54: the smart review is a
                                                                 // gated TOOL now (10 free
@@ -2209,7 +2235,18 @@ class MainActivity : ComponentActivity() {
                                                                     // section through the
                                                                     // same owner-aware
                                                                     // gate as every tab.
-                                                                    onOpenDavidson = { requestTab(AppTab.DAVIDSON) }
+                                                                    onOpenDavidson = { requestTab(AppTab.DAVIDSON) },
+                                                                    // 1.2.71 paywall package:
+                                                                    // locked surfaces inside
+                                                                    // the Library (videos
+                                                                    // entry, locked courses)
+                                                                    // open the same payment
+                                                                    // page as the tab gate.
+                                                                    onRequireActivation = {
+                                                                        pendingTab = null
+                                                                        pendingDrawer = null
+                                                                        showActivationPrompt = true
+                                                                    }
                                                                 )
                                                             }
                                                         }

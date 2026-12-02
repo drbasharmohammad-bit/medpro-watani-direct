@@ -151,7 +151,8 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = viewModel(),
     onReaderFullscreenChange: ((Boolean) -> Unit)? = null,
     onOpenQuestionById: (String) -> Unit = {},
-    onOpenDavidson: () -> Unit = {}
+    onOpenDavidson: () -> Unit = {},
+    onRequireActivation: () -> Unit = {}
 ) {
     // Team 1 (entry-activation): the Library is gated again per the
     // 30 Oct entry spec — Questions + Library require activation, all
@@ -415,7 +416,8 @@ fun LibraryScreen(
                     course = course,
                     viewModel = viewModel,
                     onBack = { libraryRoute = LibraryRoute.Courses },
-                    onReaderFullscreenChange = onReaderFullscreenChange
+                    onReaderFullscreenChange = onReaderFullscreenChange,
+                    onRequireActivation = onRequireActivation
                 )
             } else {
                 CoursesListScreen(
@@ -601,8 +603,12 @@ fun LibraryScreen(
                                         libraryRoute = LibraryRoute.Videos
                                     sy.medpro.watani.data.SectionSwitches.EntryDecision.LOCKED ->
                                         openError = sy.medpro.watani.data.SectionSwitches.LOCKED_MESSAGE
+                                    // 1.2.71 paywall package: NEEDS_ACTIVATION
+                                    // opens the payment page (the Library
+                                    // model — this very section's tab gate),
+                                    // never a message-only dead end.
                                     sy.medpro.watani.data.SectionSwitches.EntryDecision.NEEDS_ACTIVATION ->
-                                        openError = "الفيديوهات للمفعّلين — فعّل حسابك أولًا"
+                                        onRequireActivation()
                                 }
                             }
                         )

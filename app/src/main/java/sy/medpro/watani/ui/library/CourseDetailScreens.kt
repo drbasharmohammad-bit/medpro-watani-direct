@@ -30,13 +30,15 @@ fun CourseDetailContent(
     state: CourseDetailUiState,
     viewModel: LibraryViewModel,
     onBack: () -> Unit,
-    onOpenLesson: (LibraryItem, Boolean) -> Unit
+    onOpenLesson: (LibraryItem, Boolean) -> Unit,
+    onRequireActivation: () -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         CoursesTopBar(title = state.course.title ?: "كورس", onBack = onBack)
         CourseLessonsList(
             state = state,
             viewModel = viewModel,
+            onRequireActivation = onRequireActivation,
             onDownloadAll = {
                 state.items.forEach { item ->
                     if (!viewModel.isItemDownloaded(item) && (item.id ?: "") !in state.downloadingIds) {
@@ -63,7 +65,8 @@ private fun CourseLessonsList(
     viewModel: LibraryViewModel,
     onDownloadAll: () -> Unit,
     onDeleteAll: () -> Unit,
-    onOpenLesson: (LibraryItem, Boolean) -> Unit
+    onOpenLesson: (LibraryItem, Boolean) -> Unit,
+    onRequireActivation: () -> Unit = {}
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -79,7 +82,8 @@ private fun CourseLessonsList(
             CourseAccessHeader(
                 state = state,
                 onDownloadAll = onDownloadAll,
-                onDeleteAll = onDeleteAll
+                onDeleteAll = onDeleteAll,
+                onRequireActivation = onRequireActivation
             )
         }
         items(state.lessons, key = { it.id ?: "" }) { lesson ->
@@ -88,7 +92,8 @@ private fun CourseLessonsList(
                 item = CourseLogic.lessonItem(state.course, lesson),
                 viewModel = viewModel,
                 canAccess = state.canAccess,
-                onOpen = onOpenLesson
+                onOpen = onOpenLesson,
+                onRequireActivation = onRequireActivation
             )
         }
         if (state.openError != null) {

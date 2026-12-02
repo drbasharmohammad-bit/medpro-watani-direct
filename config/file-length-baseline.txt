@@ -23,6 +23,18 @@
 # and the explanation-state saveable fix. Count measured from
 # the file itself on the release branch.
 # Re-frozen again 2026-12-02 during the same 1.2.71 run for the
+# paywall package (the doctor's order: every locked surface
+# opens the payment page — the Library model): MainActivity
+# grew by the item-C seasonal window-background block (which
+# had already taken it past the old freeze unnoticed) plus the
+# drawer activation-entry branch and the Library's
+# onRequireActivation wiring; LibraryScreen grew by the
+# onRequireActivation parameter, the videos-entry branch and
+# threading the callback into the course detail; MainViewModel
+# grew by the download-tap activation gate in downloadSection.
+# Counts measured from the files themselves on the release
+# branch.
+# Re-frozen again 2026-12-02 during the same 1.2.71 run for the
 # doctor's-device concepts fix package: ConceptsScreens grew by
 # the cacheLoadFinished state, the ConceptUnitScreen preloaded
 # split with its retry branch, and the «استكمال الصور» card;
@@ -33,8 +45,8 @@
 3395  app/src/main/java/sy/medpro/watani/data/WataniRepository.kt
 3074  app/src/main/java/sy/medpro/watani/ui/features/waveC.kt
 2659  app/src/main/java/sy/medpro/watani/ui/library/PdfViewerScreen.kt
-2593  app/src/main/java/sy/medpro/watani/MainActivity.kt
-1837  app/src/main/java/sy/medpro/watani/ui/library/LibraryScreen.kt
+2643  app/src/main/java/sy/medpro/watani/MainActivity.kt
+1843  app/src/main/java/sy/medpro/watani/ui/library/LibraryScreen.kt
 1571  app/src/main/java/sy/medpro/watani/ui/features/waveA.kt
 1509  app/src/main/java/sy/medpro/watani/ui/reference/MedicalReferenceSuite.kt
 1465  app/src/main/java/sy/medpro/watani/ui/features/NewClinicalFeaturesScreens.kt
@@ -48,7 +60,7 @@
 1164  app/src/main/java/sy/medpro/watani/ui/drawer/AllDrawerScreens.kt
 1141  app/src/main/java/sy/medpro/watani/ui/offline/OfflineMedicalEncyclopediaScreens.kt
 1095  app/src/main/java/sy/medpro/watani/ui/home/HomeDashboardScreen.kt
-1070  app/src/main/java/sy/medpro/watani/ui/viewmodel/MainViewModel.kt
+1088  app/src/main/java/sy/medpro/watani/ui/viewmodel/MainViewModel.kt
 974  app/src/main/java/sy/medpro/watani/data/WataniContentModels.kt
 942  app/src/main/java/sy/medpro/watani/ui/cases/CasesScreen.kt
 931  app/src/main/java/sy/medpro/watani/ui/features/EmergencyRoomScreen.kt

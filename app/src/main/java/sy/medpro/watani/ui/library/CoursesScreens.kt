@@ -191,7 +191,8 @@ fun CourseDetailScreen(
     course: Course,
     viewModel: LibraryViewModel,
     onBack: () -> Unit,
-    onReaderFullscreenChange: ((Boolean) -> Unit)? = null
+    onReaderFullscreenChange: ((Boolean) -> Unit)? = null,
+    onRequireActivation: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -231,6 +232,7 @@ fun CourseDetailScreen(
         ),
         viewModel = viewModel,
         onBack = onBack,
+        onRequireActivation = onRequireActivation,
         onOpenLesson = { item, isPdf ->
             scope.launch {
                 viewModel.openItem(item).fold(
@@ -248,7 +250,8 @@ fun LessonRow(
     item: LibraryItem,
     viewModel: LibraryViewModel,
     canAccess: Boolean,
-    onOpen: (LibraryItem, Boolean) -> Unit
+    onOpen: (LibraryItem, Boolean) -> Unit,
+    onRequireActivation: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isPdf = CourseLogic.isPdfLesson(lesson)
@@ -291,7 +294,8 @@ fun LessonRow(
                 downloading = downloading,
                 downloaded = downloaded,
                 onOpenClick = { onOpen(item, isPdf) },
-                onDownloadClick = { viewModel.downloadItem(item) }
+                onDownloadClick = { viewModel.downloadItem(item) },
+                onRequireActivation = onRequireActivation
             )
         }
     }
@@ -344,13 +348,22 @@ private fun OpenLessonView(
 fun CourseAccessHeader(
     state: CourseDetailUiState,
     onDownloadAll: () -> Unit,
-    onDeleteAll: () -> Unit
+    onDeleteAll: () -> Unit,
+    onRequireActivation: () -> Unit = {}
 ) {
     when {
-        !state.canAccess -> Text(
-            "هذا الكورس للمفعّلين — فعّل حسابك بكود التفعيل لتحميله ودراسته.",
-            fontSize = 13.sp, lineHeight = 19.sp, color = brandInk()
-        )
+        // 1.2.71 paywall package: the locked note is no longer a
+        // dead end — it offers the payment page directly (the
+        // Library model), one tap from the locked course.
+        !state.canAccess -> Column {
+            Text(
+                "هذا الكورس للمفعّلين — فعّل حسابك بكود التفعيل لتحميله ودراسته.",
+                fontSize = 13.sp, lineHeight = 19.sp, color = brandInk()
+            )
+            TextButton(onClick = onRequireActivation) {
+                Text("فتح صفحة التفعيل", fontWeight = FontWeight.Bold, color = brandInk())
+            }
+        }
         !state.fullyDownloaded -> Button(
             onClick = onDownloadAll,
             enabled = !state.anyDownloading,
@@ -382,10 +395,15 @@ private fun LessonActionButton(
     downloading: Boolean,
     downloaded: Boolean,
     onOpenClick: () -> Unit,
-    onDownloadClick: () -> Unit
+    onDownloadClick: () -> Unit,
+    onRequireActivation: () -> Unit = {}
 ) {
     when {
-        !canAccess -> Icon(Icons.Default.Lock, contentDescription = null, tint = brandInk(), modifier = Modifier.size(18.dp))
+        // 1.2.71 paywall package: the lock is a button — tapping
+        // it opens the payment page instead of doing nothing.
+        !canAccess -> IconButton(onClick = onRequireActivation) {
+            Icon(Icons.Default.Lock, contentDescription = "مقفل — فتح صفحة التفعيل", tint = brandInk(), modifier = Modifier.size(18.dp))
+        }
         downloading -> CircularProgressIndicator(color = brandInk(), modifier = Modifier.size(20.dp))
         downloaded -> Button(
             onClick = onOpenClick,
