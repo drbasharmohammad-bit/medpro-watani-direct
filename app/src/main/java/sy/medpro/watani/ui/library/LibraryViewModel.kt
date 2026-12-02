@@ -35,7 +35,6 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     fun loadLibrary() {
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
             // Cache-first (cache audit fix F3, 1.2.45): a stored
             // library.json is served IMMEDIATELY — the tab used to
             // sit behind a full-screen spinner while fetchLibrary
@@ -45,9 +44,20 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             // as the background refresh: its success replaces the
             // cached copy, its failure stays silent while one is
             // on screen (the error wall only appears with no cache).
+            // 1.2.70 O7: the cache is read BEFORE any state update —
+            // the old order set isLoading=true first and only then
+            // read the disk, so a device WITH a cache still flashed
+            // one full-screen loading frame (the audit's flicker).
+            // Now the seed and the loading flag land in ONE update:
+            // cache present ⇒ content, never loading; cache absent
+            // ⇒ the only path that may show a loading state.
             val cached = repository.getLibraryEnvelope()
-            if (cached != null) {
-                _state.update { it.copy(isLoading = false, library = cached) }
+            _state.update {
+                if (cached != null) {
+                    it.copy(isLoading = false, error = null, library = cached)
+                } else {
+                    it.copy(isLoading = true, error = null)
+                }
             }
             val result = repository.fetchLibrary()
             result.fold(
