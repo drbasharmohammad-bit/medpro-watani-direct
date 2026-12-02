@@ -117,4 +117,38 @@ class DownloadFixesTest {
             file.delete()
         }
     }
+
+    // D6 — the section resume sidecar round-trips (path + ETag +
+    // total) in the AppUpdate PartMeta format, and a malformed
+    // sidecar reads as absent (the fetch then restarts cleanly
+    // instead of trusting garbage). The append-decision half of D6
+    // is pinned by d4_rangeResumeDecisions above — the sections'
+    // copy path now consults that same decision before appending.
+    @Test
+    fun d6_sectionResumeSidecarRoundTrips() {
+        val dir = java.io.File(
+            System.getProperty("java.io.tmpdir"),
+            "d6-sidecar-${System.nanoTime()}"
+        )
+        dir.mkdirs()
+        try {
+            val temp = java.io.File(dir, "section.json.tmp")
+            temp.writeBytes(byteArrayOf(1, 2, 3))
+            val metaFile = SectionResumeMeta.fileFor(temp)
+            assertEquals("section.json.tmp.meta", metaFile.name)
+            assertEquals(null, SectionResumeMeta.read(metaFile))
+            SectionResumeMeta.write(
+                metaFile,
+                AppUpdate.PartMeta("questions/القلبية.json", "\"etag-1\"", 12345L)
+            )
+            val read = SectionResumeMeta.read(metaFile)
+            assertEquals("questions/القلبية.json", read?.url)
+            assertEquals("\"etag-1\"", read?.etag)
+            assertEquals(12345L, read?.total)
+            metaFile.writeText("garbage without equals signs")
+            assertEquals(null, SectionResumeMeta.read(metaFile))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

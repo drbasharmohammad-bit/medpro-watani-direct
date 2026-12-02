@@ -820,14 +820,32 @@ class WataniRepository(private val context: Context) {
         baseRequest: okhttp3.Request,
         onProgress: (Float) -> Unit
     ): Result<Unit> {
-        val existingBytes = if (tempFile.exists()) tempFile.length() else 0L
+        // D6: the resume is no longer blind. The temp's sidecar
+        // (path + ETag + total, AppUpdate.PartMeta pattern) must
+        // belong to THIS path, and the ETag goes back as If-Range
+        // so a re-published file cannot be spliced onto the old
+        // partial's tail. An orphaned sidecar (no temp) is dropped.
+        val metaFile = SectionResumeMeta.fileFor(tempFile)
+        var meta = if (tempFile.exists()) SectionResumeMeta.read(metaFile) else null
+        if (!tempFile.exists()) SectionResumeMeta.delete(metaFile)
+        var existingBytes = if (tempFile.exists()) tempFile.length() else 0L
+        if (meta != null && meta.url != path) {
+            tempFile.delete()
+            SectionResumeMeta.delete(metaFile)
+            meta = null
+            existingBytes = 0L
+        }
         val requestBuilder = baseRequest.newBuilder()
         if (existingBytes > 0) {
             requestBuilder.header("Range", "bytes=$existingBytes-")
+            if (!meta?.etag.isNullOrBlank()) {
+                requestBuilder.header("If-Range", meta!!.etag)
+            }
         }
         var resp = client.newCall(requestBuilder.build()).execute()
         if (resp.code == 416) {
             if (tempFile.exists()) tempFile.delete()
+            SectionResumeMeta.delete(metaFile)
             resp.close()
             resp = client.newCall(baseRequest).execute()
         }
@@ -854,7 +872,7 @@ class WataniRepository(private val context: Context) {
                 !resp.isSuccessful && resp.code != 206 -> Result.failure(
                     Exception("فشل التحميل — تأكد من اتصال الإنترنت أو صحة الرابط.")
                 )
-                else -> copySectionBodyToTemp(resp, tempFile, existingBytes, entry, onProgress)
+                else -> copySectionBodyToTemp(resp, path, tempFile, existingBytes, entry, onProgress)
             }
         }
     }
@@ -864,6 +882,7 @@ class WataniRepository(private val context: Context) {
      * answer discards the partial temp and restarts from zero). */
     private fun copySectionBodyToTemp(
         resp: okhttp3.Response,
+        path: String,
         tempFile: File,
         existingBytes: Long,
         entry: ManifestFileEntry,
@@ -871,6 +890,23 @@ class WataniRepository(private val context: Context) {
     ): Result<Unit> {
         // A1: Resume safety - if server answered HTTP 200 instead of 206 with full body, discard partial temp file
         val isPartial = (resp.code == 206)
+        // D6: a 206 may be appended ONLY when its Content-Range
+        // starts exactly at the offset we asked for. A mismatched
+        // partial response is rejected (temp + sidecar dropped);
+        // the retry layer then restarts the section cleanly
+        // instead of splicing two different files together.
+        if (isPartial && RangeResumePolicy.decideAppend(
+                resp.code,
+                RangeResumePolicy.parseContentRangeStart(resp.header("Content-Range")),
+                existingBytes
+            ) != RangeResumePolicy.AppendDecision.APPEND
+        ) {
+            if (tempFile.exists()) tempFile.delete()
+            SectionResumeMeta.delete(SectionResumeMeta.fileFor(tempFile))
+            return Result.failure(
+                Exception("استجابة استئناف غير مطابقة لموضع التحميل — يعاد التحميل من البداية.")
+            )
+        }
         val actualExistingBytes = if (isPartial) existingBytes else {
             if (tempFile.exists()) tempFile.delete()
             0L
@@ -894,6 +930,17 @@ class WataniRepository(private val context: Context) {
                 outputStream.flush()
             }
         }
+        // D6: persist the resume sidecar for the next attempt —
+        // this path, the response's ETag (or the previous one),
+        // and the best known total.
+        val total = RangeResumePolicy.parseContentRangeTotal(resp.header("Content-Range"))
+            .takeIf { it > 0 } ?: entry.size ?: -1L
+        val etag = resp.header("ETag")
+            ?: SectionResumeMeta.read(SectionResumeMeta.fileFor(tempFile))?.etag.orEmpty()
+        SectionResumeMeta.write(
+            SectionResumeMeta.fileFor(tempFile),
+            AppUpdate.PartMeta(path, etag, total)
+        )
         return Result.success(Unit)
     }
 

@@ -88,3 +88,39 @@ object RangeResumePolicy {
     fun shouldKeepPartial(kind: FailureKind): Boolean =
         kind == FailureKind.NETWORK
 }
+
+/**
+ * The section temp's resume sidecar (1.2.70 D6, on the AppUpdate
+ * PartMeta pattern): which path the kept partial belongs to, the
+ * ETag it was started under (sent back as If-Range), and the
+ * expected total. The sidecar is trusted ONLY while its temp file
+ * exists — an orphaned sidecar (temp installed or deleted) is
+ * discarded by the fetch path, so no cleanup is owed at the many
+ * temp-delete sites. Serialization reuses AppUpdate's tested
+ * key=value format.
+ */
+object SectionResumeMeta {
+
+    fun fileFor(tempFile: java.io.File): java.io.File =
+        java.io.File(tempFile.parentFile, tempFile.name + ".meta")
+
+    fun read(file: java.io.File): AppUpdate.PartMeta? = try {
+        if (file.exists()) AppUpdate.parseMeta(file.readText()) else null
+    } catch (_: Exception) {
+        null
+    }
+
+    fun write(file: java.io.File, meta: AppUpdate.PartMeta) {
+        try {
+            file.writeText(AppUpdate.encodeMeta(meta))
+        } catch (_: Exception) {
+        }
+    }
+
+    fun delete(file: java.io.File) {
+        try {
+            file.delete()
+        } catch (_: Exception) {
+        }
+    }
+}
