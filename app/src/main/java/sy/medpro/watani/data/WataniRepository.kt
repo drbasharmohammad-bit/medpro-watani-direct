@@ -263,6 +263,11 @@ class WataniRepository(context: Context) {
         /** Each half of a pair download's progress range (F4). */
         private const val PAIR_PROGRESS_HALF = 0.5f
 
+        /** Share of the concepts-pack download progress owned by
+         * the concepts.json transfer itself; the image bundle owns
+         * the rest (1.2.70 IMG — see downloadConceptsPack). */
+        private const val CONCEPTS_SECTION_PROGRESS_SHARE = 0.9f
+
         /** Process-wide parsed-concepts cache (see the field note in
          * the class body — audit item Z, 21 Nov 2026). */
         private val sharedConceptsEnvelopeCache = EnvelopeCache<ConceptsEnvelope>()
@@ -1914,10 +1919,12 @@ class WataniRepository(context: Context) {
                 val installed = _downloadedSectionsFlow.value
                     .firstOrNull { it.sectionPath == "concepts.json" }
                 val sectionOk = if (installed != null && !sectionNeedsRefresh(installed, entry)) {
-                    onProgress(0.9f)
+                    onProgress(CONCEPTS_SECTION_PROGRESS_SHARE)
                     true
                 } else {
-                    downloadSection("concepts.json", entry) { p -> onProgress(p * 0.9f) }.isSuccess
+                    downloadSection("concepts.json", entry) { p ->
+                        onProgress(p * CONCEPTS_SECTION_PROGRESS_SHARE)
+                    }.isSuccess
                 }
                 if (!sectionOk) return@withContext false
                 // Item Z: warm the process-wide parse cache and
