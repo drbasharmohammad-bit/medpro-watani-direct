@@ -379,10 +379,10 @@ fun SectionCard(
                     // a remember inside the isDownloaded branch
                     // would corrupt the slot table when the state
                     // flips; the size read itself is gated.)
+                    val appContext =
+                        androidx.compose.ui.platform.LocalContext.current.applicationContext
                     val sectionRepo = remember(path) {
-                        sy.medpro.watani.data.WataniRepository(
-                            androidx.compose.ui.platform.LocalContext.current.applicationContext
-                        )
+                        sy.medpro.watani.data.WataniRepository(appContext)
                     }
                     val downloadedBytes = remember(path, isDownloaded) {
                         if (isDownloaded) sectionRepo.sectionFileSizeBytes(path) else 0L

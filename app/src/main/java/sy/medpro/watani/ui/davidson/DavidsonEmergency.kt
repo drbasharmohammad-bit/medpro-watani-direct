@@ -265,7 +265,7 @@ private fun DavEmergencyColumn(
         }
         Spacer(Modifier.height(18.dp))
         when {
-            state.failed -> DavRetryBlock(strings.layerUnavailable, strings.retry, actions.onRetry, dark = true)
+            state.failed -> DavRetryBlock(strings.layerUnavailable, strings.retry, dark = true, onRetry = actions.onRetry)
             state.layer == null -> CircularProgressIndicator(color = GoldAccent)
             item == null -> Text(strings.allDrillsDone, color = TextOnDark)
             else -> DavEmergencyBody(strings = strings, state = state, item = item, total = state.total, actions = actions)

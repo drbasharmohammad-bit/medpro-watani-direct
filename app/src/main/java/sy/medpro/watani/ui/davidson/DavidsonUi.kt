@@ -56,8 +56,8 @@ private const val STOP_TITLE_PART = 3
 fun DavRetryBlock(
     message: String,
     retryLabel: String,
-    onRetry: () -> Unit,
-    dark: Boolean = false
+    dark: Boolean = false,
+    onRetry: () -> Unit
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text(

@@ -48,7 +48,7 @@ class SeasonalAssetCache(
      * background refresh path), never on the entry path. */
     private fun recordDuration() {
         try {
-            val duration = BrandIntroTiming.animationDurationMs(animationTarget())
+            val duration = BrandIntroTiming.animationDurationMs(animationFile())
             if (duration != null) {
                 durationFile().writeText(duration.toString())
             } else {
@@ -59,8 +59,6 @@ class SeasonalAssetCache(
             // fallback chain covers its absence.
         }
     }
-
-    private fun durationTarget(): File = animationFile()
 
     private fun fingerprintFile(): File = File(dir, "fingerprint.txt")
 
