@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hero launcher icon «liberation» (1.2.71): the doctor's approved
+     M-character artwork (masters, icon-heroes-2026-12-02), the M
+     alone without the gold plus per the seasonal-icons exception.
+     The official logo resources are never touched. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_hero_liberation_background" />
+    <foreground android:drawable="@drawable/ic_launcher_hero_liberation_foreground" />
+</adaptive-icon>

@@ -65,7 +65,16 @@ data class SeasonalEntry(
      * or false = the icon NEVER switches for this entry. Also
      * deliberately NOT part of [fingerprint]: it changes no
      * entry-screen asset. */
-    val iconSeasonal: Boolean = false
+    val iconSeasonal: Boolean = false,
+    /** Hero icon variant (1.2.71, the doctor's approved «icon
+     * heroes» shelf): the in-force entry may NAME one of the
+     * built-in M-character icon variants (see [HeroIcons]) —
+     * e.g. "winter". A known variant wins over the [iconSeasonal]
+     * frame; an unknown name is ignored (falls back to the
+     * frame/default), never a crash and never a blank icon. Also
+     * deliberately NOT part of [fingerprint]: it changes no
+     * entry-screen asset. */
+    val iconVariant: String? = null
 ) {
     fun isActiveAt(nowMs: Long): Boolean =
         startMs > 0L && endMs >= startMs && nowMs in startMs..endMs
@@ -88,6 +97,7 @@ data class SeasonalEntry(
         .put("endAt", endMs)
         .put("durationMs", durationMs)
         .put("iconSeasonal", iconSeasonal)
+        .put("iconVariant", iconVariant ?: JSONObject.NULL)
 
     companion object {
         private const val MAX_GREETING = 300
@@ -118,13 +128,20 @@ data class SeasonalEntry(
             // Seasonal icon opt-in (1.2.70, A3): only an explicit
             // JSON true counts — anything else is "not requested".
             val iconSeasonal = obj.optBoolean("iconSeasonal", false)
+            // Hero icon variant (1.2.71): a plain name string;
+            // blank/absent/non-string reads as "not requested".
+            // Whether the name is a KNOWN variant is the icon
+            // policy's call (LauncherIconPolicy), not the parser's.
+            val iconVariant = obj.optString("iconVariant", "")
+                .trim().takeIf { it.isNotEmpty() }
             // Entry-screen-only scope (the doctor's correction,
             // 1.2.68): an entry without an entry animation can
             // never show anything — image/greeting fields are
             // carried as inert metadata only.
             if (animationUrl.isEmpty()) return null
             return SeasonalEntry(
-                animationUrl, imageUrl, greeting, startMs, endMs, durationMs, iconSeasonal
+                animationUrl, imageUrl, greeting, startMs, endMs, durationMs, iconSeasonal,
+                iconVariant
             )
         }
     }

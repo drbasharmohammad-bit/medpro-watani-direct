@@ -44,6 +44,10 @@ import sy.medpro.watani.ui.whatsnew.WhatsNewScreen
  *    entry opted in (`iconSeasonal: true`) is applied through the
  *    production switcher; the PackageManager states are asserted
  *    and the LAUNCHER itself is screenshotted in both states.
+ *  - Heroes (1.2.71): an entry naming iconVariant "winter"
+ *    enables exactly the winter hero alias through the same
+ *    production switcher (launcher screenshotted), and
+ *    withdrawing the variant restores the official default icon.
  *  - D-4 «شو الجديد» with panel-shaped content rendered by the
  *    production screen.
  *
@@ -71,7 +75,11 @@ class Release1271ProofTest {
         bitmap.recycle()
     }
 
-    private fun seedEntry(iconSeasonal: Boolean, durationMs: Long): SeasonalEntry {
+    private fun seedEntry(
+        iconSeasonal: Boolean,
+        durationMs: Long,
+        iconVariant: String? = null
+    ): SeasonalEntry {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val bytes = instrumentation.context.assets
@@ -85,7 +93,8 @@ class Release1271ProofTest {
             startMs = now - 3_600_000L,
             endMs = now + 86_400_000L,
             durationMs = durationMs,
-            iconSeasonal = iconSeasonal
+            iconSeasonal = iconSeasonal,
+            iconVariant = iconVariant
         )
         val pack = SeasonalPack(enabled = true, entries = listOf(entry))
         context.getSharedPreferences("seasonal_pack", Context.MODE_PRIVATE)
@@ -181,6 +190,55 @@ class Release1271ProofTest {
             pm.getComponentEnabledSetting(defaultName)
         )
         shootLauncher("launcher_default.png")
+    }
+
+    @Test
+    fun launcherIcon_heroWinterAppliesAndRestores() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val pm = context.packageManager
+        val pkg = context.packageName
+        val winterName = ComponentName(pkg, sy.medpro.watani.data.HeroIcons.aliasFor("winter"))
+        val girlName = ComponentName(pkg, sy.medpro.watani.data.HeroIcons.aliasFor("girl"))
+        val seasonalName = ComponentName(pkg, LauncherIconSwitcher.ALIAS_SEASONAL)
+        val defaultName = ComponentName(pkg, LauncherIconSwitcher.ALIAS_DEFAULT)
+
+        // The in-force entry names the winter hero → exactly that
+        // alias is enabled; default, seasonal and every other hero
+        // are disabled.
+        seedEntry(iconSeasonal = false, durationMs = LONG_STAY_MS, iconVariant = "winter")
+        LauncherIconSwitcher.applyFromStoredPack(context)
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            pm.getComponentEnabledSetting(winterName)
+        )
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            pm.getComponentEnabledSetting(defaultName)
+        )
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            pm.getComponentEnabledSetting(seasonalName)
+        )
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            pm.getComponentEnabledSetting(girlName)
+        )
+        shootLauncher("launcher_hero_winter.png")
+
+        // The variant is withdrawn → the fixed official icon is
+        // restored, the winter alias disabled.
+        seedEntry(iconSeasonal = false, durationMs = LONG_STAY_MS, iconVariant = null)
+        LauncherIconSwitcher.applyFromStoredPack(context)
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            pm.getComponentEnabledSetting(defaultName)
+        )
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            pm.getComponentEnabledSetting(winterName)
+        )
+        shootLauncher("launcher_hero_default.png")
     }
 
     /** Restarts the launcher (it caches icons — a swap only

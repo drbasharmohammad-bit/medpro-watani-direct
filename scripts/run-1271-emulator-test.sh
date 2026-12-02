@@ -66,6 +66,7 @@ adb shell am force-stop sy.medpro.watani || true
 # --- Pull the in-app screenshots ---------------------------------
 for f in entry_frame_early.png entry_frame_mid.png entry_frame_settled.png \
          whats_new.png launcher_seasonal.png launcher_default.png \
+         launcher_hero_winter.png launcher_hero_default.png \
          announcements_center.png; do
   adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/$f proof1271_screenshots/$f 2>/dev/null || true
   size=$(stat -c%s "proof1271_screenshots/$f" 2>/dev/null || echo 0)

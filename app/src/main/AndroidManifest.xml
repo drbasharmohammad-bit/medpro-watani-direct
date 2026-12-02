@@ -106,6 +106,196 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- «Icon heroes» (build 1.2.71, the doctor's approved
+             seasonal-icons exception): twelve M-character launcher
+             variants (the M alone, without the gold plus), each a
+             real adaptive icon behind its own alias, ALL disabled
+             by default. An in-force seasonal-pack entry naming a
+             variant in its `iconVariant` field enables exactly one
+             of them via data/LauncherIconSwitcher; every other
+             state keeps the DEFAULT alias above — the official
+             logo, untouched. Resources generated from the approved
+             masters by scripts/generate_hero_icons.py. -->
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivityHeroNewyear"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_hero_newyear"
+            android:roundIcon="@mipmap/ic_launcher_hero_newyear_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivityHeroLiberation"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_hero_liberation"
+            android:roundIcon="@mipmap/ic_launcher_hero_liberation_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivityHeroWinter"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_hero_winter"
+            android:roundIcon="@mipmap/ic_launcher_hero_winter_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivityHeroSummer"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_hero_summer"
+            android:roundIcon="@mipmap/ic_launcher_hero_summer_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivityHeroRamadan"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_hero_ramadan"
+            android:roundIcon="@mipmap/ic_launcher_hero_ramadan_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivityHeroEidfitr"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_hero_eidfitr"
+            android:roundIcon="@mipmap/ic_launcher_hero_eidfitr_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivityHeroExam"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_hero_exam"
+            android:roundIcon="@mipmap/ic_launcher_hero_exam_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivityHeroNightstudy"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_hero_nightstudy"
+            android:roundIcon="@mipmap/ic_launcher_hero_nightstudy_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivityHeroStreak"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_hero_streak"
+            android:roundIcon="@mipmap/ic_launcher_hero_streak_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivityHeroResults"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_hero_results"
+            android:roundIcon="@mipmap/ic_launcher_hero_results_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivityHeroBacktostudy"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_hero_backtostudy"
+            android:roundIcon="@mipmap/ic_launcher_hero_backtostudy_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="sy.medpro.watani.MainActivityHeroGirl"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_hero_girl"
+            android:roundIcon="@mipmap/ic_launcher_hero_girl_round"
+            android:label="@string/app_name"
+            android:targetActivity="sy.medpro.watani.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
