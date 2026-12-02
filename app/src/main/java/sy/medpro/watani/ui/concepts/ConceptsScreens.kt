@@ -477,11 +477,18 @@ fun ConceptsUnverifiedCard(
  * skipped as already matching, so only the missing images are
  * fetched, and the manager's failed state turns the button into
  * a retry rather than silence.
+ *
+ * 1.2.72 (doctor's device: the completion «ran» for over an hour
+ * with no visible sign of life): while the image phase runs, the
+ * card now shows the LIVE counter (imagesDone/imagesTotal) and a
+ * real «إلغاء» button wired to the manager's cancel; a run that
+ * lands most images ends decided — «بقيت N صورة» — instead of
+ * the old binary success/failure.
  */
 // LongMethod + LongParameterList suppressed deliberately (the
 // ConceptsEntryCard precedent in this file): one card, one
 // cohesive visual unit in the library design language,
-// mirroring ConceptsDownloadCard; its six inputs are the card's
+// mirroring ConceptsDownloadCard; its inputs are the card's
 // complete display state, threaded verbatim from the section.
 @Suppress("LongMethod", "LongParameterList")
 @Composable
@@ -491,7 +498,11 @@ fun ConceptsImagesIncompleteCard(
     progress: Float,
     failed: Boolean,
     onOpenClick: () -> Unit,
-    onCompleteClick: () -> Unit
+    onCompleteClick: () -> Unit,
+    imagesDone: Int = 0,
+    imagesTotal: Int = 0,
+    imagesRemaining: Int = 0,
+    onCancelClick: () -> Unit = {}
 ) {
     // Items 4+5 migration: LibCard surface, library foreground.
     sy.medpro.watani.ui.library.LibCard(
@@ -552,8 +563,31 @@ fun ConceptsImagesIncompleteCard(
                     modifier = Modifier.fillMaxWidth(),
                     color = GoldAccent
                 )
+                // 1.2.72: the live counter + a real cancel — the
+                // two things whose absence made a long completion
+                // indistinguishable from a hang.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (imagesTotal > 0) {
+                        Text(
+                            "$imagesDone/$imagesTotal",
+                            fontSize = 12.sp,
+                            color = sy.medpro.watani.ui.library.libMuted()
+                        )
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    TextButton(onClick = onCancelClick) {
+                        Text("إلغاء", fontSize = 13.sp)
+                    }
+                }
             }
-            if (failed && !downloading) {
+            if (!downloading && imagesRemaining > 0) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "بقيت $imagesRemaining صورة — إعادة المحاولة تجلب الناقصة فقط.",
+                    fontSize = 12.sp,
+                    color = sy.medpro.watani.ui.library.libMuted()
+                )
+            } else if (failed && !downloading) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     "تعذّر الاستكمال — تحقق من الاتصال وحاول مجددًا.",

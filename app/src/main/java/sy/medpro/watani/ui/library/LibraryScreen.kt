@@ -653,8 +653,12 @@ fun LibraryScreen(
                                 downloading = conceptsDownloading,
                                 progress = conceptsProgress,
                                 failed = conceptsDownloadFailed,
+                                imagesDone = conceptsDownloadState.imagesDone,
+                                imagesTotal = conceptsDownloadState.imagesTotal,
+                                imagesRemaining = conceptsDownloadState.imagesRemaining,
                                 onOpenClick = { libraryRoute = LibraryRoute.ConceptsSubjects },
-                                onCompleteClick = onConceptsDownloadClick
+                                onCompleteClick = onConceptsDownloadClick,
+                                onCancelClick = { ConceptsPackManager.cancelDownload() }
                             )
                             // لا حزمة على الجهاز بعد لكن الخادم يعرضها:
                             // بطاقة تحميل صريحة — التحميل مرة واحدة ثم

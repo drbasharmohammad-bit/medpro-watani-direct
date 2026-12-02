@@ -1,6 +1,7 @@
 package sy.medpro.watani.data
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -16,12 +18,21 @@ import kotlinx.coroutines.launch
  * [completedRuns] counts SUCCESSFUL installs: screens watch it to
  * reload the pack from disk exactly once per finished download,
  * without the download itself living in any screen.
+ *
+ * 1.2.72: the image phase publishes its own live counts —
+ * [imagesDone]/[imagesTotal] drive the completion card's counter
+ * while the phase runs, and a run that lands most images but not
+ * all ends DECIDED with [imagesRemaining] > 0 (not «failed»: the
+ * pack works, the retry fetches only the missing images).
  */
 data class ConceptsPackDownloadState(
     val downloading: Boolean = false,
     val progress: Float = 0f,
     val failed: Boolean = false,
-    val completedRuns: Int = 0
+    val completedRuns: Int = 0,
+    val imagesDone: Int = 0,
+    val imagesTotal: Int = 0,
+    val imagesRemaining: Int = 0
 )
 
 /**
@@ -61,11 +72,24 @@ data class ConceptsPackDownloadState(
  * COMPLETES in the background instead of dying silently with the
  * screen, which is the behaviour the doctor ordered («تنزيل كامل
  * صريح ثم تصفح بلا إنترنت», exactly like the banks).
+ *
+ * 1.2.72: the run is also CANCELLABLE ([cancelDownload]) and its
+ * image phase reports per-image counts — the 1.2.71 run could
+ * neither be stopped nor observed, so on a slow connection its
+ * 236 sequential image fetches sat behind a frozen bar for over
+ * an hour, indistinguishable from a hang.
  */
 object ConceptsPackManager {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
+
+    /**
+     * Run generation: bumped on every start and every cancel, so
+     * a late progress callback from a dying run can never write
+     * into the state of the run that replaced it.
+     */
+    private var downloadSeq = 0
 
     private val _state = MutableStateFlow(ConceptsPackDownloadState())
     val state: StateFlow<ConceptsPackDownloadState> = _state.asStateFlow()
@@ -74,40 +98,93 @@ object ConceptsPackManager {
      * Starts the pack download/update unless one is already
      * running (extra taps and re-checks are no-ops — a refresh must
      * never cancel or restart an in-flight download). The result is
-     * published on [state]: success bumps
-     * [ConceptsPackDownloadState.completedRuns], failure sets
+     * published on [state]: full success bumps
+     * [ConceptsPackDownloadState.completedRuns]; a run whose image
+     * bundle landed only partially ends with
+     * [ConceptsPackDownloadState.imagesRemaining] set (decided, not
+     * failed); a run that never got the pack ends
      * [ConceptsPackDownloadState.failed] so the card can offer a
      * retry. Never throws.
      *
      * 1.2.70 IMG: «success» here means the WHOLE bundle —
-     * WataniRepository.downloadConceptsPack returns true only when
+     * WataniRepository.downloadConceptsPack completes only when
      * the pack AND every clinical image its units reference are on
-     * the device, so an image failure lands on this same failed
-     * state and the card's retry re-runs the download, which then
+     * the device, so an image shortfall lands on this same state
+     * and the card's retry re-runs the download, which then
      * fetches only the missing images.
      */
     fun startDownload(context: Context) {
         if (_state.value.downloading) return
         val appContext = context.applicationContext
+        val seq = ++downloadSeq
         _state.update {
-            it.copy(downloading = true, progress = 0f, failed = false)
+            it.copy(
+                downloading = true, progress = 0f, failed = false,
+                imagesDone = 0, imagesTotal = 0, imagesRemaining = 0
+            )
         }
         job = scope.launch {
-            val ok = try {
-                WataniRepository(appContext).downloadConceptsPack { p ->
-                    _state.update { st -> st.copy(progress = p) }
-                }
-            } catch (e: Exception) {
-                false
-            }
-            _state.update { st ->
-                st.copy(
-                    downloading = false,
-                    progress = if (ok) 1f else st.progress,
-                    failed = !ok,
-                    completedRuns = if (ok) st.completedRuns + 1 else st.completedRuns
+            val result = try {
+                WataniRepository(appContext).downloadConceptsPack(
+                    onProgress = { p ->
+                        if (seq == downloadSeq) {
+                            _state.update { st -> st.copy(progress = p) }
+                        }
+                    },
+                    onImagesProgress = { done, total ->
+                        if (seq == downloadSeq) {
+                            _state.update { st ->
+                                st.copy(imagesDone = done, imagesTotal = total)
+                            }
+                        }
+                    }
                 )
+            } catch (e: CancellationException) {
+                // cancelDownload() already settled the visible
+                // state; a cancelled run is not a failure and must
+                // not overwrite it.
+                throw e
+            } catch (e: Exception) {
+                ConceptsPackDownloadResult(complete = false, imagesRemaining = 0)
+            }
+            // Cancelled while a blocking fetch was finishing:
+            // cancelDownload() owns the visible state now.
+            if (!isActive) return@launch
+            _state.update { st ->
+                when {
+                    result.complete -> st.copy(
+                        downloading = false,
+                        progress = 1f,
+                        failed = false,
+                        imagesRemaining = 0,
+                        completedRuns = st.completedRuns + 1
+                    )
+                    result.imagesRemaining > 0 -> st.copy(
+                        downloading = false,
+                        failed = false,
+                        imagesRemaining = result.imagesRemaining
+                    )
+                    else -> st.copy(downloading = false, failed = true)
+                }
             }
         }
+    }
+
+    /**
+     * Cancels the in-flight pack download (1.2.72). The visible
+     * state settles immediately (not downloading, NOT failed — a
+     * user cancel is a decision, not an error), the run's job is
+     * cancelled so no further image fetch starts, and the
+     * generation bump keeps the dying run's late callbacks out of
+     * any future run's state. Images already landed stay landed:
+     * the next start fetches only the missing ones. A cancel with
+     * nothing running is a harmless no-op.
+     */
+    fun cancelDownload() {
+        if (!_state.value.downloading) return
+        downloadSeq++
+        job?.cancel()
+        job = null
+        _state.update { it.copy(downloading = false) }
     }
 }

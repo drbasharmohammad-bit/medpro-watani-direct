@@ -2,6 +2,7 @@ package sy.medpro.watani.data
 
 import android.content.Context
 import com.squareup.moshi.Moshi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.async
@@ -1729,21 +1730,30 @@ class WataniRepository(context: Context) {
 
     /**
      * 1.2.70 IMG — the O3 bundle rule for the concepts pack: lands
-     * every image the installed pack's units reference. Returns true
-     * only when all of them are on the device; already-present
-     * images are no-op successes inside [downloadConceptImage], so
-     * a retry fetches only what is missing. Never throws.
+     * every image the installed pack's units reference;
+     * already-present images are no-op successes inside
+     * [downloadConceptImage], so a retry fetches only what is
+     * missing.
+     *
+     * 1.2.72 — rebuilt on [prefetchConceptImagesResilient]: the
+     * 1.2.71 loop fetched the 236 images strictly one by one, sent
+     * NO progress for the whole phase (the bar sat at the section
+     * share), and aborted the entire bundle on the FIRST failure
+     * — on the doctor's slow connection the completion ran past
+     * an hour looking exactly like a hang. Now: per-image
+     * (done, total) progress via [onImagesProgress], bounded
+     * parallelism, failures collected into the outcome's
+     * remaining set, and cancellation propagates (never caught
+     * here). Ordinary failures never throw.
      */
-    private suspend fun prefetchConceptImages(units: List<ConceptUnitDto>): Boolean {
-        return try {
-            for (path in conceptImagePaths(units)) {
-                if (downloadConceptImage(path).isFailure) return false
-            }
-            true
-        } catch (e: Exception) {
-            false
-        }
-    }
+    private suspend fun prefetchConceptImages(
+        units: List<ConceptUnitDto>,
+        onImagesProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
+    ): ConceptImagesOutcome = prefetchConceptImagesResilient(
+        paths = conceptImagePaths(units),
+        fetch = { path -> downloadConceptImage(path).isSuccess },
+        onProgress = onImagesProgress
+    )
 
     /**
      * Bundled fallback (assets/ecg_sample.json): a small sample pack so
@@ -1938,26 +1948,42 @@ class WataniRepository(context: Context) {
      * Explicit concepts-pack download/update for the Library card
      * button (build 1.2.17): resolves the current manifest entry and
      * runs the standard section download (verification included).
-     * Returns true only when the new pack is installed.
+     * Complete only when the new pack is installed with its images.
      *
      * 1.2.70 IMG — the O3 bundle rule applied to this pack: the
      * download is NOT complete until the clinical images the pack's
      * units reference are on the device too (see
-     * [prefetchConceptImages]). An image failure therefore returns
-     * false, which ConceptsPackManager publishes as its failed
-     * state and the Library card answers with its retry — never
-     * silence. The section half is skipped when the installed pack
-     * already matches the manifest entry ([sectionNeedsRefresh]),
-     * so that retry fetches only the missing images, exactly like
-     * O3's «إعادة محاولة الأشكال» fetches only missing figures.
+     * [prefetchConceptImages]). An image failure therefore ends
+     * the result incomplete, which ConceptsPackManager publishes
+     * as its decided end state and the Library card answers with
+     * its retry — never silence. The section half is skipped when
+     * the installed pack already matches the manifest entry
+     * ([sectionNeedsRefresh]), so that retry fetches only the
+     * missing images, exactly like O3's «إعادة محاولة الأشكال»
+     * fetches only missing figures.
      * Progress: the section transfer owns 0..0.9, the image bundle
      * the remaining stretch.
+     *
+     * 1.2.72: the result is a [ConceptsPackDownloadResult], not a
+     * Boolean — a partially-landed image bundle reports its exact
+     * remaining count instead of collapsing into the same «false»
+     * as a dead manifest. The image phase also reports (done,
+     * total) per image through [onImagesProgress] and drives the
+     * bar through [conceptsPackProgress], so neither the bar nor
+     * the counter ever freezes for the length of the phase.
+     * Cancellation propagates: the manager's cancel is real, and
+     * this function never converts it into a failure result.
      */
-    suspend fun downloadConceptsPack(onProgress: (Float) -> Unit = {}): Boolean =
+    suspend fun downloadConceptsPack(
+        onProgress: (Float) -> Unit = {},
+        onImagesProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
+    ): ConceptsPackDownloadResult =
         withContext(Dispatchers.IO) {
             try {
-                val manifest = fetchManifest().getOrNull() ?: return@withContext false
-                val entry = manifest.files?.get("concepts.json") ?: return@withContext false
+                val manifest = fetchManifest().getOrNull()
+                    ?: return@withContext ConceptsPackDownloadResult(false, 0)
+                val entry = manifest.files?.get("concepts.json")
+                    ?: return@withContext ConceptsPackDownloadResult(false, 0)
                 val installed = _downloadedSectionsFlow.value
                     .firstOrNull { it.sectionPath == "concepts.json" }
                 val sectionOk = if (installed != null && !sectionNeedsRefresh(installed, entry)) {
@@ -1968,17 +1994,24 @@ class WataniRepository(context: Context) {
                         onProgress(p * CONCEPTS_SECTION_PROGRESS_SHARE)
                     }.isSuccess
                 }
-                if (!sectionOk) return@withContext false
+                if (!sectionOk) return@withContext ConceptsPackDownloadResult(false, 0)
                 // Item Z: warm the process-wide parse cache and
                 // persist the renderable summary NOW, so the card
                 // the student returns to is already instant.
                 val envelope = try { getConcepts() } catch (_: Exception) { null }
-                    ?: return@withContext false
-                val imagesOk = prefetchConceptImages(envelope.units.orEmpty())
-                if (imagesOk) onProgress(1f)
-                imagesOk
+                    ?: return@withContext ConceptsPackDownloadResult(false, 0)
+                val outcome = prefetchConceptImages(envelope.units.orEmpty()) { done, total ->
+                    onImagesProgress(done, total)
+                    onProgress(
+                        conceptsPackProgress(CONCEPTS_SECTION_PROGRESS_SHARE, done, total)
+                    )
+                }
+                if (outcome.complete) onProgress(1f)
+                ConceptsPackDownloadResult(outcome.complete, outcome.remaining)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                false
+                ConceptsPackDownloadResult(false, 0)
             }
         }
 
