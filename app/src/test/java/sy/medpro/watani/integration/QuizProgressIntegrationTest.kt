@@ -1,0 +1,258 @@
+package sy.medpro.watani.integration
+
+import android.content.Context
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNode
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToNode
+import androidx.activity.ComponentActivity
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import sy.medpro.watani.data.QuestionDto
+import sy.medpro.watani.ui.quiz.QuizScreen
+import sy.medpro.watani.ui.theme.WataniTheme
+
+/**
+ * Layer 3 — build 1.2.71, Dr. Morhaf's recommendation end to end
+ * against the REAL [QuizScreen]:
+ *
+ *  - answer → leave the quiz (the production navigation shape: the
+ *    quiz branch leaves the composition, exactly like
+ *    MainActivity's `when(screenState)` swap) → return: the answers
+ *    are still there and the score is recomputed from them;
+ *  - «إعادة تعيين» wipes this quiz's saved progress (screen AND
+ *    store — a later return still starts at zero);
+ *  - «خلط الأسئلة» reorders the questions while every answer stays
+ *    bound to ITS question (keyed by the question's own id, never
+ *    by its presented index).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w800dp-h1280dp")
+class QuizProgressIntegrationTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private val context: Context =
+        androidx.test.core.app.ApplicationProvider.getApplicationContext()
+
+    private lateinit var inQuiz: MutableState<Boolean>
+
+    @Before
+    fun setUp() {
+        IntegrationTestSupport.ensureFirebaseApp(context)
+        IntegrationTestSupport.clearLocalState(context)
+        // The progress store is per-account prefs; wipe any file of
+        // its family so each test starts from a clean store.
+        val prefsDir = File(context.dataDir, "shared_prefs")
+        prefsDir.listFiles()?.forEach { file ->
+            if (file.name.startsWith("watani_quiz_progress")) file.delete()
+        }
+        context.getSharedPreferences("watani_quiz_progress", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        inQuiz = mutableStateOf(true)
+    }
+
+    @Test
+    fun answersSurviveLeavingAndReturning_andScoreIsRecomputed() {
+        composeHarness()
+        answerQuestion(correctOptionText = "خيار 1-2")
+        assertProgress(answered = 1, total = 4)
+        composeRule.onAllNodesWithText("100% (1 صحيحة)", substring = true)
+            .fetchSemanticsNodes().let { assertTrue(it.isNotEmpty()) }
+
+        leaveQuiz()
+        returnToQuiz()
+
+        // The restore is asynchronous (disk read off the main
+        // thread): wait for the header to show the saved answer.
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) { progressShows(1, 4) }
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("100% (1 صحيحة)", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun resetClearsTheScreenAndTheStore() {
+        composeHarness()
+        answerQuestion(correctOptionText = "خيار 1-2")
+        assertProgress(answered = 1, total = 4)
+
+        tapClickableWithText("إعادة تعيين")
+        tapClickableWithText("إعادة التعيين")
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) { progressShows(0, 4) }
+
+        // The store is wiped too: leaving and returning must NOT
+        // resurrect the answer.
+        leaveQuiz()
+        returnToQuiz()
+        composeRule.waitForIdle()
+        assertProgress(answered = 0, total = 4)
+    }
+
+    @Test
+    fun shuffleKeepsEveryAnswerBoundToItsQuestion() {
+        composeHarness()
+        // Answer question 3 (its correct option is index 2).
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText(STEM3))
+        tapClickableWithText("خيار 3-3")
+        assertProgress(answered = 1, total = 4)
+
+        // Back to the header, then shuffle.
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("المُنجز", substring = true))
+        tapClickableWithText("خلط الأسئلة")
+        composeRule.waitForIdle()
+
+        assertProgress(answered = 1, total = 4)
+        // Exactly one selected radio in the whole tree, and it sits
+        // inside question 3's card (after its stem, before the next
+        // question's stem).
+        val ordered = semanticsWalk()
+        val selectedRadios = ordered.filter { isSelectedRadio(it) }
+        assertEquals("exactly one answered option", 1, selectedRadios.size)
+        val stem3Index = ordered.indexOfFirst { nodeText(it) == STEM3 }
+        assertTrue("question 3 stem must be composed", stem3Index >= 0)
+        val radioIndex = ordered.indexOf(selectedRadios.single())
+        val nextStemIndex = ordered.withIndex()
+            .firstOrNull { (i, n) -> i > stem3Index && ALL_STEMS.any { it == nodeText(n) } }
+            ?.index ?: ordered.size
+        assertTrue("the selected radio must follow question 3's stem", radioIndex > stem3Index)
+        assertTrue("the selected radio must stay inside question 3's card", radioIndex < nextStemIndex)
+    }
+
+    // -----------------------------------------------------------------
+
+    private fun composeHarness() {
+        val questions = QUESTIONS
+        val showQuiz = inQuiz
+        composeRule.setContent {
+            WataniTheme(darkTheme = false) {
+                if (showQuiz.value) {
+                    QuizScreen(
+                        title = TITLE,
+                        questions = questions,
+                        onBack = {},
+                        sourcePath = SOURCE_PATH,
+                        subjectName = SUBJECT
+                    )
+                } else {
+                    androidx.compose.material3.Text("شاشة أخرى")
+                }
+            }
+        }
+        composeRule.waitForIdle()
+    }
+
+    private fun leaveQuiz() {
+        composeRule.runOnUiThread { inQuiz.value = false }
+        composeRule.waitForIdle()
+    }
+
+    private fun returnToQuiz() {
+        composeRule.runOnUiThread { inQuiz.value = true }
+        composeRule.waitForIdle()
+    }
+
+    private fun answerQuestion(correctOptionText: String) {
+        tapClickableWithText(correctOptionText)
+        composeRule.waitForIdle()
+    }
+
+    private fun tapClickableWithText(text: String) {
+        composeRule.onNode(
+            hasClickAction() and hasAnyDescendant(hasText(text)),
+            useUnmergedTree = true
+        ).performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    private fun progressShows(answered: Int, total: Int): Boolean =
+        composeRule.onAllNodesWithText("نجز: $answered / $total", substring = true)
+            .fetchSemanticsNodes().isNotEmpty()
+
+    private fun assertProgress(answered: Int, total: Int) {
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) { progressShows(answered, total) }
+    }
+
+    private fun semanticsWalk(): List<SemanticsNode> {
+        val ordered = mutableListOf<SemanticsNode>()
+        fun walk(node: SemanticsNode) {
+            ordered += node
+            node.children.forEach(::walk)
+        }
+        walk(composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        return ordered
+    }
+
+    private fun nodeText(node: SemanticsNode): String =
+        if (SemanticsProperties.Text in node.config) {
+            node.config[SemanticsProperties.Text].joinToString("") { it.text }
+        } else {
+            ""
+        }
+
+    private fun isSelectedRadio(node: SemanticsNode): Boolean {
+        val role = if (SemanticsProperties.Role in node.config) {
+            node.config[SemanticsProperties.Role]
+        } else {
+            null
+        }
+        val selected = if (SemanticsProperties.Selected in node.config) {
+            node.config[SemanticsProperties.Selected]
+        } else {
+            false
+        }
+        return role == androidx.compose.ui.semantics.Role.RadioButton && selected
+    }
+
+    private companion object {
+        const val WAIT_MS = 15_000L
+        const val TITLE = "موضوع التقدم التجريبي"
+        const val SOURCE_PATH = "questions/القلبية.json"
+        const val SUBJECT = "القلبية"
+        const val STEM3 = "نص سؤال التقدم رقم 3"
+
+        val ALL_STEMS = listOf(
+            "نص سؤال التقدم رقم 1",
+            "نص سؤال التقدم رقم 2",
+            STEM3,
+            "نص سؤال التقدم رقم 4"
+        )
+
+        /** Correct indices vary per question: Q1→1, Q2→0, Q3→2, Q4→3. */
+        val QUESTIONS: List<QuestionDto> = listOf(
+            fixtureQuestion(1, correct = 1),
+            fixtureQuestion(2, correct = 0),
+            fixtureQuestion(3, correct = 2),
+            fixtureQuestion(4, correct = 3)
+        )
+
+        fun fixtureQuestion(n: Int, correct: Int): QuestionDto = QuestionDto(
+            id = "TST-QP-$n",
+            text = "نص سؤال التقدم رقم $n",
+            options = listOf("خيار $n-1", "خيار $n-2", "خيار $n-3", "خيار $n-4"),
+            optionLabels = null,
+            correct = correct,
+            correctIndices = null,
+            explanation = "شرح سؤال التقدم رقم $n"
+        )
+    }
+}
