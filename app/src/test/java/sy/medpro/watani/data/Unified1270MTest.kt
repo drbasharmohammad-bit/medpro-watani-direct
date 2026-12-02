@@ -20,7 +20,9 @@ class Unified1270MTest {
             "total envelope budget must stay <= 48M chars, was ${EnvelopeCache.TOTAL_MAX_WEIGHT}",
             EnvelopeCache.TOTAL_MAX_WEIGHT <= 48_000_000
         )
-        // M2 — the miniature seed parse: version line + one path per
+    }
+
+    // M2 — the miniature seed parse: version line + one path per
     // line; entries are name-only. Red before the fix: parseManifestSeed
     // and the seed file did not exist (the seed WAS the full manifest,
     // decrypted+parsed on the main thread).
@@ -37,8 +39,6 @@ class Unified1270MTest {
         org.junit.Assert.assertTrue(seed.files!!.values.all { it.hash == null && it.count == null })
         org.junit.Assert.assertNull(WataniRepository.parseManifestSeed(""))
     }
-}
-
 
     // M4b — the streaming-read threshold is the audited 4MB and the
     // streaming path is what readText takes above it. Red before:
