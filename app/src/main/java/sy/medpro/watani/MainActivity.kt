@@ -2419,6 +2419,16 @@ class MainActivity : ComponentActivity() {
                                                                 (screen.english.isNotEmpty() && !screen.uwLangAr),
                                                             sections = screen.sections,
                                                             enrichment = screen.enrichment,
+                                                            // 1.2.70 O5: an empty bank quiz can
+                                                            // re-download its own section and
+                                                            // step back to the subject screen,
+                                                            // where the download progress shows.
+                                                            onRetrySection = screen.sourcePath?.let { p ->
+                                                                {
+                                                                    viewModel.redownloadSection(p)
+                                                                    viewModel.goBack()
+                                                                }
+                                                            },
                                                             onOpenConceptUnit = { unitId ->
                                                                 viewModel.openConceptUnit(unitId)
                                                             }

@@ -365,6 +365,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 1.2.70 O5: re-downloads a section by path for the empty-quiz
+     * retry — the manifest entry is looked up from the current
+     * state (the same entry every download surface uses); a path
+     * the manifest no longer carries is a no-op (the empty state
+     * then stays a decided dead end, with the subject screen's own
+     * download surface behind it).
+     */
+    fun redownloadSection(path: String) {
+        val entry = _uiState.value.files[path] ?: return
+        downloadSection(path, entry)
+    }
+
     /** Reloads the downloaded list after an external wipe (sign-out,
      * deactivation, revocation) so badges stop showing wiped sections. */
     fun refreshDownloadedSections() {

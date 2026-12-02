@@ -86,7 +86,12 @@ fun QuizScreen(
     // UWorld enrichment (1.2.63): responder statistics + original
     // figures per question id. Empty (the default) for every other
     // bank — those quizzes render exactly as before.
-    enrichment: Map<String, UworldEnrichDto> = emptyMap()
+    enrichment: Map<String, UworldEnrichDto> = emptyMap(),
+    // 1.2.70 O5: retry for the EMPTY-quiz state (a topic/session
+    // missing from the downloaded envelope). Null (the default)
+    // keeps the plain message for quizzes with no section behind
+    // them; bank quizzes pass a re-download of their section.
+    onRetrySection: (() -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -229,8 +234,39 @@ fun QuizScreen(
                     .background(studySurface())
             ) {
                 if (questions.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("لا توجد أسئلة متاحة في هذا القسم.", color = MaterialTheme.colorScheme.onBackground)
+                    // 1.2.70 O5: a DECIDED empty state, not a bare
+                    // sentence — it says WHY (the topic/session is
+                    // absent from the downloaded copy, e.g. the
+                    // section was updated or partially installed)
+                    // and offers the fix in place: re-download the
+                    // section. Without a retry callback (quizzes
+                    // with no section behind them) the explanation
+                    // alone renders.
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            "لا توجد أسئلة متاحة في هذا القسم.",
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            "هذا الموضوع أو الجلسة غير موجود في النسخة المحمّلة على جهازك — " +
+                                "قد يكون القسم حُدّث أو لم يكتمل تحميله.",
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
+                            fontSize = 13.5.sp,
+                            lineHeight = 20.sp
+                        )
+                        if (onRetrySection != null) {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Button(onClick = onRetrySection) {
+                                Text("إعادة تحميل القسم")
+                            }
+                        }
                     }
                 } else {
                     LazyColumn(
