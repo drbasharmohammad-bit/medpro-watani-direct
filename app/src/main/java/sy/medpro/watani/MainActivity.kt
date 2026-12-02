@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.ClinicalCaseDto
@@ -122,6 +123,11 @@ import sy.medpro.watani.ui.viewmodel.ScreenState
 
 /** Bottom-bar badge counts render verbatim up to this cap, then as "99+". */
 private const val BADGE_COUNT_CAP = 99
+
+/** 1.2.70 S4: non-critical post-entry network trips (FCM token
+ * upload, referral fetch) wait this long after entry so they never
+ * compete with the student's first interaction. */
+private const val DEFERRED_POST_ENTRY_MS = 4_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
@@ -644,36 +650,79 @@ class MainActivity : ComponentActivity() {
                     }
                 } else {
                     val contextForSync = androidx.compose.ui.platform.LocalContext.current
+                    // 1.2.70 S4: the post-sign-in network chain used
+                    // to run FIVE trips strictly in sequence inside
+                    // this one effect (restore -> user sync -> FCM
+                    // upload -> revocation check, + the referral
+                    // fetch in its own effect below). On a slow
+                    // Syrian connection each trip costs seconds and
+                    // «account state settled» waited for the SUM.
+                    // Now: the independent trips run CONCURRENTLY
+                    // (activation restore, user sync, revocation
+                    // check — none reads another's result; each
+                    // keeps its own internal guards: restore only
+                    // when not activated, revocation only when
+                    // activated + online + throttled), and the two
+                    // non-critical trips (FCM token upload, referral
+                    // fetch) are DEFERRED past the first interaction
+                    // window (see the delays below) so they never
+                    // compete with the student's first taps.
                     LaunchedEffect(currentUser) {
                         val user = currentUser
                         if (user != null) {
-                            // Activation restore (Nov 2026): one silent
-                            // attempt at this sign-in moment only, and
-                            // only when the account has no local
-                            // activation. Success stores the activation
-                            // (the code prompt simply never appears);
-                            // rejection changes nothing — manual code
-                            // entry stays as it was. Daily entry never
-                            // depends on the network: this effect is the
-                            // sign-in moment, which needs network anyway.
-                            if (!sy.medpro.watani.data.WorkerActivationApi.isActivated(contextForSync)) {
-                                try {
-                                    sy.medpro.watani.data.WorkerActivationApi.tryRestoreActivation(contextForSync, user)
-                                } catch (_: Exception) { }
+                            kotlinx.coroutines.coroutineScope {
+                                val restore = async {
+                                    // Activation restore (Nov 2026):
+                                    // one silent attempt at this
+                                    // sign-in moment only, and only
+                                    // when the account has no local
+                                    // activation. Success stores the
+                                    // activation (the code prompt
+                                    // simply never appears); rejection
+                                    // changes nothing — manual code
+                                    // entry stays as it was. Daily
+                                    // entry never depends on the
+                                    // network: this effect is the
+                                    // sign-in moment, which needs
+                                    // network anyway.
+                                    if (!sy.medpro.watani.data.WorkerActivationApi.isActivated(contextForSync)) {
+                                        try {
+                                            sy.medpro.watani.data.WorkerActivationApi.tryRestoreActivation(contextForSync, user)
+                                        } catch (_: Exception) { }
+                                    }
+                                }
+                                val syncUser = async {
+                                    try {
+                                        sy.medpro.watani.data.WataniGatewaySync.ensureAndSyncUser(contextForSync, user)
+                                    } catch (_: Exception) { }
+                                }
+                                val revocation = async {
+                                    // Offline-activation fix (Nov 2026,
+                                    // doctor's order): once per sign-in
+                                    // / cold start, when the account is
+                                    // activated AND the device is
+                                    // online, verify with the Worker
+                                    // whether the activation was
+                                    // cancelled. Offline the check is
+                                    // skipped entirely inside
+                                    // checkRevocationIfOnline — the
+                                    // local activation keeps working.
+                                    try { sy.medpro.watani.data.WorkerActivationApi.checkRevocationIfOnline(contextForSync) } catch (_: Exception) { }
+                                }
+                                restore.await()
+                                syncUser.await()
+                                revocation.await()
                             }
-                            sy.medpro.watani.data.WataniGatewaySync.ensureAndSyncUser(contextForSync, user)
-                            // Best-effort FCM token upload on sign-in
-                            // (deduped inside; never blocks the UI).
+                        }
+                    }
+                    // 1.2.70 S4 (deferred): FCM token upload — not
+                    // needed for the first interaction; fires a few
+                    // seconds after entry instead of inside the
+                    // sign-in chain (deduped inside; best-effort).
+                    LaunchedEffect(currentUser) {
+                        if (currentUser != null) {
+                            kotlinx.coroutines.delay(DEFERRED_POST_ENTRY_MS)
                             try { sy.medpro.watani.data.WorkerActivationApi.uploadFcmToken(contextForSync) } catch (_: Exception) { }
-                            // Offline-activation fix (Nov 2026, doctor's
-                            // order): once per sign-in / cold start, when
-                            // the account is activated AND the device is
-                            // online, verify with the Worker whether the
-                            // activation was cancelled. Offline the check
-                            // is skipped entirely inside
-                            // checkRevocationIfOnline — the local
-                            // activation keeps working.
-                            try { sy.medpro.watani.data.WorkerActivationApi.checkRevocationIfOnline(contextForSync) } catch (_: Exception) { }
                         }
                     }
                     // رمز الإحالة (1.2.54): مطالبة لمرة واحدة لكل
@@ -689,6 +738,11 @@ class MainActivity : ComponentActivity() {
                     val referralPromptScope = rememberCoroutineScope()
                     LaunchedEffect(currentUser?.uid) {
                         val uid = currentUser?.uid
+                        // 1.2.70 S4 (deferred): the referral fetch is
+                        // a one-time, non-critical trip — it waits
+                        // out the first-interaction window instead of
+                        // queueing behind the sign-in chain.
+                        if (uid != null) kotlinx.coroutines.delay(DEFERRED_POST_ENTRY_MS)
                         if (uid != null &&
                             !sy.medpro.watani.data.ReferralPromptStore.isDone(contextForSync, uid)
                         ) {
