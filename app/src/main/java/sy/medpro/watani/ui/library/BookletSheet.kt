@@ -76,11 +76,16 @@ fun BookletSheet(
 ) {
     val context = LocalContext.current
     val path = request.bookletPath
-    val meta = remember(path) { BookletCatalog.meta(context, path) }
+    // 1.2.70 M14: warm on IO (idempotent) and read via the IfWarmed
+    // accessor — the sheet never parses the asset during
+    // composition; warmState re-triggers the lookup when it lands.
+    LaunchedEffect(Unit) { BookletCatalog.warmUp(context) }
+    val catalogWarm by BookletCatalog.warmState.collectAsStateWithLifecycle()
+    val meta = remember(path, catalogWarm) { BookletCatalog.metaIfWarmed(path) }
     val chapterTitle = meta?.title?.takeIf { it.isNotBlank() }
         ?: request.video.title?.takeIf { it.isNotBlank() }
         ?: "كتيّب القسم"
-    val chapter = meta?.chapter ?: BookletCatalog.chapterForVideo(context, request.video.id)
+    val chapter = meta?.chapter ?: BookletCatalog.chapterForVideoIfWarmed(request.video.id)
     val subjectName = request.subjectName?.takeIf { it.isNotBlank() }
 
     val dlStates by BookletDownloadManager.states.collectAsStateWithLifecycle()

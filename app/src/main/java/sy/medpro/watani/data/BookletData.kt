@@ -65,6 +65,44 @@ object BookletCatalog {
     @Volatile
     private var cache: Parsed? = null
 
+    // 1.2.70 M14: composition must never parse the asset. The
+    // catalog is WARMED from Dispatchers.IO at the first entry into
+    // the library section (LibraryScreen calls [warmUp]); screens
+    // read through [metaIfWarmed]/[chapterForVideoIfWarmed], which
+    // answer from the warm cache only, and observe [warmState] so
+    // they recompose with real metadata the moment warming lands.
+    private val warmScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val _warmState = MutableStateFlow(false)
+
+    /** True once the catalog has been parsed (on IO). */
+    val warmState: StateFlow<Boolean> = _warmState.asStateFlow()
+
+    /** Idempotent IO warm-up: parses the asset off the calling
+     * thread. Safe to call on every library entry. */
+    fun warmUp(context: Context) {
+        if (cache != null) {
+            _warmState.value = true
+            return
+        }
+        val appContext = context.applicationContext
+        warmScope.launch {
+            parsed(appContext)
+            _warmState.value = true
+        }
+    }
+
+    /** [meta] without EVER parsing on the calling thread: null
+     * until [warmUp] has landed (callers observe [warmState]). */
+    fun metaIfWarmed(path: String): BookletMeta? = cache?.booklets?.get(path)
+
+    /** [chapterForVideo] without EVER parsing on the calling
+     * thread: null until [warmUp] has landed. */
+    fun chapterForVideoIfWarmed(videoId: String?): Int? {
+        if (videoId.isNullOrBlank()) return null
+        return cache?.videoChapters?.get(videoId)
+    }
+
     private class Parsed(
         val booklets: Map<String, BookletMeta>,
         val videoChapters: Map<String, Int>

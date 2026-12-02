@@ -358,6 +358,12 @@ fun LibraryScreen(
     // they resolve before the envelope loading/error paths below.
     val coursesRepo = remember { sy.medpro.watani.data.CoursesRepository(context) }
     var coursesCatalog by remember { mutableStateOf(coursesRepo.cachedCatalog()) }
+    // 1.2.70 M14: warm the booklet catalog on IO at the first
+    // entry into the library section — composition below reads it
+    // through the IfWarmed accessors and never parses the asset.
+    LaunchedEffect(Unit) {
+        sy.medpro.watani.data.BookletCatalog.warmUp(context)
+    }
     LaunchedEffect(Unit) {
         coursesRepo.refreshCatalog()?.let { coursesCatalog = it }
     }
@@ -1166,14 +1172,18 @@ private fun SubjectVideosScreen(
     // Booklet catalog lookups for this subject, computed once per
     // envelope list: chapter number per video (the sort key) and
     // chapter metadata per booklet path (strip title / page chip).
-    val chapters = remember(subjectKey, videos) {
+    // 1.2.70 M14: IfWarmed accessors only (no asset parse during
+    // composition); warmState in the remember keys re-computes the
+    // lookups the moment the IO warm-up lands.
+    val catalogWarm by BookletCatalog.warmState.collectAsStateWithLifecycle()
+    val chapters = remember(subjectKey, videos, catalogWarm) {
         videos.associate { item ->
             val id = item.id
-            (id ?: "") to (if (id.isNullOrBlank()) null else BookletCatalog.chapterForVideo(context, id))
+            (id ?: "") to (if (id.isNullOrBlank()) null else BookletCatalog.chapterForVideoIfWarmed(id))
         }
     }
-    val bookletMetas = remember(subjectKey, videos) {
-        videos.bookletPaths().associateWith { BookletCatalog.meta(context, it) }
+    val bookletMetas = remember(subjectKey, videos, catalogWarm) {
+        videos.bookletPaths().associateWith { BookletCatalog.metaIfWarmed(it) }
     }
     LaunchedEffect(subjectKey) {
         val paths = videos.bookletPaths()
