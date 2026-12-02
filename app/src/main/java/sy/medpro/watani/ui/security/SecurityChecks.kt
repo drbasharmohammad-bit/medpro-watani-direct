@@ -65,18 +65,29 @@ object SecurityChecks {
         ContentProtection.enableScreenshotPrevention(activity)
         if (!startupSweepDone) {
             startupSweepDone = true
-            try {
-                TempDecryptedFiles.deleteAll(activity)
-            } catch (_: Exception) {
-            }
-            // Audit fix (21 Nov 2026, SEC-S3/S4): bound the lifetime
-            // of resumable plaintext download temps (sections .tmp,
-            // library .part) — abandoned partials older than 24 h
-            // are deleted here, once per process start.
-            try {
-                sy.medpro.watani.data.StalePlaintextTemps.sweep(activity)
-            } catch (_: Exception) {
-            }
+            // 1.2.70 M3/S1: the sweeps are directory walks + deletes —
+            // housekeeping, NOT a precondition for the first frame.
+            // They used to run synchronously here, on the main thread
+            // inside onCreate before setContent. They now run on a
+            // background thread against the application context; the
+            // FLAG_SECURE install above (the only part that must
+            // precede content) stays synchronous. The destroy sweep
+            // in registerTempSweep is unchanged.
+            val appContext = activity.applicationContext
+            Thread {
+                try {
+                    TempDecryptedFiles.deleteAll(appContext)
+                } catch (_: Exception) {
+                }
+                // Audit fix (21 Nov 2026, SEC-S3/S4): bound the lifetime
+                // of resumable plaintext download temps (sections .tmp,
+                // library .part) — abandoned partials older than 24 h
+                // are deleted here, once per process start.
+                try {
+                    sy.medpro.watani.data.StalePlaintextTemps.sweep(appContext)
+                } catch (_: Exception) {
+                }
+            }.start()
         }
         registerTempSweep(activity)
     }

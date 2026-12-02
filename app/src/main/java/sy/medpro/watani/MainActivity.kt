@@ -130,6 +130,13 @@ class MainActivity : ComponentActivity() {
     // onCreate, unregistered in onDestroy).
     private var revocationNetworkCallback: ConnectivityManager.NetworkCallback? = null
 
+    companion object {
+        /** 1.2.70 M3/S1: measured cost of the pre-content root
+         * verdict on the latest cold start (ms). */
+        @Volatile
+        var lastRootCheckMs: Long = -1L
+    }
+
     override fun onDestroy() {
         revocationNetworkCallback?.let { callback ->
             try {
@@ -221,7 +228,17 @@ class MainActivity : ComponentActivity() {
         // initialised, the ViewModel is never created and nothing is
         // fetched or shown — the only UI is the block screen, whose
         // button finishes the activity.
-        if (sy.medpro.watani.ui.security.RootBlockAndroid.isBlocked(this)) {
+        // 1.2.70 M3/S1: the root verdict STAYS before any content
+        // (it is a security gate, not housekeeping) — but its cost
+        // is now measured on every cold start so the pre-frame price
+        // is a number, not a guess (DEBUG log + [lastRootCheckMs]).
+        val rootCheckStartNs = System.nanoTime()
+        val rootBlocked = sy.medpro.watani.ui.security.RootBlockAndroid.isBlocked(this)
+        lastRootCheckMs = (System.nanoTime() - rootCheckStartNs) / 1_000_000L
+        if (sy.medpro.watani.BuildConfig.DEBUG) {
+            android.util.Log.d("WataniStartup", "root check: ${lastRootCheckMs}ms blocked=$rootBlocked")
+        }
+        if (rootBlocked) {
             enableEdgeToEdge()
             sy.medpro.watani.ui.security.SecurityChecks.install(this)
             setContent {
@@ -273,12 +290,25 @@ class MainActivity : ComponentActivity() {
         // the boot receiver too, but a settings change made while the
         // process was dead, or an alarm dropped by the OS, heals here)
         // and refresh the home-screen widget with today's numbers.
+        // 1.2.70 M3/S1: reminder re-seeding, the widget refresh
+        // (RemoteViews + bitmap crops per placed widget) and the
+        // countdown card used to run synchronously HERE — main
+        // thread, before the first frame. None of them is a
+        // precondition for drawing: they now run after the first
+        // frame is posted, on Dispatchers.IO.
         try {
-            sy.medpro.watani.notify.ReminderScheduler.rescheduleAll(applicationContext)
-            sy.medpro.watani.ui.widget.Widgets.updateAll(applicationContext)
-            // 1.2.30: بطاقة العدّاد الدائمة على القفل تُحدَّث عند فتح
-            // التطبيق أيضًا (تنشر نفسها إن كانت مفعّلة، وتُلغى إن عُطّلت).
-            sy.medpro.watani.notify.StudyNotifications.refreshCountdownCard(applicationContext)
+            val deferredContext = applicationContext
+            window.decorView.post {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        sy.medpro.watani.notify.ReminderScheduler.rescheduleAll(deferredContext)
+                        sy.medpro.watani.ui.widget.Widgets.updateAll(deferredContext)
+                        // 1.2.30: بطاقة العدّاد الدائمة على القفل تُحدَّث عند فتح
+                        // التطبيق أيضًا (تنشر نفسها إن كانت مفعّلة، وتُلغى إن عُطّلت).
+                        sy.medpro.watani.notify.StudyNotifications.refreshCountdownCard(deferredContext)
+                    } catch (_: Exception) { }
+                }
+            }
         } catch (_: Exception) { }
         // Offline-activation fix (Nov 2026, doctor's order): when
         // connectivity returns while the app is open, verify the
