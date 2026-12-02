@@ -73,7 +73,7 @@ fun AnnouncementCenterScreen(
         val fresh = if (loader != null) {
             loader()
         } else {
-            AnnouncementStore.fetchRemote(context)
+            AnnouncementStore.fetchRemote()
         }
         if (fresh != null) {
             AnnouncementStore.saveCache(context, fresh)

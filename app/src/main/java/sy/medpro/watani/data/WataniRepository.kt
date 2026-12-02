@@ -653,16 +653,15 @@ class WataniRepository(context: Context) {
     // Phase-2 hardening (Nov 2026): encrypted sections_cache.
     // THE central read/write point for section files — every getter
     // below reads through [readSectionText] and every save goes
-    // through [writeSectionBytes]/[writeSectionText], which store
+    // through [writeSectionText]/[writeSectionFile], which store
     // AES-GCM ciphertext (see SectionCacheCrypto). Legacy plaintext
     // files are migrated to encrypted form on first read there.
+    // (The ByteArray save variant was removed in 1.2.70: D5 made
+    // every section save stream from a verified file instead.)
     // ------------------------------------------------------------------
 
     internal fun readSectionText(path: String): String? =
         SectionCacheCrypto.readText(context, getSectionFile(path))
-
-    private fun writeSectionBytes(path: String, bytes: ByteArray): Boolean =
-        SectionCacheCrypto.writeBytes(context, getSectionFile(path), bytes)
 
     internal fun writeSectionText(path: String, text: String): Boolean =
         SectionCacheCrypto.writeText(context, getSectionFile(path), text)

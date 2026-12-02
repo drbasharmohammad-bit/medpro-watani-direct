@@ -15,7 +15,15 @@ import sy.medpro.watani.data.BundledJsonContent
 
 data class CalcInputSpec(val key: String, val labelAr: String, val unit: String, val min: Double?, val max: Double?, val default: Double?)
 
-data class CalcSpec(val id: String, val titleAr: String, val formula: String, val inputs: List<CalcInputSpec>, val interpretation: String, val source: String, val workedExample: String)
+data class CalcSpec(
+    val id: String,
+    val titleAr: String,
+    val formula: String,
+    val inputs: List<CalcInputSpec>,
+    val interpretation: String,
+    val source: String,
+    val workedExample: String
+)
 
 /** All 56 descriptive calculator specs (set1 + set2), in the
  * original order, from the bundled JSON assets. */

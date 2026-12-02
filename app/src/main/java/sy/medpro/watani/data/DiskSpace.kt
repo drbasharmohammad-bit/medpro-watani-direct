@@ -3,6 +3,7 @@ package sy.medpro.watani.data
 import android.content.Context
 import android.os.StatFs
 import java.io.File
+import java.util.Locale
 
 /**
  * 1.2.70 M8 — disk-space discipline.
@@ -97,10 +98,18 @@ object DiskSpace {
         pruneToCap(File(filesDir, "firstaid_media"), FIGURE_MEDIA_CAP_BYTES)
     }
 
-    /** Arabic size label: «12.4 MB» / «850 KB» / «300 B». */
+    private const val BYTES_PER_KIB = 1024L
+    private const val BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB
+
+    /** Size label with Latin digits on every locale: «12.4 MB» /
+     * «850 KB» / «300 B» — Locale.US is pinned deliberately: the
+     * default locale would render Arabic-Indic digits and a comma
+     * decimal separator for the app's own students. */
     fun formatBytes(bytes: Long): String = when {
-        bytes >= 1024L * 1024 -> String.format("%.1f MB", bytes / (1024.0 * 1024))
-        bytes >= 1024L -> String.format("%.0f KB", bytes / 1024.0)
+        bytes >= BYTES_PER_MIB ->
+            String.format(Locale.US, "%.1f MB", bytes / BYTES_PER_MIB.toDouble())
+        bytes >= BYTES_PER_KIB ->
+            String.format(Locale.US, "%.0f KB", bytes / BYTES_PER_KIB.toDouble())
         else -> "$bytes B"
     }
 }

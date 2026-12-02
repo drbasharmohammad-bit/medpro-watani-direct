@@ -75,7 +75,7 @@ object AnnouncementStore {
      * offline, non-200, malformed) — the caller then keeps
      * showing the cache, per the offline contract.
      */
-    suspend fun fetchRemote(context: Context): List<Announcement>? {
+    suspend fun fetchRemote(): List<Announcement>? {
         val user = try {
             FirebaseAuth.getInstance().currentUser
         } catch (_: Exception) {
