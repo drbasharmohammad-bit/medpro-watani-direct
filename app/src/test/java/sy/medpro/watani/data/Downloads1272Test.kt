@@ -131,7 +131,11 @@ class Downloads1272Test {
         val gate = CompletableDeferred<Boolean>()
         var invocations = 0
         manager.start("ar") { invocations++; gate.await() }
+        // Let the launched round actually begin (the test
+        // scheduler runs it up to the gate suspension).
+        advanceUntilIdle()
         assertTrue(manager.state.value.running)
+        assertEquals(1, invocations)
         manager.start("ar") { invocations++; true }
         assertEquals("a running round is never doubled", 1, invocations)
         gate.complete(true)
@@ -174,7 +178,7 @@ class Downloads1272AuscultationTest {
             temp.exists()
         )
         assertEquals(5L, temp.length())
-        temp.delete()
+        assertTrue(temp.delete())
     }
 
     /** A temp that already holds the whole clip is installed
@@ -198,6 +202,6 @@ class Downloads1272AuscultationTest {
         assertTrue(target.exists())
         assertEquals(64L, target.length())
         assertFalse("the temp is consumed by the install", temp.exists())
-        target.delete()
+        assertTrue(target.delete())
     }
 }

@@ -20,10 +20,11 @@ import sy.medpro.watani.data.HlsTreeDownloader
  * the same «looks hung» class as the doctor's concepts defect.
  *
  * The fix reports SEGMENT-COUNT progress when the size is
- * absent: after every stored segment, (segments done / segments
- * known) × the same 0.9 cap the byte mode uses, never moving
- * backwards within an attempt. Byte mode (size present) is
- * untouched — it is pinned by HlsDownloadResumeIntegrationTest.
+ * absent: after every stored segment, the (segments done /
+ * segments known) ratio under the same 0.9 cap the byte mode
+ * uses, never moving backwards within an attempt. Byte mode
+ * (size present) is untouched — it is pinned by
+ * HlsDownloadResumeIntegrationTest.
  */
 class HlsCountProgress1272IntegrationTest {
 
@@ -120,16 +121,16 @@ class HlsCountProgress1272IntegrationTest {
             "progress never exceeds the cap",
             progress.all { it in 0f..HlsTreeDownloader.PROGRESS_CAP }
         )
-        assertEquals(
-            "progress is monotonic within the attempt",
-            progress.sorted(),
-            progress
+        assertTrue(
+            "progress is monotonic within the attempt, was: $progress",
+            progress == progress.sorted()
         )
-        // 2 of 4 segments settled → exactly half the cap fired
-        // at some point (per-segment reports are serialized).
+        // 2 of 4 segments settled → the half-way ratio (0.5)
+        // fired at some point (per-segment reports are
+        // serialized, exactly like byte mode's ratio).
         assertTrue(
             "the half-way count report (2/4) must appear, was: $progress",
-            progress.any { kotlin.math.abs(it - HlsTreeDownloader.PROGRESS_CAP / 2f) < 0.001f }
+            progress.any { kotlin.math.abs(it - 0.5f) < 0.001f }
         )
         assertEquals(
             "the last report reaches the cap when every segment is in",
