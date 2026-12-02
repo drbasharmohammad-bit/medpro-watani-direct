@@ -11,7 +11,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
 
 /**
  * «زوادة الطالب» repository (build 1.2.51) — two halves:
@@ -48,17 +47,15 @@ object TipsRepository {
     private const val KEY_WRITING_MODE = "tips_writing"
     private const val OUTBOX_PREF_BASE = "watani_tips_outbox"
     private const val KEY_OUTBOX = "outbox_json"
-    private const val CONNECT_TIMEOUT_SECONDS = 30L
-    private const val READ_TIMEOUT_SECONDS = 30L
-    private const val CALL_TIMEOUT_SECONDS = 45L
     private const val SHA_PREFIX_LENGTH = 16
 
-    private val client: OkHttpClient = sy.medpro.watani.security.NetworkPinning.apply(
-        OkHttpClient.Builder()
-            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-    ).build()
+    // D12/C7: the factory INTERACTIVE profile (read 30 s -> 60 s
+    // by design — the profile value; packs are small and the
+    // longer stall window only ever helps a weak link finish).
+    private val client: OkHttpClient =
+        sy.medpro.watani.security.NetworkFactory.client(
+            sy.medpro.watani.security.NetworkFactory.Profile.INTERACTIVE
+        )
 
     // ---------------------------------------------------------------
     // Published packs

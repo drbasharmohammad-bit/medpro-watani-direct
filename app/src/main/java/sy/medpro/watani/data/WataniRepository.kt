@@ -2,7 +2,6 @@ package sy.medpro.watani.data
 
 import android.content.Context
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.async
@@ -14,55 +13,41 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Response
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.io.File
-import java.util.concurrent.TimeUnit
 import kotlin.text.Charsets
 
 class WataniRepository(private val context: Context) {
-    private val moshi = Moshi.Builder()
-        .add(KotlinJsonAdapterFactory())
-        .build()
+    // D12: the shared Moshi from the one factory.
+    private val moshi = sy.medpro.watani.security.NetworkFactory.moshi
 
-    // A2: Remove body-level HttpLoggingInterceptor from shared OkHttp client (Level.NONE)
-    // Phase-2 hardening: SPKI pinning for the content/gateway hosts.
-    private val client = sy.medpro.watani.security.NetworkPinning.apply(
-        OkHttpClient.Builder()
-            .connectTimeout(60, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            // Cache audit fix F2 (1.2.45): an OVERALL call deadline.
-            // Connect/read timeouts alone let a connection that
-            // trickles one byte at a time hang a call for minutes
-            // (the First Aid unit first-open spinner the doctor
-            // photographed) — the cap turns any such hang into a
-            // settled, retryable failure. Section downloads resume
-            // via Range, so a capped call never loses real progress.
-            .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .addInterceptor(HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.NONE
-            })
-    ).build()
-
-    /** 1.2.70 D9b: the SECTION-download view of the shared client
-     * — identical in every way except it has NO overall call
-     * timeout. The 120 s call cap (F2) made a large section on a
-     * very slow link mathematically unable to finish one attempt;
-     * Range resume meant no progress was lost, but the attempt was
-     * guaranteed to die. Section fetches keep the 60 s read timeout
-     * as their stall detector (the AppUpdate discipline). The
-     * interactive/Retrofit paths keep the F2 cap untouched. This
-     * derivation is superseded by the D12 NetworkFactory download
-     * profile when that lands. */
-    private val sectionDownloadClient: OkHttpClient =
-        client.newBuilder().callTimeout(0, TimeUnit.SECONDS).build()
+    // D12/C7: clients come from the one NetworkFactory. The raw
+    // fetchers in this repository are file transfers, so [client]
+    // is the DOWNLOAD profile (30 s connect / 60 s read / no call
+    // cap — the read timeout is the stall detector; this is also
+    // where D9b's section-path rule now lives). Deviations from
+    // the pre-factory client, by design: connect 60 s -> 30 s (the
+    // value every other content client already used) and the
+    // F2 120 s call cap no longer applies to downloads (it made
+    // slow large sections unfinishable — D9b); the no-op
+    // Level.NONE logging interceptor is dropped.
+    private val client = sy.medpro.watani.security.NetworkFactory.client(
+        sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
+    )
 
     private val retrofit = Retrofit.Builder()
         .baseUrl(WataniApi.BASE_URL)
-        .client(client)
+        // D12: Retrofit's API calls are interactive traffic — the
+        // INTERACTIVE profile keeps a whole-call cap (45 s, the
+        // gateway client's long-standing discipline) as the F2
+        // hang protection for caller-waiting requests.
+        .client(
+            sy.medpro.watani.security.NetworkFactory.client(
+                sy.medpro.watani.security.NetworkFactory.Profile.INTERACTIVE
+            )
+        )
         .addConverterFactory(MoshiConverterFactory.create(moshi))
         .build()
 
@@ -218,7 +203,6 @@ class WataniRepository(private val context: Context) {
 
         /** Overall deadline of one HTTP call on the shared client
          * (cache audit fix F2, 1.2.45 — see the client builder). */
-        private const val CALL_TIMEOUT_SECONDS = 120L
 
         /** Each half of a pair download's progress range (F4). */
         private const val PAIR_PROGRESS_HALF = 0.5f
@@ -908,12 +892,12 @@ class WataniRepository(private val context: Context) {
                 requestBuilder.header("If-Range", meta!!.etag)
             }
         }
-        var resp = sectionDownloadClient.newCall(requestBuilder.build()).execute()
+        var resp = client.newCall(requestBuilder.build()).execute()
         if (resp.code == 416) {
             if (tempFile.exists()) tempFile.delete()
             SectionResumeMeta.delete(metaFile)
             resp.close()
-            resp = sectionDownloadClient.newCall(baseRequest).execute()
+            resp = client.newCall(baseRequest).execute()
         }
         return resp.use {
             when {

@@ -1,19 +1,14 @@
 package sy.medpro.watani.ui.explanation
 
 import android.content.Context
-import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import sy.medpro.watani.data.SectionCacheCrypto
 import sy.medpro.watani.data.WorkerActivationApi
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
 import kotlin.text.Charsets
 
 /**
@@ -89,9 +84,7 @@ class ExplanationRepository(
 ) {
     val layerBasePath: String = if (layerBasePath.endsWith("/")) layerBasePath else "$layerBasePath/"
 
-    private val moshi = Moshi.Builder()
-        .add(KotlinJsonAdapterFactory())
-        .build()
+    private val moshi = sy.medpro.watani.security.NetworkFactory.moshi
 
     private val recordListAdapter =
         moshi.adapter<List<ExplanationRecordDto>>(
@@ -100,12 +93,11 @@ class ExplanationRepository(
 
     private val indexAdapter = moshi.adapter(ExplanationIndex::class.java)
 
-    private val client = sy.medpro.watani.security.NetworkPinning.apply(
-        OkHttpClient.Builder()
-            .connectTimeout(60, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.NONE })
-    ).build()
+    // D12/C7: the factory DOWNLOAD profile (connect 60 s -> 30 s
+    // by design; read stays 60 s, no call cap — shards are files).
+    private val client = sy.medpro.watani.security.NetworkFactory.client(
+        sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
+    )
 
     /** In-memory cache of shard contents for the current process lifetime, keyed by shard path. */
     private val shardCache = mutableMapOf<String, List<ExplanationRecordDto>>()

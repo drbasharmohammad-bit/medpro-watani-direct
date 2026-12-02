@@ -7,7 +7,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
-import java.util.concurrent.TimeUnit
 
 /**
  * Persistence + production wiring for the seasonal pack
@@ -33,14 +32,13 @@ object SeasonalPackStore {
     private const val PREFS_NAME = "seasonal_pack"
     private const val KEY_PACK = "pack_json"
 
-    private const val CONNECT_TIMEOUT_S = 15L
-    private const val READ_TIMEOUT_S = 20L
-
+    // D12/C7: the factory BACKGROUND profile — the same 15/20
+    // shape, now WITH the SPKI pinning this client never had (the
+    // plan's pinning unification for the seasonal client).
     private val httpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS)
-            .readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS)
-            .build()
+        sy.medpro.watani.security.NetworkFactory.client(
+            sy.medpro.watani.security.NetworkFactory.Profile.BACKGROUND
+        )
     }
 
     /** The last pack the gateway served (null = none stored). */

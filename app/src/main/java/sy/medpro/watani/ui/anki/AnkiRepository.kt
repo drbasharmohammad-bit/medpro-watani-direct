@@ -2,15 +2,11 @@ package sy.medpro.watani.ui.anki
 
 import android.content.Context
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.logging.HttpLoggingInterceptor
 import sy.medpro.watani.data.WataniApi
 import java.io.File
-import java.util.concurrent.TimeUnit
 import kotlin.text.Charsets
 
 /**
@@ -41,16 +37,13 @@ import kotlin.text.Charsets
  */
 class AnkiRepository(private val context: Context) {
 
-    private val moshi = Moshi.Builder()
-        .add(KotlinJsonAdapterFactory())
-        .build()
+    private val moshi = sy.medpro.watani.security.NetworkFactory.moshi
 
-    private val client = sy.medpro.watani.security.NetworkPinning.apply(
-        OkHttpClient.Builder()
-            .connectTimeout(60, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.NONE })
-    ).build()
+    // D12/C7: the factory DOWNLOAD profile (connect 60 s -> 30 s
+    // by design, the profile value; read stays 60 s, no call cap).
+    private val client = sy.medpro.watani.security.NetworkFactory.client(
+        sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
+    )
 
     suspend fun load(): AnkiSet = withContext(Dispatchers.IO) {
         // Working copy: adopted cache first, bundled asset as the

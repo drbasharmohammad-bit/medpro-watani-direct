@@ -1,8 +1,6 @@
 package sy.medpro.watani.data
 
 import android.content.Context
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -26,8 +24,13 @@ import okhttp3.Request
 class CoursesRepository(context: Context) {
 
     private val appContext = context.applicationContext
-    private val client = OkHttpClient()
-    private val adapter = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+    // D12/C7: was a bare OkHttpClient() — OkHttp's 10 s defaults
+    // and NO pinning, the audit's worst timeout case. Now the
+    // factory INTERACTIVE profile.
+    private val client = sy.medpro.watani.security.NetworkFactory.client(
+        sy.medpro.watani.security.NetworkFactory.Profile.INTERACTIVE
+    )
+    private val adapter = sy.medpro.watani.security.NetworkFactory.moshi
         .adapter(CourseCatalog::class.java)
 
     private fun cacheFile(): File = File(File(appContext.filesDir, "courses_cache"), "courses.json")

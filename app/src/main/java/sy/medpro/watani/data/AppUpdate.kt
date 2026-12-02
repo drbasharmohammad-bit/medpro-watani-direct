@@ -19,7 +19,6 @@ import java.security.MessageDigest
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 /**
  * In-app update download + install (build 1.2.28, doctor's order
@@ -99,15 +98,16 @@ object AppUpdate {
     /** Attempts per candidate address before failing over. */
     const val MAX_ATTEMPTS_PER_URL = 4
 
-    private val downloadClient: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(120, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        // No overall call cap: on a throttled link the full 21 MB
-        // may take many minutes; the 120 s read timeout is what
-        // detects a truly dead stall.
-        .callTimeout(0, TimeUnit.SECONDS)
-        .build()
+    // D12/C7: the factory DOWNLOAD profile — and, with it, the SPKI
+    // pinning this client never had (the plan's pinning unification
+    // for the update client). Deviation by design: the read timeout
+    // is the profile's 60 s instead of a bespoke 120 s; a read
+    // timeout is a per-read stall detector, and 60 s without a
+    // single byte is dead on any link. No call cap, as before.
+    private val downloadClient: OkHttpClient =
+        sy.medpro.watani.security.NetworkFactory.client(
+            sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
+        )
 
     /** Pure (unit-tested): only an https URL whose host is exactly
      * one of the trusted update hosts is installable.

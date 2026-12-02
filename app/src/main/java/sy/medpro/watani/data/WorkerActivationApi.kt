@@ -15,14 +15,12 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import sy.medpro.watani.BuildConfig
 
@@ -155,16 +153,12 @@ object WorkerActivationApi {
 
     private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
-    private val client = sy.medpro.watani.security.NetworkPinning.apply(
-        OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            // Hotfix 1.2.34: a whole-call deadline on top of the read
-            // timeout — a throttled route that keeps dripping (or a
-            // server holding the response open) must never pin a
-            // caller indefinitely.
-            .callTimeout(45, TimeUnit.SECONDS)
-    ).build()
+    // D12/C7: the factory INTERACTIVE profile — the same
+    // 30 s connect / 60 s read / 45 s call-cap discipline this
+    // client always had, now from the one construction site.
+    private val client = sy.medpro.watani.security.NetworkFactory.client(
+        sy.medpro.watani.security.NetworkFactory.Profile.INTERACTIVE
+    )
 
     // ------------------------------------------------------------------
     // Device id.

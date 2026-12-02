@@ -11,7 +11,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Response
 import java.io.IOException
 import java.io.InputStream
-import java.util.concurrent.TimeUnit
 
 /**
  * Phase-3 hardening (Nov 2026) — gateway streaming source for the video
@@ -182,10 +181,10 @@ class GatewayHlsDataSource(
         // Same pinning + generous timeouts shape as the repository's
         // client: segment fetches on weak networks must not be cut by
         // a short read timeout.
-        private val client: OkHttpClient = sy.medpro.watani.security.NetworkPinning.apply(
-            OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
-        ).build()
+        // D12/C7: the factory DOWNLOAD profile (same 30/60 shape).
+        private val client: OkHttpClient =
+            sy.medpro.watani.security.NetworkFactory.client(
+                sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
+            )
     }
 }

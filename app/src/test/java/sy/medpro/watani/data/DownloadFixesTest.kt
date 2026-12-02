@@ -175,4 +175,43 @@ class DownloadFixesTest {
         assertFalse(ImageHeaderCheck.matchesKnownFormat(byteArrayOf(1, 2)))
         assertFalse(ImageHeaderCheck.matchesKnownFormat(ByteArray(0)))
     }
+
+    // D12 (+ D9b's assigned proof) — the one factory's three
+    // profiles carry the documented timeout policy: DOWNLOAD has
+    // NO whole-call cap (the section path's D9b rule lives here)
+    // with the 60 s read stall detector; INTERACTIVE keeps its
+    // 45 s cap; BACKGROUND keeps the seasonal 15/20 shape. The
+    // factory's clients are the pinned constructions every
+    // migrated site now shares.
+    @Test
+    fun d12_networkFactoryProfiles() {
+        val download = sy.medpro.watani.security.NetworkFactory.client(
+            sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
+        )
+        assertEquals(30_000, download.connectTimeoutMillis)
+        assertEquals(60_000, download.readTimeoutMillis)
+        assertEquals(0, download.callTimeoutMillis)
+
+        val interactive = sy.medpro.watani.security.NetworkFactory.client(
+            sy.medpro.watani.security.NetworkFactory.Profile.INTERACTIVE
+        )
+        assertEquals(30_000, interactive.connectTimeoutMillis)
+        assertEquals(60_000, interactive.readTimeoutMillis)
+        assertEquals(45_000, interactive.callTimeoutMillis)
+
+        val background = sy.medpro.watani.security.NetworkFactory.client(
+            sy.medpro.watani.security.NetworkFactory.Profile.BACKGROUND
+        )
+        assertEquals(15_000, background.connectTimeoutMillis)
+        assertEquals(20_000, background.readTimeoutMillis)
+
+        // One shared Moshi, one shared client per profile.
+        assertTrue(
+            sy.medpro.watani.security.NetworkFactory.moshi ===
+                sy.medpro.watani.security.NetworkFactory.moshi
+        )
+        assertTrue(download === sy.medpro.watani.security.NetworkFactory.client(
+            sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
+        ))
+    }
 }

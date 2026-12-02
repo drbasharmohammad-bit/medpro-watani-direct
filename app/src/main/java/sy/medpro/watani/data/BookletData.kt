@@ -18,7 +18,6 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 
 /**
  * Library booklet data layer (build 1.2.37).
@@ -246,11 +245,12 @@ object BookletDownloadManager {
     // Booklets are fetched from the pinned content host, so the
     // pinner applies cleanly; hosts outside the pin set are
     // unaffected by CertificatePinner.
-    private val client: OkHttpClient = sy.medpro.watani.security.NetworkPinning.apply(
-        OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-    ).build()
+    // D12/C7: the factory DOWNLOAD profile — the same 30/60/no-cap
+    // shape this client always had, from the one site.
+    private val client: OkHttpClient =
+        sy.medpro.watani.security.NetworkFactory.client(
+            sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
+        )
 
     private fun setState(path: String, state: BookletDlState) {
         _states.update { it + (path to state) }

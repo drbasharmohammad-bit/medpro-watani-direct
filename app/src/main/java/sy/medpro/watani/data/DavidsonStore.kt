@@ -1,12 +1,9 @@
 package sy.medpro.watani.data
 
 import android.content.Context
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -28,7 +25,7 @@ import okhttp3.Request
 class DavidsonStore(context: Context) {
 
     private val appContext = context.applicationContext
-    private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+    private val moshi = sy.medpro.watani.security.NetworkFactory.moshi
 
     /** 1.2.70 D2: ONE shared OkHttp client for every Davidson fetch
      * (was: raw HttpURLConnection, a single attempt, a 20 s timeout
@@ -37,12 +34,10 @@ class DavidsonStore(context: Context) {
      * no overall call cap (the read timeout detects a dead stall) —
      * superseded as a construction site by the D12 NetworkFactory
      * download profile when that lands. */
-    private val client: OkHttpClient = sy.medpro.watani.security.NetworkPinning.apply(
-        OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .callTimeout(0, TimeUnit.SECONDS)
-    ).build()
+    private val client: OkHttpClient =
+        sy.medpro.watani.security.NetworkFactory.client(
+            sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
+        )
 
     /** Process-cached content manifest for first-download
      * verification (short TTL): one fetch serves a whole track
