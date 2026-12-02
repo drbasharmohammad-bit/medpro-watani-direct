@@ -37,8 +37,13 @@ class Build1232LogicTest {
     fun bothUpdateHostsAreTrusted() {
         assertTrue(AppUpdate.isApkUrlAllowed(AppUpdate.FALLBACK_APK_URL))
         assertTrue(AppUpdate.isApkUrlAllowed(AppUpdate.GITHUB_APK_URL))
+        // 1.2.70 D1: the mirror tag is derived from the build's own
+        // versionName — assert the shape and the derivation source,
+        // never a hand-pinned release again (the old literal v1.2.46
+        // assertion encoded the defect itself).
         assertEquals(
-            "https://github.com/drbasharmohammad-bit/medpro-watani-direct/releases/download/v1.2.46/watani-latest.apk",
+            "https://github.com/drbasharmohammad-bit/medpro-watani-direct/releases/download/" +
+                "v${sy.medpro.watani.BuildConfig.VERSION_NAME}/watani-latest.apk",
             AppUpdate.GITHUB_APK_URL
         )
     }

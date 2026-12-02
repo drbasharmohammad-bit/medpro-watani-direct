@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import sy.medpro.watani.BuildConfig
 import sy.medpro.watani.security.ApkSigningPin
 import android.content.pm.PackageManager
 import java.security.MessageDigest
@@ -75,9 +76,15 @@ object AppUpdate {
 
     /** GitHub release mirror of the live build (release asset on
      * the app repository — a different network path than the
-     * content host, for networks where *.pages.dev is throttled). */
-    const val GITHUB_APK_URL =
-        "https://github.com/drbasharmohammad-bit/medpro-watani-direct/releases/download/v1.2.46/watani-latest.apk"
+     * content host, for networks where *.pages.dev is throttled).
+     * 1.2.70 D1: the release tag is DERIVED from this build's own
+     * versionName (BuildConfig is generated from the same
+     * build.gradle.kts values the release ships with) — the mirror
+     * can never again pin an old release the way the hand-written
+     * v1.2.46 constant did while the tree built 1.2.69. */
+    val GITHUB_APK_URL: String =
+        "https://github.com/drbasharmohammad-bit/medpro-watani-direct/releases/download/" +
+            "v${BuildConfig.VERSION_NAME}/watani-latest.apk"
 
     private val ALLOWED_HOSTS = setOf(
         "watani-content.pages.dev",
@@ -303,12 +310,53 @@ object AppUpdate {
         }
     }
 
+    /** Pure (unit-tested): a downloaded APK may only be installed
+     * when it is strictly NEWER than the installed build — the
+     * signing certificate is identical across releases, so the cert
+     * check alone cannot tell an old mirror file from an update
+     * (1.2.70 D1). An unreadable archive version (0) never passes. */
+    fun isNewerThanInstalled(archiveVersionCode: Long, installedVersionCode: Long): Boolean =
+        archiveVersionCode > 0L && archiveVersionCode > installedVersionCode
+
+    /** versionCode of an APK file on disk via PackageManager's
+     * archive info; null when unreadable. */
+    fun archiveVersionCode(context: Context, apk: File): Long? {
+        return try {
+            val info = context.packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
+                ?: return null
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                info.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                info.versionCode.toLong()
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     /** True only when [apk] is signed with the pinned release
-     * certificate ([ApkSigningPin]). An unreadable or unsigned file
-     * is NOT trusted. */
-    fun isTrustedApk(context: Context, apk: File): Boolean =
-        archiveCertSha256(context, apk)
+     * certificate ([ApkSigningPin]) AND its versionCode is strictly
+     * greater than the installed build's (D1). An unreadable or
+     * unsigned file is NOT trusted. */
+    fun isTrustedApk(context: Context, apk: File): Boolean {
+        val certOk = archiveCertSha256(context, apk)
             ?.equals(ApkSigningPin.SHA256, ignoreCase = true) == true
+        if (!certOk) return false
+        val archiveCode = archiveVersionCode(context, apk) ?: return false
+        val installedCode = try {
+            val own = context.packageManager.getPackageInfo(context.packageName, 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                own.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                own.versionCode.toLong()
+            }
+        } catch (_: Exception) {
+            return false
+        }
+        return isNewerThanInstalled(archiveCode, installedCode)
+    }
 
     /** One download attempt against [url], resuming the kept
      * partial when it provably belongs to this URL. Returns true
