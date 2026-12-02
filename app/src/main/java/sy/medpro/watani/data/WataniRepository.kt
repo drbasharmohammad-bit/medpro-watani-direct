@@ -19,7 +19,18 @@ import retrofit2.converter.moshi.MoshiConverterFactory
 import java.io.File
 import kotlin.text.Charsets
 
-class WataniRepository(private val context: Context) {
+class WataniRepository(context: Context) {
+
+    // 1.2.70 M13b: the repository stores the APPLICATION context,
+    // never the caller's. Screens build repositories with
+    // LocalContext.current (an Activity) inside remember/effects;
+    // the old field kept that Activity reachable for the
+    // repository's whole lifetime. Verified before this change:
+    // every `context` use in this class is files, preferences,
+    // assets or network — nothing depends on an Activity context
+    // (no startActivity, theme, resources or window access), the
+    // same normalization DavidsonStore already applied.
+    private val context: Context = context.applicationContext
     // D12: the shared Moshi from the one factory.
     private val moshi = sy.medpro.watani.security.NetworkFactory.moshi
 
