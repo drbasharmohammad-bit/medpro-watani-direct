@@ -726,6 +726,17 @@ class MainActivity : ComponentActivity() {
                     var activeYearsEnvelope by remember { mutableStateOf<sy.medpro.watani.data.YearsEnvelope?>(null) }
                     var activeYearsPath by remember { mutableStateOf<String?>(null) }
                     var drawerScreen by remember { mutableStateOf<String?>(null) }
+                    // «شو الجديد» (1.2.70، الحزمة A1): ملاحظات هذا
+                    // البناء تُقرأ مرة عند الدخول من المخزن المحلي
+                    // (قرار الظهور كله بـReleaseNotesStore)، وتُعرض
+                    // كطبقة كاملة فوق المحتوى؛ إغلاقها يوسمها مرئية
+                    // فلا تظهر لهذا البناء مرة ثانية أبدًا.
+                    var whatsNew by remember {
+                        mutableStateOf<sy.medpro.watani.data.ReleaseNotes?>(null)
+                    }
+                    LaunchedEffect(Unit) {
+                        whatsNew = sy.medpro.watani.data.ReleaseNotesStore.pendingToShow(context)
+                    }
                     // 1.2.30: توجيه «ابدأ المراجعة» من تنبيه الأخطاء
                     // المستحقة — يفتح «بنك أخطائي» ويبدأ جلسته تلقائيًا
                     // مرة واحدة، ويُصفَّر عند مغادرة الشاشة.
@@ -870,6 +881,26 @@ class MainActivity : ComponentActivity() {
 
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         Box(modifier = Modifier.fillMaxSize()) {
+                            // «شو الجديد» (1.2.70، A1): طبقة كاملة فوق
+                            // كل المحتوى حين توجد ملاحظات غير مرئية
+                            // لهذا البناء؛ الإغلاق يوسمها مرئية.
+                            whatsNew?.let { notes ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .zIndex(30f)
+                                        .background(MaterialTheme.colorScheme.background)
+                                ) {
+                                    sy.medpro.watani.ui.whatsnew.WhatsNewScreen(
+                                        notes = notes,
+                                        onDismiss = {
+                                            sy.medpro.watani.data.ReleaseNotesStore
+                                                .markSeen(context, notes.buildCode)
+                                            whatsNew = null
+                                        }
+                                    )
+                                }
+                            }
                             // ستارة الدرج: مركَّبة فقط حين الفتح، وضغطها يغلق.
                             AnimatedVisibility(
                                 visible = drawerOpen,

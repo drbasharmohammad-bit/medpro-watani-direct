@@ -85,6 +85,10 @@ object AppVersionGate {
         ActivationPrices.parse(config)?.let {
             WorkerActivationApi.saveKnownActivationPrice(context, it)
         }
+        // «شو الجديد» (1.2.70، الحزمة A1): نفس الجلبة تتعلّم
+        // `releaseNotes` — غياب الحقل يبقي المخزَّن كما هو، وحضوره
+        // بقيمة فارغة/فاسدة يمسحه (مسح المالك من اللوحة).
+        ReleaseNotesStore.updateFromConfig(context, config)
         // المظهر الموسمي (1.2.68): نفس الجلبة تتعلّم `seasonalPack`
         // وتُجهّز أصوله بالخلفية — طبقة مظهر فقط؛ أي فشل هنا لا
         // يمسّ بوابة الإصدار ولا الدخول إطلاقًا.
