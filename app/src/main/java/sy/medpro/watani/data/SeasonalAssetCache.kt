@@ -71,9 +71,21 @@ class SeasonalAssetCache(
         return if (bytes == null || bytes.isEmpty()) {
             false
         } else {
+            // 1.2.70 D11: temp + rename ONLY — the old code wrote
+            // straight onto the live target, so a process killed
+            // mid-write left a torn asset in place under its final
+            // name. A failed rename keeps the old file and reports
+            // failure (the caller does not stamp the fingerprint).
             try {
-                target.writeBytes(bytes)
-                target.length() > 0L
+                target.parentFile?.mkdirs()
+                val tmp = java.io.File(target.parentFile, target.name + ".tmp")
+                tmp.writeBytes(bytes)
+                if (tmp.renameTo(target)) {
+                    target.length() > 0L
+                } else {
+                    tmp.delete()
+                    false
+                }
             } catch (_: Exception) {
                 false
             }

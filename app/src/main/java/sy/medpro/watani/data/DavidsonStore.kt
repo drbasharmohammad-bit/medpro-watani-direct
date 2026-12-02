@@ -89,14 +89,21 @@ class DavidsonStore(context: Context) {
         writeAtomic(manifestFile(lang), moshi.adapter<Map<String, String>>(type).toJson(manifest))
     }
 
-    /** Writes [text] atomically: temp sibling, then rename. */
-    private fun writeAtomic(target: File, text: String) {
+    /** Writes [text] atomically: temp sibling, then rename.
+     * 1.2.70 D11: a failed rename no longer falls back to writing
+     * directly over the live target (the fallback turned the safety
+     * mechanism itself into a non-atomic write) — the old file is
+     * kept, the temp dropped, and false returned; readers treat the
+     * stale copy through the fingerprint check as before. */
+    private fun writeAtomic(target: File, text: String): Boolean {
         target.parentFile?.mkdirs()
         val tmp = File(target.parentFile, target.name + ".tmp")
         tmp.writeText(text)
-        if (!tmp.renameTo(target)) {
-            target.writeText(text)
+        return if (tmp.renameTo(target)) {
+            true
+        } else {
             tmp.delete()
+            false
         }
     }
 
