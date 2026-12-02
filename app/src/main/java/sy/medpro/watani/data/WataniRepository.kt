@@ -655,12 +655,65 @@ class WataniRepository(private val context: Context) {
             twinTemp.delete()
             return@withContext Result.failure(it)
         }
+        // 1.2.70 D9a: compensating rollback for the install step.
+        // Staging is pair-atomic, but the installs are sequential —
+        // if the TWIN's install failed after the subject's had
+        // landed, the registry held a NEW subject beside an OLD
+        // twin: exactly the version skew this function exists to
+        // prevent. Before the subject install, its current on-disk
+        // file is snapshotted (a streamed copy — the file is final
+        // ciphertext, so a raw copy restores it byte for byte) and
+        // its registry entity remembered; a twin failure restores
+        // both and re-registers the previous entity (or unregisters
+        // a subject that was never there before).
+        val subjectTarget = getSectionFile(path)
+        val subjectBackup = File(subjectTarget.parentFile, "${subjectTarget.name}.pairbak")
+        val hadSubjectFile = subjectTarget.exists()
+        val previousSubjectEntity = _downloadedSectionsFlow.value
+            .firstOrNull { it.sectionPath == path }
+        if (hadSubjectFile) {
+            try {
+                subjectTarget.copyTo(subjectBackup, overwrite = true)
+            } catch (e: Exception) {
+                stagedSubject.tempFile.delete()
+                stagedTwin.tempFile.delete()
+                return@withContext Result.failure(
+                    Exception("تعذر تجهيز نسخة احتياطية للقسم الحالي — أعد المحاولة.", e)
+                )
+            }
+        }
         val installed = installStagedSectionDownload(stagedSubject)
         if (installed.isFailure) {
+            subjectBackup.delete()
             stagedTwin.tempFile.delete()
             return@withContext installed
         }
-        installStagedSectionDownload(stagedTwin)
+        val twinInstalled = installStagedSectionDownload(stagedTwin)
+        if (twinInstalled.isFailure) {
+            // Roll the subject back to its pre-pair state.
+            if (hadSubjectFile) {
+                try {
+                    subjectBackup.copyTo(subjectTarget, overwrite = true)
+                } catch (_: Exception) {
+                    // Best effort: a failed restore still unregisters
+                    // below, so the pair never presents as current.
+                }
+            } else {
+                subjectTarget.delete()
+            }
+            if (previousSubjectEntity != null) {
+                saveDownloadedSection(previousSubjectEntity)
+            } else {
+                prefs.edit().remove(path).apply()
+                _downloadedSectionsFlow.value = loadDownloadedSections()
+                subjectEnvelopeCache.evict(path)
+                yearsEnvelopeCache.evict(path)
+            }
+            subjectBackup.delete()
+            return@withContext twinInstalled
+        }
+        subjectBackup.delete()
+        twinInstalled
     }
 
     /** One fully downloaded + verified section file, staged in its
