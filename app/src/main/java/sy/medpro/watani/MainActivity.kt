@@ -2036,6 +2036,9 @@ class MainActivity : ComponentActivity() {
                                                                     onRetryExplanations = if (uiState.explanationFailedPath != null) {
                                                                         { viewModel.retryExplanationPrefetch() }
                                                                     } else null,
+                                                                    onRetryUworldMedia = if (uiState.uworldMediaFailedPath != null) {
+                                                                        { viewModel.retryUworldMediaPrefetch() }
+                                                                    } else null,
                                                                     casesList = casesList,
                                                                     // M5: the in-bank tab selector goes
                                                                     // through requestTab (activation +

@@ -101,6 +101,11 @@ data class UiState(
      * not finish prefetching (bundle rule) — the Home error banner offers
      * a retry for this path only, without re-downloading the questions. */
     val explanationFailedPath: String? = null,
+    /** 1.2.70 O3: uworld section path whose questions + enrichment
+     * landed but whose enrichment FIGURES did not all download —
+     * the section is not complete until they do (same bundle-rule
+     * mechanism as explanations: banner + targeted retry). */
+    val uworldMediaFailedPath: String? = null,
     /** Back-stack of detail screens (Quiz → TopicSelection → … → Home),
      * so back steps through the menus the user came through instead of
      * jumping straight to Home. Cleared on tab switch and on Home. */
@@ -314,14 +319,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     // Bundle rule: a section download is not complete until
                     // its explanations are on the device too.
                     val prefetchError = prefetchExplanations(path)
+                    // 1.2.70 O3: for uworld sections the bundle also
+                    // includes the enrichment FIGURES — the section
+                    // is not complete until every uwenrich_media
+                    // file its enrichment payload lists is on disk.
+                    val mediaError = if (prefetchError == null) {
+                        prefetchUworldMedia(path)
+                    } else null
                     _uiState.update { st ->
                         st.copy(
                             downloadingPaths = st.downloadingPaths - activePaths,
                             downloadingProgress = st.downloadingProgress - activePaths,
-                            downloadError = if (prefetchError != null) prefetchError
-                                else if (st.explanationFailedPath == path) null else st.downloadError,
+                            downloadError = mediaError ?: prefetchError
+                                ?: if (st.explanationFailedPath == path || st.uworldMediaFailedPath == path) {
+                                    null
+                                } else st.downloadError,
                             explanationFailedPath = if (prefetchError != null) path
-                                else if (st.explanationFailedPath == path) null else st.explanationFailedPath
+                                else if (st.explanationFailedPath == path) null else st.explanationFailedPath,
+                            uworldMediaFailedPath = if (mediaError != null) path
+                                else if (st.uworldMediaFailedPath == path) null else st.uworldMediaFailedPath
                         )
                     }
                 },
@@ -447,6 +463,56 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (repo.prefetchForQuestionIds(ids).isSuccess) null else incomplete
         } catch (_: Exception) {
             incomplete
+        }
+    }
+
+    /**
+     * 1.2.70 O3: downloads every enrichment figure the uworld
+     * section's enrichment payload lists (records' images, all
+     * positions — a figure needed at the stem must be on the
+     * device before the first offline open, not fetched on
+     * demand). Returns null when complete (or the section is not
+     * a uworld one / carries no figures), else the Arabic
+     * incomplete message for the banner. Already-present figures
+     * are no-op successes inside downloadUworldMedia, so a retry
+     * only fetches what is missing.
+     */
+    private suspend fun prefetchUworldMedia(path: String): String? {
+        if (!path.startsWith("uworld/")) return null
+        val incomplete =
+            "تم تحميل أسئلة القسم، لكن أشكاله لم تكتمل — اضغط «إعادة محاولة الأشكال» لإكمالها."
+        return try {
+            val envelope = repository.getSubjectEnvelope(path) ?: return null
+            val subject = envelope.subjectName ?: return null
+            val enrich = repository.getUworldEnrichment(subject) ?: return null
+            val files = enrich.records.orEmpty().values
+                .flatMap { it.images.orEmpty() }
+                .mapNotNull { it.file?.takeIf { f -> f.isNotBlank() } }
+                .distinct()
+            if (files.isEmpty()) return null
+            for (file in files) {
+                if (repository.downloadUworldMedia(file).isFailure) return incomplete
+            }
+            null
+        } catch (_: Exception) {
+            incomplete
+        }
+    }
+
+    /** Retries only the figure prefetch for the failed uworld
+     * path — questions and enrichment are never re-downloaded. */
+    fun retryUworldMediaPrefetch() {
+        val path = _uiState.value.uworldMediaFailedPath ?: return
+        viewModelScope.launch {
+            val error = prefetchUworldMedia(path)
+            _uiState.update { st ->
+                st.copy(
+                    downloadError = if (error != null) error
+                        else if (st.uworldMediaFailedPath == path) null else st.downloadError,
+                    uworldMediaFailedPath = if (error != null) path
+                        else if (st.uworldMediaFailedPath == path) null else st.uworldMediaFailedPath
+                )
+            }
         }
     }
 

@@ -1,9 +1,13 @@
 package sy.medpro.watani.ui.quiz
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,11 +15,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.ui.ImageDecode
@@ -83,7 +91,14 @@ internal fun QuestionAreaFigures(repo: WataniRepository, enrichment: UworldEnric
 
 /** One enrichment figure: local cache first, on-demand download
  * otherwise (the First Aid media pattern); nothing renders until the
- * bitmap is actually on the device. */
+ * bitmap is actually on the device.
+ *
+ * 1.2.70 O3: a FAILED figure is no longer silent. The old code
+ * collapsed every failure (not activated, network, corrupt) into
+ * "no figure", so a student could face a question whose stem
+ * figure never arrived and never know. A failure now renders a
+ * tappable retry row on the figure's own spot; tapping re-runs
+ * the load for this figure only. */
 @Composable
 internal fun UworldFigureImage(
     repo: WataniRepository,
@@ -91,12 +106,20 @@ internal fun UworldFigureImage(
     contentDescription: String? = null
 ) {
     var bitmap by remember(fileName) { mutableStateOf<android.graphics.Bitmap?>(null) }
-    LaunchedEffect(fileName) {
+    var failed by remember(fileName) { mutableStateOf(false) }
+    var attempt by remember(fileName) { mutableStateOf(0) }
+    LaunchedEffect(fileName, attempt) {
+        failed = false
         val local = repo.getUworldMediaFile(fileName)
         val file = if (local.exists() && local.length() > 0) local
             else repo.downloadUworldMedia(fileName).getOrNull()
-        if (file != null && file.exists()) {
-            bitmap = ImageDecode.decodeFileDownsampled(file.absolutePath, ImageDecode.ENRICH_FIGURE_TARGET_WIDTH_PX)
+        val decoded = if (file != null && file.exists()) {
+            ImageDecode.decodeFileDownsampled(file.absolutePath, ImageDecode.ENRICH_FIGURE_TARGET_WIDTH_PX)
+        } else null
+        if (decoded != null) {
+            bitmap = decoded
+        } else if (bitmap == null) {
+            failed = true
         }
     }
     val bmp = bitmap
@@ -107,5 +130,21 @@ internal fun UworldFigureImage(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)),
             contentScale = ContentScale.FillWidth
         )
+    } else if (failed) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clickable { attempt++ }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                "تعذّر تحميل الشكل — اضغط لإعادة المحاولة",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp
+            )
+        }
     }
 }

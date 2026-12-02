@@ -75,6 +75,9 @@ fun HomeScreen(
     downloadingProgress: Map<String, Float> = emptyMap(),
     downloadError: String?,
     onRetryExplanations: (() -> Unit)? = null,
+    // 1.2.70 O3: retry for a uworld section whose figures did not
+    // finish — a second, separately labelled banner button.
+    onRetryUworldMedia: (() -> Unit)? = null,
     casesList: List<sy.medpro.watani.data.ClinicalCaseDto>,
     onTabSelected: (AppTab) -> Unit,
     onRefreshManifest: () -> Unit,
@@ -163,6 +166,15 @@ fun HomeScreen(
                                 shape = MaterialTheme.shapes.small
                             ) {
                                 Text("إعادة محاولة الشروحات", fontSize = 13.sp)
+                            }
+                        }
+                        if (onRetryUworldMedia != null) {
+                            Button(
+                                onClick = onRetryUworldMedia,
+                                colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+                                shape = MaterialTheme.shapes.small
+                            ) {
+                                Text("إعادة محاولة الأشكال", fontSize = 13.sp)
                             }
                         }
                     }
