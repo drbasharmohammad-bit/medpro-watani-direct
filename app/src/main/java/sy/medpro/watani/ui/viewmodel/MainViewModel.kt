@@ -106,6 +106,13 @@ data class UiState(
      * the section is not complete until they do (same bundle-rule
      * mechanism as explanations: banner + targeted retry). */
     val uworldMediaFailedPath: String? = null,
+    /** Build 1.2.72 (downloads audit D1): the live «حزمة الإكمال»
+     * counter per section path — the bundle phase (explanation
+     * shards / UWorld figures) that follows the section file used
+     * to run silently; the section card now shows
+     * «جارٍ إكمال الشروحات 4/12» while it runs. An entry exists
+     * only while that section's bundle phase is running. */
+    val bundleProgressByPath: Map<String, sy.medpro.watani.data.BundleCounter> = emptyMap(),
     /** Back-stack of detail screens (Quiz → TopicSelection → … → Home),
      * so back steps through the menus the user came through instead of
      * jumping straight to Home. Cleared on tab switch and on Home. */
@@ -457,12 +464,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Publishes one section's live bundle counter (1.2.72 D1). */
+    private fun publishBundleProgress(path: String, label: String, done: Int, total: Int) {
+        _uiState.update { st ->
+            st.copy(
+                bundleProgressByPath = st.bundleProgressByPath +
+                    (path to sy.medpro.watani.data.BundleCounter(label, done, total))
+            )
+        }
+    }
+
+    /** Drops a section's bundle counter when its phase ends. */
+    private fun clearBundleProgress(path: String) {
+        if (!_uiState.value.bundleProgressByPath.containsKey(path)) return
+        _uiState.update { st ->
+            st.copy(bundleProgressByPath = st.bundleProgressByPath - path)
+        }
+    }
+
     /** Prefetches the explanation shards for a downloaded section's questions.
      * Returns null when explanations are complete (or the section has no
      * questions / no layer), else the Arabic incomplete message for the banner. */
     private suspend fun prefetchExplanations(path: String): String? {
-        val incomplete =
-            "تم تحميل أسئلة القسم، لكن شروحاتها لم تكتمل — اضغط «إعادة محاولة الشروحات» لإكمالها."
         return try {
             val envelope = repository.getSubjectEnvelope(path) ?: return null
             // Unified explanation rule (Nov 2026, doctor's order — a
@@ -488,9 +511,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val repo = sy.medpro.watani.ui.explanation.explanationRepository(
                 getApplication<Application>().applicationContext
             )
-            if (repo.prefetchForQuestionIds(ids).isSuccess) null else incomplete
+            // 1.2.72 D1: the bundle phase publishes its counter
+            // while it runs, tolerates failed shards (they are
+            // collected, the rest completes), and its incomplete
+            // message names exactly how many shards remain.
+            val report = repo.prefetchForQuestionIdsWithProgress(ids) { done, total ->
+                publishBundleProgress(
+                    path, sy.medpro.watani.data.BUNDLE_LABEL_EXPLANATIONS, done, total
+                )
+            }
+            if (report.complete) null
+            else sy.medpro.watani.data.explanationsIncompleteMessage(
+                report.remaining, report.totalShards
+            )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
-            incomplete
+            sy.medpro.watani.data.explanationsIncompleteMessage(0, 0)
+        } finally {
+            clearBundleProgress(path)
         }
     }
 
@@ -507,8 +546,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     private suspend fun prefetchUworldMedia(path: String): String? {
         if (!path.startsWith("uworld/")) return null
-        val incomplete =
-            "تم تحميل أسئلة القسم، لكن أشكاله لم تكتمل — اضغط «إعادة محاولة الأشكال» لإكمالها."
         return try {
             val envelope = repository.getSubjectEnvelope(path) ?: return null
             val subject = envelope.subjectName ?: return null
@@ -518,12 +555,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 .mapNotNull { it.file?.takeIf { f -> f.isNotBlank() } }
                 .distinct()
             if (files.isEmpty()) return null
-            for (file in files) {
-                if (repository.downloadUworldMedia(file).isFailure) return incomplete
-            }
-            null
+            // 1.2.72 D1: was a sequential loop that aborted the
+            // whole bundle on the FIRST failed figure, silently.
+            // Now the resilient gather: failures are collected,
+            // the rest completes, the counter is published while
+            // the phase runs, and the incomplete message names
+            // the remainder (the retry fetches only the missing —
+            // downloadUworldMedia is a no-op success when present).
+            val outcome = sy.medpro.watani.data.prefetchConceptImagesResilient(
+                paths = files,
+                fetch = { file -> repository.downloadUworldMedia(file).isSuccess },
+                onProgress = { done, total ->
+                    publishBundleProgress(
+                        path, sy.medpro.watani.data.BUNDLE_LABEL_UWORLD_MEDIA, done, total
+                    )
+                }
+            )
+            if (outcome.complete) null
+            else sy.medpro.watani.data.uworldMediaIncompleteMessage(
+                outcome.remaining, outcome.total
+            )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
-            incomplete
+            sy.medpro.watani.data.uworldMediaIncompleteMessage(0, 0)
+        } finally {
+            clearBundleProgress(path)
         }
     }
 

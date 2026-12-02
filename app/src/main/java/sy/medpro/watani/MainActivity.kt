@@ -2071,6 +2071,7 @@ class MainActivity : ComponentActivity() {
                                                                     downloadedSections = downloadedSections,
                                                                     downloadingPaths = uiState.downloadingPaths,
                                                                     downloadingProgress = uiState.downloadingProgress,
+                                                                    bundleProgressByPath = uiState.bundleProgressByPath,
                                                                     downloadError = uiState.downloadError,
                                                                     onRetryExplanations = if (uiState.explanationFailedPath != null) {
                                                                         { viewModel.retryExplanationPrefetch() }

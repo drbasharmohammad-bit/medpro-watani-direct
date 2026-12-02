@@ -73,6 +73,8 @@ fun HomeScreen(
     downloadedSections: List<DownloadedSectionEntity>,
     downloadingPaths: Set<String>,
     downloadingProgress: Map<String, Float> = emptyMap(),
+    // 1.2.72 D1: live bundle-phase counters per section path.
+    bundleProgressByPath: Map<String, sy.medpro.watani.data.BundleCounter> = emptyMap(),
     downloadError: String?,
     onRetryExplanations: (() -> Unit)? = null,
     // 1.2.70 O3: retry for a uworld section whose figures did not
@@ -298,6 +300,9 @@ fun HomeScreen(
                                             isDownloaded = isDownloaded,
                                             isDownloading = isDownloading,
                                             downloadProgress = downloadingProgress[path],
+                                            bundleProgressText = bundleProgressByPath[path]?.let {
+                                                sy.medpro.watani.data.bundlePhaseText(it)
+                                            },
                                             onDownloadClick = { onDownloadSection(path, entry) },
                                             onOpenClick = { onOpenSubject(path, subjectDisplayName, targetTab) }
                                         )
@@ -320,6 +325,10 @@ fun SectionCard(
     isDownloaded: Boolean,
     isDownloading: Boolean,
     downloadProgress: Float? = null,
+    // 1.2.72 D1: the live bundle-phase line («جارٍ إكمال
+    // الشروحات 4/12») while the section's completion bundle
+    // runs after its file has landed; null outside that phase.
+    bundleProgressText: String? = null,
     onDownloadClick: () -> Unit,
     onOpenClick: () -> Unit
 ) {
@@ -395,6 +404,8 @@ fun SectionCard(
                         }
                     Text(
                         text = "عدد الأسئلة: ${entry.count ?: 0}" + when {
+                            isDownloading && bundleProgressText != null ->
+                                " • $bundleProgressText"
                             isDownloading -> " • جارٍ التحميل"
                             isDownloaded -> " • محمّل على جهازك$downloadedSizeText"
                             else -> " • غير محمّل بعد"
@@ -924,6 +935,9 @@ fun UniversitySubjectsScreen(
                     isDownloaded = isDownloaded,
                     isDownloading = isDownloading,
                     downloadProgress = downloadingProgress[path],
+                    bundleProgressText = bundleProgressByPath[path]?.let {
+                        sy.medpro.watani.data.bundlePhaseText(it)
+                    },
                     onDownloadClick = { onDownloadSection(path, entry) },
                     onOpenClick = { onOpenSubject(path, subjectName) }
                 )

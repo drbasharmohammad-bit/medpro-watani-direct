@@ -27,6 +27,16 @@ class DavStrings(lang: String) {
     val trackName = if (ar) "دافيدسون — العربية" else "Davidson — English"
     val downloadTrack = if (ar) "تحميل المسار كاملًا (أوف لاين)" else "Download the whole track (offline)"
     val downloaded = if (ar) "تم التحميل ✓" else "Downloaded ✓"
+    // 1.2.72 D2: the track download's decided failure text and
+    // its live file counter.
+    val downloadFailed = if (ar) {
+        "فشل تحميل المسار — تحقق من الاتصال وحاول مجددًا."
+    } else {
+        "Track download failed — check your connection and retry."
+    }
+
+    fun downloadProgress(done: Int, total: Int): String =
+        if (ar) "جارٍ التحميل $done/$total" else "Downloading $done/$total"
     val loadFailedIndex = if (ar) {
         "تعذّر تحميل فهرس المسار — تحقق من الاتصال وحاول مجددًا."
     } else {

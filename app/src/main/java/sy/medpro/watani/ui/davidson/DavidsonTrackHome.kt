@@ -28,10 +28,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonChapterDto
@@ -74,7 +73,12 @@ private data class DavTrackData(
     val layers: Map<String, DavidsonLayerDto>,
     val downloading: Boolean,
     val downloaded: Boolean,
-    val onDownload: () -> Unit
+    val onDownload: () -> Unit,
+    // 1.2.72 D2: the manager round's file counter + decided
+    // failure flag, rendered by the download row.
+    val downloadDone: Int = 0,
+    val downloadTotal: Int = 0,
+    val downloadFailed: Boolean = false
 )
 
 private data class DavLoadedTrack(
@@ -112,14 +116,29 @@ fun DavidsonTrackScreen(
     onOpenPdf: (File, String) -> Unit
 ) {
     val strings = remember(lang) { DavStrings(lang) }
-    val scope = rememberCoroutineScope()
     var index by remember(lang) { mutableStateOf<DavidsonIndexDto?>(null) }
     var baseTrack by remember(lang) { mutableStateOf<DavLoadedTrack?>(null) }
     var failed by remember(lang) { mutableStateOf(false) }
     var reloadTick by remember(lang) { mutableStateOf(0) }
     var layers by remember(lang) { mutableStateOf<Map<String, DavidsonLayerDto>>(emptyMap()) }
-    var downloading by remember(lang) { mutableStateOf(false) }
     var downloaded by remember(lang) { mutableStateOf(false) }
+    // 1.2.72 D2: the whole-track download round is owned by the
+    // process-wide manager — its scope outlives this screen, so
+    // navigating away no longer kills the round — and the screen
+    // only renders the round's published state for its language:
+    // the file counter while it runs, the decided failure text
+    // when it ends in failure.
+    val downloadManager = remember { DavidsonTrackDownloadManager.shared }
+    val dlState by downloadManager.state.collectAsState()
+    val downloading = dlState.running && dlState.lang == lang
+    val downloadFailed = !dlState.running && dlState.failed && dlState.lang == lang
+    var seenCompletedRuns by remember(lang) { mutableStateOf(dlState.completedRuns) }
+    LaunchedEffect(dlState.completedRuns) {
+        if (dlState.completedRuns != seenCompletedRuns) {
+            seenCompletedRuns = dlState.completedRuns
+            if (dlState.lang == lang) downloaded = true
+        }
+    }
     LaunchedEffect(lang, reloadTick) {
         failed = false; baseTrack = null; index = null
         val loaded = withContext(Dispatchers.IO) { davLoadTrack(store, lang) }
@@ -160,12 +179,13 @@ fun DavidsonTrackScreen(
                     downloading = downloading,
                     downloaded = downloaded,
                     onDownload = {
-                        downloading = true
-                        scope.launch {
-                            downloaded = withContext(Dispatchers.IO) { store.downloadTrack(lang) }
-                            downloading = false
+                        downloadManager.start(lang) { onProgress ->
+                            store.downloadTrack(lang, onProgress)
                         }
-                    }
+                    },
+                    downloadDone = if (dlState.lang == lang) dlState.done else 0,
+                    downloadTotal = if (dlState.lang == lang) dlState.total else 0,
+                    downloadFailed = downloadFailed
                 )
             )
         }
@@ -245,7 +265,11 @@ private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
                 downloading = data.downloading,
                 downloaded = data.downloaded,
                 strings = strings,
-                onDownload = data.onDownload
+                onDownload = data.onDownload,
+                progressText = if (data.downloading && data.downloadTotal > 0) {
+                    strings.downloadProgress(data.downloadDone, data.downloadTotal)
+                } else null,
+                failureText = if (data.downloadFailed) strings.downloadFailed else null
             )
         }
         item { DavSectionHeader(strings.courseMapTitle, strings.courseMapSub) }
@@ -366,19 +390,37 @@ private fun DavChapterCard(data: DavChapterCardData, strings: DavStrings, onClic
 }
 
 @Composable
-private fun DavDownloadRow(
+internal fun DavDownloadRow(
     downloading: Boolean,
     downloaded: Boolean,
     strings: DavStrings,
-    onDownload: () -> Unit
+    onDownload: () -> Unit,
+    // 1.2.72 D2: the running round's file counter («جارٍ التحميل
+    // 3/25») and the decided failure text of a finished round.
+    progressText: String? = null,
+    failureText: String? = null
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Button(enabled = !downloading, onClick = onDownload) {
-            Text(if (downloaded) strings.downloaded else strings.downloadTrack)
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Button(enabled = !downloading, onClick = onDownload) {
+                Text(if (downloaded) strings.downloaded else strings.downloadTrack)
+            }
+            if (downloading) {
+                Spacer(Modifier.width(10.dp))
+                CircularProgressIndicator(color = brandInk(), modifier = Modifier.size(20.dp))
+                if (progressText != null) {
+                    Spacer(Modifier.width(10.dp))
+                    Text(progressText, fontSize = 13.sp, color = davMuted())
+                }
+            }
         }
-        if (downloading) {
-            Spacer(Modifier.width(10.dp))
-            CircularProgressIndicator(color = brandInk(), modifier = Modifier.size(20.dp))
+        if (failureText != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                failureText,
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.error
+            )
         }
     }
 }

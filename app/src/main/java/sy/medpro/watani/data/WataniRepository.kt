@@ -2166,56 +2166,46 @@ class WataniRepository(context: Context) {
     suspend fun downloadAuscultationClip(fileName: String, expectedSize: Long = 0L, onProgress: (Float) -> Unit = {}): Result<File> = withContext(Dispatchers.IO) {
         val targetFile = getAuscultationClipFile(fileName)
         val tempFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
-        try {
-            if (targetFile.exists() && targetFile.length() > 0 && (expectedSize <= 0 || targetFile.length() == expectedSize)) {
-                return@withContext Result.success(targetFile)
-            }
-            val fileUrl = "${WataniApi.BASE_URL}$fileName"
-            val request = okhttp3.Request.Builder().url(fileUrl).build()
-            // D8/M7: the response and both streams live under use{} —
-            // an exception mid-stream used to skip the manual closes
-            // and leak the connection.
-            client.newCall(request).execute().use { resp ->
-                if (!resp.isSuccessful) {
-                    if (tempFile.exists()) tempFile.delete()
-                    return@withContext Result.failure(Exception("فشل تحميل ملف الصوت (HTTP ${resp.code})"))
-                }
-                val body = resp.body
-                    ?: return@withContext Result.failure(Exception("استجابة صوتية فارغة"))
-                body.byteStream().use { inputStream ->
-                    java.io.FileOutputStream(tempFile).use { outputStream ->
-                        val buffer = ByteArray(8192)
-                        var read: Int
-                        var downloaded = 0L
-                        val total = body.contentLength().coerceAtLeast(1L)
-                        while (inputStream.read(buffer).also { read = it } != -1) {
-                            outputStream.write(buffer, 0, read)
-                            downloaded += read
-                            onProgress(
-                                (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-                            )
-                        }
-                    }
-                }
-            }
-            if (expectedSize > 0 && tempFile.length() != expectedSize) {
-                if (tempFile.exists()) tempFile.delete()
-                return@withContext Result.failure(Exception("حجم الملف غير مطابق للمتوقع"))
-            }
-            if (tempFile.exists()) {
-                if (targetFile.exists()) targetFile.delete()
-                tempFile.renameTo(targetFile)
-            }
-            Result.success(targetFile)
-        } catch (e: Exception) {
-            // 1.2.70 D3: a failed UPDATE must never delete the working
-            // copy the student already has — only the temp is dropped.
-            // (The target delete inside the try above stays: it runs
-            // only after the replacement is fully downloaded and
-            // size-verified, immediately before the rename.)
-            if (tempFile.exists()) tempFile.delete()
-            Result.failure(Exception("تعذر تحميل الصوت — تحقق من الاتصال وحاول مجددًا.", e))
+        if (targetFile.exists() && targetFile.length() > 0 && (expectedSize <= 0 || targetFile.length() == expectedSize)) {
+            return@withContext Result.success(targetFile)
         }
+        val fileUrl = "${WataniApi.BASE_URL}$fileName"
+        // 1.2.72 D4: the clip fetch rides the unified resumable
+        // path (was: a single hand-rolled attempt whose every
+        // failure path deleted the temp, so a drop at 90% meant
+        // restarting the clip from zero). Bounded retries, Range
+        // resume from the kept partial, and a temp that already
+        // holds the whole clip installs with no refetch. The
+        // partial is KEPT on failure — only the size verification
+        // below may delete it (the fetchToTempResumable contract).
+        // The 1.2.70 D3 rule is untouched: the working target copy
+        // is never deleted by a failed update; it is replaced
+        // only after the new temp is complete and size-verified.
+        val fetched = fetchToTempResumable(
+            requestFor = { okhttp3.Request.Builder().url(fileUrl).build() },
+            tempFile = tempFile,
+            expectedSize = expectedSize,
+            onProgress = onProgress
+        )
+        if (fetched.isFailure) {
+            return@withContext Result.failure(
+                Exception(
+                    "تعذر تحميل الصوت — تحقق من الاتصال وحاول مجددًا.",
+                    fetched.exceptionOrNull()
+                )
+            )
+        }
+        if (expectedSize > 0 && tempFile.length() != expectedSize) {
+            // Verification failure: the partial can never become
+            // valid — this is the one case that deletes it.
+            if (tempFile.exists()) tempFile.delete()
+            return@withContext Result.failure(Exception("حجم الملف غير مطابق للمتوقع"))
+        }
+        if (tempFile.exists()) {
+            if (targetFile.exists()) targetFile.delete()
+            tempFile.renameTo(targetFile)
+        }
+        Result.success(targetFile)
     }
 
     // ---------------- Library (library.json + books/videos) ----------------

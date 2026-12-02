@@ -433,32 +433,59 @@ class DavidsonStore(context: Context) {
      * index, every unit it lists and every layer are present
      * and fingerprint-verified at the end.
      */
-    suspend fun downloadTrack(lang: String): Boolean {
+    suspend fun downloadTrack(
+        lang: String,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
+    ): Boolean {
         val index = loadIndex(lang)
         val ids = index?.let { DavidsonAccess.unitsOf(it) }.orEmpty()
             .mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
         var complete = index != null
-        for (id in ids) {
-            if (loadUnit(lang, id) == null) complete = false
-        }
-        for (layerFile in DavidsonAccess.LAYER_FILES) {
-            if (loadLayer(lang, layerFile) == null) complete = false
-        }
         // Build 1.2.60: every chapter's booklet, not just the
         // first chapter's.
         val chapters = index?.let { DavidsonAccess.chaptersOf(it) }.orEmpty()
             .mapNotNull { it.chapter }.distinct()
-        for (chapter in chapters) loadBooklet(lang, chapter)
+        // 1.2.72 D2: a real file counter for the round — units +
+        // layers + booklets are known once the index is read;
+        // the figure set is only known after the units land, so
+        // the total grows by the figure count when that phase
+        // starts (done/total stays truthful at every report).
+        var done = 0
+        var total = ids.size + DavidsonAccess.LAYER_FILES.size + chapters.size
+        onProgress(done, total)
+        for (id in ids) {
+            if (loadUnit(lang, id) == null) complete = false
+            done++
+            onProgress(done, total)
+        }
+        for (layerFile in DavidsonAccess.LAYER_FILES) {
+            if (loadLayer(lang, layerFile) == null) complete = false
+            done++
+            onProgress(done, total)
+        }
+        for (chapter in chapters) {
+            loadBooklet(lang, chapter)
+            done++
+            onProgress(done, total)
+        }
         // Figures are best-effort on top of the atomic track:
         // every image the units reference joins the offline
         // cache, so the reader shows the book's figures with
         // no connection too.
+        val figurePaths = LinkedHashSet<String>()
         for (id in ids) {
             val unit = loadUnit(lang, id) ?: continue
             for (block in unit.blocks.orEmpty()) {
                 val image = block.image?.trim().orEmpty()
-                if (image.isNotBlank()) loadFigure(image)
+                if (image.isNotBlank()) figurePaths += image
             }
+        }
+        total += figurePaths.size
+        if (figurePaths.isNotEmpty()) onProgress(done, total)
+        for (image in figurePaths) {
+            loadFigure(image)
+            done++
+            onProgress(done, total)
         }
         return complete && isDownloaded(lang, ids)
     }

@@ -272,51 +272,112 @@ class ExplanationRepository(
      * resumable, cached [loadShard] path as lazy lookup), so a section's
      * explanations work offline without re-downloading the whole layer.
      * Keys with no qid_index entry have no explanation in the layer and are
-     * skipped (a content gap, not a download failure). Any needed shard
-     * failing to load fails the whole prefetch so the caller reports the
-     * section as incomplete instead of silently succeeding.
+     * skipped (a content gap, not a download failure).
+     *
+     * Build 1.2.72 (downloads audit D1): the shard gather no longer
+     * aborts on the first failed shard — every shard is attempted,
+     * the failures are collected, and the outcome is reported with
+     * exact counts ([ExplanationPrefetchReport]) plus a per-shard
+     * progress callback, so the bundle phase is visible and its end
+     * state decided. This Result-returning entry point keeps its
+     * old contract (success iff the bundle is complete) on top of
+     * the report.
      */
-    suspend fun prefetchForQuestionIds(questionIds: List<String>): Result<Unit> =
-        withContext(Dispatchers.IO) {
-            try {
-                val keys = questionIds.mapNotNull { normalizeExplanationKey(it) }.distinct()
-                if (keys.isEmpty()) return@withContext Result.success(Unit)
-                val indexResult = fetchLayerIndex()
-                if (indexResult.isFailure) {
-                    // F-09 (refines the Nov 2026 unified rule): only a
-                    // PERMANENTLY ABSENT layer (HTTP 404 — the old layer
-                    // was retired server-side) creates no prefetch
-                    // obligation. A transient index failure (network
-                    // error, 5xx, parse failure) is a genuine
-                    // incompleteness: the prefetch FAILS so the caller
-                    // keeps the "explanations incomplete" banner + retry
-                    // for sections that really depend on the layer. The
-                    // 74272 structural rule is untouched: questions with
-                    // a non-blank embedded explanation never reach this
-                    // function at all (MainViewModel filters them out),
-                    // so the unified bank can never show the banner.
-                    val cause = indexResult.exceptionOrNull()
-                    val httpCode = (cause as? ExplanationIndexException)?.httpCode
-                    return@withContext if (httpCode == 404) {
-                        Result.success(Unit)
-                    } else {
-                        Result.failure(cause ?: Exception("تعذر تحميل فهرس الشروحات"))
-                    }
-                }
-                val index = indexResult.getOrNull() ?: return@withContext Result.success(Unit)
-                val qidIndex = index.qidIndex ?: return@withContext Result.success(Unit)
-                val shards = keys.mapNotNull { qidIndex[it] }.distinct()
-                for (shardName in shards) {
-                    val shardResult = loadShard(shardName)
-                    if (shardResult.isFailure) {
-                        return@withContext Result.failure(shardResult.exceptionOrNull()!!)
-                    }
-                }
-                Result.success(Unit)
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
+    suspend fun prefetchForQuestionIds(questionIds: List<String>): Result<Unit> {
+        val report = prefetchForQuestionIdsWithProgress(questionIds)
+        return if (report.complete) {
+            Result.success(Unit)
+        } else {
+            Result.failure(
+                report.indexFailure
+                    ?: Exception(
+                        "تعذر تحميل بعض شظايا الشروحات (${report.remaining} من ${report.totalShards})"
+                    )
+            )
         }
+    }
+
+    /**
+     * The outcome of one explanation-bundle pass (build 1.2.72,
+     * D1): [totalShards] the section actually needs,
+     * [landedShards] on the device at the end of the pass,
+     * [failedShards] the exact remainder (a retry fetches only
+     * these — landed shards are cached), [indexFailure] the cause
+     * when the layer index itself could not be read. A 404 index
+     * is NOT an index failure: the retired layer creates no
+     * obligation (F-09, below).
+     */
+    data class ExplanationPrefetchReport(
+        val totalShards: Int,
+        val landedShards: Int,
+        val failedShards: List<String>,
+        val indexFailure: Throwable?
+    ) {
+        val complete: Boolean get() = indexFailure == null && failedShards.isEmpty()
+        val remaining: Int get() = failedShards.size
+    }
+
+    suspend fun prefetchForQuestionIdsWithProgress(
+        questionIds: List<String>,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
+    ): ExplanationPrefetchReport = withContext(Dispatchers.IO) {
+        try {
+            val keys = questionIds.mapNotNull { normalizeExplanationKey(it) }.distinct()
+            if (keys.isEmpty()) {
+                return@withContext ExplanationPrefetchReport(0, 0, emptyList(), null)
+            }
+            val indexResult = fetchLayerIndex()
+            if (indexResult.isFailure) {
+                // F-09 (refines the Nov 2026 unified rule): only a
+                // PERMANENTLY ABSENT layer (HTTP 404 — the old layer
+                // was retired server-side) creates no prefetch
+                // obligation. A transient index failure (network
+                // error, 5xx, parse failure) is a genuine
+                // incompleteness: the prefetch FAILS so the caller
+                // keeps the "explanations incomplete" banner + retry
+                // for sections that really depend on the layer. The
+                // 74272 structural rule is untouched: questions with
+                // a non-blank embedded explanation never reach this
+                // function at all (MainViewModel filters them out),
+                // so the unified bank can never show the banner.
+                val cause = indexResult.exceptionOrNull()
+                val httpCode = (cause as? ExplanationIndexException)?.httpCode
+                return@withContext if (httpCode == 404) {
+                    ExplanationPrefetchReport(0, 0, emptyList(), null)
+                } else {
+                    ExplanationPrefetchReport(
+                        0, 0, emptyList(),
+                        cause ?: Exception("تعذر تحميل فهرس الشروحات")
+                    )
+                }
+            }
+            val index = indexResult.getOrNull()
+                ?: return@withContext ExplanationPrefetchReport(0, 0, emptyList(), null)
+            val qidIndex = index.qidIndex
+                ?: return@withContext ExplanationPrefetchReport(0, 0, emptyList(), null)
+            val shards = keys.mapNotNull { qidIndex[it] }.distinct()
+            if (shards.isEmpty()) {
+                return@withContext ExplanationPrefetchReport(0, 0, emptyList(), null)
+            }
+            // 1.2.72 D1: failure-tolerant gather with per-shard
+            // progress — the resilient engine the concepts image
+            // phase proved in this same build (bounded parallel,
+            // failures collected, the rest completes).
+            val outcome = sy.medpro.watani.data.prefetchConceptImagesResilient(
+                paths = shards,
+                fetch = { shardName -> loadShard(shardName).isSuccess },
+                onProgress = onProgress
+            )
+            ExplanationPrefetchReport(
+                totalShards = outcome.total,
+                landedShards = outcome.landed,
+                failedShards = outcome.failedPaths,
+                indexFailure = null
+            )
+        } catch (e: Exception) {
+            ExplanationPrefetchReport(0, 0, emptyList(), e)
+        }
+    }
 
     /**
      * O1: the index is CACHE-FIRST from this build on — memory,
