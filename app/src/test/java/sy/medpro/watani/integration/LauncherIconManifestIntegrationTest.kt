@@ -44,8 +44,13 @@ class LauncherIconManifestIntegrationTest {
         assertTrue("default alias must be enabled in the manifest", defaultInfo.enabled)
         assertEquals("sy.medpro.watani.MainActivity", defaultInfo.targetActivity)
 
+        // The seasonal alias is DISABLED in the manifest, so it
+        // can only be read back with the disabled-components flag
+        // — without it PackageManager throws NameNotFoundException
+        // for exactly the state this test exists to prove.
         val seasonalInfo = pm.getActivityInfo(
-            ComponentName(pkg, LauncherIconSwitcher.ALIAS_SEASONAL), 0
+            ComponentName(pkg, LauncherIconSwitcher.ALIAS_SEASONAL),
+            PackageManager.GET_DISABLED_COMPONENTS
         )
         assertFalse(
             "seasonal alias must be DISABLED in the manifest itself",
