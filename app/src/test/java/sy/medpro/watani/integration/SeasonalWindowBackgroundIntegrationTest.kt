@@ -51,7 +51,7 @@ class SeasonalWindowBackgroundIntegrationTest {
         seedActiveEntry()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                val background = activity.window.backgroundDrawable
+                val background = windowBackground(activity)
                 assertTrue(
                     "with an entry in force the window background must be the " +
                         "pack cream from onCreate, was $background",
@@ -71,11 +71,28 @@ class SeasonalWindowBackgroundIntegrationTest {
             scenario.onActivity { activity ->
                 assertTrue(
                     "with no entry the launch background must be untouched",
-                    activity.window.backgroundDrawable !is ColorDrawable
+                    windowBackground(activity) !is ColorDrawable
                 )
             }
         }
     }
+
+    /**
+     * The platform exposes no public getter for the window
+     * background (it is write-only: setBackgroundDrawable).
+     * Robolectric's ShadowWindow tracks it, so the test reads it
+     * through the shadow — reflectively, so a Robolectric version
+     * without the accessor fails the assertion (null) instead of
+     * breaking compilation.
+     */
+    private fun windowBackground(activity: android.app.Activity): android.graphics.drawable.Drawable? =
+        try {
+            val shadow = org.robolectric.Shadows.shadowOf(activity.window)
+            val getter = shadow.javaClass.getMethod("getBackgroundDrawable")
+            getter.invoke(shadow) as? android.graphics.drawable.Drawable
+        } catch (_: Exception) {
+            null
+        }
 
     private fun seedActiveEntry() {
         val now = System.currentTimeMillis()
