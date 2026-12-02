@@ -54,8 +54,27 @@ class WataniRepository(private val context: Context) {
     private val api = retrofit.create(WataniApi::class.java)
 
     private val prefs = context.getSharedPreferences("watani_downloaded_sections", Context.MODE_PRIVATE)
-    private val _downloadedSectionsFlow = MutableStateFlow<List<DownloadedSectionEntity>>(loadDownloadedSections())
+
+    // 1.2.70 M2: the registry is NOT read synchronously in the
+    // constructor any more. Repositories are built on the main thread
+    // (MainViewModel init, remember{} in screens), and the old
+    // constructor ran SharedPreferences.all + a full parse before the
+    // first frame. The flow now starts empty and is populated from
+    // Dispatchers.IO by [init] below; every later mutation still
+    // reloads synchronously on its own (background) call path, as
+    // before.
+    private val _downloadedSectionsFlow = MutableStateFlow<List<DownloadedSectionEntity>>(emptyList())
     val downloadedSectionsFlow: Flow<List<DownloadedSectionEntity>> = _downloadedSectionsFlow.asStateFlow()
+
+    private val registryScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
+    )
+
+    init {
+        registryScope.launch {
+            _downloadedSectionsFlow.value = loadDownloadedSections()
+        }
+    }
 
     // Parsed-envelope cache (1.2.27): getSubjectEnvelope used to
     // re-read, re-decrypt and re-parse the whole shard on EVERY
@@ -200,6 +219,23 @@ class WataniRepository(private val context: Context) {
          * proven revocation: a stale copy would keep listing restricted
          * sections after the activation ended. */
         const val MANIFEST_CACHE_FILENAME = "manifest_cache.json"
+
+        /** Miniature manifest seed file (1.2.70 M2 — see
+         * [saveManifestSeed]); deleted together with the full cache
+         * on revocation. */
+        const val MANIFEST_SEED_FILENAME = "manifest_seed.txt"
+
+        /** Pure parse of the seed line format: line 1 = version,
+         * every following non-blank line = one section path mapped
+         * to a name-only entry. Null for an empty/corrupt seed. */
+        fun parseManifestSeed(text: String): ManifestResponse? {
+            val lines = text.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+            if (lines.isEmpty()) return null
+            val files = lines.drop(1).associateWith {
+                ManifestFileEntry(hash = null, size = null, count = null, version = null)
+            }
+            return ManifestResponse(version = lines.first(), files = files)
+        }
 
         /** Overall deadline of one HTTP call on the shared client
          * (cache audit fix F2, 1.2.45 — see the client builder). */
@@ -380,7 +416,50 @@ class WataniRepository(private val context: Context) {
         }
     }
 
+    /** 1.2.70 M2: the miniature manifest seed — version + section
+     * PATHS ONLY (no hashes/counts/content), one per line, in a tiny
+     * raw file. Reading it synchronously costs microseconds, so the
+     * home lists can render section NAMES at the first frame while
+     * the full encrypted manifest decrypts/parses on IO. Written
+     * alongside every full-cache save; wiped with it on revocation
+     * (RestrictedInventory deletes both files). */
+    private fun manifestSeedFile(): File = File(context.filesDir, MANIFEST_SEED_FILENAME)
+
+    private fun saveManifestSeed(manifest: ManifestResponse) {
+        try {
+            val text = buildString {
+                append(manifest.version ?: "").append('\n')
+                manifest.files?.keys?.forEach { append(it).append('\n') }
+            }
+            manifestSeedFile().writeText(text, Charsets.UTF_8)
+        } catch (_: Exception) {
+            // Best-effort like the full cache write.
+        }
+    }
+
+    /** The miniature seed, synchronously (see [saveManifestSeed]):
+     * a ManifestResponse whose file entries carry names only. Null
+     * when no seed was ever written. Pure parse of the line format
+     * lives in [parseManifestSeed] so it is unit-testable. */
+    fun cachedManifestSeed(): ManifestResponse? {
+        return try {
+            val file = manifestSeedFile()
+            if (!file.exists()) return null
+            parseManifestSeed(file.readText(Charsets.UTF_8))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** The FULL cached manifest, loaded/decrypted/parsed on
+     * Dispatchers.IO (1.2.70 M2) — the async replacement for the old
+     * synchronous main-thread [cachedManifest] seed in
+     * MainViewModel.init. */
+    suspend fun loadCachedManifestAsync(): ManifestResponse? =
+        withContext(Dispatchers.IO) { loadManifestCache() }
+
     private fun saveManifestCache(manifest: ManifestResponse) {
+        saveManifestSeed(manifest)
         try {
             // Phase-2b hardening: the disk copy lists restricted
             // sections and is already wiped on revocation

@@ -134,6 +134,12 @@ object RestrictedInventory {
         // survive a proven revocation.
         try {
             val cache = File(context.filesDir, WataniRepository.MANIFEST_CACHE_FILENAME)
+            // 1.2.70 M2: the miniature seed lists the same section
+            // names — it is wiped together with the full cache.
+            try {
+                File(context.filesDir, WataniRepository.MANIFEST_SEED_FILENAME).delete()
+            } catch (_: Exception) {
+            }
             if (cache.exists() && !cache.delete()) {
                 Log.w("RestrictedInventory", "could not delete manifest cache")
             }

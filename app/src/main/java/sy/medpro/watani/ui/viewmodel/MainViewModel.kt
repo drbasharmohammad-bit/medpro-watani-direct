@@ -151,12 +151,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // success replaces the seed, its failure leaves it standing
         // (and the failure path's registry fallback only applies
         // when files are still empty, i.e. no seed existed).
-        repository.cachedManifest()?.let { cached ->
+        // 1.2.70 M2: the synchronous seed is now the MINIATURE seed
+        // (version + section names only — a tiny raw file), and the
+        // FULL cached manifest (decrypt + Moshi parse of the whole
+        // encrypted cache) loads on Dispatchers.IO and replaces the
+        // seed when it lands. Before M2, init decrypted and parsed
+        // the entire manifest synchronously on the main thread.
+        repository.cachedManifestSeed()?.let { seed ->
             _uiState.update {
                 it.copy(
-                    manifestVersion = cached.version,
-                    files = cached.files ?: emptyMap()
+                    manifestVersion = seed.version,
+                    files = seed.files ?: emptyMap()
                 )
+            }
+        }
+        viewModelScope.launch {
+            repository.loadCachedManifestAsync()?.let { cached ->
+                _uiState.update {
+                    it.copy(
+                        manifestVersion = cached.version,
+                        files = cached.files ?: emptyMap()
+                    )
+                }
             }
         }
         fetchManifest()

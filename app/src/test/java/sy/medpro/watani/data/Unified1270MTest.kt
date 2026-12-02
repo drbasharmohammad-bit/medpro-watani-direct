@@ -20,5 +20,22 @@ class Unified1270MTest {
             "total envelope budget must stay <= 48M chars, was ${EnvelopeCache.TOTAL_MAX_WEIGHT}",
             EnvelopeCache.TOTAL_MAX_WEIGHT <= 48_000_000
         )
+        // M2 — the miniature seed parse: version line + one path per
+    // line; entries are name-only. Red before the fix: parseManifestSeed
+    // and the seed file did not exist (the seed WAS the full manifest,
+    // decrypted+parsed on the main thread).
+    @Test
+    fun m2_manifestSeedParsesVersionAndNamesOnly() {
+        val seed = WataniRepository.parseManifestSeed(
+            "2026.1\nsubjects/cardio.json\nyears/cardio.json\n"
+        )
+        org.junit.Assert.assertNotNull(seed)
+        org.junit.Assert.assertEquals("2026.1", seed!!.version)
+        org.junit.Assert.assertEquals(
+            setOf("subjects/cardio.json", "years/cardio.json"), seed.files!!.keys
+        )
+        org.junit.Assert.assertTrue(seed.files!!.values.all { it.hash == null && it.count == null })
+        org.junit.Assert.assertNull(WataniRepository.parseManifestSeed(""))
     }
+}
 }
