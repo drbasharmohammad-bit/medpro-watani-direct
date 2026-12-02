@@ -880,6 +880,8 @@ fun UniversitySubjectsScreen(
     downloadedSections: List<DownloadedSectionEntity>,
     downloadingPaths: Set<String>,
     downloadingProgress: Map<String, Float> = emptyMap(),
+    // 1.2.72 D1: live bundle-phase counters per section path.
+    bundleProgressByPath: Map<String, sy.medpro.watani.data.BundleCounter> = emptyMap(),
     onDownloadSection: (String, ManifestFileEntry) -> Unit,
     onOpenSubject: (String, String) -> Unit,
     onBack: () -> Unit,

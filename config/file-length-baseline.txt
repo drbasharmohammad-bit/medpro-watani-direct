@@ -59,15 +59,18 @@
 # (audit D1): MainViewModel grew by the UiState bundle-counter
 # map, the publish/clear helpers, and the failure-tolerant
 # counted rewires of prefetchExplanations/prefetchUworldMedia;
-# HomeScreen grew by the bundleProgressByPath parameter, the
-# SectionCard bundle-phase meta line, and its two call sites;
-# MainActivity grew by the one-line pass-through of the counter
-# map into HomeScreen. Counts measured from the files
-# themselves on the release branch.
+# HomeScreen grew by the bundleProgressByPath parameters (home
+# lists + UniversitySubjectsScreen), the SectionCard
+# bundle-phase meta line, and its call sites; MainActivity grew
+# by the pass-through of the counter map into HomeScreen,
+# UniversitySubjectsScreen and FullDawraDetailScreen (whose own
+# SectionCards take the same bundle line, under the cap, in
+# FullDawraScreens). Counts measured from the files themselves
+# on the release branch.
 3395  app/src/main/java/sy/medpro/watani/data/WataniRepository.kt
 3074  app/src/main/java/sy/medpro/watani/ui/features/waveC.kt
 2659  app/src/main/java/sy/medpro/watani/ui/library/PdfViewerScreen.kt
-2644  app/src/main/java/sy/medpro/watani/MainActivity.kt
+2646  app/src/main/java/sy/medpro/watani/MainActivity.kt
 1847  app/src/main/java/sy/medpro/watani/ui/library/LibraryScreen.kt
 1571  app/src/main/java/sy/medpro/watani/ui/features/waveA.kt
 1509  app/src/main/java/sy/medpro/watani/ui/reference/MedicalReferenceSuite.kt
@@ -86,7 +89,7 @@
 974  app/src/main/java/sy/medpro/watani/data/WataniContentModels.kt
 942  app/src/main/java/sy/medpro/watani/ui/cases/CasesScreen.kt
 931  app/src/main/java/sy/medpro/watani/ui/features/EmergencyRoomScreen.kt
-947  app/src/main/java/sy/medpro/watani/ui/home/HomeScreen.kt
+949  app/src/main/java/sy/medpro/watani/ui/home/HomeScreen.kt
 855  app/src/main/java/sy/medpro/watani/ui/clinical/BedsideDosingAndIcuSuiteScreen.kt
 832  app/src/main/java/sy/medpro/watani/ui/tips/TipsScreens.kt
 832  app/src/main/java/sy/medpro/watani/ui/firstaid/FirstAidUnitPlayer.kt

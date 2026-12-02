@@ -2404,6 +2404,7 @@ class MainActivity : ComponentActivity() {
                                                         downloadedSections = downloadedSections,
                                                         downloadingPaths = uiState.downloadingPaths,
                                                         downloadingProgress = uiState.downloadingProgress,
+                                                        bundleProgressByPath = uiState.bundleProgressByPath,
                                                         onDownloadSection = { path, entry -> viewModel.downloadSection(path, entry) },
                                                         onOpenSubject = { path, name ->
                                                             coroutineScope.launch {
@@ -2450,6 +2451,7 @@ class MainActivity : ComponentActivity() {
                                                         downloadedSections = downloadedSections,
                                                         downloadingPaths = uiState.downloadingPaths,
                                                         downloadingProgress = uiState.downloadingProgress,
+                                                        bundleProgressByPath = uiState.bundleProgressByPath,
                                                         onDownloadSection = { path, entry -> viewModel.downloadSection(path, entry) },
                                                         onStart = { viewModel.openFullDawra(screen.dawraName) },
                                                         onBack = { viewModel.goBack() },
