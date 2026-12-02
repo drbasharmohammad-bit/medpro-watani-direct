@@ -327,6 +327,12 @@ object BookletDownloadManager {
         val temp = tempFileFor(target)
         tempFiles[path] = temp
         val job = scope.launch {
+            // 1.2.70 M8: free-space gate (see DiskSpace) — fail with
+            // the clear message before the first byte.
+            if (!DiskSpace.hasRoomFor(appContext.filesDir, expectedSize)) {
+                setState(path, BookletDlState.Failed(DiskSpace.INSUFFICIENT_MESSAGE))
+                return@launch
+            }
             setState(path, BookletDlState.Downloading(0f))
             try {
                 target.parentFile?.mkdirs()

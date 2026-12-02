@@ -306,6 +306,9 @@ class MainActivity : ComponentActivity() {
                         // 1.2.30: بطاقة العدّاد الدائمة على القفل تُحدَّث عند فتح
                         // التطبيق أيضًا (تنشر نفسها إن كانت مفعّلة، وتُلغى إن عُطّلت).
                         sy.medpro.watani.notify.StudyNotifications.refreshCountdownCard(deferredContext)
+                        // 1.2.70 M8: LRU caps for the regenerable
+                        // folders (PDF text indexes, figure media).
+                        sy.medpro.watani.data.DiskSpace.pruneRegenerableCaches(deferredContext)
                     } catch (_: Exception) { }
                 }
             }

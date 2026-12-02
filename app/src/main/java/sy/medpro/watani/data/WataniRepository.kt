@@ -524,6 +524,14 @@ class WataniRepository(private val context: Context) {
         return File(dir, "$sanitized.json")
     }
 
+    /** 1.2.70 M8: on-disk size of a downloaded section file (0 when
+     * absent) — the downloads surfaces show it so a student can see
+     * what each section costs on the device. A stat call only. */
+    fun sectionFileSizeBytes(path: String): Long {
+        val file = getSectionFile(path)
+        return if (file.exists()) file.length() else 0L
+    }
+
     /**
      * Silent best-effort refresh of an already-downloaded section
      * (build 1.2.6): the self-loading pack screens call this AFTER a
@@ -650,6 +658,12 @@ class WataniRepository(private val context: Context) {
         entry: ManifestFileEntry,
         onProgress: (Float) -> Unit = {}
     ): Result<Int> = withContext(Dispatchers.IO) {
+        // 1.2.70 M8: refuse BEFORE the first byte when the device
+        // cannot hold the section plus the reserve — the old path
+        // died mid-download with a generic error on a full phone.
+        if (!DiskSpace.hasRoomFor(context.filesDir, entry.size ?: 0L)) {
+            return@withContext Result.failure(Exception(DiskSpace.INSUFFICIENT_MESSAGE))
+        }
         val staged = stageSectionDownload(path, entry, onProgress)
             .getOrElse { return@withContext Result.failure(it) }
         installStagedSectionDownload(staged)
@@ -681,6 +695,10 @@ class WataniRepository(private val context: Context) {
         twinEntry: ManifestFileEntry,
         onProgress: (Float) -> Unit = {}
     ): Result<Int> = withContext(Dispatchers.IO) {
+        // 1.2.70 M8: the pair gate covers BOTH files' sizes.
+        if (!DiskSpace.hasRoomFor(context.filesDir, (entry.size ?: 0L) + (twinEntry.size ?: 0L))) {
+            return@withContext Result.failure(Exception(DiskSpace.INSUFFICIENT_MESSAGE))
+        }
         // The pair's temp files (the staging discipline of
         // stageSectionDownload): any failure BEFORE the installs
         // deletes both, so no half-staged pair ever survives.
@@ -3028,6 +3046,13 @@ class WataniRepository(private val context: Context) {
 
         if (isItemDownloadedAndEncrypted(item)) {
             return@withContext LibraryDownloadResult.ok(getLibraryEncryptedFile(item))
+        }
+
+        // 1.2.70 M8: free-space gate for book/video downloads (see
+        // DiskSpace) — a clear message instead of a mid-download
+        // failure on a full device.
+        if (!DiskSpace.hasRoomFor(context.filesDir, item.size ?: 0L)) {
+            return@withContext LibraryDownloadResult.fail(DiskSpace.INSUFFICIENT_MESSAGE)
         }
 
         val plainTarget = getLibraryFile(item)

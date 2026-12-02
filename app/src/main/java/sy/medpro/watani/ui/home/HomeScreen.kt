@@ -359,10 +359,25 @@ fun SectionCard(
                         color = libInk()
                     )
                     Spacer(modifier = Modifier.height(4.dp))
+                    // 1.2.70 M8: a downloaded section shows its
+                    // on-disk size in the meta line (the downloads
+                    // surface) — a stat call via remember, no I/O
+                    // beyond File.length().
+                    val downloadedSizeText = if (isDownloaded) {
+                        val repo = remember(path) {
+                            sy.medpro.watani.data.WataniRepository(
+                                androidx.compose.ui.platform.LocalContext.current.applicationContext
+                            )
+                        }
+                        val bytes = remember(path, isDownloaded) { repo.sectionFileSizeBytes(path) }
+                        if (bytes > 0L) " • الحجم: ${sy.medpro.watani.data.DiskSpace.formatBytes(bytes)}" else ""
+                    } else {
+                        ""
+                    }
                     Text(
                         text = "عدد الأسئلة: ${entry.count ?: 0}" + when {
                             isDownloading -> " • جارٍ التحميل"
-                            isDownloaded -> " • محمّل على جهازك"
+                            isDownloaded -> " • محمّل على جهازك$downloadedSizeText"
                             else -> " • غير محمّل بعد"
                         },
                         fontSize = 13.sp,
