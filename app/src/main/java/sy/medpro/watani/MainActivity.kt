@@ -130,6 +130,15 @@ class MainActivity : ComponentActivity() {
     // onCreate, unregistered in onDestroy).
     private var revocationNetworkCallback: ConnectivityManager.NetworkCallback? = null
 
+    // 1.2.70 M11: the onStop progress-flush used to launch on a
+    // brand-new ownerless CoroutineScope at EVERY onStop. It now
+    // runs on this Activity-owned scope (SupervisorJob + IO),
+    // cancelled in onDestroy — repeated onStops share one scope and
+    // nothing outlives the activity.
+    private val activityScope = CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
+    )
+
     companion object {
         /** 1.2.70 M3/S1: measured cost of the pre-content root
          * verdict on the latest cold start (ms). */
@@ -138,6 +147,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        activityScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         revocationNetworkCallback?.let { callback ->
             try {
                 (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
@@ -165,7 +175,8 @@ class MainActivity : ComponentActivity() {
             val user = FirebaseAuth.getInstance().currentUser
             if (user != null) {
                 val appContext = applicationContext
-                CoroutineScope(Dispatchers.IO).launch {
+                // 1.2.70 M11: Activity-owned scope (see activityScope).
+                activityScope.launch {
                     try {
                         sy.medpro.watani.data.WataniGatewaySync.ensureAndSyncUser(appContext, user)
                     } catch (_: Exception) { }

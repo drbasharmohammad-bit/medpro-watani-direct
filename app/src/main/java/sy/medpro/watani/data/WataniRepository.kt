@@ -1135,6 +1135,14 @@ class WataniRepository(private val context: Context) {
             val tipsSubject = staged.path.removePrefix("questions/")
                 .removeSuffix(".json")
             if (TipsContract.isTipsSubject(tipsSubject)) {
+                                // FIRE-AND-FORGET (1.2.70 M11, unified wording): this launch is
+                        // deliberately ownerless — a short, self-contained, fully
+                        // try/caught side effect whose result nobody awaits and whose
+                        // loss on process death is acceptable (the durable state lives
+                        // on disk / is re-driven by the next trigger). Do NOT convert
+                        // it into a stored Job unless a caller needs its result or its
+                        // cancellation; if it ever grows a result, it moves to a
+                        // lifecycle-owned scope instead.
                 kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val tipsEntry = fetchManifestForRefresh()?.files
