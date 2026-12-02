@@ -128,17 +128,10 @@ fun DavidsonTrackScreen(
     // only renders the round's published state for its language:
     // the file counter while it runs, the decided failure text
     // when it ends in failure.
-    val downloadManager = remember { DavidsonTrackDownloadManager.shared }
-    val dlState by downloadManager.state.collectAsState()
+    val downloadManager = DavidsonTrackDownloadManager.shared
+    val dlState = rememberDavDownloadState(lang) { downloaded = true }
     val downloading = dlState.running && dlState.lang == lang
     val downloadFailed = !dlState.running && dlState.failed && dlState.lang == lang
-    var seenCompletedRuns by remember(lang) { mutableStateOf(dlState.completedRuns) }
-    LaunchedEffect(dlState.completedRuns) {
-        if (dlState.completedRuns != seenCompletedRuns) {
-            seenCompletedRuns = dlState.completedRuns
-            if (dlState.lang == lang) downloaded = true
-        }
-    }
     LaunchedEffect(lang, reloadTick) {
         failed = false; baseTrack = null; index = null
         val loaded = withContext(Dispatchers.IO) { davLoadTrack(store, lang) }
@@ -267,7 +260,7 @@ private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
                 strings = strings,
                 onDownload = data.onDownload,
                 progressText = if (data.downloading && data.downloadTotal > 0) {
-                    strings.downloadProgress(data.downloadDone, data.downloadTotal)
+                    davDownloadProgressText(strings.ar, data.downloadDone, data.downloadTotal)
                 } else null,
                 failureText = if (data.downloadFailed) strings.downloadFailed else null
             )
@@ -389,6 +382,34 @@ private fun DavChapterCard(data: DavChapterCardData, strings: DavStrings, onClic
     }
 }
 
+/**
+ * 1.2.72 D2: collects the download manager's state and fires
+ * [onRoundCompleted] once when a round for [lang] finishes
+ * successfully while the collecting screen is alive. Extracted
+ * from DavidsonTrackScreen so the screen stays within its
+ * length/complexity budget; the behaviour is the wiring that
+ * used to sit inline there.
+ */
+@Composable
+private fun rememberDavDownloadState(
+    lang: String,
+    onRoundCompleted: () -> Unit
+): DavidsonTrackDownloadManager.State {
+    val state by DavidsonTrackDownloadManager.shared.state.collectAsState()
+    var seenCompletedRuns by remember(lang) { mutableStateOf(state.completedRuns) }
+    LaunchedEffect(state.completedRuns) {
+        if (state.completedRuns != seenCompletedRuns) {
+            seenCompletedRuns = state.completedRuns
+            if (state.lang == lang) onRoundCompleted()
+        }
+    }
+    return state
+}
+
+// 1.2.72 D2: deliberate Compose state/callback threading — the
+// row's whole contract is the round's published state (the
+// ConceptsImagesIncompleteCard LongParameterList precedent).
+@Suppress("LongParameterList")
 @Composable
 internal fun DavDownloadRow(
     downloading: Boolean,

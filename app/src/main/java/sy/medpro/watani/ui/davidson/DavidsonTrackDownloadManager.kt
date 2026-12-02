@@ -53,7 +53,12 @@ class DavidsonTrackDownloadManager(
      * running (a second tap never doubles the round). [runner]
      * performs the actual download, reporting (done, total) file
      * counts, and returns true only when the track is complete.
+     *
+     * The broad catch is the contract, not a swallow: ANY runner
+     * failure becomes the round's published decided failure
+     * state — it is surfaced in the UI, never hidden.
      */
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
     fun start(
         lang: String,
         runner: suspend (onProgress: (done: Int, total: Int) -> Unit) -> Boolean

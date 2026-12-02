@@ -144,15 +144,14 @@ class HlsTreeDownloader(
         // live library's one such HLS entry) reports SEGMENT-COUNT
         // progress instead of the byte ratio it cannot compute;
         // without this the whole segment phase reported nothing.
-        val segmentProgress =
-            if (expectedTotal > 0) null else SegmentProgress(onProgress)
+        val progress = AttemptProgress(state, expectedTotal, onProgress)
         val masterFetch = fetchTextWithRetry(masterUrl)
         masterFetch.failureOutcome()?.let { return it }
         val masterText = (masterFetch as TextOutcome.Ok).text
         storePlaylist(state, masterText, playlistFileName(masterUrl))?.let { return it }
         val variantUrls = variantUrlsOf(masterUrl, masterText)
         if (variantUrls.isEmpty()) {
-            fetchSegments(state, masterUrl, masterText, onProgress, expectedTotal, segmentProgress)
+            fetchSegments(state, masterUrl, masterText, progress)
                 ?.let { return it }
         }
         for (variantUrl in variantUrls) {
@@ -160,7 +159,7 @@ class HlsTreeDownloader(
             variantFetch.failureOutcome()?.let { return it }
             val variantText = (variantFetch as TextOutcome.Ok).text
             storePlaylist(state, variantText, playlistFileName(variantUrl))?.let { return it }
-            fetchSegments(state, variantUrl, variantText, onProgress, expectedTotal, segmentProgress)
+            fetchSegments(state, variantUrl, variantText, progress)
                 ?.let { return it }
         }
         // Integrity: the recorded plaintext total must equal the
@@ -200,18 +199,16 @@ class HlsTreeDownloader(
         state: ResumeState,
         playlistUrl: String,
         playlistText: String,
-        onProgress: (Float) -> Unit,
-        expectedTotal: Long,
-        segmentProgress: SegmentProgress?
+        progress: AttemptProgress
     ): AttemptOutcome? {
         val segUrls = HlsPlaylistRewrite.mediaReferences(playlistText)
             .map { ref -> resolvePlaylistUrl(playlistUrl, ref) }
         if (segUrls.isEmpty()) return null
-        segmentProgress?.addTotal(segUrls.size)
+        progress.addSegments(segUrls.size)
         val verdicts = ParallelFetch.mapBounded(
             segUrls, ParallelFetch.SEGMENT_CONCURRENCY
         ) { segUrl ->
-            fetchOneSegment(state, segUrl, onProgress, expectedTotal, segmentProgress)
+            fetchOneSegment(state, segUrl, progress)
         }
         val terminal = verdicts.filterIsInstance<FetchVerdict.TerminalFail>().firstOrNull()
         return when {
@@ -233,15 +230,13 @@ class HlsTreeDownloader(
     private fun fetchOneSegment(
         state: ResumeState,
         segUrl: String,
-        onProgress: (Float) -> Unit,
-        expectedTotal: Long,
-        segmentProgress: SegmentProgress?
+        progress: AttemptProgress
     ): FetchVerdict {
         val fileName = playlistFileName(segUrl)
         if (state.isRecorded(fileName)) {
             // A resume-skipped segment is settled work: it counts
             // toward count-mode progress exactly like a fresh one.
-            segmentProgress?.segmentDone()
+            progress.segmentSkipped()
             return FetchVerdict.Skipped
         }
         val partFile = File(state.tmpDir, "$fileName.part")
@@ -262,49 +257,68 @@ class HlsTreeDownloader(
         partFile.delete()
         if (!ok) return FetchVerdict.TerminalFail(MSG_ENCRYPT)
         state.record(fileName, plainSize)
-        if (expectedTotal > 0) {
-            onProgress(
-                (state.downloaded().toFloat() / expectedTotal).coerceIn(0f, PROGRESS_CAP)
-            )
-        } else {
-            segmentProgress?.segmentDone()
-        }
+        progress.segmentStored()
         return FetchVerdict.Stored
     }
 
     /**
-     * Segment-count progress for a size-less item (build 1.2.72,
-     * D3): the denominator is the segment count of the playlists
-     * parsed SO FAR in this attempt (a later variant can only
-     * grow it), the numerator the segments settled so far —
-     * stored or resume-skipped. Reports are serialized and never
-     * move backwards within the attempt: when a new variant's
-     * segments grow the denominator mid-round, the bar holds its
-     * last value until the count catches up, instead of visibly
-     * rewinding. Capped at [PROGRESS_CAP] like byte mode.
+     * One attempt's progress reporting (build 1.2.72, D3).
+     *
+     * Byte mode (a promised size exists): the recorded-bytes
+     * ratio after every stored segment — the pre-1.2.72
+     * behaviour, unchanged; resume-skipped segments report
+     * nothing, as before.
+     *
+     * Count mode (no promised size — the live library's one
+     * size-less HLS item reported NOTHING for its whole segment
+     * phase before this build): the denominator is the segment
+     * count of the playlists parsed SO FAR in this attempt (a
+     * later variant can only grow it), the numerator the
+     * segments settled so far — stored or resume-skipped.
+     * Reports are serialized and never move backwards within
+     * the attempt: when a new variant's segments grow the
+     * denominator mid-round, the bar holds its last value until
+     * the count catches up, instead of visibly rewinding.
+     * Both modes cap at [PROGRESS_CAP].
      */
-    private class SegmentProgress(
+    private class AttemptProgress(
+        private val state: ResumeState,
+        private val expectedTotal: Long,
         private val onProgress: (Float) -> Unit
     ) {
-        private var knownTotal = 0
-        private var doneCount = 0
+        private var knownSegments = 0
+        private var settledSegments = 0
         private var lastReported = 0f
 
         @Synchronized
-        fun addTotal(count: Int) {
-            knownTotal += count
-            emit()
+        fun addSegments(count: Int) {
+            knownSegments += count
         }
 
         @Synchronized
-        fun segmentDone() {
-            doneCount++
-            emit()
+        fun segmentStored() {
+            if (expectedTotal > 0) {
+                onProgress(
+                    (state.downloaded().toFloat() / expectedTotal)
+                        .coerceIn(0f, PROGRESS_CAP)
+                )
+            } else {
+                settledSegments++
+                emitCount()
+            }
         }
 
-        private fun emit() {
-            if (knownTotal <= 0) return
-            val value = (doneCount.toFloat() / knownTotal.toFloat())
+        @Synchronized
+        fun segmentSkipped() {
+            if (expectedTotal <= 0) {
+                settledSegments++
+                emitCount()
+            }
+        }
+
+        private fun emitCount() {
+            if (knownSegments <= 0) return
+            val value = (settledSegments.toFloat() / knownSegments.toFloat())
                 .coerceIn(0f, PROGRESS_CAP)
             if (value > lastReported) {
                 lastReported = value

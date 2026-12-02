@@ -27,16 +27,15 @@ class DavStrings(lang: String) {
     val trackName = if (ar) "دافيدسون — العربية" else "Davidson — English"
     val downloadTrack = if (ar) "تحميل المسار كاملًا (أوف لاين)" else "Download the whole track (offline)"
     val downloaded = if (ar) "تم التحميل ✓" else "Downloaded ✓"
-    // 1.2.72 D2: the track download's decided failure text and
-    // its live file counter.
+    // 1.2.72 D2: the track download's decided failure text.
+    // (Its live counter text is the top-level
+    // davDownloadProgressText below — this class sits at
+    // detekt's TooManyFunctions threshold.)
     val downloadFailed = if (ar) {
         "فشل تحميل المسار — تحقق من الاتصال وحاول مجددًا."
     } else {
         "Track download failed — check your connection and retry."
     }
-
-    fun downloadProgress(done: Int, total: Int): String =
-        if (ar) "جارٍ التحميل $done/$total" else "Downloading $done/$total"
     val loadFailedIndex = if (ar) {
         "تعذّر تحميل فهرس المسار — تحقق من الاتصال وحاول مجددًا."
     } else {
@@ -226,3 +225,7 @@ val DavStrings.chapterUnitsSub: String
     } else {
         "Open any unit and read it whole — in book order"
     }
+
+/** 1.2.72 D2: the track download's live file counter text. */
+internal fun davDownloadProgressText(ar: Boolean, done: Int, total: Int): String =
+    if (ar) "جارٍ التحميل $done/$total" else "Downloading $done/$total"

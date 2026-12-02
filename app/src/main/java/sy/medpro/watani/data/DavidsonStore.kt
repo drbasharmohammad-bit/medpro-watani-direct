@@ -472,14 +472,7 @@ class DavidsonStore(context: Context) {
         // every image the units reference joins the offline
         // cache, so the reader shows the book's figures with
         // no connection too.
-        val figurePaths = LinkedHashSet<String>()
-        for (id in ids) {
-            val unit = loadUnit(lang, id) ?: continue
-            for (block in unit.blocks.orEmpty()) {
-                val image = block.image?.trim().orEmpty()
-                if (image.isNotBlank()) figurePaths += image
-            }
-        }
+        val figurePaths = collectFigurePaths(lang, ids)
         total += figurePaths.size
         if (figurePaths.isNotEmpty()) onProgress(done, total)
         for (image in figurePaths) {
@@ -488,6 +481,23 @@ class DavidsonStore(context: Context) {
             onProgress(done, total)
         }
         return complete && isDownloaded(lang, ids)
+    }
+
+    /** Every distinct figure path the track's units reference,
+     * in first-seen order (the download round's figure set). */
+    private suspend fun collectFigurePaths(
+        lang: String,
+        ids: List<String>
+    ): List<String> {
+        val paths = LinkedHashSet<String>()
+        for (id in ids) {
+            val unit = loadUnit(lang, id) ?: continue
+            for (block in unit.blocks.orEmpty()) {
+                val image = block.image?.trim().orEmpty()
+                if (image.isNotBlank()) paths += image
+            }
+        }
+        return paths.toList()
     }
 
     /**

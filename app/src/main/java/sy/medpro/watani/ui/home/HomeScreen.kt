@@ -73,7 +73,6 @@ fun HomeScreen(
     downloadedSections: List<DownloadedSectionEntity>,
     downloadingPaths: Set<String>,
     downloadingProgress: Map<String, Float> = emptyMap(),
-    // 1.2.72 D1: live bundle-phase counters per section path.
     bundleProgressByPath: Map<String, sy.medpro.watani.data.BundleCounter> = emptyMap(),
     downloadError: String?,
     onRetryExplanations: (() -> Unit)? = null,
@@ -325,9 +324,6 @@ fun SectionCard(
     isDownloaded: Boolean,
     isDownloading: Boolean,
     downloadProgress: Float? = null,
-    // 1.2.72 D1: the live bundle-phase line («جارٍ إكمال
-    // الشروحات 4/12») while the section's completion bundle
-    // runs after its file has landed; null outside that phase.
     bundleProgressText: String? = null,
     onDownloadClick: () -> Unit,
     onOpenClick: () -> Unit
@@ -880,7 +876,6 @@ fun UniversitySubjectsScreen(
     downloadedSections: List<DownloadedSectionEntity>,
     downloadingPaths: Set<String>,
     downloadingProgress: Map<String, Float> = emptyMap(),
-    // 1.2.72 D1: live bundle-phase counters per section path.
     bundleProgressByPath: Map<String, sy.medpro.watani.data.BundleCounter> = emptyMap(),
     onDownloadSection: (String, ManifestFileEntry) -> Unit,
     onOpenSubject: (String, String) -> Unit,

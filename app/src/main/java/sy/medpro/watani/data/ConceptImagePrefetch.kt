@@ -81,7 +81,12 @@ fun conceptsPackProgress(
  *    caller or from inside a fetch propagates out of this
  *    function untouched — it is never swallowed into a failure
  *    outcome the way the old catch-all turned it into «false».
+ *
+ * The per-item broad catch is the contract, not a swallow: a
+ * thrown fetch failure becomes that item's entry in the
+ * outcome's failed set — reported to the caller by name.
  */
+@Suppress("TooGenericExceptionCaught", "SwallowedException")
 suspend fun prefetchConceptImagesResilient(
     paths: List<String>,
     concurrency: Int = CONCEPT_IMAGE_PREFETCH_CONCURRENCY,

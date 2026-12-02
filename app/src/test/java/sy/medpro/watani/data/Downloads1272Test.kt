@@ -118,7 +118,7 @@ class Downloads1272Test {
     @Test
     fun d2_manager_throwingRunner_isADecidedFailure() = runTest {
         val manager = DavidsonTrackDownloadManager(this)
-        manager.start("ar") { throw RuntimeException("network down") }
+        manager.start("ar") { throw java.io.IOException("network down") }
         advanceUntilIdle()
         val s = manager.state.value
         assertFalse(s.running)
