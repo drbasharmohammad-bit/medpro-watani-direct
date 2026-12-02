@@ -116,7 +116,9 @@ private data class DavDrillState(
 private class DavDrillActions(
     val onReveal: () -> Unit,
     val onAssess: (Boolean) -> Unit,
-    val onNext: () -> Unit
+    val onNext: () -> Unit,
+    // 1.2.70 O6: in-screen retry for the failed load state.
+    val onRetry: () -> Unit
 )
 
 private data class DavEmergencyLoad(
@@ -171,12 +173,14 @@ private fun DavEmergencyRoom(model: DavEmergencyModel) {
     val lang = model.lang
     var load by remember(lang, model.chapter) { mutableStateOf<DavEmergencyLoad?>(null) }
     var failed by remember(lang) { mutableStateOf(false) }
+    var reloadTick by remember(lang, model.chapter) { mutableStateOf(0) }
     var pos by remember(lang, model.chapter) { mutableStateOf(0) }
     var revealed by remember(lang) { mutableStateOf(false) }
     var seconds by remember(lang) { mutableStateOf(0) }
     var known by remember(lang) { mutableStateOf<Set<Int>>(emptySet()) }
     var review by remember(lang) { mutableStateOf<Set<Int>>(emptySet()) }
-    LaunchedEffect(lang, model.chapter) {
+    LaunchedEffect(lang, model.chapter, reloadTick) {
+        failed = false; load = null
         val loaded = withContext(Dispatchers.IO) { davLoadEmergency(store, lang, model.chapter) }
         when (loaded) {
             null -> failed = true
@@ -209,7 +213,8 @@ private fun DavEmergencyRoom(model: DavEmergencyModel) {
             } else {
                 model.onBack()
             }
-        }
+        },
+        onRetry = { reloadTick++ }
     )
     val state = DavDrillState(
         load?.layer, failed, pos, revealed, seconds, items.size,
@@ -260,7 +265,7 @@ private fun DavEmergencyColumn(
         }
         Spacer(Modifier.height(18.dp))
         when {
-            state.failed -> Text(strings.layerUnavailable, color = TextOnDark)
+            state.failed -> DavRetryBlock(strings.layerUnavailable, strings.retry, actions.onRetry, dark = true)
             state.layer == null -> CircularProgressIndicator(color = GoldAccent)
             item == null -> Text(strings.allDrillsDone, color = TextOnDark)
             else -> DavEmergencyBody(strings = strings, state = state, item = item, total = state.total, actions = actions)

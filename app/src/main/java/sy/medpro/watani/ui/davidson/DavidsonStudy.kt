@@ -77,9 +77,11 @@ fun DavidsonLayerScreen(
     val strings = remember(lang) { DavStrings(lang) }
     var layer by remember(lang, file) { mutableStateOf<DavidsonLayerDto?>(null) }
     var failed by remember(lang, file) { mutableStateOf(false) }
+    var reloadTick by remember(lang, file) { mutableStateOf(0) }
     var openGlobal by remember(lang, file, chapter) { mutableStateOf(-1) }
     var seen by remember(lang, file) { mutableStateOf<Set<Int>>(emptySet()) }
-    LaunchedEffect(lang, file) {
+    LaunchedEffect(lang, file, reloadTick) {
+        failed = false; layer = null
         val loaded = withContext(Dispatchers.IO) { store.loadLayer(lang, file) }
         if (loaded == null) {
             failed = true
@@ -97,7 +99,7 @@ fun DavidsonLayerScreen(
     Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         DavStudyHeader(title = layer?.title ?: davLayerFallback(strings, file), onBack = onBack)
         when {
-            failed -> Text(strings.layerUnavailable, modifier = Modifier.padding(16.dp), color = davInk())
+            failed -> DavRetryBlock(strings.layerUnavailable, strings.retry) { reloadTick++ }
             layer == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = brandInk())
             }
@@ -170,14 +172,16 @@ fun DavidsonCardsScreen(store: DavidsonStore, lang: String, unitId: String, onBa
     val strings = remember(lang) { DavStrings(lang) }
     var unit by remember(lang, unitId) { mutableStateOf<DavidsonUnitDto?>(null) }
     var failed by remember(lang, unitId) { mutableStateOf(false) }
-    LaunchedEffect(lang, unitId) {
+    var reloadTick by remember(lang, unitId) { mutableStateOf(0) }
+    LaunchedEffect(lang, unitId, reloadTick) {
+        failed = false; unit = null
         val loaded = withContext(Dispatchers.IO) { store.loadUnit(lang, unitId) }
         if (loaded == null) failed = true else unit = loaded
     }
     Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         DavStudyHeader(title = strings.cardsHeading, onBack = onBack)
         when {
-            failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = davInk())
+            failed -> DavRetryBlock(strings.loadFailedUnit, strings.retry) { reloadTick++ }
             unit == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = brandInk())
             }
@@ -226,8 +230,10 @@ fun DavidsonCaseScreen(
     val strings = remember(lang) { DavStrings(lang) }
     var unit by remember(lang, unitId) { mutableStateOf<DavidsonUnitDto?>(null) }
     var failed by remember(lang, unitId) { mutableStateOf(false) }
+    var reloadTick by remember(lang, unitId) { mutableStateOf(0) }
     var chosen by remember(lang, unitId, big) { mutableStateOf<Map<Int, Int>>(emptyMap()) }
-    LaunchedEffect(lang, unitId) {
+    LaunchedEffect(lang, unitId, reloadTick) {
+        failed = false; unit = null
         val loaded = withContext(Dispatchers.IO) { store.loadUnit(lang, unitId) }
         if (loaded == null) failed = true else unit = loaded
     }
@@ -238,7 +244,7 @@ fun DavidsonCaseScreen(
             onBack = onBack
         )
         when {
-            failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = davInk())
+            failed -> DavRetryBlock(strings.loadFailedUnit, strings.retry) { reloadTick++ }
             unit == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = brandInk())
             }
@@ -361,14 +367,16 @@ fun DavidsonExitScreen(store: DavidsonStore, lang: String, unitId: String, onBac
     val strings = remember(lang) { DavStrings(lang) }
     var unit by remember(lang, unitId) { mutableStateOf<DavidsonUnitDto?>(null) }
     var failed by remember(lang, unitId) { mutableStateOf(false) }
-    LaunchedEffect(lang, unitId) {
+    var reloadTick by remember(lang, unitId) { mutableStateOf(0) }
+    LaunchedEffect(lang, unitId, reloadTick) {
+        failed = false; unit = null
         val loaded = withContext(Dispatchers.IO) { store.loadUnit(lang, unitId) }
         if (loaded == null) failed = true else unit = loaded
     }
     Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         DavStudyHeader(title = strings.exitTile, onBack = onBack)
         when {
-            failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = davInk())
+            failed -> DavRetryBlock(strings.loadFailedUnit, strings.retry) { reloadTick++ }
             unit == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = brandInk())
             }

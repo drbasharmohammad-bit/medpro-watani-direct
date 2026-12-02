@@ -116,10 +116,12 @@ fun DavidsonTrackScreen(
     var index by remember(lang) { mutableStateOf<DavidsonIndexDto?>(null) }
     var baseTrack by remember(lang) { mutableStateOf<DavLoadedTrack?>(null) }
     var failed by remember(lang) { mutableStateOf(false) }
+    var reloadTick by remember(lang) { mutableStateOf(0) }
     var layers by remember(lang) { mutableStateOf<Map<String, DavidsonLayerDto>>(emptyMap()) }
     var downloading by remember(lang) { mutableStateOf(false) }
     var downloaded by remember(lang) { mutableStateOf(false) }
-    LaunchedEffect(lang) {
+    LaunchedEffect(lang, reloadTick) {
+        failed = false; baseTrack = null; index = null
         val loaded = withContext(Dispatchers.IO) { davLoadTrack(store, lang) }
         if (loaded == null) {
             failed = true
@@ -146,7 +148,7 @@ fun DavidsonTrackScreen(
             Text(strings.trackName, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = brandInk())
         }
         when {
-            failed -> Text(strings.loadFailedIndex, modifier = Modifier.padding(16.dp), color = davInk())
+            failed -> DavRetryBlock(strings.loadFailedIndex, strings.retry) { reloadTick++ }
             index == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = brandInk())
             }

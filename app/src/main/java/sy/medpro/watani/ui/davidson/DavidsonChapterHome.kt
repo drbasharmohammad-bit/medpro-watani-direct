@@ -126,7 +126,9 @@ fun DavidsonChapterScreen(
     val strings = model.strings
     var loaded by remember(lang, chapter) { mutableStateOf<DavLoadedChapter?>(null) }
     var failed by remember(lang, chapter) { mutableStateOf(false) }
-    LaunchedEffect(lang, chapter) {
+    var reloadTick by remember(lang, chapter) { mutableStateOf(0) }
+    LaunchedEffect(lang, chapter, reloadTick) {
+        failed = false; loaded = null
         val result = withContext(Dispatchers.IO) { davLoadChapter(store, lang, chapter) }
         if (result == null) failed = true else loaded = result
     }
@@ -146,7 +148,7 @@ fun DavidsonChapterScreen(
             )
         }
         when {
-            failed -> Text(strings.loadFailedIndex, modifier = Modifier.padding(16.dp), color = davInk())
+            failed -> DavRetryBlock(strings.loadFailedIndex, strings.retry) { reloadTick++ }
             loaded == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = brandInk())
             }

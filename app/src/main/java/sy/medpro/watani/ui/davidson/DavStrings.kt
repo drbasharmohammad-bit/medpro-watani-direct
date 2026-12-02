@@ -20,6 +20,8 @@ class DavStrings(lang: String) {
     val offlineChip = if (ar) "أوف لاين" else "Offline"
     val offlineOkChip = if (ar) "أوف لاين ✓" else "Offline ✓"
     val loadFailedUnit = if (ar) "تعذّر تحميل هذه الوحدة." else "Could not load this unit."
+    // 1.2.70 O6: every Davidson error/empty state carries this retry.
+    val retry = if (ar) "إعادة المحاولة" else "Retry"
 
     // ── Track home (mockup 1) ──
     val trackName = if (ar) "دافيدسون — العربية" else "Davidson — English"

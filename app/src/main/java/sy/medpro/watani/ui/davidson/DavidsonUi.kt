@@ -45,6 +45,45 @@ private const val ALPHA_RING_TRACK = 0.35f
 private const val PERCENT_MAX = 100
 private const val STOP_TITLE_PART = 3
 
+/**
+ * 1.2.70 O6: the shared Davidson error/empty block — the message
+ * plus an in-screen RETRY button. Before this, every Davidson
+ * failure state was a bare Text: the only way forward was to
+ * leave the screen and come back. [dark] is the emergency mode's
+ * on-maroon variant.
+ */
+@Composable
+fun DavRetryBlock(
+    message: String,
+    retryLabel: String,
+    onRetry: () -> Unit,
+    dark: Boolean = false
+) {
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text(
+            message,
+            color = if (dark) TextOnDark else davInk(),
+            fontSize = 14.5.sp,
+            lineHeight = 21.sp
+        )
+        Spacer(Modifier.height(12.dp))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (dark) GoldAccent else MaroonPrimary)
+                .clickable { onRetry() }
+                .padding(horizontal = 20.dp, vertical = 10.dp)
+        ) {
+            Text(
+                retryLabel,
+                color = if (dark) MaroonPrimary else Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp
+            )
+        }
+    }
+}
+
 /** The mockups' back control: a small ivory rounded square
  * with a chevron that mirrors with the layout direction. */
 @Composable

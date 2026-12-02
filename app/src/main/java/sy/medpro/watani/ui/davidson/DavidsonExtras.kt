@@ -276,15 +276,17 @@ fun DavidsonZubdaScreen(store: DavidsonStore, lang: String, unitId: String, onBa
     val strings = remember(lang) { DavStrings(lang) }
     var unit by remember(lang, unitId) { mutableStateOf<DavidsonUnitDto?>(null) }
     var failed by remember(lang, unitId) { mutableStateOf(false) }
+    var reloadTick by remember(lang, unitId) { mutableStateOf(0) }
     var term by remember { mutableStateOf<DavidsonTermDto?>(null) }
-    LaunchedEffect(lang, unitId) {
+    LaunchedEffect(lang, unitId, reloadTick) {
+        failed = false; unit = null
         val loaded = withContext(Dispatchers.IO) { store.loadUnit(lang, unitId) }
         if (loaded == null) failed = true else unit = loaded
     }
     Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         DavStudyHeader(title = strings.zubdaHeading, onBack = onBack)
         when {
-            failed -> Text(strings.loadFailedUnit, modifier = Modifier.padding(16.dp), color = davInk())
+            failed -> DavRetryBlock(strings.loadFailedUnit, strings.retry) { reloadTick++ }
             unit == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = brandInk())
             }

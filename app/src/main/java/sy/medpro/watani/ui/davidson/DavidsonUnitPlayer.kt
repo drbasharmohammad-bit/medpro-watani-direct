@@ -86,7 +86,9 @@ fun DavidsonUnitScreen(model: DavUnitModel) {
     val strings = remember(lang) { DavStrings(lang) }
     var unit by remember(lang, unitId) { mutableStateOf<DavidsonUnitDto?>(null) }
     var failed by remember(lang, unitId) { mutableStateOf(false) }
-    LaunchedEffect(lang, unitId) {
+    var reloadTick by remember(lang, unitId) { mutableStateOf(0) }
+    LaunchedEffect(lang, unitId, reloadTick) {
+        failed = false; unit = null
         val loaded = withContext(Dispatchers.IO) { model.store.loadUnit(lang, unitId) }
         if (loaded == null) {
             failed = true
@@ -102,11 +104,7 @@ fun DavidsonUnitScreen(model: DavUnitModel) {
         when {
             failed -> {
                 DavPlayerTopBar(strings = strings, title = "", subtitle = "", onBack = model.onBack)
-                Text(
-                    strings.loadFailedUnit,
-                    modifier = Modifier.padding(16.dp),
-                    color = davInk()
-                )
+                DavRetryBlock(strings.loadFailedUnit, strings.retry) { reloadTick++ }
             }
             unit == null -> {
                 DavPlayerTopBar(strings = strings, title = "", subtitle = "", onBack = model.onBack)

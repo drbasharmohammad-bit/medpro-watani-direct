@@ -57,7 +57,9 @@ fun DavidsonCumulativeScreen(store: DavidsonStore, lang: String, onBack: () -> U
     val strings = remember(lang) { DavStrings(lang) }
     var pool by remember(lang) { mutableStateOf<List<DavidsonExitQuestionDto>?>(null) }
     var seed by remember(lang) { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(lang) {
+    var reloadTick by remember(lang) { mutableStateOf(0) }
+    LaunchedEffect(lang, reloadTick) {
+        pool = null
         val loaded = withContext(Dispatchers.IO) {
             DavidsonAccess.cumulativePool(store.loadTrackUnits(lang), store.doneUnits(lang))
         }
@@ -70,11 +72,7 @@ fun DavidsonCumulativeScreen(store: DavidsonStore, lang: String, onBack: () -> U
             loaded == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = brandInk())
             }
-            loaded.isEmpty() -> Text(
-                strings.cumulativeEmpty,
-                modifier = Modifier.padding(16.dp),
-                color = davInk()
-            )
+            loaded.isEmpty() -> DavRetryBlock(strings.cumulativeEmpty, strings.retry) { reloadTick++ }
             else -> DavCumulativeBody(
                 pool = loaded,
                 strings = strings,
