@@ -41,15 +41,36 @@ if grep -q "^OK (" instrument-announce.txt; then :; else code=1; fi
 # (the exec-out variant produced empty files under load in the
 # first attempt — shell screencap to /sdcard is the reliable one,
 # the same method as scripts/run-seasonal-emulator-test.sh).
-# The frame-by-frame cold-start proof now lives INSIDE
-# Release1271ProofTest (coldStart_entryOwnsTheFirstFrames):
-# shell screenrecord lost its surface on this harness twice
-# (lost frames, then a black tail), while the in-test
-# UiAutomation screenshots capture the composited screen
-# reliably. Its frames land in the app's files dir and are
-# pulled with the other screenshots below.
+# An in-test variant (force-stop + relaunch from inside
+# Release1271ProofTest) was tried and removed: force-stopping
+# the target package kills the instrumentation run itself
+# («Process crashed», run 46859175140). The capture therefore
+# lives here, after all instrument runs are done. Each still is
+# retried until it lands as a real file (>10KB on-device) — the
+# bare one-shot screencap raced the display in earlier attempts.
 mkdir -p proof1271_screenshots/coldstart
 adb shell am force-stop sy.medpro.watani || true
+sleep 1
+adb shell screenrecord --time-limit 25 /sdcard/coldstart.mp4 &
+sleep 1
+adb shell monkey -p sy.medpro.watani -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+for i in 01 02 03 04 05 06 07 08 09 10 11 12; do
+  for try in 1 2 3; do
+    adb shell screencap -p /sdcard/cs_$i.png >/dev/null 2>&1 || true
+    sz=$(adb shell stat -c%s /sdcard/cs_$i.png 2>/dev/null | tr -d '\r' || echo 0)
+    if [ "${sz:-0}" -gt 10000 ] 2>/dev/null; then break; fi
+    sleep 0.3
+  done
+  sleep 0.5
+done
+adb shell am force-stop sy.medpro.watani || true
+sleep 3
+adb pull /sdcard/coldstart.mp4 proof1271_screenshots/coldstart/coldstart.mp4 2>/dev/null || true
+for i in 01 02 03 04 05 06 07 08 09 10 11 12; do
+  adb pull /sdcard/cs_$i.png "proof1271_screenshots/coldstart/cs_$i.png" 2>/dev/null || true
+  size=$(stat -c%s "proof1271_screenshots/coldstart/cs_$i.png" 2>/dev/null || echo 0)
+  if [ "$size" -lt 1000 ]; then rm -f "proof1271_screenshots/coldstart/cs_$i.png"; fi
+done
 
 # --- Pull the in-app screenshots ---------------------------------
 for f in entry_frame_early.png entry_frame_mid.png entry_frame_settled.png \
@@ -63,12 +84,6 @@ for f in entry_frame_early.png entry_frame_mid.png entry_frame_settled.png \
   fi
   size=$(stat -c%s "proof1271_screenshots/$f" 2>/dev/null || echo 0)
   if [ "$size" -lt 1000 ]; then rm -f "proof1271_screenshots/$f"; fi
-done
-for i in 0 1 2 3 4 5 6 7; do
-  f="coldstart_frame_$i.png"
-  adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/$f "proof1271_screenshots/coldstart/$f" 2>/dev/null || true
-  size=$(stat -c%s "proof1271_screenshots/coldstart/$f" 2>/dev/null || echo 0)
-  if [ "$size" -lt 1000 ]; then rm -f "proof1271_screenshots/coldstart/$f"; fi
 done
 ls -la proof1271_screenshots/ proof1271_screenshots/coldstart/
 exit $code

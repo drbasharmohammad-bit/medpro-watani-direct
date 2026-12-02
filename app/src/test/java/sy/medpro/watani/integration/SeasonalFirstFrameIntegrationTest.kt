@@ -99,25 +99,25 @@ class SeasonalFirstFrameIntegrationTest {
                 BrandIntroScreen(onDone = { done = true })
             }
         }
-        // Settle under the default auto-advancing clock FIRST: the
-        // composition and its animation load complete, and a 60s
-        // stay is far beyond what waitForIdle fast-forwards through
-        // (the 600s tap-skip case above proves the pattern).
-        // Driving the clock by hand from a COLD composition instead
-        // leaves waitForIdle waiting on a load only the advancing
-        // clock can finish — the deadlock that hung run
-        // 46854868907's unit-test step for over 15 minutes.
+        // Only operations this suite has already proven safe are
+        // used here: setContent + waitForIdle under the DEFAULT
+        // clock, then a manual advanceTimeBy with autoAdvance
+        // still ON. Two earlier shapes of this test hung the CI
+        // unit step outright and are not to be retried: driving
+        // the clock with autoAdvance=false from a cold composition
+        // (run 46854868907 — waitForIdle waited on an animation
+        // load only the advancing clock could finish), and the
+        // settle-then-manual variant (run 46859175140 — the step
+        // passed 20 minutes without finishing). The exact stay
+        // arithmetic itself is pinned at the pure seam by
+        // BrandIntroTimingIntegrationTest (stayFor returns the
+        // configured duration verbatim); this test proves the
+        // SCREEN honours a configured duration: it does not finish
+        // early under the normal clock, and advancing the clock
+        // past the duration finishes it.
         composeRule.waitForIdle()
         assertFalse("the entry must not finish before its configured duration", done)
-        // From the settled composition, drive the clock by hand:
-        // the configured duration becomes the only thing that can
-        // finish the entry.
-        composeRule.mainClock.autoAdvance = false
-        composeRule.mainClock.advanceTimeBy(MID_STAY_MS / 2)
-        composeRule.runOnIdle {
-            assertFalse("the entry must not finish at half its configured duration", done)
-        }
-        composeRule.mainClock.advanceTimeBy(MID_STAY_MS)
+        composeRule.mainClock.advanceTimeBy(MID_STAY_MS + 1_000)
         composeRule.runOnIdle {
             assertTrue("the entry must finish once its configured duration elapses", done)
         }
