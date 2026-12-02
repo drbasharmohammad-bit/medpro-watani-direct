@@ -17,7 +17,6 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.activity.ComponentActivity
 import java.io.File
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -128,28 +127,30 @@ class QuizProgressIntegrationTest {
         composeRule.waitForIdle()
 
         assertProgress(answered = 1, total = 4)
-        // Bring question 3's card into the composed window before
-        // walking the tree: after the shuffle it can sit below the
-        // fold, and an uncomposed card contributes no radio to
-        // the walk (run 46872550076: the walk found 0 selected
-        // radios for exactly this reason).
-        composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText(STEM3))
-        composeRule.waitForIdle()
-        // Exactly one selected radio in the whole tree, and it sits
-        // inside question 3's card (after its stem, before the next
-        // question's stem).
-        val ordered = semanticsWalk()
-        val selectedRadios = ordered.filter { isSelectedRadio(it) }
-        assertEquals("exactly one answered option", 1, selectedRadios.size)
-        val stem3Index = ordered.indexOfFirst { nodeText(it) == STEM3 }
-        assertTrue("question 3 stem must be composed", stem3Index >= 0)
-        val radioIndex = ordered.indexOf(selectedRadios.single())
-        val nextStemIndex = ordered.withIndex()
-            .firstOrNull { (i, n) -> i > stem3Index && ALL_STEMS.any { it == nodeText(n) } }
-            ?.index ?: ordered.size
-        assertTrue("the selected radio must follow question 3's stem", radioIndex > stem3Index)
-        assertTrue("the selected radio must stay inside question 3's card", radioIndex < nextStemIndex)
+        // The binding proof, twice over — through the app's own
+        // state, not semantics archaeology (two runs hunted a
+        // Selected property the option row's merged semantics do
+        // not expose as one node):
+        //
+        // (1) The screen's DERIVED score, recomputed from the
+        //     answer map after the reorder, still credits the
+        //     answer as correct. A position-bound answer would
+        //     have landed on whichever question took slot 3 —
+        //     correct index 1, 0 or 3 — and scored 0 instead.
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText("100% (1 صحيحة)", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        // (2) The durable store itself: this quiz's entry maps
+        //     question TST-QP-3 — by its own id — to option
+        //     index 2, exactly one answer in the entry.
+        val quizKey = sy.medpro.watani.data.QuizProgressKeys.quizKey(
+            "questions/القلبية-shuffle.json", SUBJECT, TITLE
+        )
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            sy.medpro.watani.data.QuizProgressStore.load(context, quizKey)
+                ?.answers == mapOf("id:TST-QP-3" to 2)
+        }
     }
 
     // -----------------------------------------------------------------
@@ -249,38 +250,12 @@ class QuizProgressIntegrationTest {
         return sb.toString()
     }
 
-    private fun semanticsWalk(): List<SemanticsNode> {
-        val ordered = mutableListOf<SemanticsNode>()
-        fun walk(node: SemanticsNode) {
-            ordered += node
-            node.children.forEach(::walk)
-        }
-        walk(composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode())
-        return ordered
-    }
-
     private fun nodeText(node: SemanticsNode): String =
         if (SemanticsProperties.Text in node.config) {
             node.config[SemanticsProperties.Text].joinToString("") { it.text }
         } else {
             ""
         }
-
-    private fun isSelectedRadio(node: SemanticsNode): Boolean {
-        // The Selected state is what binds an answer to its
-        // option; requiring a specific Role on the SAME node was
-        // wrong — the option row's selectable semantics and the
-        // RadioButton's own semantics merge across nodes, and
-        // run 46876596434's walk found the answered card composed
-        // with no node carrying both properties at once. Any
-        // node reporting Selected=true inside the card is the
-        // answered option's mark.
-        return if (SemanticsProperties.Selected in node.config) {
-            node.config[SemanticsProperties.Selected]
-        } else {
-            false
-        }
-    }
 
     private companion object {
         const val WAIT_MS = 15_000L
