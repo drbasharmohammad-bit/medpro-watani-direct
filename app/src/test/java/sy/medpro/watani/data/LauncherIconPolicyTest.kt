@@ -5,6 +5,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Unit — the seasonal launcher-icon decision (build 1.2.70,
@@ -18,7 +21,13 @@ import org.junit.Test
  *  - No in-force entry (outside every window / pack disabled /
  *    no pack at all) → DEFAULT, so the original icon returns
  *    the moment a window ends.
+ *
+ * Runs under Robolectric (the repository-suite pattern): the
+ * round-trip test exercises the REAL org.json implementation,
+ * which a plain JVM unit test only sees as unmocked stubs.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class LauncherIconPolicyTest {
 
     private val start = 1_796_076_000_000L // 5 Dec 2026 00:00 Damascus
