@@ -1180,6 +1180,14 @@ class WataniRepository(context: Context) {
 
     suspend fun getSubjectEnvelope(path: String): SubjectEnvelope? = withContext(Dispatchers.IO) {
         try {
+            // 1.2.72 (diagnosed from CI: Performance1248's intermittent
+            // AssertionError): same M2 race getYearsEnvelope's comment
+            // documents — the registry loads in the background, so a
+            // getter racing the initial load saw a null hash, the parse
+            // was never stamped and the session-count index was never
+            // persisted. Join the initial load first, exactly as
+            // getYearsEnvelope does.
+            registryLoadJob.join()
             // 1.2.70 B1: downloaded restricted sections are served
             // from cache with no lease/time gate (lease removed).
             // Cache (1.2.27): served only when the registry holds
