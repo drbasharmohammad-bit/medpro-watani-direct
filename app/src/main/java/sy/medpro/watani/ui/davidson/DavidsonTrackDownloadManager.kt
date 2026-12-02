@@ -1,6 +1,10 @@
 package sy.medpro.watani.ui.davidson
 
 import kotlinx.coroutines.CancellationException
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -91,5 +95,76 @@ class DavidsonTrackDownloadManager(
     companion object {
         /** The process-wide manager the track screen uses. */
         val shared = DavidsonTrackDownloadManager()
+    }
+}
+
+/** Starts the manager's whole-track round for [lang]. */
+internal fun startDavTrackDownload(store: DavidsonStore, lang: String) {
+    DavidsonTrackDownloadManager.shared.start(lang) { onProgress ->
+        store.downloadTrack(lang, onProgress)
+    }
+}
+
+/**
+ * 1.2.72 D2: collects the download manager's state and fires
+ * [onRoundCompleted] once when a round for [lang] finishes
+ * successfully while the collecting screen is alive. Extracted
+ * from DavidsonTrackScreen so the screen stays within its
+ * length/complexity budget; the behaviour is the wiring that
+ * used to sit inline there.
+ */
+@Composable
+internal fun rememberDavDownloadState(
+    lang: String,
+    onRoundCompleted: () -> Unit
+): DavidsonTrackDownloadManager.State {
+    val state by DavidsonTrackDownloadManager.shared.state.collectAsState()
+    var seenCompletedRuns by remember(lang) { mutableStateOf(state.completedRuns) }
+    LaunchedEffect(state.completedRuns) {
+        if (state.completedRuns != seenCompletedRuns) {
+            seenCompletedRuns = state.completedRuns
+            if (state.lang == lang) onRoundCompleted()
+        }
+    }
+    return state
+}
+
+// 1.2.72 D2: deliberate Compose state/callback threading — the
+// row's whole contract is the round's published state (the
+// ConceptsImagesIncompleteCard LongParameterList precedent).
+@Suppress("LongParameterList")
+@Composable
+internal fun DavDownloadRow(
+    downloading: Boolean,
+    downloaded: Boolean,
+    strings: DavStrings,
+    onDownload: () -> Unit,
+    // 1.2.72 D2: the running round's file counter («جارٍ التحميل
+    // 3/25») and the decided failure text of a finished round.
+    progressText: String? = null,
+    failureText: String? = null
+) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Button(enabled = !downloading, onClick = onDownload) {
+                Text(if (downloaded) strings.downloaded else strings.downloadTrack)
+            }
+            if (downloading) {
+                Spacer(Modifier.width(10.dp))
+                CircularProgressIndicator(color = brandInk(), modifier = Modifier.size(20.dp))
+                if (progressText != null) {
+                    Spacer(Modifier.width(10.dp))
+                    Text(progressText, fontSize = 13.sp, color = davMuted())
+                }
+            }
+        }
+        if (failureText != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                failureText,
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
     }
 }
