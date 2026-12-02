@@ -308,17 +308,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      *    activated student downloads exactly as before.
      */
     private fun downloadGateBlocks(path: String): Boolean {
-        if (FullDawraLock.isLocked && path.startsWith(DAWRA_SESSIONS_PREFIX)) {
-            _uiState.update { it.copy(downloadError = FullDawraLock.LOCK_MESSAGE) }
-            return true
-        }
-        if (WorkerActivationApi.requiresActivation(path) &&
+        val dawraLocked = FullDawraLock.isLocked && path.startsWith(DAWRA_SESSIONS_PREFIX)
+        val needsActivation = !dawraLocked &&
+            WorkerActivationApi.requiresActivation(path) &&
             !WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)
-        ) {
-            _activationPromptRequests.tryEmit(Unit)
-            return true
+        when {
+            dawraLocked -> _uiState.update { it.copy(downloadError = FullDawraLock.LOCK_MESSAGE) }
+            needsActivation -> _activationPromptRequests.tryEmit(Unit)
         }
-        return false
+        return dawraLocked || needsActivation
     }
 
     fun downloadSection(path: String, entry: ManifestFileEntry) {
