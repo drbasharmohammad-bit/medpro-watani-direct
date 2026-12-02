@@ -99,10 +99,11 @@ class WataniRepository(context: Context) {
         kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
     )
 
-    init {
-        registryScope.launch {
-            _downloadedSectionsFlow.value = loadDownloadedSections()
-        }
+    // The initial registry load (M2 above). Suspend getters whose
+    // correctness depends on the registry (the hash-stamped parse
+    // caches) join this job first — see getYearsEnvelope.
+    private val registryLoadJob = registryScope.launch {
+        _downloadedSectionsFlow.value = loadDownloadedSections()
     }
 
     // Parsed-envelope cache (1.2.27): getSubjectEnvelope used to
@@ -1279,6 +1280,16 @@ class WataniRepository(context: Context) {
      */
     suspend fun getYearsEnvelope(path: String): YearsEnvelope? = withContext(Dispatchers.IO) {
         try {
+            // CI 46831231686 (M2 regression): the registry now loads
+            // in the background (constructor no longer reads it
+            // synchronously), so a getter racing the initial load
+            // saw a null hash — the parse was never stamped into
+            // the cache and the second read re-parsed into a NEW
+            // instance (F5's assertSame broke). Joining the initial
+            // load here restores the hash stamp deterministically
+            // while the constructor stays main-thread-cheap: this
+            // getter already runs on Dispatchers.IO.
+            registryLoadJob.join()
             // Parse cache (cache audit fix F5, 1.2.45): mirror of
             // getSubjectEnvelope — served only when the registry
             // holds this path AND the entry was parsed from bytes
