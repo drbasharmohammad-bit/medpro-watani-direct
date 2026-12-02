@@ -59,30 +59,6 @@ import sy.medpro.watani.ui.theme.WataniTheme
 @Config(sdk = [34], qualifiers = "w800dp-h1280dp")
 class YearsOfflineIntegrationTest {
 
-    companion object {
-        /**
-         * 1.2.72 harness fix, diagnosed from the CI test reports: this
-         * class intermittently failed with AppNotIdleException thrown
-         * from setContent's internal idle wait (and, for async-loaded
-         * screens, condition waits expired) on loaded runners — never
-         * a content assertion. The screens under test contain no
-         * infinite animation or loop (source-verified); the idle
-         * registry simply starved past Espresso's default policy
-         * timeout. Raise the policy timeouts so the wait rides out
-         * runner contention; every assertion is unchanged.
-         */
-        @JvmStatic
-        @org.junit.BeforeClass
-        fun raiseIdlingTimeoutsForLoadedRunners() {
-            androidx.test.espresso.IdlingPolicies.setMasterPolicyTimeout(
-                3, java.util.concurrent.TimeUnit.MINUTES
-            )
-            androidx.test.espresso.IdlingPolicies.setIdlingResourceTimeout(
-                3, java.util.concurrent.TimeUnit.MINUTES
-            )
-        }
-    }
-
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
