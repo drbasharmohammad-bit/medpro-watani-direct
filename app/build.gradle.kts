@@ -121,6 +121,25 @@ android {
     includeInApk = false
     includeInBundle = true
   }
+  // 1.2.70 Z2: BouncyCastle's post-quantum resource tree out of
+  // the APK. Identification: no source file in this app references
+  // org.bouncycastle at all (full-tree grep = 0) — bcprov arrives
+  // TRANSITIVELY (it is not declared in libs.versions.toml; the
+  // carrier is the PDFBox security chain), and R8 cannot shrink
+  // it because the weight is not classes but PARAMETER RESOURCES
+  // (~8.0MB: SIKE ~4.4MB + Picnic ~3.5MB of .properties under
+  // org/bouncycastle/pqc/). The app uses no PQC algorithm, ever,
+  // so only that resource tree is excluded from packaging. Every
+  // BC class and every non-PQC resource stays: any transitive
+  // runtime user of BouncyCastle core (e.g. PDF encryption in the
+  // fallback reader) is untouched, and the reader/signature test
+  // suites in CI prove those paths after the strip. Final figure
+  // is the supervisor's APK measurement, per the plan.
+  packaging {
+    resources {
+      excludes += "org/bouncycastle/pqc/**"
+    }
+  }
 }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
