@@ -3,6 +3,7 @@ package sy.medpro.watani.seasonal
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -115,10 +116,24 @@ class SeasonalEntryProofTest {
         return entry
     }
 
-    private fun playEntry(assetName: String, greeting: String, settleMs: Long) {
-        seedEntry(assetName, greeting)
+    /**
+     * Composes the entry screen under the production window
+     * contract: MainActivity calls enableEdgeToEdge(), so on a
+     * real phone the entry window IS the full display and the
+     * composition fills it edge to edge. The bare test activity
+     * would inset the window behind the system bars and shrink
+     * the composition sideways — a harness artifact, not what
+     * the doctor's phone shows.
+     */
+    private fun composeEntry() {
+        composeRule.runOnUiThread { composeRule.activity.enableEdgeToEdge() }
         composeRule.setContent { BrandIntroScreen(onDone = {}) }
         composeRule.waitForIdle()
+    }
+
+    private fun playEntry(assetName: String, greeting: String, settleMs: Long) {
+        seedEntry(assetName, greeting)
+        composeEntry()
         Thread.sleep(settleMs)
         composeRule.waitForIdle()
     }
@@ -134,8 +149,7 @@ class SeasonalEntryProofTest {
     @Test
     fun mainDay_v2_settledFrame() {
         seedEntry("entry-main.json", "اليوم الوطني السوري — عيد التحرير")
-        composeRule.setContent { BrandIntroScreen(onDone = {}) }
-        composeRule.waitForIdle()
+        composeEntry()
         // Mid-flight check (logo in, slogan arriving) — sequence
         // sanity only; the deliverable is the settled frame.
         Thread.sleep(2_600L)
