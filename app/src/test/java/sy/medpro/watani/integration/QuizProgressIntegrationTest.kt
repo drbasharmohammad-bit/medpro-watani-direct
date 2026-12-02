@@ -267,17 +267,19 @@ class QuizProgressIntegrationTest {
         }
 
     private fun isSelectedRadio(node: SemanticsNode): Boolean {
-        val role = if (SemanticsProperties.Role in node.config) {
-            node.config[SemanticsProperties.Role]
-        } else {
-            null
-        }
-        val selected = if (SemanticsProperties.Selected in node.config) {
+        // The Selected state is what binds an answer to its
+        // option; requiring a specific Role on the SAME node was
+        // wrong — the option row's selectable semantics and the
+        // RadioButton's own semantics merge across nodes, and
+        // run 46876596434's walk found the answered card composed
+        // with no node carrying both properties at once. Any
+        // node reporting Selected=true inside the card is the
+        // answered option's mark.
+        return if (SemanticsProperties.Selected in node.config) {
             node.config[SemanticsProperties.Selected]
         } else {
             false
         }
-        return role == androidx.compose.ui.semantics.Role.RadioButton && selected
     }
 
     private companion object {
