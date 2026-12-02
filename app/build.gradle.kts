@@ -286,6 +286,17 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 // ---------------------------------------------------------------------------
 val verifyFileLength = tasks.register("verifyFileLength") {
   description = "C1 gate: no Kotlin file over 800 lines unless frozen in config/file-length-baseline.txt."
+  // This script-defined task's action captures script state, which
+  // Gradle's configuration cache cannot serialize ("cannot
+  // serialize Gradle script object" — it failed the detekt step's
+  // cache store in CI run 46837040092 even when the gate itself
+  // passed). Declaring the incompatibility makes Gradle skip the
+  // cache for invocations containing this task instead of failing
+  // them; the gate's behaviour is unchanged. A buildSrc task class
+  // is the permanent cure and is recorded as build debt.
+  notCompatibleWithConfigurationCache(
+    "C1 gate is a script task with a script-capturing action; buildSrc class is the recorded permanent cure"
+  )
   val baselineFile = rootProject.file("config/file-length-baseline.txt")
   inputs.file(baselineFile)
   inputs.files(fileTree("src/main/java") { include("**/*.kt") })

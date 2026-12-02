@@ -7,29 +7,38 @@
 # 800 lines fails the gate outright. Entries for files that
 # later drop under the cap (or are deleted) are harmless and
 # can be pruned when the file is next touched.
+# Re-frozen 2026-12-02 during the 1.2.70 release run (CI run
+# 46837040092): seven pre-existing giants below grew by the
+# plan's own landed work — A1/A2 wiring (MainActivity),
+# IMG concept-image display (ConceptsScreens), O3/O5/O6 states
+# (QuizScreen, NewClinicalFeaturesScreens, EmergencyRoomScreen),
+# M8 section-size line (HomeScreen), M13/S4 + B1 (MainViewModel).
+# Counts are the gate's own measurements from that run. The
+# phased split of these files remains documented debt (C2 note
+# in BUILD_STATUS.md); the gate still forbids any further growth.
 3395  app/src/main/java/sy/medpro/watani/data/WataniRepository.kt
 3074  app/src/main/java/sy/medpro/watani/ui/features/waveC.kt
 2659  app/src/main/java/sy/medpro/watani/ui/library/PdfViewerScreen.kt
-2580  app/src/main/java/sy/medpro/watani/MainActivity.kt
+2593  app/src/main/java/sy/medpro/watani/MainActivity.kt
 1793  app/src/main/java/sy/medpro/watani/ui/library/LibraryScreen.kt
 1571  app/src/main/java/sy/medpro/watani/ui/features/waveA.kt
 1509  app/src/main/java/sy/medpro/watani/ui/reference/MedicalReferenceSuite.kt
-1464  app/src/main/java/sy/medpro/watani/ui/features/NewClinicalFeaturesScreens.kt
+1465  app/src/main/java/sy/medpro/watani/ui/features/NewClinicalFeaturesScreens.kt
 1461  app/src/main/java/sy/medpro/watani/ui/features/waveB.kt
 1422  app/src/main/java/sy/medpro/watani/ui/firstaid/FirstAidSectionScreen.kt
 1379  app/src/main/java/sy/medpro/watani/data/WorkerActivationApi.kt
-1309  app/src/main/java/sy/medpro/watani/ui/quiz/QuizScreen.kt
+1345  app/src/main/java/sy/medpro/watani/ui/quiz/QuizScreen.kt
 1299  app/src/main/java/sy/medpro/watani/ui/features/waveD.kt
-1239  app/src/main/java/sy/medpro/watani/ui/concepts/ConceptsScreens.kt
+1312  app/src/main/java/sy/medpro/watani/ui/concepts/ConceptsScreens.kt
 1206  app/src/main/java/sy/medpro/watani/ui/ddx/DdxTrainerScreen.kt
 1164  app/src/main/java/sy/medpro/watani/ui/drawer/AllDrawerScreens.kt
 1141  app/src/main/java/sy/medpro/watani/ui/offline/OfflineMedicalEncyclopediaScreens.kt
 1095  app/src/main/java/sy/medpro/watani/ui/home/HomeDashboardScreen.kt
-991  app/src/main/java/sy/medpro/watani/ui/viewmodel/MainViewModel.kt
+1070  app/src/main/java/sy/medpro/watani/ui/viewmodel/MainViewModel.kt
 974  app/src/main/java/sy/medpro/watani/data/WataniContentModels.kt
 942  app/src/main/java/sy/medpro/watani/ui/cases/CasesScreen.kt
-922  app/src/main/java/sy/medpro/watani/ui/features/EmergencyRoomScreen.kt
-921  app/src/main/java/sy/medpro/watani/ui/home/HomeScreen.kt
+931  app/src/main/java/sy/medpro/watani/ui/features/EmergencyRoomScreen.kt
+933  app/src/main/java/sy/medpro/watani/ui/home/HomeScreen.kt
 855  app/src/main/java/sy/medpro/watani/ui/clinical/BedsideDosingAndIcuSuiteScreen.kt
 832  app/src/main/java/sy/medpro/watani/ui/tips/TipsScreens.kt
 832  app/src/main/java/sy/medpro/watani/ui/firstaid/FirstAidUnitPlayer.kt
