@@ -41,6 +41,7 @@ import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.rememberLottieComposition
 import kotlinx.coroutines.delay
+import sy.medpro.watani.data.BrandIntroTiming
 import sy.medpro.watani.data.SeasonalAppearance
 import sy.medpro.watani.data.SeasonalPackStore
 import sy.medpro.watani.ui.theme.GoldAccent
@@ -75,6 +76,12 @@ import sy.medpro.watani.ui.theme.ThmanyahFontFamily
  * guard mirrors the old splash: [onDone] runs at most once, so
  * the student can never be stuck here. No startup work is added:
  * no sleeps, no network, no disk waits.
+ *
+ * Seasonal extension (1.2.69): when a seasonal entry is in
+ * force, the stay extends to cover its animation's full
+ * duration plus a small tail ([BrandIntroTiming]) — the fixed
+ * 1.8s used to cut the Liberation Day animation mid-play.
+ * With no entry in force the stay is the 1.8s above, exactly.
  */
 @Composable
 fun BrandIntroScreen(onDone: () -> Unit) {
@@ -87,13 +94,31 @@ fun BrandIntroScreen(onDone: () -> Unit) {
         }
     }
 
+    // Seasonal appearance (1.2.68): the look in force right now,
+    // resolved from the stored pack + on-disk cache only (no
+    // network, no waiting — see the render block below). It is
+    // resolved up here because it also drives the stay: with an
+    // entry in force the intro stays for its animation's full
+    // duration + a small tail (1.2.69, BrandIntroTiming); with
+    // none, the stay is the default 1.8s exactly.
+    val seasonal = remember(context) { SeasonalPackStore.appearance(context) }
+    val stayMs = remember(seasonal) {
+        BrandIntroTiming.stayMs(
+            seasonal,
+            BrandIntroTiming.animationDurationMs(
+                (seasonal as? SeasonalAppearance.Active)?.animationFile
+            )
+        )
+    }
+
     // Entrance choreography (same helper shape as SignInGate): one
     // trigger, staggered fades/rises; the same effect owns the
-    // timed finish so the total stay stays in the 1.6–2.2s budget.
+    // timed finish so the total stay stays in the 1.6–2.2s budget
+    // (or the seasonal extension above, when an entry is in force).
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         shown = true
-        delay(1800)
+        delay(stayMs)
         finish()
     }
     fun entrance(delayMs: Int, riseFraction: Float) = fadeIn(
@@ -238,12 +263,13 @@ fun BrandIntroScreen(onDone: () -> Unit) {
         // Seasonal appearance (1.2.68): when the gateway's pack is
         // inside its window AND its Lottie file is already cached
         // on disk, the animation plays over the default intro —
-        // a pure visual layer: the intro's timing, tap-to-skip and
-        // single-finish contract above are untouched, a missing or
-        // unparseable file draws nothing, and entry never waits
-        // for any download (assets are prefetched in the
-        // background by SeasonalPackStore.refreshAssets).
-        val seasonal = remember(context) { SeasonalPackStore.appearance(context) }
+        // a pure visual layer: tap-to-skip and the single-finish
+        // contract above are untouched, a missing or unparseable
+        // file draws nothing, and entry never waits for any
+        // download (assets are prefetched in the background by
+        // SeasonalPackStore.refreshAssets). The one timing
+        // change (1.2.69): the stay extends to the animation's
+        // full duration (BrandIntroTiming, resolved above).
         if (seasonal is SeasonalAppearance.Active) {
             val composition by rememberLottieComposition(
                 LottieCompositionSpec.File(seasonal.animationFile.absolutePath)
