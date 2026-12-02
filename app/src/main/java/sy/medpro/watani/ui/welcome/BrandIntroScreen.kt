@@ -54,6 +54,7 @@ import sy.medpro.watani.ui.theme.MaroonDark
 import sy.medpro.watani.ui.theme.MaroonInk
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.SeasonalCream
+import sy.medpro.watani.ui.theme.SeasonalStatusBarOverride
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.ThmanyahFontFamily
 
@@ -119,7 +120,16 @@ fun BrandIntroScreen(onDone: () -> Unit) {
     // chain (the entry's configured durationMs, else its
     // animation's measured duration + a small tail — 1.2.69);
     // with none, the stay is the default 1.8s exactly.
-    val seasonal = remember(context) { SeasonalPackStore.appearance(context) }
+    val seasonal = remember(context) {
+        SeasonalPackStore.appearance(context).also {
+            // 1.2.70 S-BAR: claim the bars SYNCHRONOUSLY, during
+            // composition — remember{} runs before this frame's
+            // SideEffects are applied, so WataniTheme's effect
+            // already sees the claim on the very first frame and
+            // never writes its maroon over the entry's cream.
+            SeasonalStatusBarOverride.setClaimed(it is SeasonalAppearance.Active)
+        }
+    }
     val stayMs = remember(seasonal) {
         BrandIntroTiming.stayMs(
             seasonal,
@@ -138,7 +148,22 @@ fun BrandIntroScreen(onDone: () -> Unit) {
     // the exact previous bar state is restored when the intro
     // leaves composition, so the rest of the app is untouched.
     // With no entry in force this effect changes nothing.
+    // 1.2.70 S-BAR: this one-shot write alone was NOT enough on
+    // the doctor's real device — WataniTheme's SideEffect
+    // re-applied the maroon after every recomposition. The
+    // claim above (SeasonalStatusBarOverride) is what makes
+    // the cream stick: while it is held, the theme writes
+    // nothing at all.
     val view = LocalView.current
+    // 1.2.70 S-BAR: keep the claim for the intro's whole
+    // composition and RELEASE it when the intro leaves — the
+    // bar DisposableEffect below then restores the exact
+    // previous bar state, and WataniTheme (claim gone) reclaims
+    // ownership with its maroon on the next recomposition.
+    DisposableEffect(seasonal) {
+        SeasonalStatusBarOverride.setClaimed(seasonal is SeasonalAppearance.Active)
+        onDispose { SeasonalStatusBarOverride.setClaimed(false) }
+    }
     DisposableEffect(seasonal, view) {
         val window = (view.context as? android.app.Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }

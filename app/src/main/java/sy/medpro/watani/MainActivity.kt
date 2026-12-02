@@ -49,6 +49,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -231,6 +232,43 @@ class MainActivity : ComponentActivity() {
             return
         }
         enableEdgeToEdge()
+        // 1.2.70 S-BAR — pre-first-frame seasonal bars. The
+        // launch window (Theme.MyApplication) is maroon and, on
+        // Android 15+, window.statusBarColor is ignored in
+        // favour of what is drawn behind the bar — so the FIRST
+        // composed frame must already be the entry's cream.
+        // SeasonalPackStore.appearance() is synchronous by
+        // contract (stored pack in SharedPreferences + an
+        // on-disk File.exists/length check only — no network,
+        // no download, no waiting; verified in
+        // SeasonalPackStore/SeasonalAssetCache), so resolving
+        // it here costs no startup time. When an entry is in
+        // force: claim the bars for the entry (WataniTheme's
+        // SideEffect then never writes its maroon — see
+        // SeasonalStatusBarOverride) and paint both bars the
+        // pack cream with dark icons, right now, before
+        // setContent. BrandIntroScreen remains the restore
+        // point: it restores the previous bar state as it
+        // leaves, after which the theme reclaims ownership.
+        // No entry in force: this block writes NOTHING and the
+        // startup path is byte-for-byte the old one. (The
+        // RootBlock path above returns before this point and
+        // is untouched.)
+        try {
+            val seasonalNow = sy.medpro.watani.data.SeasonalPackStore.appearance(this)
+            if (seasonalNow is sy.medpro.watani.data.SeasonalAppearance.Active) {
+                sy.medpro.watani.ui.theme.SeasonalStatusBarOverride.setClaimed(true)
+                val creamArgb = sy.medpro.watani.ui.theme.SeasonalCream.toArgb()
+                @Suppress("DEPRECATION")
+                window.statusBarColor = creamArgb
+                @Suppress("DEPRECATION")
+                window.navigationBarColor = creamArgb
+                val barController = androidx.core.view.WindowCompat
+                    .getInsetsController(window, window.decorView)
+                barController.isAppearanceLightStatusBars = true
+                barController.isAppearanceLightNavigationBars = true
+            }
+        } catch (_: Exception) { }
         // 1.2.23: re-seed the local reminder alarms (they survive via
         // the boot receiver too, but a settings change made while the
         // process was dead, or an alarm dropped by the OS, heals here)

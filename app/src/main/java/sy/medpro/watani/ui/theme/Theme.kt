@@ -215,7 +215,12 @@ fun WataniTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window
-            if (window != null) {
+            // 1.2.70 S-BAR: while a seasonal entry claims the
+            // bars (SeasonalStatusBarOverride, set by the entry
+            // path) this effect writes NOTHING — the entry's
+            // cream survives every recomposition. Unclaimed,
+            // the maroon below is applied exactly as before.
+            if (window != null && StatusBarOwnership.themeAppliesMaroonNow()) {
                 @Suppress("DEPRECATION")
                 window.statusBarColor = MaroonPrimary.toArgb()
                 WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
