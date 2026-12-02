@@ -202,14 +202,27 @@ class QuizProgressIntegrationTest {
             composeRule.waitUntil(timeoutMillis = WAIT_MS) { progressShows(answered, total) }
         } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
             // Self-diagnosing: the failure message carries the
-            // whole semantics tree, so a CI failure shows exactly
+            // semantics tree's texts, so a CI failure shows exactly
             // what the screen held instead of a bare timeout.
             throw AssertionError(
-                "progress $answered/$total never showed; tree:\n" +
-                    composeRule.onRoot(useUnmergedTree = true).printToString(),
+                "progress $answered/$total never showed; tree:\n" + dumpTree(),
                 e
             )
         }
+    }
+
+    private fun dumpTree(): String {
+        val sb = StringBuilder()
+        fun walk(node: SemanticsNode, depth: Int) {
+            val text = nodeText(node)
+            val click = if (SemanticsActions.OnClick in node.config) " [click]" else ""
+            if (text.isNotEmpty() || click.isNotEmpty()) {
+                sb.append("  ".repeat(depth)).append(text).append(click).append('\n')
+            }
+            node.children.forEach { walk(it, depth + 1) }
+        }
+        walk(composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode(), 0)
+        return sb.toString()
     }
 
     private fun semanticsWalk(): List<SemanticsNode> {
