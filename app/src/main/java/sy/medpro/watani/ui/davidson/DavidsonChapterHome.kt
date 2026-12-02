@@ -167,9 +167,8 @@ private suspend fun davLoadChapter(store: DavidsonStore, lang: String, chapter: 
             store.loadLayer(lang, f)?.let { map[f] = it }
         }
         val ids = dto.units.orEmpty().mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
-        val downloaded = ids.isNotEmpty() && ids.all {
-            store.readCached(lang, DavidsonAccess.unitCachePath(lang, it)) != null
-        }
+        // 1.2.70 M12: one manifest read + existence/size only.
+        val downloaded = store.isDownloaded(lang, ids)
         DavLoadedChapter(dto, units, map, downloaded)
     }
 }

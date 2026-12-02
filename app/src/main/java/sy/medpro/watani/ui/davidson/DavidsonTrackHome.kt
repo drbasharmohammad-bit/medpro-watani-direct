@@ -192,9 +192,8 @@ private suspend fun davLoadTrack(store: DavidsonStore, lang: String, base: DavLo
                 store.loadLayer(lang, f)?.let { map[f] = it }
             }
             val ids = DavidsonAccess.unitsOf(displayIndex).mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
-            val downloaded = ids.isNotEmpty() && ids.all {
-                store.readCached(lang, DavidsonAccess.unitCachePath(lang, it)) != null
-            }
+            // 1.2.70 M12: one manifest read + existence/size only.
+            val downloaded = store.isDownloaded(lang, ids)
             DavLoadedTrack(displayIndex, map, downloaded)
         }
     }

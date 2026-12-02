@@ -67,6 +67,7 @@ class DavidsonStore(context: Context) {
     private fun manifestFile(lang: String): File = cacheFile("manifest_" + lang + ".json")
 
     private fun loadManifest(lang: String): MutableMap<String, String> {
+        manifestReadCountForTest++
         val file = manifestFile(lang)
         if (!file.isFile) return mutableMapOf()
         return runCatching {
@@ -112,6 +113,31 @@ class DavidsonStore(context: Context) {
         val manifest = loadManifest(lang)
         manifest[relPath] = sha256(text)
         saveManifest(lang, manifest)
+    }
+
+    /**
+     * 1.2.70 M12 — the «is it downloaded?» verdict for a set of unit
+     * ids, WITHOUT reading any unit's content.
+     *
+     * Before M12 the map screens computed this as
+     * `ids.all { readCached(path) != null }` — and readCached loads
+     * the fingerprint manifest AND reads + SHA-256-hashes the WHOLE
+     * unit file, per unit, per map open (95 units on a full track).
+     * This verdict reads the manifest ONCE and then checks only
+     * metadata: a manifest entry exists for the unit's path and the
+     * file exists with a non-zero length. Content integrity is NOT
+     * weakened where it matters: actually OPENING a unit still goes
+     * through [readCached]'s full fingerprint verification — this
+     * function only drives the «downloaded» badge.
+     */
+    fun isDownloaded(lang: String, ids: List<String>): Boolean {
+        if (ids.isEmpty()) return false
+        val manifest = loadManifest(lang)
+        return ids.all { id ->
+            val path = DavidsonAccess.unitCachePath(lang, id)
+            val file = cacheFile(path)
+            manifest.containsKey(path) && file.isFile && file.length() > 0L
+        }
     }
 
     /** Verified cache read: null unless the file exists AND its
@@ -434,7 +460,7 @@ class DavidsonStore(context: Context) {
                 if (image.isNotBlank()) loadFigure(image)
             }
         }
-        return complete && ids.all { readCached(lang, DavidsonAccess.unitCachePath(lang, it)) != null }
+        return complete && isDownloaded(lang, ids)
     }
 
     /**
@@ -712,6 +738,15 @@ class DavidsonStore(context: Context) {
     }
 
     companion object {
+
+        /** 1.2.70 M12 test seam: how many times the fingerprint
+         * manifest was read from disk in this process. The M12 unit
+         * test asserts one isDownloaded call over many ids performs
+         * exactly ONE read (the pre-fix shape performed one per id,
+         * plus a full content read + hash per id). */
+        @Volatile
+        var manifestReadCountForTest: Int = 0
+
         const val PREFS_NAME = "davidson_progress"
         private const val MANIFEST_HASH_LENGTH = 16
 
