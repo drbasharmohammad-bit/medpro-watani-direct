@@ -178,4 +178,30 @@ class SeasonalEntryProofTest {
         playEntry("entry-day7-nasr.json", "يوم النصر", 7_200L)
         shoot("seasonal_day7.png")
     }
+
+    @Test
+    fun mainDay_v2_tallAspect_creamImmersion() {
+        // 1.2.69 immersion proof (the doctor's real-device
+        // finding): his taller phone kept a maroon strip at the
+        // top — the app-coloured status bar over a letterboxed
+        // animation. The emulator's default 1080x2400 matches
+        // the animation canvas ratio (9:20) exactly, so it can
+        // never show that failure: resize the display TALLER
+        // (1080x2640, 9:22) than the canvas, then the settled
+        // entry must be cream edge to edge — cream status bar
+        // with its icons included — with zero maroon visible.
+        // The display size is reset in finally, whatever happens.
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.uiAutomation
+            .executeShellCommand("wm size 1080x2640").close()
+        try {
+            Thread.sleep(1_500L)
+            playEntry("entry-main.json", "اليوم الوطني السوري — عيد التحرير", 7_200L)
+            shoot("seasonal_main_tall.png")
+        } finally {
+            instrumentation.uiAutomation
+                .executeShellCommand("wm size reset").close()
+            Thread.sleep(1_000L)
+        }
+    }
 }

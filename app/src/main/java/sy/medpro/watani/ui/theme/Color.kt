@@ -43,6 +43,15 @@ val DarkFeaturedContainer = Color(0xFF2C2620)
 // Light Theme Surfaces & Backgrounds (Premium ivory family; the
 // historical "Rose" names are kept because app code references them)
 val RoseBackground = Color(0xFFFAF6F0)
+
+// Seasonal pack cream #F7F6F2 — the Liberation Day identity's own
+// cream (official identity package, 1.2.68): while a seasonal
+// entry is in force, the entry screen immerses in THIS colour —
+// the backdrop behind the animation and the system bars take it,
+// so no maroon of the default intro shows at any aspect ratio
+// (1.2.69 device finding: the phone's maroon-coloured status bar
+// stayed maroon over the cream entry).
+val SeasonalCream = Color(0xFFF7F6F2)
 val RoseSurface = Color(0xFFFFFFFF)
 val RoseSurfaceVariant = Color(0xFFF3E9E4)
 val RoseOutline = Color(0xFFEFE6DA)

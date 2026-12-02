@@ -20,7 +20,7 @@ else
   code=1
 fi
 mkdir -p seasonal_screenshots
-for f in seasonal_0_v1_broken.png seasonal_main.png seasonal_main_mid.png seasonal_day5.png seasonal_day6.png seasonal_day7.png; do
+for f in seasonal_0_v1_broken.png seasonal_main.png seasonal_main_mid.png seasonal_day5.png seasonal_day6.png seasonal_day7.png seasonal_main_tall.png; do
   adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/$f seasonal_screenshots/$f 2>/dev/null || true
   size=$(stat -c%s "seasonal_screenshots/$f" 2>/dev/null || echo 0)
   if [ "$size" -lt 1000 ]; then

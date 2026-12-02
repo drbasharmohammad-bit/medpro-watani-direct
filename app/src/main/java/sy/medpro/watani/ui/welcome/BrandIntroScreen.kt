@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,11 +33,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.rememberLottieComposition
@@ -48,6 +53,7 @@ import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDark
 import sy.medpro.watani.ui.theme.MaroonInk
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.SeasonalCream
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.ThmanyahFontFamily
 
@@ -84,6 +90,15 @@ import sy.medpro.watani.ui.theme.ThmanyahFontFamily
  * animation's measured duration plus a small tail, else the
  * 1.8s above, exactly. The fixed 1.8s used to cut the
  * Liberation Day animation mid-play.
+ *
+ * Seasonal immersion (1.2.69, real-device finding): while an
+ * entry is in force the entry is immersive in the pack cream —
+ * the backdrop behind the animation is the cream itself, the
+ * animation fills the display edge to edge (crop, never
+ * letterboxed fit), and the phone's status/navigation bars
+ * take the cream with dark icons, restored the moment the
+ * intro leaves. No entry in force: the maroon intro above,
+ * pixel for pixel as before.
  */
 @Composable
 fun BrandIntroScreen(onDone: () -> Unit) {
@@ -114,6 +129,40 @@ fun BrandIntroScreen(onDone: () -> Unit) {
         )
     }
 
+    // Seasonal immersion (1.2.69, the doctor's real-device
+    // finding during the live trial): the phone's STATUS BAR is
+    // coloured maroon by the app, so over the cream seasonal
+    // entry a maroon strip stayed on top. While — and only
+    // while — a seasonal entry is in force, the status bar (and
+    // the navigation bar) take the pack cream with dark icons;
+    // the exact previous bar state is restored when the intro
+    // leaves composition, so the rest of the app is untouched.
+    // With no entry in force this effect changes nothing.
+    val view = LocalView.current
+    DisposableEffect(seasonal, view) {
+        val window = (view.context as? android.app.Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        if (seasonal is SeasonalAppearance.Active && window != null && controller != null) {
+            val prevStatusBarColor = window.statusBarColor
+            val prevNavBarColor = window.navigationBarColor
+            val prevLightStatus = controller.isAppearanceLightStatusBars
+            val prevLightNav = controller.isAppearanceLightNavigationBars
+            val creamArgb = SeasonalCream.toArgb()
+            window.statusBarColor = creamArgb
+            window.navigationBarColor = creamArgb
+            controller.isAppearanceLightStatusBars = true
+            controller.isAppearanceLightNavigationBars = true
+            onDispose {
+                window.statusBarColor = prevStatusBarColor
+                window.navigationBarColor = prevNavBarColor
+                controller.isAppearanceLightStatusBars = prevLightStatus
+                controller.isAppearanceLightNavigationBars = prevLightNav
+            }
+        } else {
+            onDispose { }
+        }
+    }
+
     // Entrance choreography (same helper shape as SignInGate): one
     // trigger, staggered fades/rises; the same effect owns the
     // timed finish so the total stay stays in the 1.6–2.2s budget
@@ -133,12 +182,23 @@ fun BrandIntroScreen(onDone: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    0.0f to MaroonInk,
-                    0.48f to MaroonDark,
-                    1.0f to MaroonPrimary
-                )
+            .then(
+                // Seasonal immersion: while an entry is in force
+                // the backdrop IS the pack cream, so any pixel the
+                // animation does not cover (a taller/narrower
+                // screen than the animation's canvas) is cream —
+                // never the default intro's maroon.
+                if (seasonal is SeasonalAppearance.Active) {
+                    Modifier.background(SeasonalCream)
+                } else {
+                    Modifier.background(
+                        Brush.verticalGradient(
+                            0.0f to MaroonInk,
+                            0.48f to MaroonDark,
+                            1.0f to MaroonPrimary
+                        )
+                    )
+                }
             )
             .clickable { finish() },
         contentAlignment = Alignment.Center
@@ -281,6 +341,11 @@ fun BrandIntroScreen(onDone: () -> Unit) {
             LottieAnimation(
                 composition = composition,
                 iterations = 1,
+                // Fill/crop edge to edge (1.2.69): the animation
+                // covers the whole display at ANY aspect ratio —
+                // fit-inside letterboxed it on taller phones and
+                // let the maroon backdrop show as bands.
+                contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
         }
