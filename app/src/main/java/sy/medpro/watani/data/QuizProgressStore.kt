@@ -191,6 +191,10 @@ object QuizProgressStore {
         return JSONObject().put("quizzes", quizzes).toString()
     }
 
+    // 1.2.71 detekt pass: the JSON walk nests by the book's own
+    // shape (quizzes -> answers/ruledOut objects); accepted and
+    // recorded as debt in RELEASE_1_2_71.md.
+    @Suppress("NestedBlockDepth")
     private fun parseBook(raw: String): MutableMap<String, QuizProgress> = try {
         val out = mutableMapOf<String, QuizProgress>()
         val quizzes = JSONObject(raw).optJSONObject("quizzes")

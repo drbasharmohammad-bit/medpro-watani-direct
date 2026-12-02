@@ -478,10 +478,12 @@ fun ConceptsUnverifiedCard(
  * fetched, and the manager's failed state turns the button into
  * a retry rather than silence.
  */
-// LongMethod suppressed deliberately (the ConceptsEntryCard
-// precedent in this file): one card, one cohesive visual unit in
-// the library design language, mirroring ConceptsDownloadCard.
-@Suppress("LongMethod")
+// LongMethod + LongParameterList suppressed deliberately (the
+// ConceptsEntryCard precedent in this file): one card, one
+// cohesive visual unit in the library design language,
+// mirroring ConceptsDownloadCard; its six inputs are the card's
+// complete display state, threaded verbatim from the section.
+@Suppress("LongMethod", "LongParameterList")
 @Composable
 fun ConceptsImagesIncompleteCard(
     unitCount: Int,

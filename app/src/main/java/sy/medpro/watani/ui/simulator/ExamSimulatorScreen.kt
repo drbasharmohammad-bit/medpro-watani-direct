@@ -55,6 +55,12 @@ import java.io.File
  * on the main thread — with the full banks downloaded that froze
  * the tap for seconds.
  */
+// 1.2.71 detekt pass: the pool walk is one cohesive IO pass
+// over every downloaded envelope (per-family parse branches in
+// a single loop by design — splitting it would scatter the
+// B-1/B-2 fix across files); complexity + nesting are accepted
+// here and recorded as debt in RELEASE_1_2_71.md.
+@Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
 private fun buildExamQuestions(
     context: android.content.Context,
     scope: ExamScope

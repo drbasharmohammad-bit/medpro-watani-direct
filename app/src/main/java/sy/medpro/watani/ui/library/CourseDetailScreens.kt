@@ -59,6 +59,10 @@ fun CourseDetailContent(
     }
 }
 
+// LongParameterList: the list threads the section state plus
+// every row action verbatim (1.2.71 detekt pass; see the
+// LessonRow note in CoursesScreens.kt).
+@Suppress("LongParameterList")
 @Composable
 private fun CourseLessonsList(
     state: CourseDetailUiState,

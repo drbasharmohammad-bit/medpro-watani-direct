@@ -94,15 +94,13 @@ object LauncherIconPolicy {
      */
     fun aliasFor(pack: SeasonalPack?, nowMs: Long): String {
         val entry = pack?.activeEntry(nowMs)
-            ?: return LauncherIconSwitcher.ALIAS_DEFAULT
-        val variant = entry.iconVariant?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
-        if (variant != null && HeroIcons.isKnown(variant)) {
-            return HeroIcons.aliasFor(variant)
-        }
-        return if (choiceFor(pack, nowMs) == LauncherIconChoice.SEASONAL) {
-            LauncherIconSwitcher.ALIAS_SEASONAL
-        } else {
-            LauncherIconSwitcher.ALIAS_DEFAULT
+        val variant = entry?.iconVariant?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+        return when {
+            entry == null -> LauncherIconSwitcher.ALIAS_DEFAULT
+            variant != null && HeroIcons.isKnown(variant) -> HeroIcons.aliasFor(variant)
+            choiceFor(pack, nowMs) == LauncherIconChoice.SEASONAL ->
+                LauncherIconSwitcher.ALIAS_SEASONAL
+            else -> LauncherIconSwitcher.ALIAS_DEFAULT
         }
     }
 }

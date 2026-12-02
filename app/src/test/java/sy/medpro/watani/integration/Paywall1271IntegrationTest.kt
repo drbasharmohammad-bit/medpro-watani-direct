@@ -240,6 +240,7 @@ class Paywall1271IntegrationTest {
     private companion object {
         const val WAIT_MS = 15_000L
 
-        const val LIBRARY_JSON = """{"subjects":[{"id":"s1","name":"القلبية","books":[],"videos":[{"id":"v1","title":"محاضرة اختبار","fileUrl":"library/v1.mp4","size":100,"hash":"x","description":null}]}]}"""
+        const val LIBRARY_JSON = """{"subjects":[{"id":"s1","name":"القلبية","books":[],"videos":[""" +
+            """{"id":"v1","title":"محاضرة اختبار","fileUrl":"library/v1.mp4","size":100,"hash":"x","description":null}]}]}"""
     }
 }

@@ -244,6 +244,11 @@ fun CourseDetailScreen(
     )
 }
 
+// 1.2.71 detekt pass: six inputs are the row's complete state
+// (lesson + item + shared view model + the two access outcomes);
+// the parameter list is the deliberate Compose threading of the
+// paywall callback, accepted as debt in RELEASE_1_2_71.md.
+@Suppress("LongParameterList")
 @Composable
 fun LessonRow(
     lesson: CourseLesson,
@@ -389,6 +394,8 @@ fun CourseAccessHeader(
 
 /** A lesson row's trailing action: lock, spinner, open, or
  * download. (Extracted from LessonRow: detekt complexity.) */
+// LongParameterList: see the LessonRow note above (1.2.71).
+@Suppress("LongParameterList")
 @Composable
 private fun LessonActionButton(
     canAccess: Boolean,

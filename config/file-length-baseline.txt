@@ -22,6 +22,12 @@
 # reset + shuffle chips and the reset dialog, keyed lazy items)
 # and the explanation-state saveable fix. Count measured from
 # the file itself on the release branch.
+# Re-frozen once more 2026-12-02 in the 1.2.71 detekt pass:
+# MainViewModel grew by the downloadGateBlocks extraction (the
+# complexity fix for the paywall gate) and ConceptsScreens by
+# the LongParameterList suppression note on the images card.
+# Counts measured from the files themselves on the release
+# branch.
 # Re-frozen again 2026-12-02 during the same 1.2.71 run for the
 # paywall package (the doctor's order: every locked surface
 # opens the payment page — the Library model): MainActivity
@@ -55,12 +61,12 @@
 1379  app/src/main/java/sy/medpro/watani/data/WorkerActivationApi.kt
 1537  app/src/main/java/sy/medpro/watani/ui/quiz/QuizScreen.kt
 1299  app/src/main/java/sy/medpro/watani/ui/features/waveD.kt
-1491  app/src/main/java/sy/medpro/watani/ui/concepts/ConceptsScreens.kt
+1493  app/src/main/java/sy/medpro/watani/ui/concepts/ConceptsScreens.kt
 1206  app/src/main/java/sy/medpro/watani/ui/ddx/DdxTrainerScreen.kt
 1164  app/src/main/java/sy/medpro/watani/ui/drawer/AllDrawerScreens.kt
 1141  app/src/main/java/sy/medpro/watani/ui/offline/OfflineMedicalEncyclopediaScreens.kt
 1095  app/src/main/java/sy/medpro/watani/ui/home/HomeDashboardScreen.kt
-1088  app/src/main/java/sy/medpro/watani/ui/viewmodel/MainViewModel.kt
+1100  app/src/main/java/sy/medpro/watani/ui/viewmodel/MainViewModel.kt
 974  app/src/main/java/sy/medpro/watani/data/WataniContentModels.kt
 942  app/src/main/java/sy/medpro/watani/ui/cases/CasesScreen.kt
 931  app/src/main/java/sy/medpro/watani/ui/features/EmergencyRoomScreen.kt

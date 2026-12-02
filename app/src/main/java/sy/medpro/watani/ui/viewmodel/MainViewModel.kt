@@ -284,33 +284,45 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun downloadSection(path: String, entry: ManifestFileEntry) {
-        // 1.2.49 HARD LOCK: the standalone dawra files
-        // (dawrat_sessions/) belong to the locked «دورة كاملة»
-        // feature — while it is locked they are not downloadable
-        // through any surface.
+    /**
+     * The two synchronous refusals ahead of any download work
+     * (extracted from [downloadSection] in the 1.2.71 detekt
+     * pass — the gates accreted past its complexity ceiling).
+     * True = the tap is fully handled here and no download may
+     * start:
+     *  - 1.2.49 HARD LOCK: the standalone dawra files
+     *    (dawrat_sessions/) belong to the locked «دورة كاملة»
+     *    feature — while it is locked they are not downloadable
+     *    through any surface; the tap shows the lock message.
+     *  - 1.2.71 paywall package (the doctor's order 2 Dec 2026):
+     *    a locked subject's DOWNLOAD tap must open the
+     *    activation/payment page — the Library model — not start
+     *    a download whose only possible outcome was the banner
+     *    text «هذا القسم يحتاج كود تفعيل» with no way forward.
+     *    The quiz entries already request the prompt through
+     *    this same flow; downloads join them here, at the one
+     *    choke point every download surface funnels through
+     *    (subject cards, the subject screen, the empty-quiz
+     *    retry via redownloadSection). Free subjects
+     *    (requiresActivation = false) are untouched, and an
+     *    activated student downloads exactly as before.
+     */
+    private fun downloadGateBlocks(path: String): Boolean {
         if (FullDawraLock.isLocked && path.startsWith(DAWRA_SESSIONS_PREFIX)) {
             _uiState.update { it.copy(downloadError = FullDawraLock.LOCK_MESSAGE) }
-            return
+            return true
         }
-        // 1.2.71 paywall package (the doctor's order 2 Dec 2026):
-        // a locked subject's DOWNLOAD tap must open the
-        // activation/payment page — the Library model — not start
-        // a download whose only possible outcome was the banner
-        // text «هذا القسم يحتاج كود تفعيل» with no way forward.
-        // The quiz entries already request the prompt through
-        // this same flow; downloads join them here, at the one
-        // choke point every download surface funnels through
-        // (subject cards, the subject screen, the empty-quiz
-        // retry via redownloadSection). Free subjects
-        // (requiresActivation = false) are untouched, and an
-        // activated student downloads exactly as before.
         if (WorkerActivationApi.requiresActivation(path) &&
             !WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)
         ) {
             _activationPromptRequests.tryEmit(Unit)
-            return
+            return true
         }
+        return false
+    }
+
+    fun downloadSection(path: String, entry: ManifestFileEntry) {
+        if (downloadGateBlocks(path)) return
         // Unified pair download (doctor's spec 23 Nov 2026,
         // all-or-nothing): a university subject whose years twin
         // exists in the manifest downloads BOTH files as ONE
