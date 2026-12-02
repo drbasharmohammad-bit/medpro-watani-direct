@@ -43,6 +43,17 @@ import sy.medpro.watani.ui.widget.WidgetRouter
  */
 class FocusSessionService : Service() {
 
+    // 1.2.70 M15 — DOCUMENTED DECISION, NO ACTION (audit item 15):
+    // this scope deliberately stays on Dispatchers.Main. What it
+    // collects is a StateFlow of the timer's render key, and its
+    // only work per emission is building the foreground
+    // notification — main-thread work by nature, already gated by
+    // the renderKey so it does not rebuild per second. The audit's
+    // verdict was «نظري» (no practical effect today); moving the
+    // collection to IO/Default would add a thread hop per emission
+    // for zero gain. REVISIT ONLY if real work (disk, network,
+    // heavy computation) is ever added to this collector — that
+    // work must then move off Main, not the collector's home.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var lastRenderKey: String? = null
 
