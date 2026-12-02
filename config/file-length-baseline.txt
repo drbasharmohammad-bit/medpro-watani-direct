@@ -43,7 +43,7 @@
 1379  app/src/main/java/sy/medpro/watani/data/WorkerActivationApi.kt
 1537  app/src/main/java/sy/medpro/watani/ui/quiz/QuizScreen.kt
 1299  app/src/main/java/sy/medpro/watani/ui/features/waveD.kt
-1481  app/src/main/java/sy/medpro/watani/ui/concepts/ConceptsScreens.kt
+1491  app/src/main/java/sy/medpro/watani/ui/concepts/ConceptsScreens.kt
 1206  app/src/main/java/sy/medpro/watani/ui/ddx/DdxTrainerScreen.kt
 1164  app/src/main/java/sy/medpro/watani/ui/drawer/AllDrawerScreens.kt
 1141  app/src/main/java/sy/medpro/watani/ui/offline/OfflineMedicalEncyclopediaScreens.kt

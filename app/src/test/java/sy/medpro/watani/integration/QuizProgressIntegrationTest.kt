@@ -72,7 +72,7 @@ class QuizProgressIntegrationTest {
 
     @Test
     fun answersSurviveLeavingAndReturning_andScoreIsRecomputed() {
-        composeHarness()
+        composeHarness(sourcePath = "questions/القلبية-answers.json")
         answerQuestion(correctOptionText = "خيار 1-2")
         assertProgress(answered = 1, total = 4)
         composeRule.onAllNodesWithText("100% (1 صحيحة)", substring = true)
@@ -92,7 +92,7 @@ class QuizProgressIntegrationTest {
 
     @Test
     fun resetClearsTheScreenAndTheStore() {
-        composeHarness()
+        composeHarness(sourcePath = "questions/القلبية-reset.json")
         answerQuestion(correctOptionText = "خيار 1-2")
         assertProgress(answered = 1, total = 4)
 
@@ -110,15 +110,20 @@ class QuizProgressIntegrationTest {
 
     @Test
     fun shuffleKeepsEveryAnswerBoundToItsQuestion() {
-        composeHarness()
+        composeHarness(sourcePath = "questions/القلبية-shuffle.json")
         // Answer question 3 (its correct option is index 2).
         composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText(STEM3))
         tapClickableWithText("خيار 3-3")
+        // The progress header is a LazyColumn item: scrolled off
+        // while answering question 3, it is not composed and can
+        // never be asserted on — scroll back BEFORE asserting
+        // (this ordering bug, not the app, failed this test in
+        // run 46869535783: its own dump showed the header absent
+        // and question 3 correctly answered).
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText("المُنجز", substring = true))
         assertProgress(answered = 1, total = 4)
-
-        // Back to the header, then shuffle.
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("المُنجز", substring = true))
         tapClickableWithText("خلط الأسئلة")
         composeRule.waitForIdle()
 
@@ -141,7 +146,13 @@ class QuizProgressIntegrationTest {
 
     // -----------------------------------------------------------------
 
-    private fun composeHarness() {
+    private fun composeHarness(sourcePath: String) {
+        // A DISTINCT quiz identity per test: the progress store's
+        // in-memory cache can outlive the @Before prefs wipe
+        // inside one Robolectric sandbox, and a shared quiz key
+        // let one test's saved answers restore into the next
+        // (run 46869535783: two tests opened to a header already
+        // showing 2/4 — a previous test's save plus their own tap).
         val questions = QUESTIONS
         val showQuiz = inQuiz
         composeRule.setContent {
@@ -151,7 +162,7 @@ class QuizProgressIntegrationTest {
                         title = TITLE,
                         questions = questions,
                         onBack = {},
-                        sourcePath = SOURCE_PATH,
+                        sourcePath = sourcePath,
                         subjectName = SUBJECT
                     )
                 } else {
@@ -202,10 +213,15 @@ class QuizProgressIntegrationTest {
             composeRule.waitUntil(timeoutMillis = WAIT_MS) { progressShows(answered, total) }
         } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
             // Self-diagnosing: the failure message carries the
-            // semantics tree's texts, so a CI failure shows exactly
-            // what the screen held instead of a bare timeout.
+            // semantics tree's texts AND the progress store's raw
+            // persisted book, so a CI failure separates «the store
+            // holds it» from «the screen shows it» in one read.
+            val book = context
+                .getSharedPreferences("watani_quiz_progress", Context.MODE_PRIVATE)
+                .all
             throw AssertionError(
-                "progress $answered/$total never showed; tree:\n" + dumpTree(),
+                "progress $answered/$total never showed; store book: $book; tree:\n" +
+                    dumpTree(),
                 e
             )
         }
@@ -259,7 +275,6 @@ class QuizProgressIntegrationTest {
     private companion object {
         const val WAIT_MS = 15_000L
         const val TITLE = "موضوع التقدم التجريبي"
-        const val SOURCE_PATH = "questions/القلبية.json"
         const val SUBJECT = "القلبية"
         const val STEM3 = "نص سؤال التقدم رقم 3"
 

@@ -72,16 +72,25 @@ class ConceptUnitLoading1271IntegrationTest {
     @Test
     fun existingUnit_neverShowsUnavailableDuringLoad_skeletonThenContent() {
         composeUnit(IMG_UNIT_ID)
-        // First composition — the cache load has not landed yet:
-        // the unavailable message must NOT be there, and the
-        // loading skeleton (its caption) must be.
+        // The invariant, asserted on the first composed tree: for
+        // a unit that EXISTS, the unavailable message must never
+        // appear — the screen is in one of its two legal states,
+        // loading (skeleton caption) or loaded (the unit's topic).
+        // Asserting the skeleton specifically raced the load in
+        // run 46869535783 (the tiny seeded pack can finish loading
+        // before the first assertion runs); the false-final state
+        // is the defect, and it is what is pinned here.
         composeRule.onAllNodesWithText("غير متاحة", substring = true)
             .assertCountEquals(0)
-        composeRule.onAllNodesWithText("جاري تحميل الوحدة", substring = true)
-            .fetchSemanticsNodes()
-            .also { nodes ->
-                assertTrue("the loading skeleton must show during the load", nodes.isNotEmpty())
-            }
+        val skeletonShown = composeRule
+            .onAllNodesWithText("جاري تحميل الوحدة", substring = true)
+            .fetchSemanticsNodes().isNotEmpty()
+        val contentShown = composeRule.onAllNodesWithText(IMG_TOPIC)
+            .fetchSemanticsNodes().isNotEmpty()
+        assertTrue(
+            "the screen must be loading (skeleton) or loaded (content)",
+            skeletonShown || contentShown
+        )
         // Then the content itself arrives.
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             composeRule.onAllNodesWithText(IMG_TOPIC)
@@ -138,12 +147,12 @@ class ConceptUnitLoading1271IntegrationTest {
     }
 
     @Test
-    fun imageCompletion_landsTheImageOnTheUnitPage() {
+    fun imageMissing_unitPageDrawsNoImage_andCheckReportsIncomplete() {
         val repo = WataniRepository(context)
         val envelope = runBlocking { repo.getConcepts() }!!
         val units: List<ConceptUnitDto> = envelope.units.orEmpty()
-        // Before completion: the check says incomplete, and the
-        // unit page draws no image.
+        // The state the new Library card acts on: pack present,
+        // referenced image absent → the check reports incomplete.
         assertFalse(repo.conceptImagesComplete(units))
         composeUnit(IMG_UNIT_ID)
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
@@ -154,11 +163,18 @@ class ConceptUnitLoading1271IntegrationTest {
         composeRule.onAllNodesWithContentDescription(
             CONCEPT_IMAGE_DESCRIPTION, useUnmergedTree = true
         ).assertCountEquals(0)
+    }
 
+    @Test
+    fun imageCompletion_landsTheImageOnTheUnitPage() {
+        val repo = WataniRepository(context)
+        val envelope = runBlocking { repo.getConcepts() }!!
+        val units: List<ConceptUnitDto> = envelope.units.orEmpty()
+        assertFalse(repo.conceptImagesComplete(units))
         // The completion path lands the missing file exactly where
         // downloadConceptImage installs it (same directory, same
-        // validity rule) — the check flips, and a fresh page draws
-        // the image from the local cache.
+        // validity rule) — the check flips, and the unit page then
+        // draws the image from the local cache.
         val landed = repo.getConceptImageFile(IMG_PATH)
         landed.parentFile?.mkdirs()
         landed.writeBytes(Base64.decode(TINY_PNG_B64, Base64.DEFAULT))
