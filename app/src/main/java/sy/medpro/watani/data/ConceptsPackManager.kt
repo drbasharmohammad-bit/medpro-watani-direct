@@ -78,6 +78,13 @@ object ConceptsPackManager {
      * [ConceptsPackDownloadState.completedRuns], failure sets
      * [ConceptsPackDownloadState.failed] so the card can offer a
      * retry. Never throws.
+     *
+     * 1.2.70 IMG: «success» here means the WHOLE bundle —
+     * WataniRepository.downloadConceptsPack returns true only when
+     * the pack AND every clinical image its units reference are on
+     * the device, so an image failure lands on this same failed
+     * state and the card's retry re-runs the download, which then
+     * fetches only the missing images.
      */
     fun startDownload(context: Context) {
         if (_state.value.downloading) return

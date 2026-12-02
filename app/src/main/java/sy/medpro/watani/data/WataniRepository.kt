@@ -1598,6 +1598,106 @@ class WataniRepository(context: Context) {
             Result.success(targetFile)
         }
 
+    /** Local file of one concept clinical image (1.2.70 IMG):
+     * images live in one flat cache dir (the UWorld figures
+     * pattern), keyed by the base name of the unit's published
+     * relative path. A reference [conceptImageFileName] rejects
+     * resolves to a file named after nothing — callers must check
+     * the reference first; this getter is only ever called with a
+     * validated path. */
+    fun getConceptImageFile(imagePath: String): File {
+        val dir = File(context.filesDir, "concept_images")
+        if (!dir.exists()) dir.mkdirs()
+        return File(dir, imagePath.substringAfterLast('/'))
+    }
+
+    /**
+     * Downloads one concept clinical image to its local file
+     * (no-op success when already present and valid), same
+     * discipline as [downloadFirstAidMedia] / [downloadUworldMedia]:
+     * D7 header trust on the cached copy, D4 resumable fetch, the
+     * landed temp must pass the image-header check, tmp-then-install.
+     *
+     * The concepts pack is FREE public content (it is deliberately
+     * not on the gateway's restricted allow-list — see
+     * ConceptsPackManager), so the image is fetched from the public
+     * origin at exactly the path the pack publishes, relative to
+     * the content root: WataniApi.BASE_URL + "concept-images/<file>".
+     * An unusable reference (see [conceptImageRelativePath]) fails
+     * without any request.
+     */
+    suspend fun downloadConceptImage(imagePath: String): Result<File> =
+        withContext(Dispatchers.IO) {
+            val relative = conceptImageRelativePath(imagePath)
+                ?: return@withContext Result.failure(
+                    java.io.IOException("مرجع صورة غير صالح في الحزمة — لن يُجلب.")
+                )
+            val targetFile = getConceptImageFile(relative)
+            val tempFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
+            if (targetFile.exists() && targetFile.length() > 0) {
+                if (ImageHeaderCheck.fileMatchesKnownFormat(targetFile)) {
+                    return@withContext Result.success(targetFile)
+                }
+                targetFile.delete()
+            }
+            val fetched = fetchToTempResumable(
+                requestFor = {
+                    okhttp3.Request.Builder()
+                        .url("${WataniApi.BASE_URL}$relative")
+                        .build()
+                },
+                tempFile = tempFile
+            )
+            if (fetched.isFailure) {
+                return@withContext Result.failure(
+                    fetched.exceptionOrNull()
+                        ?: Exception("تعذر تحميل الصورة — تحقق من الاتصال.")
+                )
+            }
+            if (!ImageHeaderCheck.fileMatchesKnownFormat(tempFile)) {
+                tempFile.delete()
+                return@withContext Result.failure(
+                    java.io.IOException("الملف المحمّل ليس صورة صالحة — حُذف ولن يُعرض.")
+                )
+            }
+            if (!installTempFile(tempFile, targetFile)) {
+                return@withContext Result.failure(
+                    java.io.IOException("تعذر تثبيت الصورة على الجهاز.")
+                )
+            }
+            Result.success(targetFile)
+        }
+
+    /** True when every image the pack's units reference is already
+     * on the device as a valid image file — the offline completeness
+     * check behind [prefetchConceptImages] and the unit screen's
+     * local-only rendering (a listed image that is not here simply
+     * does not render; the pack download is what guarantees it). */
+    fun conceptImagesComplete(units: List<ConceptUnitDto>): Boolean =
+        conceptImagePaths(units).all { path ->
+            val file = getConceptImageFile(path)
+            file.exists() && file.length() > 0 &&
+                ImageHeaderCheck.fileMatchesKnownFormat(file)
+        }
+
+    /**
+     * 1.2.70 IMG — the O3 bundle rule for the concepts pack: lands
+     * every image the installed pack's units reference. Returns true
+     * only when all of them are on the device; already-present
+     * images are no-op successes inside [downloadConceptImage], so
+     * a retry fetches only what is missing. Never throws.
+     */
+    private suspend fun prefetchConceptImages(units: List<ConceptUnitDto>): Boolean {
+        return try {
+            for (path in conceptImagePaths(units)) {
+                if (downloadConceptImage(path).isFailure) return false
+            }
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     /**
      * Bundled fallback (assets/ecg_sample.json): a small sample pack so
      * the ECG course opens and teaches even before the pipeline's real
@@ -1792,20 +1892,42 @@ class WataniRepository(context: Context) {
      * button (build 1.2.17): resolves the current manifest entry and
      * runs the standard section download (verification included).
      * Returns true only when the new pack is installed.
+     *
+     * 1.2.70 IMG — the O3 bundle rule applied to this pack: the
+     * download is NOT complete until the clinical images the pack's
+     * units reference are on the device too (see
+     * [prefetchConceptImages]). An image failure therefore returns
+     * false, which ConceptsPackManager publishes as its failed
+     * state and the Library card answers with its retry — never
+     * silence. The section half is skipped when the installed pack
+     * already matches the manifest entry ([sectionNeedsRefresh]),
+     * so that retry fetches only the missing images, exactly like
+     * O3's «إعادة محاولة الأشكال» fetches only missing figures.
+     * Progress: the section transfer owns 0..0.9, the image bundle
+     * the remaining stretch.
      */
     suspend fun downloadConceptsPack(onProgress: (Float) -> Unit = {}): Boolean =
         withContext(Dispatchers.IO) {
             try {
                 val manifest = fetchManifest().getOrNull() ?: return@withContext false
                 val entry = manifest.files?.get("concepts.json") ?: return@withContext false
-                val ok = downloadSection("concepts.json", entry, onProgress).isSuccess
-                if (ok) {
-                    // Item Z: warm the process-wide parse cache and
-                    // persist the renderable summary NOW, so the card
-                    // the student returns to is already instant.
-                    try { getConcepts() } catch (_: Exception) { }
+                val installed = _downloadedSectionsFlow.value
+                    .firstOrNull { it.sectionPath == "concepts.json" }
+                val sectionOk = if (installed != null && !sectionNeedsRefresh(installed, entry)) {
+                    onProgress(0.9f)
+                    true
+                } else {
+                    downloadSection("concepts.json", entry) { p -> onProgress(p * 0.9f) }.isSuccess
                 }
-                ok
+                if (!sectionOk) return@withContext false
+                // Item Z: warm the process-wide parse cache and
+                // persist the renderable summary NOW, so the card
+                // the student returns to is already instant.
+                val envelope = try { getConcepts() } catch (_: Exception) { null }
+                    ?: return@withContext false
+                val imagesOk = prefetchConceptImages(envelope.units.orEmpty())
+                if (imagesOk) onProgress(1f)
+                imagesOk
             } catch (e: Exception) {
                 false
             }
