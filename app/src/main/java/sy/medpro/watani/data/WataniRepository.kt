@@ -43,17 +43,26 @@ class WataniRepository(context: Context) {
         FirstAidRepository(context, moshi, this)
     }
 
-    // D12/C7: clients come from the one NetworkFactory. The raw
-    // fetchers in this repository are file transfers, so [client]
-    // is the DOWNLOAD profile (30 s connect / 60 s read / no call
-    // cap — the read timeout is the stall detector; this is also
-    // where D9b's section-path rule now lives). Deviations from
-    // the pre-factory client, by design: connect 60 s -> 30 s (the
-    // value every other content client already used) and the
-    // F2 120 s call cap no longer applies to downloads (it made
-    // slow large sections unfinishable — D9b); the no-op
-    // Level.NONE logging interceptor is dropped.
+    // D12/C7: clients come from the one NetworkFactory — split by
+    // path (CI 46831231686 reconciliation, F2 vs D9b):
+    //  - [client] is the GENERAL profile (30 s connect / 60 s read
+    //    / 120 s whole-call cap — the F2 discipline of cache audit
+    //    1.2.45) and serves every general fetcher in this
+    //    repository: library index, HLS playlists/segments,
+    //    subtitles, auscultation clips, booklet/media resumable
+    //    fetch and library-item downloads. The pre-factory client
+    //    carried exactly this 120 s cap; routing ALL of it through
+    //    DOWNLOAD in D12 silently dropped the cap (callTimeout 0).
+    //  - [sectionDownloadClient] is the DOWNLOAD profile (no
+    //    whole-call cap — the read timeout is the stall detector)
+    //    and is used ONLY by the section-download path
+    //    ([executeSectionFetch]): D9b's «no call cap on the section
+    //    path» stays closed, scoped to sections exactly.
     private val client = sy.medpro.watani.security.NetworkFactory.client(
+        sy.medpro.watani.security.NetworkFactory.Profile.GENERAL
+    )
+
+    private val sectionDownloadClient = sy.medpro.watani.security.NetworkFactory.client(
         sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
     )
 
@@ -257,8 +266,10 @@ class WataniRepository(context: Context) {
             return ManifestResponse(version = lines.first(), files = files)
         }
 
-        /** Overall deadline of one HTTP call on the shared client
-         * (cache audit fix F2, 1.2.45 — see the client builder). */
+        /** Overall deadline of one HTTP call on the repository's
+         * general client: 120 s (cache audit fix F2, 1.2.45 — now
+         * carried by NetworkFactory's GENERAL profile; the section
+         * path alone is uncapped, D9b). */
 
         /** Each half of a pair download's progress range (F4). */
         private const val PAIR_PROGRESS_HALF = 0.5f
@@ -978,12 +989,14 @@ class WataniRepository(context: Context) {
                 requestBuilder.header("If-Range", meta!!.etag)
             }
         }
-        var resp = client.newCall(requestBuilder.build()).execute()
+        // D9b: section downloads run on the no-call-cap DOWNLOAD
+        // profile (see sectionDownloadClient) — never on [client].
+        var resp = sectionDownloadClient.newCall(requestBuilder.build()).execute()
         if (resp.code == 416) {
             if (tempFile.exists()) tempFile.delete()
             SectionResumeMeta.delete(metaFile)
             resp.close()
-            resp = client.newCall(baseRequest).execute()
+            resp = sectionDownloadClient.newCall(baseRequest).execute()
         }
         return resp.use {
             when {

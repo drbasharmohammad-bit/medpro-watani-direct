@@ -14,15 +14,23 @@ import okhttp3.OkHttpClient
  * 15/20 unpinned, and CoursesRepository on OkHttp's DEFAULTS
  * (10 s everything, unpinned) which cut slow catalog fetches.
  *
- * Three documented profiles replace the sprawl:
+ * Four documented profiles replace the sprawl:
  *  - [Profile.INTERACTIVE]: short calls whose caller waits —
  *    gateway/activation traffic and small catalog fetches.
  *    30 s connect / 60 s read / 45 s whole-call cap.
+ *  - [Profile.GENERAL]: the content repository's general-purpose
+ *    fetchers (library index, HLS playlists/segments, subtitles,
+ *    clips, booklet/media resumable fetch). 30 s connect / 60 s
+ *    read / 120 s whole-call cap — the F2 discipline (cache audit
+ *    1.2.45): a trickling caller-waiting fetch must resolve, never
+ *    spin for minutes. NOT used for section downloads.
  *  - [Profile.DOWNLOAD]: file transfers. 30 s connect / 60 s read
  *    and NO whole-call cap — the read timeout is the stall
  *    detector (the AppUpdate discipline; a throttled multi-MB
  *    transfer may legitimately take many minutes). This profile
- *    is also where D9b's «no call cap on the section path» lives.
+ *    is also where D9b's «no call cap on the section path» lives:
+ *    the section-download path (and only it, in the repository)
+ *    uses this profile.
  *  - [Profile.BACKGROUND]: small best-effort fetches (seasonal
  *    pack/config). 15 s connect / 20 s read / 45 s call cap.
  *
@@ -39,6 +47,7 @@ object NetworkFactory {
 
     enum class Profile {
         INTERACTIVE,
+        GENERAL,
         DOWNLOAD,
         BACKGROUND
     }
@@ -51,6 +60,10 @@ object NetworkFactory {
         build(connectSeconds = 30, readSeconds = 60, callSeconds = 45)
     }
 
+    private val generalClient: OkHttpClient by lazy {
+        build(connectSeconds = 30, readSeconds = 60, callSeconds = 120)
+    }
+
     private val downloadClient: OkHttpClient by lazy {
         build(connectSeconds = 30, readSeconds = 60, callSeconds = 0)
     }
@@ -61,6 +74,7 @@ object NetworkFactory {
 
     fun client(profile: Profile): OkHttpClient = when (profile) {
         Profile.INTERACTIVE -> interactiveClient
+        Profile.GENERAL -> generalClient
         Profile.DOWNLOAD -> downloadClient
         Profile.BACKGROUND -> backgroundClient
     }
