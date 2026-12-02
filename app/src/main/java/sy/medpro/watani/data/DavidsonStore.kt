@@ -4,9 +4,11 @@ import android.content.Context
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
+import java.io.FileOutputStream
 import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
+import okhttp3.Request
 
 /**
  * Build 1.2.56 — Davidson offline store, following the sections'
@@ -27,6 +29,41 @@ class DavidsonStore(context: Context) {
 
     private val appContext = context.applicationContext
     private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+
+    /** 1.2.70 D2: ONE shared OkHttp client for every Davidson fetch
+     * (was: raw HttpURLConnection, a single attempt, a 20 s timeout
+     * for connect AND read, whole bodies via readBytes()). Timeouts
+     * follow the app's download discipline: generous read timeout,
+     * no overall call cap (the read timeout detects a dead stall) —
+     * superseded as a construction site by the D12 NetworkFactory
+     * download profile when that lands. */
+    private val client: OkHttpClient = sy.medpro.watani.security.NetworkPinning.apply(
+        OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .callTimeout(0, TimeUnit.SECONDS)
+    ).build()
+
+    /** Process-cached content manifest for first-download
+     * verification (short TTL): one fetch serves a whole track
+     * download's booklet + figure checks. */
+    @Volatile private var manifestCache: Map<String, DavidsonManifestEntryDto>? = null
+    @Volatile private var manifestCacheAtMs: Long = 0L
+
+    private fun contentManifestCached(): Map<String, DavidsonManifestEntryDto> {
+        val cached = manifestCache
+        if (cached != null &&
+            System.currentTimeMillis() - manifestCacheAtMs < MANIFEST_CACHE_TTL_MS
+        ) {
+            return cached
+        }
+        val fresh = loadContentManifest()
+        if (fresh.isNotEmpty()) {
+            manifestCache = fresh
+            manifestCacheAtMs = System.currentTimeMillis()
+        }
+        return fresh
+    }
 
     fun rootDir(): File = File(appContext.filesDir, "davidson").apply { mkdirs() }
 
@@ -138,15 +175,12 @@ class DavidsonStore(context: Context) {
     suspend fun revalidateLayer(lang: String, layerFile: String): Boolean =
         revalidateText(lang, lang + "/" + layerFile, DavidsonAccess.layerUrl(lang, layerFile))
 
-    /** The booklet's silent revalidation (bytes, like its load). */
+    /** The booklet's silent revalidation (streamed, like its load):
+     * the fresh copy is downloaded to a temp sibling and replaces
+     * the cache only when its size/fingerprint actually differ. */
     suspend fun revalidateBooklet(lang: String, chapter: Int): Boolean {
         val target = cacheFile(DavidsonAccess.bookletCachePath(lang, chapter))
-        val fresh = fetchBytes(DavidsonAccess.bookletUrl(lang, chapter))
-        val current = if (target.isFile) runCatching { target.readBytes() }.getOrNull() else null
-        return if (DavidsonAccess.revalidationReplaces(current, fresh)) {
-            writeBytesAtomic(target, fresh!!)
-            true
-        } else false
+        return replaceFromDownload(DavidsonAccess.bookletUrl(lang, chapter), target, null)
     }
 
     /** The published content manifest, fetched once per
@@ -180,14 +214,7 @@ class DavidsonStore(context: Context) {
             path.isBlank() || path.startsWith("http") || !target.isFile -> false
             entry == null -> false
             !DavidsonAccess.figureStale(target.length(), sha256File16(target), entry.size, entry.hash) -> false
-            else -> {
-                val fresh = fetchBytes(DavidsonAccess.BASE_URL + path)
-                val current = runCatching { target.readBytes() }.getOrNull()
-                if (DavidsonAccess.revalidationReplaces(current, fresh)) {
-                    writeBytesAtomic(target, fresh!!)
-                    true
-                } else false
-            }
+            else -> replaceFromDownload(DavidsonAccess.BASE_URL + path, target, entry)
         }
     }
 
@@ -414,22 +441,12 @@ class DavidsonStore(context: Context) {
         }
     }
 
-    /** Writes [bytes] atomically: temp sibling, then rename. */
-    private fun writeBytesAtomic(target: File, bytes: ByteArray) {
-        target.parentFile?.mkdirs()
-        val tmp = File(target.parentFile, target.name + ".tmp")
-        tmp.writeBytes(bytes)
-        if (!tmp.renameTo(target)) {
-            target.writeBytes(bytes)
-            tmp.delete()
-        }
-    }
-
-    /** Fetches one figure's bytes into its cache file. */
+    /** Fetches one figure into its cache file (streamed, verified
+     * against its content-manifest entry when the manifest lists it). */
     private suspend fun fetchFigure(path: String, target: File): File? {
-        val bytes = fetchBytes(DavidsonAccess.BASE_URL + path) ?: return null
-        writeBytesAtomic(target, bytes)
-        return if (target.isFile && target.length() > 0) target else null
+        val entry = contentManifestCached()[DavidsonAccess.figureManifestKey(path)]
+        val ok = downloadBinary(DavidsonAccess.BASE_URL + path, target, entry)
+        return if (ok && target.isFile && target.length() > 0) target else null
     }
 
     /** Warms this unit's figure cache (build 1.2.59): called
@@ -458,35 +475,140 @@ class DavidsonStore(context: Context) {
      * for the unified reader. */
     suspend fun loadBooklet(lang: String, chapter: Int): File? {
         val target = cacheFile(DavidsonAccess.bookletCachePath(lang, chapter))
-        val cached = target.isFile && target.length() > 0
-        val bytes = if (cached) null else fetchBytes(DavidsonAccess.bookletUrl(lang, chapter))
-        if (bytes != null) writeBytesAtomic(target, bytes)
-        return if (target.isFile && target.length() > 0) target else null
+        if (target.isFile && target.length() > 0) return target
+        // First download: verified against the content manifest's
+        // size + sha256[:16] for this booklet when listed (D2).
+        val relPath = DavidsonAccess.bookletCachePath(lang, chapter)
+        val entry = contentManifestCached()[DavidsonAccess.manifestKey(relPath)]
+        val ok = downloadBinary(DavidsonAccess.bookletUrl(lang, chapter), target, entry)
+        return if (ok && target.isFile && target.length() > 0) target else null
     }
 
-    private fun fetch(url: String): String? = runCatching {
-        val conn = URL(url).openConnection() as HttpURLConnection
-        conn.connectTimeout = TIMEOUT_MS
-        conn.readTimeout = TIMEOUT_MS
-        try {
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) null
-            else conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        } finally {
-            conn.disconnect()
+    /** Text fetch over the shared OkHttp client, bounded retries. */
+    private fun fetch(url: String): String? {
+        for (attempt in 0 until MAX_FETCH_ATTEMPTS) {
+            val text = runCatching {
+                client.newCall(Request.Builder().url(url).get().build()).execute().use { resp ->
+                    if (!resp.isSuccessful) null
+                    else resp.body?.string()
+                }
+            }.getOrNull()
+            if (text != null) return text
+            backoffBeforeRetry(attempt)
         }
-    }.getOrNull()
+        return null
+    }
 
-    private fun fetchBytes(url: String): ByteArray? = runCatching {
-        val conn = URL(url).openConnection() as HttpURLConnection
-        conn.connectTimeout = TIMEOUT_MS
-        conn.readTimeout = TIMEOUT_MS
-        try {
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) null
-            else conn.inputStream.use { it.readBytes() }
-        } finally {
-            conn.disconnect()
+    /** Streams [url] to [tmp] in 64 KB chunks, computing the
+     * sha256 incrementally; returns (bytesWritten, sha256[:16],
+     * contentLength) or null on any transport failure. */
+    private fun streamToTemp(url: String, tmp: File): Triple<Long, String?, Long>? =
+        runCatching {
+            client.newCall(Request.Builder().url(url).get().build()).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                val body = resp.body ?: return null
+                val digest = MessageDigest.getInstance("SHA-256")
+                var written = 0L
+                body.byteStream().use { input ->
+                    FileOutputStream(tmp).use { out ->
+                        val buffer = ByteArray(STREAM_BUFFER_BYTES)
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            out.write(buffer, 0, n)
+                            digest.update(buffer, 0, n)
+                            written += n
+                        }
+                        out.flush()
+                    }
+                }
+                val sha16 = digest.digest().joinToString("") { "%02x".format(it) }
+                    .substring(0, MANIFEST_HASH_LENGTH)
+                Triple(written, sha16, body.contentLength())
+            }
+        }.getOrNull()
+
+    /**
+     * D2 binary download: stream to a `.tmp` sibling, verify size +
+     * sha256[:16] against the content-manifest [entry] (or the
+     * Content-Length when unlisted), then rename into place.
+     * Bounded retries; a failed verification discards the temp and
+     * NEVER touches an existing target.
+     */
+    private fun downloadBinary(
+        url: String,
+        target: File,
+        entry: DavidsonManifestEntryDto?
+    ): Boolean {
+        target.parentFile?.mkdirs()
+        val tmp = File(target.parentFile, target.name + ".tmp")
+        for (attempt in 0 until MAX_FETCH_ATTEMPTS) {
+            val streamed = streamToTemp(url, tmp)
+            if (streamed != null) {
+                val (written, sha16, contentLength) = streamed
+                val verified = DavidsonAccess.downloadMatchesManifest(
+                    written, sha16, entry?.size, entry?.hash, contentLength
+                )
+                if (verified && tmp.renameTo(target)) return true
+                // Verification failure is not retried against the same
+                // bytes' source more than the bounded loop allows;
+                // the temp is discarded either way.
+                tmp.delete()
+                if (verified) return false // rename failed: keep any old target
+            }
+            backoffBeforeRetry(attempt)
         }
-    }.getOrNull()
+        return false
+    }
+
+    /**
+     * Revalidation variant of [downloadBinary]: replaces [target]
+     * only when the freshly streamed copy's size or fingerprint
+     * differs from the cached file's; the cached file is untouched
+     * on any failure. Returns true when the cache changed.
+     */
+    private fun replaceFromDownload(
+        url: String,
+        target: File,
+        entry: DavidsonManifestEntryDto?
+    ): Boolean {
+        if (!target.isFile) return downloadBinary(url, target, entry)
+        target.parentFile?.mkdirs()
+        val tmp = File(target.parentFile, target.name + ".tmp")
+        for (attempt in 0 until MAX_FETCH_ATTEMPTS) {
+            val streamed = streamToTemp(url, tmp)
+            if (streamed != null) {
+                val (written, sha16, contentLength) = streamed
+                val verified = DavidsonAccess.downloadMatchesManifest(
+                    written, sha16, entry?.size, entry?.hash, contentLength
+                )
+                if (!verified) {
+                    tmp.delete()
+                    return false
+                }
+                val unchanged = target.length() == written && sha256File16(target) == sha16
+                if (unchanged) {
+                    tmp.delete()
+                    return false
+                }
+                val replaced = tmp.renameTo(target)
+                if (!replaced) tmp.delete()
+                return replaced
+            }
+            backoffBeforeRetry(attempt)
+        }
+        return false
+    }
+
+    private fun backoffBeforeRetry(attempt: Int) {
+        if (attempt < MAX_FETCH_ATTEMPTS - 1) {
+            try {
+                Thread.sleep(if (attempt == 0) 1_000L else 3_000L)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+        }
+    }
 
     // ── Progress (per language track: davidson_en / davidson_ar) ──
 
@@ -577,7 +699,9 @@ class DavidsonStore(context: Context) {
 
     companion object {
         const val PREFS_NAME = "davidson_progress"
-        private const val TIMEOUT_MS = 20_000
         private const val MANIFEST_HASH_LENGTH = 16
+        private const val MAX_FETCH_ATTEMPTS = 3
+        private const val STREAM_BUFFER_BYTES = 64 * 1024
+        private const val MANIFEST_CACHE_TTL_MS = 5L * 60 * 1000
     }
 }

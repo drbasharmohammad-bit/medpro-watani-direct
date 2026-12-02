@@ -366,6 +366,29 @@ object DavidsonAccess {
     fun manifestKey(baseRelativePath: String): String =
         "davidson/" + baseRelativePath.trim().trimStart('/')
 
+    /**
+     * First-download verification (1.2.70 D2): the streamed bytes
+     * may be installed only when they match the content manifest's
+     * declared size + sha256[:16] for the file; with no manifest
+     * entry, a known Content-Length must match exactly; with
+     * neither, any non-empty body passes (the caller's own parse /
+     * fingerprint store remains the second line of defence).
+     */
+    fun downloadMatchesManifest(
+        written: Long,
+        sha256Prefix16: String?,
+        entrySize: Long?,
+        entryHash: String?,
+        contentLength: Long
+    ): Boolean = when {
+        written <= 0L -> false
+        entrySize != null && entryHash != null ->
+            written == entrySize && sha256Prefix16 != null && sha256Prefix16 == entryHash
+        entrySize != null -> written == entrySize
+        contentLength > 0L -> written == contentLength
+        else -> true
+    }
+
     /** The content-manifest key of a figure image path. */
     fun figureManifestKey(image: String): String = manifestKey(image)
 

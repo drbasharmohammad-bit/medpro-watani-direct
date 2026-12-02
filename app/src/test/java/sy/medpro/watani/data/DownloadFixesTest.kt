@@ -23,4 +23,22 @@ class DownloadFixesTest {
         assertFalse(AppUpdate.isNewerThanInstalled(74300L, 74343L))
         assertFalse(AppUpdate.isNewerThanInstalled(0L, 74343L))
     }
+
+    // D2 — Davidson first-download verification: streamed bytes are
+    // installed only when they match the content manifest's size +
+    // sha256[:16]; without an entry the Content-Length must match;
+    // an empty body never installs.
+    @Test
+    fun d2_davidsonDownloadMustMatchManifestOrContentLength() {
+        // Manifest entry present: both size and hash must match.
+        assertTrue(DavidsonAccess.downloadMatchesManifest(100L, "abcdef0123456789", 100L, "abcdef0123456789", -1L))
+        assertFalse(DavidsonAccess.downloadMatchesManifest(99L, "abcdef0123456789", 100L, "abcdef0123456789", -1L))
+        assertFalse(DavidsonAccess.downloadMatchesManifest(100L, "0000000000000000", 100L, "abcdef0123456789", -1L))
+        // No entry: Content-Length decides.
+        assertTrue(DavidsonAccess.downloadMatchesManifest(50L, "abcdef0123456789", null, null, 50L))
+        assertFalse(DavidsonAccess.downloadMatchesManifest(49L, "abcdef0123456789", null, null, 50L))
+        // Neither: any non-empty body passes; empty never does.
+        assertTrue(DavidsonAccess.downloadMatchesManifest(50L, "abcdef0123456789", null, null, -1L))
+        assertFalse(DavidsonAccess.downloadMatchesManifest(0L, "abcdef0123456789", null, null, -1L))
+    }
 }
