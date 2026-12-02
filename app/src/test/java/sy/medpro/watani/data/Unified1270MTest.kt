@@ -13,12 +13,31 @@ class Unified1270MTest {
 
     // M1 — red before the fix: DEFAULT_MAX_WEIGHT was 64M and no
     // total existed (6 instances × 64M = ~384M chars worst case).
+    // Amended 1.2.71 (doctor's-device concepts fix): the total is
+    // now five default instances plus the ONE dedicated concepts
+    // cap (24M — the 15,026,967-byte bundle could never fit the
+    // 8M default, so the concepts cache was permanently dead).
+    // The budget therefore reads 5 × 8M + 24M = 64M, and this
+    // test pins the composition, not just the sum: a seventh
+    // instance, a raised default, or a second dedicated cap all
+    // fail here instead of silently re-opening the OOM path.
     @Test
     fun m1_totalEnvelopeBudgetAcrossAllInstancesIsBounded() {
         assertTrue(EnvelopeCache.DEFAULT_MAX_WEIGHT <= 12_000_000)
         assertTrue(
-            "total envelope budget must stay <= 48M chars, was ${EnvelopeCache.TOTAL_MAX_WEIGHT}",
-            EnvelopeCache.TOTAL_MAX_WEIGHT <= 48_000_000
+            "the dedicated concepts cap must stay >= 24M chars, was " +
+                EnvelopeCache.CONCEPTS_MAX_WEIGHT,
+            EnvelopeCache.CONCEPTS_MAX_WEIGHT >= 24_000_000
+        )
+        assertTrue(
+            "total envelope budget must stay <= 64M chars, was ${EnvelopeCache.TOTAL_MAX_WEIGHT}",
+            EnvelopeCache.TOTAL_MAX_WEIGHT <= 64_000_000
+        )
+        org.junit.Assert.assertEquals(
+            EnvelopeCache.DEFAULT_MAX_WEIGHT *
+                (EnvelopeCache.KNOWN_INSTANCE_COUNT - 1) +
+                EnvelopeCache.CONCEPTS_MAX_WEIGHT,
+            EnvelopeCache.TOTAL_MAX_WEIGHT
         )
     }
 

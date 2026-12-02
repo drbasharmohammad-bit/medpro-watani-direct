@@ -326,7 +326,20 @@ enum class ConceptsCardKind {
 
     /** No pack and the server check could not be completed:
      * «تعذّر التحقق» card with a re-check button — never silence. */
-    UNVERIFIED
+    UNVERIFIED,
+
+    /**
+     * Pack installed AND current (no update available) but its
+     * clinical images are incomplete on the device (build 1.2.71,
+     * doctor's-device fix): the card offers «استكمال الصور»,
+     * which runs the same pack download — the section half is
+     * skipped as already matching and only the missing images are
+     * fetched. Before this state existed, the entry card was the
+     * only outcome for an installed pack, so a pack whose images
+     * had failed mid-download sat incomplete forever with no
+     * in-app way to finish it.
+     */
+    COMPLETE_IMAGES
 }
 
 /**
@@ -336,9 +349,25 @@ enum class ConceptsCardKind {
  * section then works fully offline, whatever the server check
  * says); without a pack, a completed check yields the download
  * card and a failed check yields the unverified card — there is no
- * fourth «render nothing» outcome anymore.
+ * «render nothing» outcome.
+ *
+ * 1.2.71: an installed pack whose update is NOT available and
+ * whose images are incomplete yields [ConceptsCardKind
+ * .COMPLETE_IMAGES] instead of the plain entry. An available
+ * update keeps dominating: its download re-runs the bundle rule
+ * and completes the images as part of the update, so the entry
+ * card (with its update button) stays in charge. The two new
+ * inputs default to the pre-1.2.71 behaviour, so existing
+ * callers and tests are unaffected.
  */
-fun conceptsCardKind(hasPack: Boolean, serverKnown: Boolean): ConceptsCardKind = when {
+fun conceptsCardKind(
+    hasPack: Boolean,
+    serverKnown: Boolean,
+    updateAvailable: Boolean = false,
+    imagesComplete: Boolean = true
+): ConceptsCardKind = when {
+    hasPack && !updateAvailable && !imagesComplete ->
+        ConceptsCardKind.COMPLETE_IMAGES
     hasPack -> ConceptsCardKind.ENTRY
     serverKnown -> ConceptsCardKind.DOWNLOAD
     else -> ConceptsCardKind.UNVERIFIED

@@ -86,7 +86,19 @@ data class ConceptUnitsState(
     // shows the explicit «تعذّر التحقق» card then, never silence.
     // A failed re-check must never clear a previously known value:
     // [rememberConceptUnits] preserves the last known status.
-    val serverKnown: Boolean = false
+    val serverKnown: Boolean = false,
+    // Build 1.2.71 (doctor's-device fix): true ONLY once the
+    // cache-load step of [rememberConceptUnits] has actually
+    // FINISHED (successfully or not). The seeded state above sets
+    // [loaded] = true synchronously from the persisted summary —
+    // which is right for the Library card's counts, but it made
+    // ConceptUnitScreen's «unit not found» branch fire from the
+    // first frame of every load, because at seed time the unit
+    // list is still empty. "Not found" may only be concluded from
+    // [cacheLoadFinished]; until then the screen is LOADING and
+    // shows its skeleton. Deliberately separate from [loaded],
+    // whose seed-time meaning other callers rely on.
+    val cacheLoadFinished: Boolean = false
 ) {
     /** A pack is installed when the parsed units are in hand OR the
      * persisted summary already proves one (item Z). */
@@ -156,11 +168,14 @@ fun rememberConceptUnits(refreshKey: Int = 0): ConceptUnitsState {
             state = state.copy(
                 units = cachedUnits,
                 loaded = true,
+                cacheLoadFinished = true,
                 unitCount = cachedUnits.size,
                 subjectCount = groupConceptsBySubject(cachedUnits).size
             )
         } catch (_: Exception) {
-            state = state.copy(loaded = true)
+            // The cache step is over either way: a unit missing
+            // from here on is a FACT, not a load still in flight.
+            state = state.copy(loaded = true, cacheLoadFinished = true)
         }
         // (2) Light manifest check only; merge, never reset. Build
         // 1.2.17 (doctor's order): a republished pack is NOT swapped
@@ -450,6 +465,104 @@ fun ConceptsUnverifiedCard(
     }
 }
 
+/**
+ * The «ادرس مع ميد برو» images-incomplete card (build 1.2.71,
+ * doctor's-device fix): the pack is installed and current, but
+ * some of its clinical images never landed (an interrupted pack
+ * download could leave exactly this state, and before this card
+ * nothing in the app ever offered to finish it — the images
+ * simply never appeared). The card still opens the section (the
+ * pack itself works fully); its button runs the SAME pack
+ * download as the download/update cards — the section half is
+ * skipped as already matching, so only the missing images are
+ * fetched, and the manager's failed state turns the button into
+ * a retry rather than silence.
+ */
+// LongMethod suppressed deliberately (the ConceptsEntryCard
+// precedent in this file): one card, one cohesive visual unit in
+// the library design language, mirroring ConceptsDownloadCard.
+@Suppress("LongMethod")
+@Composable
+fun ConceptsImagesIncompleteCard(
+    unitCount: Int,
+    downloading: Boolean,
+    progress: Float,
+    failed: Boolean,
+    onOpenClick: () -> Unit,
+    onCompleteClick: () -> Unit
+) {
+    // Items 4+5 migration: LibCard surface, library foreground.
+    sy.medpro.watani.ui.library.LibCard(
+        modifier = Modifier.fillMaxWidth(),
+        radius = 20.dp,
+        onClick = onOpenClick
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Default.School,
+                    contentDescription = null,
+                    tint = sy.medpro.watani.ui.library.LibColors.Gold,
+                    modifier = Modifier.size(30.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "ادرس مع ميد برو",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = sy.medpro.watani.ui.library.libHeading()
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        "شرح المفاهيم الأهم في الدورات — $unitCount موضوعًا. صور الشرح غير مكتملة على الجهاز بعد.",
+                        fontSize = 12.sp,
+                        color = sy.medpro.watani.ui.library.libMuted(),
+                        lineHeight = 17.sp
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = sy.medpro.watani.ui.library.LibColors.Gold,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = onCompleteClick,
+                enabled = !downloading,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = GoldAccent,
+                    contentColor = MaroonDeep
+                ),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(if (downloading) "جارٍ استكمال الصور..." else "استكمال الصور", fontSize = 14.sp)
+            }
+            if (downloading) {
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = GoldAccent
+                )
+            }
+            if (failed && !downloading) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "تعذّر الاستكمال — تحقق من الاتصال وحاول مجددًا.",
+                    fontSize = 12.sp,
+                    color = sy.medpro.watani.ui.library.libMuted()
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun ConceptsSubjectsScreen(
     units: List<ConceptUnitDto>,
@@ -704,11 +817,55 @@ fun ConceptsTopicsScreen(
 fun ConceptUnitScreen(
     unitId: String,
     onBack: () -> Unit,
-    onOpenQuestionById: (String) -> Unit
+    onOpenQuestionById: (String) -> Unit,
+    // Build 1.2.71 (doctor's-device fix): a caller that already
+    // holds the loaded pack state (the Library route — it loaded
+    // the units for its subjects/topics screens anyway) passes it
+    // in, and when it actually contains the unit the screen
+    // renders from it directly: the duplicate load this screen
+    // used to run on every open (a second full read + parse of
+    // the 15MB pack behind the first) is gone on that path. Any
+    // other caller (deep links) leaves it null and the screen
+    // loads as before — with the fixed branches below.
+    preloadedState: ConceptUnitsState? = null
+) {
+    if (preloadedState != null && preloadedState.units.any { it.id == unitId }) {
+        ConceptUnitScreenContent(
+            unitId = unitId,
+            loadState = preloadedState,
+            onBack = onBack,
+            onOpenQuestionById = onOpenQuestionById,
+            onRetry = null
+        )
+    } else {
+        var retryKey by remember { mutableStateOf(0) }
+        val loadState = rememberConceptUnits(retryKey)
+        ConceptUnitScreenContent(
+            unitId = unitId,
+            loadState = loadState,
+            onBack = onBack,
+            onOpenQuestionById = onOpenQuestionById,
+            onRetry = { retryKey++ }
+        )
+    }
+}
+
+// LongMethod suppressed deliberately (the ConceptsEntryCard
+// precedent in this file): the body is the unit screen's single
+// cohesive composition — scaffold, self-test bank lookup and the
+// three load branches — and splitting it for a style counter
+// would scatter one screen across helpers.
+@Suppress("LongMethod")
+@Composable
+private fun ConceptUnitScreenContent(
+    unitId: String,
+    loadState: ConceptUnitsState,
+    onBack: () -> Unit,
+    onOpenQuestionById: (String) -> Unit,
+    onRetry: (() -> Unit)?
 ) {
     BackHandler { onBack() }
     val context = LocalContext.current
-    val loadState = rememberConceptUnits()
     val unit = remember(loadState.units, unitId) {
         loadState.units.firstOrNull { it.id == unitId }
     }
@@ -748,15 +905,37 @@ fun ConceptUnitScreen(
                     bankQids = bankQids,
                     onOpenQuestionById = onOpenQuestionById
                 )
-                loadState.loaded -> Box(
+                // 1.2.71: «not on this device» may only be concluded
+                // once the cache load has actually FINISHED — the
+                // old condition read the summary-seeded `loaded`
+                // flag, which is true from the first frame (with an
+                // empty unit list), so the message covered every
+                // load and a failed load left it up forever. The
+                // real final state now carries a retry that re-runs
+                // the whole load.
+                loadState.cacheLoadFinished -> Box(
                     modifier = Modifier.fillMaxSize().padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        "هذه الوحدة غير متاحة على الجهاز حاليًا.",
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            "هذه الوحدة غير متاحة على الجهاز حاليًا.",
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                        )
+                        if (onRetry != null) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Button(onClick = onRetry) {
+                                Icon(
+                                    Icons.Default.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("إعادة المحاولة", fontSize = 14.sp)
+                            }
+                        }
+                    }
                 }
                 else -> PremiumListSkeleton(caption = "جاري تحميل الوحدة...")
             }

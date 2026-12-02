@@ -282,7 +282,8 @@ class WataniRepository(context: Context) {
 
         /** Process-wide parsed-concepts cache (see the field note in
          * the class body — audit item Z, 21 Nov 2026). */
-        private val sharedConceptsEnvelopeCache = EnvelopeCache<ConceptsEnvelope>()
+        private val sharedConceptsEnvelopeCache =
+            EnvelopeCache<ConceptsEnvelope>(EnvelopeCache.CONCEPTS_MAX_WEIGHT)
 
         /** Prefs file of the persisted session-count index
          * (1.2.48, performance item 3 — see [sessionCountsIndexEntry]). */

@@ -22,11 +22,19 @@
 # reset + shuffle chips and the reset dialog, keyed lazy items)
 # and the explanation-state saveable fix. Count measured from
 # the file itself on the release branch.
+# Re-frozen again 2026-12-02 during the same 1.2.71 run for the
+# doctor's-device concepts fix package: ConceptsScreens grew by
+# the cacheLoadFinished state, the ConceptUnitScreen preloaded
+# split with its retry branch, and the «استكمال الصور» card;
+# LibraryScreen grew by the once-per-pack images-completeness
+# check, the fourth card branch, and passing its loaded state
+# into the unit screen. Counts measured from the files
+# themselves on the release branch.
 3395  app/src/main/java/sy/medpro/watani/data/WataniRepository.kt
 3074  app/src/main/java/sy/medpro/watani/ui/features/waveC.kt
 2659  app/src/main/java/sy/medpro/watani/ui/library/PdfViewerScreen.kt
 2593  app/src/main/java/sy/medpro/watani/MainActivity.kt
-1793  app/src/main/java/sy/medpro/watani/ui/library/LibraryScreen.kt
+1837  app/src/main/java/sy/medpro/watani/ui/library/LibraryScreen.kt
 1571  app/src/main/java/sy/medpro/watani/ui/features/waveA.kt
 1509  app/src/main/java/sy/medpro/watani/ui/reference/MedicalReferenceSuite.kt
 1465  app/src/main/java/sy/medpro/watani/ui/features/NewClinicalFeaturesScreens.kt
@@ -35,7 +43,7 @@
 1379  app/src/main/java/sy/medpro/watani/data/WorkerActivationApi.kt
 1537  app/src/main/java/sy/medpro/watani/ui/quiz/QuizScreen.kt
 1299  app/src/main/java/sy/medpro/watani/ui/features/waveD.kt
-1312  app/src/main/java/sy/medpro/watani/ui/concepts/ConceptsScreens.kt
+1481  app/src/main/java/sy/medpro/watani/ui/concepts/ConceptsScreens.kt
 1206  app/src/main/java/sy/medpro/watani/ui/ddx/DdxTrainerScreen.kt
 1164  app/src/main/java/sy/medpro/watani/ui/drawer/AllDrawerScreens.kt
 1141  app/src/main/java/sy/medpro/watani/ui/offline/OfflineMedicalEncyclopediaScreens.kt

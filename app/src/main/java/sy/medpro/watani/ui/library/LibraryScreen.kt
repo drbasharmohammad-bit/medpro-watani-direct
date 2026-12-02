@@ -47,6 +47,7 @@ import sy.medpro.watani.data.conceptsCardKind
 import sy.medpro.watani.ui.concepts.ConceptUnitScreen
 import sy.medpro.watani.ui.concepts.ConceptsDownloadCard
 import sy.medpro.watani.ui.concepts.ConceptsEntryCard
+import sy.medpro.watani.ui.concepts.ConceptsImagesIncompleteCard
 import sy.medpro.watani.ui.concepts.ConceptsSubjectsScreen
 import sy.medpro.watani.ui.concepts.ConceptsTopicsScreen
 import sy.medpro.watani.ui.concepts.ConceptsUnverifiedCard
@@ -233,6 +234,32 @@ fun LibraryScreen(
     LaunchedEffect(conceptsDownloadState.completedRuns) {
         if (conceptsDownloadState.completedRuns > 0) conceptsRefreshKey++
     }
+    // Build 1.2.71 (doctor's-device fix): are the installed pack's
+    // clinical images actually ALL on the device? Computed ONCE
+    // per distinct pack state per Library visit (keyed by the
+    // unit list's shape + the download manager's completed runs,
+    // so a finished completion re-checks and the card settles back
+    // to the entry card) — never per recomposition: the check
+    // stats and header-reads every referenced image file. Until
+    // it has run, the card decision treats images as complete, so
+    // the completion card can only appear on a proven `false`.
+    var conceptsImagesComplete by remember { mutableStateOf<Boolean?>(null) }
+    var conceptsImagesCheckKey by remember { mutableStateOf("") }
+    LaunchedEffect(conceptState.units, conceptsDownloadState.completedRuns) {
+        val units = conceptState.units
+        if (units.isNotEmpty()) {
+            val key = "${units.size}|${units.first().id}|${units.last().id}|" +
+                conceptsDownloadState.completedRuns
+            if (key != conceptsImagesCheckKey) {
+                conceptsImagesCheckKey = key
+                conceptsImagesComplete =
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        sy.medpro.watani.data.WataniRepository(context)
+                            .conceptImagesComplete(units)
+                    }
+            }
+        }
+    }
     var isRefreshing by remember { mutableStateOf(false) }
     LaunchedEffect(state.isLoading) {
         if (!state.isLoading) isRefreshing = false
@@ -344,7 +371,11 @@ fun LibraryScreen(
                         LibraryRoute.ConceptsSubjects
                     }
                 },
-                onOpenQuestionById = onOpenQuestionById
+                onOpenQuestionById = onOpenQuestionById,
+                // 1.2.71: the Library already holds the loaded
+                // units — the unit screen renders from them
+                // instead of loading the 15MB pack a second time.
+                preloadedState = conceptState
             )
             return
         }
@@ -594,7 +625,9 @@ fun LibraryScreen(
                     item {
                         when (conceptsCardKind(
                             hasPack = conceptState.hasPack,
-                            serverKnown = conceptState.serverKnown
+                            serverKnown = conceptState.serverKnown,
+                            updateAvailable = conceptState.updateAvailable,
+                            imagesComplete = conceptsImagesComplete != false
                         )) {
                             ConceptsCardKind.ENTRY -> ConceptsEntryCard(
                                 unitCount = conceptState.unitCount,
@@ -605,6 +638,17 @@ fun LibraryScreen(
                                 updating = conceptsDownloading,
                                 updateProgress = conceptsProgress,
                                 onUpdateClick = onConceptsDownloadClick
+                            )
+                            // مثبّتة وحديثة لكن صورها ناقصة (1.2.71):
+                            // البطاقة تفتح القسم كالمعتاد، وزرها
+                            // يستكمل الصور فقط بنفس مسار التحميل.
+                            ConceptsCardKind.COMPLETE_IMAGES -> ConceptsImagesIncompleteCard(
+                                unitCount = conceptState.unitCount,
+                                downloading = conceptsDownloading,
+                                progress = conceptsProgress,
+                                failed = conceptsDownloadFailed,
+                                onOpenClick = { libraryRoute = LibraryRoute.ConceptsSubjects },
+                                onCompleteClick = onConceptsDownloadClick
                             )
                             // لا حزمة على الجهاز بعد لكن الخادم يعرضها:
                             // بطاقة تحميل صريحة — التحميل مرة واحدة ثم

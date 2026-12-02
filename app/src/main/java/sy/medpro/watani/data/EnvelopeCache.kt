@@ -92,21 +92,46 @@ class EnvelopeCache<V>(
          * [DEFAULT_MAX_WEIGHT] (8M chars, the low end of the audited
          * 8–12M band) and the instance count is fixed at
          * [KNOWN_INSTANCE_COUNT], so the worst-case total across ALL
-         * envelope caches is [TOTAL_MAX_WEIGHT] = 48M chars — down
-         * from ~384M (6 × 64M) before this fix. The unit test
-         * `m1_totalEnvelopeBudgetAcrossAllInstancesIsBounded` pins
-         * both numbers so adding a seventh default instance (or
-         * raising the cap) fails CI instead of silently re-opening
+         * envelope caches is [TOTAL_MAX_WEIGHT] — 48M chars as
+         * shipped in 1.2.70, amended to 64M in 1.2.71 by the ONE
+         * dedicated concepts exception ([CONCEPTS_MAX_WEIGHT]):
+         * five default instances plus that single cap. The unit
+         * test `m1_totalEnvelopeBudgetAcrossAllInstancesIsBounded`
+         * pins the composition so adding a seventh instance (or
+         * raising a cap) fails CI instead of silently re-opening
          * the OOM path.
          */
         const val DEFAULT_MAX_WEIGHT = 8_000_000
 
-        /** Live default-budget EnvelopeCache instances: subject,
-         * years and dawra-records per repository, plus the shared
-         * concepts, pack and First Aid caches in the companion. */
+        /**
+         * Dedicated cap for the ONE shared concepts cache
+         * (build 1.2.71, doctor's-device fix): the published
+         * concepts bundle is 15,026,967 bytes (≈15M chars of
+         * JSON), so under the 8M default it could NEVER be stored
+         * — every unit open re-read, re-decrypted and re-parsed
+         * 15MB from disk, and the unit screen sat on its loading
+         * state (the slowness half of the device report). This
+         * explicit single-entry exception — 24M chars, sized to
+         * the real bundle with headroom for pack growth — makes
+         * the concepts cache functional again. It is NOT a general
+         * raise: every other instance keeps [DEFAULT_MAX_WEIGHT],
+         * and the unit tests pin both directions.
+         */
+        const val CONCEPTS_MAX_WEIGHT = 24_000_000
+
+        /** Live EnvelopeCache instances: subject, years and
+         * dawra-records per repository, plus the shared concepts,
+         * pack and First Aid caches in the companion. Of these,
+         * exactly one (the shared concepts cache) carries the
+         * dedicated [CONCEPTS_MAX_WEIGHT] cap; the other five use
+         * the default. */
         const val KNOWN_INSTANCE_COUNT = 6
 
-        /** Worst-case total weight of ALL envelope caches together. */
-        const val TOTAL_MAX_WEIGHT = DEFAULT_MAX_WEIGHT * KNOWN_INSTANCE_COUNT
+        /** Worst-case total weight of ALL envelope caches together:
+         * five default instances plus the one dedicated concepts
+         * cap = 5 × 8M + 24M = 64M chars (the M1 arithmetic, as
+         * amended by the 1.2.71 concepts exception above). */
+        const val TOTAL_MAX_WEIGHT =
+            DEFAULT_MAX_WEIGHT * (KNOWN_INSTANCE_COUNT - 1) + CONCEPTS_MAX_WEIGHT
     }
 }
