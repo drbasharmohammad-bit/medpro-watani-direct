@@ -99,13 +99,13 @@ class ExplanationRepository(
         sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
     )
 
-    /** In-memory cache of shard contents for the current process lifetime, keyed by shard path. */
-    private val shardCache = mutableMapOf<String, List<ExplanationRecordDto>>()
-
-    /** G1: the index fingerprint each in-memory cached shard was loaded
-     * under (see [indexFingerprintOf]); a shard whose current index
-     * fingerprint no longer matches is evicted instead of served. */
-    private val shardCacheFingerprints = mutableMapOf<String, String?>()
+    /** In-memory cache of parsed shards — 1.2.70 M6: a bounded,
+     * synchronized LRU ([ExplanationShardCache]) instead of the old
+     * unbounded plain map. The G1 index fingerprint each shard was
+     * loaded under (see [indexFingerprintOf]) travels inside the
+     * cache entry; a shard whose fingerprint no longer matches is
+     * evicted instead of served. */
+    private val shardCache = ExplanationShardCache()
 
     /** In-memory index: fetched once per process, never per question. */
     private var cachedIndex: ExplanationIndex? = null
@@ -358,8 +358,7 @@ class ExplanationRepository(
                     val cachedText = SectionCacheCrypto.readText(context, cacheFile)
                     val records = if (cachedText == null) emptyList() else parseShard(cachedText)
                     if (records.isNotEmpty()) {
-                        shardCache[shardName] = records
-                        shardCacheFingerprints[shardName] = storedFingerprint ?: expectedFingerprint
+                        shardCache.put(shardName, records, storedFingerprint ?: expectedFingerprint)
                         return Result.success(records)
                     }
                     // Empty parse of a non-empty file = corrupt cache: drop it
@@ -392,8 +391,7 @@ class ExplanationRepository(
             return Result.failure(Exception(mismatch))
         }
         persistShardCache(shardName, text)
-        shardCache[shardName] = records
-        shardCacheFingerprints[shardName] = expectedFingerprint
+        shardCache.put(shardName, records, expectedFingerprint)
         return Result.success(records)
     }
 
@@ -429,12 +427,12 @@ class ExplanationRepository(
         shardName: String,
         expectedFingerprint: String?
     ): List<ExplanationRecordDto>? {
-        val cached = shardCache[shardName]
+        val entry = shardCache.get(shardName)
+        val cached = entry?.records
         val fresh = cached != null &&
-            (expectedFingerprint == null || shardCacheFingerprints[shardName] == expectedFingerprint)
+            (expectedFingerprint == null || entry.fingerprint == expectedFingerprint)
         if (cached != null && !fresh) {
             shardCache.remove(shardName)
-            shardCacheFingerprints.remove(shardName)
         }
         return if (fresh) cached else null
     }
