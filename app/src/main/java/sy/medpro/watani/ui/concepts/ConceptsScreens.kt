@@ -788,7 +788,7 @@ internal const val CONCEPT_IMAGE_DESCRIPTION = "صورة سريرية توضيح
  * nothing is cut and no letterbox frame is drawn around it.
  */
 @Composable
-private fun ConceptUnitImage(imagePath: String) {
+internal fun ConceptUnitImage(imagePath: String) {
     val context = LocalContext.current
     var bitmap by remember(imagePath) {
         mutableStateOf<android.graphics.Bitmap?>(null)
