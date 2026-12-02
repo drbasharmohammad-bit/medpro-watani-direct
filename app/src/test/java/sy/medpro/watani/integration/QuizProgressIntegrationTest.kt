@@ -12,9 +12,9 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.activity.ComponentActivity
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -252,7 +252,12 @@ class QuizProgressIntegrationTest {
             optionLabels = null,
             correct = correct,
             correctIndices = null,
-            explanation = "شرح سؤال التقدم رقم $n"
+            explanation = "شرح سؤال التقدم رقم $n",
+            years = null,
+            source = null,
+            session = null,
+            topics = null,
+            free = null
         )
     }
 }

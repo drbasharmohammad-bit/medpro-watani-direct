@@ -36,17 +36,31 @@ cat instrument-announce.txt
 if grep -q "^OK (" instrument-announce.txt; then :; else code=1; fi
 
 # --- Item C: dense cold-start frame capture ---------------------
+# Two independent captures of the same cold start: a screenrecord
+# (dense frames, extracted later) and a shell-screencap sequence
+# (the exec-out variant produced empty files under load in the
+# first attempt — shell screencap to /sdcard is the reliable one,
+# the same method as scripts/run-seasonal-emulator-test.sh).
 mkdir -p proof1271_screenshots/coldstart
 adb shell am force-stop sy.medpro.watani || true
 sleep 1
-( for i in $(seq -w 1 16); do
-    adb exec-out screencap -p > "proof1271_screenshots/coldstart/frame_$i.png" 2>/dev/null
-  done ) &
-CAP_PID=$!
+adb shell screenrecord --size 720x1560 --bit-rate 4000000 /sdcard/coldstart.mp4 &
+REC_PID=$!
 sleep 0.3
 adb shell am start -n sy.medpro.watani/.MainActivity >/dev/null 2>&1 \
   || adb shell monkey -p sy.medpro.watani -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
-wait $CAP_PID
+for i in $(seq -w 1 10); do
+  adb shell screencap -p /sdcard/cold_f$i.png || true
+done
+sleep 2
+kill $REC_PID 2>/dev/null || true
+sleep 1
+adb pull /sdcard/coldstart.mp4 proof1271_screenshots/coldstart/coldstart.mp4 2>/dev/null || true
+for i in $(seq -w 1 10); do
+  adb pull /sdcard/cold_f$i.png "proof1271_screenshots/coldstart/frame_$i.png" 2>/dev/null || true
+  size=$(stat -c%s "proof1271_screenshots/coldstart/frame_$i.png" 2>/dev/null || echo 0)
+  if [ "$size" -lt 1000 ]; then rm -f "proof1271_screenshots/coldstart/frame_$i.png"; fi
+done
 adb shell am force-stop sy.medpro.watani || true
 
 # --- Pull the in-app screenshots ---------------------------------

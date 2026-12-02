@@ -51,7 +51,7 @@ class SeasonalWindowBackgroundIntegrationTest {
         seedActiveEntry()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                val background = activity.window.background
+                val background = activity.window.backgroundDrawable
                 assertTrue(
                     "with an entry in force the window background must be the " +
                         "pack cream from onCreate, was $background",
@@ -71,7 +71,7 @@ class SeasonalWindowBackgroundIntegrationTest {
             scenario.onActivity { activity ->
                 assertTrue(
                     "with no entry the launch background must be untouched",
-                    activity.window.background !is ColorDrawable
+                    activity.window.backgroundDrawable !is ColorDrawable
                 )
             }
         }

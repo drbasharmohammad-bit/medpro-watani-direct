@@ -166,9 +166,7 @@ class Release1271ProofTest {
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             pm.getComponentEnabledSetting(defaultName)
         )
-        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_HOME)
-        Thread.sleep(1_500)
-        shoot("launcher_seasonal.png")
+        shootLauncher("launcher_seasonal.png")
 
         // The same pack without the opt-in → the fixed official
         // icon is restored, byte-untouched as always.
@@ -182,9 +180,22 @@ class Release1271ProofTest {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
             pm.getComponentEnabledSetting(defaultName)
         )
+        shootLauncher("launcher_default.png")
+    }
+
+    /** Restarts the launcher (it caches icons — a swap only
+     * becomes VISIBLE once it re-reads them), goes Home, and
+     * screenshots what the student would actually see. */
+    private fun shootLauncher(name: String) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        runCatching {
+            instrumentation.uiAutomation
+                .executeShellCommand("am force-stop com.google.android.apps.nexuslauncher")
+                .close()
+        }
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_HOME)
-        Thread.sleep(1_500)
-        shoot("launcher_default.png")
+        Thread.sleep(2_500)
+        shoot(name)
     }
 
     private companion object {

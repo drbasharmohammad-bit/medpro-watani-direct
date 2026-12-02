@@ -9,8 +9,8 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -115,7 +115,12 @@ class QuizExplanationScrollIntegrationTest {
                 optionLabels = null,
                 correct = 0,
                 correctIndices = null,
-                explanation = "شرح التمرير المثبت رقم $n"
+                explanation = "شرح التمرير المثبت رقم $n",
+                years = null,
+                source = null,
+                session = null,
+                topics = null,
+                free = null
             )
         }
     }
