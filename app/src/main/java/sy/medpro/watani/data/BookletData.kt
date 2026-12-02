@@ -473,6 +473,12 @@ object BookletDownloadManager {
         jobs[path] = job
     }
 
+    /** A booklet VERIFICATION failure (size / PDF header): kept
+     * deliberately distinct from IOException so the D4 retry loop
+     * never treats it as network weather and re-downloads — it is
+     * terminal for the attempt and deletes the partial. */
+    private class BookletVerificationException(message: String) : Exception(message)
+
     /** Verification + install for one completed booklet temp
      * (D4): a size or PDF-header mismatch is a VERIFICATION
      * failure — the only failure kind that deletes the partial. */
@@ -480,13 +486,13 @@ object BookletDownloadManager {
         if (expectedSize > 0 && temp.length() != expectedSize) {
             val actual = temp.length()
             temp.delete()
-            throw IOException(
+            throw BookletVerificationException(
                 "حجم الكتيّب غير مطابق: المتوقع $expectedSize بايت والواصل فعليًا $actual بايت — حُذفت النسخة الناقصة."
             )
         }
         if (!hasPdfHeader(temp)) {
             temp.delete()
-            throw IOException("الملف الواصل ليس PDF صالحًا — حُذف ولن يُفتح.")
+            throw BookletVerificationException("الملف الواصل ليس PDF صالحًا — حُذف ولن يُفتح.")
         }
         if (target.exists()) target.delete()
         if (!temp.renameTo(target)) {
