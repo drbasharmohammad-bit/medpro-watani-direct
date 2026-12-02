@@ -363,17 +363,24 @@ fun SectionCard(
                     // on-disk size in the meta line (the downloads
                     // surface) — a stat call via remember, no I/O
                     // beyond File.length().
-                    val downloadedSizeText = if (isDownloaded) {
-                        val repo = remember(path) {
-                            sy.medpro.watani.data.WataniRepository(
-                                androidx.compose.ui.platform.LocalContext.current.applicationContext
-                            )
-                        }
-                        val bytes = remember(path, isDownloaded) { repo.sectionFileSizeBytes(path) }
-                        if (bytes > 0L) " • الحجم: ${sy.medpro.watani.data.DiskSpace.formatBytes(bytes)}" else ""
-                    } else {
-                        ""
+                    // (Remembers are hoisted UNCONDITIONALLY —
+                    // a remember inside the isDownloaded branch
+                    // would corrupt the slot table when the state
+                    // flips; the size read itself is gated.)
+                    val sectionRepo = remember(path) {
+                        sy.medpro.watani.data.WataniRepository(
+                            androidx.compose.ui.platform.LocalContext.current.applicationContext
+                        )
                     }
+                    val downloadedBytes = remember(path, isDownloaded) {
+                        if (isDownloaded) sectionRepo.sectionFileSizeBytes(path) else 0L
+                    }
+                    val downloadedSizeText =
+                        if (isDownloaded && downloadedBytes > 0L) {
+                            " • الحجم: ${sy.medpro.watani.data.DiskSpace.formatBytes(downloadedBytes)}"
+                        } else {
+                            ""
+                        }
                     Text(
                         text = "عدد الأسئلة: ${entry.count ?: 0}" + when {
                             isDownloading -> " • جارٍ التحميل"
