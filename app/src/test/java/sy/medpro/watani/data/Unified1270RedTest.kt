@@ -121,4 +121,36 @@ class Unified1270RedTest {
         )
         assertEquals(3L, target.length())
     }
+
+    // D3, the biting variant: the plain bad-name test above takes
+    // the HTTP-error early return on a networked runner and never
+    // reaches the failure cleanup at all (it passed even on the
+    // pre-fix code — proven by run 46828842783). This variant uses
+    // a REAL clip (HTTP 200 from the content host) and sabotages
+    // the temp path with a directory, so opening the temp stream
+    // throws INSIDE the try — the exact path whose cleanup used
+    // to delete the working copy with the temp.
+    @Test
+    fun d3_failedClipUpdateKeepsTheWorkingCopy_sabotagedTemp() = runBlocking {
+        val repository = WataniRepository(context)
+        val name = "auscultation/heart_circor_46778_MV.wav"
+        val target = repository.getAuscultationClipFile(name)
+        target.writeBytes(byteArrayOf(1, 2, 3))
+        val tempAsDir = java.io.File(target.parentFile, "${target.name}.tmp")
+        tempAsDir.mkdirs()
+        assertTrue(tempAsDir.isDirectory)
+
+        val result = repository.downloadAuscultationClip(
+            fileName = name,
+            expectedSize = 999L
+        )
+
+        assertTrue("the sabotaged update attempt must fail", result.isFailure)
+        assertTrue(
+            "a failed update must never delete the working copy",
+            target.exists()
+        )
+        assertEquals(3L, target.length())
+        tempAsDir.delete()
+    }
 }
