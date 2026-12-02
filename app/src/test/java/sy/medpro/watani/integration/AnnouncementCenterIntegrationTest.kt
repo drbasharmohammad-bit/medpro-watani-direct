@@ -69,7 +69,7 @@ class AnnouncementCenterIntegrationTest {
     }
 
     @Test
-    fun twoAnnouncements_render_openMarksRead_offlineReopenShowsCache() {
+    fun twoAnnouncements_renderAndOpenMarksRead() {
         val seed = seeded()
         assertEquals(listOf(2L, 1L), seed.map { it.id })
 
@@ -93,6 +93,21 @@ class AnnouncementCenterIntegrationTest {
         assertFalse(AnnouncementStore.isRead(context, 1L))
         assertEquals(2L, AnnouncementStore.lastReadId(context))
         assertEquals(setOf(2L), AnnouncementStore.readIds(context))
+    }
+
+    @Test
+    fun offlineReopen_showsCachedListWithReadState() {
+        // The state the online test above leaves behind, seeded
+        // through the REAL store: the fetched list in the cache
+        // and the newest announcement marked read. (Split from
+        // the online test: the compose rule forbids a second
+        // setContent in one test, so the reopen gets its own
+        // composition — the scenario proven is unchanged.)
+        val seed = seeded()
+        AnnouncementStore.saveCache(context, seed)
+        AnnouncementStore.markRead(context, 2L)
+        assertEquals(seed, AnnouncementStore.cached(context))
+        assertTrue(AnnouncementStore.isRead(context, 2L))
 
         // Offline reopen: the loader fails (null) and the centre
         // renders the cached list with its read state — no wall.
@@ -105,6 +120,7 @@ class AnnouncementCenterIntegrationTest {
         composeRule.onNodeWithText("إعلان الاختبار الثاني").assertIsDisplayed()
         composeRule.onNodeWithText("إعلان الاختبار الأول").assertIsDisplayed()
         assertTrue(AnnouncementStore.isRead(context, 2L))
+        assertFalse(AnnouncementStore.isRead(context, 1L))
     }
 
     @Test
