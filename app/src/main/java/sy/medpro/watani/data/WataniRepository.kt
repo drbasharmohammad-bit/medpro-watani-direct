@@ -2126,25 +2126,32 @@ class WataniRepository(private val context: Context) {
             }
             val fileUrl = "${WataniApi.BASE_URL}$fileName"
             val request = okhttp3.Request.Builder().url(fileUrl).build()
-            val resp = client.newCall(request).execute()
-            if (!resp.isSuccessful) {
-                if (tempFile.exists()) tempFile.delete()
-                return@withContext Result.failure(Exception("فشل تحميل ملف الصوت (HTTP ${resp.code})"))
+            // D8/M7: the response and both streams live under use{} —
+            // an exception mid-stream used to skip the manual closes
+            // and leak the connection.
+            client.newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    if (tempFile.exists()) tempFile.delete()
+                    return@withContext Result.failure(Exception("فشل تحميل ملف الصوت (HTTP ${resp.code})"))
+                }
+                val body = resp.body
+                    ?: return@withContext Result.failure(Exception("استجابة صوتية فارغة"))
+                body.byteStream().use { inputStream ->
+                    java.io.FileOutputStream(tempFile).use { outputStream ->
+                        val buffer = ByteArray(8192)
+                        var read: Int
+                        var downloaded = 0L
+                        val total = body.contentLength().coerceAtLeast(1L)
+                        while (inputStream.read(buffer).also { read = it } != -1) {
+                            outputStream.write(buffer, 0, read)
+                            downloaded += read
+                            onProgress(
+                                (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                            )
+                        }
+                    }
+                }
             }
-            val body = resp.body ?: return@withContext Result.failure(Exception("استجابة صوتية فارغة"))
-            val inputStream = body.byteStream()
-            val outputStream = java.io.FileOutputStream(tempFile)
-            val buffer = ByteArray(8192)
-            var read: Int
-            var downloaded = 0L
-            val total = body.contentLength().coerceAtLeast(1L)
-            while (inputStream.read(buffer).also { read = it } != -1) {
-                outputStream.write(buffer, 0, read)
-                downloaded += read
-                onProgress((downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f))
-            }
-            outputStream.close()
-            inputStream.close()
             if (expectedSize > 0 && tempFile.length() != expectedSize) {
                 if (tempFile.exists()) tempFile.delete()
                 return@withContext Result.failure(Exception("حجم الملف غير مطابق للمتوقع"))
@@ -2208,54 +2215,69 @@ class WataniRepository(private val context: Context) {
         var lastError: Exception? = null
         for (attempt in 1..retries) {
             try {
-                val resp = client.newCall(libraryRequest).execute()
-                if (resp.code == 404) {
-                    return@withContext Result.success(null)
-                }
-                if (resp.code == 401 || resp.code == 403) {
-                    // M3: revoked activation — no retry, no cached
-                    // fallback, prompt event fires from the gateway path.
-                    return@withContext Result.failure(gatewayAuthFailure(context))
-                }
-                if (!resp.isSuccessful) {
-                    lastError = Exception("فشل جلب المكتبة — تأكد من اتصال الإنترنت.")
-                    if (attempt < retries) {
-                        Thread.sleep(700L * attempt)
-                        continue
+                // D8/M7: the response lives under use{} — every exit
+                // of this attempt (404, auth failure, HTTP failure,
+                // empty body, parse/store failure, success) closes it.
+                var retryImmediately = false
+                val attemptResult: Result<LibraryEnvelope?>? =
+                    client.newCall(libraryRequest).execute().use { resp ->
+                        when {
+                            resp.code == 404 -> Result.success(null)
+                            resp.code == 401 || resp.code == 403 ->
+                                // M3: revoked activation — no retry, no
+                                // cached fallback, prompt event fires
+                                // from the gateway path.
+                                Result.failure(gatewayAuthFailure(context))
+                            !resp.isSuccessful -> {
+                                lastError = Exception("فشل جلب المكتبة — تأكد من اتصال الإنترنت.")
+                                null
+                            }
+                            else -> {
+                                val body = resp.body
+                                if (body == null) {
+                                    lastError = Exception("استجابة فارغة من الخادم.")
+                                    retryImmediately = true
+                                    null
+                                } else {
+                                    // D5: the index streams to a temp
+                                    // file and is parsed from it, then
+                                    // stored ENCRYPTED by streaming
+                                    // from that same file.
+                                    val libraryTemp = File(context.cacheDir, "library_fetch.tmp")
+                                    body.byteStream().use { input ->
+                                        java.io.FileOutputStream(libraryTemp).use { out ->
+                                            input.copyTo(out)
+                                        }
+                                    }
+                                    val parsed = libraryTemp.inputStream().use { input ->
+                                        libraryAdapter.fromJson(okio.Buffer().readFrom(input))
+                                    } ?: throw Exception("ملف المكتبة غير صالح")
+                                    // Phase-2 hardening: verified
+                                    // (parsed) above, then stored
+                                    // ENCRYPTED through the central
+                                    // write point. F-07 spirit: a failed
+                                    // save surfaces as a failure, never
+                                    // as success; the old copy stays.
+                                    if (!writeSectionFile("library.json", libraryTemp)) {
+                                        throw Exception("تعذر حفظ ملف المكتبة على الجهاز")
+                                    }
+                                    libraryTemp.delete()
+                                    WorkerActivationApi.noteServerVerified(context)
+                                    // Books never surface in-app; the
+                                    // stored copy stays complete — only
+                                    // the returned envelope is filtered.
+                                    Result.success(parsed.videosOnly())
+                                }
+                            }
+                        }
                     }
-                    break
+                if (attemptResult != null) return@withContext attemptResult
+                if (retryImmediately) continue
+                if (attempt < retries) {
+                    Thread.sleep(700L * attempt)
+                    continue
                 }
-                val body = resp.body ?: run {
-                    lastError = Exception("استجابة فارغة من الخادم.")
-                    null
-                } ?: continue
-                // D5: the index streams to a temp file and is parsed
-                // from it (Moshi over a buffered source), then stored
-                // ENCRYPTED by streaming from that same file — the
-                // body is never materialised as one String + bytes.
-                val libraryTemp = File(context.cacheDir, "library_fetch.tmp")
-                body.byteStream().use { input ->
-                    java.io.FileOutputStream(libraryTemp).use { out ->
-                        input.copyTo(out)
-                    }
-                }
-                val parsed = libraryTemp.inputStream().use { input ->
-                    libraryAdapter.fromJson(okio.Buffer().readFrom(input))
-                } ?: throw Exception("ملف المكتبة غير صالح")
-                // Phase-2 hardening: the index is verified (parsed)
-                // on plaintext above, then stored ENCRYPTED through
-                // the central section write point. F-07 spirit kept:
-                // a failed save surfaces as a failure, never as
-                // success, and the old copy stays as fallback.
-                if (!writeSectionFile("library.json", libraryTemp)) {
-                    throw Exception("تعذر حفظ ملف المكتبة على الجهاز")
-                }
-                libraryTemp.delete()
-                WorkerActivationApi.noteServerVerified(context)
-                // Books never surface in-app (see LibraryEnvelope.videosOnly);
-                // the stored copy stays complete — only the returned
-                // envelope is filtered.
-                return@withContext Result.success(parsed.videosOnly())
+                break
             } catch (e: Exception) {
                 lastError = e
                 if (attempt < retries) Thread.sleep(700L * attempt)
