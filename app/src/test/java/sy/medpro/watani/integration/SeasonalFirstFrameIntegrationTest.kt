@@ -54,6 +54,19 @@ class SeasonalFirstFrameIntegrationTest {
         SeasonalStatusBarOverride.setClaimed(false)
     }
 
+    @org.junit.After
+    fun tearDown() {
+        // This class seeds ACTIVE seasonal entries with stays up
+        // to 600s. Left behind, a seed leaks into every later
+        // MainActivity composition sharing the sandbox: the entry
+        // owns the screen for its whole stay and waitForIdle
+        // spins until it elapses (run 46872550076 — four classes
+        // burned their 60s idle timeouts inside one exact 600s
+        // window). clearLocalState now wipes the pack too; this
+        // teardown is the second lock on the same door.
+        IntegrationTestSupport.clearLocalState(context)
+    }
+
     @Test
     fun activeEntry_firstCompositionHasNoDefaultBrandContent() {
         seedActiveEntry(durationMs = LONG_STAY_MS)

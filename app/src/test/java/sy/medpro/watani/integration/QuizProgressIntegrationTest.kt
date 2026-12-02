@@ -128,6 +128,14 @@ class QuizProgressIntegrationTest {
         composeRule.waitForIdle()
 
         assertProgress(answered = 1, total = 4)
+        // Bring question 3's card into the composed window before
+        // walking the tree: after the shuffle it can sit below the
+        // fold, and an uncomposed card contributes no radio to
+        // the walk (run 46872550076: the walk found 0 selected
+        // radios for exactly this reason).
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText(STEM3))
+        composeRule.waitForIdle()
         // Exactly one selected radio in the whole tree, and it sits
         // inside question 3's card (after its stem, before the next
         // question's stem).

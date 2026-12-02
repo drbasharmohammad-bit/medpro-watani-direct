@@ -43,7 +43,20 @@ object IntegrationTestSupport {
         "watani_settings",
         "section_cache_crypto",
         "firstaid_progress",
-        "firstaid_srs"
+        "firstaid_srs",
+        // Build 1.2.71 isolation fix: the seasonal pack store.
+        // The seasonal test classes seed an ACTIVE entry with a
+        // 600-second stay; classes sharing a sandbox that compose
+        // MainActivity afterwards inherited that entry, and their
+        // waitForIdle spun for the entry's whole stay (run
+        // 46872550076: UpdateGate, UworldBilingualToggle,
+        // WhatsNew and YearsOffline each burned their 60s idle
+        // timeouts inside exactly one 600s window, 11:44:51 to
+        // 11:54:51, then everything passed again). Every class
+        // that seeds a pack re-seeds AFTER its @Before clear, so
+        // wiping the store here breaks no one and ends the leak
+        // for every present and future MainActivity composition.
+        "seasonal_pack"
     )
 
     /** Initialises a dummy Firebase app when the process has none,
@@ -86,6 +99,11 @@ object IntegrationTestSupport {
             if (PREFS_TO_CLEAR.any { file.name.startsWith(it) }) file.delete()
         }
         File(context.filesDir, "sections_cache").deleteRecursively()
+        // The seasonal pack's cached animation files live beside
+        // its prefs (see the seasonal_pack note above): a prefs
+        // clear without the files would leave a pack whose entry
+        // JSON is gone but whose animation still resolves.
+        File(context.filesDir, "seasonal").deleteRecursively()
     }
 
     /** Clears every SharedPreferences instance the production
