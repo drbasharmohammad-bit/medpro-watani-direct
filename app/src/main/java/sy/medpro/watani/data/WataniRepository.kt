@@ -2421,13 +2421,16 @@ class WataniRepository(private val context: Context) {
                 if (attemptResult != null) return@withContext attemptResult
                 if (retryImmediately) continue
                 if (attempt < retries) {
-                    Thread.sleep(700L * attempt)
+                    // 1.2.70 M9: delay() — fetchLibrary is a
+                    // coroutine; Thread.sleep blocked the IO thread
+                    // and ignored cancellation.
+                    delay(700L * attempt)
                     continue
                 }
                 break
             } catch (e: Exception) {
                 lastError = e
-                if (attempt < retries) Thread.sleep(700L * attempt)
+                if (attempt < retries) delay(700L * attempt) // 1.2.70 M9: was Thread.sleep
             }
         }
         // Offline fallback: if we have a cached copy, serve it rather than failing.

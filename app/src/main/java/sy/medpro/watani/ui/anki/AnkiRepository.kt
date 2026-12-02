@@ -3,6 +3,7 @@ package sy.medpro.watani.ui.anki
 import android.content.Context
 import com.squareup.moshi.Moshi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import sy.medpro.watani.data.WataniApi
@@ -125,7 +126,10 @@ class AnkiRepository(private val context: Context) {
     // تحصين (7 نوفمبر 23:47، بأمر الدكتور): إعادة محاولة الجلب حتى 3 مرات عند
     // الفشل قبل الرجوع للكاش — فشل شبكي عابر واحد لا يترك القسم بلا تحديث،
     // ولا يترك جهازًا جديدًا بلا بطاقات بينما الملف حيّ على الخادم.
-    private fun fetchRemote(): String? {
+    // 1.2.70 M9: suspend + delay() — the only caller is load()'s
+    // withContext(IO) coroutine; the old Thread.sleep blocked the
+    // IO thread and ignored cancellation between attempts.
+    private suspend fun fetchRemote(): String? {
         repeat(MAX_FETCH_ATTEMPTS) { attempt ->
             val result = try {
                 val url = "${WataniApi.BASE_URL}anki/anki.json"
@@ -138,11 +142,7 @@ class AnkiRepository(private val context: Context) {
             }
             if (result != null) return result
             if (attempt < MAX_FETCH_ATTEMPTS - 1) {
-                try {
-                    Thread.sleep(RETRY_DELAY_MS * (attempt + 1))
-                } catch (_: InterruptedException) {
-                    // تجاهل: المحاولة التالية (أو الرجوع للكاش) هي السلوك الصحيح
-                }
+                delay(RETRY_DELAY_MS * (attempt + 1))
             }
         }
         return null
