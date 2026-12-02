@@ -2,8 +2,12 @@ package sy.medpro.watani.ui.explanation
 
 import android.content.Context
 import com.squareup.moshi.Types
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import sy.medpro.watani.data.SectionCacheCrypto
 import sy.medpro.watani.data.WorkerActivationApi
 import java.io.File
@@ -23,8 +27,11 @@ import kotlin.text.Charsets
  * failure, and collapsed every failure into silent "absent" — so on a slow
  * connection a shard never finished before the user moved to the next
  * question, and the explanation simply never appeared. Now:
- * - the index is cached in memory per process and on disk (network-first,
- *   disk fallback), so it is fetched once, not per question;
+ * - the index is cached in memory per process and on disk, so it is
+ *   fetched once, not per question (1.2.70 O1: CACHE-FIRST since
+ *   this build — the disk copy answers immediately and the network
+ *   is a throttled background refresh; the original Oct 2026 order
+ *   was network-first with disk fallback);
  * - shard downloads resume via Range (the Worker gateway now serves ranges
  *   from its cache) and partial files are KEPT on failure, so a slow
  *   download completes across attempts instead of restarting;
@@ -112,6 +119,26 @@ class ExplanationRepository(
 
     private var legacyCleaned = false
 
+    // 1.2.70 O1: background index refresh state (see
+    // scheduleIndexRefresh) — process-owned scope, throttled, and
+    // never on a lookup's wait path.
+    private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val indexRefreshInFlight =
+        java.util.concurrent.atomic.AtomicBoolean(false)
+
+    @Volatile
+    private var lastIndexRefreshMs: Long = 0L
+
+    private companion object {
+        /** O1: the ONE total cap for a no-local-copy explanation
+         * lookup; resumable shard partials survive it, so a retry
+         * continues instead of restarting. */
+        const val TOTAL_NETWORK_WAIT_MS = 60_000L
+
+        /** O1: background index refreshes are at most this often. */
+        const val INDEX_REFRESH_THROTTLE_MS = 5 * 60_000L
+    }
+
     /**
      * Looks up the explanation for a question id. `questionId` must already be normalized
      * to string by the caller ([normalizeExplanationKey]). Returns `Result.success(null)`
@@ -123,6 +150,73 @@ class ExplanationRepository(
     suspend fun fetchExplanation(questionId: String?): Result<ExplanationContent?> =
         withContext(Dispatchers.IO) {
             if (questionId.isNullOrBlank()) return@withContext Result.success(null)
+            try {
+                // 1.2.70 O1 — CACHE-FIRST: an index already on disk
+                // (or in memory) answers IMMEDIATELY from the local
+                // shards, and the network becomes a background
+                // refresh (scheduleIndexRefresh). The old order was
+                // network-first with the disk as a mere fallback, so
+                // on a dead connection every explanation waited out
+                // the gateway's full timeouts although the whole
+                // layer was already on the device.
+                val localIndex = cachedIndex
+                    ?: readIndexFromDisk(indexCacheFile())?.getOrNull()
+                if (localIndex != null) {
+                    scheduleIndexRefresh()
+                    val localAnswer = resolveLocally(localIndex, questionId)
+                    if (localAnswer != null) return@withContext localAnswer
+                }
+                // Nothing local can decide this question: the
+                // network path runs under ONE total cap, after which
+                // the caller gets a failure (its retry state) —
+                // never an unbounded wait.
+                val netAnswer = withTimeoutOrNull(TOTAL_NETWORK_WAIT_MS) {
+                    resolveViaNetwork(questionId)
+                }
+                netAnswer ?: Result.failure(
+                    Exception("انتهت مهلة تحميل الشرح — تحقق من الاتصال وأعد المحاولة")
+                )
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    /**
+     * O1: answers from the LOCAL index + shards only, or returns
+     * null when the local layer cannot decide (the needed shard is
+     * not on disk). A shard that IS on disk decides fully: a match
+     * returns its content, and a decided scan with no match is a
+     * genuine "no explanation for this question".
+     */
+    private fun resolveLocally(
+        index: ExplanationIndex,
+        questionId: String
+    ): Result<ExplanationContent?>? {
+        val fastShard = index.qidIndex?.get(questionId)
+        if (fastShard != null) {
+            val records = loadShardLocal(fastShard) ?: return null
+            return Result.success(
+                records.firstOrNull { it.lookupKey() == questionId }?.toContent()
+            )
+        }
+        var allLocal = true
+        for (shardName in index.files?.keys.orEmpty()) {
+            val records = loadShardLocal(shardName)
+            if (records == null) {
+                allLocal = false
+                continue
+            }
+            val match = records.firstOrNull { it.lookupKey() == questionId }
+            if (match != null) return Result.success(match.toContent())
+        }
+        return if (allLocal) Result.success(null) else null
+    }
+
+    /** The pre-O1 network path, unchanged: index (network-first
+     * semantics live in [fetchLayerIndex] callers that need them)
+     * then shards, failures as Result.failure for the retry UI. */
+    private suspend fun resolveViaNetwork(questionId: String): Result<ExplanationContent?> =
+        withContext(Dispatchers.IO) {
             try {
                 val indexResult = fetchLayerIndex()
                 if (indexResult.isFailure) {
@@ -224,8 +318,48 @@ class ExplanationRepository(
             }
         }
 
-    private suspend fun fetchLayerIndex(): Result<ExplanationIndex?> = withContext(Dispatchers.IO) {
-        cachedIndex?.let { return@withContext Result.success(it) }
+    /**
+     * O1: the index is CACHE-FIRST from this build on — memory,
+     * then the disk copy (served at once, with a throttled
+     * background refresh scheduled), and only a device with NO
+     * local index pays the network fetch. Revocation discipline is
+     * unchanged in effect: the disk layer only exists where an
+     * activated download put it, RestrictedInventory still wipes
+     * the whole directory on revocation, and the background
+     * refresh still runs the 401/403 → notifyActivationLost path
+     * the moment the device is back online.
+     */
+    private suspend fun fetchLayerIndex(): Result<ExplanationIndex?> {
+        cachedIndex?.let { return Result.success(it) }
+        val diskResult = readIndexFromDisk(indexCacheFile())
+        if (diskResult != null && diskResult.isSuccess && diskResult.getOrNull() != null) {
+            scheduleIndexRefresh()
+            return diskResult
+        }
+        return fetchIndexFromNetwork()
+    }
+
+    /** O1: one throttled background index refresh per layer —
+     * documented fire-and-forget on a process-owned scope (M11
+     * pattern). Success replaces the memory + disk copies through
+     * the same validated persist path as a foreground fetch. */
+    private fun scheduleIndexRefresh() {
+        val now = System.currentTimeMillis()
+        if (now - lastIndexRefreshMs < INDEX_REFRESH_THROTTLE_MS) return
+        if (!indexRefreshInFlight.compareAndSet(false, true)) return
+        lastIndexRefreshMs = now
+        refreshScope.launch {
+            try {
+                fetchIndexFromNetwork()
+            } catch (_: Exception) {
+                // Silent by contract: the local copy stays served.
+            } finally {
+                indexRefreshInFlight.set(false)
+            }
+        }
+    }
+
+    private suspend fun fetchIndexFromNetwork(): Result<ExplanationIndex?> = withContext(Dispatchers.IO) {
         val diskFile = indexCacheFile()
         // Network-first (fresh), disk fallback (offline / slow connection).
         try {
@@ -331,45 +465,52 @@ class ExplanationRepository(
         }
     }
 
-    private suspend fun loadShard(shardName: String): Result<List<ExplanationRecordDto>> {
-        // G1: every cached copy of this shard — memory or disk — is
-        // served only while its stored fingerprint matches the one the
-        // current index declares; otherwise it is dropped and the
-        // shard is re-downloaded below.
+    /**
+     * O1 seam: this shard from MEMORY OR DISK ONLY — the exact
+     * cache half of [loadShard], G1 fingerprint rules included
+     * (a stale or corrupt local copy is dropped, never served).
+     * Null means "not decidable locally": the caller downloads.
+     */
+    private fun loadShardLocal(shardName: String): List<ExplanationRecordDto>? {
         val expectedFingerprint = indexFingerprintOf(shardName)
-        memoryCachedShard(shardName, expectedFingerprint)?.let { cached ->
-            return Result.success(cached)
-        }
+        memoryCachedShard(shardName, expectedFingerprint)?.let { return it }
         cleanupLegacyCache()
-
         val cacheFile = shardCacheFile(shardName)
-        if (cacheFile.exists()) {
-            val storedFingerprint = readStoredShardFingerprint(shardName)
-            if (expectedFingerprint != null && storedFingerprint != expectedFingerprint) {
-                // Stale shard (republished under the same name) or a
-                // legacy cache with no fingerprint on record: never
-                // serve it — drop it and fall through to the download.
-                cacheFile.delete()
-                storeShardFingerprint(shardName, null)
-            } else {
-                try {
-                    // Phase-2b: central decrypting read — a legacy plaintext
-                    // shard is migrated to encrypted form on this read.
-                    val cachedText = SectionCacheCrypto.readText(context, cacheFile)
-                    val records = if (cachedText == null) emptyList() else parseShard(cachedText)
-                    if (records.isNotEmpty()) {
-                        shardCache.put(shardName, records, storedFingerprint ?: expectedFingerprint)
-                        return Result.success(records)
-                    }
-                    // Empty parse of a non-empty file = corrupt cache: drop it
-                    // and re-download instead of serving a false empty shard.
-                    cacheFile.delete()
-                } catch (_: Exception) {
-                    cacheFile.delete()
-                }
-            }
+        if (!cacheFile.exists()) return null
+        val storedFingerprint = readStoredShardFingerprint(shardName)
+        if (expectedFingerprint != null && storedFingerprint != expectedFingerprint) {
+            // Stale shard (republished under the same name) or a
+            // legacy cache with no fingerprint on record: never
+            // serve it — drop it and let the caller re-download.
+            cacheFile.delete()
+            storeShardFingerprint(shardName, null)
+            return null
         }
+        return try {
+            // Phase-2b: central decrypting read — a legacy plaintext
+            // shard is migrated to encrypted form on this read.
+            val cachedText = SectionCacheCrypto.readText(context, cacheFile)
+            val records = if (cachedText == null) emptyList() else parseShard(cachedText)
+            if (records.isNotEmpty()) {
+                shardCache.put(shardName, records, storedFingerprint ?: expectedFingerprint)
+                records
+            } else {
+                // Empty parse of a non-empty file = corrupt cache:
+                // drop it; the caller re-downloads.
+                cacheFile.delete()
+                null
+            }
+        } catch (_: Exception) {
+            cacheFile.delete()
+            null
+        }
+    }
 
+    private suspend fun loadShard(shardName: String): Result<List<ExplanationRecordDto>> {
+        // O1: local first (memory/disk) — the download below is
+        // only for a shard the device does not already hold.
+        loadShardLocal(shardName)?.let { return Result.success(it) }
+        val expectedFingerprint = indexFingerprintOf(shardName)
         val downloadResult = downloadShard(shardName)
         if (downloadResult.isFailure) {
             return Result.failure(downloadResult.exceptionOrNull()!!)
