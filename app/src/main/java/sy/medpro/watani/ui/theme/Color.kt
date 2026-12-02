@@ -51,6 +51,7 @@ val RoseBackground = Color(0xFFFAF6F0)
 // so no maroon of the default intro shows at any aspect ratio
 // (1.2.69 device finding: the phone's maroon-coloured status bar
 // stayed maroon over the cream entry).
+@Suppress("MagicNumber") // the literal IS the design token this colour names
 val SeasonalCream = Color(0xFFF7F6F2)
 val RoseSurface = Color(0xFFFFFFFF)
 val RoseSurfaceVariant = Color(0xFFF3E9E4)

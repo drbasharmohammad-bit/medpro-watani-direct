@@ -48,11 +48,14 @@ object BrandIntroTiming {
      * duration + tail, else the default. Never shorter than
      * the default on the measured path. */
     fun stayMs(appearance: SeasonalAppearance, animationDurationMs: Long?): Long {
-        if (appearance !is SeasonalAppearance.Active) return DEFAULT_STAY_MS
-        val configured = appearance.entry.durationMs
-        if (configured > 0L) return configured
-        val measured = animationDurationMs ?: return DEFAULT_STAY_MS
-        return maxOf(DEFAULT_STAY_MS, measured + SEASONAL_TAIL_MS)
+        val active = appearance as? SeasonalAppearance.Active ?: return DEFAULT_STAY_MS
+        val configured = active.entry.durationMs
+        return when {
+            configured > 0L -> configured
+            animationDurationMs != null ->
+                maxOf(DEFAULT_STAY_MS, animationDurationMs + SEASONAL_TAIL_MS)
+            else -> DEFAULT_STAY_MS
+        }
     }
 
     /** The duration encoded in a Lottie file's header:
