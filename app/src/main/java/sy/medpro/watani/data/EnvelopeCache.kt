@@ -79,9 +79,34 @@ class EnvelopeCache<V>(
     }
 
     companion object {
-        /** ~64M chars of JSON ≈ the six largest subject shards —
-         * generous headroom for repeat entries while staying far
-         * below a low-end heap. */
-        const val DEFAULT_MAX_WEIGHT = 64_000_000
+        /**
+         * 1.2.70 M1 — unified envelope-cache budget.
+         *
+         * Decision (from the code structure): the six live instances
+         * (3 per-repository in WataniRepository + 3 process-shared in
+         * its companion) hold DIFFERENT value types, so a single
+         * cross-instance LRU cannot evict another instance's typed
+         * entries without a registry/reflection layer — disproportionate
+         * machinery for a weight cap. Instead the budget is unified
+         * ARITHMETICALLY: every default instance is capped at
+         * [DEFAULT_MAX_WEIGHT] (8M chars, the low end of the audited
+         * 8–12M band) and the instance count is fixed at
+         * [KNOWN_INSTANCE_COUNT], so the worst-case total across ALL
+         * envelope caches is [TOTAL_MAX_WEIGHT] = 48M chars — down
+         * from ~384M (6 × 64M) before this fix. The unit test
+         * `m1_totalEnvelopeBudgetAcrossAllInstancesIsBounded` pins
+         * both numbers so adding a seventh default instance (or
+         * raising the cap) fails CI instead of silently re-opening
+         * the OOM path.
+         */
+        const val DEFAULT_MAX_WEIGHT = 8_000_000
+
+        /** Live default-budget EnvelopeCache instances: subject,
+         * years and dawra-records per repository, plus the shared
+         * concepts, pack and First Aid caches in the companion. */
+        const val KNOWN_INSTANCE_COUNT = 6
+
+        /** Worst-case total weight of ALL envelope caches together. */
+        const val TOTAL_MAX_WEIGHT = DEFAULT_MAX_WEIGHT * KNOWN_INSTANCE_COUNT
     }
 }
