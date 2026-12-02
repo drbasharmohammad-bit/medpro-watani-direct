@@ -1,5 +1,6 @@
 package sy.medpro.watani
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
 import android.content.res.Configuration
 import android.net.ConnectivityManager
@@ -773,8 +774,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     sy.medpro.watani.data.OfflineStudyVault.ensureInitialized(context)
-                    val vaultStats by sy.medpro.watani.data.OfflineStudyVault.statsFlow.collectAsState()
-                    val faSrsChanges by sy.medpro.watani.ui.firstaid.FirstAidSrs.changes.collectAsState()
+                    val vaultStats by sy.medpro.watani.data.OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
+                    val faSrsChanges by sy.medpro.watani.ui.firstaid.FirstAidSrs.changes.collectAsStateWithLifecycle()
                     val faDueCount = remember(faSrsChanges) {
                         try {
                             sy.medpro.watani.ui.firstaid.FirstAidSrs.dueKeysAll(context).size
@@ -782,8 +783,8 @@ class MainActivity : ComponentActivity() {
                             0
                         }
                     }
-                    val uiState by viewModel.uiState.collectAsState()
-                    val downloadedSections by viewModel.downloadedSections.collectAsState()
+                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                    val downloadedSections by viewModel.downloadedSections.collectAsStateWithLifecycle()
                     val coroutineScope = rememberCoroutineScope()
                     // درج بنيوي (إصلاح جذري — معيار الدكتور: «هو من الأول
                     // لازم ما يظهر»): لا حالة هندسية ولا مراسي إزاحة في
@@ -885,7 +886,7 @@ class MainActivity : ComponentActivity() {
                     // with its gates intact. A route that arrives
                     // before sign-in simply waits in WidgetRouter
                     // until this UI composes.
-                    val pendingWidgetRoute by sy.medpro.watani.ui.widget.WidgetRouter.pending.collectAsState()
+                    val pendingWidgetRoute by sy.medpro.watani.ui.widget.WidgetRouter.pending.collectAsStateWithLifecycle()
                     LaunchedEffect(pendingWidgetRoute) {
                         val route = pendingWidgetRoute ?: return@LaunchedEffect
                         when (val destination = sy.medpro.watani.ui.widget.WidgetRouter.destinationFor(route)) {
@@ -2171,7 +2172,7 @@ class MainActivity : ComponentActivity() {
                                                             // تُمرَّر للبلاطات لعرض القفل
                                                             // والمتبقّي، والنقر يمرّ
                                                             // بالبوابة نفسها.
-                                                            val toolUsageChanges by sy.medpro.watani.data.ToolUsageStore.changes.collectAsState()
+                                                            val toolUsageChanges by sy.medpro.watani.data.ToolUsageStore.changes.collectAsStateWithLifecycle()
                                                             val toolsActivated = sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
                                                             val toolCounts = remember(toolUsageChanges, toolsActivated) {
                                                                 sy.medpro.watani.data.ToolUsageStore.counts(context)

@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.osce
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -105,7 +106,7 @@ fun ProceduresWingScreen(onBack: () -> Unit) {
     // F6: the manager announces the pack's fate — completion
     // reloads from disk; failure also reloads, which settles the
     // screen through the bundled fallback (or the error text).
-    val packState by PackDownloadManager.state.collectAsState()
+    val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["osce_procedures.json"]) {
         if (procedures.isEmpty() &&
             (packState.completedRuns["osce_procedures.json"] ?: 0) > 0
@@ -200,7 +201,7 @@ fun ProceduresWingScreen(onBack: () -> Unit) {
 @Composable
 private fun ProceduresList(procedures: List<ProcedureDto>, onOpen: (ProcedureDto) -> Unit) {
     val context = LocalContext.current
-    val changes by SkillsProgress.changes.collectAsState()
+    val changes by SkillsProgress.changes.collectAsStateWithLifecycle()
     val grouped = remember(procedures) { procedures.groupBy { it.category?.takeIf { c -> c.isNotBlank() } ?: "عام" } }
 
     LazyColumn(

@@ -28,7 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -150,7 +150,7 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
     // picks them up as soon as the indexes land).
     bookletOpener.systems = index1?.systems.orEmpty() + index2?.systems.orEmpty()
 
-    val srsChanges by FirstAidSrs.changes.collectAsState()
+    val srsChanges by FirstAidSrs.changes.collectAsStateWithLifecycle()
     // 1.2.43: the due count parses every stored card state — it used
     // to run synchronously inside composition on the main thread.
     // Now computed on IO into state (0 until the first count lands).

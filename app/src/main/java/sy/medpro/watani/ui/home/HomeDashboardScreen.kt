@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.home
-import sy.medpro.watani.ui.library.libGoldTint
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycleimport sy.medpro.watani.ui.library.libGoldTint
 import sy.medpro.watani.ui.library.libAccentText
 import sy.medpro.watani.ui.library.libGreenText
 
@@ -70,7 +71,7 @@ fun HomeDashboardScreen(
     // بطاقة الدعم: تقديم فهرس الرسالة اليومية بذاكرة الجلسة (يُصفَّر مع
     // إعادة إنشاء الشاشة، والأساس دائمًا فهرس اليوم الحقيقي).
     var supportOffset by remember { mutableStateOf(0) }
-    val supportFavorites by SupportFavorites.favorites.collectAsState()
+    val supportFavorites by SupportFavorites.favorites.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         OfflineStudyVault.ensureInitialized(context)
@@ -82,7 +83,7 @@ fun HomeDashboardScreen(
         sy.medpro.watani.notify.StudyNotifications.refreshCountdownCard(context)
     }
 
-    val stats by OfflineStudyVault.statsFlow.collectAsState()
+    val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
     // Readiness for the hero bar: with no answers yet the bar keeps
     // its small seed value and the percent label shows a dash.
     val totalAns = stats.totalAnswered
@@ -324,7 +325,7 @@ fun HomeDashboardScreen(
 
         item {
             val focusAccent = LibColors.Maroon
-            val focusState by FocusTimerEngine.state.collectAsState()
+            val focusState by FocusTimerEngine.state.collectAsStateWithLifecycle()
             val focusTimeText = if (focusState.isIdle) {
                 String.format("%02d:%02d", focusState.timeLeftSec / 60, focusState.timeLeftSec % 60) + " — جاهز"
             } else {
@@ -478,7 +479,7 @@ private fun ExamCountdownCard() {
     val dark = wataniDarkTheme()
     val countdownInk = if (dark) TextOnDark else LibColors.Maroon
     val context = LocalContext.current
-    val stats by OfflineStudyVault.statsFlow.collectAsState()
+    val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
     val target = stats.examDateMillis ?: stats.adminExamDateMillis
     var showPicker by remember { mutableStateOf(false) }
 
@@ -672,8 +673,8 @@ private fun MyDayGoalsCard() {
     val girl = wataniGirlTheme()
     val dark = wataniDarkTheme()
     val context = LocalContext.current
-    val stats by OfflineStudyVault.statsFlow.collectAsState()
-    val focusState by FocusTimerEngine.state.collectAsState()
+    val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
+    val focusState by FocusTimerEngine.state.collectAsStateWithLifecycle()
     var refresh by remember { mutableStateOf(0) }
     val snapshot = remember(stats.totalAnswered, stats.answeredToday, refresh) {
         DailyGoalEngine.snapshot(context)

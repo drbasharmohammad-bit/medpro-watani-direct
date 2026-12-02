@@ -22,7 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -149,7 +149,7 @@ fun AuscultationQuizScreen(store: EcgProgressStore, onBack: () -> Unit) {
     }
 
     // F6: the manager announces the pack's fate.
-    val packState by PackDownloadManager.state.collectAsState()
+    val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["auscultation.json"]) {
         if (clips.isEmpty() && (packState.completedRuns["auscultation.json"] ?: 0) > 0) {
             reloadQuiz()

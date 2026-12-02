@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.offline
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
@@ -330,7 +331,7 @@ fun EponymsAtlasScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         OfflineStudyVault.ensureInitialized(context)
     }
-    val stats by OfflineStudyVault.statsFlow.collectAsState()
+    val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedSpecialty by remember { mutableStateOf("الكل") }
@@ -718,7 +719,7 @@ fun SmartStudyPlannerScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         OfflineStudyVault.ensureInitialized(context)
     }
-    val stats by OfflineStudyVault.statsFlow.collectAsState()
+    val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
 
     val allocations = remember(stats.examDaysRemaining, stats.dailyStudyHours) {
         val h = stats.dailyStudyHours

@@ -34,7 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,8 +65,8 @@ import sy.medpro.watani.ui.theme.errorInk
 @Composable
 fun UserCardsHome() {
     val context = LocalContext.current
-    val cardsChange by UserCards.changes.collectAsState()
-    val srsChange by FsrsStore.changes.collectAsState()
+    val cardsChange by UserCards.changes.collectAsStateWithLifecycle()
+    val srsChange by FsrsStore.changes.collectAsStateWithLifecycle()
     val cards = remember(cardsChange) { UserCards.list(context) }
     val dueCount = remember(cards, srsChange) {
         FsrsStore.dueCount(context, cards.map { it.id })

@@ -24,7 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,14 +83,14 @@ fun BookletSheet(
     val chapter = meta?.chapter ?: BookletCatalog.chapterForVideo(context, request.video.id)
     val subjectName = request.subjectName?.takeIf { it.isNotBlank() }
 
-    val dlStates by BookletDownloadManager.states.collectAsState()
+    val dlStates by BookletDownloadManager.states.collectAsStateWithLifecycle()
     val dlState = dlStates[path]
         ?: if (BookletDownloadManager.isDownloaded(context, path)) {
             BookletDlState.Downloaded
         } else {
             BookletDlState.NotDownloaded
         }
-    val readingFractions by BookletProgress.flow.collectAsState()
+    val readingFractions by BookletProgress.flow.collectAsStateWithLifecycle()
     val readingSnapshot = remember(path, dlState, readingFractions) {
         if (dlState is BookletDlState.Downloaded) {
             BookletProgress.snapshot(context, path)

@@ -43,7 +43,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -235,7 +235,7 @@ fun EcgCourseScreen(onBack: () -> Unit) {
     }
 
     // F6: the manager announces the pack's fate.
-    val packState by PackDownloadManager.state.collectAsState()
+    val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["ecg.json"]) {
         if (envelope == null && (packState.completedRuns["ecg.json"] ?: 0) > 0) {
             reloadEcg()

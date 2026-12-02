@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.dosing
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -116,7 +117,7 @@ fun DosingDrillsScreen(onBack: () -> Unit) {
     // F6: the manager announces the pack's fate — completion
     // reloads from disk; failure also reloads, which settles the
     // screen through the bundled fallback (or the error text).
-    val packState by PackDownloadManager.state.collectAsState()
+    val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["dosing_drills.json"]) {
         if (drills.isEmpty() && (packState.completedRuns["dosing_drills.json"] ?: 0) > 0) {
             reloadDrills()
@@ -244,7 +245,7 @@ private fun DosingHome(
     onStartWeak: (Set<String>) -> Unit
 ) {
     val context = LocalContext.current
-    val changes by SkillsProgress.changes.collectAsState()
+    val changes by SkillsProgress.changes.collectAsStateWithLifecycle()
     val weakIds = remember(changes, drills) {
         SkillsProgress.weakDrillIds(context, drills.mapNotNull { it.id })
     }

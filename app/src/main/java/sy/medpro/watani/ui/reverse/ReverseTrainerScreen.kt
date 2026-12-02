@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.reverse
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -138,7 +139,7 @@ fun ReverseTrainerScreen(onBack: () -> Unit) {
     // F6: the manager announces the pack's fate — a finished
     // download reloads the screen from disk, a failed one settles
     // the loading state, and the live progress feeds the bar.
-    val packState by PackDownloadManager.state.collectAsState()
+    val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["reverse.json"]) {
         if (reverseEnvelope == null && (packState.completedRuns["reverse.json"] ?: 0) > 0) {
             reloadPack()

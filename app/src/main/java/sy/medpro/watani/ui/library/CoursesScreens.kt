@@ -33,7 +33,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -194,7 +194,7 @@ fun CourseDetailScreen(
     onReaderFullscreenChange: ((Boolean) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var openLesson by remember { mutableStateOf<OpenLesson?>(null) }
     var openError by remember { mutableStateOf<String?>(null) }
@@ -250,7 +250,7 @@ fun LessonRow(
     canAccess: Boolean,
     onOpen: (LibraryItem, Boolean) -> Unit
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val isPdf = CourseLogic.isPdfLesson(lesson)
     val downloaded = viewModel.isItemDownloaded(item)
     val downloading = (item.id ?: "") in state.downloadingIds

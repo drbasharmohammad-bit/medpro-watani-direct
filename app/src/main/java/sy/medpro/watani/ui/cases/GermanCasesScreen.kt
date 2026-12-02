@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.cases
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sy.medpro.watani.ui.PremiumListSkeleton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -129,7 +130,7 @@ fun GermanCasesScreen(onBack: () -> Unit) {
     // F6: the manager announces the pack's fate — completion
     // reloads from disk; failure also reloads, which settles the
     // screen with its error text (the retry calls loadGermanCases).
-    val packState by PackDownloadManager.state.collectAsState()
+    val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["cases_de.json"]) {
         if (cases.isEmpty() && (packState.completedRuns["cases_de.json"] ?: 0) > 0) {
             reloadGermanCases()

@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.drawer
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -88,7 +89,7 @@ fun ProfileScreen(onBack: () -> Unit) {
     var signInError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { OfflineStudyVault.ensureInitialized(context) }
-    val stats by OfflineStudyVault.statsFlow.collectAsState()
+    val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
 
     // حقول الملف المعروض بالصدارة (تُحفظ محليًا بعد نجاح الحفظ بالـWorker).
     // Account binding: the leaderboard name/university live per account,
@@ -569,7 +570,7 @@ fun StudyGuideScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) { loadGuide() }
 
     // F6: the manager announces the pack's fate.
-    val packState by PackDownloadManager.state.collectAsState()
+    val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["guide.json"]) {
         if (guideEnvelope == null && (packState.completedRuns["guide.json"] ?: 0) > 0) reloadGuide()
     }
@@ -627,7 +628,7 @@ fun StudyGuideScreen(onBack: () -> Unit) {
 fun WrongAnswersScreen(onBack: () -> Unit, onOpenAnkiWrong: (() -> Unit)? = null) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { OfflineStudyVault.ensureInitialized(context) }
-    val stats by OfflineStudyVault.statsFlow.collectAsState()
+    val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
 
     DrawerScreenScaffold(title = "سجل أخطائي والاختبارات", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -731,7 +732,7 @@ fun ExamSimulationScreen(onBack: () -> Unit) {
 fun WeakPointsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { OfflineStudyVault.ensureInitialized(context) }
-    val stats by OfflineStudyVault.statsFlow.collectAsState()
+    val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
 
     DrawerScreenScaffold(title = "نقاط الضعف والتحليل", onBack = onBack) { padding ->
         LazyColumn(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -780,7 +781,7 @@ fun FocusTimerScreen(onBack: () -> Unit) {
 fun BadgesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { OfflineStudyVault.ensureInitialized(context) }
-    val stats by OfflineStudyVault.statsFlow.collectAsState()
+    val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
 
     DrawerScreenScaffold(title = "الأوسمة ونقاط الخبرة", onBack = onBack) { padding ->
         LazyColumn(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -965,7 +966,7 @@ fun MyNotesScreen(onBack: () -> Unit) {
 fun ContactScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val contactLinks by ContactLinksStore.links.collectAsState()
+    val contactLinks by ContactLinksStore.links.collectAsStateWithLifecycle()
     var guideEnvelope by remember { mutableStateOf<GuideEnvelope?>(null) }
     // Sweep fixes M-4/M-5: link failures and guide-load failures are
     // surfaced to the student instead of being swallowed silently.
@@ -1017,7 +1018,7 @@ fun ContactScreen(onBack: () -> Unit) {
     }
 
     // F6: the manager announces the pack's fate.
-    val guidePackState by PackDownloadManager.state.collectAsState()
+    val guidePackState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(guidePackState.completedRuns["guide.json"]) {
         if (guideEnvelope == null && (guidePackState.completedRuns["guide.json"] ?: 0) > 0) {
             reloadGuide()

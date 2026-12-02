@@ -44,7 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -145,8 +145,8 @@ private fun LogbookSignedOutState() {
 @Composable
 private fun LogbookMain(context: Context, user: FirebaseUser) {
     val scope = rememberCoroutineScope()
-    val entries by LogbookRepository.entriesFlow.collectAsState()
-    val syncInfo by LogbookRepository.syncInfo.collectAsState()
+    val entries by LogbookRepository.entriesFlow.collectAsStateWithLifecycle()
+    val syncInfo by LogbookRepository.syncInfo.collectAsStateWithLifecycle()
 
     var query by remember { mutableStateOf("") }
     var specialtyFilter by remember { mutableStateOf<String?>(null) }

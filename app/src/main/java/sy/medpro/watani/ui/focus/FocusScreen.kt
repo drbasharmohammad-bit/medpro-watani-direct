@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.focus
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -87,7 +88,7 @@ private const val FOCUS_CONTROLS_PANE_WEIGHT = 1.15f
 fun FocusScreen() {
     val context = LocalContext.current
     LaunchedEffect(Unit) { FocusTimerEngine.init(context) }
-    val state by FocusTimerEngine.state.collectAsState()
+    val state by FocusTimerEngine.state.collectAsStateWithLifecycle()
 
     var selectedSubject by remember { mutableStateOf(state.subject) }
     LaunchedEffect(state.subject) {

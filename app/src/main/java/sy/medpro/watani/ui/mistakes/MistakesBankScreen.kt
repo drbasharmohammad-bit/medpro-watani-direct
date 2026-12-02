@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.mistakes
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -66,7 +67,7 @@ private fun dueLabel(entry: MistakeEntry, now: Long): String {
 @Composable
 fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
     val context = LocalContext.current
-    val changes by MistakesBank.changes.collectAsState()
+    val changes by MistakesBank.changes.collectAsStateWithLifecycle()
     var entries by remember { mutableStateOf(MistakesBank.entries(context)) }
     LaunchedEffect(changes) { entries = MistakesBank.entries(context) }
 

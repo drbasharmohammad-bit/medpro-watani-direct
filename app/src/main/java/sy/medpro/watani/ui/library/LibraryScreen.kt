@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.library
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sy.medpro.watani.ui.PremiumListSkeleton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -158,7 +159,7 @@ fun LibraryScreen(
     // WorkerActivationApi (library.json + books/ via the Worker gateway);
     // this screen itself renders whatever the repository returns.
     // (The 28 Oct "library is free" note above is superseded.)
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var libraryRoute by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = LibraryRouteSaver) {
         mutableStateOf<LibraryRoute>(LibraryRoute.Entries)
     }
@@ -222,7 +223,7 @@ fun LibraryScreen(
         ),
         com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
     )
-    val conceptsDownloadState by ConceptsPackManager.state.collectAsState()
+    val conceptsDownloadState by ConceptsPackManager.state.collectAsStateWithLifecycle()
     val conceptsDownloading = conceptsDownloadState.downloading
     val conceptsProgress = conceptsDownloadState.progress
     val conceptsDownloadFailed = conceptsDownloadState.failed && !conceptsDownloadState.downloading
@@ -1178,8 +1179,8 @@ private fun SubjectVideosScreen(
         val paths = videos.bookletPaths()
         if (paths.isNotEmpty()) BookletDownloadManager.refresh(context, paths)
     }
-    val bookletStates by BookletDownloadManager.states.collectAsState()
-    val readingFractions by BookletProgress.flow.collectAsState()
+    val bookletStates by BookletDownloadManager.states.collectAsStateWithLifecycle()
+    val readingFractions by BookletProgress.flow.collectAsStateWithLifecycle()
 
     val trimmedQuery = query.trim()
     val filteredIndexed = videos.withIndex().filter { (_, item) ->

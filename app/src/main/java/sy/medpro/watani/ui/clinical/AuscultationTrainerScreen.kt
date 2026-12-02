@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.clinical
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
 import android.media.MediaPlayer
 import androidx.compose.foundation.Image
@@ -173,7 +174,7 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
     // F6: the manager announces the pack's fate — a finished
     // download reloads the screen from disk, a failed one settles
     // the loading state, and the live progress feeds the bar.
-    val packState by PackDownloadManager.state.collectAsState()
+    val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["auscultation.json"]) {
         if (auscultationEnvelope == null &&
             (packState.completedRuns["auscultation.json"] ?: 0) > 0

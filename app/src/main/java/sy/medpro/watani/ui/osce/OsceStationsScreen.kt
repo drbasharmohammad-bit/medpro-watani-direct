@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.osce
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -110,7 +111,7 @@ fun OsceStationsScreen(onBack: () -> Unit) {
     // F6: the manager announces the pack's fate — completion
     // reloads from disk; failure also reloads, which settles the
     // screen with its error text (the retry calls loadOsce again).
-    val packState by PackDownloadManager.state.collectAsState()
+    val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["osce.json"]) {
         if (stations.isEmpty() && (packState.completedRuns["osce.json"] ?: 0) > 0) {
             reloadOsce()

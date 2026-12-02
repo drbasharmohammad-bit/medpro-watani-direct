@@ -27,7 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -398,7 +398,7 @@ private fun FaUnitHome(
     val context = LocalContext.current
     val meta = pack.unit
     val unitId = meta?.id ?: ""
-    val srsChanges by FirstAidSrs.changes.collectAsState()
+    val srsChanges by FirstAidSrs.changes.collectAsStateWithLifecycle()
     val unitDue = remember(srsChanges, progressTick, unitId) {
         val keys = pack.flashcards.orEmpty().indices.map { FirstAidSrs.cardKey(unitId, it) }
         FirstAidSrs.dueCount(context, keys)

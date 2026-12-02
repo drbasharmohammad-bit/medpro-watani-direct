@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.anki
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,7 +38,7 @@ import sy.medpro.watani.ui.theme.errorInk
 fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
     OfflineStudyVault.ensureInitialized(context)
-    val stats by OfflineStudyVault.statsFlow.collectAsState()
+    val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
 
     var set by remember { mutableStateOf<AnkiSet?>(null) }
 
@@ -54,7 +55,7 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
     // due ids/counts recompute whenever a grade lands
     // (FsrsStore.changes) or the set reloads. Deck card keys are the
     // content-hash Int ids, stringified.
-    val srsChanges by FsrsStore.changes.collectAsState()
+    val srsChanges by FsrsStore.changes.collectAsStateWithLifecycle()
     val dueIds = remember(allCards, srsChanges) {
         if (allCards.isEmpty()) emptyList()
         else FsrsStore.dueKeys(context, allCards.map { it.id.toString() })

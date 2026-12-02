@@ -35,7 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -559,7 +559,7 @@ private fun TipsMineContent(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val engine = remember { TipsRepository.engine(context) }
-    val mine by (engine?.mine?.collectAsState() ?: remember { mutableStateOf(emptyList<OutboxTip>()) })
+    val mine by (engine?.mine?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(emptyList<OutboxTip>()) })
     var editing by remember { mutableStateOf<OutboxTip?>(null) }
     var editText by remember { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf<OutboxTip?>(null) }

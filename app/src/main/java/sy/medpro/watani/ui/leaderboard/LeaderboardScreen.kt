@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.leaderboard
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -48,7 +49,7 @@ fun LeaderboardScreen() {
     // all — the header shows the device's own total (same formula the
     // sync pushes: correct answers x 25) so points visibly move right
     // after a quiz, even before the next server sync lands.
-    val vaultStats by OfflineStudyVault.statsFlow.collectAsState()
+    val vaultStats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         OfflineStudyVault.ensureInitialized(context)
     }

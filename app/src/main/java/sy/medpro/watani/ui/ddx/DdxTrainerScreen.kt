@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.ddx
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -206,7 +207,7 @@ fun DdxTrainerScreen(onBack: () -> Unit) {
     // download reloads the screen from disk, a failed one settles
     // the loading state (the empty state offers the retry), and
     // the live progress feeds the download bar.
-    val packState by PackDownloadManager.state.collectAsState()
+    val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["ddx.json"]) {
         if (ddxEnvelope == null && (packState.completedRuns["ddx.json"] ?: 0) > 0) {
             reloadPack()

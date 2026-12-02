@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.home
-import sy.medpro.watani.ui.library.libGoldTint
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycleimport sy.medpro.watani.ui.library.libGoldTint
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,7 +37,7 @@ private const val FILTER_FAVORITES = "المفضلة"
 fun SupportScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { SupportFavorites.init(context) }
-    val favorites by SupportFavorites.favorites.collectAsState()
+    val favorites by SupportFavorites.favorites.collectAsStateWithLifecycle()
     var selectedFilter by remember { mutableStateOf(FILTER_ALL) }
 
     val filterOptions = listOf(FILTER_ALL) + SupportMessages.categories.map { it.title } + FILTER_FAVORITES
