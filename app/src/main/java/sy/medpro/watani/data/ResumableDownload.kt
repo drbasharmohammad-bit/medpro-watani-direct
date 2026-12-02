@@ -99,6 +99,57 @@ object RangeResumePolicy {
  * temp-delete sites. Serialization reuses AppUpdate's tested
  * key=value format.
  */
+/**
+ * Image-format header check (1.2.70 D7): the media paths carry no
+ * manifest size for their figures, so before a downloaded figure
+ * may be installed — and before a cached one may be trusted — its
+ * first bytes must carry a known image signature (PNG / JPEG /
+ * GIF / WebP). A truncated or error-page body fails here and is
+ * treated as a verification failure, never installed.
+ */
+object ImageHeaderCheck {
+
+    private val PNG = byteArrayOf(
+        0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+    )
+    private val JPEG = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
+    private val GIF = byteArrayOf(0x47, 0x49, 0x46, 0x38)
+
+    fun matchesKnownFormat(head: ByteArray): Boolean = when {
+        head.size >= PNG.size && PNG.indices.all { head[it] == PNG[it] } -> true
+        head.size >= JPEG.size && JPEG.indices.all { head[it] == JPEG[it] } -> true
+        head.size >= GIF.size && GIF.indices.all { head[it] == GIF[it] } -> true
+        // WebP: "RIFF" .... "WEBP"
+        head.size >= 12 &&
+            head[0] == 0x52.toByte() && head[1] == 0x49.toByte() &&
+            head[2] == 0x46.toByte() && head[3] == 0x46.toByte() &&
+            head[8] == 0x57.toByte() && head[9] == 0x45.toByte() &&
+            head[10] == 0x42.toByte() && head[11] == 0x50.toByte() -> true
+        else -> false
+    }
+
+    /** Reads up to the first 12 bytes of [file] and applies
+     * [matchesKnownFormat]; any read failure is a mismatch. */
+    fun fileMatchesKnownFormat(file: java.io.File): Boolean = try {
+        if (!file.exists() || file.length() < JPEG.size) {
+            false
+        } else {
+            file.inputStream().use { input ->
+                val head = ByteArray(12)
+                var off = 0
+                while (off < head.size) {
+                    val r = input.read(head, off, head.size - off)
+                    if (r < 0) break
+                    off += r
+                }
+                matchesKnownFormat(head.copyOf(off))
+            }
+        }
+    } catch (_: Exception) {
+        false
+    }
+}
+
 object SectionResumeMeta {
 
     fun fileFor(tempFile: java.io.File): java.io.File =

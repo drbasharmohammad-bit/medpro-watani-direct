@@ -1635,14 +1635,28 @@ class WataniRepository(private val context: Context) {
      * success when already present). Figures download WITH their unit:
      * the unit player pulls every media entry of the open unit, then
      * the reference renderer shows each figure at its in-text marker. */
-    suspend fun downloadFirstAidMedia(unitId: String, mediaFile: String): Result<File> =
+    suspend fun downloadFirstAidMedia(
+        unitId: String,
+        mediaFile: String,
+        expectedSize: Long = 0L
+    ): Result<File> =
         withContext(Dispatchers.IO) {
             val targetFile = getFirstAidMediaFile(unitId, mediaFile)
             val tempFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
             if (targetFile.exists() && targetFile.length() > 0) {
-                return@withContext Result.success(targetFile)
+                // D7: a cached figure is trusted only when its bytes
+                // carry a known image signature — a truncated or
+                // wrong-content file is dropped and re-downloaded
+                // instead of being served forever.
+                if (ImageHeaderCheck.fileMatchesKnownFormat(targetFile)) {
+                    return@withContext Result.success(targetFile)
+                }
+                targetFile.delete()
             }
             // D4: resumable fetch (partial kept on network failure).
+            // D7: the fetch enforces the Content-Length / expected
+            // size (when a caller has one) before returning, and the
+            // landed temp must pass the image-header check below.
             val base = mediaFile.substringAfterLast('/')
             val fetched = fetchToTempResumable(
                 requestFor = {
@@ -1650,12 +1664,21 @@ class WataniRepository(private val context: Context) {
                         .url("${WataniApi.BASE_URL}firstaid/media/$unitId/$base")
                         .build()
                 },
-                tempFile = tempFile
+                tempFile = tempFile,
+                expectedSize = expectedSize
             )
             if (fetched.isFailure) {
                 return@withContext Result.failure(
                     fetched.exceptionOrNull()
                         ?: Exception("تعذر تحميل الشكل — تحقق من الاتصال.")
+                )
+            }
+            if (!ImageHeaderCheck.fileMatchesKnownFormat(tempFile)) {
+                // Verification failure: the only kind that deletes
+                // the partial (D4 rule).
+                tempFile.delete()
+                return@withContext Result.failure(
+                    java.io.IOException("الملف المحمّل ليس صورة صالحة — حُذف ولن يُعرض.")
                 )
             }
             if (!installTempFile(tempFile, targetFile)) {
@@ -1678,12 +1701,21 @@ class WataniRepository(private val context: Context) {
     /** Downloads one enrichment figure to its local file (no-op success
      * when already present), same tmp-then-rename discipline as the
      * First Aid media downloads. */
-    suspend fun downloadUworldMedia(fileName: String): Result<File> =
+    suspend fun downloadUworldMedia(
+        fileName: String,
+        expectedSize: Long = 0L
+    ): Result<File> =
         withContext(Dispatchers.IO) {
             val targetFile = getUworldMediaFile(fileName)
             val tempFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
             if (targetFile.exists() && targetFile.length() > 0) {
-                return@withContext Result.success(targetFile)
+                // D7: same trust rule as the First Aid figures — a
+                // cached file without a known image signature is
+                // dropped and re-downloaded, never served forever.
+                if (ImageHeaderCheck.fileMatchesKnownFormat(targetFile)) {
+                    return@withContext Result.success(targetFile)
+                }
+                targetFile.delete()
             }
             val base = fileName.substringAfterLast('/')
             // Enrichment figures are restricted content (1.2.63):
@@ -1701,12 +1733,19 @@ class WataniRepository(private val context: Context) {
                 requestFor = {
                     WorkerActivationApi.contentRequest(context, "uwenrich/media/$base")
                 },
-                tempFile = tempFile
+                tempFile = tempFile,
+                expectedSize = expectedSize
             )
             if (fetched.isFailure) {
                 return@withContext Result.failure(
                     fetched.exceptionOrNull()
                         ?: Exception("تعذر تحميل الشكل — تحقق من الاتصال.")
+                )
+            }
+            if (!ImageHeaderCheck.fileMatchesKnownFormat(tempFile)) {
+                tempFile.delete()
+                return@withContext Result.failure(
+                    java.io.IOException("الملف المحمّل ليس صورة صالحة — حُذف ولن يُعرض.")
                 )
             }
             if (!installTempFile(tempFile, targetFile)) {

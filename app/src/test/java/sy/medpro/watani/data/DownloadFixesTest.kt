@@ -151,4 +151,28 @@ class DownloadFixesTest {
             dir.deleteRecursively()
         }
     }
+
+    // D7 — media figures install only with a known image signature:
+    // PNG / JPEG / GIF / WebP headers pass; an HTML error page, a
+    // text body, or a too-short file never does.
+    @Test
+    fun d7_imageHeaderCheck() {
+        assertTrue(ImageHeaderCheck.matchesKnownFormat(
+            byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0)
+        ))
+        assertTrue(ImageHeaderCheck.matchesKnownFormat(
+            byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
+        ))
+        assertTrue(ImageHeaderCheck.matchesKnownFormat(
+            "GIF89a......".toByteArray(Charsets.US_ASCII)
+        ))
+        assertTrue(ImageHeaderCheck.matchesKnownFormat(
+            "RIFF....WEBP".toByteArray(Charsets.US_ASCII)
+        ))
+        assertFalse(ImageHeaderCheck.matchesKnownFormat(
+            "<html>404</html>".toByteArray(Charsets.US_ASCII)
+        ))
+        assertFalse(ImageHeaderCheck.matchesKnownFormat(byteArrayOf(1, 2)))
+        assertFalse(ImageHeaderCheck.matchesKnownFormat(ByteArray(0)))
+    }
 }
