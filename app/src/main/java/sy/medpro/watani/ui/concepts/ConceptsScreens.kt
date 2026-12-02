@@ -3,6 +3,7 @@ package sy.medpro.watani.ui.concepts
 import sy.medpro.watani.ui.PremiumListSkeleton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -21,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -33,9 +36,11 @@ import sy.medpro.watani.data.ConceptDiffTableDto
 import sy.medpro.watani.data.ConceptSelfTestDto
 import sy.medpro.watani.data.ConceptUnitDto
 import sy.medpro.watani.data.WataniRepository
+import sy.medpro.watani.data.conceptImageRelativePath
 import sy.medpro.watani.data.conceptUnitExamOrder
 import sy.medpro.watani.data.groupConceptsBySubject
 import sy.medpro.watani.data.resolveSelfTestCorrectIndex
+import sy.medpro.watani.ui.ImageDecode
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.theme.*
 
@@ -759,6 +764,60 @@ fun ConceptUnitScreen(
     }
 }
 
+/** Content description of a concept unit's clinical image
+ * (1.2.70 IMG): announced by accessibility services, and the
+ * handle the layer-3 rendering proof uses to find the image.
+ * Deliberately generic — no source or file name ever reaches the
+ * student, here or anywhere else on the page. */
+internal const val CONCEPT_IMAGE_DESCRIPTION = "صورة سريرية توضيحية"
+
+/**
+ * One concept unit's clinical image (1.2.70 IMG), rendered from
+ * the LOCAL cache file only — this composable never touches the
+ * network: the pack download (downloadConceptsPack) lands every
+ * referenced image with the pack, and a file that is not on the
+ * device renders nothing at all, exactly like a unit that carries
+ * no image. Decode follows the app's figure discipline
+ * (ImageDecode at display width, decode off the main thread).
+ *
+ * Sizing — decided from the app's existing figure pattern
+ * (UworldFigureImage, DavidsonBlocks, FirstAidMarkdown all use
+ * it): full card width with ContentScale.FillWidth and NO fixed
+ * height and NO crop — the image keeps its natural aspect ratio
+ * at that width, so the whole medical content is always visible;
+ * nothing is cut and no letterbox frame is drawn around it.
+ */
+@Composable
+private fun ConceptUnitImage(imagePath: String) {
+    val context = LocalContext.current
+    var bitmap by remember(imagePath) {
+        mutableStateOf<android.graphics.Bitmap?>(null)
+    }
+    LaunchedEffect(imagePath) {
+        bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val file = WataniRepository(context).getConceptImageFile(imagePath)
+                if (file.exists() && file.length() > 0) {
+                    ImageDecode.decodeFileDownsampled(
+                        file.absolutePath, ImageDecode.FIGURE_TARGET_WIDTH_PX
+                    )
+                } else {
+                    null
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+    val bmp = bitmap ?: return
+    Image(
+        bitmap = bmp.asImageBitmap(),
+        contentDescription = CONCEPT_IMAGE_DESCRIPTION,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)),
+        contentScale = ContentScale.FillWidth
+    )
+}
+
 @Composable
 private fun ConceptUnitContent(
     unit: ConceptUnitDto,
@@ -813,6 +872,20 @@ private fun ConceptUnitContent(
                     }
                 }
             }
+        }
+
+        // 1.2.70 IMG: the unit's clinical image, directly under the
+        // header card and before the explanation — its own list
+        // item, present ONLY when the pack carries a usable image
+        // reference for this unit. A unit without one composes no
+        // item at all: the page is literally today's page (no
+        // reserved space, no empty frame). When the reference
+        // exists but the file is not in the local cache, the item
+        // itself renders nothing (see ConceptUnitImage) — the pack
+        // download is what guarantees the file, never this screen.
+        val imagePath = conceptImageRelativePath(unit.image)
+        if (imagePath != null) {
+            item { ConceptUnitImage(imagePath = imagePath) }
         }
 
         // 1) شرح الفكرة — explanation sections in pack order.
