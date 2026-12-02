@@ -230,6 +230,55 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 // detekt-baseline workflow); any NEW finding fails the CI detekt step,
 // mirroring the lint-baseline pattern this project already uses.
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// 1.2.70 C1: the 800-line soft cap for Kotlin files, enforced as
+// part of the detekt gate. detekt 1.23 core has NO file-length
+// rule (LargeClass measures a class, TooManyFunctions counts
+// functions — neither is a file's line count), so the cap runs as
+// this verification task wired INTO the detekt task: CI's detekt
+// step cannot pass while it fails. Semantics mirror the detekt
+// baseline exactly: files already over the cap when the gate
+// landed are frozen at their counts in
+// config/file-length-baseline.txt (shrink freely, never grow),
+// and any NEW file over 800 lines fails outright.
+// ---------------------------------------------------------------------------
+val verifyFileLength = tasks.register("verifyFileLength") {
+  description = "C1 gate: no Kotlin file over 800 lines unless frozen in config/file-length-baseline.txt."
+  val baselineFile = rootProject.file("config/file-length-baseline.txt")
+  inputs.file(baselineFile)
+  inputs.files(fileTree("src/main/java") { include("**/*.kt") })
+  inputs.files(fileTree("src/test/java") { include("**/*.kt") })
+  doLast {
+    val cap = 800
+    val frozen = baselineFile.readLines()
+      .map { it.trim() }
+      .filter { it.isNotEmpty() && !it.startsWith("#") }
+      .associate { line ->
+        val parts = line.split(Regex("\\s+"), limit = 2)
+        parts[1].trim() to parts[0].toInt()
+      }
+    val violations = mutableListOf<String>()
+    listOf("src/main/java", "src/test/java").forEach { root ->
+      fileTree(root) { include("**/*.kt") }.files.forEach { f ->
+        val rel = f.toRelativeString(projectDir.parentFile)
+        val lines = f.readLines().size
+        val allowed = frozen[rel]
+        if (lines > cap && (allowed == null || lines > allowed)) {
+          violations += "$rel: $lines lines (cap $cap" +
+            (allowed?.let { ", frozen at $it" } ?: ", not in the C1 baseline") + ")"
+        }
+      }
+    }
+    if (violations.isNotEmpty()) {
+      throw GradleException(
+        "C1 file-length gate failed — split the file or (for a " +
+          "pre-existing giant only) re-freeze its count in " +
+          "config/file-length-baseline.txt:\n" + violations.joinToString("\n")
+      )
+    }
+  }
+}
+
 detekt {
   buildUponDefaultConfig = true
   parallel = true
@@ -276,3 +325,6 @@ tasks.register<JacocoReport>("jacocoTestReport") {
     println("JaCoCo audit diagnostic: class files found = ${classDirectories.files.size}")
   }
 }
+
+// C1: the file-length gate rides the detekt task (see above).
+tasks.named("detekt") { dependsOn(verifyFileLength) }

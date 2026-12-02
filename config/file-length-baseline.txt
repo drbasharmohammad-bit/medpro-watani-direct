@@ -1,0 +1,35 @@
+# 1.2.70 C1: frozen line counts for the file-length gate
+# (see the verifyFileLength task in app/build.gradle.kts).
+# Every Kotlin file in src/main/java + src/test/java that was
+# ALREADY over the 800-line soft cap when the gate landed is
+# frozen at its count on that day: it may shrink freely, it
+# may never grow past the frozen count, and any NEW file over
+# 800 lines fails the gate outright. Entries for files that
+# later drop under the cap (or are deleted) are harmless and
+# can be pruned when the file is next touched.
+3395  app/src/main/java/sy/medpro/watani/data/WataniRepository.kt
+3074  app/src/main/java/sy/medpro/watani/ui/features/waveC.kt
+2659  app/src/main/java/sy/medpro/watani/ui/library/PdfViewerScreen.kt
+2580  app/src/main/java/sy/medpro/watani/MainActivity.kt
+1793  app/src/main/java/sy/medpro/watani/ui/library/LibraryScreen.kt
+1571  app/src/main/java/sy/medpro/watani/ui/features/waveA.kt
+1509  app/src/main/java/sy/medpro/watani/ui/reference/MedicalReferenceSuite.kt
+1464  app/src/main/java/sy/medpro/watani/ui/features/NewClinicalFeaturesScreens.kt
+1461  app/src/main/java/sy/medpro/watani/ui/features/waveB.kt
+1422  app/src/main/java/sy/medpro/watani/ui/firstaid/FirstAidSectionScreen.kt
+1379  app/src/main/java/sy/medpro/watani/data/WorkerActivationApi.kt
+1309  app/src/main/java/sy/medpro/watani/ui/quiz/QuizScreen.kt
+1299  app/src/main/java/sy/medpro/watani/ui/features/waveD.kt
+1239  app/src/main/java/sy/medpro/watani/ui/concepts/ConceptsScreens.kt
+1206  app/src/main/java/sy/medpro/watani/ui/ddx/DdxTrainerScreen.kt
+1164  app/src/main/java/sy/medpro/watani/ui/drawer/AllDrawerScreens.kt
+1141  app/src/main/java/sy/medpro/watani/ui/offline/OfflineMedicalEncyclopediaScreens.kt
+1095  app/src/main/java/sy/medpro/watani/ui/home/HomeDashboardScreen.kt
+991  app/src/main/java/sy/medpro/watani/ui/viewmodel/MainViewModel.kt
+974  app/src/main/java/sy/medpro/watani/data/WataniContentModels.kt
+942  app/src/main/java/sy/medpro/watani/ui/cases/CasesScreen.kt
+922  app/src/main/java/sy/medpro/watani/ui/features/EmergencyRoomScreen.kt
+921  app/src/main/java/sy/medpro/watani/ui/home/HomeScreen.kt
+855  app/src/main/java/sy/medpro/watani/ui/clinical/BedsideDosingAndIcuSuiteScreen.kt
+832  app/src/main/java/sy/medpro/watani/ui/tips/TipsScreens.kt
+832  app/src/main/java/sy/medpro/watani/ui/firstaid/FirstAidUnitPlayer.kt
