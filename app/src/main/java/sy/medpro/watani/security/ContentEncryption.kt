@@ -12,7 +12,8 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S5/T7: fail-closed crypto — failure deletes the temp and returns false/null, callers branch on the value (SEC-S9).
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S5/T7:
+// fail-closed crypto — failure deletes the temp and returns false/null, callers branch on the value (SEC-S9).
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 object ContentEncryption {
     private const val KEY_ALIAS = "watani_content_key"

@@ -223,7 +223,9 @@ private const val BADGE_COUNT_CAP = 99
 private const val DEFERRED_POST_ENTRY_MS = 4_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
-// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S8/T16: due-count derivation fails closed to 0 (badge hidden, recomputed on change) and the drawer logo is decorative (S1 pattern).
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S8/T16:
+// due-count derivation fails closed to 0 (badge hidden, recomputed on change) and the drawer logo is decorative (S1
+// pattern).
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()

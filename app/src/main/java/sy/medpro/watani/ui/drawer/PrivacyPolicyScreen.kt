@@ -43,6 +43,7 @@ import sy.medpro.watani.ui.theme.brandInk
  * المستخدم بشروحات المفاهيم (**عريض** وبنود «- »)، فالهوية واحدة.
  */
 @Composable
+@Suppress("TooGenericExceptionCaught")
 fun PrivacyPolicyScreen(onBack: () -> Unit, anchorPart: Int = -1) {
     val context = LocalContext.current
     // Catch convention (docs/CATCH_CONVENTION.md §1.2/4): the privacy

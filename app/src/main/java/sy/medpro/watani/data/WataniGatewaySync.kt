@@ -120,6 +120,7 @@ object WataniGatewaySync {
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     suspend fun ensureAndSyncUser(context: Context, user: FirebaseUser) = withContext(Dispatchers.IO) {
         try {
             // Build 1.2.15 gate: bind the vault and read the

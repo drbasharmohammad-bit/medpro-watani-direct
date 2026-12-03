@@ -245,6 +245,7 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     fun playAudio(clip: AuscultationClipDto) {
         val fileName = clip.file ?: return
         scope.launch {

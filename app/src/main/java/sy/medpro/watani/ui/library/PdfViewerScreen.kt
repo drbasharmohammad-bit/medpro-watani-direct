@@ -288,7 +288,8 @@ private fun getFirebaseUid(): String {
  */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S9/T18: uid read fails to the same "" as signed-out (reading-progress prefs only); the open failure sets a visible error state.
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S9/T18: uid read
+// fails to the same "" as signed-out (reading-progress prefs only); the open failure sets a visible error state.
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCorrupt: (() -> Unit)? = null, onFullscreenChange: ((Boolean) -> Unit)? = null, onProgress: ((page: Int, totalPages: Int) -> Unit)? = null, onOpenRecent: ((java.io.File, String) -> Unit)? = null) {
     val context = LocalContext.current

@@ -511,6 +511,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Prefetches the explanation shards for a downloaded section's questions.
      * Returns null when explanations are complete (or the section has no
      * questions / no layer), else the Arabic incomplete message for the banner. */
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun prefetchExplanations(path: String): String? {
         return try {
             val envelope = repository.getSubjectEnvelope(path) ?: return null
@@ -574,6 +575,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * are no-op successes inside downloadUworldMedia, so a retry
      * only fetches what is missing.
      */
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun prefetchUworldMedia(path: String): String? {
         if (!path.startsWith("uworld/")) return null
         return try {

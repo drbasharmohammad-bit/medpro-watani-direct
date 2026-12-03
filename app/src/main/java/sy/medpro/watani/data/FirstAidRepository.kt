@@ -28,7 +28,8 @@ import java.io.File
  * WataniRepository; PdfViewerScreen and MainActivity.onCreate
  * are untouched. No behaviour change anywhere in this extraction.
  */
-// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S6/T11: seed/getter failures fall back to the network read / a visible unavailable state.
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S6/T11:
+// seed/getter failures fall back to the network read / a visible unavailable state.
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 class FirstAidRepository internal constructor(
     private val context: Context,

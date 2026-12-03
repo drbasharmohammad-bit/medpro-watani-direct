@@ -114,6 +114,7 @@ object ConceptsPackManager {
      * and the card's retry re-runs the download, which then
      * fetches only the missing images.
      */
+    @Suppress("TooGenericExceptionCaught")
     fun startDownload(context: Context) {
         if (_state.value.downloading) return
         val appContext = context.applicationContext

@@ -433,7 +433,8 @@ private fun ActivationGoldButton(
  * can resolve to the anydpi XML), parameterized because LibAppLogo
  * itself is fixed at the header's 46dp. */
 @Composable
-// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S1/T1: decorative logo decode, fail-closed to the always-drawn maroon box.
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S1/T1:
+// decorative logo decode, fail-closed to the always-drawn maroon box.
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 private fun ActivationLogo(size: Dp, radius: Dp) {
     val context = LocalContext.current

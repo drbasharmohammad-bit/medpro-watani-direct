@@ -8,7 +8,7 @@
     <ID>CyclomaticComplexMethod:AllDrawerScreens.kt$@Composable fun ProfileScreen(onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:AllDrawerScreens.kt$@Composable fun StudyGuideScreen(onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:AnkiFlashcardScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun AnkiFlashcardScreen(onBack: () -&gt; Unit, wrongOnly: Boolean = false)</ID>
-    <ID>CyclomaticComplexMethod:AppUpdate.kt$AppUpdate$private fun downloadOnce( context: Context, url: String, onProgress: (downloaded: Long, total: Long) -&gt; Unit ): Boolean</ID>
+    <ID>CyclomaticComplexMethod:AppUpdate.kt$AppUpdate$private fun streamAttempt( context: Context, part: File, metaFile: File, meta: PartMeta?, url: String, initialOffset: Long, request: Request.Builder, onProgress: (downloaded: Long, total: Long) -&gt; Unit ): Boolean</ID>
     <ID>CyclomaticComplexMethod:AuscultationQuizScreen.kt$@Composable fun AuscultationQuizScreen(store: EcgProgressStore, onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:AuscultationTrainerScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun AuscultationTrainerScreen(onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:BookletData.kt$BookletCatalog$private fun parsed(context: Context): Parsed</ID>
@@ -25,7 +25,7 @@
     <ID>CyclomaticComplexMethod:DdxScoring.kt$fun scoreDdxCommit( case: DdxCaseDto, studentRankingEn: List&lt;String?&gt;, studentMnmEn: List&lt;String?&gt; ): DdxScoreBreakdown</ID>
     <ID>CyclomaticComplexMethod:DdxTrainerScreen.kt$@Composable private fun DdxCasePlay( case: DdxCaseDto, dictionary: List&lt;DdxDictionaryEntry&gt;, hasFirstAttempt: Boolean, onFirstAttemptSaved: () -&gt; Unit, onExitToList: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:DdxTrainerScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun DdxTrainerScreen(onBack: () -&gt; Unit)</ID>
-    <ID>CyclomaticComplexMethod:DosingDrillsScreen.kt$@Composable fun DosingDrillsScreen(onBack: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:DosingDrillsScreen.kt$@Composable // Catch convention: T9 documented keep — reload failure sets a visible Arabic errorMessage and finally ends loading. @Suppress("TooGenericExceptionCaught") fun DosingDrillsScreen(onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:DosingDrillsScreen.kt$@Composable private fun DosingDrillCard( drill: DosingDrillDto, position: Int, total: Int, chosen: Int?, onChoose: (Int) -&gt; Unit, onNext: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:EcgCourseScreen.kt$@Composable private fun EcgPatternDetailScreen( envelope: EcgEnvelope?, pattern: EcgPatternDto, store: EcgProgressStore, onCompare: () -&gt; Unit, onGuidedStrip: (String) -&gt; Unit, onBack: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:EcgCourseScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun EcgCourseScreen(onBack: () -&gt; Unit)</ID>
@@ -48,7 +48,7 @@
     <ID>CyclomaticComplexMethod:FocusTimerEngine.kt$FocusTimerEngine$@Synchronized fun init(context: Context)</ID>
     <ID>CyclomaticComplexMethod:FullDawraScreens.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun FullDawraDetailScreen( dawraName: String, inputs: List&lt;DawraSubjectSessions&gt;, files: Map&lt;String, ManifestFileEntry&gt;, downloadedSections: List&lt;DownloadedSectionEntity&gt;, downloadingPaths: Set&lt;String&gt;, downloadingProgress: Map&lt;String, Float&gt; = emptyMap(), bundleProgressByPath: Map&lt;String, sy.medpro.watani.data.BundleCounter&gt; = emptyMap(), onDownloadSection: (String, ManifestFileEntry) -&gt; Unit, onStart: () -&gt; Unit, onBack: () -&gt; Unit, // 1.2.32: per-subject tables of the downloaded standalone dawra // files. When this dawra's own file is among them it is the // coverage source — the dawra is complete from that file alone // and the missing-subjects machinery below steps aside. fileInputs: List&lt;DawraSubjectSessions&gt; = emptyList() )</ID>
     <ID>CyclomaticComplexMethod:GatewayHlsDataSource.kt$GatewayHlsDataSource$override fun open(dataSpec: DataSpec): Long</ID>
-    <ID>CyclomaticComplexMethod:GermanCasesScreen.kt$@Composable fun GermanCasesScreen(onBack: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:GermanCasesScreen.kt$@Composable // Catch convention: T13 documented keep — same visible-error reload pattern as T9. @Suppress("TooGenericExceptionCaught") fun GermanCasesScreen(onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:GuidedReaderScreen.kt$@Composable fun GuidedReaderScreen( envelope: EcgEnvelope, strip: EcgStripDto, store: EcgProgressStore, onBack: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:HomeDashboardScreen.kt$@Composable private fun MyDayGoalsCard()</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt$@Composable fun SectionCard( path: String, displayName: String, entry: ManifestFileEntry, isDownloaded: Boolean, isDownloading: Boolean, downloadProgress: Float? = null, bundleProgressText: String? = null, onDownloadClick: () -&gt; Unit, onOpenClick: () -&gt; Unit )</ID>
@@ -58,7 +58,8 @@
     <ID>CyclomaticComplexMethod:LibraryScreen.kt$@Composable private fun LibraryVideoRow( item: LibraryItem, viewModel: LibraryViewModel, downloadingIds: Set&lt;String&gt;, downloadProgress: Float? = null, downloadError: String? = null, bookletMeta: BookletMeta? = null, bookletDlState: BookletDlState? = null, bookletDownloaded: Boolean = false, bookletReadingFraction: Float = 0f, onOpenReader: (java.io.File?, String?) -&gt; Unit = { _, _ -&gt; }, onOpenError: (String) -&gt; Unit = {}, onBookletClick: () -&gt; Unit = {} )</ID>
     <ID>CyclomaticComplexMethod:LibraryScreen.kt$@Composable private fun SubjectVideosScreen( subject: LibrarySubject, viewModel: LibraryViewModel, downloadingIds: Set&lt;String&gt;, downloadingProgress: Map&lt;String, Float&gt;, downloadErrors: Map&lt;String, String&gt;, onBack: () -&gt; Unit, onOpenReader: (LibraryItem, java.io.File?, String?) -&gt; Unit, onOpenError: (String) -&gt; Unit, onBookletClick: (BookletSheetRequest) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:LibraryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun LibraryScreen( viewModel: LibraryViewModel = viewModel(), onReaderFullscreenChange: ((Boolean) -&gt; Unit)? = null, onOpenQuestionById: (String) -&gt; Unit = {}, onOpenDavidson: () -&gt; Unit = {}, onRequireActivation: () -&gt; Unit = {} )</ID>
-    <ID>CyclomaticComplexMethod:LogbookRepository.kt$LogbookRepository$suspend fun syncNow(context: Context)</ID>
+    <ID>CyclomaticComplexMethod:LogbookRepository.kt$LogbookRepository$private suspend fun pullDelta( context: Context, user: com.google.firebase.auth.FirebaseUser, syncUid: String, authFailedIn: Boolean ): PullOutcome</ID>
+    <ID>CyclomaticComplexMethod:LogbookRepository.kt$LogbookRepository$private suspend fun pushPending( context: Context, user: com.google.firebase.auth.FirebaseUser, syncUid: String ): PushOutcome</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:MainViewModel.kt$MainViewModel$fun openFullDawra(dawraName: String)</ID>
     <ID>CyclomaticComplexMethod:MethodScreen.kt$@Composable private fun MethodLessonDetail( envelope: EcgEnvelope?, lesson: EcgMethodLessonDto, onOpenStrip: (String) -&gt; Unit, onBack: () -&gt; Unit )</ID>
@@ -71,10 +72,10 @@
     <ID>CyclomaticComplexMethod:OfflineMedicalEncyclopediaScreens.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun OfflineClinicalCalculatorsScreen(onBack: () -&gt; Unit, initialTab: Int = 0)</ID>
     <ID>CyclomaticComplexMethod:OfflineStudyVault.kt$OfflineStudyVault$fun recordQuestionAttempt( context: Context, subjectTitle: String, questionId: String, questionText: String, selectedOptionText: String, correctOptionText: String, explanation: String, isCorrect: Boolean )</ID>
     <ID>CyclomaticComplexMethod:OfflineStudyVault.kt$OfflineStudyVault$private fun classifySpecialtyCategory(rawTitle: String): String</ID>
-    <ID>CyclomaticComplexMethod:OsceStationsScreen.kt$@Composable fun OsceStationsScreen(onBack: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:OsceStationsScreen.kt$@Composable // Catch convention: T17 documented keep — same visible-error reload pattern as T9. @Suppress("TooGenericExceptionCaught") fun OsceStationsScreen(onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:OsceStationsScreen.kt$@Composable private fun OsceExamRunnerScreen( station: OsceStation, onFinish: () -&gt; Unit, onExit: () -&gt; Unit )</ID>
-    <ID>CyclomaticComplexMethod:PdfViewerScreen.kt$@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class) @Composable fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -&gt; Unit, onDeleteCorrupt: (() -&gt; Unit)? = null, onFullscreenChange: ((Boolean) -&gt; Unit)? = null, onProgress: ((page: Int, totalPages: Int) -&gt; Unit)? = null, onOpenRecent: ((java.io.File, String) -&gt; Unit)? = null)</ID>
-    <ID>CyclomaticComplexMethod:ProceduresScreen.kt$@Composable fun ProceduresWingScreen(onBack: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:PdfViewerScreen.kt$@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class) @Composable // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S9/T18: uid read // fails to the same "" as signed-out (reading-progress prefs only); the open failure sets a visible error state. @Suppress("SwallowedException", "TooGenericExceptionCaught") fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -&gt; Unit, onDeleteCorrupt: (() -&gt; Unit)? = null, onFullscreenChange: ((Boolean) -&gt; Unit)? = null, onProgress: ((page: Int, totalPages: Int) -&gt; Unit)? = null, onOpenRecent: ((java.io.File, String) -&gt; Unit)? = null)</ID>
+    <ID>CyclomaticComplexMethod:ProceduresScreen.kt$@Composable // Catch convention: T20 documented keep — same visible-error reload pattern as T9. @Suppress("TooGenericExceptionCaught") fun ProceduresWingScreen(onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:ProceduresScreen.kt$@Composable private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:QuizScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun QuestionCard( questionNumber: Int, question: QuestionDto, options: List&lt;String&gt;, selectedOption: Int?, correctIndices: List&lt;Int&gt;, isAnswered: Boolean, ruledOutIndices: Set&lt;Int&gt; = emptySet(), highlightKeywords: Boolean = true, ltr: Boolean = false, timeSpentSeconds: Int? = null, subjectLabel: String = "", enrichment: UworldEnrichDto? = null, conceptUnitId: String? = null, onOpenConceptUnit: (String) -&gt; Unit = {}, onToggleRuleOut: (Int) -&gt; Unit = {}, onOptionSelected: (Int) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:QuizScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun QuizScreen( title: String, questions: List&lt;QuestionDto&gt;, onBack: () -&gt; Unit, sourcePath: String? = null, subjectName: String? = null, ltr: Boolean = false, // «دورة كاملة» (1.2.26): per-subject spans of an assembled // full-dawra quiz. Empty (the default) for every ordinary quiz — // the screen then renders and records exactly as before. sections: List&lt;QuizSectionSpan&gt; = emptyList(), onOpenConceptUnit: (String) -&gt; Unit = {}, // UWorld enrichment (1.2.63): responder statistics + original // figures per question id. Empty (the default) for every other // bank — those quizzes render exactly as before. enrichment: Map&lt;String, UworldEnrichDto&gt; = emptyMap(), // 1.2.70 O5: retry for the EMPTY-quiz state (a topic/session // missing from the downloaded envelope). Null (the default) // keeps the plain message for quizzes with no section behind // them; bank quizzes pass a re-download of their section. onRetrySection: (() -&gt; Unit)? = null )</ID>
@@ -88,13 +89,13 @@
     <ID>CyclomaticComplexMethod:ReverseTrainerScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ReverseTrainerScreen(onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:ReverseTrainerScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ReverseRoundList( rounds: List&lt;ReverseRoundDto&gt;, bestScores: Map&lt;String, Pair&lt;Int, Int&gt;&gt;, intruderStreak: Int, intruderBestStreak: Int, systemFilter: String?, patternFilter: String?, difficultyFilter: Int?, onSystemFilter: (String?) -&gt; Unit, onPatternFilter: (String?) -&gt; Unit, onDifficultyFilter: (Int?) -&gt; Unit, onPick: (ReverseRoundDto) -&gt; Unit, onMixed: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:SectionVerification.kt$SectionVerification$fun verifySectionCount(path: String, jsonString: String, moshi: Moshi): Int</ID>
-    <ID>CyclomaticComplexMethod:SignInGate.kt$@Composable fun SignInGate( onSignedIn: () -&gt; Unit, existingUser: FirebaseUser? = null )</ID>
+    <ID>CyclomaticComplexMethod:SignInGate.kt$@Composable // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S11/T22: sign-in logo decode, same pattern as S1. @Suppress("SwallowedException", "TooGenericExceptionCaught") fun SignInGate( onSignedIn: () -&gt; Unit, existingUser: FirebaseUser? = null )</ID>
     <ID>CyclomaticComplexMethod:TelegramLinkScreen.kt$@Composable fun TelegramLinkScreen(onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:TipsRepository.kt$TipsRepository$suspend fun ensurePack( context: Context, subject: String, entry: ManifestFileEntry? ): TipsPack?</ID>
     <ID>CyclomaticComplexMethod:VideoPlayerScreen.kt$@OptIn(UnstableApi::class, ExperimentalMaterial3Api::class) @Composable fun VideoPlayerScreen( videoFile: File?, title: String, onBack: () -&gt; Unit, videoFileUrl: String? = null, subtitleFile: File? = null, subtitleUrl: String? = null, onFullscreenChange: ((Boolean) -&gt; Unit)? = null )</ID>
-    <ID>CyclomaticComplexMethod:WataniGatewaySync.kt$WataniGatewaySync$suspend fun ensureAndSyncUser(context: Context, user: FirebaseUser)</ID>
+    <ID>CyclomaticComplexMethod:WataniGatewaySync.kt$WataniGatewaySync$@Suppress("TooGenericExceptionCaught") suspend fun ensureAndSyncUser(context: Context, user: FirebaseUser)</ID>
     <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$fun migratePlainHlsTree(item: LibraryItem): Boolean</ID>
-    <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$internal suspend fun fetchToTempResumable( requestFor: () -&gt; okhttp3.Request?, tempFile: File, expectedSize: Long = 0L, onProgress: (Float) -&gt; Unit = {} ): Result&lt;File&gt;</ID>
+    <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$private fun attemptFetch( base: okhttp3.Request, tempFile: File, expectedSize: Long, onProgress: (Float) -&gt; Unit ): FetchOutcome</ID>
     <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$private fun copySectionBodyToTemp( resp: okhttp3.Response, path: String, tempFile: File, existingBytes: Long, entry: ManifestFileEntry, onProgress: (Float) -&gt; Unit ): Result&lt;Unit&gt;</ID>
     <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$private fun downloadLibrarySubtitle(item: LibraryItem)</ID>
     <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$private fun executeSectionFetch( path: String, entry: ManifestFileEntry, tempFile: File, baseRequest: okhttp3.Request, onProgress: (Float) -&gt; Unit ): Result&lt;Unit&gt;</ID>
@@ -141,7 +142,7 @@
     <ID>LongMethod:BedsideDosingAndIcuSuiteScreen.kt$@Composable private fun SanfordRenalAntibioticsPane()</ID>
     <ID>LongMethod:BookletData.kt$BookletDownloadManager$fun startDownload(context: Context, path: String)</ID>
     <ID>LongMethod:BookletSheet.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun BookletSheet( request: BookletSheetRequest, onDismiss: () -&gt; Unit, onOpenBooklet: (file: File, title: String, path: String) -&gt; Unit )</ID>
-    <ID>LongMethod:BrandIntroScreen.kt$@Composable fun BrandIntroScreen(onDone: () -&gt; Unit)</ID>
+    <ID>LongMethod:BrandIntroScreen.kt$@Composable // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S3/T5: entry logo decode, same pattern as S1. @Suppress("SwallowedException", "TooGenericExceptionCaught") fun BrandIntroScreen(onDone: () -&gt; Unit)</ID>
     <ID>LongMethod:CaliperScreen.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun CaliperScreen(envelope: EcgEnvelope, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:CaseScoring.kt$fun computeCaseScore( c: ClinicalCaseDto, asked: Set&lt;String&gt;, revealedExams: Set&lt;String&gt;, revealedTests: Set&lt;String&gt;, diagnosisCorrect: Boolean ): CaseScore</ID>
     <ID>LongMethod:CasesScreen.kt$@Composable fun CasesScreen(cases: List&lt;ClinicalCaseDto&gt;, onCaseClick: (ClinicalCaseDto) -&gt; Unit)</ID>
@@ -157,7 +158,7 @@
     <ID>LongMethod:DdxTrainerScreen.kt$@Composable private fun DdxCasePlay( case: DdxCaseDto, dictionary: List&lt;DdxDictionaryEntry&gt;, hasFirstAttempt: Boolean, onFirstAttemptSaved: () -&gt; Unit, onExitToList: () -&gt; Unit )</ID>
     <ID>LongMethod:DdxTrainerScreen.kt$@Composable private fun DdxDiagnosisPicker( dictionary: List&lt;DdxDictionaryEntry&gt;, excludedKeys: Set&lt;String&gt;, allowFreeText: Boolean, fieldLabel: String, onPick: (DdxListEntry) -&gt; Unit )</ID>
     <ID>LongMethod:DdxTrainerScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun DdxTrainerScreen(onBack: () -&gt; Unit)</ID>
-    <ID>LongMethod:DosingDrillsScreen.kt$@Composable fun DosingDrillsScreen(onBack: () -&gt; Unit)</ID>
+    <ID>LongMethod:DosingDrillsScreen.kt$@Composable // Catch convention: T9 documented keep — reload failure sets a visible Arabic errorMessage and finally ends loading. @Suppress("TooGenericExceptionCaught") fun DosingDrillsScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:DosingDrillsScreen.kt$@Composable private fun DosingDrillCard( drill: DosingDrillDto, position: Int, total: Int, chosen: Int?, onChoose: (Int) -&gt; Unit, onNext: () -&gt; Unit )</ID>
     <ID>LongMethod:DosingDrillsScreen.kt$@Composable private fun DosingHome( drills: List&lt;DosingDrillDto&gt;, onStartAll: () -&gt; Unit, onStartWeak: (Set&lt;String&gt;) -&gt; Unit )</ID>
     <ID>LongMethod:DosingDrillsScreen.kt$@Composable private fun DosingSessionResult( score: DosingSessionScore, drillsById: Map&lt;String, DosingDrillDto&gt;, onRestart: () -&gt; Unit, onHome: () -&gt; Unit )</ID>
@@ -185,7 +186,7 @@
     <ID>LongMethod:FullDawraScreens.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun FullDawraDetailScreen( dawraName: String, inputs: List&lt;DawraSubjectSessions&gt;, files: Map&lt;String, ManifestFileEntry&gt;, downloadedSections: List&lt;DownloadedSectionEntity&gt;, downloadingPaths: Set&lt;String&gt;, downloadingProgress: Map&lt;String, Float&gt; = emptyMap(), bundleProgressByPath: Map&lt;String, sy.medpro.watani.data.BundleCounter&gt; = emptyMap(), onDownloadSection: (String, ManifestFileEntry) -&gt; Unit, onStart: () -&gt; Unit, onBack: () -&gt; Unit, // 1.2.32: per-subject tables of the downloaded standalone dawra // files. When this dawra's own file is among them it is the // coverage source — the dawra is complete from that file alone // and the missing-subjects machinery below steps aside. fileInputs: List&lt;DawraSubjectSessions&gt; = emptyList() )</ID>
     <ID>LongMethod:FullDawraScreens.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun FullDawraListScreen( inputs: List&lt;DawraSubjectSessions&gt;, loading: Boolean, onDawraClick: (String) -&gt; Unit, onBack: () -&gt; Unit, // 1.2.32: the standalone-file source — per-subject tables of the // downloaded dawrat_sessions files plus the manifest's counts, so // a dawra is listed (and complete) from its own file alone, and // even before anything is downloaded its file shows as available. fileInputs: List&lt;DawraSubjectSessions&gt; = emptyList(), files: Map&lt;String, ManifestFileEntry&gt; = emptyMap() )</ID>
     <ID>LongMethod:GatewayHlsDataSource.kt$GatewayHlsDataSource$override fun open(dataSpec: DataSpec): Long</ID>
-    <ID>LongMethod:GermanCasesScreen.kt$@Composable fun GermanCasesScreen(onBack: () -&gt; Unit)</ID>
+    <ID>LongMethod:GermanCasesScreen.kt$@Composable // Catch convention: T13 documented keep — same visible-error reload pattern as T9. @Suppress("TooGenericExceptionCaught") fun GermanCasesScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:GuidedReaderScreen.kt$@Composable fun GuidedReaderScreen( envelope: EcgEnvelope, strip: EcgStripDto, store: EcgProgressStore, onBack: () -&gt; Unit )</ID>
     <ID>LongMethod:HomeDashboardScreen.kt$@Composable private fun MyDayGoalsCard()</ID>
     <ID>LongMethod:HomeDashboardScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ExamCountdownCard()</ID>
@@ -198,7 +199,7 @@
     <ID>LongMethod:LibraryScreen.kt$@Composable private fun SubjectVideosScreen( subject: LibrarySubject, viewModel: LibraryViewModel, downloadingIds: Set&lt;String&gt;, downloadingProgress: Map&lt;String, Float&gt;, downloadErrors: Map&lt;String, String&gt;, onBack: () -&gt; Unit, onOpenReader: (LibraryItem, java.io.File?, String?) -&gt; Unit, onOpenError: (String) -&gt; Unit, onBookletClick: (BookletSheetRequest) -&gt; Unit )</ID>
     <ID>LongMethod:LibraryScreen.kt$@Composable private fun SubjectsGridScreen( subjects: List&lt;LibrarySubject&gt;, viewModel: LibraryViewModel, onBackToEntries: () -&gt; Unit, onOpenSubject: (String) -&gt; Unit )</ID>
     <ID>LongMethod:LibraryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun LibraryScreen( viewModel: LibraryViewModel = viewModel(), onReaderFullscreenChange: ((Boolean) -&gt; Unit)? = null, onOpenQuestionById: (String) -&gt; Unit = {}, onOpenDavidson: () -&gt; Unit = {}, onRequireActivation: () -&gt; Unit = {} )</ID>
-    <ID>LongMethod:LogbookRepository.kt$LogbookRepository$suspend fun syncNow(context: Context)</ID>
+    <ID>LongMethod:LogbookRepository.kt$LogbookRepository$private suspend fun pullDelta( context: Context, user: com.google.firebase.auth.FirebaseUser, syncUid: String, authFailedIn: Boolean ): PullOutcome</ID>
     <ID>LongMethod:LogbookScreen.kt$@Composable private fun LogbookEditor(context: Context, uid: String, entry: LogbookEntry, onClose: () -&gt; Unit)</ID>
     <ID>LongMethod:LogbookScreen.kt$@Composable private fun LogbookMain(context: Context, user: FirebaseUser)</ID>
     <ID>LongMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
@@ -221,11 +222,11 @@
     <ID>LongMethod:OfflineMedicalEncyclopediaScreens.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun OfflineEcgAtlasScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:OfflineMedicalEncyclopediaScreens.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SmartStudyPlannerScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:OfflineStudyVault.kt$OfflineStudyVault$fun ensureInitialized(context: Context)</ID>
-    <ID>LongMethod:OsceStationsScreen.kt$@Composable fun OsceStationsScreen(onBack: () -&gt; Unit)</ID>
+    <ID>LongMethod:OsceStationsScreen.kt$@Composable // Catch convention: T17 documented keep — same visible-error reload pattern as T9. @Suppress("TooGenericExceptionCaught") fun OsceStationsScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:OsceStationsScreen.kt$@Composable private fun OsceExamRunnerScreen( station: OsceStation, onFinish: () -&gt; Unit, onExit: () -&gt; Unit )</ID>
     <ID>LongMethod:OsceStationsScreen.kt$@Composable private fun OsceStationDetailScreen( station: OsceStation, onStartExam: () -&gt; Unit, onBack: () -&gt; Unit )</ID>
-    <ID>LongMethod:PdfViewerScreen.kt$@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class) @Composable fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -&gt; Unit, onDeleteCorrupt: (() -&gt; Unit)? = null, onFullscreenChange: ((Boolean) -&gt; Unit)? = null, onProgress: ((page: Int, totalPages: Int) -&gt; Unit)? = null, onOpenRecent: ((java.io.File, String) -&gt; Unit)? = null)</ID>
-    <ID>LongMethod:ProceduresScreen.kt$@Composable fun ProceduresWingScreen(onBack: () -&gt; Unit)</ID>
+    <ID>LongMethod:PdfViewerScreen.kt$@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class) @Composable // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S9/T18: uid read // fails to the same "" as signed-out (reading-progress prefs only); the open failure sets a visible error state. @Suppress("SwallowedException", "TooGenericExceptionCaught") fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -&gt; Unit, onDeleteCorrupt: (() -&gt; Unit)? = null, onFullscreenChange: ((Boolean) -&gt; Unit)? = null, onProgress: ((page: Int, totalPages: Int) -&gt; Unit)? = null, onOpenRecent: ((java.io.File, String) -&gt; Unit)? = null)</ID>
+    <ID>LongMethod:ProceduresScreen.kt$@Composable // Catch convention: T20 documented keep — same visible-error reload pattern as T9. @Suppress("TooGenericExceptionCaught") fun ProceduresWingScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:ProceduresScreen.kt$@Composable private fun ProcedureDetail( procedure: ProcedureDto, onStartTrain: () -&gt; Unit, onBackToList: () -&gt; Unit )</ID>
     <ID>LongMethod:ProceduresScreen.kt$@Composable private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -&gt; Unit)</ID>
     <ID>LongMethod:ProceduresScreen.kt$@Composable private fun ProceduresList(procedures: List&lt;ProcedureDto&gt;, onOpen: (ProcedureDto) -&gt; Unit)</ID>
@@ -239,15 +240,15 @@
     <ID>LongMethod:ReverseTrainerScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ReverseTrainerScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:ReverseTrainerScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ReverseRoundList( rounds: List&lt;ReverseRoundDto&gt;, bestScores: Map&lt;String, Pair&lt;Int, Int&gt;&gt;, intruderStreak: Int, intruderBestStreak: Int, systemFilter: String?, patternFilter: String?, difficultyFilter: Int?, onSystemFilter: (String?) -&gt; Unit, onPatternFilter: (String?) -&gt; Unit, onDifficultyFilter: (Int?) -&gt; Unit, onPick: (ReverseRoundDto) -&gt; Unit, onMixed: () -&gt; Unit )</ID>
     <ID>LongMethod:ShareCardRenderer.kt$ShareCardRenderer$fun render(context: Context, question: QuestionDto, subjectLabel: String): Bitmap</ID>
-    <ID>LongMethod:SignInGate.kt$@Composable fun SignInGate( onSignedIn: () -&gt; Unit, existingUser: FirebaseUser? = null )</ID>
+    <ID>LongMethod:SignInGate.kt$@Composable // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S11/T22: sign-in logo decode, same pattern as S1. @Suppress("SwallowedException", "TooGenericExceptionCaught") fun SignInGate( onSignedIn: () -&gt; Unit, existingUser: FirebaseUser? = null )</ID>
     <ID>LongMethod:StudyAlarmActivity.kt$StudyAlarmActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:SupportScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SupportScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:TelegramLinkScreen.kt$@Composable fun TelegramLinkScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:TipCardRenderer.kt$TipCardRenderer$fun render(context: Context, message: SupportMessage): Bitmap</ID>
     <ID>LongMethod:UpdateRequiredScreen.kt$@Composable fun UpdateRequiredScreen()</ID>
     <ID>LongMethod:VideoPlayerScreen.kt$@OptIn(UnstableApi::class, ExperimentalMaterial3Api::class) @Composable fun VideoPlayerScreen( videoFile: File?, title: String, onBack: () -&gt; Unit, videoFileUrl: String? = null, subtitleFile: File? = null, subtitleUrl: String? = null, onFullscreenChange: ((Boolean) -&gt; Unit)? = null )</ID>
-    <ID>LongMethod:WataniGatewaySync.kt$WataniGatewaySync$suspend fun ensureAndSyncUser(context: Context, user: FirebaseUser)</ID>
-    <ID>LongMethod:WataniRepository.kt$WataniRepository$internal suspend fun fetchToTempResumable( requestFor: () -&gt; okhttp3.Request?, tempFile: File, expectedSize: Long = 0L, onProgress: (Float) -&gt; Unit = {} ): Result&lt;File&gt;</ID>
+    <ID>LongMethod:WataniGatewaySync.kt$WataniGatewaySync$@Suppress("TooGenericExceptionCaught") suspend fun ensureAndSyncUser(context: Context, user: FirebaseUser)</ID>
+    <ID>LongMethod:WataniRepository.kt$WataniRepository$private fun attemptFetch( base: okhttp3.Request, tempFile: File, expectedSize: Long, onProgress: (Float) -&gt; Unit ): FetchOutcome</ID>
     <ID>LongMethod:WataniRepository.kt$WataniRepository$suspend fun downloadLibraryItem( item: LibraryItem, onProgress: (Float) -&gt; Unit = {} ): LibraryDownloadResult</ID>
     <ID>LongMethod:WataniRepository.kt$WataniRepository$suspend fun downloadSectionPair( path: String, entry: ManifestFileEntry, twinPath: String, twinEntry: ManifestFileEntry, onProgress: (Float) -&gt; Unit = {} ): Result&lt;Int&gt;</ID>
     <ID>LongMethod:WataniRepository.kt$WataniRepository$suspend fun fetchLibrary(retries: Int = 3): Result&lt;LibraryEnvelope?&gt;</ID>
@@ -256,6 +257,7 @@
     <ID>LongMethod:scoreCompute.kt$fun evaluateScoreSpec(specId: String, selections: Map&lt;String, Int&gt;): CalcOutcome</ID>
     <ID>LongParameterList:AnkiFlashcardScreen.kt$( subjects: List&lt;AnkiSubject&gt;, allCards: List&lt;AnkiCard&gt;, mastered: Set&lt;Int&gt;, wrongCount: Int, dueCount: Int, dueCountBySubject: Map&lt;String, Int&gt;, onSubjectSelected: (String) -&gt; Unit, onMixedSelected: () -&gt; Unit, onWrongSelected: () -&gt; Unit, onDueSelected: () -&gt; Unit )</ID>
     <ID>LongParameterList:AnkiFlashcardScreen.kt$( subjects: List&lt;String&gt;, topics: List&lt;String&gt;, selectedSubject: String, selectedTopic: String, onSubjectSelected: (String) -&gt; Unit, onTopicSelected: (String) -&gt; Unit )</ID>
+    <ID>LongParameterList:AppUpdate.kt$AppUpdate$( context: Context, part: File, metaFile: File, meta: PartMeta?, url: String, initialOffset: Long, request: Request.Builder, onProgress: (downloaded: Long, total: Long) -&gt; Unit )</ID>
     <ID>LongParameterList:ConceptsLogicTest.kt$ConceptsLogicTest$( id: String, subject: String?, topic: String?, weight: Int?, watani: Int? = null, damascus: Int? = null )</ID>
     <ID>LongParameterList:DawraSessionFileLogicTest.kt$DawraSessionFileLogicTest$( id: String = "NAT-TST-0001", subject: String = "الأذنية", session: String = "كانون 2025", question: String = "نص السؤال", options: List&lt;String&gt; = listOf("خ1", "خ2", "خ3"), correctIndex: Int? = 1, correctLabel: String? = "ب", explanation: DawraSessionExplanationDto? = null, sources: List&lt;String&gt;? = null, confidence: String? = null )</ID>
     <ID>LongParameterList:DdxTrainerScreen.kt$( index: Int, entry: DdxListEntry, isFirst: Boolean, isLast: Boolean, onMoveUp: () -&gt; Unit, onMoveDown: () -&gt; Unit, onRemove: (() -&gt; Unit)?, mnmChecked: Boolean?, onMnmToggle: ((Boolean) -&gt; Unit)? )</ID>
@@ -1496,6 +1498,13 @@
     <ID>MaxLineLength:scoreCompute.kt$item("stigmata", "علامات النزف الحديث بالتنظير", listOf(opt("لا شيء أو بقعة داكنة", 0), opt("دم أو خثرة ملتصقة أو وعاء نازف مرئي", 2)), stage = "post")</ID>
     <ID>MaxLineLength:scoreCompute.kt$partialHint = "الدرجة الكاملة تتطلب بنود 48 ساعة الستة أيضاً؛ تُفسَّر نسب الوفيات أدناه على المجموع الكلي 0–11 بعد اكتمال المرحلتين، فلا تُطبَّق على مجموع القبول وحده. وهذه النسخة لالتهاب البنكرياس غير الحصوي (نسخة الحصوي تختلف في بعض العتبات)."</ID>
     <ID>MemberNameEqualsClassName:Blake2b.kt$Blake2b.Digest$fun digest(): ByteArray</ID>
+    <ID>NestedBlockDepth:AppUpdate.kt$AppUpdate$private fun streamAttempt( context: Context, part: File, metaFile: File, meta: PartMeta?, url: String, initialOffset: Long, request: Request.Builder, onProgress: (downloaded: Long, total: Long) -&gt; Unit ): Boolean</ID>
+    <ID>NestedBlockDepth:BookletData.kt$BookletDownloadManager$private fun readHeaderBytes(f: File): ByteArray?</ID>
+    <ID>NestedBlockDepth:FirstAidMarkdownParserTest.kt$FirstAidMarkdownParserTest$private fun assertAllLinesRepresented(md: String, rendered: String)</ID>
+    <ID>NestedBlockDepth:RestrictedInventory.kt$RestrictedInventory$private fun wipeSectionCache(context: Context)</ID>
+    <ID>NestedBlockDepth:ResumableDownload.kt$ImageHeaderCheck$private fun readHead(file: java.io.File): ByteArray?</ID>
+    <ID>NestedBlockDepth:WataniRepository.kt$WataniRepository$private fun attemptFetch( base: okhttp3.Request, tempFile: File, expectedSize: Long, onProgress: (Float) -&gt; Unit ): FetchOutcome</ID>
+    <ID>NestedBlockDepth:WataniRepository.kt$WataniRepository$private fun downloadLibrarySubtitle(item: LibraryItem)</ID>
     <ID>NewLineAtEndOfFile:LeaderboardScreen.kt$sy.medpro.watani.ui.leaderboard.LeaderboardScreen.kt</ID>
     <ID>ReturnCount:AnkiModels.kt$AnkiValidation$fun validatedParse(text: String, moshi: com.squareup.moshi.Moshi): AnkiSet?</ID>
     <ID>ReturnCount:AnnouncementStore.kt$AnnouncementStore$suspend fun fetchRemote(): List&lt;Announcement&gt;?</ID>
@@ -1504,6 +1513,7 @@
     <ID>ReturnCount:AppUpdate.kt$AppUpdate$fun parseMeta(text: String?): PartMeta?</ID>
     <ID>ReturnCount:AuscultationQuizScreen.kt$fun playCurrent()</ID>
     <ID>ReturnCount:BookletData.kt$BookletCatalog$private fun parsed(context: Context): Parsed</ID>
+    <ID>ReturnCount:BookletData.kt$BookletDownloadManager$private fun hasPdfHeader(f: File): Boolean</ID>
     <ID>ReturnCount:ConceptsModels.kt$fun conceptImageRelativePath(image: String?): String?</ID>
     <ID>ReturnCount:ConceptsModels.kt$fun findConceptUnit( units: List&lt;ConceptUnitDto&gt;, subjectName: String?, topicCandidates: List&lt;String?&gt; ): ConceptUnitDto?</ID>
     <ID>ReturnCount:ConceptsModels.kt$fun resolveSelfTestCorrectIndex(correctIndex: Int?, optionsCount: Int): Int?</ID>
@@ -1542,10 +1552,10 @@
     <ID>ReturnCount:LibraryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun LibraryScreen( viewModel: LibraryViewModel = viewModel(), onReaderFullscreenChange: ((Boolean) -&gt; Unit)? = null, onOpenQuestionById: (String) -&gt; Unit = {}, onOpenDavidson: () -&gt; Unit = {}, onRequireActivation: () -&gt; Unit = {} )</ID>
     <ID>ReturnCount:LogbookRepository.kt$LogbookRepository$@Synchronized fun discardLocal(context: Context, uid: String, id: String)</ID>
     <ID>ReturnCount:LogbookRepository.kt$LogbookRepository$@Synchronized fun flushDraft(context: Context, uid: String, draft: LogbookEntry)</ID>
-    <ID>ReturnCount:LogbookRepository.kt$LogbookRepository$suspend fun syncNow(context: Context)</ID>
+    <ID>ReturnCount:LogbookRepository.kt$LogbookRepository$private suspend fun pullDelta( context: Context, user: com.google.firebase.auth.FirebaseUser, syncUid: String, authFailedIn: Boolean ): PullOutcome</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$fun requestTab(tab: AppTab): Boolean</ID>
-    <ID>ReturnCount:MainViewModel.kt$MainViewModel$private suspend fun prefetchExplanations(path: String): String?</ID>
-    <ID>ReturnCount:MainViewModel.kt$MainViewModel$private suspend fun prefetchUworldMedia(path: String): String?</ID>
+    <ID>ReturnCount:MainViewModel.kt$MainViewModel$@Suppress("TooGenericExceptionCaught") private suspend fun prefetchExplanations(path: String): String?</ID>
+    <ID>ReturnCount:MainViewModel.kt$MainViewModel$@Suppress("TooGenericExceptionCaught") private suspend fun prefetchUworldMedia(path: String): String?</ID>
     <ID>ReturnCount:MistakesBank.kt$MistakesSrs$fun onCorrect(state: MistakeSrsState): MistakeSrsState</ID>
     <ID>ReturnCount:MistakesBankScreen.kt$private fun dueLabel(entry: MistakeEntry, now: Long): String</ID>
     <ID>ReturnCount:OfflineStudyVault.kt$OfflineStudyVault$fun applyAdminExamDate(context: Context, dateString: String?)</ID>
@@ -1556,6 +1566,7 @@
     <ID>ReturnCount:RestrictedFileStore.kt$RestrictedFileStore$fun decryptForReader(context: Context, path: String): File?</ID>
     <ID>ReturnCount:RestrictedFileStore.kt$RestrictedFileStore$fun migratePlainFile(context: Context, plainFile: File, path: String): Boolean</ID>
     <ID>ReturnCount:RestrictedFileStore.kt$RestrictedFileStore$fun readRestrictedText(context: Context, path: String): String?</ID>
+    <ID>ReturnCount:ResumableDownload.kt$ImageHeaderCheck$fun fileMatchesKnownFormat(file: java.io.File): Boolean</ID>
     <ID>ReturnCount:ResumableDownload.kt$RangeResumePolicy$fun parseContentRangeStart(header: String?): Long?</ID>
     <ID>ReturnCount:ResumableDownload.kt$RangeResumePolicy$fun parseContentRangeTotal(header: String?): Long</ID>
     <ID>ReturnCount:SectionCacheCrypto.kt$SectionCacheCrypto$fun readText(context: Context, file: File): String?</ID>
@@ -1602,15 +1613,17 @@
     <ID>ReturnCount:WorkerActivationApi.kt$WorkerActivationApi$suspend fun checkRevocationIfOnline(context: Context): RefreshOutcome</ID>
     <ID>ReturnCount:calcCompute.kt$fun evaluateCalcSpec(specId: String, inputs: Map&lt;String, Double&gt;): CalcOutcome</ID>
     <ID>ReturnCount:scoreCompute.kt$fun evaluateScoreSpec(specId: String, selections: Map&lt;String, Int&gt;): CalcOutcome</ID>
-    <ID>ThrowsCount:AppUpdate.kt$AppUpdate$private fun downloadOnce( context: Context, url: String, onProgress: (downloaded: Long, total: Long) -&gt; Unit ): Boolean</ID>
+    <ID>ThrowsCount:AppUpdate.kt$AppUpdate$private fun streamAttempt( context: Context, part: File, metaFile: File, meta: PartMeta?, url: String, initialOffset: Long, request: Request.Builder, onProgress: (downloaded: Long, total: Long) -&gt; Unit ): Boolean</ID>
     <ID>ThrowsCount:BookletData.kt$BookletDownloadManager$fun startDownload(context: Context, path: String)</ID>
-    <ID>ThrowsCount:WataniRepository.kt$WataniRepository$internal suspend fun fetchToTempResumable( requestFor: () -&gt; okhttp3.Request?, tempFile: File, expectedSize: Long = 0L, onProgress: (Float) -&gt; Unit = {} ): Result&lt;File&gt;</ID>
+    <ID>ThrowsCount:WataniRepository.kt$WataniRepository$private fun attemptFetch( base: okhttp3.Request, tempFile: File, expectedSize: Long, onProgress: (Float) -&gt; Unit ): FetchOutcome</ID>
     <ID>TooGenericExceptionThrown:MainActivity.kt$MainActivity$throw RuntimeException("Watani Crashlytics test crash (debug builds only)")</ID>
     <ID>TooGenericExceptionThrown:WataniRepository.kt$WataniRepository$throw Exception("تعذر حفظ ملف المكتبة على الجهاز")</ID>
     <ID>TooGenericExceptionThrown:WataniRepository.kt$WataniRepository$throw Exception("ملف المكتبة غير صالح")</ID>
     <ID>TooManyFunctions:AllDrawerScreens.kt$sy.medpro.watani.ui.drawer.AllDrawerScreens.kt</ID>
     <ID>TooManyFunctions:AppUpdate.kt$AppUpdate</ID>
+    <ID>TooManyFunctions:BookletData.kt$BookletDownloadManager</ID>
     <ID>TooManyFunctions:ConceptsScreens.kt$sy.medpro.watani.ui.concepts.ConceptsScreens.kt</ID>
+    <ID>TooManyFunctions:ContentEncryption.kt$ContentEncryption</ID>
     <ID>TooManyFunctions:DavidsonModels.kt$DavidsonAccess</ID>
     <ID>TooManyFunctions:DavidsonStore.kt$DavidsonStore</ID>
     <ID>TooManyFunctions:EcgProgress.kt$EcgProgressStore</ID>
@@ -1628,9 +1641,11 @@
     <ID>TooManyFunctions:NewClinicalFeaturesScreens.kt$sy.medpro.watani.ui.features.NewClinicalFeaturesScreens.kt</ID>
     <ID>TooManyFunctions:OfflineStudyVault.kt$OfflineStudyVault</ID>
     <ID>TooManyFunctions:ReminderSettings.kt$ReminderSettings</ID>
+    <ID>TooManyFunctions:RestrictedInventory.kt$RestrictedInventory</ID>
     <ID>TooManyFunctions:ReverseScoring.kt$sy.medpro.watani.ui.reverse.ReverseScoring.kt</ID>
     <ID>TooManyFunctions:ReverseTrainerScreen.kt$sy.medpro.watani.ui.reverse.ReverseTrainerScreen.kt</ID>
     <ID>TooManyFunctions:SectionCountChecks.kt$SectionCountChecks</ID>
+    <ID>TooManyFunctions:SectionVerification.kt$SectionVerification</ID>
     <ID>TooManyFunctions:StudyNotifications.kt$StudyNotifications</ID>
     <ID>TooManyFunctions:WataniRepository.kt$WataniRepository</ID>
     <ID>TooManyFunctions:Widgets.kt$Widgets</ID>

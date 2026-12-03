@@ -20,7 +20,9 @@ import retrofit2.converter.moshi.MoshiConverterFactory
 import java.io.File
 import kotlin.text.Charsets
 
-// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S14/T24: cache-read family returns null = «unavailable» (callers render that state); other sites convert to Result.failure or fall back to cache — documented family contract.
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S14/T24:
+// cache-read family returns null = «unavailable» (callers render that state); other sites convert to Result.failure
+// or fall back to cache — documented family contract.
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 class WataniRepository(context: Context) {
 

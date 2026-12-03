@@ -74,7 +74,8 @@ enum class RefreshOutcome {
  * token) stay in the global file. The code itself is stored; no code
  * secret exists beyond the code.
  */
-// Catch convention: T25 documented keep — activation failures are logged and return a visible failure pair; prefs migration logs Log.w and keeps the plain store (SEC-S7). Fail-closed throughout.
+// Catch convention: T25 documented keep — activation failures are logged and return a visible failure pair; prefs
+// migration logs Log.w and keeps the plain store (SEC-S7). Fail-closed throughout.
 @Suppress("TooGenericExceptionCaught")
 object WorkerActivationApi {
 
