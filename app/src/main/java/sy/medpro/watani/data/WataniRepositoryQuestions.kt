@@ -10,18 +10,28 @@ internal fun WataniRepository.findQuestionsInEnvelope(
 ) {
     for (topic in envelope.topics.orEmpty()) {
         for (q in topic.questions.orEmpty()) {
-            val id = q.id?.trim()
-            if (id != null && id in idSet && id !in result) {
-                result[id] = q to (topic.name ?: envelope.subjectName ?: "")
-            }
+            collectQuestionMatch(q, idSet, topic.name ?: envelope.subjectName ?: "", result)
         }
     }
     for (session in envelope.sessions.orEmpty()) {
         for (q in session.questions.orEmpty()) {
-            val id = q.id?.trim()
-            if (id != null && id in idSet && id !in result) {
-                result[id] = q to (session.name ?: envelope.subjectName ?: "")
-            }
+            collectQuestionMatch(q, idSet, session.name ?: envelope.subjectName ?: "", result)
         }
+    }
+}
+
+/** The match-and-insert step of findQuestionsInEnvelope, extracted
+ * verbatim: the label expression is a pure read of immutable DTO
+ * fields, so evaluating it per question instead of only on a match
+ * changes nothing observable. */
+internal fun collectQuestionMatch(
+    q: QuestionDto,
+    idSet: Set<String>,
+    label: String,
+    result: MutableMap<String, Pair<QuestionDto, String>>
+) {
+    val id = q.id?.trim()
+    if (id != null && id in idSet && id !in result) {
+        result[id] = q to label
     }
 }
