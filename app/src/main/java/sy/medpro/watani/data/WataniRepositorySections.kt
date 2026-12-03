@@ -283,7 +283,7 @@ internal fun WataniRepository.downloadSectionPairFile(
     val subjectTarget = getSectionFile(path)
     val subjectBackup = File(subjectTarget.parentFile, "${subjectTarget.name}.pairbak")
     val hadSubjectFile = subjectTarget.exists()
-    val previousSubjectEntity = _downloadedSectionsFlow.value
+    val previousSubjectEntity = downloadedSectionsState.value
         .firstOrNull { it.sectionPath == path }
     var failure: Result<Int>? = null
     if (hadSubjectFile) {
@@ -339,7 +339,7 @@ internal fun WataniRepository.downloadSectionPairContent(
             saveDownloadedSection(previousSubjectEntity)
         } else {
             prefs.edit().remove(path).apply()
-            _downloadedSectionsFlow.value = loadDownloadedSections()
+            downloadedSectionsState.value = loadDownloadedSections()
             subjectEnvelopeCache.evict(path)
             yearsEnvelopeCache.evict(path)
         }

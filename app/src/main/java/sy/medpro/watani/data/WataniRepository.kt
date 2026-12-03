@@ -97,8 +97,8 @@ class WataniRepository(context: Context) {
     // Dispatchers.IO by [init] below; every later mutation still
     // reloads synchronously on its own (background) call path, as
     // before.
-    internal val _downloadedSectionsFlow = MutableStateFlow<List<DownloadedSectionEntity>>(emptyList())
-    val downloadedSectionsFlow: Flow<List<DownloadedSectionEntity>> = _downloadedSectionsFlow.asStateFlow()
+    internal val downloadedSectionsState = MutableStateFlow<List<DownloadedSectionEntity>>(emptyList())
+    val downloadedSectionsFlow: Flow<List<DownloadedSectionEntity>> = downloadedSectionsState.asStateFlow()
 
     private val registryScope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
@@ -108,7 +108,7 @@ class WataniRepository(context: Context) {
     // correctness depends on the registry (the hash-stamped parse
     // caches) join this job first — see getYearsEnvelope.
     private val registryLoadJob = registryScope.launch {
-        _downloadedSectionsFlow.value = loadDownloadedSections()
+        downloadedSectionsState.value = loadDownloadedSections()
     }
 
     // Parsed-envelope cache (1.2.27): getSubjectEnvelope used to
@@ -193,7 +193,7 @@ class WataniRepository(context: Context) {
     internal fun saveDownloadedSection(entity: DownloadedSectionEntity) {
         val value = "${entity.version}|${entity.hash}|${entity.count}|${entity.downloadedAt}"
         prefs.edit().putString(entity.sectionPath, value).apply()
-        _downloadedSectionsFlow.value = loadDownloadedSections()
+        downloadedSectionsState.value = loadDownloadedSections()
         // Fresh bytes on disk: any envelope parsed from the previous
         // download of this section is stale (1.2.27 cache).
         subjectEnvelopeCache.evict(entity.sectionPath)
@@ -210,7 +210,7 @@ class WataniRepository(context: Context) {
     /** Reloads the downloaded-sections flow from prefs (after an
      * external wipe, e.g. sign-out or deactivation from another screen). */
     fun refreshDownloadedSections() {
-        _downloadedSectionsFlow.value = loadDownloadedSections()
+        downloadedSectionsState.value = loadDownloadedSections()
         // An external wipe may have removed section files behind
         // the registry's back — never serve a parsed envelope for
         // content whose on-disk state was just reset (1.2.27).
@@ -624,7 +624,7 @@ class WataniRepository(context: Context) {
         try {
             val manifest = fetchManifestForRefresh()
             val entry = manifest?.files?.get(path)
-            val entity = _downloadedSectionsFlow.value
+            val entity = downloadedSectionsState.value
                 .firstOrNull { it.sectionPath == path }
             if (manifest != null && entry != null && sectionNeedsRefresh(entity, entry)) {
                 result = downloadSection(path, entry).isSuccess
@@ -665,7 +665,7 @@ class WataniRepository(context: Context) {
             val files = manifest?.files
             if (files != null) {
                 // registry as each section lands.
-                val installed = _downloadedSectionsFlow.value.filter { entity ->
+                val installed = downloadedSectionsState.value.filter { entity ->
                     entity.sectionPath !in excludePaths &&
                         BANK_SECTION_PREFIXES.any { entity.sectionPath.startsWith(it) }
                 }
@@ -1027,7 +1027,7 @@ class WataniRepository(context: Context) {
             // this path AND the entry was parsed from bytes with
             // the registry's current hash — a re-download swaps
             // the hash and the stale parse is dropped inside get().
-            val registryHash = _downloadedSectionsFlow.value
+            val registryHash = downloadedSectionsState.value
                 .firstOrNull { it.sectionPath == path }?.hash
             if (registryHash != null) {
                 subjectEnvelopeCache.get(path, registryHash)?.let { return@withContext it }
@@ -1060,7 +1060,7 @@ class WataniRepository(context: Context) {
      * Cheap and synchronous: two prefs reads, no file I/O, no parse
      * of the shard body. */
     fun sessionCountsIndexEntry(path: String): SessionCountsIndexEntry? {
-        val registryHash = _downloadedSectionsFlow.value
+        val registryHash = downloadedSectionsState.value
             .firstOrNull { it.sectionPath == path }?.hash
         return try {
             val raw = registryHash?.let { sessionCountsPrefs.getString(path, null) }
@@ -1109,7 +1109,7 @@ class WataniRepository(context: Context) {
                 // Parse cache (F5, 1.2.45): same registry-hash guard
                 // as getSubjectEnvelope — served only when parsed
                 // from bytes with the registry's current hash.
-                val registryHash = _downloadedSectionsFlow.value
+                val registryHash = downloadedSectionsState.value
                     .firstOrNull { it.sectionPath == path }?.hash
                 if (registryHash != null) {
                     dawraRecordsCache.get(path, registryHash)?.let { return@withContext it }
@@ -1155,7 +1155,7 @@ class WataniRepository(context: Context) {
             // holds this path AND the entry was parsed from bytes
             // with the registry's current hash; a re-download swaps
             // the hash and the stale parse is dropped inside get().
-            val registryHash = _downloadedSectionsFlow.value
+            val registryHash = downloadedSectionsState.value
                 .firstOrNull { it.sectionPath == path }?.hash
             if (registryHash != null) {
                 yearsEnvelopeCache.get(path, registryHash)?.let { return@withContext it }
@@ -1658,7 +1658,7 @@ class WataniRepository(context: Context) {
             // the stale parse is dropped inside get(). Without a
             // registry entry there is nothing to guard against, so
             // the pack is read fresh exactly as before.
-            val registryHash = _downloadedSectionsFlow.value
+            val registryHash = downloadedSectionsState.value
                 .firstOrNull { it.sectionPath == "concepts.json" }?.hash
             if (registryHash != null) {
                 conceptsEnvelopeCache.get("concepts.json", registryHash)
@@ -1722,7 +1722,7 @@ class WataniRepository(context: Context) {
                     ?: return@withContext ConceptsServerStatus(known = false)
                 val entry = manifest.files?.get("concepts.json")
                     ?: return@withContext ConceptsServerStatus(known = false)
-                val entity = _downloadedSectionsFlow.value
+                val entity = downloadedSectionsState.value
                     .firstOrNull { it.sectionPath == "concepts.json" }
                 ConceptsServerStatus(
                     known = true,
@@ -1774,7 +1774,7 @@ class WataniRepository(context: Context) {
                     ?: return@withContext ConceptsPackDownloadResult(false, 0)
                 val entry = manifest.files?.get("concepts.json")
                     ?: return@withContext ConceptsPackDownloadResult(false, 0)
-                val installed = _downloadedSectionsFlow.value
+                val installed = downloadedSectionsState.value
                     .firstOrNull { it.sectionPath == "concepts.json" }
                 val sectionOk = if (installed != null && !sectionNeedsRefresh(installed, entry)) {
                     onProgress(CONCEPTS_SECTION_PROGRESS_SHARE)
@@ -1813,11 +1813,11 @@ class WataniRepository(context: Context) {
      * always did. Building parses each envelope once through
      * [getSubjectEnvelope], which caches the parse for later. */
     internal suspend fun questionIndex(): Map<String, String> {
-        val fingerprint = _downloadedSectionsFlow.value
+        val fingerprint = downloadedSectionsState.value
             .joinToString(";") { "${it.sectionPath}|${it.hash}" }
         val cached = questionIdIndex
         if (cached != null && questionIdIndexFingerprint == fingerprint) return cached
-        val entries = _downloadedSectionsFlow.value.mapNotNull { entity ->
+        val entries = downloadedSectionsState.value.mapNotNull { entity ->
             val path = entity.sectionPath
             // Only subject-envelope families can hold bank
             // questions; the pack files (cases.json, ecg.json, …)
