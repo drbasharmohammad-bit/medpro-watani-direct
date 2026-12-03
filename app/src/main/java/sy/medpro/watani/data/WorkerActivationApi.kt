@@ -118,7 +118,7 @@ object WorkerActivationApi {
      * it — that check is untouched. This seam is kept (always false)
      * so the removal itself stays unit-provable: no stamp age, not
      * even a year offline, ever expires access. */
-    @Suppress("UNUSED_PARAMETER")
+    @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
     fun isLeaseExpired(lastVerifiedAtMs: Long, nowMs: Long): Boolean = false
 
     /**
@@ -156,12 +156,12 @@ object WorkerActivationApi {
         "uwenrich/media/"
     )
 
-    private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+    internal val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
     // D12/C7: the factory INTERACTIVE profile — the same
     // 30 s connect / 60 s read / 45 s call-cap discipline this
     // client always had, now from the one construction site.
-    private val client = sy.medpro.watani.security.NetworkFactory.client(
+    internal val client = sy.medpro.watani.security.NetworkFactory.client(
         sy.medpro.watani.security.NetworkFactory.Profile.INTERACTIVE
     )
 
@@ -338,44 +338,44 @@ object WorkerActivationApi {
      * file has no token yet, so it never overwrites a live activation. */
     private fun adoptLegacyTokenIfOwned(context: Context, uid: String) {
         val owned = activationPrefs(context, uid)
-        if (!owned.getString(KEY_TOKEN, null).isNullOrBlank()) return
         val legacy = activationPrefs(context, null)
-        val token = legacy.getString(KEY_TOKEN, null) ?: return
-        if (token.isBlank()) return
-        if (tokenPayloadUid(token) != uid) return
-        owned.edit()
-            .putBoolean(KEY_ACTIVATED, legacy.getBoolean(KEY_ACTIVATED, false))
-            .putString(KEY_CODE, legacy.getString(KEY_CODE, null))
-            .putString(KEY_TOKEN, token)
-            .putLong(KEY_EXPIRES_AT, legacy.getLong(KEY_EXPIRES_AT, 0L))
-            .apply()
-        legacy.edit()
-            .remove(KEY_ACTIVATED).remove(KEY_CODE).remove(KEY_TOKEN).remove(KEY_EXPIRES_AT)
-            .apply()
+        val token = legacy.getString(KEY_TOKEN, null)
+        if (owned.getString(KEY_TOKEN, null).isNullOrBlank() && !token.isNullOrBlank() &&
+            tokenPayloadUid(token) == uid
+        ) {
+            owned.edit()
+                .putBoolean(KEY_ACTIVATED, legacy.getBoolean(KEY_ACTIVATED, false))
+                .putString(KEY_CODE, legacy.getString(KEY_CODE, null))
+                .putString(KEY_TOKEN, token)
+                .putLong(KEY_EXPIRES_AT, legacy.getLong(KEY_EXPIRES_AT, 0L))
+                .apply()
+            legacy.edit()
+                .remove(KEY_ACTIVATED).remove(KEY_CODE).remove(KEY_TOKEN).remove(KEY_EXPIRES_AT)
+                .apply()
+        }
     }
 
-    fun isActivated(context: Context): Boolean {
-        val uid = currentUid() ?: return false
-        adoptLegacyTokenIfOwned(context, uid)
-        val prefs = activationPrefs(context, uid)
-        if (!prefs.getBoolean(KEY_ACTIVATED, false)) return false
-        val token = prefs.getString(KEY_TOKEN, null)
-        if (token.isNullOrBlank()) return false
-        val expiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
-        // expiresAt == 0 means the server gave no expiry: treat as valid.
-        return expiresAt == 0L || expiresAt > System.currentTimeMillis()
-    }
+    fun isActivated(context: Context): Boolean =
+        currentUid()?.let { uid ->
+            adoptLegacyTokenIfOwned(context, uid)
+            val prefs = activationPrefs(context, uid)
+            val expiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
+            // expiresAt == 0 means the server gave no expiry: treat as valid.
+            prefs.getBoolean(KEY_ACTIVATED, false) &&
+                !prefs.getString(KEY_TOKEN, null).isNullOrBlank() &&
+                (expiresAt == 0L || expiresAt > System.currentTimeMillis())
+        } ?: false
 
     /** True when the account was activated before but the token has expired. */
-    fun hasExpiredToken(context: Context): Boolean {
-        val uid = currentUid() ?: return false
-        adoptLegacyTokenIfOwned(context, uid)
-        val prefs = activationPrefs(context, uid)
-        if (!prefs.getBoolean(KEY_ACTIVATED, false)) return false
-        if (prefs.getString(KEY_TOKEN, null).isNullOrBlank()) return false
-        val expiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
-        return expiresAt != 0L && expiresAt <= System.currentTimeMillis()
-    }
+    fun hasExpiredToken(context: Context): Boolean =
+        currentUid()?.let { uid ->
+            adoptLegacyTokenIfOwned(context, uid)
+            val prefs = activationPrefs(context, uid)
+            val expiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
+            prefs.getBoolean(KEY_ACTIVATED, false) &&
+                !prefs.getString(KEY_TOKEN, null).isNullOrBlank() &&
+                expiresAt != 0L && expiresAt <= System.currentTimeMillis()
+        } ?: false
 
     fun activatedCode(context: Context): String? {
         val uid = currentUid() ?: return null
@@ -467,7 +467,7 @@ object WorkerActivationApi {
         }
     }
 
-    private fun storeActivation(context: Context, uid: String?, code: String, token: String, expiresAt: Long) {
+    internal fun storeActivation(context: Context, uid: String?, code: String, token: String, expiresAt: Long) {
         activationPrefs(context, uid).edit()
             .putBoolean(KEY_ACTIVATED, true)
             .putString(KEY_CODE, code)
@@ -594,72 +594,7 @@ object WorkerActivationApi {
         withContext(Dispatchers.IO) {
             val trimmed = code.trim()
             if (trimmed.isBlank()) return@withContext Pair(false, "يرجى إدخال كود تفعيل صالح.")
-            try {
-                // Phase-2 hardening: authenticated activation — the
-                // Firebase ID token (same getIdToken pattern as the
-                // neighbouring restore/register calls) proves the uid/
-                // email; the gateway verifies it and, when present,
-                // takes the identity from the token ONLY. The legacy
-                // body fields stay for the transitional contract.
-                val idToken = try {
-                    user.getIdToken(false).await().token
-                } catch (_: Exception) {
-                    null
-                }
-                // Audit fix (21 Nov 2026, SEC-A1): FAIL CLOSED. The old
-                // code swallowed a getIdToken failure and sent the
-                // activation WITHOUT the token, which dropped the
-                // request onto the gateway's legacy uid-only shape —
-                // identity by self-declared uid. The neighbouring
-                // restore/register calls already refuse to send
-                // tokenless; activation now does the same. Without a
-                // verified identity there is no activation attempt at
-                // all (and this is what makes switching the gateway's
-                // uid-only flag off safe for real students).
-                if (idToken.isNullOrBlank()) {
-                    return@withContext Pair(
-                        false,
-                        "تعذر التحقق من الحساب — تحقق من الاتصال ثم أعد المحاولة."
-                    )
-                }
-                val bodyJson = JSONObject().apply {
-                    put("code", trimmed)
-                    put("uid", user.uid)
-                    put("email", user.email ?: "")
-                    put("device", DeviceInfo.toJson(context))
-                    put("displayName", user.displayName ?: "")
-                    put("deviceId", deviceId(context))
-                    put("idToken", idToken)
-                }.toString()
-                val request = Request.Builder()
-                    .url("$WORKER_BASE/v1/activate")
-                    .post(bodyJson.toRequestBody(JSON_MEDIA_TYPE))
-                    .build()
-                client.newCall(request).execute().use { resp ->
-                    val text = resp.body?.string() ?: "{}"
-                    val json = try {
-                        JSONObject(text)
-                    } catch (_: Exception) {
-                        JSONObject()
-                    }
-                    if (!resp.isSuccessful || !json.optBoolean("ok", false)) {
-                        // Arabic user text (M14); raw server string only logged.
-                        val serverError = json.optString("error", "").takeIf { it.isNotBlank() } ?: ""
-                        return@withContext Pair(false, arabicActivationError(serverError, resp.code))
-                    }
-                    val token = json.optString("token", "")
-                    if (token.isBlank()) {
-                        return@withContext Pair(false, "استجابة التفعيل بلا رمز — أعد المحاولة.")
-                    }
-                    storeActivation(context, user.uid, trimmed, token, parseExpiresAt(json))
-                    // Best-effort FCM token upload: never fails activation.
-                    try { uploadFcmToken(context) } catch (_: Exception) { }
-                    Pair(true, "تم تفعيل الحساب والجهاز بنجاح!")
-                }
-            } catch (e: Exception) {
-                Log.d("WorkerActivationApi", "activate network failure: ${e.localizedMessage}")
-                Pair(false, "تعذر الاتصال بخادم التفعيل — تحقق من الشبكة وحاول مجددًا.")
-            }
+            activatePair(context, user, trimmed)
         }
 
     /**
@@ -836,37 +771,42 @@ object WorkerActivationApi {
     private val lastRevocationCheckMs = java.util.concurrent.atomic.AtomicLong(0L)
     private val revocationCheckInFlight = AtomicBoolean(false)
 
-    fun isOnline(context: Context): Boolean {
-        return try {
-            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-                ?: return false
-            val network = cm.activeNetwork ?: return false
-            val caps = cm.getNetworkCapabilities(network) ?: return false
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        } catch (_: Exception) {
-            false
+    fun isOnline(context: Context): Boolean = try {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        when {
+            cm == null -> false
+            else -> {
+                val network = cm.activeNetwork
+                val caps = if (network != null) cm.getNetworkCapabilities(network) else null
+                caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            }
         }
+    } catch (_: Exception) {
+        false
     }
 
     suspend fun checkRevocationIfOnline(context: Context): RefreshOutcome {
-        if (!isActivated(context)) return RefreshOutcome.UNAVAILABLE
-        if (!isOnline(context)) return RefreshOutcome.UNAVAILABLE
+        var result: RefreshOutcome? = null
         val now = System.currentTimeMillis()
-        if (now - lastRevocationCheckMs.get() < REVOCATION_CHECK_INTERVAL_MS) return RefreshOutcome.UNAVAILABLE
-        if (!revocationCheckInFlight.compareAndSet(false, true)) return RefreshOutcome.UNAVAILABLE
-        return try {
-            lastRevocationCheckMs.set(now)
-            when (val outcome = tryRefresh(context)) {
-                RefreshOutcome.REVOKED -> {
-                    // Proven by the server (401/403): clear + wipe + prompt.
-                    notifyActivationLost(context)
-                    outcome
+        if (isActivated(context) && isOnline(context) &&
+            now - lastRevocationCheckMs.get() >= REVOCATION_CHECK_INTERVAL_MS &&
+            revocationCheckInFlight.compareAndSet(false, true)
+        ) {
+            result = try {
+                lastRevocationCheckMs.set(now)
+                when (val outcome = tryRefresh(context)) {
+                    RefreshOutcome.REVOKED -> {
+                        // Proven by the server (401/403): clear + wipe + prompt.
+                        notifyActivationLost(context)
+                        outcome
+                    }
+                    else -> outcome
                 }
-                else -> outcome
+            } finally {
+                revocationCheckInFlight.set(false)
             }
-        } finally {
-            revocationCheckInFlight.set(false)
         }
+        return result ?: RefreshOutcome.UNAVAILABLE
     }
 
     /**
@@ -880,24 +820,30 @@ object WorkerActivationApi {
      * and `identity_required` (HTTP 428) is NEVER a revocation here.
      */
     private fun refreshInternal(context: Context): Pair<String?, Boolean> {
-        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: return Pair(null, false)
-        adoptLegacyTokenIfOwned(context, uid)
-        val prefs = activationPrefs(context, uid)
-        val oldToken = prefs.getString(KEY_TOKEN, null) ?: return Pair(null, false)
-        return try {
-            val verdict = RefreshResponse.driveRefresh(
-                fetchIdToken = { firebaseIdTokenBlocking() },
-                attempt = { executeRefreshOnce(context, uid, oldToken, it) },
-                store = { s -> storeActivation(context, uid, prefs.getString(KEY_CODE, null) ?: "", s.token, s.expiresAtMillis) }
-            )
-            when (verdict) {
-                is RefreshVerdict.Success -> Pair(verdict.token, false)
-                RefreshVerdict.Revoked -> Pair(null, true)
-                else -> Pair(null, false)
+        var result: Pair<String?, Boolean>? = null
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+        if (uid != null) {
+            adoptLegacyTokenIfOwned(context, uid)
+            val prefs = activationPrefs(context, uid)
+            val oldToken = prefs.getString(KEY_TOKEN, null)
+            if (oldToken != null) {
+                val verdict = try {
+                    RefreshResponse.driveRefresh(
+                        fetchIdToken = { firebaseIdTokenBlocking() },
+                        attempt = { executeRefreshOnce(context, uid, oldToken, it) },
+                        store = { s -> storeActivation(context, uid, prefs.getString(KEY_CODE, null) ?: "", s.token, s.expiresAtMillis) }
+                    )
+                } catch (_: Exception) {
+                    null
+                }
+                result = when (verdict) {
+                    is RefreshVerdict.Success -> Pair(verdict.token, false)
+                    RefreshVerdict.Revoked -> Pair(null, true)
+                    else -> Pair(null, false)
+                }
             }
-        } catch (_: Exception) {
-            Pair(null, false)
         }
+        return result ?: Pair(null, false)
     }
 
     /** One refresh round trip, classified by [RefreshResponse]. */
@@ -928,31 +874,27 @@ object WorkerActivationApi {
      * immediately (wipe + prompt event) instead of returning a silent
      * null that would leave downloaded content usable offline.
      */
-    fun validTokenOrRefresh(context: Context): String? {
-        val uid = currentUid() ?: return null
-        adoptLegacyTokenIfOwned(context, uid)
-        val prefs = activationPrefs(context, uid)
-        val token = prefs.getString(KEY_TOKEN, null)
-        if (token.isNullOrBlank()) return null
-        val expiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
-        if (expiresAt == 0L || expiresAt > System.currentTimeMillis() + TOKEN_EXPIRY_SKEW_MS) return token
-        val (fresh, revoked) = refreshInternal(context)
-        if (revoked) notifyActivationLost(context)
-        return fresh
-    }
-
-    private fun parseExpiresAt(json: JSONObject): Long {
-        // expiresAt may be epoch millis, epoch seconds, or an ISO string.
-        if (!json.has("expiresAt") || json.isNull("expiresAt")) return 0L
-        return try {
-            when (val raw = json.opt("expiresAt")) {
-                is Number -> parseEpoch(raw.toLong())
-                is String -> parseIso(raw)
-                else -> 0L
+    fun validTokenOrRefresh(context: Context): String? =
+        currentUid()?.let { uid ->
+            adoptLegacyTokenIfOwned(context, uid)
+            val prefs = activationPrefs(context, uid)
+            val token = prefs.getString(KEY_TOKEN, null)
+            val expiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
+            if (token.isNullOrBlank()) {
+                null
+            } else if (expiresAt == 0L || expiresAt > System.currentTimeMillis() + TOKEN_EXPIRY_SKEW_MS) {
+                token
+            } else {
+                val (fresh, revoked) = refreshInternal(context)
+                if (revoked) notifyActivationLost(context)
+                fresh
             }
-        } catch (_: Exception) {
-            0L
         }
+
+    internal fun parseExpiresAt(json: JSONObject): Long {
+        // expiresAt may be epoch millis, epoch seconds, or an ISO string.
+        if (!parseExpiresAtHeader(json)) return 0L
+        return parseExpiresAtBody(json)
     }
 
     /** N21: epoch branch — same rule as RestoreResponse.parseEpoch
@@ -960,7 +902,7 @@ object WorkerActivationApi {
      * their ISO fallbacks differ — Instant here, SimpleDateFormat
      * there for minSdk reasons — so the pair stays duplicated by
      * decision, plan §4 N21). */
-    private fun parseEpoch(v: Long): Long = when {
+    internal fun parseEpoch(v: Long): Long = when {
         v > EPOCH_MILLIS_THRESHOLD -> v
         v > EPOCH_SECONDS_THRESHOLD -> v * MILLIS_PER_SECOND_L
         else -> v
@@ -968,7 +910,7 @@ object WorkerActivationApi {
 
     /** N21: string branch — numeric strings reuse the epoch rule, the
      * rest is parsed as an ISO-8601 instant. */
-    private fun parseIso(raw: String): Long {
+    internal fun parseIso(raw: String): Long {
         val s = raw.trim()
         return s.toLongOrNull()?.let { parseEpoch(it) } ?: try {
             java.time.Instant.parse(s).toEpochMilli()
@@ -990,11 +932,12 @@ object WorkerActivationApi {
 
     fun isRestrictedPath(path: String): Boolean {
         val rel = normalizeRelativePath(path)
-        if (rel == "library.json") return true
+        var result = rel == "library.json"
         // The dawrat_sessions index file (1.2.32): restricted exact
         // file on the gateway side too (RESTRICTED_EXACT there).
-        if (rel == "dawrat_sessions.json") return true
-        return RESTRICTED_PREFIXES.any { rel.startsWith(it) }
+        if (!result) result = rel == "dawrat_sessions.json"
+        if (!result) result = RESTRICTED_PREFIXES.any { rel.startsWith(it) }
+        return result
     }
 
     /**
@@ -1081,15 +1024,21 @@ object WorkerActivationApi {
     @WorkerThread
     fun contentRequest(context: Context, rawRelativePath: String): Request? {
         val rel = normalizeRelativePath(rawRelativePath)
+        var result: Request? = null
+        var resolved = false
         if (!isRestrictedPath(rel)) {
-            return Request.Builder().url("${WataniApi.BASE_URL}${encodeRelativePath(rel)}").build()
+            result = Request.Builder().url("${WataniApi.BASE_URL}${encodeRelativePath(rel)}").build()
+            resolved = true
         }
-        val token = validTokenOrRefresh(context)
-        if (token != null) {
-            return Request.Builder()
-                .url(buildGatewayUrl(rel))
-                .header("Authorization", "Bearer $token")
-                .build()
+        if (!resolved) {
+            val token = validTokenOrRefresh(context)
+            if (token != null) {
+                result = Request.Builder()
+                    .url(buildGatewayUrl(rel))
+                    .header("Authorization", "Bearer $token")
+                    .build()
+                resolved = true
+            }
         }
         // Free-bank subjects (1.2.47): no activation token — a
         // signed-in student's Firebase ID token is the credential
@@ -1099,14 +1048,16 @@ object WorkerActivationApi {
         // still returns null here and the caller prompts. A
         // signed-OUT student gets null on free paths too: the free
         // subjects are for registered students, per the order.
-        if (FreeBankSubjects.isFreeBankPath(rel)) {
-            val idToken = firebaseIdTokenBlocking() ?: return null
-            return Request.Builder()
-                .url(buildGatewayUrl(rel))
-                .header("Authorization", "Bearer $idToken")
-                .build()
+        if (!resolved && FreeBankSubjects.isFreeBankPath(rel)) {
+            val idToken = firebaseIdTokenBlocking()
+            if (idToken != null) {
+                result = Request.Builder()
+                    .url(buildGatewayUrl(rel))
+                    .header("Authorization", "Bearer $idToken")
+                    .build()
+            }
         }
-        return null
+        return result
     }
 
     /**
@@ -1153,19 +1104,17 @@ object WorkerActivationApi {
         }
         val remainder = absoluteUrl.removePrefix(WataniApi.BASE_URL)
         // Detector fix (b7): reject encoded separators BEFORE decoding.
-        if (remainder.split("/").any {
+        require(
+            remainder.split("/").none {
                 it.contains("%2F", ignoreCase = true) || it.contains("%5C", ignoreCase = true)
-            }) {
-            throw IllegalArgumentException("رابط المحتوى غير صالح")
-        }
+            }
+        ) { "رابط المحتوى غير صالح" }
         val decoded = try {
             URLDecoder.decode(remainder.replace("+", "%2B"), "UTF-8")
         } catch (_: Exception) {
             remainder
         }
-        if (!validateDecodedPath(decoded)) {
-            throw IllegalArgumentException("رابط المحتوى غير صالح")
-        }
+        require(validateDecodedPath(decoded)) { "رابط المحتوى غير صالح" }
         return contentRequest(context, decoded)
     }
 

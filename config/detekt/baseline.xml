@@ -94,30 +94,16 @@
     <ID>CyclomaticComplexMethod:TipsRepository.kt$TipsRepository$suspend fun ensurePack( context: Context, subject: String, entry: ManifestFileEntry? ): TipsPack?</ID>
     <ID>CyclomaticComplexMethod:VideoPlayerScreen.kt$@OptIn(UnstableApi::class, ExperimentalMaterial3Api::class) @Composable fun VideoPlayerScreen( videoFile: File?, title: String, onBack: () -&gt; Unit, videoFileUrl: String? = null, subtitleFile: File? = null, subtitleUrl: String? = null, onFullscreenChange: ((Boolean) -&gt; Unit)? = null )</ID>
     <ID>CyclomaticComplexMethod:WataniGatewaySync.kt$WataniGatewaySync$@Suppress("TooGenericExceptionCaught") suspend fun ensureAndSyncUser(context: Context, user: FirebaseUser)</ID>
-    <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$fun migratePlainHlsTree(item: LibraryItem): Boolean</ID>
-    <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$private fun attemptFetch( base: okhttp3.Request, tempFile: File, expectedSize: Long, onProgress: (Float) -&gt; Unit ): FetchOutcome</ID>
-    <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$private fun copySectionBodyToTemp( resp: okhttp3.Response, path: String, tempFile: File, existingBytes: Long, entry: ManifestFileEntry, onProgress: (Float) -&gt; Unit ): Result&lt;Unit&gt;</ID>
-    <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$private fun downloadLibrarySubtitle(item: LibraryItem)</ID>
-    <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$private fun executeSectionFetch( path: String, entry: ManifestFileEntry, tempFile: File, baseRequest: okhttp3.Request, onProgress: (Float) -&gt; Unit ): Result&lt;Unit&gt;</ID>
-    <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$suspend fun downloadAuscultationClip(fileName: String, expectedSize: Long = 0L, onProgress: (Float) -&gt; Unit = {}): Result&lt;File&gt;</ID>
-    <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$suspend fun downloadLibraryItem( item: LibraryItem, onProgress: (Float) -&gt; Unit = {} ): LibraryDownloadResult</ID>
-    <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$suspend fun fetchLibrary(retries: Int = 3): Result&lt;LibraryEnvelope?&gt;</ID>
-    <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$suspend fun findQuestionsByIds( qids: Collection&lt;String&gt; ): Map&lt;String, Pair&lt;QuestionDto, String&gt;&gt;</ID>
-    <ID>CyclomaticComplexMethod:WataniRepository.kt$WataniRepository$suspend fun openLibraryItem(item: LibraryItem): Result&lt;File&gt;</ID>
-    <ID>CyclomaticComplexMethod:WorkerActivationApi.kt$WorkerActivationApi$private fun parseExpiresAt(json: JSONObject): Long</ID>
-    <ID>CyclomaticComplexMethod:WorkerActivationApi.kt$WorkerActivationApi$suspend fun activate(context: Context, user: FirebaseUser, code: String): Pair&lt;Boolean, String&gt;</ID>
     <ID>CyclomaticComplexMethod:calcCompute.kt$fun evaluateCalcSpec(specId: String, inputs: Map&lt;String, Double&gt;): CalcOutcome</ID>
     <ID>CyclomaticComplexMethod:scoreCompute.kt$fun evaluateScoreSpec(specId: String, selections: Map&lt;String, Int&gt;): CalcOutcome</ID>
     <ID>EmptyFunctionBlock:SecurityChecks.kt$SecurityChecks.&lt;no name provided&gt;${}</ID>
     <ID>FunctionOnlyReturningConstant:LibraryViewModel.kt$LibraryViewModel$fun subjectWatchFraction(videos: List&lt;LibraryItem&gt;): Float</ID>
-    <ID>FunctionOnlyReturningConstant:WorkerActivationApi.kt$WorkerActivationApi$@Suppress("UNUSED_PARAMETER") fun isLeaseExpired(lastVerifiedAtMs: Long, nowMs: Long): Boolean</ID>
     <ID>ImplicitDefaultLocale:ExamSimulatorScreen.kt$String.format("الزمن المتبقي: %02d:%02d • سؤال %d من %d", mm, ss, currentIndex + 1, activeQuestions.size)</ID>
     <ID>ImplicitDefaultLocale:FocusScreen.kt$String.format("%02d:%02d", minutes, seconds)</ID>
     <ID>ImplicitDefaultLocale:HomeDashboardScreen.kt$String.format("%02d:%02d", focusState.timeLeftSec / SECONDS_PER_MINUTE, focusState.timeLeftSec % SECONDS_PER_MINUTE)</ID>
     <ID>ImplicitDefaultLocale:LockScreenMath.kt$FocusBarMath$String.format("%02d:%02d", safe / SECONDS_PER_MINUTE, safe % SECONDS_PER_MINUTE)</ID>
     <ID>ImplicitDefaultLocale:NotificationSettingsScreen.kt$String.format("%02d:%02d", hour, minute)</ID>
     <ID>ImplicitDefaultLocale:OfflineMedicalEncyclopediaScreens.kt$String.format("%.1f", anionGap)</ID>
-    <ID>InstanceOfCheckForException:WataniRepository.kt$WataniRepository$e is ActivationRevokedException</ID>
     <ID>LargeClass:MainActivity.kt$MainActivity : ComponentActivity</ID>
     <ID>LargeClass:MainViewModel.kt$MainViewModel : AndroidViewModel</ID>
     <ID>LargeClass:MedicalReferenceSuite.kt$AccreditedMedicalData</ID>
@@ -250,10 +236,6 @@
     <ID>LongMethod:UpdateRequiredScreen.kt$@Composable fun UpdateRequiredScreen()</ID>
     <ID>LongMethod:VideoPlayerScreen.kt$@OptIn(UnstableApi::class, ExperimentalMaterial3Api::class) @Composable fun VideoPlayerScreen( videoFile: File?, title: String, onBack: () -&gt; Unit, videoFileUrl: String? = null, subtitleFile: File? = null, subtitleUrl: String? = null, onFullscreenChange: ((Boolean) -&gt; Unit)? = null )</ID>
     <ID>LongMethod:WataniGatewaySync.kt$WataniGatewaySync$@Suppress("TooGenericExceptionCaught") suspend fun ensureAndSyncUser(context: Context, user: FirebaseUser)</ID>
-    <ID>LongMethod:WataniRepository.kt$WataniRepository$private fun attemptFetch( base: okhttp3.Request, tempFile: File, expectedSize: Long, onProgress: (Float) -&gt; Unit ): FetchOutcome</ID>
-    <ID>LongMethod:WataniRepository.kt$WataniRepository$suspend fun downloadLibraryItem( item: LibraryItem, onProgress: (Float) -&gt; Unit = {} ): LibraryDownloadResult</ID>
-    <ID>LongMethod:WataniRepository.kt$WataniRepository$suspend fun downloadSectionPair( path: String, entry: ManifestFileEntry, twinPath: String, twinEntry: ManifestFileEntry, onProgress: (Float) -&gt; Unit = {} ): Result&lt;Int&gt;</ID>
-    <ID>LongMethod:WataniRepository.kt$WataniRepository$suspend fun fetchLibrary(retries: Int = 3): Result&lt;LibraryEnvelope?&gt;</ID>
     <ID>LongMethod:WidgetSettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun WidgetSettingsScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:calcCompute.kt$fun evaluateCalcSpec(specId: String, inputs: Map&lt;String, Double&gt;): CalcOutcome</ID>
     <ID>LongMethod:scoreCompute.kt$fun evaluateScoreSpec(specId: String, selections: Map&lt;String, Int&gt;): CalcOutcome</ID>
@@ -294,7 +276,6 @@
     <ID>LongParameterList:ReverseTrainerScreen.kt$( rounds: List&lt;ReverseRoundDto&gt;, bestScores: Map&lt;String, Pair&lt;Int, Int&gt;&gt;, intruderStreak: Int, intruderBestStreak: Int, systemFilter: String?, patternFilter: String?, difficultyFilter: Int?, onSystemFilter: (String?) -&gt; Unit, onPatternFilter: (String?) -&gt; Unit, onDifficultyFilter: (Int?) -&gt; Unit, onPick: (ReverseRoundDto) -&gt; Unit, onMixed: () -&gt; Unit )</ID>
     <ID>LongParameterList:TamperCheck.kt$TamperCheck$( expectedPackage: String, actualPackage: String, installerPackage: String?, isDebuggable: Boolean, signatureSha256Hex: String?, treatDebuggableAsBlock: Boolean = false, )</ID>
     <ID>LongParameterList:VideoPlayerScreen.kt$( videoFile: File?, title: String, onBack: () -&gt; Unit, videoFileUrl: String? = null, subtitleFile: File? = null, subtitleUrl: String? = null, onFullscreenChange: ((Boolean) -&gt; Unit)? = null )</ID>
-    <ID>LongParameterList:WataniRepository.kt$WataniRepository$( resp: okhttp3.Response, path: String, tempFile: File, existingBytes: Long, entry: ManifestFileEntry, onProgress: (Float) -&gt; Unit )</ID>
     <ID>LoopWithTooManyJumpStatements:BookletData.kt$BookletDownloadManager$while</ID>
     <ID>LoopWithTooManyJumpStatements:BookletData.kt$BookletProgress$for</ID>
     <ID>LoopWithTooManyJumpStatements:ConceptsScreens.kt$while</ID>
@@ -304,9 +285,6 @@
     <ID>LoopWithTooManyJumpStatements:NewClinicalFeaturesScreens.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:QuizScreen.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:WataniGatewaySync.kt$WataniGatewaySync$for</ID>
-    <ID>LoopWithTooManyJumpStatements:WataniRepository.kt$WataniRepository$for</ID>
-    <ID>LoopWithTooManyJumpStatements:WataniRepository.kt$WataniRepository$while</ID>
-    <ID>LoopWithTooManyJumpStatements:WataniRepository.kt$WataniRepository.Companion$for</ID>
     <ID>MatchingDeclarationName:BookletSheet.kt$BookletSheetRequest</ID>
     <ID>MatchingDeclarationName:ConceptsScreens.kt$ConceptUnitsState</ID>
     <ID>MatchingDeclarationName:EcgProgress.kt$EcgProgressStore</ID>
@@ -439,8 +417,6 @@
     <ID>NestedBlockDepth:FirstAidMarkdownParserTest.kt$FirstAidMarkdownParserTest$private fun assertAllLinesRepresented(md: String, rendered: String)</ID>
     <ID>NestedBlockDepth:RestrictedInventory.kt$RestrictedInventory$private fun wipeSectionCache(context: Context)</ID>
     <ID>NestedBlockDepth:ResumableDownload.kt$ImageHeaderCheck$private fun readHead(file: java.io.File): ByteArray?</ID>
-    <ID>NestedBlockDepth:WataniRepository.kt$WataniRepository$private fun attemptFetch( base: okhttp3.Request, tempFile: File, expectedSize: Long, onProgress: (Float) -&gt; Unit ): FetchOutcome</ID>
-    <ID>NestedBlockDepth:WataniRepository.kt$WataniRepository$private fun downloadLibrarySubtitle(item: LibraryItem)</ID>
     <ID>NewLineAtEndOfFile:LeaderboardScreen.kt$sy.medpro.watani.ui.leaderboard.LeaderboardScreen.kt</ID>
     <ID>ReturnCount:AnkiModels.kt$AnkiValidation$fun validatedParse(text: String, moshi: com.squareup.moshi.Moshi): AnkiSet?</ID>
     <ID>ReturnCount:AnnouncementStore.kt$AnnouncementStore$suspend fun fetchRemote(): List&lt;Announcement&gt;?</ID>
@@ -521,41 +497,12 @@
     <ID>ReturnCount:WataniContentModels.kt$fun resolveCorrectIndices(dto: QuestionDto, options: List&lt;String&gt;?): List&lt;Int&gt;?</ID>
     <ID>ReturnCount:WataniContentModels.kt$fun sectionNeedsRefresh(downloaded: DownloadedSectionEntity?, entry: ManifestFileEntry?): Boolean</ID>
     <ID>ReturnCount:WataniGatewaySync.kt$WataniGatewaySync$private suspend fun pull(user: FirebaseUser): PullResult?</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$fun getLibrarySubtitleFileIfExists(item: LibraryItem): File?</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$fun isHlsEncTreeValid(item: LibraryItem): Boolean</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$fun isHlsItemDownloaded(item: LibraryItem): Boolean</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$fun isLibraryItemDownloaded(item: LibraryItem): Boolean</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$fun migratePlainHlsTree(item: LibraryItem): Boolean</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$internal fun installTempFile(tempFile: File, targetFile: File): Boolean</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$internal suspend fun fetchToTempResumable( requestFor: () -&gt; okhttp3.Request?, tempFile: File, expectedSize: Long = 0L, onProgress: (Float) -&gt; Unit = {} ): Result&lt;File&gt;</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$private fun buildHlsPlaybackSession(item: LibraryItem): File?</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$private fun copySectionBodyToTemp( resp: okhttp3.Response, path: String, tempFile: File, existingBytes: Long, entry: ManifestFileEntry, onProgress: (Float) -&gt; Unit ): Result&lt;Unit&gt;</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$private fun downloadLibrarySubtitle(item: LibraryItem)</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$private fun isItemDownloadedAndEncrypted(item: LibraryItem): Boolean</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$private fun loadManifestCache(): ManifestResponse?</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$private fun migrateAnyPlainLibraryFile(item: LibraryItem): Boolean</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$private fun verifyLibraryFile(file: File, item: LibraryItem): String?</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$private suspend fun downloadHlsItem( item: LibraryItem, onProgress: (Float) -&gt; Unit ): LibraryDownloadResult</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$suspend fun refreshInstalledBankSections(excludePaths: Set&lt;String&gt; = emptySet()): Boolean</ID>
-    <ID>ReturnCount:WataniRepository.kt$WataniRepository$suspend fun refreshSectionIfStale(path: String): Boolean</ID>
     <ID>ReturnCount:Widgets.kt$WidgetPhotos$@Synchronized fun rounded( context: Context, resId: Int, widthPx: Int, heightPx: Int, radiusPx: Float ): Bitmap?</ID>
-    <ID>ReturnCount:WorkerActivationApi.kt$WorkerActivationApi$@WorkerThread fun contentRequest(context: Context, rawRelativePath: String): Request?</ID>
-    <ID>ReturnCount:WorkerActivationApi.kt$WorkerActivationApi$fun hasExpiredToken(context: Context): Boolean</ID>
-    <ID>ReturnCount:WorkerActivationApi.kt$WorkerActivationApi$fun isActivated(context: Context): Boolean</ID>
-    <ID>ReturnCount:WorkerActivationApi.kt$WorkerActivationApi$fun isOnline(context: Context): Boolean</ID>
-    <ID>ReturnCount:WorkerActivationApi.kt$WorkerActivationApi$fun isRestrictedPath(path: String): Boolean</ID>
-    <ID>ReturnCount:WorkerActivationApi.kt$WorkerActivationApi$fun validTokenOrRefresh(context: Context): String?</ID>
-    <ID>ReturnCount:WorkerActivationApi.kt$WorkerActivationApi$private fun adoptLegacyTokenIfOwned(context: Context, uid: String)</ID>
-    <ID>ReturnCount:WorkerActivationApi.kt$WorkerActivationApi$private fun refreshInternal(context: Context): Pair&lt;String?, Boolean&gt;</ID>
-    <ID>ReturnCount:WorkerActivationApi.kt$WorkerActivationApi$suspend fun checkRevocationIfOnline(context: Context): RefreshOutcome</ID>
     <ID>ReturnCount:calcCompute.kt$fun evaluateCalcSpec(specId: String, inputs: Map&lt;String, Double&gt;): CalcOutcome</ID>
     <ID>ReturnCount:scoreCompute.kt$fun evaluateScoreSpec(specId: String, selections: Map&lt;String, Int&gt;): CalcOutcome</ID>
     <ID>ThrowsCount:AppUpdate.kt$AppUpdate$private fun streamAttempt( context: Context, part: File, metaFile: File, meta: PartMeta?, url: String, initialOffset: Long, request: Request.Builder, onProgress: (downloaded: Long, total: Long) -&gt; Unit ): Boolean</ID>
     <ID>ThrowsCount:BookletData.kt$BookletDownloadManager$fun startDownload(context: Context, path: String)</ID>
-    <ID>ThrowsCount:WataniRepository.kt$WataniRepository$private fun attemptFetch( base: okhttp3.Request, tempFile: File, expectedSize: Long, onProgress: (Float) -&gt; Unit ): FetchOutcome</ID>
     <ID>TooGenericExceptionThrown:MainActivity.kt$MainActivity$throw RuntimeException("Watani Crashlytics test crash (debug builds only)")</ID>
-    <ID>TooGenericExceptionThrown:WataniRepository.kt$WataniRepository$throw Exception("تعذر حفظ ملف المكتبة على الجهاز")</ID>
-    <ID>TooGenericExceptionThrown:WataniRepository.kt$WataniRepository$throw Exception("ملف المكتبة غير صالح")</ID>
     <ID>TooManyFunctions:AllDrawerScreens.kt$sy.medpro.watani.ui.drawer.AllDrawerScreens.kt</ID>
     <ID>TooManyFunctions:AppUpdate.kt$AppUpdate</ID>
     <ID>TooManyFunctions:BookletData.kt$BookletDownloadManager</ID>
@@ -606,6 +553,5 @@
     <ID>UseCheckOrError:AppUpdate.kt$AppUpdate$throw lastError ?: IllegalStateException("update download failed")</ID>
     <ID>UseCheckOrError:DailyChallengeSource.kt$DailyChallengeSource$throw IllegalStateException("section cache unreadable")</ID>
     <ID>UseCheckOrError:ExamSimulatorScreen.kt$throw IllegalStateException("section cache unreadable")</ID>
-    <ID>UseRequire:WorkerActivationApi.kt$WorkerActivationApi$throw IllegalArgumentException("رابط المحتوى غير صالح")</ID>
   </CurrentIssues>
 </SmellBaseline>

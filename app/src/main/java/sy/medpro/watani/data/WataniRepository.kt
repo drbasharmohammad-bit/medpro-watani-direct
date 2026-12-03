@@ -35,7 +35,7 @@ class WataniRepository(context: Context) {
     // assets or network — nothing depends on an Activity context
     // (no startActivity, theme, resources or window access), the
     // same normalization DavidsonStore already applied.
-    private val context: Context = context.applicationContext
+    internal val context: Context = context.applicationContext
     // D12: the shared Moshi from the one factory.
     private val moshi = sy.medpro.watani.security.NetworkFactory.moshi
 
@@ -63,11 +63,11 @@ class WataniRepository(context: Context) {
     //    and is used ONLY by the section-download path
     //    ([executeSectionFetch]): D9b's «no call cap on the section
     //    path» stays closed, scoped to sections exactly.
-    private val client = sy.medpro.watani.security.NetworkFactory.client(
+    internal val client = sy.medpro.watani.security.NetworkFactory.client(
         sy.medpro.watani.security.NetworkFactory.Profile.GENERAL
     )
 
-    private val sectionDownloadClient = sy.medpro.watani.security.NetworkFactory.client(
+    internal val sectionDownloadClient = sy.medpro.watani.security.NetworkFactory.client(
         sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
     )
 
@@ -87,7 +87,7 @@ class WataniRepository(context: Context) {
 
     private val api = retrofit.create(WataniApi::class.java)
 
-    private val prefs = context.getSharedPreferences("watani_downloaded_sections", Context.MODE_PRIVATE)
+    internal val prefs = context.getSharedPreferences("watani_downloaded_sections", Context.MODE_PRIVATE)
 
     // 1.2.70 M2: the registry is NOT read synchronously in the
     // constructor any more. Repositories are built on the main thread
@@ -97,7 +97,7 @@ class WataniRepository(context: Context) {
     // Dispatchers.IO by [init] below; every later mutation still
     // reloads synchronously on its own (background) call path, as
     // before.
-    private val _downloadedSectionsFlow = MutableStateFlow<List<DownloadedSectionEntity>>(emptyList())
+    internal val _downloadedSectionsFlow = MutableStateFlow<List<DownloadedSectionEntity>>(emptyList())
     val downloadedSectionsFlow: Flow<List<DownloadedSectionEntity>> = _downloadedSectionsFlow.asStateFlow()
 
     private val registryScope = kotlinx.coroutines.CoroutineScope(
@@ -118,7 +118,7 @@ class WataniRepository(context: Context) {
     // stamped with the registry hash of the bytes they were parsed
     // from, so a re-download (new hash) invalidates automatically;
     // saveDownloadedSection also evicts explicitly.
-    private val subjectEnvelopeCache = EnvelopeCache<SubjectEnvelope>()
+    internal val subjectEnvelopeCache = EnvelopeCache<SubjectEnvelope>()
 
     // Parsed years-envelope cache (cache audit fix F5, 1.2.45):
     // getYearsEnvelope used to re-read, re-decrypt and re-parse the
@@ -127,7 +127,7 @@ class WataniRepository(context: Context) {
     // up to megabytes. Same registry-hash stamping as the subject
     // cache: a re-download swaps the registry hash and the stale
     // parse can never be served.
-    private val yearsEnvelopeCache = EnvelopeCache<YearsEnvelope>()
+    internal val yearsEnvelopeCache = EnvelopeCache<YearsEnvelope>()
 
     // Parsed standalone-dawra records cache (cache audit fix F5,
     // same shape as the years cache): getDawraSessionRecords
@@ -168,7 +168,7 @@ class WataniRepository(context: Context) {
     @Volatile
     private var questionIdIndexFingerprint: String? = null
 
-    private fun loadDownloadedSections(): List<DownloadedSectionEntity> {
+    internal fun loadDownloadedSections(): List<DownloadedSectionEntity> {
         val allEntries = prefs.all
         val list = mutableListOf<DownloadedSectionEntity>()
         for ((path, value) in allEntries) {
@@ -190,7 +190,7 @@ class WataniRepository(context: Context) {
         return list
     }
 
-    private fun saveDownloadedSection(entity: DownloadedSectionEntity) {
+    internal fun saveDownloadedSection(entity: DownloadedSectionEntity) {
         val value = "${entity.version}|${entity.hash}|${entity.count}|${entity.downloadedAt}"
         prefs.edit().putString(entity.sectionPath, value).apply()
         _downloadedSectionsFlow.value = loadDownloadedSections()
@@ -226,7 +226,7 @@ class WataniRepository(context: Context) {
      * Callers must surface [ActivationRevokedException] unwrapped (the
      * MainActivity prompt event fires from [WorkerActivationApi] itself).
      */
-    private fun gatewayAuthFailure(context: Context): ActivationRevokedException {
+    internal fun gatewayAuthFailure(context: Context): ActivationRevokedException {
         WorkerActivationApi.notifyActivationLost(context)
         refreshDownloadedSections()
         return ActivationRevokedException("انتهى التفعيل على هذا الجهاز — أعد إدخال كود التفعيل.")
@@ -251,22 +251,22 @@ class WataniRepository(context: Context) {
     companion object {
         // Wave5-C4: named constants (values byte-identical; the 28L site
         // uses the Int const — Long + Int promotes identically).
-        private const val HTTP_PARTIAL_CONTENT = 206
-        private const val HTTP_UNAUTHORIZED = 401
-        private const val HTTP_FORBIDDEN = 403
-        private const val HTTP_NOT_FOUND = 404
-        private const val HTTP_RANGE_NOT_SATISFIABLE = 416
-        private const val BUFFER_SIZE_BYTES = 8192
-        private const val BUFFER_SIZE_16K_BYTES = 16384
-        private const val COPY_BUFFER_BYTES = 16 * 1024
+        internal const val HTTP_PARTIAL_CONTENT = 206
+        internal const val HTTP_UNAUTHORIZED = 401
+        internal const val HTTP_FORBIDDEN = 403
+        internal const val HTTP_NOT_FOUND = 404
+        internal const val HTTP_RANGE_NOT_SATISFIABLE = 416
+        internal const val BUFFER_SIZE_BYTES = 8192
+        internal const val BUFFER_SIZE_16K_BYTES = 16384
+        internal const val COPY_BUFFER_BYTES = 16 * 1024
         private const val ENCRYPTED_OVERHEAD_BYTES = 28
         private const val RETRY_BACKOFF_BASE_MS = 700L
         private const val MIN_PARTS_FOR_BUNDLE = 4
         private const val SESSION_INDEX_MIN_FIELDS = 4
         private const val PDF_HEADER_LENGTH = 5
         private const val FILE_EXTENSION_MAX_LENGTH = 5
-        private const val PROGRESS_TAIL_START = 0.95f
-        private const val PROGRESS_TAIL_SPAN = 0.04f
+        internal const val PROGRESS_TAIL_START = 0.95f
+        internal const val PROGRESS_TAIL_SPAN = 0.04f
 
         /** Disk file of the manifest cache (see manifestCacheFile()).
          * Deleted by [RestrictedInventory.wipeRestrictedDownloads] on a
@@ -297,12 +297,12 @@ class WataniRepository(context: Context) {
          * path alone is uncapped, D9b). */
 
         /** Each half of a pair download's progress range (F4). */
-        private const val PAIR_PROGRESS_HALF = 0.5f
+        internal const val PAIR_PROGRESS_HALF = 0.5f
 
         /** Share of the concepts-pack download progress owned by
          * the concepts.json transfer itself; the image bundle owns
          * the rest (1.2.70 IMG — see downloadConceptsPack). */
-        private const val CONCEPTS_SECTION_PROGRESS_SHARE = 0.9f
+        internal const val CONCEPTS_SECTION_PROGRESS_SHARE = 0.9f
 
         /** Process-wide parsed-concepts cache (see the field note in
          * the class body — audit item Z, 21 Nov 2026). */
@@ -428,13 +428,18 @@ class WataniRepository(context: Context) {
             return try {
                 val registry = context.applicationContext
                     .getSharedPreferences("watani_downloaded_sections", Context.MODE_PRIVATE)
-                var total = 0
-                for ((path, value) in registry.all) {
-                    if (value !is String) continue
-                    if (totalPrefixes.none { path.startsWith(it) }) continue
-                    val parts = value.split("|")
-                    if (parts.size >= SESSION_INDEX_MIN_FIELDS) total += parts[2].toIntOrNull() ?: 0
+                val total = registry.all.entries.sumOf { (path, value) ->
+                    val text = value as? String
+                    when {
+                        text == null -> 0
+                        totalPrefixes.none { path.startsWith(it) } -> 0
+                        else -> {
+                            val parts = text.split("|")
+                            if (parts.size >= SESSION_INDEX_MIN_FIELDS) parts[2].toIntOrNull() ?: 0 else 0
+                        }
+                    }
                 }
+                total
                 total
             } catch (_: Exception) {
                 0
@@ -520,16 +525,21 @@ class WataniRepository(context: Context) {
     }
 
     private fun loadManifestCache(): ManifestResponse? {
-        return try {
+        var result: ManifestResponse? = null
+        try {
             val file = manifestCacheFile()
-            if (!file.exists()) return null
-            // Phase-2b: central decrypting read — a legacy plaintext
-            // manifest_cache.json is migrated to encrypted form here.
-            val text = SectionCacheCrypto.readText(context, file) ?: return null
-            moshi.adapter(ManifestResponse::class.java).fromJson(text)
+            if (file.exists()) {
+                // Phase-2b: central decrypting read — a legacy plaintext
+                // manifest_cache.json is migrated to encrypted form here.
+                val text = SectionCacheCrypto.readText(context, file)
+                if (text != null) {
+                    result = moshi.adapter(ManifestResponse::class.java).fromJson(text)
+                }
+            }
         } catch (_: Exception) {
-            null
+            result = null
         }
+        return result
     }
 
     /**
@@ -610,16 +620,19 @@ class WataniRepository(context: Context) {
     }
 
     suspend fun refreshSectionIfStale(path: String): Boolean {
-        return try {
-            val manifest = fetchManifestForRefresh() ?: return false
-            val entry = manifest.files?.get(path) ?: return false
+        var result = false
+        try {
+            val manifest = fetchManifestForRefresh()
+            val entry = manifest?.files?.get(path)
             val entity = _downloadedSectionsFlow.value
                 .firstOrNull { it.sectionPath == path }
-            if (!sectionNeedsRefresh(entity, entry)) return false
-            downloadSection(path, entry).isSuccess
+            if (manifest != null && entry != null && sectionNeedsRefresh(entity, entry)) {
+                result = downloadSection(path, entry).isSuccess
+            }
         } catch (e: Exception) {
-            false
+            result = false
         }
+        return result
     }
 
     /**
@@ -646,32 +659,36 @@ class WataniRepository(context: Context) {
      * actually updated.
      */
     suspend fun refreshInstalledBankSections(excludePaths: Set<String> = emptySet()): Boolean {
-        return try {
-            val manifest = fetchManifest().getOrNull() ?: return false
-            val files = manifest.files ?: return false
-            // Snapshot first: downloadSection rewrites the downloaded
-            // registry as each section lands.
-            val installed = _downloadedSectionsFlow.value.filter { entity ->
-                entity.sectionPath !in excludePaths &&
-                    BANK_SECTION_PREFIXES.any { entity.sectionPath.startsWith(it) }
+        var result = false
+        try {
+            val manifest = fetchManifest().getOrNull()
+            val files = manifest?.files
+            if (files != null) {
+                // registry as each section lands.
+                val installed = _downloadedSectionsFlow.value.filter { entity ->
+                    entity.sectionPath !in excludePaths &&
+                        BANK_SECTION_PREFIXES.any { entity.sectionPath.startsWith(it) }
+                }
+                val toRefresh = installed.mapNotNull { entity ->
+                    val entry = files[entity.sectionPath] ?: return@mapNotNull null
+                    if (sectionNeedsRefresh(entity, entry)) entity to entry else null
+                }
+                // Bounded parallelism (1.2.48, performance item 9): the
+                // per-section downloads are independent; the registry
+                // save reloads the full prefs state after each section
+                // lands, so concurrent saves stay consistent.
+                val results = ParallelFetch.mapBounded(
+                    toRefresh, ParallelFetch.DOWNLOAD_CONCURRENCY
+                ) { (entity, entry) ->
+                    downloadSection(entity.sectionPath, entry).isSuccess
+                }
+                results.any { it }
+                result = results.any { it }
             }
-            val toRefresh = installed.mapNotNull { entity ->
-                val entry = files[entity.sectionPath] ?: return@mapNotNull null
-                if (sectionNeedsRefresh(entity, entry)) entity to entry else null
-            }
-            // Bounded parallelism (1.2.48, performance item 9): the
-            // per-section downloads are independent; the registry
-            // save reloads the full prefs state after each section
-            // lands, so concurrent saves stay consistent.
-            val results = ParallelFetch.mapBounded(
-                toRefresh, ParallelFetch.DOWNLOAD_CONCURRENCY
-            ) { (entity, entry) ->
-                downloadSection(entity.sectionPath, entry).isSuccess
-            }
-            results.any { it }
         } catch (e: Exception) {
-            false
+            result = false
         }
+        return result
     }
 
     // ------------------------------------------------------------------
@@ -693,7 +710,7 @@ class WataniRepository(context: Context) {
 
     /** D5: streaming install — encrypts a verified plaintext FILE
      * into the section store without loading it into memory. */
-    private fun writeSectionFile(path: String, plainFile: File): Boolean =
+    internal fun writeSectionFile(path: String, plainFile: File): Boolean =
         SectionCacheCrypto.writeFile(context, getSectionFile(path), plainFile)
 
     suspend fun downloadSection(
@@ -738,106 +755,11 @@ class WataniRepository(context: Context) {
         twinEntry: ManifestFileEntry,
         onProgress: (Float) -> Unit = {}
     ): Result<Int> = withContext(Dispatchers.IO) {
-        // 1.2.70 M8: the pair gate covers BOTH files' sizes.
-        if (!DiskSpace.hasRoomFor(context.filesDir, (entry.size ?: 0L) + (twinEntry.size ?: 0L))) {
-            return@withContext Result.failure(Exception(DiskSpace.INSUFFICIENT_MESSAGE))
-        }
-        // The pair's temp files (the staging discipline of
-        // stageSectionDownload): any failure BEFORE the installs
-        // deletes both, so no half-staged pair ever survives.
-        val subjectFile = getSectionFile(path)
-        val subjectTemp = File(subjectFile.parentFile, "${subjectFile.name}.tmp")
-        val twinFile = getSectionFile(twinPath)
-        val twinTemp = File(twinFile.parentFile, "${twinFile.name}.tmp")
-        // Bounded parallelism (1.2.48, performance item 9): the two
-        // stagings are independent network fetches, so they now run
-        // concurrently instead of one after the other. The atomic
-        // install below is untouched — both files are still written
-        // and registered only after BOTH verifications pass, and any
-        // staging failure deletes every temp of the pair.
-        val stagedResults = coroutineScope {
-            val subjectDeferred = async {
-                stageSectionDownload(path, entry) { p ->
-                    onProgress(p * PAIR_PROGRESS_HALF)
-                }
-            }
-            val twinDeferred = async {
-                stageSectionDownload(twinPath, twinEntry) { p ->
-                    onProgress(PAIR_PROGRESS_HALF + p * PAIR_PROGRESS_HALF)
-                }
-            }
-            subjectDeferred.await() to twinDeferred.await()
-        }
-        val stagedSubject = stagedResults.first.getOrElse {
-            subjectTemp.delete()
-            twinTemp.delete()
-            stagedResults.second.getOrNull()?.tempFile?.delete()
-            return@withContext Result.failure(it)
-        }
-        val stagedTwin = stagedResults.second.getOrElse {
-            stagedSubject.tempFile.delete()
-            twinTemp.delete()
-            return@withContext Result.failure(it)
-        }
-        // 1.2.70 D9a: compensating rollback for the install step.
-        // Staging is pair-atomic, but the installs are sequential —
-        // if the TWIN's install failed after the subject's had
-        // landed, the registry held a NEW subject beside an OLD
-        // twin: exactly the version skew this function exists to
-        // prevent. Before the subject install, its current on-disk
-        // file is snapshotted (a streamed copy — the file is final
-        // ciphertext, so a raw copy restores it byte for byte) and
-        // its registry entity remembered; a twin failure restores
-        // both and re-registers the previous entity (or unregisters
-        // a subject that was never there before).
-        val subjectTarget = getSectionFile(path)
-        val subjectBackup = File(subjectTarget.parentFile, "${subjectTarget.name}.pairbak")
-        val hadSubjectFile = subjectTarget.exists()
-        val previousSubjectEntity = _downloadedSectionsFlow.value
-            .firstOrNull { it.sectionPath == path }
-        if (hadSubjectFile) {
-            try {
-                subjectTarget.copyTo(subjectBackup, overwrite = true)
-            } catch (e: Exception) {
-                stagedSubject.tempFile.delete()
-                stagedTwin.tempFile.delete()
-                return@withContext Result.failure(
-                    Exception("تعذر تجهيز نسخة احتياطية للقسم الحالي — أعد المحاولة.", e)
-                )
-            }
-        }
-        val installed = installStagedSectionDownload(stagedSubject)
-        if (installed.isFailure) {
-            subjectBackup.delete()
-            stagedTwin.tempFile.delete()
-            return@withContext installed
-        }
-        val twinInstalled = installStagedSectionDownload(stagedTwin)
-        if (twinInstalled.isFailure) {
-            // Roll the subject back to its pre-pair state.
-            if (hadSubjectFile) {
-                try {
-                    subjectBackup.copyTo(subjectTarget, overwrite = true)
-                } catch (_: Exception) {
-                    // Best effort: a failed restore still unregisters
-                    // below, so the pair never presents as current.
-                }
-            } else {
-                subjectTarget.delete()
-            }
-            if (previousSubjectEntity != null) {
-                saveDownloadedSection(previousSubjectEntity)
-            } else {
-                prefs.edit().remove(path).apply()
-                _downloadedSectionsFlow.value = loadDownloadedSections()
-                subjectEnvelopeCache.evict(path)
-                yearsEnvelopeCache.evict(path)
-            }
-            subjectBackup.delete()
-            return@withContext twinInstalled
-        }
-        subjectBackup.delete()
-        twinInstalled
+        val staged = downloadSectionPairException(path, entry, twinPath, twinEntry, onProgress)
+            .getOrElse { return@withContext Result.failure(it) }
+        val (failure, backup) = downloadSectionPairFile(staged.first, staged.second, path)
+        if (failure != null) return@withContext failure
+        downloadSectionPairContent(staged.second, path, backup!!)
     }
 
     /** One fully downloaded + verified section file, staged in its
@@ -845,7 +767,7 @@ class WataniRepository(context: Context) {
      * [computedHash] and [actualCount] are derived from the staged
      * plaintext during verification — the registry never stores a
      * verbatim copy of the manifest's declared values (F-01). */
-    private class StagedSectionDownload(
+    internal class StagedSectionDownload(
         val path: String,
         val entry: ManifestFileEntry,
         val tempFile: File,
@@ -868,7 +790,7 @@ class WataniRepository(context: Context) {
      * wrong); a network/auth failure KEEPS it, so a later attempt
      * resumes via Range instead of restarting.
      */
-    private suspend fun stageSectionDownload(
+    internal suspend fun stageSectionDownload(
         path: String,
         entry: ManifestFileEntry,
         onProgress: (Float) -> Unit = {}
@@ -931,14 +853,12 @@ class WataniRepository(context: Context) {
                     actualCount = actualCount
                 )
             )
-        } catch (e: Exception) {
+        } catch (e: ActivationRevokedException) {
             // Typed revocation passes through unwrapped (M3): callers
             // distinguish it from ordinary download failures.
-            if (e is ActivationRevokedException) {
-                Result.failure(e)
-            } else {
-                Result.failure(Exception("تعذر التحميل — تحقق من اتصال الإنترنت وحاول مجددًا.", e))
-            }
+            Result.failure(e)
+        } catch (e: Exception) {
+            Result.failure(Exception("تعذر التحميل — تحقق من اتصال الإنترنت وحاول مجددًا.", e))
         }
     }
 
@@ -1010,130 +930,20 @@ class WataniRepository(context: Context) {
         baseRequest: okhttp3.Request,
         onProgress: (Float) -> Unit
     ): Result<Unit> {
-        // D6: the resume is no longer blind. The temp's sidecar
-        // (path + ETag + total, AppUpdate.PartMeta pattern) must
-        // belong to THIS path, and the ETag goes back as If-Range
-        // so a re-published file cannot be spliced onto the old
-        // partial's tail. An orphaned sidecar (no temp) is dropped.
-        val metaFile = SectionResumeMeta.fileFor(tempFile)
-        var meta = if (tempFile.exists()) SectionResumeMeta.read(metaFile) else null
-        if (!tempFile.exists()) SectionResumeMeta.delete(metaFile)
-        var existingBytes = if (tempFile.exists()) tempFile.length() else 0L
-        if (meta != null && meta.url != path) {
-            tempFile.delete()
-            SectionResumeMeta.delete(metaFile)
-            meta = null
-            existingBytes = 0L
-        }
-        val requestBuilder = baseRequest.newBuilder()
-        if (existingBytes > 0) {
-            requestBuilder.header("Range", "bytes=$existingBytes-")
-            if (!meta?.etag.isNullOrBlank()) {
-                requestBuilder.header("If-Range", meta!!.etag)
-            }
-        }
-        // D9b: section downloads run on the no-call-cap DOWNLOAD
-        // profile (see sectionDownloadClient) — never on [client].
-        var resp = sectionDownloadClient.newCall(requestBuilder.build()).execute()
-        if (resp.code == HTTP_RANGE_NOT_SATISFIABLE) {
-            if (tempFile.exists()) tempFile.delete()
-            SectionResumeMeta.delete(metaFile)
-            resp.close()
-            resp = sectionDownloadClient.newCall(baseRequest).execute()
-        }
-        return resp.use {
-            when {
-                // M3: no generic HTTP message, no cached fallback —
-                // activation is lost (cleared + wiped + prompt event).
-                // 1.2.47: that semantics belongs to requests that
-                // carried an ACTIVATION token. A free-bank download
-                // by a student with no activation token carried a
-                // Firebase ID token instead — its 401/403 means the
-                // sign-in session needs a refresh, never an
-                // activation loss (no wipe, no revocation prompt).
-                resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN ->
-                    if (WorkerActivationApi.requiresActivation(path) ||
-                        WorkerActivationApi.isActivated(context)
-                    ) {
-                        Result.failure(gatewayAuthFailure(context))
-                    } else {
-                        Result.failure(
-                            Exception("انتهت جلسة تسجيل الدخول — أعد تسجيل الدخول ثم حاول مجددًا.")
-                        )
-                    }
-                !resp.isSuccessful && resp.code != HTTP_PARTIAL_CONTENT -> Result.failure(
-                    Exception("فشل التحميل — تأكد من اتصال الإنترنت أو صحة الرابط.")
-                )
-                else -> copySectionBodyToTemp(resp, path, tempFile, existingBytes, entry, onProgress)
-            }
-        }
+        val (resp, existingBytes) = executeSectionFetchHeader(path, tempFile, baseRequest)
+        val state = CopySectionBodyToTempState(resp, path, tempFile, existingBytes, entry)
+        return executeSectionFetchException(resp, path, state, onProgress)
     }
 
     /** Streams a section response body into [tempFile], resuming
      * from [existingBytes] when the server answered 206 (A1: a 200
      * answer discards the partial temp and restarts from zero). */
     private fun copySectionBodyToTemp(
-        resp: okhttp3.Response,
-        path: String,
-        tempFile: File,
-        existingBytes: Long,
-        entry: ManifestFileEntry,
+        state: CopySectionBodyToTempState,
         onProgress: (Float) -> Unit
     ): Result<Unit> {
-        // A1: Resume safety - if server answered HTTP 200 instead of 206 with full body, discard partial temp file
-        val isPartial = (resp.code == HTTP_PARTIAL_CONTENT)
-        // D6: a 206 may be appended ONLY when its Content-Range
-        // starts exactly at the offset we asked for. A mismatched
-        // partial response is rejected (temp + sidecar dropped);
-        // the retry layer then restarts the section cleanly
-        // instead of splicing two different files together.
-        if (isPartial && RangeResumePolicy.decideAppend(
-                resp.code,
-                RangeResumePolicy.parseContentRangeStart(resp.header("Content-Range")),
-                existingBytes
-            ) != RangeResumePolicy.AppendDecision.APPEND
-        ) {
-            if (tempFile.exists()) tempFile.delete()
-            SectionResumeMeta.delete(SectionResumeMeta.fileFor(tempFile))
-            return Result.failure(
-                Exception("استجابة استئناف غير مطابقة لموضع التحميل — يعاد التحميل من البداية.")
-            )
-        }
-        val actualExistingBytes = if (isPartial) existingBytes else {
-            if (tempFile.exists()) tempFile.delete()
-            0L
-        }
-
-        val body = resp.body ?: return Result.failure(Exception("استجابة فارغة من الخادم."))
-        val contentLength = body.contentLength()
-        val totalBytes = if (contentLength > 0) contentLength + actualExistingBytes else (entry.size ?: 1L)
-
-        body.byteStream().use { inputStream ->
-            java.io.FileOutputStream(tempFile, actualExistingBytes > 0).use { outputStream ->
-                val buffer = ByteArray(BUFFER_SIZE_BYTES)
-                var bytesCopied = actualExistingBytes
-                var read: Int
-                while (inputStream.read(buffer).also { read = it } != -1) {
-                    outputStream.write(buffer, 0, read)
-                    bytesCopied += read
-                    val progress = (bytesCopied.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
-                    onProgress(progress)
-                }
-                outputStream.flush()
-            }
-        }
-        // D6: persist the resume sidecar for the next attempt —
-        // this path, the response's ETag (or the previous one),
-        // and the best known total.
-        val total = RangeResumePolicy.parseContentRangeTotal(resp.header("Content-Range"))
-            .takeIf { it > 0 } ?: entry.size ?: -1L
-        val etag = resp.header("ETag")
-            ?: SectionResumeMeta.read(SectionResumeMeta.fileFor(tempFile))?.etag.orEmpty()
-        SectionResumeMeta.write(
-            SectionResumeMeta.fileFor(tempFile),
-            AppUpdate.PartMeta(path, etag, total)
-        )
-        return Result.success(Unit)
+        val (failure, ready) = copySectionBodyToTempException(state)
+        return failure ?: copySectionBodyToTempFileOutputStream(state, ready!!, onProgress)
     }
 
     /**
@@ -1144,7 +954,7 @@ class WataniRepository(context: Context) {
      * deletes the temp and leaves the previously installed copy
      * untouched.
      */
-    private fun installStagedSectionDownload(staged: StagedSectionDownload): Result<Int> {
+    internal fun installStagedSectionDownload(staged: StagedSectionDownload): Result<Int> {
         // D5: the GCM encryption streams from the staged temp file
         // directly (ContentEncryption.encryptFile) — no in-memory
         // copy of the section exists at install time.
@@ -1502,80 +1312,10 @@ class WataniRepository(context: Context) {
         expectedSize: Long,
         onProgress: (Float) -> Unit
     ): FetchOutcome {
-            var offset = if (tempFile.exists()) tempFile.length() else 0L
-            if (expectedSize > 0 && offset > expectedSize) {
-                tempFile.delete()
-                offset = 0L
-            }
-            if (expectedSize > 0 && offset == expectedSize && offset > 0L) {
-                // A previous attempt completed the temp and died
-                // before installing it: it is already whole.
-                return FetchOutcome.Done
-            }
-            val builder = base.newBuilder()
-            if (offset > 0L) builder.header("Range", "bytes=$offset-")
-            val outcome = client.newCall(builder.build()).execute().use { resp ->
-                when {
-                    resp.code == HTTP_RANGE_NOT_SATISFIABLE -> FetchOutcome.StalePartial
-                    !resp.isSuccessful -> throw java.io.IOException("HTTP ${resp.code}")
-                    else -> {
-                        val body = resp.body
-                            ?: throw java.io.IOException("empty body")
-                        val decision = RangeResumePolicy.decideAppend(
-                            resp.code,
-                            RangeResumePolicy.parseContentRangeStart(
-                                resp.header("Content-Range")
-                            ),
-                            offset
-                        )
-                        when (decision) {
-                            RangeResumePolicy.AppendDecision.DISCARD_AND_RETRY,
-                            RangeResumePolicy.AppendDecision.REJECT_AND_RETRY ->
-                                FetchOutcome.StalePartial
-                            else -> {
-                                val append =
-                                    decision == RangeResumePolicy.AppendDecision.APPEND
-                                if (!append) offset = 0L
-                                val total = when {
-                                    expectedSize > 0L -> expectedSize
-                                    append -> RangeResumePolicy
-                                        .parseContentRangeTotal(resp.header("Content-Range"))
-                                        .takeIf { it > 0L } ?: -1L
-                                    else -> body.contentLength()
-                                }
-                                var downloaded = offset
-                                body.byteStream().use { input ->
-                                    java.io.FileOutputStream(tempFile, append).use { out ->
-                                        val buffer = ByteArray(COPY_BUFFER_BYTES)
-                                        while (true) {
-                                            val n = input.read(buffer)
-                                            if (n < 0) break
-                                            out.write(buffer, 0, n)
-                                            downloaded += n
-                                            if (total > 0L) {
-                                                onProgress(
-                                                    (downloaded.toFloat() / total.toFloat())
-                                                        .coerceIn(0f, 1f)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                                if (total > 0L && downloaded != total) {
-                                    throw java.io.IOException(
-                                        "short read: $downloaded of $total"
-                                    )
-                                }
-                                FetchOutcome.Done
-                            }
-                        }
-                    }
-                }
-            }
-        return outcome
+        val (done, offset) = attemptFetchIOException(tempFile, expectedSize)
+        return done ?: attemptFetchException(base, tempFile, expectedSize, offset, onProgress)
     }
 
-    private enum class FetchOutcome { Done, StalePartial }
 
     internal suspend fun fetchToTempResumable(
         requestFor: () -> okhttp3.Request?,
@@ -1585,44 +1325,59 @@ class WataniRepository(context: Context) {
     ): Result<File> {
         var lastError: Exception? = null
         var attempt = 0
-        while (true) {
+        var result: Result<File>? = null
+        while (result == null) {
             try {
                 val base = requestFor()
-                    ?: return Result.failure(Exception("لا يوجد طلب صالح للتحميل"))
-                val outcome = attemptFetch(base, tempFile, expectedSize, onProgress)
-                if (outcome == FetchOutcome.Done) return Result.success(tempFile)
-                // StalePartial: the temp was rejected — drop it and
-                // let the bounded loop retry from zero.
-                tempFile.delete()
+                if (base == null) {
+                    result = Result.failure(Exception("لا يوجد طلب صالح للتحميل"))
+                } else {
+                    val outcome = attemptFetch(base, tempFile, expectedSize, onProgress)
+                    if (outcome == FetchOutcome.Done) {
+                        result = Result.success(tempFile)
+                    } else {
+                        // StalePartial: the temp was rejected — drop it and
+                        // let the bounded loop retry from zero.
+                        tempFile.delete()
+                    }
+                }
             } catch (e: java.io.IOException) {
                 // Network failure: the partial is KEPT for resume.
                 lastError = e
             } catch (e: Exception) {
                 // Non-transport failure: not retried blindly, and the
                 // partial is still kept (only verification deletes).
-                return Result.failure(e)
+                result = Result.failure(e)
             }
-            attempt++
-            if (attempt > SectionDownloadRetryPolicy.MAX_RETRIES) break
-            delay(SectionDownloadRetryPolicy.backoffMs(attempt))
+            if (result == null) {
+                attempt++
+                if (attempt > SectionDownloadRetryPolicy.MAX_RETRIES) {
+                    result = Result.failure(lastError ?: Exception("تعذر إكمال التحميل"))
+                } else {
+                    delay(SectionDownloadRetryPolicy.backoffMs(attempt))
+                }
+            }
         }
-        return Result.failure(lastError ?: Exception("تعذر إكمال التحميل"))
+        return result!!
     }
 
     /** Installs a completed temp over its target (rename, copy
      * fallback — the BookletDownloadManager discipline). */
-    internal fun installTempFile(tempFile: File, targetFile: File): Boolean {
-        if (!tempFile.exists()) return false
-        if (targetFile.exists()) targetFile.delete()
-        if (tempFile.renameTo(targetFile)) return true
-        return try {
-            tempFile.copyTo(targetFile, overwrite = true)
-            tempFile.delete()
-            targetFile.exists() && targetFile.length() > 0L
-        } catch (_: Exception) {
-            false
+    internal fun installTempFile(tempFile: File, targetFile: File): Boolean =
+        tempFile.exists() && run {
+            if (targetFile.exists()) targetFile.delete()
+            if (tempFile.renameTo(targetFile)) {
+                true
+            } else {
+                try {
+                    tempFile.copyTo(targetFile, overwrite = true)
+                    tempFile.delete()
+                    targetFile.exists() && targetFile.length() > 0L
+                } catch (_: Exception) {
+                    false
+                }
+            }
         }
-    }
 
     /** Local file of one UWorld enrichment figure (build 1.2.63):
      * figures live in one flat cache dir, downloaded on demand from
@@ -2067,20 +1822,21 @@ class WataniRepository(context: Context) {
      * so an id living in two places resolves to the same record it
      * always did. Building parses each envelope once through
      * [getSubjectEnvelope], which caches the parse for later. */
-    private suspend fun questionIndex(): Map<String, String> {
+    internal suspend fun questionIndex(): Map<String, String> {
         val fingerprint = _downloadedSectionsFlow.value
             .joinToString(";") { "${it.sectionPath}|${it.hash}" }
         val cached = questionIdIndex
         if (cached != null && questionIdIndexFingerprint == fingerprint) return cached
-        val entries = mutableListOf<Pair<String, List<String>>>()
-        for (entity in _downloadedSectionsFlow.value) {
+        val entries = _downloadedSectionsFlow.value.mapNotNull { entity ->
             val path = entity.sectionPath
             // Only subject-envelope families can hold bank
             // questions; the pack files (cases.json, ecg.json, …)
             // parse to empty envelopes and are skipped by shape.
-            if (!path.contains('/')) continue
-            val envelope = getSubjectEnvelope(path) ?: continue
-            entries.add(path to envelopeQuestionIds(envelope))
+            if (!path.contains('/')) {
+                null
+            } else {
+                getSubjectEnvelope(path)?.let { envelope -> path to envelopeQuestionIds(envelope) }
+            }
         }
         val built = buildQuestionIdIndex(entries)
         questionIdIndex = built
@@ -2116,33 +1872,8 @@ class WataniRepository(context: Context) {
     suspend fun findQuestionsByIds(
         qids: Collection<String>
     ): Map<String, Pair<QuestionDto, String>> = withContext(Dispatchers.IO) {
-        val wanted = qids.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        if (wanted.isEmpty()) return@withContext emptyMap()
-        val index = questionIndex()
-        val result = mutableMapOf<String, Pair<QuestionDto, String>>()
-        val byPath = wanted.groupBy { index[it] }
-        for ((path, ids) in byPath) {
-            if (path == null) continue
-            val envelope = getSubjectEnvelope(path) ?: continue
-            val idSet = ids.toSet()
-            for (topic in envelope.topics.orEmpty()) {
-                for (q in topic.questions.orEmpty()) {
-                    val id = q.id?.trim()
-                    if (id != null && id in idSet && id !in result) {
-                        result[id] = q to (topic.name ?: envelope.subjectName ?: "")
-                    }
-                }
-            }
-            for (session in envelope.sessions.orEmpty()) {
-                for (q in session.questions.orEmpty()) {
-                    val id = q.id?.trim()
-                    if (id != null && id in idSet && id !in result) {
-                        result[id] = q to (session.name ?: envelope.subjectName ?: "")
-                    }
-                }
-            }
-        }
-        result
+        val head = findQuestionsByIdsHeader(qids) ?: return@withContext emptyMap()
+        findQuestionsByIdsBody(head)
     }
 
     /** Single-id convenience over [findQuestionsByIds] — same
@@ -2208,53 +1939,13 @@ class WataniRepository(context: Context) {
     }
 
     suspend fun downloadAuscultationClip(fileName: String, expectedSize: Long = 0L, onProgress: (Float) -> Unit = {}): Result<File> = withContext(Dispatchers.IO) {
-        val targetFile = getAuscultationClipFile(fileName)
-        val tempFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
-        if (isCompleteLocalFile(targetFile, expectedSize)) {
-            return@withContext Result.success(targetFile)
-        }
-        val fileUrl = "${WataniApi.BASE_URL}$fileName"
-        // 1.2.72 D4: the clip fetch rides the unified resumable
-        // path (was: a single hand-rolled attempt whose every
-        // failure path deleted the temp, so a drop at 90% meant
-        // restarting the clip from zero). Bounded retries, Range
-        // resume from the kept partial, and a temp that already
-        // holds the whole clip installs with no refetch. The
-        // partial is KEPT on failure — only the size verification
-        // below may delete it (the fetchToTempResumable contract).
-        // The 1.2.70 D3 rule is untouched: the working target copy
-        // is never deleted by a failed update; it is replaced
-        // only after the new temp is complete and size-verified.
-        val fetched = fetchToTempResumable(
-            requestFor = { okhttp3.Request.Builder().url(fileUrl).build() },
-            tempFile = tempFile,
-            expectedSize = expectedSize,
-            onProgress = onProgress
-        )
-        if (fetched.isFailure) {
-            return@withContext Result.failure(
-                Exception(
-                    "تعذر تحميل الصوت — تحقق من الاتصال وحاول مجددًا.",
-                    fetched.exceptionOrNull()
-                )
-            )
-        }
-        if (expectedSize > 0 && tempFile.length() != expectedSize) {
-            // Verification failure: the partial can never become
-            // valid — this is the one case that deletes it.
-            if (tempFile.exists()) tempFile.delete()
-            return@withContext Result.failure(Exception("حجم الملف غير مطابق للمتوقع"))
-        }
-        if (tempFile.exists()) {
-            if (targetFile.exists()) targetFile.delete()
-            tempFile.renameTo(targetFile)
-        }
-        Result.success(targetFile)
+        val fetch = downloadAuscultationClipFile(fileName, expectedSize, onProgress)
+        fetch.finished ?: downloadAuscultationClipException(fetch)
     }
 
     // ---------------- Library (library.json + books/videos) ----------------
 
-    private val libraryAdapter get() = moshi.adapter(LibraryEnvelope::class.java)
+    internal val libraryAdapter get() = moshi.adapter(LibraryEnvelope::class.java)
 
     suspend fun getLibraryEnvelope(): LibraryEnvelope? {
         // 1.2.70 B1: the former lease gate on this restricted file is
@@ -2267,105 +1958,36 @@ class WataniRepository(context: Context) {
     }
 
     suspend fun fetchLibrary(retries: Int = 3): Result<LibraryEnvelope?> = withContext(Dispatchers.IO) {
-        // Cache audit fix F3 (1.2.45): freshness short-circuit —
-        // before this, EVERY library entry re-downloaded the whole
-        // index even when the copy on disk was already the
-        // manifest's current one. The stored copy's hash (computed
-        // from its own bytes with the family algorithm) is compared
-        // with the manifest entry through the same TTL snapshot the
-        // refresh checks use; a match serves the disk copy with no
-        // download at all. Any doubt (no snapshot, no stored copy,
-        // no declared hash) falls through to the full fetch below.
-        val snapshotEntry = fetchManifestForRefresh()?.files?.get("library.json")
-        if (snapshotEntry != null) {
-            val storedText = readSectionText("library.json")
-            val storedHash = storedText?.let {
-                SectionVerification.manifestHashHex("library.json", it.toByteArray(Charsets.UTF_8))
-            }
-            if (storedHash != null &&
-                storedHash.equals(snapshotEntry.hash?.trim().orEmpty(), ignoreCase = true)
-            ) {
-                getLibraryEnvelope()?.let { return@withContext Result.success(it) }
-            }
-        }
-        // library.json is a restricted path (contract): via the Worker
-        // gateway with the activation token. Null = not activated.
-        val libraryRequest = WorkerActivationApi.contentRequest(context, "library.json")
-            ?: return@withContext Result.failure(Exception("المكتبة تحتاج كود تفعيل — فعّل حسابك أولاً."))
+        val (earlyResult, libraryRequest) = fetchLibraryF3()
+        if (earlyResult != null) return@withContext earlyResult
+        val request = libraryRequest ?: error("fetchLibraryF3 returned neither a result nor a request")
         var lastError: Exception? = null
-        for (attempt in 1..retries) {
+        var attempt = 0
+        var finished: Result<LibraryEnvelope?>? = null
+        while (attempt < retries && finished == null) {
+            attempt++
             try {
                 // D8/M7: the response lives under use{} — every exit
                 // of this attempt (404, auth failure, HTTP failure,
                 // empty body, parse/store failure, success) closes it.
-                var retryImmediately = false
-                val attemptResult: Result<LibraryEnvelope?>? =
-                    client.newCall(libraryRequest).execute().use { resp ->
-                        when {
-                            resp.code == HTTP_NOT_FOUND -> Result.success(null)
-                            resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN ->
-                                // M3: revoked activation — no retry, no
-                                // cached fallback, prompt event fires
-                                // from the gateway path.
-                                Result.failure(gatewayAuthFailure(context))
-                            !resp.isSuccessful -> {
-                                lastError = Exception("فشل جلب المكتبة — تأكد من اتصال الإنترنت.")
-                                null
-                            }
-                            else -> {
-                                val body = resp.body
-                                if (body == null) {
-                                    lastError = Exception("استجابة فارغة من الخادم.")
-                                    retryImmediately = true
-                                    null
-                                } else {
-                                    // D5: the index streams to a temp
-                                    // file and is parsed from it, then
-                                    // stored ENCRYPTED by streaming
-                                    // from that same file.
-                                    val libraryTemp = File(context.cacheDir, "library_fetch.tmp")
-                                    body.byteStream().use { input ->
-                                        java.io.FileOutputStream(libraryTemp).use { out ->
-                                            input.copyTo(out)
-                                        }
-                                    }
-                                    val parsed = libraryTemp.inputStream().use { input ->
-                                        libraryAdapter.fromJson(okio.Buffer().readFrom(input))
-                                    } ?: throw Exception("ملف المكتبة غير صالح")
-                                    // Phase-2 hardening: verified
-                                    // (parsed) above, then stored
-                                    // ENCRYPTED through the central
-                                    // write point. F-07 spirit: a failed
-                                    // save surfaces as a failure, never
-                                    // as success; the old copy stays.
-                                    if (!writeSectionFile("library.json", libraryTemp)) {
-                                        throw Exception("تعذر حفظ ملف المكتبة على الجهاز")
-                                    }
-                                    libraryTemp.delete()
-                                    WorkerActivationApi.noteServerVerified(context)
-                                    // Books never surface in-app; the
-                                    // stored copy stays complete — only
-                                    // the returned envelope is filtered.
-                                    Result.success(parsed.videosOnly())
-                                }
-                            }
-                        }
+                val outcome = fetchLibraryException(request, lastError)
+                lastError = outcome.lastError
+                when {
+                    outcome.result != null -> finished = outcome.result
+                    outcome.retryImmediately -> Unit
+                    attempt < retries -> {
+                        // 1.2.70 M9: delay() — fetchLibrary is a
+                        // coroutine; Thread.sleep blocked the IO thread
+                        // and ignored cancellation.
+                        delay(RETRY_BACKOFF_BASE_MS * attempt)
                     }
-                if (attemptResult != null) return@withContext attemptResult
-                if (retryImmediately) continue
-                if (attempt < retries) {
-                    // 1.2.70 M9: delay() — fetchLibrary is a
-                    // coroutine; Thread.sleep blocked the IO thread
-                    // and ignored cancellation.
-                    delay(RETRY_BACKOFF_BASE_MS * attempt)
-                    continue
                 }
-                break
             } catch (e: Exception) {
                 lastError = e
                 if (attempt < retries) delay(RETRY_BACKOFF_BASE_MS * attempt) // 1.2.70 M9: was Thread.sleep
             }
         }
+        if (finished != null) return@withContext finished
         // Offline fallback: if we have a cached copy, serve it rather than failing.
         val cached = getLibraryEnvelope()
         if (cached != null) return@withContext Result.success(cached)
@@ -2419,6 +2041,8 @@ class WataniRepository(context: Context) {
     }
 
     fun getLibrarySubtitleFileIfExists(item: LibraryItem): File? {
+        var result: File? = null
+        var resolved = false
         if (isHlsItem(item)) {
             val enc = getLibraryEncryptedSubtitleFile(item)
             if (enc.exists()) {
@@ -2426,18 +2050,24 @@ class WataniRepository(context: Context) {
                 // principle, same as the playlists): a small text file
                 // in cacheDir, never a plaintext copy in filesDir.
                 val bytes = sy.medpro.watani.security.ContentEncryption
-                    .decryptFileToBytes(enc) ?: return null
-                val temp = getLibrarySubtitleTempFile(item)
-                return try {
-                    temp.writeBytes(bytes)
-                    temp
-                } catch (_: Exception) {
-                    null
+                    .decryptFileToBytes(enc)
+                if (bytes != null) {
+                    val temp = getLibrarySubtitleTempFile(item)
+                    result = try {
+                        temp.writeBytes(bytes)
+                        temp
+                    } catch (_: Exception) {
+                        null
+                    }
                 }
+                resolved = true
             }
         }
-        val f = getLibrarySubtitleFile(item)
-        return if (f.exists()) f else null
+        if (!resolved) {
+            val f = getLibrarySubtitleFile(item)
+            result = if (f.exists()) f else null
+        }
+        return result
     }
 
     /** HLS items: fileUrl ends with .m3u8. The offline copy is the whole
@@ -2498,7 +2128,7 @@ class WataniRepository(context: Context) {
         }
     }
 
-    private fun writeHlsMeta(dir: File, files: Map<String, Long>): Boolean {
+    internal fun writeHlsMeta(dir: File, files: Map<String, Long>): Boolean {
         return try {
             val filesJson = org.json.JSONObject()
             var total = 0L
@@ -2522,29 +2152,34 @@ class WataniRepository(context: Context) {
      * fails the GCM tag later, at open, fails playback explicitly and
      * the tree is purged there — the same level the book flow uses
      * (size at rest, header/tag verified at open). */
-    fun isHlsEncTreeValid(item: LibraryItem): Boolean {
-        val dir = getLibraryHlsEncDir(item)
-        if (!dir.exists()) return false
-        val meta = readHlsMeta(dir) ?: return false
-        val masterName = getLibraryHlsEncMasterFile(item).name
-        if (!meta.containsKey(masterName)) return false
-        return meta.all { (name, plainSize) ->
-            val f = File(dir, name)
-            f.exists() && f.length() == plainSize + ENCRYPTED_OVERHEAD_BYTES
+    fun isHlsEncTreeValid(item: LibraryItem): Boolean =
+        getLibraryHlsEncDir(item).let { dir ->
+            dir.exists() && readHlsMeta(dir)?.let { meta ->
+                val masterName = getLibraryHlsEncMasterFile(item).name
+                meta.containsKey(masterName) && meta.all { (name, plainSize) ->
+                    val f = File(dir, name)
+                    f.exists() && f.length() == plainSize + ENCRYPTED_OVERHEAD_BYTES
+                }
+            } == true
         }
-    }
 
-    private fun hlsDirTotalBytes(dir: File): Long =
+    internal fun hlsDirTotalBytes(dir: File): Long =
         if (!dir.exists()) 0L else dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
     fun isHlsItemDownloaded(item: LibraryItem): Boolean {
-        if (isHlsEncTreeValid(item)) return true
-        // Legacy plain tree, still downloadable-looking until the
-        // scheduled migration (§4.4) re-encrypts or invalidates it.
-        val dir = getLibraryHlsDir(item)
-        if (!dir.exists() || !getLibraryHlsMasterFile(item).exists()) return false
-        val expected = item.size ?: 0L
-        return expected <= 0L || hlsDirTotalBytes(dir) == expected
+        var result = isHlsEncTreeValid(item)
+        if (!result) {
+            // Legacy plain tree, still downloadable-looking until the
+            // scheduled migration (§4.4) re-encrypts or invalidates it.
+            val dir = getLibraryHlsDir(item)
+            result = if (!dir.exists() || !getLibraryHlsMasterFile(item).exists()) {
+                false
+            } else {
+                val expected = item.size ?: 0L
+                expected <= 0L || hlsDirTotalBytes(dir) == expected
+            }
+        }
+        return result
     }
 
     /**
@@ -2560,59 +2195,8 @@ class WataniRepository(context: Context) {
      * from [openLibraryItem]); NEVER from a UI state check.
      */
     fun migratePlainHlsTree(item: LibraryItem): Boolean {
-        if (!isHlsItem(item)) return false
-        val plainDir = getLibraryHlsDir(item)
-        val plainSrt = getLibrarySubtitleFile(item)
-        if (isHlsEncTreeValid(item)) {
-            // Already migrated earlier; drop any plain leftover.
-            if (plainDir.exists()) plainDir.deleteRecursively()
-            if (plainSrt.exists()) plainSrt.delete()
-            return true
-        }
-        if (!plainDir.exists() || !getLibraryHlsMasterFile(item).exists()) return false
-        val expected = item.size ?: 0L
-        if (expected > 0 && hlsDirTotalBytes(plainDir) != expected) {
-            // Incomplete/corrupt legacy tree: §4.4 — invalidate, do not bless.
-            plainDir.deleteRecursively()
-            if (plainSrt.exists()) plainSrt.delete()
-            return false
-        }
-        val encDir = getLibraryHlsEncDir(item)
-        val tmpDir = File(encDir.parentFile, encDir.name + ".migtmp")
-        fun failMigration(): Boolean {
-            tmpDir.deleteRecursively()
-            encDir.deleteRecursively()
-            plainDir.deleteRecursively()
-            if (plainSrt.exists()) plainSrt.delete()
-            return false
-        }
-        try {
-            if (tmpDir.exists()) tmpDir.deleteRecursively()
-            tmpDir.mkdirs()
-            val meta = mutableMapOf<String, Long>()
-            val plainFiles = plainDir.walkTopDown().filter { it.isFile }.toList()
-            for (plainFile in plainFiles) {
-                val target = File(tmpDir, plainFile.name)
-                if (!sy.medpro.watani.security.ContentEncryption
-                        .encryptFile(context, plainFile, target)
-                ) return failMigration()
-                meta[plainFile.name] = plainFile.length()
-            }
-            if (plainSrt.exists()) {
-                val srtTarget = File(tmpDir, plainSrt.name)
-                if (!sy.medpro.watani.security.ContentEncryption
-                        .encryptFile(context, plainSrt, srtTarget)
-                ) return failMigration()
-            }
-            if (!writeHlsMeta(tmpDir, meta)) return failMigration()
-            if (encDir.exists()) encDir.deleteRecursively()
-            if (!tmpDir.renameTo(encDir)) return failMigration()
-        } catch (_: Exception) {
-            return failMigration()
-        }
-        plainDir.deleteRecursively()
-        if (plainSrt.exists()) plainSrt.delete()
-        return isHlsEncTreeValid(item)
+        migratePlainHlsTreeFile(item)?.let { return it }
+        return migratePlainHlsTreeFile2(item)
     }
 
     /** Scheduled §4.4 migration sweep for every HLS item in the index.
@@ -2643,62 +2227,30 @@ class WataniRepository(context: Context) {
      * `library_hls_enc/<itemId>/` atomically, so a half-encrypted
      * tree never appears as downloaded.
      */
-    private suspend fun downloadHlsItem(
+    internal suspend fun downloadHlsItem(
         item: LibraryItem,
         onProgress: (Float) -> Unit
     ): LibraryDownloadResult {
+        var outcome: LibraryDownloadResult? = null
         val url = item.fileUrl
-            ?: return LibraryDownloadResult.fail("رابط الملف غير متوفر في محتوى المكتبة")
-        if (isHlsEncTreeValid(item)) {
-            return LibraryDownloadResult.ok(getLibraryHlsEncMasterFile(item))
+        if (url == null) {
+            outcome = LibraryDownloadResult.fail("رابط الملف غير متوفر في محتوى المكتبة")
         }
-        // A legacy plain tree still on disk: migrate it instead of
-        // re-downloading (§4.4); a failed migration invalidates it
-        // and the fresh download below proceeds from zero.
-        if (getLibraryHlsDir(item).exists()) {
-            migratePlainHlsTree(item)
-            if (isHlsEncTreeValid(item)) {
-                return LibraryDownloadResult.ok(getLibraryHlsEncMasterFile(item))
-            }
+        if (outcome == null && isHlsEncTreeValid(item)) {
+            outcome = LibraryDownloadResult.ok(getLibraryHlsEncMasterFile(item))
         }
-        val encDir = getLibraryHlsEncDir(item)
-        if (encDir.exists()) encDir.deleteRecursively()
-        // NOTE: the temp tree is deliberately NOT deleted here —
-        // it carries the resume record across attempts (the
-        // downloader itself wipes it only on a terminal failure
-        // or when its record belongs to another item version).
-        val tmpDir = File(encDir.parentFile, encDir.name + ".dltmp")
-        val downloader = HlsTreeDownloader(
-            fetchText = { targetUrl -> hlsFetchText(targetUrl) },
-            fetchSegment = { targetUrl, partFile ->
-                hlsFetchSegment(targetUrl, partFile)
-            },
-            encryptFile = { plain, target ->
-                sy.medpro.watani.security.ContentEncryption
-                    .encryptFile(context, plain, target)
-            },
-            encryptBytes = { bytes, target ->
-                sy.medpro.watani.security.ContentEncryption
-                    .encryptBytesToFile(bytes, target)
-            },
-            sleepMs = { ms -> Thread.sleep(ms) }
-        )
-        val result = downloader.download(tmpDir, url, item.size ?: 0L, onProgress)
-        return when (result) {
-            is HlsTreeDownloader.Result.Done -> {
-                if (!writeHlsMeta(tmpDir, result.meta)) {
-                    LibraryDownloadResult.fail("تعذر حفظ ملف المكتبة على الجهاز")
-                } else if (!tmpDir.renameTo(encDir)) {
-                    LibraryDownloadResult.fail("تعذر حفظ الملف على الجهاز")
-                } else {
-                    downloadLibrarySubtitle(item)
-                    onProgress(1f)
-                    LibraryDownloadResult.ok(getLibraryHlsEncMasterFile(item))
+        if (outcome == null) {
+            // A legacy plain tree still on disk: migrate it instead of
+            // re-downloading (§4.4); a failed migration invalidates it
+            // and the fresh download below proceeds from zero.
+            if (getLibraryHlsDir(item).exists()) {
+                migratePlainHlsTree(item)
+                if (isHlsEncTreeValid(item)) {
+                    outcome = LibraryDownloadResult.ok(getLibraryHlsEncMasterFile(item))
                 }
             }
-            is HlsTreeDownloader.Result.Failed ->
-                LibraryDownloadResult.fail(result.message)
         }
+        return outcome ?: downloadHlsItemDownload(item, url!!, onProgress)
     }
 
     /** Production playlist fetch for [HlsTreeDownloader]: one
@@ -2708,7 +2260,7 @@ class WataniRepository(context: Context) {
     // The two request guards (bad URL / needs code) plus the
     // transport result are three distinct exits by design.
     @Suppress("ReturnCount")
-    private fun hlsFetchText(targetUrl: String): HlsTextFetch {
+    internal fun hlsFetchText(targetUrl: String): HlsTextFetch {
         val request = try {
             WorkerActivationApi.contentRequestForUrl(context, targetUrl)
         } catch (_: IllegalArgumentException) {
@@ -2738,7 +2290,7 @@ class WataniRepository(context: Context) {
      * the body into the caller's transient `.part` file; the
      * downloader encrypts it into the tree and deletes the part. */
     @Suppress("ReturnCount")
-    private fun hlsFetchSegment(targetUrl: String, partFile: File): HlsFailKind? {
+    internal fun hlsFetchSegment(targetUrl: String, partFile: File): HlsFailKind? {
         val request = try {
             WorkerActivationApi.contentRequestForUrl(context, targetUrl)
         } catch (_: IllegalArgumentException) {
@@ -2785,42 +2337,14 @@ class WataniRepository(context: Context) {
      * so a restricted subtitle URL is gateway-checked like any other
      * restricted file, and a malformed (double-encoded) URL is rejected
      * instead of fetched. */
-    private fun downloadLibrarySubtitle(item: LibraryItem) {
+    internal fun downloadLibrarySubtitle(item: LibraryItem) {
         val url = item.subtitleUrl?.takeIf { it.isNotBlank() } ?: return
         try {
             val request = subtitleRequestOrNull(url) ?: return
             if (isHlsItem(item)) {
-                // Phase-3: an HLS item's SRT is stored ENCRYPTED inside
-                // its encrypted tree. It is fetched to a transient temp,
-                // encrypted into place, and the temp is deleted — no
-                // plaintext SRT persists in filesDir.
-                val target = getLibraryEncryptedSubtitleFile(item)
-                target.parentFile?.mkdirs()
-                val tmp = java.io.File(target.parentFile, "${target.name}.tmp")
-                client.newCall(request).execute().use { resp ->
-                    if (!resp.isSuccessful) return
-                    val body = resp.body ?: return
-                    body.byteStream().use { input ->
-                        java.io.FileOutputStream(tmp).use { output -> input.copyTo(output) }
-                    }
-                    sy.medpro.watani.security.ContentEncryption
-                        .encryptFile(context, tmp, target)
-                    tmp.delete()
-                }
-                return
-            }
-            val target = getLibrarySubtitleFile(item)
-            // Detector fix (b9): write to a temp file and rename — a
-            // direct write interrupted mid-stream left a partial SRT
-            // that later counted as "existing".
-            val tmp = java.io.File(target.parentFile, "${target.name}.tmp")
-            client.newCall(request).execute().use { resp ->
-                if (!resp.isSuccessful) return
-                val body = resp.body ?: return
-                body.byteStream().use { input ->
-                    java.io.FileOutputStream(tmp).use { output -> input.copyTo(output) }
-                }
-                tmp.renameTo(target)
+                downloadLibrarySubtitleFile(item, request)
+            } else {
+                downloadLibrarySubtitleFile2(item, request)
             }
         } catch (_: Exception) {
             // SRT download failure is non-fatal by design.
@@ -2847,40 +2371,42 @@ class WataniRepository(context: Context) {
         return File(dir, "$safe.enc")
     }
 
-    private fun getLibraryTempFile(target: File): File = File(target.parentFile, "${target.name}.part")
+    internal fun getLibraryTempFile(target: File): File = File(target.parentFile, "${target.name}.part")
 
-    private fun isItemDownloadedAndEncrypted(item: LibraryItem): Boolean {
-        val encFile = getLibraryEncryptedFile(item)
-        if (!encFile.exists()) return false
-        // Encrypted-aware existence check: length >= 28 (12 IV + 16 tag)
-        // and matches plaintext size + 28 when plaintext size is declared.
-        // Hash check is not valid for ciphertext (integrity was verified on plaintext before encryption at download).
-        val len = encFile.length()
-        if (len < ENCRYPTED_OVERHEAD_BYTES) return false
-        val expectedSize = item.size ?: 0L
-        if (expectedSize > 0 && len != expectedSize + ENCRYPTED_OVERHEAD_BYTES) return false
-        return true
-    }
+    internal fun isItemDownloadedAndEncrypted(item: LibraryItem): Boolean =
+        getLibraryEncryptedFile(item).let { encFile ->
+            // Encrypted-aware existence check: length >= 28 (12 IV + 16 tag)
+            // and matches plaintext size + 28 when plaintext size is declared.
+            // Hash check is not valid for ciphertext (integrity was verified on plaintext before encryption at download).
+            val len = encFile.length()
+            val expectedSize = item.size ?: 0L
+            encFile.exists() && len >= ENCRYPTED_OVERHEAD_BYTES &&
+                (expectedSize <= 0L || len == expectedSize + ENCRYPTED_OVERHEAD_BYTES)
+        }
 
-    private fun migrateAnyPlainLibraryFile(item: LibraryItem): Boolean {
-        val plainFile = getLibraryFile(item)
-        if (!plainFile.exists()) return false
-        // Never bless a stale/corrupt plain copy: an unverified plain file
-        // becomes "downloaded but broken" after migration. Drop it so the
-        // user re-downloads a clean copy instead of being stuck.
-        if (verifyLibraryFile(plainFile, item) != null) {
-            plainFile.delete()
-            return false
+    private fun migrateAnyPlainLibraryFile(item: LibraryItem): Boolean =
+        getLibraryFile(item).let { plainFile ->
+            when {
+                !plainFile.exists() -> false
+                verifyLibraryFile(plainFile, item) != null -> {
+                    // Never bless a stale/corrupt plain copy: an unverified plain file
+                    // becomes "downloaded but broken" after migration. Drop it so the
+                    // user re-downloads a clean copy instead of being stuck.
+                    plainFile.delete()
+                    false
+                }
+                isPdfItem(item) && !hasPdfHeader(plainFile) -> {
+                    plainFile.delete()
+                    false
+                }
+                else -> {
+                    val encryptedFile = getLibraryEncryptedFile(item)
+                    sy.medpro.watani.security.ContentEncryption.encryptFile(context, plainFile, encryptedFile).also {
+                        if (it) plainFile.delete()
+                    }
+                }
+            }
         }
-        if (isPdfItem(item) && !hasPdfHeader(plainFile)) {
-            plainFile.delete()
-            return false
-        }
-        val encryptedFile = getLibraryEncryptedFile(item)
-        return sy.medpro.watani.security.ContentEncryption.encryptFile(context, plainFile, encryptedFile).also {
-            if (it) plainFile.delete()
-        }
-    }
 
     private fun expectedHashFormat(hash: String?): String? {
         if (hash.isNullOrBlank()) return null
@@ -2904,17 +2430,20 @@ class WataniRepository(context: Context) {
     }
 
     /** Verifies an existing file against library.json. Returns null when verified, otherwise a reason. */
-    private fun verifyLibraryFile(file: File, item: LibraryItem): String? {
-        if (!file.exists()) return "الملف غير موجود"
-        val expectedSize = item.size ?: 0L
-        if (expectedSize > 0 && file.length() != expectedSize) return "حجم الملف غير مطابق"
-        val algo = expectedHashFormat(item.hash)
-        if (algo != null) {
-            val actual = hashFile(file, algo)
-            if (!actual.equals(item.hash!!.trim(), ignoreCase = true)) return "بصمة الملف غير مطابقة"
+    internal fun verifyLibraryFile(file: File, item: LibraryItem): String? =
+        when {
+            !file.exists() -> "الملف غير موجود"
+            else -> {
+                val expectedSize = item.size ?: 0L
+                val algo = expectedHashFormat(item.hash)
+                when {
+                    expectedSize > 0 && file.length() != expectedSize -> "حجم الملف غير مطابق"
+                    algo != null && !hashFile(file, algo).equals(item.hash!!.trim(), ignoreCase = true) ->
+                        "بصمة الملف غير مطابقة"
+                    else -> null
+                }
+            }
         }
-        return null
-    }
 
     /** A downloaded book must start with the PDF magic. Gateway/error
      * bytes that happen to match the declared size must never be blessed
@@ -2937,14 +2466,17 @@ class WataniRepository(context: Context) {
         return if (expectedHashFormat(item.hash) != null) HashVerification.VERIFIED else HashVerification.UNKNOWN_FORMAT
     }
 
-    fun isLibraryItemDownloaded(item: LibraryItem): Boolean {
-        if (isHlsItem(item)) return isHlsItemDownloaded(item)
-        if (isItemDownloadedAndEncrypted(item)) return true
-        // Migration succeeds → returns encrypted state result directly
-        if (migrateAnyPlainLibraryFile(item)) return isItemDownloadedAndEncrypted(item)
-        val file = getLibraryFile(item)
-        return file.exists() && verifyLibraryFile(file, item) == null
-    }
+    fun isLibraryItemDownloaded(item: LibraryItem): Boolean =
+        when {
+            isHlsItem(item) -> isHlsItemDownloaded(item)
+            isItemDownloadedAndEncrypted(item) -> true
+            // Migration succeeds → returns encrypted state result directly
+            migrateAnyPlainLibraryFile(item) -> isItemDownloadedAndEncrypted(item)
+            else -> {
+                val file = getLibraryFile(item)
+                file.exists() && verifyLibraryFile(file, item) == null
+            }
+        }
 
     fun listDownloadedLibraryItems(items: List<LibraryItem>): List<LibraryItem> =
         items.filter { it.fileUrl != null && isLibraryItemDownloaded(it) }
@@ -2977,153 +2509,23 @@ class WataniRepository(context: Context) {
         item: LibraryItem,
         onProgress: (Float) -> Unit = {}
     ): LibraryDownloadResult = withContext(Dispatchers.IO) {
-        val integrityResult = sy.medpro.watani.security.DeviceIntegrityCheck.checkDeviceIntegrity(context)
-        if (integrityResult is sy.medpro.watani.security.DeviceIntegrityCheck.IntegrityResult.Compromised) {
-            return@withContext LibraryDownloadResult.fail(sy.medpro.watani.security.DeviceIntegrityCheck.getBlockMessage(integrityResult))
+        downloadLibraryItemHeader(item, onProgress)?.let { return@withContext it }
+        if (item.fileUrl == null) {
+            return@withContext LibraryDownloadResult.fail("رابط الملف غير متوفر في محتوى المكتبة")
         }
-
-        val url = item.fileUrl
-            ?: return@withContext LibraryDownloadResult.fail("رابط الملف غير متوفر في محتوى المكتبة")
-
-        if (isHlsItem(item)) {
-            return@withContext downloadHlsItem(item, onProgress)
-        }
-
-        if (isItemDownloadedAndEncrypted(item)) {
-            return@withContext LibraryDownloadResult.ok(getLibraryEncryptedFile(item))
-        }
-
-        // 1.2.70 M8: free-space gate for book/video downloads (see
-        // DiskSpace) — a clear message instead of a mid-download
-        // failure on a full device.
-        if (!DiskSpace.hasRoomFor(context.filesDir, item.size ?: 0L)) {
-            return@withContext LibraryDownloadResult.fail(DiskSpace.INSUFFICIENT_MESSAGE)
-        }
-
         val plainTarget = getLibraryFile(item)
         val plainTemp = getLibraryTempFile(plainTarget)
-
         var attempt = 0
-        while (attempt < 2) {
+        var finalResult: LibraryDownloadResult? = null
+        while (attempt < 2 && finalResult == null) {
             attempt++
-            try {
-                val existingBytes = if (plainTemp.exists()) plainTemp.length() else 0L
-                // Same switch point for absolute file URLs: Pages /v1/
-                // URLs under a restricted prefix (e.g. books/) go via the
-                // Worker gateway; other hosts stay direct, unchanged.
-                val itemRequest = try {
-                    WorkerActivationApi.contentRequestForUrl(context, url)
-                } catch (_: IllegalArgumentException) {
-                    return@withContext LibraryDownloadResult.fail("رابط الملف غير صالح")
-                } ?: return@withContext LibraryDownloadResult.fail("هذا الملف يحتاج كود تفعيل — فعّل حسابك أولاً.")
-                val builder = itemRequest.newBuilder()
-                if (existingBytes > 0) builder.header("Range", "bytes=$existingBytes-")
-                client.newCall(builder.build()).execute().use { resp ->
-                    if (resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN) {
-                        // M3: revoked activation — the prompt itself
-                        // fires from the activationLost event; the
-                        // failure text stands alone, no HTTP generic.
-                        WorkerActivationApi.notifyActivationLost(context)
-                        refreshDownloadedSections()
-                        return@withContext LibraryDownloadResult.fail(
-                            "انتهى التفعيل على هذا الجهاز — أعد إدخال كود التفعيل."
-                        )
-                    }
-                    if (resp.code == HTTP_RANGE_NOT_SATISFIABLE) {
-                        // Detector fix (b5): stale Range — drop the temp
-                        // and let the attempt loop retry from zero.
-                        plainTemp.delete()
-                        if (attempt < 2) continue
-                        return@withContext LibraryDownloadResult.fail("تعذر استئناف التحميل — أعد المحاولة.")
-                    }
-                    if (!resp.isSuccessful && resp.code != HTTP_PARTIAL_CONTENT) {
-                        return@withContext LibraryDownloadResult.fail("فشل التحميل — تأكد من اتصال الإنترنت.")
-                    }
-                    val isPartial = resp.code == HTTP_PARTIAL_CONTENT
-                    val startBytes = if (isPartial) existingBytes else {
-                        if (plainTemp.exists()) plainTemp.delete()
-                        0L
-                    }
-                    val body = resp.body
-                        ?: return@withContext LibraryDownloadResult.fail("استجابة فارغة من الخادم.")
-                    val contentLength = body.contentLength()
-                    val total = when {
-                        contentLength > 0 -> contentLength + startBytes
-                        (item.size ?: 0L) > 0 -> item.size!! + startBytes
-                        else -> 0L
-                    }
-                    body.byteStream().use { input ->
-                        java.io.FileOutputStream(plainTemp, startBytes > 0).use { output ->
-                            val buf = ByteArray(BUFFER_SIZE_16K_BYTES)
-                            var copied = startBytes
-                            var read: Int
-                            while (input.read(buf).also { read = it } != -1) {
-                                output.write(buf, 0, read)
-                                copied += read
-                                if (total > 0) onProgress((copied.toFloat() / total).coerceIn(0f, CONCEPTS_SECTION_PROGRESS_SHARE))
-                            }
-                            output.flush()
-                        }
-                    }
-                }
-
-                if (item.size != null && item.size > 0 && plainTemp.length() != item.size) {
-                    plainTemp.delete()
-                    if (attempt < 2) continue
-                    return@withContext LibraryDownloadResult.fail("حجم الملف غير مطابق للمتوقع")
-                }
-
-                if (plainTarget.exists()) plainTarget.delete()
-                if (!plainTemp.renameTo(plainTarget)) {
-                    plainTemp.delete()
-                    return@withContext LibraryDownloadResult.fail("تعذر حفظ الملف على الجهاز")
-                }
-
-                val reason = verifyLibraryFile(plainTarget, item)
-                if (reason != null) {
-                    plainTarget.delete()
-                    if (attempt < 2) continue
-                    return@withContext LibraryDownloadResult.fail("الملف تالف ($reason) — أعد المحاولة")
-                }
-
-                if (isPdfItem(item) && !hasPdfHeader(plainTarget)) {
-                    plainTarget.delete()
-                    if (attempt < 2) continue
-                    return@withContext LibraryDownloadResult.fail("الملف المحمّل ليس PDF سليمًا — أعد المحاولة")
-                }
-
-                onProgress(PROGRESS_TAIL_START)
-                val encFile = getLibraryEncryptedFile(item)
-                if (!sy.medpro.watani.security.ContentEncryption.encryptFile(context, plainTarget, encFile) { p ->
-                        onProgress(PROGRESS_TAIL_START + p * PROGRESS_TAIL_SPAN)
-                    }) {
-                    plainTarget.delete()
-                    encFile.delete()
-                    return@withContext LibraryDownloadResult.fail("فشل تشفير الملف")
-                }
-
-                plainTarget.delete()
-                // Side-car SRT travels with the video; its failure never
-                // fails the video download (see downloadLibrarySubtitle).
-                downloadLibrarySubtitle(item)
-                onProgress(1f)
-                return@withContext LibraryDownloadResult.ok(encFile)
-            } catch (e: Exception) {
-                if (attempt >= 2) {
-                    // Book-download fix: KEEP the partial temp file on a
-                    // network failure so the next tap resumes via Range
-                    // (the gateway now serves ranges from cache) instead
-                    // of restarting a 20MB book from zero every time.
-                    return@withContext LibraryDownloadResult.fail(
-                        "تعذر التحميل — تحقق من اتصال الإنترنت وحاول مجددًا (سيُستأنف من حيث توقف)."
-                    )
-                }
-            }
+            val attemptResult = downloadLibraryItemBody(item, plainTarget, plainTemp, attempt, onProgress)
+            if (attemptResult != null) finalResult = attemptResult
         }
-        LibraryDownloadResult.fail("تعذر إكمال التحميل")
+        finalResult ?: LibraryDownloadResult.fail("تعذر إكمال التحميل")
     }
 
-    private fun getDecryptTempFile(item: LibraryItem): File {
+    internal fun getDecryptTempFile(item: LibraryItem): File {
         val rawName = item.id ?: item.fileUrl?.substringAfterLast('/') ?: "item"
         val safe = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
         return File(context.cacheDir, "decrypt_temp_$safe")
@@ -3178,41 +2580,51 @@ class WataniRepository(context: Context) {
         val encDir = getLibraryHlsEncDir(item)
         val masterEnc = getLibraryHlsEncMasterFile(item)
         val masterBytes = sy.medpro.watani.security.ContentEncryption
-            .decryptFileToBytes(masterEnc) ?: return null
-        val masterText = String(masterBytes, Charsets.UTF_8)
-        deleteHlsSessionTemps(item)
-        // Decrypt + rewrite each variant playlist referenced by the master.
-        val variantNames = HlsPlaylistRewrite.mediaReferences(masterText)
-            .map { HlsPlaylistRewrite.fileNameOf(it) }
-            .filter { it.endsWith(".m3u8", ignoreCase = true) }
-        val itemKey = libraryItemSafeName(item)
-        for (variantName in variantNames) {
-            val variantBytes = sy.medpro.watani.security.ContentEncryption
-                .decryptFileToBytes(File(encDir, variantName)) ?: return null
-            val rewritten = HlsPlaylistRewrite.rewriteVariant(
-                String(variantBytes, Charsets.UTF_8), itemKey
-            )
-            val temp = getHlsSessionTempFile(item, variantName)
-            try {
-                temp.writeText(rewritten, Charsets.UTF_8)
-            } catch (_: Exception) {
-                return null
+            .decryptFileToBytes(masterEnc)
+        var result: File? = null
+        if (masterBytes != null) {
+            val masterText = String(masterBytes, Charsets.UTF_8)
+            deleteHlsSessionTemps(item)
+            // Decrypt + rewrite each variant playlist referenced by the master.
+            val variantNames = HlsPlaylistRewrite.mediaReferences(masterText)
+                .map { HlsPlaylistRewrite.fileNameOf(it) }
+                .filter { it.endsWith(".m3u8", ignoreCase = true) }
+            val itemKey = libraryItemSafeName(item)
+            var variantsOk = true
+            for (variantName in variantNames) {
+                if (!variantsOk) break
+                val variantBytes = sy.medpro.watani.security.ContentEncryption
+                    .decryptFileToBytes(File(encDir, variantName))
+                if (variantBytes == null) {
+                    variantsOk = false
+                } else {
+                    val rewritten = HlsPlaylistRewrite.rewriteVariant(
+                        String(variantBytes, Charsets.UTF_8), itemKey
+                    )
+                    val temp = getHlsSessionTempFile(item, variantName)
+                    variantsOk = runCatching {
+                        temp.writeText(rewritten, Charsets.UTF_8)
+                    }.isSuccess
+                }
+            }
+            if (variantsOk) {
+                // A master that itself carries segments (single-playlist tree):
+                // rewrite its segment references the same way.
+                val rewrittenMaster = if (variantNames.isEmpty()) {
+                    HlsPlaylistRewrite.rewriteVariant(masterText, itemKey)
+                } else {
+                    HlsPlaylistRewrite.rewriteMaster(masterText)
+                }
+                val masterTemp = getHlsSessionTempFile(item, masterEnc.name)
+                result = try {
+                    masterTemp.writeText(rewrittenMaster, Charsets.UTF_8)
+                    masterTemp
+                } catch (_: Exception) {
+                    null
+                }
             }
         }
-        // A master that itself carries segments (single-playlist tree):
-        // rewrite its segment references the same way.
-        val rewrittenMaster = if (variantNames.isEmpty()) {
-            HlsPlaylistRewrite.rewriteVariant(masterText, itemKey)
-        } else {
-            HlsPlaylistRewrite.rewriteMaster(masterText)
-        }
-        val masterTemp = getHlsSessionTempFile(item, masterEnc.name)
-        return try {
-            masterTemp.writeText(rewrittenMaster, Charsets.UTF_8)
-            masterTemp
-        } catch (_: Exception) {
-            null
-        }
+        return result
     }
 
     // Serializes opens: two concurrent opens of the same book used to
@@ -3223,63 +2635,11 @@ class WataniRepository(context: Context) {
 
     suspend fun openLibraryItem(item: LibraryItem): Result<File> = withContext(Dispatchers.IO) {
         openMutex.withLock {
-        if (!isLibraryItemDownloaded(item)) {
-            return@withContext Result.failure(Exception("العنصر غير محمّل"))
-        }
-
-        if (isHlsItem(item)) {
-            // Phase-3 (§4.2/§4.4): a legacy plain tree still on disk is
-            // migrated on this first open after the update if the
-            // scheduled sweep has not reached it yet.
-            if (!isHlsEncTreeValid(item) && getLibraryHlsDir(item).exists()) {
-                migratePlainHlsTree(item)
+            if (!isLibraryItemDownloaded(item)) {
+                return@withContext Result.failure(Exception("العنصر غير محمّل"))
             }
-            if (!isHlsEncTreeValid(item)) {
-                return@withContext Result.failure(Exception("تعذر العثور على الملف المحمّل"))
-            }
-            val sessionMaster = buildHlsPlaybackSession(item)
-            if (sessionMaster == null || !sessionMaster.exists()) {
-                // Playlist integrity failed at open: purge the tree so
-                // the next tap re-downloads (book-flow behaviour).
-                deleteLibraryItem(item)
-                return@withContext Result.failure(
-                    Exception("النسخة المحفوظة تالفة — حُذفت، أعد تحميل الفيديو")
-                )
-            }
-            return@withContext Result.success(sessionMaster)
-        }
-
-        val encFile = getLibraryEncryptedFile(item)
-        if (!encFile.exists()) {
-            return@withContext Result.failure(Exception("تعذر العثور على الملف المحمّل"))
-        }
-
-        val tempFile = getDecryptTempFile(item)
-        if (tempFile.exists()) tempFile.delete()
-
-        val success = sy.medpro.watani.security.ContentEncryption.decryptFile(context, encFile, tempFile)
-        if (!success || !tempFile.exists()) {
-            tempFile.delete()
-            return@withContext Result.failure(Exception("تعذر فتح الملف المحمّل — أعد تحميله"))
-        }
-
-        // Open-time integrity gate (Nov 2026, doctor's order): a stored
-        // copy is trusted by size alone, so a damaged-but-right-sized
-        // copy used to reach the reader as "file not in PDF format or
-        // corrupted" again and again. A decrypted copy that fails the
-        // size or the PDF-header check is purged together with its
-        // stored copy, so the next tap cleanly re-downloads instead of
-        // reopening the same corruption.
-        val expectedSize = item.size ?: 0L
-        val badDecrypted = (expectedSize > 0 && tempFile.length() != expectedSize) ||
-            (isPdfItem(item) && !hasPdfHeader(tempFile))
-        if (badDecrypted) {
-            tempFile.delete()
-            encFile.delete()
-            return@withContext Result.failure(Exception("النسخة المحفوظة تالفة — حُذفت، أعد تحميل الكتاب"))
-        }
-
-        Result.success(tempFile)
+            openLibraryItemException(item)?.let { return@withContext it }
+            openLibraryItemException2(item)
         }
     }
 
