@@ -69,10 +69,7 @@ object TempDecryptedFiles {
             tracked.clear()
         }
         for (file in snapshot) {
-            try {
-                if (file.exists() && file.delete()) deleted++
-            } catch (_: Exception) {
-            }
+            if (tryDelete(file, requireExists = true)) deleted++
         }
         try {
             val cache = context.cacheDir
@@ -80,14 +77,24 @@ object TempDecryptedFiles {
                 f.isFile && (f.name.startsWith(PREFIX) || f.name.startsWith(LEGACY_PREFIX))
             } ?: emptyArray()
             for (file in stale) {
-                try {
-                    if (file.delete()) deleted++
-                } catch (_: Exception) {
-                }
+                if (tryDelete(file, requireExists = false)) deleted++
             }
         } catch (_: Exception) {
         }
         return deleted
+    }
+
+    /** N16: one file's deletion attempt; true only when the file is
+     * actually gone by this call. The tracked snapshot requires an
+     * existence check first (its original semantics); the stale sweep
+     * deletes unconditionally. Failures are swallowed per file so one
+     * locked file never stops the sweep. */
+    private fun tryDelete(file: File, requireExists: Boolean): Boolean {
+        return try {
+            if (requireExists) file.exists() && file.delete() else file.delete()
+        } catch (_: Exception) {
+            false
+        }
     }
 
     fun trackedCount(): Int = synchronized(lock) { tracked.size }

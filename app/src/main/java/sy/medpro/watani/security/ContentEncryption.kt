@@ -12,6 +12,8 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S5/T7: fail-closed crypto — failure deletes the temp and returns false/null, callers branch on the value (SEC-S9).
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
 object ContentEncryption {
     private const val KEY_ALIAS = "watani_content_key"
     private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
@@ -56,29 +58,11 @@ object ContentEncryption {
             cipher.init(Cipher.ENCRYPT_MODE, key)
             val iv = cipher.iv
             val total = plainFile.length().coerceAtLeast(1L)
-            var processed = 0L
-            var lastReported = 0L
 
             FileOutputStream(tmpFile).use { output ->
                 output.write(iv)
                 FileInputStream(plainFile).use { input ->
-                    val buffer = ByteArray(8192)
-                    var bytesRead: Int
-                    while (input.read(buffer).also { bytesRead = it } != -1) {
-                        val encrypted = cipher.update(buffer, 0, bytesRead)
-                        if (encrypted != null) {
-                            output.write(encrypted)
-                        }
-                        processed += bytesRead
-                        if (processed - lastReported >= 1024 * 1024) {
-                            lastReported = processed
-                            onProgress?.invoke((processed.toFloat() / total).coerceIn(0f, 1f))
-                        }
-                    }
-                    val finalBytes = cipher.doFinal()
-                    if (finalBytes != null) {
-                        output.write(finalBytes)
-                    }
+                    copyWithProgress(input, output, cipher, total, onProgress)
                 }
             }
             onProgress?.invoke(1f)
@@ -92,6 +76,38 @@ object ContentEncryption {
             // Audit fix (SEC-S9): no printStackTrace in release paths.
             try { tmpFile.delete() } catch (_: Exception) { }
             false
+        }
+    }
+
+    /** N3: the chunk-copy + progress loop of [encryptFile], extracted
+     * verbatim (same buffer, same 1 MB progress cadence, same doFinal
+     * tail). Temp-file management and the SEC-C5 rename stay in the
+     * caller. */
+    private fun copyWithProgress(
+        input: FileInputStream,
+        output: FileOutputStream,
+        cipher: Cipher,
+        total: Long,
+        onProgress: ((Float) -> Unit)?
+    ) {
+        val buffer = ByteArray(8192)
+        var processed = 0L
+        var lastReported = 0L
+        var bytesRead: Int
+        while (input.read(buffer).also { bytesRead = it } != -1) {
+            val encrypted = cipher.update(buffer, 0, bytesRead)
+            if (encrypted != null) {
+                output.write(encrypted)
+            }
+            processed += bytesRead
+            if (processed - lastReported >= 1024 * 1024) {
+                lastReported = processed
+                onProgress?.invoke((processed.toFloat() / total).coerceIn(0f, 1f))
+            }
+        }
+        val finalBytes = cipher.doFinal()
+        if (finalBytes != null) {
+            output.write(finalBytes)
         }
     }
 

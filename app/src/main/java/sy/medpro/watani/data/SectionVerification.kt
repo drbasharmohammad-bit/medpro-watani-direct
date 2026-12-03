@@ -87,29 +87,37 @@ object SectionVerification {
      * ByteArray overload by construction (same digest code paths).
      */
     fun manifestHashHex(path: String, file: java.io.File): String {
-        return if (path.startsWith("questions")) {
-            val digest = Blake2b.Digest(digestSize = 8)
-            file.inputStream().use { input ->
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    digest.update(buffer, 0, n)
-                }
+        // N15: the caller only picks the algorithm family by prefix;
+        // each streaming branch lives in its own function.
+        return if (path.startsWith("questions")) blakeStream(file) else shaStream(file)
+    }
+
+    /** N15: Blake2b-64 streaming branch of [manifestHashHex]. */
+    private fun blakeStream(file: java.io.File): String {
+        val digest = Blake2b.Digest(digestSize = 8)
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
             }
-            digest.digestHex()
-        } else {
-            val digest = java.security.MessageDigest.getInstance("SHA-256")
-            file.inputStream().use { input ->
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    digest.update(buffer, 0, n)
-                }
-            }
-            digest.digest().joinToString("") { "%02x".format(it) }.take(16)
         }
+        return digest.digestHex()
+    }
+
+    /** N15: SHA-256 streaming branch of [manifestHashHex]. */
+    private fun shaStream(file: java.io.File): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }.take(16)
     }
 
     /** F-01 over a staged FILE (1.2.70 D5): size from the file's

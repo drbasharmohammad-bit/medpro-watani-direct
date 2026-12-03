@@ -529,6 +529,16 @@ fun DdxTrainerScreen(onBack: () -> Unit) {
 // ---------------------------------------------------------------------------
 
 @Composable
+// C2: free-text diagnosis intent — allowed, non-blank, and absent from the dictionary.
+private fun isFreeTextDiagnosis(
+    query: String,
+    dictionary: List<DdxDictionaryEntry>,
+    allowFreeText: Boolean
+): Boolean = allowFreeText && query.isNotBlank() && dictionary.none {
+    it.diagnosisAr.trim() == query.trim() ||
+        ddxMatchKey(it.diagnosisEn) == ddxMatchKey(query)
+}
+
 private fun DdxDiagnosisPicker(
     dictionary: List<DdxDictionaryEntry>,
     excludedKeys: Set<String>,
@@ -587,11 +597,7 @@ private fun DdxDiagnosisPicker(
                 }
             }
         }
-        if (allowFreeText && query.isNotBlank() && dictionary.none {
-                it.diagnosisAr.trim() == query.trim() ||
-                    ddxMatchKey(it.diagnosisEn) == ddxMatchKey(query)
-            }
-        ) {
+        if (isFreeTextDiagnosis(query, dictionary, allowFreeText)) {
             TextButton(onClick = {
                 val text = query.trim()
                 if (text.isNotEmpty()) {

@@ -84,9 +84,10 @@ fun mergedDawraExplanation(record: DawraSessionQuestionDto): String {
     val summary = ex?.summary?.trim().orEmpty()
     val sources = record.sources.orEmpty()
     val confidence = record.confidence?.trim().orEmpty()
-    if (whyCorrect.isEmpty() && whyWrong.isEmpty() && summary.isEmpty() &&
-        sources.isEmpty() && confidence.isEmpty()
-    ) {
+    // C1: named predicate — the record carries no explanation part at all.
+    val hasNoExplanationParts = whyCorrect.isEmpty() && whyWrong.isEmpty() &&
+        summary.isEmpty() && sources.isEmpty() && confidence.isEmpty()
+    if (hasNoExplanationParts) {
         return ""
     }
     val parts = ArrayList<String>()

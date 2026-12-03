@@ -552,7 +552,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            // D-31.3 / catch convention §1.2/3: log the real cause; the
+            // returned message stays the existing incomplete notice and
+            // no new counter is fabricated here.
+            android.util.Log.w("MainViewModel", "explanation prefetch failed for $path", e)
             sy.medpro.watani.data.explanationsIncompleteMessage(0, 0)
         } finally {
             clearBundleProgress(path)
@@ -603,7 +607,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            android.util.Log.w("MainViewModel", "uworld media prefetch failed for $path", e)
             sy.medpro.watani.data.uworldMediaIncompleteMessage(0, 0)
         } finally {
             clearBundleProgress(path)
@@ -694,7 +699,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // Failures are silent here — the next open retries, and the
         // question-level retry remains the explicit fallback.
         viewModelScope.launch {
-            try { prefetchExplanations(path) } catch (_: Exception) { }
+            // D-31.3: no outer catch — prefetchExplanations converts every
+            // non-cancellation failure to its return value internally, and
+            // the old generic catch also swallowed the CancellationException
+            // the callee deliberately rethrows (convention §1.1/4).
+            prefetchExplanations(path)
         }
     }
 

@@ -61,6 +61,8 @@ import kotlinx.coroutines.withContext
  * lands, for exactly the values that were pushed.
  */
 object WataniGatewaySync {
+    /** Wall-clock time of the most recent failed sync attempt (0 = none); diagnostic only. */
+    @Volatile var lastSyncFailureAtMs: Long = 0L
 
     // Build 1.2.15: per-account sync-gate state (fingerprint of the
     // last successful push + when it happened). Kept apart from the
@@ -385,7 +387,13 @@ object WataniGatewaySync {
             } catch (_: Exception) {
             }
         } catch (e: Exception) {
-            // Offline or sync error, fallback silently
+            // Catch convention (docs/CATCH_CONVENTION.md §1.2/2): a sync
+            // failure is never silent — structured log only. Behaviour is
+            // unchanged: the gate fingerprint is written only after a
+            // successful put (above), so a later trigger retries the
+            // idempotent push in full.
+            android.util.Log.w("WataniGatewaySync", "progress sync failed", e)
+            lastSyncFailureAtMs = System.currentTimeMillis()
         }
     }
 }

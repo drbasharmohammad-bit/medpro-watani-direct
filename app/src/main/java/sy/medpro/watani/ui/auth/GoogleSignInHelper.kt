@@ -22,6 +22,8 @@ import kotlin.coroutines.resume
  * callback is bridged with suspendCancellableCoroutine; callers must
  * call from a coroutine scope.
  */
+// Catch convention: T14 documented keep — last-line catch logs and returns Result.failure with a user-visible Arabic message; narrower credential types are handled separately in the same flow.
+@Suppress("TooGenericExceptionCaught")
 object GoogleSignInHelper {
 
     private const val SERVER_CLIENT_ID =

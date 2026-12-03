@@ -35,6 +35,8 @@ import java.io.InputStream
  * and the like), mirroring [EncryptedHlsDataSource].
  */
 @UnstableApi
+// Catch convention: T12 documented keep — every catch immediately rethrows as IOException(…, e) per the ExoPlayer contract.
+@Suppress("TooGenericExceptionCaught")
 class GatewayHlsDataSource(
     private val context: Context,
     private val fallbackFactory: DataSource.Factory? = null

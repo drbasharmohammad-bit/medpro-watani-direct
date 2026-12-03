@@ -130,8 +130,10 @@ fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
     // (بناء 1.2.30): جلسة المراجعة تبدأ تلقائيًا مرة واحدة عند
     // وجود مستحقّات فعلًا — نفس طابور زر «درّبني الآن» تمامًا.
     var autoReviewConsumed by remember { mutableStateOf(false) }
+    // C10: auto-start the review session once, only when dues exist.
+    val shouldAutoStartReview = autoStartReview && !autoReviewConsumed && sessionItems == null && dueCount > 0
     LaunchedEffect(autoStartReview, entries) {
-        if (autoStartReview && !autoReviewConsumed && sessionItems == null && dueCount > 0) {
+        if (shouldAutoStartReview) {
             autoReviewConsumed = true
             startSession(MistakesBank.sessionQueue(context = context, subject = null))
         }

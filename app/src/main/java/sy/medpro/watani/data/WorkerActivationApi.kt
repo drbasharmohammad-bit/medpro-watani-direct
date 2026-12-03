@@ -74,6 +74,8 @@ enum class RefreshOutcome {
  * token) stay in the global file. The code itself is stored; no code
  * secret exists beyond the code.
  */
+// Catch convention: T25 documented keep — activation failures are logged and return a visible failure pair; prefs migration logs Log.w and keeps the plain store (SEC-S7). Fail-closed throughout.
+@Suppress("TooGenericExceptionCaught")
 object WorkerActivationApi {
 
     // 1.2.70 C8: derived from the single host source.
@@ -230,6 +232,25 @@ object WorkerActivationApi {
         }
     }
 
+    /** N20: writes the in-memory plain snapshot through the encrypting
+     * handle, value type by value type — extracted from
+     * [migrateToEncryptedPrefs], which keeps the fallback decisions
+     * and the SEC-S7 logging. */
+    private fun copySnapshot(snapshot: Map<String, Any?>, encrypted: SharedPreferences) {
+        val editor = encrypted.edit()
+        for ((key, value) in snapshot) {
+            when (value) {
+                is Boolean -> editor.putBoolean(key, value)
+                is String -> editor.putString(key, value)
+                is Long -> editor.putLong(key, value)
+                is Int -> editor.putInt(key, value)
+                is Float -> editor.putFloat(key, value)
+                is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+            }
+        }
+        editor.apply()
+    }
+
     private fun migrateToEncryptedPrefs(context: Context, name: String): SharedPreferences {
         val plain = context.getSharedPreferences(name, Context.MODE_PRIVATE)
         val snapshot: Map<String, Any?> = try {
@@ -283,18 +304,7 @@ object WorkerActivationApi {
                 // the encrypting handle. The snapshot lives only in
                 // memory between the two steps.
                 plain.edit().clear().commit()
-                val editor = encrypted.edit()
-                for ((key, value) in snapshot) {
-                    when (value) {
-                        is Boolean -> editor.putBoolean(key, value)
-                        is String -> editor.putString(key, value)
-                        is Long -> editor.putLong(key, value)
-                        is Int -> editor.putInt(key, value)
-                        is Float -> editor.putFloat(key, value)
-                        is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
-                    }
-                }
-                editor.apply()
+                copySnapshot(snapshot, encrypted)
             } catch (e: Exception) {
                 Log.w("WorkerActivationApi", "plain->encrypted prefs migration failed for $name", e)
             }
@@ -934,32 +944,33 @@ object WorkerActivationApi {
         // expiresAt may be epoch millis, epoch seconds, or an ISO string.
         if (!json.has("expiresAt") || json.isNull("expiresAt")) return 0L
         return try {
-            val raw = json.opt("expiresAt")
-            when (raw) {
-                is Number -> {
-                    val v = raw.toLong()
-                    when {
-                        v > 1_000_000_000_000L -> v
-                        v > 1_000_000_000L -> v * 1000L
-                        else -> v
-                    }
-                }
-                is String -> {
-                    val s = raw.trim()
-                    s.toLongOrNull()?.let { v ->
-                        when {
-                            v > 1_000_000_000_000L -> v
-                            v > 1_000_000_000L -> v * 1000L
-                            else -> v
-                        }
-                    } ?: try {
-                        java.time.Instant.parse(s).toEpochMilli()
-                    } catch (_: Exception) {
-                        0L
-                    }
-                }
+            when (val raw = json.opt("expiresAt")) {
+                is Number -> parseEpoch(raw.toLong())
+                is String -> parseIso(raw)
                 else -> 0L
             }
+        } catch (_: Exception) {
+            0L
+        }
+    }
+
+    /** N21: epoch branch — same rule as RestoreResponse.parseEpoch
+     * (documented twin: the two files live in different call paths and
+     * their ISO fallbacks differ — Instant here, SimpleDateFormat
+     * there for minSdk reasons — so the pair stays duplicated by
+     * decision, plan §4 N21). */
+    private fun parseEpoch(v: Long): Long = when {
+        v > 1_000_000_000_000L -> v
+        v > 1_000_000_000L -> v * 1000L
+        else -> v
+    }
+
+    /** N21: string branch — numeric strings reuse the epoch rule, the
+     * rest is parsed as an ISO-8601 instant. */
+    private fun parseIso(raw: String): Long {
+        val s = raw.trim()
+        return s.toLongOrNull()?.let { parseEpoch(it) } ?: try {
+            java.time.Instant.parse(s).toEpochMilli()
         } catch (_: Exception) {
             0L
         }

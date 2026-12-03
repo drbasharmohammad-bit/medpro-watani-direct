@@ -94,6 +94,13 @@ object FirstAidMarkdownParser {
 
     private val HEADING = Regex("^(#{1,6})\\s+(.*)$")
     private val LIST_ITEM = Regex("^(\\s*)([-*]|\\d+[.)])\\s+(.*)$")
+
+    // C5: a line that ends a paragraph — blank, divider, heading, table,
+    // quote, or list item (checked against both the raw and trimmed line).
+    private fun isSpecialLine(raw: String, trimmed: String): Boolean =
+        trimmed.isEmpty() || trimmed == "---" || trimmed.startsWith("#") ||
+            trimmed.startsWith("|") || trimmed.startsWith(">") ||
+            LIST_ITEM.matches(raw) || LIST_ITEM.matches(trimmed)
     private val SEPARATOR_CELL = Regex("^:?-{1,}:?$")
     private val FIGURE = Regex("^\\[شكل:\\s*(\\S+)\\s*[—-]\\s*(.*)\\]$")
 
@@ -211,48 +218,65 @@ object FirstAidMarkdownParser {
                 }
 
                 LIST_ITEM.matches(raw) || LIST_ITEM.matches(line) -> {
-                    val items = mutableListOf<FaMdListItem>()
-                    while (i < lines.size) {
-                        val candidate = lines[i]
-                        val m = LIST_ITEM.matchEntire(candidate) ?: LIST_ITEM.matchEntire(candidate.trim())
-                        if (m == null) break
-                        val indent = m.groupValues[1].length
-                        val marker = m.groupValues[2]
-                        val ordered = marker.first().isDigit()
-                        items += FaMdListItem(
-                            level = indent / 2,
-                            ordered = ordered,
-                            number = if (ordered) marker.trim('.', ')').toIntOrNull() else null,
-                            spans = parseInline(m.groupValues[3].trim())
-                        )
-                        i++
-                    }
-                    blocks += FaMdBlock.ListBlock(items)
+                    val (block, next) = consumeList(lines, i)
+                    blocks += block
+                    i = next
                 }
 
                 else -> {
-                    // Paragraph: consecutive non-blank, non-special lines.
-                    val parts = mutableListOf<String>()
-                    while (i < lines.size) {
-                        val l = lines[i].trim()
-                        if (l.isEmpty() || l == "---" || l.startsWith("#") ||
-                            l.startsWith("|") || l.startsWith(">") ||
-                            LIST_ITEM.matches(lines[i]) || LIST_ITEM.matches(l)
-                        ) break
-                        parts += l
-                        i++
-                    }
-                    val merged = parts.joinToString(" ").trim()
-                    val fig = FIGURE.matchEntire(merged)
-                    if (fig != null) {
-                        blocks += FaMdBlock.Figure(fig.groupValues[1], fig.groupValues[2].trim())
-                    } else if (merged.isNotEmpty()) {
-                        blocks += FaMdBlock.Paragraph(parseInline(merged))
-                    }
+                    val (block, next) = consumeParagraph(lines, i)
+                    if (block != null) blocks += block
+                    i = next
                 }
             }
         }
         return blocks
+    }
+
+    /** N6: consumes one list block starting at [start]; returns the
+     * block and the first unconsumed line index. */
+    private fun consumeList(lines: List<String>, start: Int): Pair<FaMdBlock, Int> {
+        val items = mutableListOf<FaMdListItem>()
+        var i = start
+        while (i < lines.size) {
+            val candidate = lines[i]
+            val m = LIST_ITEM.matchEntire(candidate) ?: LIST_ITEM.matchEntire(candidate.trim())
+            if (m == null) break
+            val indent = m.groupValues[1].length
+            val marker = m.groupValues[2]
+            val ordered = marker.first().isDigit()
+            items += FaMdListItem(
+                level = indent / 2,
+                ordered = ordered,
+                number = if (ordered) marker.trim('.', ')').toIntOrNull() else null,
+                spans = parseInline(m.groupValues[3].trim())
+            )
+            i++
+        }
+        return FaMdBlock.ListBlock(items) to i
+    }
+
+    /** N6: consumes one paragraph (consecutive non-blank, non-special
+     * lines) starting at [start]; returns its block (a figure when the
+     * merged text is a figure line, null when empty) and the first
+     * unconsumed line index. */
+    private fun consumeParagraph(lines: List<String>, start: Int): Pair<FaMdBlock?, Int> {
+        val parts = mutableListOf<String>()
+        var i = start
+        while (i < lines.size) {
+            val l = lines[i].trim()
+            if (isSpecialLine(lines[i], l)) break
+            parts += l
+            i++
+        }
+        val merged = parts.joinToString(" ").trim()
+        val fig = FIGURE.matchEntire(merged)
+        val block = when {
+            fig != null -> FaMdBlock.Figure(fig.groupValues[1], fig.groupValues[2].trim())
+            merged.isNotEmpty() -> FaMdBlock.Paragraph(parseInline(merged))
+            else -> null
+        }
+        return block to i
     }
 }
 

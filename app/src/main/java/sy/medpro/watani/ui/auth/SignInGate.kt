@@ -134,6 +134,8 @@ import sy.medpro.watani.ui.theme.lineColor
  * session is never gated or touched.
  */
 @Composable
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S11/T22: sign-in logo decode, same pattern as S1.
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
 fun SignInGate(
     onSignedIn: () -> Unit,
     existingUser: FirebaseUser? = null

@@ -445,47 +445,51 @@ object MistakesBank {
     private fun parseEntries(json: String): MutableList<MistakeEntry> {
         return try {
             val arr = JSONArray(json)
-            val out = mutableListOf<MistakeEntry>()
-            for (i in 0 until arr.length()) {
-                val o = arr.getJSONObject(i)
-                val optsArr = o.optJSONArray("options") ?: JSONArray()
-                val opts = buildList {
-                    for (j in 0 until optsArr.length()) add(optsArr.optString(j, ""))
-                }
-                val wwObj = o.optJSONObject("whyWrong")
-                val ww = wwObj?.let {
-                    val m = mutableMapOf<String, String>()
-                    it.keys().forEach { k -> m[k] = it.optString(k, "") }
-                    m.toMap()
-                }
-                out.add(
-                    MistakeEntry(
-                        key = o.optString("key", ""),
-                        bank = o.optString("bank", "quiz"),
-                        file = o.optString("file", ""),
-                        questionId = o.optString("questionId", ""),
-                        subject = o.optString("subject", ""),
-                        stem = o.optString("stem", ""),
-                        options = opts,
-                        correctIndex = o.optInt("correctIndex", 0),
-                        explanation = o.optString("explanation", ""),
-                        whyCorrect = if (o.isNull("whyCorrect")) null else o.optString("whyCorrect", ""),
-                        whyWrong = ww,
-                        summary = if (o.isNull("summary")) null else o.optString("summary", ""),
-                        ltr = o.optBoolean("ltr", false),
-                        firstWrongAt = o.optLong("firstWrongAt", 0L),
-                        lastWrongAt = o.optLong("lastWrongAt", 0L),
-                        wrongCount = o.optInt("wrongCount", 1),
-                        intervalDays = o.optInt("intervalDays", 1),
-                        longIntervalStreak = o.optInt("longIntervalStreak", 0),
-                        mastered = o.optBoolean("mastered", false),
-                        dueAt = o.optLong("dueAt", 0L)
-                    )
-                )
-            }
-            out
+            // N10: per-element conversion lives in parseEntry; the
+            // caller keeps only the array walk (mapNotNull semantics —
+            // parseEntry never returns null today, the shape leaves
+            // room for skipping malformed elements later).
+            (0 until arr.length())
+                .mapNotNull { parseEntry(arr.getJSONObject(it)) }
+                .toMutableList()
         } catch (_: Exception) {
             mutableListOf()
         }
+    }
+
+    /** N10: converts one stored JSON object to a [MistakeEntry]. */
+    private fun parseEntry(o: org.json.JSONObject): MistakeEntry {
+        val optsArr = o.optJSONArray("options") ?: JSONArray()
+        val opts = buildList {
+            for (j in 0 until optsArr.length()) add(optsArr.optString(j, ""))
+        }
+        val wwObj = o.optJSONObject("whyWrong")
+        val ww = wwObj?.let {
+            val m = mutableMapOf<String, String>()
+            it.keys().forEach { k -> m[k] = it.optString(k, "") }
+            m.toMap()
+        }
+        return MistakeEntry(
+                key = o.optString("key", ""),
+                bank = o.optString("bank", "quiz"),
+                file = o.optString("file", ""),
+                questionId = o.optString("questionId", ""),
+                subject = o.optString("subject", ""),
+                stem = o.optString("stem", ""),
+                options = opts,
+                correctIndex = o.optInt("correctIndex", 0),
+                explanation = o.optString("explanation", ""),
+                whyCorrect = if (o.isNull("whyCorrect")) null else o.optString("whyCorrect", ""),
+                whyWrong = ww,
+                summary = if (o.isNull("summary")) null else o.optString("summary", ""),
+                ltr = o.optBoolean("ltr", false),
+                firstWrongAt = o.optLong("firstWrongAt", 0L),
+                lastWrongAt = o.optLong("lastWrongAt", 0L),
+                wrongCount = o.optInt("wrongCount", 1),
+                intervalDays = o.optInt("intervalDays", 1),
+                longIntervalStreak = o.optInt("longIntervalStreak", 0),
+                mastered = o.optBoolean("mastered", false),
+                dueAt = o.optLong("dueAt", 0L)
+            )
     }
 }

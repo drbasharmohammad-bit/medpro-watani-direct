@@ -255,7 +255,11 @@ object AppUpdate {
                         )
                         break
                     }
-                } catch (e: Exception) {
+                } catch (e: IOException) {
+                    // T2 (catch convention §1.2/6): only I/O failures are
+                    // retried — a programming error cannot be fixed by a
+                    // backoff, so any other exception type propagates to
+                    // the caller immediately instead of being retried blind.
                     lastError = e
                 }
                 if (attempt < MAX_ATTEMPTS_PER_URL - 1) {
@@ -403,6 +407,24 @@ object AppUpdate {
             }
         }
 
+        return streamAttempt(context, part, metaFile, meta, url, offset, request, onProgress)
+    }
+
+    /** N1: one HTTP attempt's streaming body, extracted from
+     * [downloadOnce] (which keeps resume/meta preparation and the
+     * promotion of the completed partial). Returns false on a 416
+     * (stale partial dropped); throws on I/O and HTTP failures. */
+    private fun streamAttempt(
+        context: Context,
+        part: File,
+        metaFile: File,
+        meta: PartMeta?,
+        url: String,
+        initialOffset: Long,
+        request: Request.Builder,
+        onProgress: (downloaded: Long, total: Long) -> Unit
+    ): Boolean {
+        var offset = initialOffset
         downloadClient.newCall(request.build()).execute().use { resp ->
             if (resp.code == 416) {
                 // The kept partial no longer matches the server's

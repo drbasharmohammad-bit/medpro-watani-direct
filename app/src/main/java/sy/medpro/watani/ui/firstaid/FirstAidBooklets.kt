@@ -131,7 +131,7 @@ class FirstAidBookletOpener(
         // «FirstAi…iochemistry-Bookl…» over the biochemistry book).
         val title = bookletDisplayTitle(booklet, systems)
         val local = repo.getFirstAidBookletFile(relativePath)
-        if (local.exists() && local.length() > 0 && (expected <= 0 || local.length() == expected)) {
+        if (sy.medpro.watani.data.isCompleteLocalFile(local, expected)) {
             onOpenPdf(local, title)
             return
         }

@@ -11,7 +11,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import android.util.Log
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -39,10 +45,15 @@ import sy.medpro.watani.ui.theme.brandInk
 @Composable
 fun PrivacyPolicyScreen(onBack: () -> Unit, anchorPart: Int = -1) {
     val context = LocalContext.current
-    val policyText = remember(context) {
+    // Catch convention (docs/CATCH_CONVENTION.md §1.2/4): the privacy
+    // policy is legally-required content — a failed asset read must
+    // surface an error state with a retry, never a blank screen.
+    var loadAttempt by remember { mutableIntStateOf(0) }
+    val policyText = remember(context, loadAttempt) {
         try {
             context.assets.open("privacy_policy.txt").bufferedReader().use { it.readText() }
         } catch (e: Exception) {
+            Log.e("PrivacyPolicy", "failed to read privacy_policy.txt asset", e)
             ""
         }
     }
@@ -67,12 +78,17 @@ fun PrivacyPolicyScreen(onBack: () -> Unit, anchorPart: Int = -1) {
     }
     DrawerScreenScaffold(title = "سياسة الخصوصية وشروط الاستخدام", onBack = onBack) { padding ->
         if (policyText.isBlank()) {
-            Text(
-                "تعذّر تحميل نص السياسة من الحزمة.",
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(padding).padding(20.dp)
-            )
+            Column(modifier = Modifier.padding(padding).padding(20.dp)) {
+                Text(
+                    "تعذّر تحميل نص السياسة — أعد المحاولة",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(onClick = { loadAttempt++ }) {
+                    Text("إعادة المحاولة")
+                }
+            }
         } else {
             LazyColumn(
                 state = listState,

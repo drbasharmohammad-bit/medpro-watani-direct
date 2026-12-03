@@ -76,6 +76,8 @@ import sy.medpro.watani.ui.theme.lineColor
  * LTR inside the RTL app chrome.
  */
 @Composable
+// Catch convention: T13 documented keep — same visible-error reload pattern as T9.
+@Suppress("TooGenericExceptionCaught")
 fun GermanCasesScreen(onBack: () -> Unit) {
     BackHandler { onBack() }
     val context = LocalContext.current

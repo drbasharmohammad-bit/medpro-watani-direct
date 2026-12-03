@@ -130,23 +130,27 @@ object ImageHeaderCheck {
 
     /** Reads up to the first 12 bytes of [file] and applies
      * [matchesKnownFormat]; any read failure is a mismatch. */
-    fun fileMatchesKnownFormat(file: java.io.File): Boolean = try {
-        if (!file.exists() || file.length() < JPEG.size) {
-            false
-        } else {
-            file.inputStream().use { input ->
-                val head = ByteArray(12)
-                var off = 0
-                while (off < head.size) {
-                    val r = input.read(head, off, head.size - off)
-                    if (r < 0) break
-                    off += r
-                }
-                matchesKnownFormat(head.copyOf(off))
+    fun fileMatchesKnownFormat(file: java.io.File): Boolean {
+        // N14: guard clauses + extracted head read keep the depth flat.
+        if (!file.exists() || file.length() < JPEG.size) return false
+        val head = readHead(file) ?: return false
+        return matchesKnownFormat(head)
+    }
+
+    /** Reads up to the first 12 bytes of [file]; null on any read failure. */
+    private fun readHead(file: java.io.File): ByteArray? = try {
+        file.inputStream().use { input ->
+            val head = ByteArray(12)
+            var off = 0
+            while (off < head.size) {
+                val r = input.read(head, off, head.size - off)
+                if (r < 0) break
+                off += r
             }
+            head.copyOf(off)
         }
     } catch (_: Exception) {
-        false
+        null
     }
 }
 

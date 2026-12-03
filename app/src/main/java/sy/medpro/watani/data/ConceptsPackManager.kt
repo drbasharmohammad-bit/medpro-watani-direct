@@ -1,6 +1,7 @@
 package sy.medpro.watani.data
 
 import android.content.Context
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -145,7 +146,14 @@ object ConceptsPackManager {
                 // not overwrite it.
                 throw e
             } catch (e: Exception) {
-                ConceptsPackDownloadResult(complete = false, imagesRemaining = 0)
+                // Catch convention §1.2/2+3: log the cause, and report the
+                // remaining count from the last known progress instead of
+                // a fabricated 0 (0 here would claim "nothing remains").
+                Log.w("ConceptsPackManager", "concepts pack download failed", e)
+                val st = _state.value
+                val knownRemaining =
+                    if (st.imagesTotal > 0) (st.imagesTotal - st.imagesDone).coerceAtLeast(0) else 0
+                ConceptsPackDownloadResult(complete = false, imagesRemaining = knownRemaining)
             }
             // Cancelled while a blocking fetch was finishing:
             // cancelDownload() owns the visible state now.

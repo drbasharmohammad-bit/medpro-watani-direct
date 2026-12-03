@@ -85,6 +85,8 @@ import kotlin.text.Charsets
  */
 class ExplanationIndexException(val httpCode: Int?, message: String) : Exception(message)
 
+// Catch convention: T10 documented keep — catches convert to Result.failure(e) with the cause preserved, or fall back to the disk cache first.
+@Suppress("TooGenericExceptionCaught")
 class ExplanationRepository(
     private val context: Context,
     layerBasePath: String = "explanations/"
@@ -770,6 +772,15 @@ class ExplanationRepository(
     private fun shardTempFile(shardName: String): File =
         File(explanationDir(), "${shardHash(shardName)}.tmp")
 
+    /** N5: deletes one legacy cache file, swallowing any failure — the
+     * sweep continues with the next file either way. */
+    private fun deleteLegacyQuietly(file: java.io.File) {
+        try {
+            file.delete()
+        } catch (_: Exception) {
+        }
+    }
+
     /** One-time cleanup of legacy sanitized cache files (they are caches,
      * never user data, and are re-downloaded on demand if still needed). */
     private fun cleanupLegacyCache() {
@@ -787,10 +798,7 @@ class ExplanationRepository(
             dir.listFiles()?.forEach { f ->
                 if (f.name == "index.json" || f.name == "index.json.enc.tmp") return@forEach
                 if (!keep.matches(f.name) && !keepEncTmp.matches(f.name)) {
-                    try {
-                        f.delete()
-                    } catch (_: Exception) {
-                    }
+                    deleteLegacyQuietly(f)
                 }
             }
         } catch (_: Exception) {

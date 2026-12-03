@@ -318,6 +318,8 @@ fun LibIconButton(
  * anydpi XML, so the bitmap route is the proven one.
  */
 @Composable
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S7/T15: decorative logo decode, same pattern as S1.
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
 fun LibAppLogo(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val bitmap = remember(context) {

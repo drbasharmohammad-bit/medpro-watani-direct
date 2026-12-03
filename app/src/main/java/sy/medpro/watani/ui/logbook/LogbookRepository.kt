@@ -67,26 +67,31 @@ object LogbookRepository {
         ownerUid = uid
         entries.clear()
         lastPullMs = 0L
+        loadStoreFor(context, uid)
+        loaded = true
+        publish()
+    }
+
+    /** N8: loads one account's store into [entries]/[lastPullMs],
+     * extracted from [switchAccount] (which keeps the @Synchronized
+     * guard, the same-account comparison and the switch itself).
+     * Corruption handling is unchanged: a corrupt store starts empty
+     * locally AND zeroes the pull mark so the first pull rebuilds in
+     * full from the cloud (idempotent merge by id). */
+    private fun loadStoreFor(context: Context, uid: String) {
         val prefs = context.applicationContext.getSharedPreferences(prefsName(uid), Context.MODE_PRIVATE)
         lastPullMs = prefs.getLong(KEY_LAST_PULL, 0L)
         val raw = prefs.getString(KEY_ENTRIES, null)
-        if (!raw.isNullOrBlank()) {
-            try {
-                val arr = JSONArray(raw)
-                for (i in 0 until arr.length()) {
-                    val e = LogbookEntry.fromLocalJson(arr.getJSONObject(i))
-                    if (e.id.isNotBlank()) entries.add(e)
-                }
-            } catch (_: Exception) {
-                // ملف تالف: نبدأ فارغين محليًا ونُصفّر علامة الجلب — بلا تصفيرها
-                // لا تعود النسخة السحابية أبدًا لأن الجلب تفاضلي منذ العلامة
-                // القديمة (إصلاح مراجعة مستقلة). التصفير يجعل أول جلب إعادة
-                // بناء كاملة من السحابة (الدمج بالمعرّف idempotent).
-                lastPullMs = 0L
+        if (raw.isNullOrBlank()) return
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val e = LogbookEntry.fromLocalJson(arr.getJSONObject(i))
+                if (e.id.isNotBlank()) entries.add(e)
             }
+        } catch (_: Exception) {
+            lastPullMs = 0L
         }
-        loaded = true
-        publish()
     }
 
     @Synchronized
@@ -212,39 +217,26 @@ object LogbookRepository {
     @Synchronized
     private fun findById(id: String): LogbookEntry? = entries.firstOrNull { it.id == id }
 
-    /**
-     * دورة مزامنة كاملة: دفع المعلّق ثم جلب التفاضلي منذ آخر جلب.
-     * لا ترمي أبدًا؛ نتيجتها تُقرأ من [syncInfo].
-     */
-    suspend fun syncNow(context: Context) {
-        // انتظار لا تخطٍّ: دورة سابقة ما زالت جارية تُنتظر حتى تنتهي/تجهض
-        // (فحص المالك يجهض القديمة بسرعة)، وإلا قد تُترك مزامنة الحساب
-        // الجديد بلا أي محاولة حتى محفّز لاحق (مراجعة مستقلة).
-        syncMutex.lock()
-        try {
-            // التقاط المستخدم بعد حوز القفل لا قبله: دورة أُطلقت لحساب ثم
-            // عُلّقت بانتظار دورة أقدم يجب أن تعمل لحساب لحظة بدئها الفعلي
-            // لا لحساب لحظة إطلاقها — وإلا أعادت تفعيل مخزن السابق على
-            // شاشة اللاحق (عرض عابر بلا خلط بيانات — أغلقته المراجعة).
-            val user = FirebaseAuth.getInstance().currentUser
-            if (user == null) {
-                _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.AUTH_ERROR)
-                return
-            }
-            switchAccount(context, user.uid)
-            // مالك هذه الدورة: أي تبديل حساب أثناء الانتظار على الشبكة يوقف
-            // الدورة قبل أن تدمج/تحفظ بمخزن غير صاحبها (إصلاح سباق مراجعة مستقلة).
-            val syncUid = user.uid
-            _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.SYNCING)
+    /** Outcome of the push phase of [syncNow]: [aborted] means the
+     * account changed mid-cycle and the caller must end the cycle
+     * immediately (the phase already settled the visible state). */
+    private data class PushOutcome(val authFailed: Boolean, val aborted: Boolean)
 
+    /** N9: push phase of [syncNow], extracted verbatim — same order,
+     * same guards, same per-entry semantics. */
+    private suspend fun pushPending(
+        context: Context,
+        user: com.google.firebase.auth.FirebaseUser,
+        syncUid: String
+    ): PushOutcome {
+        var authFailed = false
             // ---------- الدفع ----------
             // الأقبار مستثناة من حظر الحجم: حذف إدخال محظور يجب أن ينتشر دائمًا (N3).
             val pendingSnapshot = synchronized(this) { entries.filter { it.isPendingSync() && (!it.syncBlocked || it.deleted) }.sortedBy { it.updatedAt } }
-            var authFailed = false
             for (entry in pendingSnapshot) {
                 if (synchronized(this) { ownerUid } != syncUid) {
                     _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.IDLE)
-                    return
+                    return PushOutcome(authFailed = authFailed, aborted = true)
                 }
                 // حارس حجم محلي قبل الشبكة: فوق حد الخادم (20KB بايتات UTF-8)
                 // يُحظر الرفع ويُعلَّم الإدخال بدل بقائه معلّقًا للأبد بصمت.
@@ -302,6 +294,22 @@ object LogbookRepository {
                 }
             }
 
+        return PushOutcome(authFailed = authFailed, aborted = false)
+    }
+
+    /** Outcome of the pull phase of [syncNow] — see [PushOutcome]. */
+    private data class PullOutcome(val authFailed: Boolean, val aborted: Boolean)
+
+    /** N9: pull phase of [syncNow], extracted verbatim. [authFailedIn]
+     * carries the push phase's auth verdict in; the merged verdict is
+     * returned. */
+    private suspend fun pullDelta(
+        context: Context,
+        user: com.google.firebase.auth.FirebaseUser,
+        syncUid: String,
+        authFailedIn: Boolean
+    ): PullOutcome {
+        var authFailed = authFailedIn
             // ---------- الجلب التفاضلي ----------
             // حدّ مقبول وموثّق (مراجعة مستقلة): الجلب بـupdated_at > since
             // صارمًا؛ إدخالات تتشارك نفس الميلي-ثانية القصوى بما يتجاوز صفحة
@@ -315,7 +323,7 @@ object LogbookRepository {
                     loops++
                     if (synchronized(this) { ownerUid } != syncUid) {
                         _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.IDLE)
-                        return
+                        return PullOutcome(authFailed = authFailed, aborted = true)
                     }
                     val since = synchronized(this) { lastPullMs }
                     val res = WorkerActivationApi.getFromWorker(user, "/v1/logbook?since=$since&limit=200")
@@ -374,11 +382,47 @@ object LogbookRepository {
                     }
                     if (mergeAborted) {
                         _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.IDLE)
-                        return
+                        return PullOutcome(authFailed = authFailed, aborted = true)
                     }
                     if (arr.length() < 200) break
                 }
             }
+
+        return PullOutcome(authFailed = authFailed, aborted = false)
+    }
+
+    /**
+     * دورة مزامنة كاملة: دفع المعلّق ثم جلب التفاضلي منذ آخر جلب.
+     * لا ترمي أبدًا؛ نتيجتها تُقرأ من [syncInfo].
+     */
+    suspend fun syncNow(context: Context) {
+        // انتظار لا تخطٍّ: دورة سابقة ما زالت جارية تُنتظر حتى تنتهي/تجهض
+        // (فحص المالك يجهض القديمة بسرعة)، وإلا قد تُترك مزامنة الحساب
+        // الجديد بلا أي محاولة حتى محفّز لاحق (مراجعة مستقلة).
+        syncMutex.lock()
+        try {
+            // التقاط المستخدم بعد حوز القفل لا قبله: دورة أُطلقت لحساب ثم
+            // عُلّقت بانتظار دورة أقدم يجب أن تعمل لحساب لحظة بدئها الفعلي
+            // لا لحساب لحظة إطلاقها — وإلا أعادت تفعيل مخزن السابق على
+            // شاشة اللاحق (عرض عابر بلا خلط بيانات — أغلقته المراجعة).
+            val user = FirebaseAuth.getInstance().currentUser
+            if (user == null) {
+                _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.AUTH_ERROR)
+                return
+            }
+            switchAccount(context, user.uid)
+            // مالك هذه الدورة: أي تبديل حساب أثناء الانتظار على الشبكة يوقف
+            // الدورة قبل أن تدمج/تحفظ بمخزن غير صاحبها (إصلاح سباق مراجعة مستقلة).
+            val syncUid = user.uid
+            _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.SYNCING)
+
+            val pushOutcome = pushPending(context, user, syncUid)
+            if (pushOutcome.aborted) return
+            val authFailed0 = pushOutcome.authFailed
+
+            val pullOutcome = pullDelta(context, user, syncUid, authFailed0)
+            if (pullOutcome.aborted) return
+            val authFailed = pullOutcome.authFailed
 
             synchronized(this) { publish() }
             _syncInfo.value = _syncInfo.value.copy(

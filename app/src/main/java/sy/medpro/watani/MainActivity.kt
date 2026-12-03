@@ -223,6 +223,8 @@ private const val BADGE_COUNT_CAP = 99
 private const val DEFERRED_POST_ENTRY_MS = 4_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S8/T16: due-count derivation fails closed to 0 (badge hidden, recomputed on change) and the drawer logo is decorative (S1 pattern).
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
@@ -922,13 +924,14 @@ class MainActivity : ComponentActivity() {
                         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
                     ) { }
                     LaunchedEffect(currentUser) {
-                        if (currentUser != null &&
+                        // C8: ask for the notification permission exactly once.
+                        val shouldAskNotificationPermission = currentUser != null &&
                             android.os.Build.VERSION.SDK_INT >= 33 &&
                             androidx.core.content.ContextCompat.checkSelfPermission(
                                 contextForSync, android.Manifest.permission.POST_NOTIFICATIONS
                             ) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
                             !prefs.getBoolean("notif_perm_asked", false)
-                        ) {
+                        if (shouldAskNotificationPermission) {
                             prefs.edit().putBoolean("notif_perm_asked", true).apply()
                             notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                         }
@@ -1087,8 +1090,12 @@ class MainActivity : ComponentActivity() {
                         sy.medpro.watani.data.WorkerActivationApi.activationLostEvents.collect {
                             drawerScreen = null
                             viewModel.navigateToHome()
-                            if (uiState.currentTab == AppTab.BANK || uiState.currentTab == AppTab.UNIVERSITIES ||
-                                uiState.currentTab == AppTab.UWORLD || uiState.currentTab == AppTab.LIBRARY) {
+                            // C9: the bank-family tabs reset to HOME on activation loss.
+                            val isBankFamilyTab = uiState.currentTab == AppTab.BANK ||
+                                uiState.currentTab == AppTab.UNIVERSITIES ||
+                                uiState.currentTab == AppTab.UWORLD ||
+                                uiState.currentTab == AppTab.LIBRARY
+                            if (isBankFamilyTab) {
                                 viewModel.setTab(AppTab.HOME)
                             }
                         }

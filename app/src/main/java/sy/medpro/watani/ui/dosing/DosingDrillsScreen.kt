@@ -80,6 +80,8 @@ import sy.medpro.watani.ui.theme.successInk
  * DosingScoring core.
  */
 @Composable
+// Catch convention: T9 documented keep — reload failure sets a visible Arabic errorMessage and finally ends loading.
+@Suppress("TooGenericExceptionCaught")
 fun DosingDrillsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()

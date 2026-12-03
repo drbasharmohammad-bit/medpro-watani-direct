@@ -88,6 +88,8 @@ import androidx.compose.ui.platform.LocalContext
 import sy.medpro.watani.data.WataniRepository
 
 @Composable
+// Catch convention: T17 documented keep — same visible-error reload pattern as T9.
+@Suppress("TooGenericExceptionCaught")
 fun OsceStationsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
 

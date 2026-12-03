@@ -6,6 +6,8 @@ import android.os.Build
 import android.util.Log
 import java.io.File
 
+// Catch convention: T8 documented keep — the model case: Log.e is already emitted and the result is fail-closed false.
+@Suppress("TooGenericExceptionCaught")
 object DeviceIntegrityCheck {
     private const val TAG = "DeviceIntegrityCheck"
 

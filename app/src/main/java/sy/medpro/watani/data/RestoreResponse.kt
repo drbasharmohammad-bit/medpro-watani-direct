@@ -35,31 +35,27 @@ object RestoreResponse {
     fun parseExpiresAt(json: JSONObject): Long {
         if (!json.has("expiresAt") || json.isNull("expiresAt")) return 0L
         return try {
-            val raw = json.opt("expiresAt")
-            when (raw) {
-                is Number -> {
-                    val v = raw.toLong()
-                    when {
-                        v > 1_000_000_000_000L -> v
-                        v > 1_000_000_000L -> v * 1000L
-                        else -> v
-                    }
-                }
-                is String -> {
-                    val s = raw.trim()
-                    s.toLongOrNull()?.let { v ->
-                        when {
-                            v > 1_000_000_000_000L -> v
-                            v > 1_000_000_000L -> v * 1000L
-                            else -> v
-                        }
-                    } ?: parseIso8601(s)
-                }
+            when (val raw = json.opt("expiresAt")) {
+                is Number -> parseEpoch(raw.toLong())
+                is String -> parseIso(raw)
                 else -> 0L
             }
         } catch (_: Exception) {
             0L
         }
+    }
+
+    /** N11: epoch branch — millis pass through, seconds are scaled, smaller values pass as-is. */
+    private fun parseEpoch(v: Long): Long = when {
+        v > 1_000_000_000_000L -> v
+        v > 1_000_000_000L -> v * 1000L
+        else -> v
+    }
+
+    /** N11: string branch — numeric strings reuse the epoch rule, the rest is ISO-8601. */
+    private fun parseIso(raw: String): Long {
+        val s = raw.trim()
+        return s.toLongOrNull()?.let { parseEpoch(it) } ?: parseIso8601(s)
     }
 }
 

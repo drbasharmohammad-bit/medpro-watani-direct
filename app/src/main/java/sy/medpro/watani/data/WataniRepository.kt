@@ -20,6 +20,8 @@ import retrofit2.converter.moshi.MoshiConverterFactory
 import java.io.File
 import kotlin.text.Charsets
 
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S14/T24: cache-read family returns null = «unavailable» (callers render that state); other sites convert to Result.failure or fall back to cache — documented family contract.
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
 class WataniRepository(context: Context) {
 
     // 1.2.70 M13b: the repository stores the APPLICATION context,
@@ -1469,6 +1471,89 @@ class WataniRepository(context: Context) {
     // The partial is KEPT on every network failure and deleted ONLY
     // by the caller's verification step (size / header / parse).
     // ---------------------------------------------------------------
+    /** N17: one fetch attempt of [fetchToTempResumable] — request,
+     * Range negotiation, streaming write and verification — extracted
+     * verbatim; the caller keeps only the bounded retry loop and its
+     * policy. Returns the attempt's [FetchOutcome]. */
+    private fun attemptFetch(
+        base: okhttp3.Request,
+        tempFile: File,
+        expectedSize: Long,
+        onProgress: (Float) -> Unit
+    ): FetchOutcome {
+            var offset = if (tempFile.exists()) tempFile.length() else 0L
+            if (expectedSize > 0 && offset > expectedSize) {
+                tempFile.delete()
+                offset = 0L
+            }
+            if (expectedSize > 0 && offset == expectedSize && offset > 0L) {
+                // A previous attempt completed the temp and died
+                // before installing it: it is already whole.
+                return FetchOutcome.Done
+            }
+            val builder = base.newBuilder()
+            if (offset > 0L) builder.header("Range", "bytes=$offset-")
+            val outcome = client.newCall(builder.build()).execute().use { resp ->
+                when {
+                    resp.code == 416 -> FetchOutcome.StalePartial
+                    !resp.isSuccessful -> throw java.io.IOException("HTTP ${resp.code}")
+                    else -> {
+                        val body = resp.body
+                            ?: throw java.io.IOException("empty body")
+                        val decision = RangeResumePolicy.decideAppend(
+                            resp.code,
+                            RangeResumePolicy.parseContentRangeStart(
+                                resp.header("Content-Range")
+                            ),
+                            offset
+                        )
+                        when (decision) {
+                            RangeResumePolicy.AppendDecision.DISCARD_AND_RETRY,
+                            RangeResumePolicy.AppendDecision.REJECT_AND_RETRY ->
+                                FetchOutcome.StalePartial
+                            else -> {
+                                val append =
+                                    decision == RangeResumePolicy.AppendDecision.APPEND
+                                if (!append) offset = 0L
+                                val total = when {
+                                    expectedSize > 0L -> expectedSize
+                                    append -> RangeResumePolicy
+                                        .parseContentRangeTotal(resp.header("Content-Range"))
+                                        .takeIf { it > 0L } ?: -1L
+                                    else -> body.contentLength()
+                                }
+                                var downloaded = offset
+                                body.byteStream().use { input ->
+                                    java.io.FileOutputStream(tempFile, append).use { out ->
+                                        val buffer = ByteArray(16 * 1024)
+                                        while (true) {
+                                            val n = input.read(buffer)
+                                            if (n < 0) break
+                                            out.write(buffer, 0, n)
+                                            downloaded += n
+                                            if (total > 0L) {
+                                                onProgress(
+                                                    (downloaded.toFloat() / total.toFloat())
+                                                        .coerceIn(0f, 1f)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                if (total > 0L && downloaded != total) {
+                                    throw java.io.IOException(
+                                        "short read: $downloaded of $total"
+                                    )
+                                }
+                                FetchOutcome.Done
+                            }
+                        }
+                    }
+                }
+            }
+        return outcome
+    }
+
     private enum class FetchOutcome { Done, StalePartial }
 
     internal suspend fun fetchToTempResumable(
@@ -1483,76 +1568,7 @@ class WataniRepository(context: Context) {
             try {
                 val base = requestFor()
                     ?: return Result.failure(Exception("لا يوجد طلب صالح للتحميل"))
-                var offset = if (tempFile.exists()) tempFile.length() else 0L
-                if (expectedSize > 0 && offset > expectedSize) {
-                    tempFile.delete()
-                    offset = 0L
-                }
-                if (expectedSize > 0 && offset == expectedSize && offset > 0L) {
-                    // A previous attempt completed the temp and died
-                    // before installing it: it is already whole.
-                    return Result.success(tempFile)
-                }
-                val builder = base.newBuilder()
-                if (offset > 0L) builder.header("Range", "bytes=$offset-")
-                val outcome = client.newCall(builder.build()).execute().use { resp ->
-                    when {
-                        resp.code == 416 -> FetchOutcome.StalePartial
-                        !resp.isSuccessful -> throw java.io.IOException("HTTP ${resp.code}")
-                        else -> {
-                            val body = resp.body
-                                ?: throw java.io.IOException("empty body")
-                            val decision = RangeResumePolicy.decideAppend(
-                                resp.code,
-                                RangeResumePolicy.parseContentRangeStart(
-                                    resp.header("Content-Range")
-                                ),
-                                offset
-                            )
-                            when (decision) {
-                                RangeResumePolicy.AppendDecision.DISCARD_AND_RETRY,
-                                RangeResumePolicy.AppendDecision.REJECT_AND_RETRY ->
-                                    FetchOutcome.StalePartial
-                                else -> {
-                                    val append =
-                                        decision == RangeResumePolicy.AppendDecision.APPEND
-                                    if (!append) offset = 0L
-                                    val total = when {
-                                        expectedSize > 0L -> expectedSize
-                                        append -> RangeResumePolicy
-                                            .parseContentRangeTotal(resp.header("Content-Range"))
-                                            .takeIf { it > 0L } ?: -1L
-                                        else -> body.contentLength()
-                                    }
-                                    var downloaded = offset
-                                    body.byteStream().use { input ->
-                                        java.io.FileOutputStream(tempFile, append).use { out ->
-                                            val buffer = ByteArray(16 * 1024)
-                                            while (true) {
-                                                val n = input.read(buffer)
-                                                if (n < 0) break
-                                                out.write(buffer, 0, n)
-                                                downloaded += n
-                                                if (total > 0L) {
-                                                    onProgress(
-                                                        (downloaded.toFloat() / total.toFloat())
-                                                            .coerceIn(0f, 1f)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                    if (total > 0L && downloaded != total) {
-                                        throw java.io.IOException(
-                                            "short read: $downloaded of $total"
-                                        )
-                                    }
-                                    FetchOutcome.Done
-                                }
-                            }
-                        }
-                    }
-                }
+                val outcome = attemptFetch(base, tempFile, expectedSize, onProgress)
                 if (outcome == FetchOutcome.Done) return Result.success(tempFile)
                 // StalePartial: the temp was rejected — drop it and
                 // let the bounded loop retry from zero.
@@ -2043,23 +2059,22 @@ class WataniRepository(context: Context) {
             // parse to empty envelopes and are skipped by shape.
             if (!path.contains('/')) continue
             val envelope = getSubjectEnvelope(path) ?: continue
-            val ids = mutableListOf<String>()
-            for (topic in envelope.topics.orEmpty()) {
-                for (q in topic.questions.orEmpty()) {
-                    q.id?.trim()?.takeIf { it.isNotEmpty() }?.let { ids.add(it) }
-                }
-            }
-            for (session in envelope.sessions.orEmpty()) {
-                for (q in session.questions.orEmpty()) {
-                    q.id?.trim()?.takeIf { it.isNotEmpty() }?.let { ids.add(it) }
-                }
-            }
-            entries.add(path to ids)
+            entries.add(path to envelopeQuestionIds(envelope))
         }
         val built = buildQuestionIdIndex(entries)
         questionIdIndex = built
         questionIdIndexFingerprint = fingerprint
         return built
+    }
+
+    /** N19: one envelope's question ids in first-hit order (topics
+     * first, then sessions) — the pure collection step of
+     * [questionIndex], which keeps only the fingerprint + cache. */
+    private fun envelopeQuestionIds(envelope: SubjectEnvelope): List<String> {
+        val fromTopics = envelope.topics.orEmpty().flatMap { it.questions.orEmpty() }
+        val fromSessions = envelope.sessions.orEmpty().flatMap { it.questions.orEmpty() }
+        return (fromTopics + fromSessions)
+            .mapNotNull { q -> q.id?.trim()?.takeIf { it.isNotEmpty() } }
     }
 
     /**
@@ -2174,7 +2189,7 @@ class WataniRepository(context: Context) {
     suspend fun downloadAuscultationClip(fileName: String, expectedSize: Long = 0L, onProgress: (Float) -> Unit = {}): Result<File> = withContext(Dispatchers.IO) {
         val targetFile = getAuscultationClipFile(fileName)
         val tempFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
-        if (targetFile.exists() && targetFile.length() > 0 && (expectedSize <= 0 || targetFile.length() == expectedSize)) {
+        if (isCompleteLocalFile(targetFile, expectedSize)) {
             return@withContext Result.success(targetFile)
         }
         val fileUrl = "${WataniApi.BASE_URL}$fileName"
@@ -2752,11 +2767,7 @@ class WataniRepository(context: Context) {
     private fun downloadLibrarySubtitle(item: LibraryItem) {
         val url = item.subtitleUrl?.takeIf { it.isNotBlank() } ?: return
         try {
-            val request = try {
-                WorkerActivationApi.contentRequestForUrl(context, url)
-            } catch (_: IllegalArgumentException) {
-                return
-            } ?: return
+            val request = subtitleRequestOrNull(url) ?: return
             if (isHlsItem(item)) {
                 // Phase-3: an HLS item's SRT is stored ENCRYPTED inside
                 // its encrypted tree. It is fetched to a transient temp,
@@ -2792,6 +2803,19 @@ class WataniRepository(context: Context) {
             }
         } catch (_: Exception) {
             // SRT download failure is non-fatal by design.
+        }
+    }
+
+    /** N18: builds the audited gateway request for a subtitle URL
+     * (M10 switch point); null when the URL is blank, malformed /
+     * double-encoded (IllegalArgumentException from the audited
+     * builder), or not fetchable — the caller then does nothing, as
+     * before. The restricted-URL gateway check itself is unchanged. */
+    private fun subtitleRequestOrNull(url: String): okhttp3.Request? {
+        return try {
+            WorkerActivationApi.contentRequestForUrl(context, url)
+        } catch (_: IllegalArgumentException) {
+            null
         }
     }
 

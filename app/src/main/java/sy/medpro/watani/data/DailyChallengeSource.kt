@@ -88,35 +88,30 @@ object DailyChallengeSource {
             val hit = cachedPool
             if (hit != null && cachedPoolSignature == signature) return hit
         }
-        val list = mutableListOf<Pair<String, QuestionDto>>()
-        files.forEach { file ->
-            try {
-                val text = SectionCacheCrypto.readText(context, file)
-                    ?: throw IllegalStateException("section cache unreadable")
-                val env = envelopeAdapter.fromJson(text)
-                val subjName = env?.subjectName ?: file.name.substringBefore(".json")
-                env?.topics?.forEach { topic ->
-                    topic.questions?.forEach { q ->
-                        if (!q.text.isNullOrBlank() && !q.options.isNullOrEmpty()) {
-                            list.add(Pair(subjName, q))
-                        }
-                    }
-                }
-                env?.sessions?.forEach { session ->
-                    session.questions?.forEach { q ->
-                        if (!q.text.isNullOrBlank() && !q.options.isNullOrEmpty()) {
-                            list.add(Pair(subjName, q))
-                        }
-                    }
-                }
-            } catch (_: Exception) {
-            }
-        }
+        val list = files.flatMap { file -> loadFilePool(context, file) }
         synchronized(poolLock) {
             cachedPool = list
             cachedPoolSignature = signature
         }
         return list
+    }
+
+    /** N4: one candidate file's valid questions as (subject, question)
+     * pairs; an unreadable/unparseable file contributes nothing. */
+    private fun loadFilePool(context: Context, file: File): List<Pair<String, QuestionDto>> {
+        return try {
+            val text = SectionCacheCrypto.readText(context, file)
+                ?: throw IllegalStateException("section cache unreadable")
+            val env = envelopeAdapter.fromJson(text)
+            val subjName = env?.subjectName ?: file.name.substringBefore(".json")
+            val groups = (env?.topics?.map { it.questions.orEmpty() }.orEmpty()) +
+                (env?.sessions?.map { it.questions.orEmpty() }.orEmpty())
+            groups.flatten()
+                .filter { !it.text.isNullOrBlank() && !it.options.isNullOrEmpty() }
+                .map { Pair(subjName, it) }
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     /** سؤال اليوم من مجمّع جاهز، أو null عند فراغه. */

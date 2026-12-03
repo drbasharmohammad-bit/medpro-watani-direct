@@ -106,7 +106,17 @@ class FirstAidMarkdownParserTest {
 
     @Test
     fun everyLineOfARepresentativeReferenceIsRepresented() {
-        val md = """
+        // N7: the representative text is a fixture and the per-line
+        // probe is a helper — the test body is the contract only.
+        val md = representativeReference()
+        val blocks = FirstAidMarkdownParser.parse(md)
+        val rendered = texts(blocks).joinToString("\n")
+        assertAllLinesRepresented(md, rendered)
+    }
+
+    /** N7 fixture: the representative reference text, verbatim. */
+    private fun representativeReference(): String {
+        return """
             # FA2-CARD-01 — داء الشرايين التاجية
 
             - **القسم:** الطب الباطني
@@ -123,8 +133,10 @@ class FirstAidMarkdownParserTest {
             | النمط | العلامة |
             | STEMI | ارتفاع ST |
         """.trimIndent()
-        val blocks = FirstAidMarkdownParser.parse(md)
-        val rendered = texts(blocks).joinToString("\n")
+    }
+
+    /** N7: every line of [md] must be represented in [rendered]. */
+    private fun assertAllLinesRepresented(md: String, rendered: String) {
         for (line in md.lines().map { it.trim() }.filter { it.isNotEmpty() && it != "---" }) {
             // Audit classification (21 Nov 2026, CODE-001): this test
             // was the full suite's ONLY failure, and the failure was

@@ -2,18 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:DawraSessionFile.kt$whyCorrect.isEmpty() &amp;&amp; whyWrong.isEmpty() &amp;&amp; summary.isEmpty() &amp;&amp; sources.isEmpty() &amp;&amp; confidence.isEmpty()</ID>
-    <ID>ComplexCondition:DdxTrainerScreen.kt$allowFreeText &amp;&amp; query.isNotBlank() &amp;&amp; dictionary.none { it.diagnosisAr.trim() == query.trim() || ddxMatchKey(it.diagnosisEn) == ddxMatchKey(query) }</ID>
-    <ID>ComplexCondition:ExamSimulatorScreen.kt$file.name.endsWith(".json") &amp;&amp; !file.name.contains("cases") &amp;&amp; !file.name.contains("guide") &amp;&amp; !file.name.contains("osce")</ID>
-    <ID>ComplexCondition:FirstAidBooklets.kt$FirstAidBookletOpener$local.exists() &amp;&amp; local.length() &gt; 0 &amp;&amp; (expected &lt;= 0 || local.length() == expected)</ID>
-    <ID>ComplexCondition:FirstAidMarkdown.kt$FirstAidMarkdownParser$l.isEmpty() || l == "---" || l.startsWith("#") || l.startsWith("|") || l.startsWith("&gt;") || LIST_ITEM.matches(lines[i]) || LIST_ITEM.matches(l)</ID>
-    <ID>ComplexCondition:FirstAidRepository.kt$FirstAidRepository$targetFile.exists() &amp;&amp; targetFile.length() &gt; 0 &amp;&amp; (expectedSize &lt;= 0 || targetFile.length() == expectedSize)</ID>
-    <ID>ComplexCondition:FlashDrillScreen.kt$!started || finished || pickedId != null || timedOut</ID>
-    <ID>ComplexCondition:MainActivity.kt$MainActivity$currentUser != null &amp;&amp; android.os.Build.VERSION.SDK_INT &gt;= 33 &amp;&amp; androidx.core.content.ContextCompat.checkSelfPermission( contextForSync, android.Manifest.permission.POST_NOTIFICATIONS ) != android.content.pm.PackageManager.PERMISSION_GRANTED &amp;&amp; !prefs.getBoolean("notif_perm_asked", false)</ID>
-    <ID>ComplexCondition:MainActivity.kt$MainActivity$uiState.currentTab == AppTab.BANK || uiState.currentTab == AppTab.UNIVERSITIES || uiState.currentTab == AppTab.UWORLD || uiState.currentTab == AppTab.LIBRARY</ID>
-    <ID>ComplexCondition:MistakesBankScreen.kt$autoStartReview &amp;&amp; !autoReviewConsumed &amp;&amp; sessionItems == null &amp;&amp; dueCount &gt; 0</ID>
-    <ID>ComplexCondition:NewClinicalFeaturesScreens.kt$(input.min != null &amp;&amp; number &lt; input.min) || (input.max != null &amp;&amp; number &gt; input.max)</ID>
-    <ID>ComplexCondition:WataniRepository.kt$WataniRepository$targetFile.exists() &amp;&amp; targetFile.length() &gt; 0 &amp;&amp; (expectedSize &lt;= 0 || targetFile.length() == expectedSize)</ID>
     <ID>CyclomaticComplexMethod:ActivationPromptDialog.kt$@Composable fun ActivationPromptDialog( onDismiss: () -&gt; Unit, onActivated: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:AllDrawerScreens.kt$@Composable fun ContactScreen(onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:AllDrawerScreens.kt$@Composable fun DailyChallengeScreen(onBack: () -&gt; Unit)</ID>
@@ -1508,27 +1496,6 @@
     <ID>MaxLineLength:scoreCompute.kt$item("stigmata", "علامات النزف الحديث بالتنظير", listOf(opt("لا شيء أو بقعة داكنة", 0), opt("دم أو خثرة ملتصقة أو وعاء نازف مرئي", 2)), stage = "post")</ID>
     <ID>MaxLineLength:scoreCompute.kt$partialHint = "الدرجة الكاملة تتطلب بنود 48 ساعة الستة أيضاً؛ تُفسَّر نسب الوفيات أدناه على المجموع الكلي 0–11 بعد اكتمال المرحلتين، فلا تُطبَّق على مجموع القبول وحده. وهذه النسخة لالتهاب البنكرياس غير الحصوي (نسخة الحصوي تختلف في بعض العتبات)."</ID>
     <ID>MemberNameEqualsClassName:Blake2b.kt$Blake2b.Digest$fun digest(): ByteArray</ID>
-    <ID>NestedBlockDepth:AppUpdate.kt$AppUpdate$private fun downloadOnce( context: Context, url: String, onProgress: (downloaded: Long, total: Long) -&gt; Unit ): Boolean</ID>
-    <ID>NestedBlockDepth:BookletData.kt$BookletDownloadManager$private fun hasPdfHeader(f: File): Boolean</ID>
-    <ID>NestedBlockDepth:ContentEncryption.kt$ContentEncryption$fun encryptFile(context: Context, plainFile: File, encryptedFile: File, onProgress: ((Float) -&gt; Unit)? = null): Boolean</ID>
-    <ID>NestedBlockDepth:DailyChallengeSource.kt$DailyChallengeSource$fun loadPool(context: Context): List&lt;Pair&lt;String, QuestionDto&gt;&gt;</ID>
-    <ID>NestedBlockDepth:ExplanationRepository.kt$ExplanationRepository$private fun cleanupLegacyCache()</ID>
-    <ID>NestedBlockDepth:FirstAidMarkdown.kt$FirstAidMarkdownParser$fun parse(markdown: String): List&lt;FaMdBlock&gt;</ID>
-    <ID>NestedBlockDepth:FirstAidMarkdownParserTest.kt$FirstAidMarkdownParserTest$@Test fun everyLineOfARepresentativeReferenceIsRepresented()</ID>
-    <ID>NestedBlockDepth:LogbookRepository.kt$LogbookRepository$@Synchronized fun switchAccount(context: Context, uid: String)</ID>
-    <ID>NestedBlockDepth:LogbookRepository.kt$LogbookRepository$suspend fun syncNow(context: Context)</ID>
-    <ID>NestedBlockDepth:MistakesBank.kt$MistakesBank$private fun parseEntries(json: String): MutableList&lt;MistakeEntry&gt;</ID>
-    <ID>NestedBlockDepth:RestoreResponse.kt$RestoreResponse$fun parseExpiresAt(json: JSONObject): Long</ID>
-    <ID>NestedBlockDepth:RestrictedInventory.kt$RestrictedInventory$fun wipeRestrictedDownloads(context: Context)</ID>
-    <ID>NestedBlockDepth:RestrictedInventory.kt$RestrictedInventory$private fun deleteDirContents(dir: File)</ID>
-    <ID>NestedBlockDepth:ResumableDownload.kt$ImageHeaderCheck$fun fileMatchesKnownFormat(file: java.io.File): Boolean</ID>
-    <ID>NestedBlockDepth:SectionVerification.kt$SectionVerification$fun manifestHashHex(path: String, file: java.io.File): String</ID>
-    <ID>NestedBlockDepth:TempDecryptedFiles.kt$TempDecryptedFiles$fun deleteAll(context: Context): Int</ID>
-    <ID>NestedBlockDepth:WataniRepository.kt$WataniRepository$internal suspend fun fetchToTempResumable( requestFor: () -&gt; okhttp3.Request?, tempFile: File, expectedSize: Long = 0L, onProgress: (Float) -&gt; Unit = {} ): Result&lt;File&gt;</ID>
-    <ID>NestedBlockDepth:WataniRepository.kt$WataniRepository$private fun downloadLibrarySubtitle(item: LibraryItem)</ID>
-    <ID>NestedBlockDepth:WataniRepository.kt$WataniRepository$private suspend fun questionIndex(): Map&lt;String, String&gt;</ID>
-    <ID>NestedBlockDepth:WorkerActivationApi.kt$WorkerActivationApi$private fun migrateToEncryptedPrefs(context: Context, name: String): SharedPreferences</ID>
-    <ID>NestedBlockDepth:WorkerActivationApi.kt$WorkerActivationApi$private fun parseExpiresAt(json: JSONObject): Long</ID>
     <ID>NewLineAtEndOfFile:LeaderboardScreen.kt$sy.medpro.watani.ui.leaderboard.LeaderboardScreen.kt</ID>
     <ID>ReturnCount:AnkiModels.kt$AnkiValidation$fun validatedParse(text: String, moshi: com.squareup.moshi.Moshi): AnkiSet?</ID>
     <ID>ReturnCount:AnnouncementStore.kt$AnnouncementStore$suspend fun fetchRemote(): List&lt;Announcement&gt;?</ID>
@@ -1635,48 +1602,9 @@
     <ID>ReturnCount:WorkerActivationApi.kt$WorkerActivationApi$suspend fun checkRevocationIfOnline(context: Context): RefreshOutcome</ID>
     <ID>ReturnCount:calcCompute.kt$fun evaluateCalcSpec(specId: String, inputs: Map&lt;String, Double&gt;): CalcOutcome</ID>
     <ID>ReturnCount:scoreCompute.kt$fun evaluateScoreSpec(specId: String, selections: Map&lt;String, Int&gt;): CalcOutcome</ID>
-    <ID>SwallowedException:ActivationPromptDialog.kt$e: Exception</ID>
-    <ID>SwallowedException:AuscultationTrainerScreen.kt$e: Exception</ID>
-    <ID>SwallowedException:BrandIntroScreen.kt$e: Exception</ID>
-    <ID>SwallowedException:ConceptsPackManager.kt$ConceptsPackManager$e: Exception</ID>
-    <ID>SwallowedException:ContentEncryption.kt$ContentEncryption$e: Exception</ID>
-    <ID>SwallowedException:FirstAidRepository.kt$FirstAidRepository$e: Exception</ID>
-    <ID>SwallowedException:LibraryDesign.kt$e: Exception</ID>
-    <ID>SwallowedException:MainActivity.kt$MainActivity$e: Exception</ID>
-    <ID>SwallowedException:PdfViewerScreen.kt$e: Exception</ID>
-    <ID>SwallowedException:PrivacyPolicyScreen.kt$e: Exception</ID>
-    <ID>SwallowedException:SignInGate.kt$e: Exception</ID>
-    <ID>SwallowedException:UnifiedFixesTest.kt$UnifiedFixesTest$e: IllegalStateException</ID>
-    <ID>SwallowedException:WataniGatewaySync.kt$WataniGatewaySync$e: Exception</ID>
-    <ID>SwallowedException:WataniRepository.kt$WataniRepository$e: Exception</ID>
     <ID>ThrowsCount:AppUpdate.kt$AppUpdate$private fun downloadOnce( context: Context, url: String, onProgress: (downloaded: Long, total: Long) -&gt; Unit ): Boolean</ID>
     <ID>ThrowsCount:BookletData.kt$BookletDownloadManager$fun startDownload(context: Context, path: String)</ID>
     <ID>ThrowsCount:WataniRepository.kt$WataniRepository$internal suspend fun fetchToTempResumable( requestFor: () -&gt; okhttp3.Request?, tempFile: File, expectedSize: Long = 0L, onProgress: (Float) -&gt; Unit = {} ): Result&lt;File&gt;</ID>
-    <ID>TooGenericExceptionCaught:ActivationPromptDialog.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:AppUpdate.kt$AppUpdate$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:AuscultationTrainerScreen.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:BookletData.kt$BookletDownloadManager$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:BrandIntroScreen.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ConceptsPackManager.kt$ConceptsPackManager$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ContentEncryption.kt$ContentEncryption$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DeviceIntegrityCheck.kt$DeviceIntegrityCheck$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DosingDrillsScreen.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ExplanationRepository.kt$ExplanationRepository$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:FirstAidRepository.kt$FirstAidRepository$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:GatewayHlsDataSource.kt$GatewayHlsDataSource$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:GermanCasesScreen.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:GoogleSignInHelper.kt$GoogleSignInHelper$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:LibraryDesign.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MainActivity.kt$MainActivity$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:OsceStationsScreen.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PdfViewerScreen.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PrivacyPolicyScreen.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ProceduresScreen.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:RestrictedInventory.kt$RestrictedInventory$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SignInGate.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:WataniGatewaySync.kt$WataniGatewaySync$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:WataniRepository.kt$WataniRepository$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:WorkerActivationApi.kt$WorkerActivationApi$e: Exception</ID>
     <ID>TooGenericExceptionThrown:MainActivity.kt$MainActivity$throw RuntimeException("Watani Crashlytics test crash (debug builds only)")</ID>
     <ID>TooGenericExceptionThrown:WataniRepository.kt$WataniRepository$throw Exception("تعذر حفظ ملف المكتبة على الجهاز")</ID>
     <ID>TooGenericExceptionThrown:WataniRepository.kt$WataniRepository$throw Exception("ملف المكتبة غير صالح")</ID>

@@ -14,6 +14,8 @@ import sy.medpro.watani.ui.clinical.CalcOutcome
  * - Answer-key resolution (F-08): valid keys resolve exactly as the
  *   legacy normalizer did; invalid keys are rejected, never mapped to 0.
  */
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S12: test scope — the swallow IS the assertion subject (rejection flag asserted right after).
+@Suppress("SwallowedException")
 class UnifiedFixesTest {
 
     @Test

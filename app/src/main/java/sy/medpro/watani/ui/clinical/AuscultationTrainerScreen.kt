@@ -3,6 +3,7 @@ package sy.medpro.watani.ui.clinical
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
 import android.media.MediaPlayer
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -132,6 +133,7 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
     // MediaPlayer state
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var playingClipId by remember { mutableStateOf<String?>(null) }
+    var playbackError by remember { mutableStateOf<String?>(null) }
 
     // Quiz state
     var quizClip by remember { mutableStateOf<AuscultationClipDto?>(null) }
@@ -251,6 +253,7 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                 mediaPlayer?.release()
                 mediaPlayer = null
 
+                playbackError = null
                 statusText = "جاري تجهيز الملف الصوتي..."
                 val repo = WataniRepository(context)
                 val res = repo.downloadAuscultationClip(fileName) { prog ->
@@ -270,7 +273,13 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                     playingClipId = clip.id
                 }
             } catch (e: Exception) {
-                // handle error
+                // Catch convention (docs/CATCH_CONVENTION.md §1.2/1): an
+                // interactive playback failure is never silent — log it,
+                // clear the playing state so the button is not stuck, and
+                // surface a retryable error to the student.
+                Log.w("AuscultationTrainer", "auscultation play failed for ${clip.id}", e)
+                playingClipId = null
+                playbackError = "تعذّر تشغيل المقطع — أعد المحاولة"
             }
         }
     }
@@ -317,6 +326,10 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                             Tab(selected = selectedTab == 1, onClick = { selectedTab = 1; setupQuiz(clips) }, text = { Text("اختبار الإصغاء (Quiz)", fontWeight = FontWeight.Bold) })
                         }
                         Spacer(modifier = Modifier.height(16.dp))
+                        playbackError?.let { err ->
+                            Text(err, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
                         if (selectedTab == 0) {
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
                                 items(clips, key = { it.id ?: it.file ?: "" }) { clip ->

@@ -128,7 +128,9 @@ fun FlashDrillScreen(
     }
 
     LaunchedEffect(started, round, pickedId, timedOut) {
-        if (!started || finished || pickedId != null || timedOut) return@LaunchedEffect
+        // C7: the countdown runs only while the interaction is unlocked.
+        val interactionLocked = !started || finished || pickedId != null || timedOut
+        if (interactionLocked) return@LaunchedEffect
         while (secondsLeft > 0) {
             delay(1000)
             secondsLeft--

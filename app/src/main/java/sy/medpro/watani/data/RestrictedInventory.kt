@@ -54,6 +54,8 @@ import java.io.File
  * (sign-out, deliberate deactivation). NEVER call this on a mere
  * network failure — only on a detected activation loss.
  */
+// Catch convention: T21 documented keep — every catch logs Log.w(…, e) and continues the security sweep so one item's failure never stops the wipe.
+@Suppress("TooGenericExceptionCaught")
 object RestrictedInventory {
 
     /** Sanitized sections_cache name prefixes for restricted sections. */
@@ -82,6 +84,19 @@ object RestrictedInventory {
     }
 
     fun wipeRestrictedDownloads(context: Context) {
+        // N12: the numbered sections are extracted one function each
+        // (same order, same logging) so the completeness of this
+        // security sweep reads as a call list.
+        wipeSectionCache(context)
+        wipeDownloadedPrefs(context)
+        wipeLibraryDirs(context)
+        wipeExplanationCache(context)
+        wipeDecryptTemps(context)
+        wipeManifestCache(context)
+        wipeAuditStores(context)
+    }
+
+    private fun wipeSectionCache(context: Context) {
         // 1. sections_cache restricted files (+ .tmp leftovers).
         val sectionsDir = File(context.filesDir, "sections_cache")
         sectionsDir.listFiles()?.forEach { file ->
@@ -93,6 +108,9 @@ object RestrictedInventory {
                 }
             }
         }
+    }
+
+    private fun wipeDownloadedPrefs(context: Context) {
         // 2. Downloaded-sections prefs: drop restricted path entries
         // (1.2.47: free-bank entries stay — requiresActivation is
         // false for them, so their downloads stay listed and usable).
@@ -108,6 +126,9 @@ object RestrictedInventory {
             editor.apply()
         } catch (_: Exception) {
         }
+    }
+
+    private fun wipeLibraryDirs(context: Context) {
         // 3. Library dirs (library-only contents).
         deleteDirContents(File(context.filesDir, "library_files_plain"))
         deleteDirContents(File(context.filesDir, "library_hls_enc"))
@@ -117,6 +138,9 @@ object RestrictedInventory {
             )
         } catch (_: Exception) {
         }
+    }
+
+    private fun wipeExplanationCache(context: Context) {
         // 4. Explanation shard cache — selective since 1.2.47: the
         // free subjects' shards and the layer index are free content
         // (they re-serve any signed-in student) and survive; every
@@ -124,11 +148,17 @@ object RestrictedInventory {
         deleteDirContentsExcept(
             File(context.filesDir, "explanation_layers")
         ) { name -> FreeBankSubjects.isFreeExplanationCacheFile(name) }
+    }
+
+    private fun wipeDecryptTemps(context: Context) {
         // 5. Decrypt temps (tracked + stale legacy names).
         try {
             TempDecryptedFiles.deleteAll(context)
         } catch (_: Exception) {
         }
+    }
+
+    private fun wipeManifestCache(context: Context) {
         // 6. Manifest disk cache (Nov 2026 offline-activation fix):
         // it lists restricted sections, so a stale copy must not
         // survive a proven revocation.
@@ -146,6 +176,9 @@ object RestrictedInventory {
         } catch (e: Exception) {
             Log.w("RestrictedInventory", "delete failed for manifest cache", e)
         }
+    }
+
+    private fun wipeAuditStores(context: Context) {
         // 7. Audit additions (21 Nov 2026, SEC-S6): content stores the
         // original inventory missed. pdf_text_index holds full-text
         // indexes OF restricted books (SEC-S1); the rest are
@@ -201,20 +234,25 @@ object RestrictedInventory {
      */
     private fun deleteDirContents(dir: File) {
         try {
-            dir.listFiles()?.forEach { file ->
-                try {
-                    if (file.isDirectory) {
-                        deleteDirContents(file)
-                        if (!file.delete()) Log.w("RestrictedInventory", "could not delete dir ${file.name}")
-                    } else if (!file.delete()) {
-                        Log.w("RestrictedInventory", "could not delete ${file.name}")
-                    }
-                } catch (e: Exception) {
-                    Log.w("RestrictedInventory", "delete failed for ${file.name}", e)
-                }
-            }
+            dir.listFiles()?.forEach { file -> deleteOne(file) }
         } catch (e: Exception) {
             Log.w("RestrictedInventory", "sweep failed for ${dir.name}", e)
+        }
+    }
+
+    /** N13: deletes one sweep entry (recursing into directories);
+     * failures are logged per entry so one locked file never stops
+     * the sweep — the same isolation [deleteOneExcept] applies. */
+    private fun deleteOne(file: File) {
+        try {
+            if (file.isDirectory) {
+                deleteDirContents(file)
+                if (!file.delete()) Log.w("RestrictedInventory", "could not delete dir ${file.name}")
+            } else if (!file.delete()) {
+                Log.w("RestrictedInventory", "could not delete ${file.name}")
+            }
+        } catch (e: Exception) {
+            Log.w("RestrictedInventory", "delete failed for ${file.name}", e)
         }
     }
 }

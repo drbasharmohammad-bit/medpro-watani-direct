@@ -105,6 +105,12 @@ import java.io.File
 // a single loop by design — splitting it would scatter the
 // B-1/B-2 fix across files); complexity + nesting are accepted
 // here and recorded as debt in RELEASE_1_2_71.md.
+// C3: a question-bank file is a JSON envelope that belongs to none of
+// the excluded families (cases / guide / osce ride their own sections).
+private fun isQuestionBankFile(name: String): Boolean =
+    name.endsWith(".json") && !name.contains("cases") &&
+        !name.contains("guide") && !name.contains("osce")
+
 @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
 private fun buildExamQuestions(
     context: android.content.Context,
@@ -118,12 +124,7 @@ private fun buildExamQuestions(
             .build()
         val adapter = moshi.adapter(SubjectEnvelope::class.java)
         dir.listFiles()?.forEach { file ->
-            if (!file.name.endsWith(".json")) return@forEach
-            if (file.name.contains("cases") || file.name.contains("guide") ||
-                file.name.contains("osce")
-            ) {
-                return@forEach
-            }
+            if (!isQuestionBankFile(file.name)) return@forEach
             try {
                 val text = sy.medpro.watani.data.SectionCacheCrypto.readText(context, file)
                     ?: return@forEach

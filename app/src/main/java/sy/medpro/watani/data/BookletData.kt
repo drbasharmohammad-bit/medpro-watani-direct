@@ -261,6 +261,8 @@ object BookletProgress {
     }
 }
 
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): T4 documented keep — download failure settles a visible Failed state with the exception message.
+@Suppress("TooGenericExceptionCaught")
 object BookletDownloadManager {
 
     /** Public origin path prefix of the booklet family. */
@@ -566,22 +568,26 @@ object BookletDownloadManager {
     }
 
     /** A real booklet starts with the five bytes "%PDF-". */
-    private fun hasPdfHeader(f: File): Boolean = try {
-        if (!f.exists() || f.length() < 5) {
-            false
-        } else {
-            f.inputStream().use { input ->
-                val head = ByteArray(5)
-                var off = 0
-                while (off < head.size) {
-                    val r = input.read(head, off, head.size - off)
-                    if (r < 0) break
-                    off += r
-                }
-                off == head.size && String(head, Charsets.US_ASCII) == "%PDF-"
+    private fun hasPdfHeader(f: File): Boolean {
+        // N2: guard clauses + extracted read loop keep the depth flat.
+        if (!f.exists() || f.length() < 5) return false
+        val head = readHeaderBytes(f) ?: return false
+        return String(head, Charsets.US_ASCII) == "%PDF-"
+    }
+
+    /** Reads exactly the first five bytes of [f], or null on any failure/short read. */
+    private fun readHeaderBytes(f: File): ByteArray? = try {
+        f.inputStream().use { input ->
+            val head = ByteArray(5)
+            var off = 0
+            while (off < head.size) {
+                val r = input.read(head, off, head.size - off)
+                if (r < 0) break
+                off += r
             }
+            if (off == head.size) head else null
         }
     } catch (_: Exception) {
-        false
+        null
     }
 }

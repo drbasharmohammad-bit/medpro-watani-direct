@@ -1197,6 +1197,10 @@ private val calcInputValuesSaver = listSaver<SnapshotStateMap<String, String>, S
 
 // Display label for an input: the sex input is keyed "female" and is always
 // shown as «الجنس», whatever label the spec itself carries.
+// C11: range intent in one place — below the minimum or above the maximum.
+private fun isOutOfRange(number: Double, input: CalcInputSpec): Boolean =
+    (input.min != null && number < input.min) || (input.max != null && number > input.max)
+
 private fun calcInputDisplayLabel(input: CalcInputSpec): String =
     if (input.key == "female") "الجنس" else input.labelAr
 
@@ -1429,7 +1433,7 @@ private fun NumericSpecBlock(spec: CalcSpec) {
             inputError = "قيمة «$label» غير صالحة — أدخل رقمًا صحيحًا"
             break
         }
-        if ((input.min != null && number < input.min) || (input.max != null && number > input.max)) {
+        if (isOutOfRange(number, input)) {
             val range = when {
                 input.min != null && input.max != null ->
                     "(${formatCalcBound(input.min)} – ${formatCalcBound(input.max)})"

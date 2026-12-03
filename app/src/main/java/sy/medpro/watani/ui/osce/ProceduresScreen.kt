@@ -87,6 +87,8 @@ import sy.medpro.watani.ui.theme.successInk
 private enum class ProcedureMode { LIST, DETAIL, TRAIN }
 
 @Composable
+// Catch convention: T20 documented keep — same visible-error reload pattern as T9.
+@Suppress("TooGenericExceptionCaught")
 fun ProceduresWingScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
