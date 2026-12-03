@@ -42,6 +42,15 @@ class CardsAndToolsIntegrationTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
+        // The stores under test resolve FirebaseAuth.getInstance()
+        // for per-user prefs scoping. In the old shared-JVM suite a
+        // sibling class's harness had always initialised a dummy
+        // FirebaseApp first, so this class silently depended on run
+        // order; isolated (forkEvery=1, Wave-5 flake cure) it must
+        // initialise the dummy app itself — the support helper is
+        // idempotent and never signs anyone in, so the guest path
+        // under test is unchanged.
+        IntegrationTestSupport.ensureFirebaseApp(context)
         // Guest stores (no Firebase user under Robolectric): clear all
         // three prefs files so tests are independent of run order.
         for (name in listOf("anki_srs", "user_cards", "tool_usage", "tools_gate")) {
