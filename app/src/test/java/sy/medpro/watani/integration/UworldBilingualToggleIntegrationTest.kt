@@ -187,12 +187,16 @@ class UworldBilingualToggleIntegrationTest {
         composeRule.onNodeWithText("English").performClick()
         composeRule.waitForIdle()
         // Still the exact Arabic question: no English stem, no
-        // English options anywhere in the tree.
+        // English options anywhere in the tree. The option check
+        // uses an EXACT text match on purpose: the Arabic option
+        // «أتروبين (Atropine)» legitimately CONTAINS the Latin
+        // name as a substring (diagnosed from run 47018368460,
+        // where the substring assertion found that Arabic node).
         composeRule.onAllNodesWithText(AR_STEM_OPENING, substring = true)
             .assertCountEquals(1)
         composeRule.onAllNodesWithText(EN_STEM_OPENING, substring = true)
             .assertCountEquals(0)
-        composeRule.onAllNodesWithText("Atropine", substring = true)
+        composeRule.onAllNodesWithText("Atropine")
             .assertCountEquals(0)
     }
 
