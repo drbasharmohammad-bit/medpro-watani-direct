@@ -130,6 +130,7 @@
     <ID>LongMethod:AllDrawerScreens.kt$@Composable fun FavoritesScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:AllDrawerScreens.kt$@Composable fun MyNotesScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:AllDrawerScreens.kt$@Composable fun ProfileScreen(onBack: () -&gt; Unit)</ID>
+    <ID>LongMethod:AllDrawerScreens.kt$@Composable fun StudyGuideScreen(onBack: () -> Unit)</ID>
     <ID>LongMethod:AllDrawerScreens.kt$@Composable fun WrongAnswersScreen(onBack: () -&gt; Unit, onOpenAnkiWrong: (() -&gt; Unit)? = null)</ID>
     <ID>LongMethod:AnkiFlashcardScreen.kt$@Composable private fun AnkiSubjectPicker( subjects: List&lt;AnkiSubject&gt;, allCards: List&lt;AnkiCard&gt;, mastered: Set&lt;Int&gt;, wrongCount: Int, dueCount: Int, dueCountBySubject: Map&lt;String, Int&gt;, onSubjectSelected: (String) -&gt; Unit, onMixedSelected: () -&gt; Unit, onWrongSelected: () -&gt; Unit, onDueSelected: () -&gt; Unit )</ID>
     <ID>LongMethod:AnkiFlashcardScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun AnkiFlashcardScreen(onBack: () -&gt; Unit, wrongOnly: Boolean = false)</ID>
@@ -211,6 +212,7 @@
     <ID>LongMethod:MistakesBank.kt$MistakesBank$fun recordWrong( context: Context, bank: String, file: String, questionId: String?, indexInFile: Int, subject: String, stem: String, options: List&lt;String&gt;, correctIndex: Int, explanation: String, whyCorrect: String? = null, whyWrong: Map&lt;String, String&gt;? = null, summary: String? = null, ltr: Boolean = false, nowMillis: Long = System.currentTimeMillis() )</ID>
     <ID>LongMethod:MistakesBankScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun MistakesBankScreen(onBack: () -&gt; Unit, autoStartReview: Boolean = false)</ID>
     <ID>LongMethod:NewClinicalFeaturesScreens.kt$@Composable fun AbgLabScreen(onBack: () -&gt; Unit)</ID>
+    <ID>LongMethod:NewClinicalFeaturesScreens.kt$@Composable fun EcgTrainerScreen(onBack: () -> Unit)</ID>
     <ID>LongMethod:NewClinicalFeaturesScreens.kt$@Composable fun LabValuesLabScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:NewClinicalFeaturesScreens.kt$@Composable fun NightShiftSimulatorScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:NewClinicalFeaturesScreens.kt$@Composable private fun LabQuizTab(cases: List&lt;LabQuizCase&gt;)</ID>
