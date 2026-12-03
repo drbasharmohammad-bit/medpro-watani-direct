@@ -310,83 +310,83 @@ object LogbookRepository {
         authFailedIn: Boolean
     ): PullOutcome {
         var authFailed = authFailedIn
-            // ---------- الجلب التفاضلي ----------
-            // حدّ مقبول وموثّق (مراجعة مستقلة): الجلب بـupdated_at > since
-            // صارمًا؛ إدخالات تتشارك نفس الميلي-ثانية القصوى بما يتجاوز صفحة
-            // 200 نظريًا قد تتخطّى — عمليًا طوابع العميل ميلي-ثانية حقيقية
-            // والدمج بالمعرّف idempotent، فتُركت الفجوة موثقة لا مُصلَحة
-            // بمؤشر مركّب. وسقف العلامة بـ«الآن» يمنع طابعًا مستقبليًا منحرفًا
-            // من تجميد الجلب كله.
-            if (!authFailed && synchronized(this) { ownerUid } == syncUid) {
-                var loops = 0
-                while (loops < 10) {
-                    loops++
-                    if (synchronized(this) { ownerUid } != syncUid) {
-                        _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.IDLE)
-                        return PullOutcome(authFailed = authFailed, aborted = true)
-                    }
-                    val since = synchronized(this) { lastPullMs }
-                    val res = WorkerActivationApi.getFromWorker(user, "/v1/logbook?since=$since&limit=200")
-                    if (res.code == 401 || res.code == -1) { authFailed = true; break }
-                    if (res.code != 200) break
-                    val root = try { JSONObject(res.body ?: "") } catch (_: Exception) { break }
-                    if (!root.optBoolean("ok", false)) break
-                    val arr = root.optJSONArray("entries") ?: break
-                    var mergeAborted = false
-                    synchronized(this) {
-                        // إعادة فحص المالك داخل كتلة الدمج نفسها: تبديل حساب
-                        // أثناء انتظار GET لا يدمج شيئًا بمخزن غير صاحبه (N1).
-                        if (ownerUid != syncUid) { mergeAborted = true }
-                        else for (i in 0 until arr.length()) {
-                            val item = arr.getJSONObject(i)
-                            val id = item.optString("id", "")
-                            if (id.isBlank()) continue
-                            val remoteUpdated = item.optLong("updatedAt", 0L)
-                            if (remoteUpdated > lastPullMs) {
-                                lastPullMs = minOf(remoteUpdated, System.currentTimeMillis())
+        // ---------- الجلب التفاضلي ----------
+        // حدّ مقبول وموثّق (مراجعة مستقلة): الجلب بـupdated_at > since
+        // صارمًا؛ إدخالات تتشارك نفس الميلي-ثانية القصوى بما يتجاوز صفحة
+        // 200 نظريًا قد تتخطّى — عمليًا طوابع العميل ميلي-ثانية حقيقية
+        // والدمج بالمعرّف idempotent، فتُركت الفجوة موثقة لا مُصلَحة
+        // بمؤشر مركّب. وسقف العلامة بـ«الآن» يمنع طابعًا مستقبليًا منحرفًا
+        // من تجميد الجلب كله.
+        if (!authFailed && synchronized(this) { ownerUid } == syncUid) {
+            var loops = 0
+            while (loops < 10) {
+                loops++
+                if (synchronized(this) { ownerUid } != syncUid) {
+                    _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.IDLE)
+                    return PullOutcome(authFailed = authFailed, aborted = true)
+                }
+                val since = synchronized(this) { lastPullMs }
+                val res = WorkerActivationApi.getFromWorker(user, "/v1/logbook?since=$since&limit=200")
+                if (res.code == 401 || res.code == -1) { authFailed = true; break }
+                if (res.code != 200) break
+                val root = try { JSONObject(res.body ?: "") } catch (_: Exception) { break }
+                if (!root.optBoolean("ok", false)) break
+                val arr = root.optJSONArray("entries") ?: break
+                var mergeAborted = false
+                synchronized(this) {
+                    // إعادة فحص المالك داخل كتلة الدمج نفسها: تبديل حساب
+                    // أثناء انتظار GET لا يدمج شيئًا بمخزن غير صاحبه (N1).
+                    if (ownerUid != syncUid) { mergeAborted = true }
+                    else for (i in 0 until arr.length()) {
+                        val item = arr.getJSONObject(i)
+                        val id = item.optString("id", "")
+                        if (id.isBlank()) continue
+                        val remoteUpdated = item.optLong("updatedAt", 0L)
+                        if (remoteUpdated > lastPullMs) {
+                            lastPullMs = minOf(remoteUpdated, System.currentTimeMillis())
+                        }
+                        val remoteDeleted = item.optBoolean("deleted", false)
+                        val local = findById(id)
+                        if (remoteDeleted) {
+                            // قبر وارد: يزيل المحلي ما لم يحمل تعديلًا أحدث منه.
+                            if (local != null && local.updatedAt <= remoteUpdated) {
+                                entries.removeAll { it.id == id }
                             }
-                            val remoteDeleted = item.optBoolean("deleted", false)
-                            val local = findById(id)
-                            if (remoteDeleted) {
-                                // قبر وارد: يزيل المحلي ما لم يحمل تعديلًا أحدث منه.
-                                if (local != null && local.updatedAt <= remoteUpdated) {
-                                    entries.removeAll { it.id == id }
-                                }
-                                continue
-                            }
-                            val data = item.optJSONObject("data") ?: continue
-                            val remote = LogbookEntry.fromDataJson(
-                                id = id, data = data, updatedAt = remoteUpdated,
-                                deleted = false, syncedUpdatedAt = remoteUpdated
-                            )
-                            when {
-                                local == null -> entries.add(remote)
-                                local.deleted -> {
-                                    // قبرنا المحلي أقدم من نسخة الخادم: الحذف خسر، تُستعاد النسخة.
-                                    if (local.updatedAt < remoteUpdated) {
-                                        val idx = entries.indexOfFirst { it.id == id }
-                                        if (idx >= 0) entries[idx] = remote
-                                    }
-                                }
-                                remoteUpdated > local.updatedAt -> {
+                            continue
+                        }
+                        val data = item.optJSONObject("data") ?: continue
+                        val remote = LogbookEntry.fromDataJson(
+                            id = id, data = data, updatedAt = remoteUpdated,
+                            deleted = false, syncedUpdatedAt = remoteUpdated
+                        )
+                        when {
+                            local == null -> entries.add(remote)
+                            local.deleted -> {
+                                // قبرنا المحلي أقدم من نسخة الخادم: الحذف خسر، تُستعاد النسخة.
+                                if (local.updatedAt < remoteUpdated) {
                                     val idx = entries.indexOfFirst { it.id == id }
                                     if (idx >= 0) entries[idx] = remote
                                 }
-                                // المحلي أحدث أو مساوٍ: يبقى، ودفعه (إن كان معلّقًا) يحسمه.
                             }
-                        }
-                        if (!mergeAborted) {
-                            persist(context)
-                            publish()
+                            remoteUpdated > local.updatedAt -> {
+                                val idx = entries.indexOfFirst { it.id == id }
+                                if (idx >= 0) entries[idx] = remote
+                            }
+                            // المحلي أحدث أو مساوٍ: يبقى، ودفعه (إن كان معلّقًا) يحسمه.
                         }
                     }
-                    if (mergeAborted) {
-                        _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.IDLE)
-                        return PullOutcome(authFailed = authFailed, aborted = true)
+                    if (!mergeAborted) {
+                        persist(context)
+                        publish()
                     }
-                    if (arr.length() < 200) break
                 }
+                if (mergeAborted) {
+                    _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.IDLE)
+                    return PullOutcome(authFailed = authFailed, aborted = true)
+                }
+                if (arr.length() < 200) break
             }
+        }
 
         return PullOutcome(authFailed = authFailed, aborted = false)
     }
