@@ -859,10 +859,14 @@ object WorkerActivationApi {
     }
 
     /**
-     * Returns (fresh token or null, serverRejected401_403).
-     * STRICT ok check: a response WITHOUT `ok: true` is rejected even
-     * when it carries a token — a missing `ok` must never be read as
-     * success (the old `optBoolean("ok", true)` default did exactly that).
+     * Returns (fresh token or null, serverRejected401_403). The
+     * STRICT ok check lives in [RefreshResponse.classify]: a
+     * response WITHOUT `ok: true` is never read as success.
+     * D-01 app side (Wave 1, protocol v2 step 1): the request also
+     * carries a FRESH Firebase ID token whenever one can be minted
+     * (the [firebaseIdTokenBlocking] bridge, as in activate/restore);
+     * the drive + single identity retry live in [RefreshResponse],
+     * and `identity_required` (HTTP 428) is NEVER a revocation here.
      */
     private fun refreshInternal(context: Context): Pair<String?, Boolean> {
         val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: return Pair(null, false)
@@ -870,33 +874,35 @@ object WorkerActivationApi {
         val prefs = activationPrefs(context, uid)
         val oldToken = prefs.getString(KEY_TOKEN, null) ?: return Pair(null, false)
         return try {
-            val bodyJson = JSONObject().apply {
-                put("uid", uid)
-                put("deviceId", deviceId(context))
-                put("token", oldToken)
-            }.toString()
-            val request = Request.Builder()
-                .url("$WORKER_BASE/v1/activate/refresh")
-                .post(bodyJson.toRequestBody(JSON_MEDIA_TYPE))
-                .build()
-            client.newCall(request).execute().use { resp ->
-                val text = resp.body?.string() ?: "{}"
-                val json = try {
-                    JSONObject(text)
-                } catch (_: Exception) {
-                    JSONObject()
-                }
-                if (!resp.isSuccessful || !json.optBoolean("ok", false)) {
-                    return Pair(null, resp.code == 401 || resp.code == 403)
-                }
-                val token = json.optString("token", "")
-                if (token.isBlank()) return Pair(null, false)
-                val code = prefs.getString(KEY_CODE, null) ?: ""
-                storeActivation(context, uid, code, token, parseExpiresAt(json))
-                Pair(token, false)
+            val verdict = RefreshResponse.driveRefresh(
+                fetchIdToken = { firebaseIdTokenBlocking() },
+                attempt = { executeRefreshOnce(context, uid, oldToken, it) },
+                store = { s -> storeActivation(context, uid, prefs.getString(KEY_CODE, null) ?: "", s.token, s.expiresAtMillis) }
+            )
+            when (verdict) {
+                is RefreshVerdict.Success -> Pair(verdict.token, false)
+                RefreshVerdict.Revoked -> Pair(null, true)
+                else -> Pair(null, false)
             }
         } catch (_: Exception) {
             Pair(null, false)
+        }
+    }
+
+    /** One refresh round trip, classified by [RefreshResponse]. */
+    private fun executeRefreshOnce(context: Context, uid: String, oldToken: String, idToken: String?): RefreshVerdict {
+        val bodyJson = JSONObject().apply {
+            put("uid", uid)
+            put("deviceId", deviceId(context))
+            put("token", oldToken)
+            if (!idToken.isNullOrBlank()) put("idToken", idToken)
+        }.toString()
+        val request = Request.Builder()
+            .url("$WORKER_BASE/v1/activate/refresh")
+            .post(bodyJson.toRequestBody(JSON_MEDIA_TYPE))
+            .build()
+        return client.newCall(request).execute().use { resp ->
+            RefreshResponse.classify(resp.code, resp.isSuccessful, resp.body?.string() ?: "{}")
         }
     }
 
@@ -1114,12 +1120,6 @@ object WorkerActivationApi {
         }
     }
 
-    /**
-     * Same switch point for absolute content URLs (e.g. LibraryItem.fileUrl
-     * values such as https://<content-host>/v1/books/...).
-     * Pages /v1/ URLs are mapped to their relative path and routed above;
-     * any other host is fetched directly, unchanged.
-     */
     /**
      * Same switch point for absolute content URLs (e.g. LibraryItem.fileUrl
      * values such as https://<content-host>/v1/books/...).
