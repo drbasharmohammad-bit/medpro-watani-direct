@@ -46,9 +46,6 @@ import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 import java.io.File
 
-// Wave5-C4 named constant (value unchanged).
-private const val PERCENT_FACTOR = 100
-
 /** What the booklet sheet is showing: one video's linked booklet. */
 data class BookletSheetRequest(
     val video: LibraryItem,

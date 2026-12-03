@@ -48,9 +48,7 @@ import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
 private const val COUNTDOWN_TICK_MS = 1000L
-private const val SECONDS_PER_MINUTE = 60
 private const val FINAL_MINUTE_SECONDS = 60
-private const val PERCENT_FACTOR = 100
 
 /**
  * One normalized quiz item for the First Aid player (merge phase 5).

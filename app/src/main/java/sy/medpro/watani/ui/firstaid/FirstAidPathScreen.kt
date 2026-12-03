@@ -33,8 +33,6 @@ import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
-private const val PERCENT_FACTOR = 100
-
 /**
  * Path screen (merge phase 5, design model 02-path): one book's
  * systems in book order, each system's units as levels with their

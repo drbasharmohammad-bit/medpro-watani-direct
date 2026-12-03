@@ -26,7 +26,6 @@ import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 import java.io.File
 
-private const val PERCENT_FACTOR = 100
 private const val BYTES_PER_MEGABYTE_DECIMAL = 1_000_000.0
 
 /**

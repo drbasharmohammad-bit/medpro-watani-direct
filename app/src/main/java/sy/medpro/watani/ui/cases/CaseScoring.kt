@@ -63,7 +63,6 @@ private const val EXAM_EFFICIENCY_PENALTY_CAP = 5
 private const val DIAGNOSIS_POINTS = 40.0
 private const val DISTRACTOR_PENALTY_CAP = 4
 private const val DISTRACTOR_SMALL_BANK_MAX = 3
-private const val DEFAULT_XP_REWARD = 25
 private const val XP_TIER_1_MIN = 85.0
 private const val XP_TIER_2_MIN = 70.0
 private const val XP_TIER_3_MIN = 50.0
