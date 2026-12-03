@@ -21,9 +21,9 @@ import sy.medpro.watani.ui.theme.brandInk
 import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -138,7 +138,7 @@ internal fun rememberDavDownloadState(
     lang: String,
     onRoundCompleted: () -> Unit
 ): DavidsonTrackDownloadManager.State {
-    val state by DavidsonTrackDownloadManager.shared.state.collectAsState()
+    val state by DavidsonTrackDownloadManager.shared.state.collectAsStateWithLifecycle()
     var seenCompletedRuns by remember(lang) { mutableStateOf(state.completedRuns) }
     LaunchedEffect(state.completedRuns) {
         if (state.completedRuns != seenCompletedRuns) {
