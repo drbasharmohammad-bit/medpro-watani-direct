@@ -49,12 +49,10 @@ class UpdateGateIntegrationTest {
         @JvmStatic
         @org.junit.BeforeClass
         fun raiseIdlingTimeoutsForLoadedRunners() {
-            androidx.test.espresso.IdlingPolicies.setMasterPolicyTimeout(
-                3, java.util.concurrent.TimeUnit.MINUTES
-            )
-            androidx.test.espresso.IdlingPolicies.setIdlingResourceTimeout(
-                3, java.util.concurrent.TimeUnit.MINUTES
-            )
+            // Wave-5: delegated to the ONE shared policy —
+            // IntegrationTestSupport.raiseIdlingTimeouts (this block
+            // was one of four divergent copies; see its doc).
+            IntegrationTestSupport.raiseIdlingTimeouts()
         }
     }
 

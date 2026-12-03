@@ -121,7 +121,27 @@ class TipsBackNavigationIntegrationTest {
         composeRule.onNodeWithText(SECTION_TITLE).assertDoesNotExist()
     }
 
-    private companion object {
+    // NOT private: JUnit only accepts a PUBLIC static @BeforeClass,
+    // and @JvmStatic inside a private companion generates a private
+    // static, which JUnit rejects at class validation (the exact
+    // trap Paywall1271IntegrationTest's companion documents).
+    companion object {
+        /**
+         * Wave-5 (run 47087267984): this class had NO idling policy
+         * — Espresso's 60-second default — and failed attempt 1
+         * with AppNotIdle around its waitForIdle calls. Source
+         * check: TipsRootScreen's LaunchedEffects in TipsScreens.kt
+         * are one-shot loads (no while/delay loop, no infinite
+         * animation), so the failure is the shared idle-wait
+         * starvation under runner load. Install the ONE shared
+         * policy (IntegrationTestSupport.raiseIdlingTimeouts).
+         */
+        @JvmStatic
+        @org.junit.BeforeClass
+        fun raiseIdlingTimeouts() {
+            IntegrationTestSupport.raiseIdlingTimeouts()
+        }
+
         const val SECTION_TITLE = "زوادة الطالب"
     }
 }

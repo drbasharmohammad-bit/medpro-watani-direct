@@ -254,16 +254,17 @@ class Paywall1271IntegrationTest {
          * JUnit only accepts a PUBLIC static @BeforeClass, and
          * @JvmStatic inside a private companion generates a private
          * static, which JUnit rejects at class validation.)
+         *
+         * Wave-5 (run 47087267984): the policy body now lives in ONE
+         * place — IntegrationTestSupport.raiseIdlingTimeouts — and
+         * every Layer-3 class installs it, instead of four divergent
+         * copies that left the other 47 classes on the 60-second
+         * default depending on execution order.
          */
         @JvmStatic
         @org.junit.BeforeClass
         fun raiseIdlingTimeoutsForLoadedRunners() {
-            androidx.test.espresso.IdlingPolicies.setMasterPolicyTimeout(
-                3, java.util.concurrent.TimeUnit.MINUTES
-            )
-            androidx.test.espresso.IdlingPolicies.setIdlingResourceTimeout(
-                3, java.util.concurrent.TimeUnit.MINUTES
-            )
+            IntegrationTestSupport.raiseIdlingTimeouts()
         }
 
         const val WAIT_MS = 60_000L // 1.2.72: 15s expired under runner load (ComposeTimeout at the waitUntil); assertion unchanged

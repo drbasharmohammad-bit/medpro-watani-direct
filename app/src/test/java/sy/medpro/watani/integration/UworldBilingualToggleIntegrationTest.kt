@@ -15,7 +15,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.squareup.moshi.Moshi
@@ -82,6 +81,14 @@ class UworldBilingualToggleIntegrationTest {
             .adapter(UworldEnrichDto::class.java).fromJson(REAL_RECORD_JSON)!!
         var langAr by mutableStateOf(true)
         var questions by mutableStateOf(listOf(arabic))
+        // Wave-5 root fix (run 47087267984): QuizScreen's perpetual
+        // per-question timer loop (QuizScreen.kt: while (true) {
+        // delay(1000); activeQuestionTimerSeconds++ }) never lets
+        // an auto-advancing test clock idle — the same mechanism
+        // FullDawraOfflineIntegrationTest documented and froze
+        // against. Freeze the clock BEFORE setContent and pump it
+        // manually (pumpSettle / pumpUntil); assertions unchanged.
+        composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
                 // Exactly what MainActivity composes for a UWorld
@@ -117,12 +124,12 @@ class UworldBilingualToggleIntegrationTest {
 
         // Arabic first: the Arabic stem, the toggle chips, and the
         // stem figure already drawn before any answer.
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
             composeRule.onAllNodesWithText(AR_STEM_OPENING, substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("English").assertExists()
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
             composeRule.onAllNodesWithContentDescription(
                 QUESTION_FIGURE_DESCRIPTION, useUnmergedTree = true
             ).fetchSemanticsNodes().size == 2
@@ -132,9 +139,15 @@ class UworldBilingualToggleIntegrationTest {
 
         answerInEnglishAndReveal()
 
-        // Switch back: the exact Arabic question again.
-        composeRule.onNodeWithText("العربية").performClick()
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+        // Switch back: the exact Arabic question again. The chip
+        // is a clickable Box whose merged semantics node carries
+        // the OnClick action, so the semantics action invokes the
+        // production handler exactly as a tap does (the pattern
+        // FullDawraOffline / QuizProgress use under a frozen
+        // clock, where coordinate performClick cannot run).
+        composeRule.onNodeWithText("العربية")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
             composeRule.onAllNodesWithText(AR_STEM_OPENING, substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
@@ -152,6 +165,9 @@ class UworldBilingualToggleIntegrationTest {
         val partial = englishRecord().copy(explanationEn = null)
         var langAr by mutableStateOf(true)
         var questions by mutableStateOf(listOf(arabic))
+        // Frozen clock, as in the sibling test above (QuizScreen
+        // timer loop — see the Wave-5 note there).
+        composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -180,12 +196,13 @@ class UworldBilingualToggleIntegrationTest {
                 }
             }
         }
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
             composeRule.onAllNodesWithText(AR_STEM_OPENING, substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("English").performClick()
-        composeRule.waitForIdle()
+        composeRule.onNodeWithText("English")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        IntegrationTestSupport.pumpSettle(composeRule)
         // Still the exact Arabic question: no English stem, no
         // English options anywhere in the tree. The option check
         // uses an EXACT text match on purpose: the Arabic option
@@ -247,8 +264,9 @@ class UworldBilingualToggleIntegrationTest {
      * stem/options replaced the Arabic ones, figures intact. */
     private fun switchToEnglishAndAssert() {
         // Switch to English in the same session.
-        composeRule.onNodeWithText("English").performClick()
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+        composeRule.onNodeWithText("English")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
             composeRule.onAllNodesWithText(EN_STEM_OPENING, substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
@@ -270,7 +288,7 @@ class UworldBilingualToggleIntegrationTest {
             hasClickAction() and hasAnyDescendant(hasText("Atropine", substring = true)),
             useUnmergedTree = true
         ).performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
             composeRule.onAllNodesWithText("إظهار الشرح")
                 .fetchSemanticsNodes().isNotEmpty()
         }
@@ -278,13 +296,30 @@ class UworldBilingualToggleIntegrationTest {
             hasClickAction() and hasAnyDescendant(hasText("إظهار الشرح")),
             useUnmergedTree = true
         ).performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
             composeRule.onAllNodesWithText(EN_EXPLANATION_OPENING, substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
     }
 
-    private companion object {
+    // NOT private: JUnit only accepts a PUBLIC static @BeforeClass,
+    // and @JvmStatic inside a private companion generates a private
+    // static, which JUnit rejects at class validation (the exact
+    // trap Paywall1271IntegrationTest's companion documents).
+    companion object {
+        /**
+         * Wave-5 (run 47087267984): this class had NO idling policy
+         * at all — it ran under Espresso's 60-second default while
+         * four sibling classes carried the only copies of the
+         * 3-minute policy. Install the ONE shared policy (see
+         * IntegrationTestSupport.raiseIdlingTimeouts).
+         */
+        @JvmStatic
+        @org.junit.BeforeClass
+        fun raiseIdlingTimeouts() {
+            IntegrationTestSupport.raiseIdlingTimeouts()
+        }
+
         const val WAIT_MS = 15_000L
         const val AR_STEM_OPENING = "رجل عمره 78 سنة أُحضر إلى قسم الطوارئ"
         const val EN_STEM_OPENING = "A 78-year-old man is brought to the emergency department"

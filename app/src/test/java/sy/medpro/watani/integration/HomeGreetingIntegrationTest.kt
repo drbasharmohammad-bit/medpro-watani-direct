@@ -29,6 +29,25 @@ import sy.medpro.watani.ui.theme.WataniTheme
 @Config(sdk = [34], qualifiers = "w400dp-h800dp")
 class HomeGreetingIntegrationTest {
 
+    companion object {
+        /**
+         * Wave-5 (run 47087267984): this class had NO idling policy
+         * — Espresso's 60-second default — and still failed
+         * attempt 1 with AppNotIdle. It is the canary that proves
+         * the shared mechanism: every test here composes a plain
+         * Text inside WataniTheme, with no animation, timer or
+         * async load in the tree at all, so no per-screen mechanism
+         * can explain the failure — setContent's own idle wait
+         * starved under runner load. Install the ONE shared policy
+         * (IntegrationTestSupport.raiseIdlingTimeouts).
+         */
+        @JvmStatic
+        @org.junit.BeforeClass
+        fun raiseIdlingTimeouts() {
+            IntegrationTestSupport.raiseIdlingTimeouts()
+        }
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 

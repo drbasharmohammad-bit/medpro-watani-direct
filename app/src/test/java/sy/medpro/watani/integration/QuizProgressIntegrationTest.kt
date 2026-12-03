@@ -82,8 +82,8 @@ class QuizProgressIntegrationTest {
 
         // The restore is asynchronous (disk read off the main
         // thread): wait for the header to show the saved answer.
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) { progressShows(1, 4) }
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) { progressShows(1, 4) }
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
             composeRule.onAllNodesWithText("100% (1 صحيحة)", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
@@ -96,14 +96,18 @@ class QuizProgressIntegrationTest {
         assertProgress(answered = 1, total = 4)
 
         tapClickableWithText("إعادة تعيين")
+        // Frozen clock: pump so the confirm dialog composes before
+        // its own button is fetched (under the old auto-advancing
+        // clock the fetch's internal idle wait did this implicitly).
+        IntegrationTestSupport.pumpSettle(composeRule)
         tapClickableWithText("إعادة التعيين")
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) { progressShows(0, 4) }
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) { progressShows(0, 4) }
 
         // The store is wiped too: leaving and returning must NOT
         // resurrect the answer.
         leaveQuiz()
         returnToQuiz()
-        composeRule.waitForIdle()
+        IntegrationTestSupport.pumpSettle(composeRule)
         assertProgress(answered = 0, total = 4)
     }
 
@@ -113,6 +117,7 @@ class QuizProgressIntegrationTest {
         // Answer question 3 (its correct option is index 2).
         composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText(STEM3))
+        IntegrationTestSupport.pumpSettle(composeRule)
         tapClickableWithText("خيار 3-3")
         // The progress header is a LazyColumn item: scrolled off
         // while answering question 3, it is not composed and can
@@ -122,9 +127,10 @@ class QuizProgressIntegrationTest {
         // and question 3 correctly answered).
         composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText("المُنجز", substring = true))
+        IntegrationTestSupport.pumpSettle(composeRule)
         assertProgress(answered = 1, total = 4)
         tapClickableWithText("خلط الأسئلة")
-        composeRule.waitForIdle()
+        IntegrationTestSupport.pumpSettle(composeRule)
 
         assertProgress(answered = 1, total = 4)
         // The binding proof, twice over — through the app's own
@@ -137,7 +143,7 @@ class QuizProgressIntegrationTest {
         //     answer as correct. A position-bound answer would
         //     have landed on whichever question took slot 3 —
         //     correct index 1, 0 or 3 — and scored 0 instead.
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
             composeRule.onAllNodesWithText("100% (1 صحيحة)", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
@@ -147,7 +153,7 @@ class QuizProgressIntegrationTest {
         val quizKey = sy.medpro.watani.data.QuizProgressKeys.quizKey(
             "questions/القلبية-shuffle.json", SUBJECT, TITLE
         )
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
             sy.medpro.watani.data.QuizProgressStore.load(context, quizKey)
                 ?.answers == mapOf("id:TST-QP-3" to 2)
         }
@@ -164,6 +170,21 @@ class QuizProgressIntegrationTest {
         // showing 2/4 — a previous test's save plus their own tap).
         val questions = QUESTIONS
         val showQuiz = inQuiz
+        // Wave-5 root fix for this class's attempt-1 AppNotIdle /
+        // ComposeTimeout failures (run 47087267984): QuizScreen
+        // runs a PERPETUAL per-question timer loop —
+        // QuizScreen.kt's LaunchedEffect(selectedAnswers.size) {
+        // while (true) { delay(1000); activeQuestionTimerSeconds++ } }
+        // — so with the default auto-advancing test clock,
+        // waitForIdle/waitUntil chase a fresh tick forever and the
+        // wait starves past Espresso's policy timeout on a loaded
+        // runner. FullDawraOfflineIntegrationTest proved the cure
+        // against this very loop («The per-question timer loop
+        // never idles on its own»): freeze the clock BEFORE
+        // setContent and pump virtual time manually
+        // (pumpSettle / pumpUntil in IntegrationTestSupport).
+        // Every assertion below is unchanged.
+        composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
                 if (showQuiz.value) {
@@ -179,22 +200,22 @@ class QuizProgressIntegrationTest {
                 }
             }
         }
-        composeRule.waitForIdle()
+        IntegrationTestSupport.pumpSettle(composeRule)
     }
 
     private fun leaveQuiz() {
         composeRule.runOnUiThread { inQuiz.value = false }
-        composeRule.waitForIdle()
+        IntegrationTestSupport.pumpSettle(composeRule)
     }
 
     private fun returnToQuiz() {
         composeRule.runOnUiThread { inQuiz.value = true }
-        composeRule.waitForIdle()
+        IntegrationTestSupport.pumpSettle(composeRule)
     }
 
     private fun answerQuestion(correctOptionText: String) {
         tapClickableWithText(correctOptionText)
-        composeRule.waitForIdle()
+        IntegrationTestSupport.pumpSettle(composeRule)
     }
 
     private fun tapClickableWithText(text: String) {
@@ -219,7 +240,7 @@ class QuizProgressIntegrationTest {
 
     private fun assertProgress(answered: Int, total: Int) {
         try {
-            composeRule.waitUntil(timeoutMillis = WAIT_MS) { progressShows(answered, total) }
+            IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) { progressShows(answered, total) }
         } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
             // Self-diagnosing: the failure message carries the
             // semantics tree's texts AND the progress store's raw
@@ -257,7 +278,24 @@ class QuizProgressIntegrationTest {
             ""
         }
 
-    private companion object {
+    // NOT private: JUnit only accepts a PUBLIC static @BeforeClass,
+    // and @JvmStatic inside a private companion generates a private
+    // static, which JUnit rejects at class validation (the exact
+    // trap Paywall1271IntegrationTest's companion documents).
+    companion object {
+        /**
+         * Wave-5 (run 47087267984): this class had NO idling policy
+         * at all — it ran under Espresso's 60-second default while
+         * four sibling classes carried the only copies of the
+         * 3-minute policy. Install the ONE shared policy (see
+         * IntegrationTestSupport.raiseIdlingTimeouts).
+         */
+        @JvmStatic
+        @org.junit.BeforeClass
+        fun raiseIdlingTimeouts() {
+            IntegrationTestSupport.raiseIdlingTimeouts()
+        }
+
         const val WAIT_MS = 15_000L
         const val TITLE = "موضوع التقدم التجريبي"
         const val SUBJECT = "القلبية"

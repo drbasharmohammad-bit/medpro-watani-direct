@@ -87,6 +87,27 @@ import sy.medpro.watani.ui.theme.wataniThemeMode
 @Config(sdk = [34], qualifiers = "w360dp-h640dp")
 class GirlModeIntegrationTest {
 
+    companion object {
+        /**
+         * Wave-5 (run 47087267984): this class had NO idling policy
+         * — it ran under Espresso's 60-second default while four
+         * sibling classes carried the only copies of the 3-minute
+         * policy, and it still failed attempt 1 with AppNotIdle.
+         * Source-verified: nothing composed here can animate
+         * perpetually (FallingPetals is deliberately NOT composed
+         * — see the class doc; GirlCelebrationPetals is composed
+         * only with trigger = false and is a single finite pass in
+         * RoseArt.kt), so the failure is the idle wait starving
+         * under runner load, not a screen mechanism. Install the
+         * ONE shared policy (IntegrationTestSupport).
+         */
+        @JvmStatic
+        @org.junit.BeforeClass
+        fun raiseIdlingTimeouts() {
+            IntegrationTestSupport.raiseIdlingTimeouts()
+        }
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 

@@ -1,9 +1,15 @@
 package sy.medpro.watani.integration
 
 import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.test.espresso.IdlingPolicies
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import java.io.File
+import java.util.concurrent.TimeUnit
 
 /**
  * Layer-3 (integration / end-to-end) test support — the third layer
@@ -58,6 +64,94 @@ object IntegrationTestSupport {
         // for every present and future MainActivity composition.
         "seasonal_pack"
     )
+
+    // -----------------------------------------------------------------
+    // Wave-5 idle-policy unification (run 47087267984 diagnosis)
+    // -----------------------------------------------------------------
+
+    /**
+     * The ONE idling policy for every Layer-3 class, installed from
+     * each class's @BeforeClass via this single copy.
+     *
+     * Why the previous shape failed (evidence, not theory): the
+     * 3-minute policy existed as four duplicated @BeforeClass blocks
+     * (Paywall / UpdateGate / WhatsNew / YearsOffline) out of 51
+     * integration classes. Espresso's policies are process-global
+     * statics and Gradle runs the suite in one shared test JVM, so
+     * whether a class executed under the raised policy or under
+     * Espresso's 60-second default depended purely on class
+     * execution order — every class scheduled before the first of
+     * the four installers ran with the default. In run 47087267984
+     * the attempt-1 failures were exactly the no-installer classes
+     * (GirlMode, HomeGreeting, UworldBilingualToggle, TipsBack,
+     * QuizProgress, GlobalSearchRemoval, QuestionFigures) plus the
+     * four installers themselves under extreme runner starvation
+     * (the unit step burned 73 minutes across two attempts, zero
+     * assertion failures, everything green on attempt 2).
+     * HomeGreeting is the canary: it composes nothing but a plain
+     * Text, so no per-screen animation can explain its failure —
+     * the idle wait itself starved. Unifying the policy here makes
+     * the timeout order-independent; the classes whose screens
+     * carry a REAL perpetual mechanism (the QuizScreen per-question
+     * timer loop) additionally freeze their test clock and pump it
+     * manually — see [pumpUntil] / [pumpSettle].
+     */
+    fun raiseIdlingTimeouts() {
+        IdlingPolicies.setMasterPolicyTimeout(3, TimeUnit.MINUTES)
+        IdlingPolicies.setIdlingResourceTimeout(3, TimeUnit.MINUTES)
+    }
+
+    /** Settles a composition whose test clock is FROZEN
+     * (`mainClock.autoAdvance = false`): advances virtual time past
+     * one full QuizScreen timer tick (1_100 ms — the same settle
+     * FullDawraOfflineIntegrationTest proved against the same
+     * timer loop), so every frame and state update pending from
+     * the previous step is applied before the next assertion. */
+    fun pumpSettle(
+        rule: AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity>
+    ) {
+        rule.mainClock.advanceTimeBy(SETTLE_MS)
+    }
+
+    /**
+     * The frozen-clock replacement for `waitUntil`: repeatedly
+     * advances the test clock in 100 ms slices and yields REAL
+     * time (10 ms sleep) between slices, so asynchronous work on
+     * real dispatchers (disk restore, figure decode) progresses
+     * while virtual time is pumped deterministically. The deadline
+     * is measured in REAL time ([timeoutMs] of wall clock), unlike
+     * `waitUntil`, whose virtual timeout races ahead of real IO
+     * work under runner load and expires as ComposeTimeoutException
+     * while the work it waits for is still running. Throws
+     * [ComposeTimeoutException] on expiry — the same exception
+     * type `waitUntil` throws, so existing catch blocks keep
+     * their meaning. Assertions are never weakened: the condition
+     * is checked verbatim, only the waiting mechanism changes.
+     */
+    fun pumpUntil(
+        rule: AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity>,
+        timeoutMs: Long,
+        condition: () -> Boolean
+    ) {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
+        while (true) {
+            if (condition()) return
+            if (System.nanoTime() >= deadline) {
+                // One last check at the deadline, then fail with
+                // the same exception waitUntil would have thrown.
+                if (condition()) return
+                throw ComposeTimeoutException(
+                    "Condition not satisfied within $timeoutMs ms (pumped frozen clock)"
+                )
+            }
+            rule.mainClock.advanceTimeBy(PUMP_SLICE_MS)
+            Thread.sleep(PUMP_REAL_YIELD_MS)
+        }
+    }
+
+    private const val SETTLE_MS = 1_100L
+    private const val PUMP_SLICE_MS = 100L
+    private const val PUMP_REAL_YIELD_MS = 10L
 
     /** Initialises a dummy Firebase app when the process has none,
      * so FirebaseAuth calls in production code resolve locally.

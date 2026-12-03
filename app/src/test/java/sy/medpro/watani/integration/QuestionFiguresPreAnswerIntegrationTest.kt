@@ -202,7 +202,32 @@ class QuestionFiguresPreAnswerIntegrationTest {
         assertTrue("figure must sit above the options", firstFigure < firstOption)
     }
 
-    private companion object {
+    // NOT private: JUnit only accepts a PUBLIC static @BeforeClass,
+    // and @JvmStatic inside a private companion generates a private
+    // static, which JUnit rejects at class validation (the exact
+    // trap Paywall1271IntegrationTest's companion documents).
+    companion object {
+        /**
+         * Wave-5 (run 47087267984): this class had NO idling policy
+         * — Espresso's 60-second default — and failed attempt 1
+         * (AppNotIdle / ComposeTimeout at its waitUntil calls).
+         * Mechanism, source-verified: it composes QuestionCard —
+         * NOT QuizScreen, so the QuizScreen timer loop is not in
+         * this tree — and its waitUntil conditions wait for the
+         * stem figure, which UworldFigureImage
+         * (QuestionFigures.kt) renders only after an async bitmap
+         * decode completes on a real dispatcher: a virtual-clock
+         * waitUntil racing real IO under runner load. Install the
+         * ONE shared policy (IntegrationTestSupport) so the idle
+         * side of that race rides out contention; the conditions
+         * and assertions are unchanged.
+         */
+        @JvmStatic
+        @org.junit.BeforeClass
+        fun raiseIdlingTimeouts() {
+            IntegrationTestSupport.raiseIdlingTimeouts()
+        }
+
         const val WAIT_MS = 15_000L
         const val CORRECT_INDEX = 2
         val OPTIONS = listOf(

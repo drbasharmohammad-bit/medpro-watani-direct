@@ -55,6 +55,25 @@ import sy.medpro.watani.ui.tools.ToolsScreen
 @Config(sdk = [34], qualifiers = "w800dp-h1600dp")
 class GlobalSearchRemovalIntegrationTest {
 
+    companion object {
+        /**
+         * Wave-5 (run 47087267984): this class had NO idling policy
+         * — Espresso's 60-second default — and failed attempt 1
+         * with AppNotIdle around its waitForIdle calls. Source
+         * check: ToolsScreen (the only screen composed here)
+         * contains no infinite animation, timer loop or perpetual
+         * indicator (grep-verified in ToolsScreen.kt), so the
+         * failure is the shared idle-wait starvation under runner
+         * load. Install the ONE shared policy
+         * (IntegrationTestSupport.raiseIdlingTimeouts).
+         */
+        @JvmStatic
+        @org.junit.BeforeClass
+        fun raiseIdlingTimeouts() {
+            IntegrationTestSupport.raiseIdlingTimeouts()
+        }
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 

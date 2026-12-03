@@ -52,7 +52,15 @@ jobs:
     # covers the measured worst legitimate case (~66m) + headroom;
     # the flake itself is now visible in the flake-summary artifact
     # instead of being absorbed silently.
-    timeout-minutes: 90
+    # Wave-5 revision after run 47087267984: the unit step burned
+    # 73m on 2 attempts and Layer 3 also needed 2 attempts; unit +
+    # L3 + lint consumed the whole 90m and the job was cancelled
+    # DURING detekt (~105m legitimate need). That run also carried
+    # the diagnosed flake cure (shared IdlingPolicies installer +
+    # frozen-clock pumping for the QuizScreen timer classes); 120m
+    # is headroom alongside the cure, not a substitute for it. If
+    # the cure holds, expected wall time returns to ~40-55m.
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v4
