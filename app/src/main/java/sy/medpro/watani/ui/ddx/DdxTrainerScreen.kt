@@ -528,7 +528,6 @@ fun DdxTrainerScreen(onBack: () -> Unit) {
 // free entry, displayed as typed and scored 0 points / 0 penalty.
 // ---------------------------------------------------------------------------
 
-@Composable
 // C2: free-text diagnosis intent — allowed, non-blank, and absent from the dictionary.
 private fun isFreeTextDiagnosis(
     query: String,
@@ -539,6 +538,7 @@ private fun isFreeTextDiagnosis(
         ddxMatchKey(it.diagnosisEn) == ddxMatchKey(query)
 }
 
+@Composable
 private fun DdxDiagnosisPicker(
     dictionary: List<DdxDictionaryEntry>,
     excludedKeys: Set<String>,
