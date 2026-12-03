@@ -140,6 +140,62 @@ class UworldBilingualToggleIntegrationTest {
         }
     }
 
+    /**
+     * D-02 (Wave 1): a PARTIAL English sidecar record (here: the
+     * explanation is missing) must never produce a hybrid question —
+     * flipping the toggle with such a record leaves the session
+     * showing the exact Arabic question.
+     */
+    @Test
+    fun partialEnglishRecordKeepsTheSessionArabic() {
+        val arabic = arabicQuestion()
+        val partial = englishRecord().copy(explanationEn = null)
+        var langAr by mutableStateOf(true)
+        var questions by mutableStateOf(listOf(arabic))
+        composeRule.setContent {
+            WataniTheme(darkTheme = false) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    QuizScreen(
+                        title = "القلبية",
+                        questions = questions,
+                        onBack = {},
+                        sourcePath = "uworld/القلبية.json",
+                        subjectName = "القلبية",
+                        ltr = !langAr
+                    )
+                    UworldLangToggle(
+                        langAr = langAr,
+                        onToggleLang = { ar ->
+                            langAr = ar
+                            questions = if (ar) {
+                                listOf(arabic)
+                            } else {
+                                listOf(arabic.withUworldEnglish(partial))
+                            }
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 64.dp, end = 16.dp)
+                    )
+                }
+            }
+        }
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            composeRule.onAllNodesWithText(AR_STEM_OPENING, substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("English").performClick()
+        composeRule.waitForIdle()
+        // Still the exact Arabic question: no English stem, no
+        // English options anywhere in the tree.
+        composeRule.onAllNodesWithText(AR_STEM_OPENING, substring = true)
+            .assertCountEquals(1)
+        composeRule.onAllNodesWithText(EN_STEM_OPENING, substring = true)
+            .assertCountEquals(0)
+        composeRule.onAllNodesWithText("Atropine", substring = true)
+            .assertCountEquals(0)
+    }
+
     /** The real published Arabic question (stem excerpt and options
      * verbatim from uworld/القلبية.json). */
     private fun arabicQuestion(): QuestionDto = QuestionDto(

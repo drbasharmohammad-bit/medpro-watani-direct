@@ -12,6 +12,13 @@ import sy.medpro.watani.data.UworldEnglishDto
  * replaces stem/options/explanation, the correct key is re-expressed
  * as the SAME option's 0-based index, and a question without a
  * proven English record renders exactly as published (Arabic).
+ *
+ * D-02 (Wave 1): the switch is ALL-OR-NOTHING per record — the
+ * English view exists only when stemEn is non-blank AND optionsEn
+ * is non-empty AND explanationEn is non-blank AND the English
+ * option count equals the Arabic record's. Any partial shape
+ * returns the Arabic record untouched; a hybrid question is never
+ * produced.
  */
 class UworldBilingualTest {
 
@@ -81,6 +88,60 @@ class UworldBilingualTest {
     fun emptyEnglishOptionsLeaveTheQuestionArabic() {
         val ar = arabicQuestion()
         val record = UworldEnglishDto(stemEn = "S", optionsEn = emptyList(), explanationEn = "E")
+        assertSame(ar, ar.withUworldEnglish(record))
+    }
+
+    // ── D-02 all-or-nothing contract (Wave 1): EVERY partial shape
+    // below must return the Arabic record untouched (assertSame) —
+    // a hybrid question (one language's stem over the other's
+    // options/explanation) is never produced.
+
+    @Test
+    fun missingEnglishStemLeavesTheQuestionArabic() {
+        val ar = arabicQuestion()
+        val record = englishRecord().copy(stemEn = null)
+        assertSame(ar, ar.withUworldEnglish(record))
+    }
+
+    @Test
+    fun blankEnglishStemLeavesTheQuestionArabic() {
+        val ar = arabicQuestion()
+        val record = englishRecord().copy(stemEn = "   ")
+        assertSame(ar, ar.withUworldEnglish(record))
+    }
+
+    @Test
+    fun missingEnglishExplanationLeavesTheQuestionArabic() {
+        val ar = arabicQuestion()
+        val record = englishRecord().copy(explanationEn = null)
+        assertSame(ar, ar.withUworldEnglish(record))
+    }
+
+    @Test
+    fun blankEnglishExplanationLeavesTheQuestionArabic() {
+        val ar = arabicQuestion()
+        val record = englishRecord().copy(explanationEn = "")
+        assertSame(ar, ar.withUworldEnglish(record))
+    }
+
+    @Test
+    fun fewerEnglishOptionsThanArabicLeaveTheQuestionArabic() {
+        val ar = arabicQuestion()
+        val record = englishRecord().copy(optionsEn = listOf("E1", "E2", "E3", "E4"))
+        assertSame(ar, ar.withUworldEnglish(record))
+    }
+
+    @Test
+    fun moreEnglishOptionsThanArabicLeaveTheQuestionArabic() {
+        val ar = arabicQuestion()
+        val record = englishRecord().copy(optionsEn = listOf("E1", "E2", "E3", "E4", "E5", "E6"))
+        assertSame(ar, ar.withUworldEnglish(record))
+    }
+
+    @Test
+    fun nullEnglishOptionsLeaveTheQuestionArabic() {
+        val ar = arabicQuestion()
+        val record = englishRecord().copy(optionsEn = null)
         assertSame(ar, ar.withUworldEnglish(record))
     }
 

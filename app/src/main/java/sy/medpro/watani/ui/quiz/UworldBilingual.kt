@@ -41,33 +41,38 @@ private val UWORLD_LABELS_AR = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز"
  * in our published order for exactly this. The Arabic-authored
  * structured explanation fields do not exist in English and are
  * cleared, so the English view shows the original explanation only.
- * A question with no English record (or an empty option list)
- * returns unchanged — it stays Arabic in both views.
+ *
+ * D-02 (Wave 1): the switch is ALL-OR-NOTHING per record. The
+ * English view is produced ONLY when the sidecar record is
+ * complete: stemEn non-blank AND optionsEn non-empty AND
+ * explanationEn non-blank AND the English option count equals
+ * this (Arabic) record's option count. Any partial record returns
+ * the Arabic record EXACTLY as published — a hybrid question
+ * (one language's stem over the other's options or explanation)
+ * is never produced.
  */
 internal fun QuestionDto.withUworldEnglish(en: UworldEnglishDto?): QuestionDto {
-    val opts = en?.optionsEn?.takeIf { it.isNotEmpty() }
-    return if (en == null || opts == null) {
-        this
-    } else {
-        val idx = when (val c = correct) {
-            is Number -> c.toInt()
-            is String -> optionLabels?.indexOf(c)?.takeIf { it >= 0 }
-                ?: UWORLD_LABELS_AR.indexOf(c).takeIf { it >= 0 } ?: 0
-            else -> 0
-        }
-        copy(
-            text = en.stemEn?.takeIf { it.isNotBlank() } ?: text,
-            options = opts,
-            optionLabels = UWORLD_LABELS_EN.take(opts.size),
-            correct = idx,
-            correctIndices = null,
-            explanation = en.explanationEn?.takeIf { it.isNotBlank() } ?: explanation,
-            whyCorrect = null,
-            whyWrong = null,
-            summary = null,
-            zubda = null
-        )
+    val stem = en?.stemEn?.takeIf { it.isNotBlank() } ?: return this
+    val opts = en.optionsEn?.takeIf { it.isNotEmpty() && it.size == options.size } ?: return this
+    val expl = en.explanationEn?.takeIf { it.isNotBlank() } ?: return this
+    val idx = when (val c = correct) {
+        is Number -> c.toInt()
+        is String -> optionLabels?.indexOf(c)?.takeIf { it >= 0 }
+            ?: UWORLD_LABELS_AR.indexOf(c).takeIf { it >= 0 } ?: 0
+        else -> 0
     }
+    return copy(
+        text = stem,
+        options = opts,
+        optionLabels = UWORLD_LABELS_EN.take(opts.size),
+        correct = idx,
+        correctIndices = null,
+        explanation = expl,
+        whyCorrect = null,
+        whyWrong = null,
+        summary = null,
+        zubda = null
+    )
 }
 
 /** AR/EN display toggle for UWorld quizzes (build 1.2.65): the
