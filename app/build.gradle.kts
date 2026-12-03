@@ -238,6 +238,13 @@ dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
+  // 1.2.72: the four Layer-3 Robolectric classes raise Espresso's
+  // idling-policy timeouts in @BeforeClass (diagnosed AppNotIdle /
+  // ComposeTimeout harness failures on loaded CI runners — run
+  // 46999699041). Espresso must therefore be on the UNIT-test compile
+  // classpath too, not only androidTest's (its absence is what broke
+  // 56d44d9's compile in run 46987813711).
+  testImplementation(libs.androidx.espresso.core)
   androidTestImplementation(platform(libs.androidx.compose.bom))
   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
   androidTestImplementation(libs.androidx.espresso.core)

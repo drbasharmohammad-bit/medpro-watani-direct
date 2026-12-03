@@ -66,8 +66,15 @@ class ConceptsCompletionProofTest {
         }
         Thread.sleep(600)
         val bitmap = instrumentation.uiAutomation.takeScreenshot()
-        val dir = instrumentation.context.getExternalFilesDir(null)
-            ?: instrumentation.targetContext.getExternalFilesDir(null)
+        // 1.2.72 screenshot-path fix (diagnosed from run 46999699041's
+        // artifact): write into the APP package's external files dir —
+        // the run-dark pattern that demonstrably pulls back real PNGs.
+        // The test package's dir (instrumentation.context, the old
+        // first choice) is blocked for the host-side pull under scoped
+        // storage, so both "screenshots" came back as ~118-byte
+        // permission-denied error texts while the test itself passed.
+        val dir = instrumentation.targetContext.getExternalFilesDir(null)
+            ?: instrumentation.context.getExternalFilesDir(null)
         val target = File(dir, name)
         FileOutputStream(target).use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
