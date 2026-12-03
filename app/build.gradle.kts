@@ -87,18 +87,17 @@ android {
   }
   lint {
     // 1.2.18 (Nov 2026): the 48 NewApi java.time-on-minSdk-24 errors
-    // are FIXED AT THE ROOT by core library desugaring (below), so
-    // their entries were removed from lint-baseline.xml — lint now
-    // verifies the desugared java.time paths for real. The baseline
-    // freezes only the known UnsafeOptInUsageError detector blind
-    // spots around media3 opt-in markers (7 entries, all in
-    // VideoPlayerScreen.kt — the @OptIn annotation itself, the
-    // same-module DataSource Factory calls, and since 1.2.31 the
-    // 5-retry load-error policy, whose usages ARE covered by the
-    // composable's @OptIn and compile cleanly) plus 1 WrongConstant.
-    // Any NEW lint error fails the CI lint step; warnings never
-    // fail it.
-    baseline = file("lint-baseline.xml")
+    // were FIXED AT THE ROOT by core library desugaring (below).
+    // D-20 (Wave 1, Dec 2026): the lint baseline is DELETED — its
+    // last 8 entries are fixed at the root: the 7 media3
+    // UnsafeOptInUsageError entries by extracting every unstable
+    // usage in VideoPlayerScreen.kt into plain @OptIn functions
+    // (buildVideoPlayer / createPlayerView) that lint's detector
+    // can credit directly instead of usages hidden inside the
+    // composable's remember/AndroidView lambdas, and the 1
+    // WrongConstant by using LineBreaker.BREAK_STRATEGY_HIGH_QUALITY
+    // in ShareCardRenderer. Lint now runs baseline-free: any lint
+    // error fails the CI lint step; warnings never fail it.
   }
   compileOptions {
     // Core library desugaring (1.2.18): java.time & friends are used
@@ -276,8 +275,9 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 // detekt runs with the default rule set on top of the built-in config
 // (buildUponDefaultConfig). Every finding that exists today is frozen
 // in config/detekt/baseline.xml (generated once by the
-// detekt-baseline workflow); any NEW finding fails the CI detekt step,
-// mirroring the lint-baseline pattern this project already uses.
+// detekt-baseline workflow); any NEW finding fails the CI detekt step.
+// (The lint baseline this once mirrored was deleted in D-20 — lint
+// runs baseline-free; the detekt baseline remains as its own gate.)
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
 // 1.2.70 C1: the 800-line soft cap for Kotlin files, enforced as

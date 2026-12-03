@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.text.LineBreaker
 import android.os.Build
 import android.text.Layout
 import android.text.StaticLayout
@@ -87,7 +88,13 @@ object ShareCardRenderer {
             .setLineSpacing(0f, lineSpacing)
             .setIncludePad(false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            builder.setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+            // D-20 lint fix: setBreakStrategy's constant set is
+            // LineBreaker's (Layout.BREAK_STRATEGY_* was the wrong
+            // constant family — same int value, wrong type). The
+            // LineBreaker constant is a compile-time inlined int,
+            // so referencing it here loads no API-29 class on
+            // older devices.
+            builder.setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY)
                 .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
         }
         return builder.build()

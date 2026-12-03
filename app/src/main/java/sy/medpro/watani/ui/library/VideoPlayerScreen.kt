@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.library
 
+import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -134,69 +135,18 @@ fun VideoPlayerScreen(
     }
 
     val player = remember(videoUri, subtitleUri) {
-        // Phase-3 (§4.2 + §6): THE DataSource chain for all playback —
-        // the single touch point in this screen, its external contract
-        // is unchanged:
-        //  - file:// (session playlist temps, SRT temps) is served by
-        //    DefaultDataSource itself;
-        //  - watani-enc:/// segments of a downloaded tree are decrypted
-        //    in memory by EncryptedHlsDataSource;
-        //  - http(s):// streaming (playlists, segments, subtitle URL)
-        //    goes through GatewayHlsDataSource, which rebuilds every
-        //    request via WorkerActivationApi.contentRequestForUrl with
-        //    the activation token — no direct fetch from the public
-        //    origin remains in any playback path.
-        val gatewayFactory = GatewayHlsDataSource.Factory(context)
-        val encFactory = EncryptedHlsDataSource.Factory(context, gatewayFactory)
-        val dataSourceFactory = DefaultDataSource.Factory(context, encFactory)
-        val mediaSourceFactory = DefaultMediaSourceFactory(context)
-            .setDataSourceFactory(dataSourceFactory)
-            // 1.2.31: transient IO failures (a dropped connection
-            // mid-segment on a weak network) get more load retries
-            // before the player gives up and reports an error.
-            .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(5))
-        ExoPlayer.Builder(context).setMediaSourceFactory(mediaSourceFactory).build().apply {
-            if (videoUri != null) {
-                val itemBuilder = MediaItem.Builder().setUri(videoUri)
-                if (subtitleUri != null) {
-                    itemBuilder.setSubtitleConfigurations(
-                        listOf(
-                            MediaItem.SubtitleConfiguration.Builder(subtitleUri)
-                                .setMimeType(MimeTypes.APPLICATION_SUBRIP)
-                                .setLanguage("ar")
-                                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
-                                .build()
-                        )
-                    )
-                }
-                setMediaItem(itemBuilder.build())
-                addListener(object : Player.Listener {
-                    override fun onPlayerError(error: PlaybackException) {
-                        playerErrorCode = error.errorCode
-                    }
-
-                    override fun onPlaybackStateChanged(playbackState: Int) {
-                        isBuffering = playbackState == Player.STATE_BUFFERING ||
-                            playbackState == Player.STATE_IDLE
-                        if (playbackState == Player.STATE_READY) {
-                            // A successful (re)load clears any error
-                            // the retry path recovered from.
-                            playerErrorCode = null
-                        }
-                        if (playbackState == Player.STATE_ENDED) {
-                            // A finished video restarts from the top
-                            // next time — never "resume" into the end.
-                            savedPositionMs = 0L
-                        }
-                    }
-                })
-                // Resume (1.2.31): return to where the student left
-                // this video instead of restarting from zero.
-                if (savedPositionMs > 0L) seekTo(savedPositionMs)
-                prepare()
-                playWhenReady = savedPlayWhenReady
-            }
-        }
+        buildVideoPlayer(
+            context = context,
+            videoUri = videoUri,
+            subtitleUri = subtitleUri,
+            resume = PlayerResume(savedPositionMs, savedPlayWhenReady),
+            callbacks = PlayerCallbacks(
+                onPlayerErrorCode = { playerErrorCode = it },
+                onBufferingChange = { isBuffering = it },
+                onPlaybackReady = { playerErrorCode = null },
+                onPlaybackEnded = { savedPositionMs = 0L }
+            )
+        )
     }
 
     // Position snapshot (1.2.31): while this player lives, refresh
@@ -267,12 +217,7 @@ fun VideoPlayerScreen(
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    this.player = player
-                    useController = true
-                }
-            },
+            factory = { ctx -> createPlayerView(ctx, player) },
             update = { view -> view.player = player }
         )
 
@@ -394,5 +339,121 @@ fun VideoPlayerScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * Builds the playback ExoPlayer (extracted from the composable in
+ * the D-20 lint fix, Wave 1): every media3 unstable-API usage in
+ * this screen lives in this ONE plain function, whose own
+ * @OptIn(UnstableApi::class) lint can credit directly — the old
+ * shape (usages inside the composable's `remember {}` lambda)
+ * defeated lint's UnsafeOptInUsageError detector and forced the
+ * 7-entry lint baseline. Behaviour is byte-for-byte the old
+ * remember block: same DataSource chain, same 5-retry load-error
+ * policy, same listener effects (delivered via callbacks), same
+ * resume/prepare order.
+ *
+ * Phase-3 (§4.2 + §6): THE DataSource chain for all playback —
+ *  - file:// (session playlist temps, SRT temps) is served by
+ *    DefaultDataSource itself;
+ *  - watani-enc:/// segments of a downloaded tree are decrypted
+ *    in memory by EncryptedHlsDataSource;
+ *  - http(s):// streaming (playlists, segments, subtitle URL)
+ *    goes through GatewayHlsDataSource, which rebuilds every
+ *    request via WorkerActivationApi.contentRequestForUrl with
+ *    the activation token — no direct fetch from the public
+ *    origin remains in any playback path.
+ */
+/** Resume point for a (re)built player: where the student left
+ * this video and whether it was playing (1.2.31). */
+private data class PlayerResume(val positionMs: Long, val playWhenReady: Boolean)
+
+/** The player listener's effects on the screen's state, grouped
+ * so [buildVideoPlayer] stays a plain short signature. */
+private class PlayerCallbacks(
+    val onPlayerErrorCode: (Int) -> Unit,
+    val onBufferingChange: (Boolean) -> Unit,
+    val onPlaybackReady: () -> Unit,
+    val onPlaybackEnded: () -> Unit
+)
+
+/** The playback listener, wired to the screen state only through
+ * [PlayerCallbacks] — the exact effects the inline listener had. */
+private fun videoPlayerListener(callbacks: PlayerCallbacks): Player.Listener {
+    return object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            callbacks.onPlayerErrorCode(error.errorCode)
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            callbacks.onBufferingChange(
+                playbackState == Player.STATE_BUFFERING ||
+                    playbackState == Player.STATE_IDLE
+            )
+            if (playbackState == Player.STATE_READY) {
+                // A successful (re)load clears any error the
+                // retry path recovered from.
+                callbacks.onPlaybackReady()
+            }
+            if (playbackState == Player.STATE_ENDED) {
+                // A finished video restarts from the top next
+                // time — never "resume" into the end.
+                callbacks.onPlaybackEnded()
+            }
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
+private fun buildVideoPlayer(
+    context: Context,
+    videoUri: Uri?,
+    subtitleUri: Uri?,
+    resume: PlayerResume,
+    callbacks: PlayerCallbacks
+): ExoPlayer {
+    val gatewayFactory = GatewayHlsDataSource.Factory(context)
+    val encFactory = EncryptedHlsDataSource.Factory(context, gatewayFactory)
+    val dataSourceFactory = DefaultDataSource.Factory(context, encFactory)
+    val mediaSourceFactory = DefaultMediaSourceFactory(context)
+        .setDataSourceFactory(dataSourceFactory)
+        // 1.2.31: transient IO failures (a dropped connection
+        // mid-segment on a weak network) get more load retries
+        // before the player gives up and reports an error.
+        .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(5))
+    return ExoPlayer.Builder(context).setMediaSourceFactory(mediaSourceFactory).build().apply {
+        if (videoUri != null) {
+            val itemBuilder = MediaItem.Builder().setUri(videoUri)
+            if (subtitleUri != null) {
+                itemBuilder.setSubtitleConfigurations(
+                    listOf(
+                        MediaItem.SubtitleConfiguration.Builder(subtitleUri)
+                            .setMimeType(MimeTypes.APPLICATION_SUBRIP)
+                            .setLanguage("ar")
+                            .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                            .build()
+                    )
+                )
+            }
+            setMediaItem(itemBuilder.build())
+            addListener(videoPlayerListener(callbacks))
+            // Resume (1.2.31): return to where the student left
+            // this video instead of restarting from zero.
+            if (resume.positionMs > 0L) seekTo(resume.positionMs)
+            prepare()
+            playWhenReady = resume.playWhenReady
+        }
+    }
+}
+
+/** The media3 PlayerView for the AndroidView factory — same
+ * D-20 extraction as [buildVideoPlayer]: the unstable-API usage
+ * sits in a plain @OptIn function lint can credit. */
+@OptIn(UnstableApi::class)
+private fun createPlayerView(context: Context, player: ExoPlayer): PlayerView {
+    return PlayerView(context).apply {
+        this.player = player
+        useController = true
     }
 }
