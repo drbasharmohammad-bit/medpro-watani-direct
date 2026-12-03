@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * D-01 app side (Wave 1, protocol v2 step 1): the refresh decision
@@ -14,7 +16,13 @@ import org.junit.Test
  * is NEVER a revocation — it maps to UNAVAILABLE (keep the local
  * activation) and earns exactly ONE retry carrying a fresh
  * Firebase ID token, and only when the first attempt carried none.
+ *
+ * Robolectric runner: org.json needs its real implementation
+ * (the plain android.jar stubs throw "not mocked" — diagnosed
+ * from run 47018368460; same reason RestoreResponseTest runs
+ * under Robolectric).
  */
+@RunWith(RobolectricTestRunner::class)
 class RefreshResponseTest {
 
     @Test
