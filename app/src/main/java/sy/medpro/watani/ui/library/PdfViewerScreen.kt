@@ -854,10 +854,9 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
             // one LazyColumn, top to bottom, starting at the
             // saved page. The stack's current page — the one the
             // indicator, the slider, the saved position and the
-            // progress callback all follow — is the page
-            // occupying the largest visible slice of the
-            // viewport (ReaderScrollMath, derived from the
-            // list's own layout info).
+            // progress callback all follow — is the page occupying
+            // the largest visible slice of the viewport
+            // (ReaderScrollMath, from the list's own layout info).
             val listState = rememberLazyListState(
                 initialFirstVisibleItemIndex = savedPage
             )
@@ -877,6 +876,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                     )
                 }
             }
+            ReaderStateProbe(showBars = showBars, currentPage = currentPage) // D-03 seam (see ReaderStateProbe.kt)
             var zoom by remember { mutableStateOf(1f) }
             var pan by remember { mutableStateOf(Offset.Zero) }
             var boxSize by remember { mutableStateOf(IntSize.Zero) }
