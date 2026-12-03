@@ -52,7 +52,8 @@ private val UWORLD_LABELS_AR = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز"
  * is never produced.
  */
 internal fun QuestionDto.withUworldEnglish(en: UworldEnglishDto?): QuestionDto {
-    val stem = en?.stemEn?.takeIf { it.isNotBlank() } ?: return this
+    if (en == null) return this
+    val stem = en.stemEn?.takeIf { it.isNotBlank() } ?: return this
     val opts = en.optionsEn?.takeIf { it.isNotEmpty() && it.size == options.size } ?: return this
     val expl = en.explanationEn?.takeIf { it.isNotBlank() } ?: return this
     val idx = when (val c = correct) {
