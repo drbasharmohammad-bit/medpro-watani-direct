@@ -252,7 +252,7 @@ internal suspend fun WataniRepository.findQuestionsByIdsBody(
 
 /** Batch 5.1 extraction child of downloadHlsItem: the fresh tree
  * download (the temp tree carries the resume record). */
-internal fun WataniRepository.downloadHlsItemDownload(
+internal suspend fun WataniRepository.downloadHlsItemDownload(
     item: LibraryItem,
     url: String,
     onProgress: (Float) -> Unit

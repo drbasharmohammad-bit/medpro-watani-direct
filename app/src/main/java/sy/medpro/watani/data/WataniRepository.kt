@@ -938,7 +938,7 @@ class WataniRepository(context: Context) {
     /** Streams a section response body into [tempFile], resuming
      * from [existingBytes] when the server answered 206 (A1: a 200
      * answer discards the partial temp and restarts from zero). */
-    private fun copySectionBodyToTemp(
+    internal fun copySectionBodyToTemp(
         state: CopySectionBodyToTempState,
         onProgress: (Float) -> Unit
     ): Result<Unit> {
@@ -2448,7 +2448,7 @@ class WataniRepository(context: Context) {
     /** A downloaded book must start with the PDF magic. Gateway/error
      * bytes that happen to match the declared size must never be blessed
      * as a downloaded book — they only surface later as a corrupt open. */
-    private fun hasPdfHeader(file: File): Boolean {
+    internal fun hasPdfHeader(file: File): Boolean {
         if (!file.exists() || file.length() < PDF_HEADER_LENGTH) return false
         return try {
             val head = ByteArray(PDF_HEADER_LENGTH)
@@ -2458,7 +2458,7 @@ class WataniRepository(context: Context) {
         }
     }
 
-    private fun isPdfItem(item: LibraryItem): Boolean =
+    internal fun isPdfItem(item: LibraryItem): Boolean =
         item.fileUrl?.substringBefore('?')?.endsWith(".pdf", ignoreCase = true) == true
 
     fun hashVerificationFor(item: LibraryItem): HashVerification {
@@ -2576,7 +2576,7 @@ class WataniRepository(context: Context) {
      * a segment-independent failure here (playlist GCM failure): the
      * caller then purges the tree so the next tap re-downloads, the
      * same open-time integrity behaviour as the book flow. */
-    private fun buildHlsPlaybackSession(item: LibraryItem): File? {
+    internal fun buildHlsPlaybackSession(item: LibraryItem): File? {
         val encDir = getLibraryHlsEncDir(item)
         val masterEnc = getLibraryHlsEncMasterFile(item)
         val masterBytes = sy.medpro.watani.security.ContentEncryption

@@ -49,7 +49,7 @@ internal fun WataniRepository.attemptFetchException(
     if (offset > 0L) builder.header("Range", "bytes=$offset-")
     return client.newCall(builder.build()).execute().use { resp ->
         when {
-            resp.code == HTTP_RANGE_NOT_SATISFIABLE -> FetchOutcome.StalePartial
+            resp.code == WataniRepository.HTTP_RANGE_NOT_SATISFIABLE -> FetchOutcome.StalePartial
             !resp.isSuccessful -> throw java.io.IOException("HTTP ${resp.code}")
             else -> {
                 val body = resp.body
@@ -131,7 +131,7 @@ internal fun WataniRepository.attemptFetchCopy(
     total: Long,
     onProgress: (Float) -> Unit
 ): Long {
-    val buffer = ByteArray(COPY_BUFFER_BYTES)
+    val buffer = ByteArray(WataniRepository.COPY_BUFFER_BYTES)
     var downloaded = startOffset
     while (true) {
         val n = input.read(buffer)
@@ -157,13 +157,13 @@ internal fun WataniRepository.copyLibraryBody(
     total: Long,
     onProgress: (Float) -> Unit
 ) {
-    val buf = ByteArray(BUFFER_SIZE_16K_BYTES)
+    val buf = ByteArray(WataniRepository.BUFFER_SIZE_16K_BYTES)
     var copied = startBytes
     var read: Int
     while (input.read(buf).also { read = it } != -1) {
         output.write(buf, 0, read)
         copied += read
-        if (total > 0) onProgress((copied.toFloat() / total).coerceIn(0f, CONCEPTS_SECTION_PROGRESS_SHARE))
+        if (total > 0) onProgress((copied.toFloat() / total).coerceIn(0f, WataniRepository.CONCEPTS_SECTION_PROGRESS_SHARE))
     }
     output.flush()
 }

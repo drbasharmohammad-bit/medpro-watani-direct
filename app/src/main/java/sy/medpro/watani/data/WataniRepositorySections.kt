@@ -1,6 +1,8 @@
 package sy.medpro.watani.data
 
 import java.io.File
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import sy.medpro.watani.data.WataniRepository.StagedSectionDownload
 
 /** §3.1 state bundle for the section body copy (batch 5.1): the six
@@ -64,7 +66,7 @@ internal fun WataniRepository.executeSectionFetchHeader(
     // D9b: section downloads run on the no-call-cap DOWNLOAD
     // profile (see sectionDownloadClient) — never on [client].
     var resp = sectionDownloadClient.newCall(requestBuilder.build()).execute()
-    if (resp.code == HTTP_RANGE_NOT_SATISFIABLE) {
+    if (resp.code == WataniRepository.HTTP_RANGE_NOT_SATISFIABLE) {
         if (tempFile.exists()) tempFile.delete()
         SectionResumeMeta.delete(metaFile)
         resp.close()
@@ -90,7 +92,7 @@ internal fun WataniRepository.executeSectionFetchException(
         // Firebase ID token instead — its 401/403 means the
         // sign-in session needs a refresh, never an
         // activation loss (no wipe, no revocation prompt).
-        resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN ->
+        resp.code == WataniRepository.HTTP_UNAUTHORIZED || resp.code == WataniRepository.HTTP_FORBIDDEN ->
             if (WorkerActivationApi.requiresActivation(path) ||
                 WorkerActivationApi.isActivated(context)
             ) {
@@ -100,7 +102,7 @@ internal fun WataniRepository.executeSectionFetchException(
                     Exception("انتهت جلسة تسجيل الدخول — أعد تسجيل الدخول ثم حاول مجددًا.")
                 )
             }
-        !resp.isSuccessful && resp.code != HTTP_PARTIAL_CONTENT -> Result.failure(
+        !resp.isSuccessful && resp.code != WataniRepository.HTTP_PARTIAL_CONTENT -> Result.failure(
             Exception("فشل التحميل — تأكد من اتصال الإنترنت أو صحة الرابط.")
         )
         else -> copySectionBodyToTemp(state, onProgress)
@@ -117,7 +119,7 @@ internal fun WataniRepository.copySectionBodyToTempException(
     val existingBytes = state.existingBytes
     val entry = state.entry
     // A1: Resume safety - if server answered HTTP 200 instead of 206 with full body, discard partial temp file
-    val isPartial = (resp.code == HTTP_PARTIAL_CONTENT)
+    val isPartial = (resp.code == WataniRepository.HTTP_PARTIAL_CONTENT)
     // D6: a 206 may be appended ONLY when its Content-Range
     // starts exactly at the offset we asked for. A mismatched
     // partial response is rejected (temp + sidecar dropped);
@@ -170,7 +172,7 @@ internal fun WataniRepository.copySectionBodyToTempFileOutputStream(
     val actualExistingBytes = ready.actualExistingBytes
     body.byteStream().use { inputStream ->
         java.io.FileOutputStream(tempFile, actualExistingBytes > 0).use { outputStream ->
-            val buffer = ByteArray(BUFFER_SIZE_BYTES)
+            val buffer = ByteArray(WataniRepository.BUFFER_SIZE_BYTES)
             var bytesCopied = actualExistingBytes
             var read: Int
             while (inputStream.read(buffer).also { read = it } != -1) {
@@ -225,12 +227,12 @@ internal suspend fun WataniRepository.downloadSectionPairException(
         val stagedResults = coroutineScope {
             val subjectDeferred = async {
                 stageSectionDownload(path, entry) { p ->
-                    onProgress(p * PAIR_PROGRESS_HALF)
+                    onProgress(p * WataniRepository.PAIR_PROGRESS_HALF)
                 }
             }
             val twinDeferred = async {
                 stageSectionDownload(twinPath, twinEntry) { p ->
-                    onProgress(PAIR_PROGRESS_HALF + p * PAIR_PROGRESS_HALF)
+                    onProgress(WataniRepository.PAIR_PROGRESS_HALF + p * WataniRepository.PAIR_PROGRESS_HALF)
                 }
             }
             subjectDeferred.await() to twinDeferred.await()

@@ -41,7 +41,7 @@ internal suspend fun WataniRepository.fetchLibraryF3(): Pair<Result<LibraryEnvel
     // library.json is a restricted path (contract): via the Worker
     // gateway with the activation token. Null = not activated.
     val request = if (early == null) WorkerActivationApi.contentRequest(context, "library.json") else null
-    val failure = if (early == null && request == null) {
+    val failure: Result<LibraryEnvelope?>? = if (early == null && request == null) {
         Result.failure(Exception("المكتبة تحتاج كود تفعيل — فعّل حسابك أولاً."))
     } else {
         null
@@ -58,12 +58,20 @@ internal fun WataniRepository.fetchLibraryException(
 ): FetchLibraryAttemptOutcome =
     client.newCall(libraryRequest).execute().use { resp ->
         when {
-            resp.code == HTTP_NOT_FOUND -> Result.success(null)
-            resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN ->
+            resp.code == WataniRepository.HTTP_NOT_FOUND -> FetchLibraryAttemptOutcome(
+                Result.success(null),
+                lastError,
+                false
+            )
+            resp.code == WataniRepository.HTTP_UNAUTHORIZED || resp.code == WataniRepository.HTTP_FORBIDDEN ->
                 // M3: revoked activation — no retry, no
                 // cached fallback, prompt event fires
                 // from the gateway path.
-                Result.failure(gatewayAuthFailure(context))
+                FetchLibraryAttemptOutcome(
+                    Result.failure(gatewayAuthFailure(context)),
+                    lastError,
+                    false
+                )
             !resp.isSuccessful -> FetchLibraryAttemptOutcome(
                 null,
                 Exception("فشل جلب المكتبة — تأكد من اتصال الإنترنت."),
@@ -214,7 +222,7 @@ internal fun WataniRepository.downloadLibraryItemResponse(
     val existingBytes = if (plainTemp.exists()) plainTemp.length() else 0L
     client.newCall(request).execute().use { resp ->
             when {
-                resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN -> {
+                resp.code == WataniRepository.HTTP_UNAUTHORIZED || resp.code == WataniRepository.HTTP_FORBIDDEN -> {
                     // M3: revoked activation — the prompt itself
                     // fires from the activationLost event; the
                     // failure text stands alone, no HTTP generic.
@@ -224,14 +232,14 @@ internal fun WataniRepository.downloadLibraryItemResponse(
                         "انتهى التفعيل على هذا الجهاز — أعد إدخال كود التفعيل."
                     )
                 }
-                resp.code == HTTP_RANGE_NOT_SATISFIABLE -> {
+                resp.code == WataniRepository.HTTP_RANGE_NOT_SATISFIABLE -> {
                     // Detector fix (b5): stale Range — drop the temp
                     // and let the attempt loop retry from zero.
                     plainTemp.delete()
                     if (attempt < 2) retry = true
                     else result = LibraryDownloadResult.fail("تعذر استئناف التحميل — أعد المحاولة.")
                 }
-                !resp.isSuccessful && resp.code != HTTP_PARTIAL_CONTENT -> {
+                !resp.isSuccessful && resp.code != WataniRepository.HTTP_PARTIAL_CONTENT -> {
                     result = LibraryDownloadResult.fail("فشل التحميل — تأكد من اتصال الإنترنت.")
                 }
                 else -> {
@@ -252,7 +260,7 @@ internal fun WataniRepository.downloadLibraryItemFileOutputStream(
     item: LibraryItem,
     onProgress: (Float) -> Unit
 ): LibraryDownloadResult? {
-    val isPartial = resp.code == HTTP_PARTIAL_CONTENT
+    val isPartial = resp.code == WataniRepository.HTTP_PARTIAL_CONTENT
     val startBytes = if (isPartial) existingBytes else {
         if (plainTemp.exists()) plainTemp.delete()
         0L
@@ -317,10 +325,10 @@ internal fun WataniRepository.downloadLibraryItemFooter(
         }
     }
     if (!retry && result == null) {
-        onProgress(PROGRESS_TAIL_START)
+        onProgress(WataniRepository.PROGRESS_TAIL_START)
         val encFile = getLibraryEncryptedFile(item)
         if (!sy.medpro.watani.security.ContentEncryption.encryptFile(context, plainTarget, encFile) { p ->
-                onProgress(PROGRESS_TAIL_START + p * PROGRESS_TAIL_SPAN)
+                onProgress(WataniRepository.PROGRESS_TAIL_START + p * WataniRepository.PROGRESS_TAIL_SPAN)
             }) {
             plainTarget.delete()
             encFile.delete()
