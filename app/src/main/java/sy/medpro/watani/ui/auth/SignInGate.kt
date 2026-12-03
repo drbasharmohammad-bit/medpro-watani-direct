@@ -1,15 +1,4 @@
 package sy.medpro.watani.ui.auth
-// Wave5-C4: named constants (values byte-identical).
-private const val ICON_RASTER_SIZE_PX = 240
-private const val GRADIENT_STOP_MID = 0.48f
-private const val ENTRANCE_INITIAL_SCALE = 0.22f
-private const val ENTRANCE_INITIAL_SCALE_SMALL = 0.10f
-private const val ENTRANCE_DELAY_1_MS = 140
-private const val ENTRANCE_DELAY_2_MS = 220
-private const val DIMMED_ALPHA = 0.55f
-private const val ROTATE_DIAMOND_DEGREES = 45f
-
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
@@ -95,6 +84,18 @@ import sy.medpro.watani.ui.theme.ThmanyahFontFamily
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.errorInk
 import sy.medpro.watani.ui.theme.lineColor
+
+// Wave5-C4: named constants (values byte-identical).
+private const val ICON_RASTER_SIZE_PX = 240
+private const val GRADIENT_STOP_MID = 0.48f
+private const val ENTRANCE_INITIAL_SCALE = 0.22f
+private const val ENTRANCE_INITIAL_SCALE_SMALL = 0.10f
+private const val ENTRANCE_DELAY_1_MS = 140
+private const val ENTRANCE_DELAY_2_MS = 220
+private const val DIMMED_ALPHA = 0.55f
+private const val ROTATE_DIAMOND_DEGREES = 45f
+
+
 
 /**
  * Entry gate (gate logic from build 1.2.3, presentation + name
@@ -503,11 +504,11 @@ fun SignInGate(
                                         .alpha(if (consentChecked) 1f else DIMMED_ALPHA),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = Color.White,
-                                        contentColor = Color(sy.medpro.watani.ui.theme.DarkMaroonSurface),
+                                        contentColor = sy.medpro.watani.ui.theme.DarkMaroonSurface,
                                         disabledContainerColor = Color.White,
-                                        disabledContentColor = Color(sy.medpro.watani.ui.theme.DarkMaroonSurface)
+                                        disabledContentColor = sy.medpro.watani.ui.theme.DarkMaroonSurface
                                     ),
-                                    border = BorderStroke(1.dp, Color(sy.medpro.watani.ui.theme.GoogleButtonBorder)),
+                                    border = BorderStroke(1.dp, sy.medpro.watani.ui.theme.GoogleButtonBorder),
                                     elevation = ButtonDefaults.buttonElevation(
                                         defaultElevation = 0.dp,
                                         pressedElevation = 0.dp,
@@ -533,7 +534,7 @@ fun SignInGate(
                                                     fontFamily = TajawalFontFamily,
                                                     fontWeight = FontWeight.Medium,
                                                     fontSize = 14.sp,
-                                                    color = Color(sy.medpro.watani.ui.theme.DarkMaroonSurface)
+                                                    color = sy.medpro.watani.ui.theme.DarkMaroonSurface
                                                 )
                                             }
                                         } else {
@@ -542,7 +543,7 @@ fun SignInGate(
                                                 fontFamily = TajawalFontFamily,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 16.sp,
-                                                color = Color(sy.medpro.watani.ui.theme.DarkMaroonSurface)
+                                                color = sy.medpro.watani.ui.theme.DarkMaroonSurface
                                             )
                                             Icon(
                                                 painter = painterResource(R.drawable.ic_google_g),

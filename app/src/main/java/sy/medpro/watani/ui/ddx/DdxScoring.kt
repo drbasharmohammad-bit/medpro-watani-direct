@@ -279,7 +279,7 @@ fun scoreDdxCommit(
     val m = n - 1
     val a2: Frac = when {
         n == 0 -> Frac.ZERO
-        m == 0 -> Frac.of(COMPONENT_A2_MAX)
+        m == 0 -> Frac.of(COMPONENT_A2_MAX_L)
         else -> {
             var r = 0
             references.forEachIndexed { index, ref ->
@@ -305,7 +305,7 @@ fun scoreDdxCommit(
     val k = mnmRefs.size
     val covered = mnmRefs.count { ddxMatchKey(it.diagnosisEn) in dKeys }
     val b: Frac = when {
-        k == 0 -> Frac.of(COMPONENT_B_MAX)
+        k == 0 -> Frac.of(COMPONENT_B_MAX_L)
         covered == 0 || dSize == 0 -> Frac.ZERO
         else -> Frac.of(COMPONENT_B_MAX_L * covered * covered, k.toLong() * dSize)
     }

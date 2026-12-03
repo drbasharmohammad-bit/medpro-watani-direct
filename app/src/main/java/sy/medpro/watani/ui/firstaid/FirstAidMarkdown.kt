@@ -1,10 +1,4 @@
 package sy.medpro.watani.ui.firstaid
-// Wave5-C4: named constants (values byte-identical).
-private const val HEADING_LEVEL_3 = 3
-private const val TABLE_MAX_FLEX_COLUMNS = 4
-private const val TABLE_COLUMN_WIDTH_DP = 150
-
-
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -45,6 +39,13 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 import java.io.File
+
+// Wave5-C4: named constants (values byte-identical).
+private const val HEADING_LEVEL_3 = 3
+private const val TABLE_MAX_FLEX_COLUMNS = 4
+private const val TABLE_COLUMN_WIDTH_DP = 150
+
+
 
 // =====================================================================
 // Custom Compose Markdown renderer for the First Aid references
@@ -404,7 +405,7 @@ private fun FaSimpleBox(block: FaMdBlock.SimpleBox) {
                     if (dark) listOf(
                         sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant,
                         sy.medpro.watani.ui.theme.DarkMaroonSurface
-                    ) else listOf(Color(sy.medpro.watani.ui.theme.IvoryGradientStart), Color(sy.medpro.watani.ui.theme.IvoryGradientEnd))
+                    ) else listOf(sy.medpro.watani.ui.theme.IvoryGradientStart, sy.medpro.watani.ui.theme.IvoryGradientEnd)
                 )
             )
             .padding(13.dp),
@@ -432,7 +433,7 @@ private fun FaSimpleBox(block: FaMdBlock.SimpleBox) {
                 Text(
                     block.body.toAnnotated(),
                     fontFamily = NotoSansArabicFontFamily,
-                    fontSize = 12.3.sp, lineHeight = 21.5.sp, color = if (dark) faInk() else Color(sy.medpro.watani.ui.theme.MarkdownCodeInk),
+                    fontSize = 12.3.sp, lineHeight = 21.5.sp, color = if (dark) faInk() else sy.medpro.watani.ui.theme.MarkdownCodeInk,
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
@@ -468,7 +469,7 @@ fun FaMdTable(
                     Text(
                         cell?.toAnnotated() ?: AnnotatedString(""),
                         fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                        fontSize = 11.6.sp, color = Color(sy.medpro.watani.ui.theme.MarkdownChipPaper),
+                        fontSize = 11.6.sp, color = sy.medpro.watani.ui.theme.MarkdownChipPaper,
                         modifier = (if (wide) Modifier.width(150.dp) else Modifier.weight(1f))
                             .padding(horizontal = 9.dp, vertical = 7.dp)
                     )
@@ -509,7 +510,7 @@ private fun FaMdBodyRow(
                     if (sy.medpro.watani.ui.theme.wataniDarkTheme()) {
                         sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
                     } else {
-                        Color(sy.medpro.watani.ui.theme.MarkdownQuotePaper)
+                        sy.medpro.watani.ui.theme.MarkdownQuotePaper
                     }
                 } else {
                     Color.Transparent

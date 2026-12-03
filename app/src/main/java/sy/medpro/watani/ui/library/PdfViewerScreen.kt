@@ -513,7 +513,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
     // paper applies to the NORMAL display mode.
     val girlReader = sy.medpro.watani.ui.theme.wataniGirlTheme()
     val girlPaperMode = girlReader && displayMode == "NORMAL"
-    val highlightMarkColor = if (girlReader) sy.medpro.watani.ui.theme.GirlPetalMid else Color(sy.medpro.watani.ui.theme.ReaderHighlightYellow)
+    val highlightMarkColor = if (girlReader) sy.medpro.watani.ui.theme.GirlPetalMid else sy.medpro.watani.ui.theme.ReaderHighlightYellow
     fun cycleDisplayMode() {
         displayMode = when (displayMode) {
             "NORMAL" -> "WARM"
@@ -1648,7 +1648,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                 .background(
                                     when {
                                         nightMode -> Color.Black
-                                        warmMode -> Color(sy.medpro.watani.ui.theme.ReaderWarmPaper)
+                                        warmMode -> sy.medpro.watani.ui.theme.ReaderWarmPaper
                                         girlPaperMode -> sy.medpro.watani.ui.theme.GirlPaper
                                         else -> Color.White
                                     }
@@ -1830,7 +1830,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                             for (wi in hit.wordStart..hit.wordEnd) {
                                                 pageWords.getOrNull(wi)?.let { w ->
                                                     if (isCurrentHit) {
-                                                        drawWordRect(w, Color(sy.medpro.watani.ui.theme.ReaderSearchOrange), SEARCH_HIT_ALPHA, outline = true)
+                                                        drawWordRect(w, sy.medpro.watani.ui.theme.ReaderSearchOrange, SEARCH_HIT_ALPHA, outline = true)
                                                     } else {
                                                         drawWordRect(w, highlightMarkColor, HIGHLIGHT_DIM_ALPHA)
                                                     }
@@ -1850,7 +1850,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                             size = rectSize, alpha = 0.30f
                                         )
                                         drawRect(
-                                            color = Color(sy.medpro.watani.ui.theme.ReaderSearchOrange), topLeft = Offset(left, top),
+                                            color = sy.medpro.watani.ui.theme.ReaderSearchOrange, topLeft = Offset(left, top),
                                             size = rectSize, style = Stroke(width = 2f)
                                         )
                                     }
@@ -1870,7 +1870,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                             Modifier.fillMaxSize().background(
                                 when {
                                     nightMode -> Color.Black
-                                    warmMode -> Color(sy.medpro.watani.ui.theme.ReaderWarmPaper)
+                                    warmMode -> sy.medpro.watani.ui.theme.ReaderWarmPaper
                                     girlPaperMode -> sy.medpro.watani.ui.theme.GirlPaper
                                     else -> Color.White
                                 }

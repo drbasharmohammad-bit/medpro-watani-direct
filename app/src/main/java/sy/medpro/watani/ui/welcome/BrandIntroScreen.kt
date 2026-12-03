@@ -1,13 +1,4 @@
 package sy.medpro.watani.ui.welcome
-// Wave5-C4: named constants (values byte-identical).
-private const val ICON_RASTER_SIZE_PX = 240
-private const val GRADIENT_STOP_MID = 0.48f
-private const val ENTRANCE_INITIAL_SCALE = 0.22f
-private const val ENTRANCE_DELAY_1_MS = 140
-private const val ENTRANCE_DELAY_2_MS = 220
-private const val ROTATE_DIAMOND_DEGREES = 45f
-
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -65,6 +56,16 @@ import sy.medpro.watani.ui.theme.SeasonalCream
 import sy.medpro.watani.ui.theme.SeasonalStatusBarOverride
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.ThmanyahFontFamily
+
+// Wave5-C4: named constants (values byte-identical).
+private const val ICON_RASTER_SIZE_PX = 240
+private const val GRADIENT_STOP_MID = 0.48f
+private const val ENTRANCE_INITIAL_SCALE = 0.22f
+private const val ENTRANCE_DELAY_1_MS = 140
+private const val ENTRANCE_DELAY_2_MS = 220
+private const val ROTATE_DIAMOND_DEGREES = 45f
+
+
 
 /**
  * Brand intro — every cold start (build 1.2.21, doctor's order:

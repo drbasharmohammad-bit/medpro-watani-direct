@@ -1,10 +1,11 @@
-package sy.medpro.watani.ui.theme
-
 // D1 (Wave-5 cluster 4, coordinator ruling): this file IS the palette —
 // every literal sits inside `val <Name> = Color(0x…)`, where the property
 // name already names the value; the literal is the design token's own
 // definition (the SeasonalCream pattern below, applied file-wide).
 @file:Suppress("MagicNumber")
+
+package sy.medpro.watani.ui.theme
+
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
