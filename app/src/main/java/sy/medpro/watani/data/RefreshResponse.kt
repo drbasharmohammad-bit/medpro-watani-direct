@@ -40,6 +40,8 @@ object RefreshResponse {
 
     const val HTTP_IDENTITY_REQUIRED = 428
     const val ERROR_IDENTITY_REQUIRED = "identity_required"
+    private const val HTTP_UNAUTHORIZED = 401
+    private const val HTTP_FORBIDDEN = 403
 
     fun classify(httpCode: Int, httpSuccessful: Boolean, bodyText: String): RefreshVerdict {
         val json = try {
@@ -47,21 +49,25 @@ object RefreshResponse {
         } catch (_: Exception) {
             JSONObject()
         }
-        if (httpCode == HTTP_IDENTITY_REQUIRED &&
-            json.optString("error", "") == ERROR_IDENTITY_REQUIRED
-        ) {
-            return RefreshVerdict.IdentityRequired
-        }
-        if (!httpSuccessful || !json.optBoolean("ok", false)) {
-            return if (httpCode == 401 || httpCode == 403) {
-                RefreshVerdict.Revoked
-            } else {
-                RefreshVerdict.Unavailable
+        return when {
+            httpCode == HTTP_IDENTITY_REQUIRED &&
+                json.optString("error", "") == ERROR_IDENTITY_REQUIRED ->
+                RefreshVerdict.IdentityRequired
+            !httpSuccessful || !json.optBoolean("ok", false) ->
+                if (httpCode == HTTP_UNAUTHORIZED || httpCode == HTTP_FORBIDDEN) {
+                    RefreshVerdict.Revoked
+                } else {
+                    RefreshVerdict.Unavailable
+                }
+            else -> {
+                val token = json.optString("token", "")
+                if (token.isBlank()) {
+                    RefreshVerdict.Unavailable
+                } else {
+                    RefreshVerdict.Success(token, RestoreResponse.parseExpiresAt(json))
+                }
             }
         }
-        val token = json.optString("token", "")
-        if (token.isBlank()) return RefreshVerdict.Unavailable
-        return RefreshVerdict.Success(token, RestoreResponse.parseExpiresAt(json))
     }
 
     /** The single-retry rule for the identity-required path. */
@@ -96,23 +102,24 @@ object RefreshResponse {
     ): RefreshVerdict {
         var idToken = fetchIdToken()
         var alreadyRetried = false
-        while (true) {
+        var result: RefreshVerdict? = null
+        while (result == null) {
             val included = !idToken.isNullOrBlank()
-            when (val verdict = attempt(idToken)) {
-                is RefreshVerdict.Success -> {
+            val verdict = attempt(idToken)
+            when {
+                verdict is RefreshVerdict.Success -> {
                     store(verdict)
-                    return verdict
+                    result = verdict
                 }
-                RefreshVerdict.Revoked -> return verdict
+                verdict == RefreshVerdict.Revoked -> result = verdict
+                !shouldRetryWithIdentity(verdict, included, alreadyRetried) -> result = verdict
                 else -> {
-                    if (!shouldRetryWithIdentity(verdict, included, alreadyRetried)) {
-                        return verdict
-                    }
                     alreadyRetried = true
                     idToken = fetchIdToken()
-                    if (idToken.isNullOrBlank()) return RefreshVerdict.Unavailable
+                    if (idToken.isNullOrBlank()) result = RefreshVerdict.Unavailable
                 }
             }
         }
+        return result ?: RefreshVerdict.Unavailable
     }
 }
