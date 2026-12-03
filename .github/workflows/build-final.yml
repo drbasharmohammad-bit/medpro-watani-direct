@@ -897,7 +897,15 @@ jobs:
 
   emulator-minsdk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Wave-5 (2026-12-03): 20 -> 30. The job's healthy duration is
+    # ~6 min (measured on runs 47140029284/47146603340/47155676739),
+    # but the API-24 emulator boot stalled past the full 20m cap
+    # three times in one evening (runs 47158777027 x2, 47178846611)
+    # with the in-job Gradle build already successful and the log
+    # silent — a runner boot hang, not work growth. The extra
+    # headroom lets a slow-but-alive boot finish; a dead boot still
+    # fails, 10 min later. Same precedent as emulator-girl's raise.
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
