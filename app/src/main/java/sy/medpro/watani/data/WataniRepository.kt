@@ -264,6 +264,7 @@ class WataniRepository(context: Context) {
         private const val MIN_PARTS_FOR_BUNDLE = 4
         private const val SESSION_INDEX_MIN_FIELDS = 4
         private const val PDF_HEADER_LENGTH = 5
+        private const val FILE_EXTENSION_MAX_LENGTH = 5
         private const val PROGRESS_TAIL_START = 0.95f
         private const val PROGRESS_TAIL_SPAN = 0.04f
 
@@ -2376,7 +2377,7 @@ class WataniRepository(context: Context) {
         if (!dir.exists()) dir.mkdirs()
         val rawName = item.id ?: item.fileUrl?.substringAfterLast('/') ?: "item"
         val safe = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val ext = item.fileUrl?.substringAfterLast('.', "")?.takeIf { it.length in 1..5 && it.none { c -> !c.isLetterOrDigit() } }
+        val ext = item.fileUrl?.substringAfterLast('.', "")?.takeIf { it.length in 1..FILE_EXTENSION_MAX_LENGTH && it.none { c -> !c.isLetterOrDigit() } }
         val name = if (ext != null && !safe.endsWith(".$ext")) "$safe.$ext" else safe
         return File(dir, name)
     }
