@@ -108,20 +108,24 @@ fun flagLineOf(raw: Any?): String? = when (raw) {
     else -> raw.toString().trim().takeIf { it.isNotEmpty() }
 }
 
+private const val OPTION_LETTERS_LATIN = "ABCDEFGH"
+private const val OPTION_LETTERS_ARABIC = "أبجدهوزح"
+private const val UNKNOWN_OPTION_RANK = 1000
+
 /** Order only; the set of letters and their texts come entirely from the layer data. */
 fun optionLetterRank(letter: String): Int {
     val l = letter.trim().uppercase()
-    return when (l) {
-        "A", "أ", "إ", "ا" -> 0
-        "B", "ب" -> 1
-        "C", "ج" -> 2
-        "D", "د" -> 3
-        "E", "ه", "ة" -> 4
-        "F", "و" -> 5
-        "G", "ز" -> 6
-        "H", "ح" -> 7
-        else -> 1000
+    // Letter variants of the legacy table (إ/ا spell أ, ة spells ه)
+    // normalise onto their primary letter before the rank lookup.
+    val normalized = when (l) {
+        "إ", "ا" -> "أ"
+        "ة" -> "ه"
+        else -> l
     }
+    if (normalized.length != 1) return UNKNOWN_OPTION_RANK
+    return OPTION_LETTERS_LATIN.indexOf(normalized).takeIf { it >= 0 }
+        ?: OPTION_LETTERS_ARABIC.indexOf(normalized).takeIf { it >= 0 }
+        ?: UNKNOWN_OPTION_RANK
 }
 
 /**

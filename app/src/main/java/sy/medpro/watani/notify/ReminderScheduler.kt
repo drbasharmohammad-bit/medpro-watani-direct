@@ -14,11 +14,14 @@ import java.time.ZoneId
  */
 object ReminderTimeMath {
 
+    private const val HOUR_OF_DAY_MAX = 23
+    private const val MINUTE_OF_HOUR_MAX = 59
+
     /** Next occurrence of hour:minute strictly after [nowMillis]:
      * today when still ahead, otherwise tomorrow. */
     fun nextOccurrenceMillis(nowMillis: Long, hour: Int, minute: Int, zone: ZoneId): Long {
         val today = LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(nowMillis), zone).toLocalDate()
-        var candidate = LocalDateTime.of(today, LocalTime.of(hour.coerceIn(0, 23), minute.coerceIn(0, 59)))
+        var candidate = LocalDateTime.of(today, LocalTime.of(hour.coerceIn(0, HOUR_OF_DAY_MAX), minute.coerceIn(0, MINUTE_OF_HOUR_MAX)))
         if (candidate.atZone(zone).toInstant().toEpochMilli() <= nowMillis) {
             candidate = candidate.plusDays(1)
         }

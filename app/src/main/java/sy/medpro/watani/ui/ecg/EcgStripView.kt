@@ -36,6 +36,18 @@ import sy.medpro.watani.ui.theme.MaroonPrimary
 import kotlin.math.ceil
 import kotlin.math.floor
 
+private const val GRID_MAJOR_EVERY_MM = 5
+private const val BASE_PX_PER_MM = 4.2f
+private const val MAX_ZOOM = 4f
+private const val DEFAULT_STRIP_SECONDS = 10.0
+private const val RHYTHM_STRIP_SECONDS = 10
+private const val LEAD_WINDOW_SECONDS = 2.5
+private const val MARKER_INITIAL_FRACTION = 0.25f
+private const val MARKER_B_OFFSET_SECONDS = 0.8f
+private const val GRID_MINOR_STROKE_PX = 0.7f
+private const val GRID_MAJOR_STROKE_PX = 1.2f
+private const val CALIPER_HANDLE_Y_PX = 10f
+
 /**
  * Vector ECG rendering for the mini-course (build 1.2.4). Everything
  * is drawn on a Compose Canvas from the strip's numeric samples — no
@@ -43,7 +55,13 @@ import kotlin.math.floor
  * 10 mm/mV vertically, minor grid every 1 mm and major every 5 mm in
  * the app's rose/maroon palette (never yellow).
  */
+// D1 (Wave-5 cluster 4, coordinator ruling): the grid pair below
+// IS this file's paper palette — each literal sits inside
+// `val <Name> = Color(0x…)`, where the property name already names
+// the value (the SeasonalCream pattern in Color.kt).
+@Suppress("MagicNumber")
 private val GridMinor = Color(0xFFF3DCDF)
+@Suppress("MagicNumber")
 private val GridMajor = Color(0xFFE0ACB2)
 private val TraceColor = MaroonDark
 private val CaliperA = MaroonPrimary
@@ -55,20 +73,20 @@ private fun DrawScope.drawEcgGrid(pxPerMm: Float, offsetX: Float) {
     val lastMm = ceil((size.width - offsetX) / pxPerMm).toInt()
     for (mm in firstMm..lastMm) {
         val x = offsetX + mm * pxPerMm
-        val major = mm % 5 == 0
+        val major = mm % GRID_MAJOR_EVERY_MM == 0
         drawLine(
             color = if (major) GridMajor else GridMinor,
             start = Offset(x, 0f),
             end = Offset(x, size.height),
-            strokeWidth = if (major) 1.2f else 0.7f
+            strokeWidth = if (major) GRID_MAJOR_STROKE_PX else GRID_MINOR_STROKE_PX
         )
     }
     val centerY = size.height / 2f
     var mm = 0
     while (mm * pxPerMm <= size.height / 2f) {
-        val major = mm % 5 == 0
+        val major = mm % GRID_MAJOR_EVERY_MM == 0
         val color = if (major) GridMajor else GridMinor
-        val w = if (major) 1.2f else 0.7f
+        val w = if (major) GRID_MAJOR_STROKE_PX else GRID_MINOR_STROKE_PX
         drawLine(color, Offset(0f, centerY - mm * pxPerMm), Offset(size.width, centerY - mm * pxPerMm), w)
         if (mm > 0) {
             drawLine(color, Offset(0f, centerY + mm * pxPerMm), Offset(size.width, centerY + mm * pxPerMm), w)
@@ -119,15 +137,15 @@ fun EcgStripView(
     fs: Int,
     label: String?,
     modifier: Modifier = Modifier,
-    seconds: Double = 10.0,
+    seconds: Double = DEFAULT_STRIP_SECONDS,
     interactive: Boolean = true
 ) {
     var zoom by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
-    val basePxPerMm = 4.2f
+    val basePxPerMm = BASE_PX_PER_MM
     val totalSamples = minOf(samples.size, (seconds * fs).toInt())
 
-    Box(modifier = modifier.background(Color(0xFFFFFBFB))) {
+    Box(modifier = modifier.background(sy.medpro.watani.ui.theme.EcgPaper)) {
         Canvas(
             modifier = Modifier
                 .matchParentSize()
@@ -135,7 +153,7 @@ fun EcgStripView(
                     if (interactive) {
                         Modifier.pointerInput(samples, fs) {
                             detectTransformGestures { _, pan, gestureZoom, _ ->
-                                zoom = (zoom * gestureZoom).coerceIn(1f, 4f)
+                                zoom = (zoom * gestureZoom).coerceIn(1f, MAX_ZOOM)
                                 val pxPerMm = basePxPerMm * zoom
                                 val stepPx = (pxPerMm * EcgMath.mmPerSample(fs)).toFloat()
                                 val contentWidth = totalSamples * stepPx
@@ -170,7 +188,7 @@ fun EcgRhythmView(
     strip: EcgStripDto,
     lead: String,
     modifier: Modifier = Modifier,
-    seconds: Double = 10.0,
+    seconds: Double = DEFAULT_STRIP_SECONDS,
     interactive: Boolean = true
 ) {
     EcgStripView(
@@ -194,7 +212,7 @@ private fun DrawScope.drawStaticLead(
     val pxPerMm = if (secondsShown > 0) {
         (size.width / (secondsShown * EcgMath.PAPER_SPEED_MM_PER_S)).toFloat()
     } else {
-        4.2f
+        BASE_PX_PER_MM
     }
     drawEcgGrid(pxPerMm, 0f)
     drawEcgTrace(samples, startSample, count, pxPerMm, 0f, fs)
@@ -208,7 +226,7 @@ private fun EcgLeadCell(
     count: Int,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.background(Color(0xFFFFFBFB))) {
+    Box(modifier = modifier.background(sy.medpro.watani.ui.theme.EcgPaper)) {
         Canvas(modifier = Modifier.matchParentSize()) {
             drawStaticLead(strip.leadSamples(lead), startSample, count, strip.sampleRate())
         }
@@ -230,7 +248,7 @@ private fun EcgLeadCell(
 @Composable
 fun EcgTwelveLeadView(strip: EcgStripDto, modifier: Modifier = Modifier) {
     val fs = strip.sampleRate()
-    val windowSamples = (2.5 * fs).toInt()
+    val windowSamples = (LEAD_WINDOW_SECONDS * fs).toInt()
     val columns = listOf(
         listOf("I", "aVR", "V1", "V4"),
         listOf("II", "aVL", "V2", "V5"),
@@ -256,7 +274,7 @@ fun EcgTwelveLeadView(strip: EcgStripDto, modifier: Modifier = Modifier) {
             strip = strip,
             lead = strip.rhythmLead(),
             startSample = 0,
-            count = minOf(strip.leadSamples(strip.rhythmLead()).size, 10 * fs),
+            count = minOf(strip.leadSamples(strip.rhythmLead()).size, RHYTHM_STRIP_SECONDS * fs),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(72.dp)
@@ -279,8 +297,10 @@ fun EcgCalipersView(
     val lead = strip.rhythmLead()
     val samples = strip.leadSamples(lead)
     val fs = strip.sampleRate()
-    var markerA by remember(strip.id, lead) { mutableIntStateOf((samples.size * 0.25f).toInt()) }
-    var markerB by remember(strip.id, lead) { mutableIntStateOf((samples.size * 0.25f).toInt() + (fs * 0.8f).toInt()) }
+    var markerA by remember(strip.id, lead) { mutableIntStateOf((samples.size * MARKER_INITIAL_FRACTION).toInt()) }
+    var markerB by remember(strip.id, lead) {
+        mutableIntStateOf((samples.size * MARKER_INITIAL_FRACTION).toInt() + (fs * MARKER_B_OFFSET_SECONDS).toInt())
+    }
     var canvasWidth by remember { mutableFloatStateOf(1f) }
     var activeMarker by remember { mutableStateOf(0) } // 0 = A, 1 = B
 
@@ -288,7 +308,7 @@ fun EcgCalipersView(
     val hr = EcgMath.heartRateFromRrMs(deltaMs)
     LaunchedEffect(deltaMs) { onMeasurement(deltaMs, hr) }
 
-    Box(modifier = modifier.background(Color(0xFFFFFBFB))) {
+    Box(modifier = modifier.background(sy.medpro.watani.ui.theme.EcgPaper)) {
         Canvas(
             modifier = Modifier
                 .matchParentSize()
@@ -325,7 +345,7 @@ fun EcgCalipersView(
                 }
         ) {
             canvasWidth = size.width
-            val secondsShown = if (fs > 0) samples.size.toDouble() / fs else 10.0
+            val secondsShown = if (fs > 0) samples.size.toDouble() / fs else DEFAULT_STRIP_SECONDS
             val pxPerMm = (size.width / (secondsShown * EcgMath.PAPER_SPEED_MM_PER_S)).toFloat()
             drawEcgGrid(pxPerMm, 0f)
             drawEcgTrace(samples, 0, samples.size, pxPerMm, 0f, fs)
@@ -335,8 +355,8 @@ fun EcgCalipersView(
                 val xB = markerB * stepPx
                 drawLine(CaliperA, Offset(xA, 0f), Offset(xA, size.height), strokeWidth = 2.5f)
                 drawLine(CaliperB, Offset(xB, 0f), Offset(xB, size.height), strokeWidth = 2.5f)
-                drawCircle(CaliperA, radius = 7f, center = Offset(xA, 10f))
-                drawCircle(CaliperB, radius = 7f, center = Offset(xB, 10f))
+                drawCircle(CaliperA, radius = 7f, center = Offset(xA, CALIPER_HANDLE_Y_PX))
+                drawCircle(CaliperB, radius = 7f, center = Offset(xB, CALIPER_HANDLE_Y_PX))
             }
         }
         Text(

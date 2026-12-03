@@ -36,6 +36,11 @@ import sy.medpro.watani.data.EcgEnvelope
 import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.theme.brandInk
 
+private const val QTC_PROLONGED_THRESHOLD_MS = 470
+private const val QTC_SHORT_THRESHOLD_MS = 350
+private const val STRIP_PICKER_MAX = 6
+private const val STRIP_COLUMN_WEIGHT = 1.3f
+
 /**
  * Measurement bench (build 1.2.4): draggable calipers over a rhythm
  * strip with live Δt / implied-rate readout, plus a Bazett QTc helper.
@@ -75,7 +80,7 @@ fun CaliperScreen(envelope: EcgEnvelope, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                strips.take(6).forEach { candidate ->
+                strips.take(STRIP_PICKER_MAX).forEach { candidate ->
                     SuggestionChip(
                         onClick = { selectedStripId = candidate.id },
                         label = {
@@ -139,8 +144,8 @@ fun CaliperScreen(envelope: EcgEnvelope, onBack: () -> Unit) {
                         Spacer(Modifier.height(10.dp))
                         Text(
                             "QTc ≈ ${qtc.toInt()}ms" + when {
-                                qtc > 470 -> " — مطوَّل، راجع الأسباب (شوارد/أدوية/خلقي)."
-                                qtc < 350 -> " — قصير، راجع الشوارد والسياق."
+                                qtc > QTC_PROLONGED_THRESHOLD_MS -> " — مطوَّل، راجع الأسباب (شوارد/أدوية/خلقي)."
+                                qtc < QTC_SHORT_THRESHOLD_MS -> " — قصير، راجع الشوارد والسياق."
                                 else -> " — ضمن الحدود المعتادة."
                             },
                             fontSize = 14.sp,
@@ -156,7 +161,7 @@ fun CaliperScreen(envelope: EcgEnvelope, onBack: () -> Unit) {
             if (isExpandedWidth()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(
-                        modifier = Modifier.weight(1.3f),
+                        modifier = Modifier.weight(STRIP_COLUMN_WEIGHT),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) { stripBlock() }
                     Box(modifier = Modifier.weight(1f)) { qtcCard() }

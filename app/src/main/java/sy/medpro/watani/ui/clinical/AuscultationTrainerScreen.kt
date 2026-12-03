@@ -77,6 +77,8 @@ import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 import java.io.File
 
+private const val DISTRACTOR_COUNT = 3
+
 /**
  * Fix 1.2.2: per-clip waveform (published with the pack on 9 Nov but
  * never displayed — the trainer looked "undeveloped" on device).
@@ -149,7 +151,7 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
             }
             quizClip = randomClip
             val correct = displayTitle(randomClip) ?: "صوت طبيعي"
-            val distractors = clips.mapNotNull { displayTitle(it) }.filter { it != correct }.distinct().shuffled().take(3)
+            val distractors = clips.mapNotNull { displayTitle(it) }.filter { it != correct }.distinct().shuffled().take(DISTRACTOR_COUNT)
             quizOptions = (listOf(correct) + distractors).shuffled()
             selectedOption = null
             isSubmitted = false

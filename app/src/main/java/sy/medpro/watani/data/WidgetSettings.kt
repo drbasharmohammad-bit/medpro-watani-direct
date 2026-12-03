@@ -69,6 +69,7 @@ data class WidgetSettings(
 object WidgetSettingsMath {
 
     const val DEFAULT_DIM: Int = 70
+    const val DIM_PERCENT_MAX: Int = 100
     const val MAX_QUICK_ACTIONS: Int = 4
 
     /** القيمة التي عندها يطابق التدرّج نموذج التصميم المعتمد حرفيًا. */
@@ -82,7 +83,7 @@ object WidgetSettingsMath {
     /** صبغة عنابية موحّدة فوق الصورة (13%) — ثابتة لا يحرّكها المنزلق. */
     const val TINT_ALPHA: Float = 0.13f
 
-    fun clampDim(value: Int): Int = value.coerceIn(0, 100)
+    fun clampDim(value: Int): Int = value.coerceIn(0, DIM_PERCENT_MAX)
 
     fun clampLandmarkIndex(index: Int, count: Int): Int =
         if (count <= 0) 0 else index.coerceIn(0, count - 1)
@@ -168,6 +169,11 @@ object WidgetBackgroundMath {
  */
 object WidgetShapeMath {
 
+    private const val COUNTDOWN_WIDGET_WIDTH_DP = 110
+    private const val DAY_WIDGET_WIDTH_DP = 250
+    private const val DAY_WIDGET_HEIGHT_DP = 140
+    private const val LARGE_WIDGET_HEIGHT_DP = 180
+
     /** نصف قطر زاوية الويدجت بالـdp — يطابق drawables الزاوية. */
     const val CORNER_RADIUS_DP = 24
 
@@ -207,9 +213,9 @@ object WidgetShapeMath {
     /** المقاس الافتراضي بالـdp لكل حجم عند غياب AppWidgetOptions
      * (يطابق minWidth/minHeight بملفات تعريف الويدجتات). */
     fun fallbackSizeDp(kind: Int): Pair<Int, Int> = when (kind) {
-        0 -> 110 to 110   // KIND_COUNTDOWN — widget_countdown_info.xml
-        1 -> 250 to 140   // KIND_DAY — widget_day_info.xml
-        else -> 250 to 180 // KIND_LARGE — widget_day_large_info.xml
+        0 -> COUNTDOWN_WIDGET_WIDTH_DP to COUNTDOWN_WIDGET_WIDTH_DP   // KIND_COUNTDOWN — widget_countdown_info.xml
+        1 -> DAY_WIDGET_WIDTH_DP to DAY_WIDGET_HEIGHT_DP   // KIND_DAY — widget_day_info.xml
+        else -> DAY_WIDGET_WIDTH_DP to LARGE_WIDGET_HEIGHT_DP // KIND_LARGE — widget_day_large_info.xml
     }
 
     const val MAX_BITMAP_SIDE_PX = 1200

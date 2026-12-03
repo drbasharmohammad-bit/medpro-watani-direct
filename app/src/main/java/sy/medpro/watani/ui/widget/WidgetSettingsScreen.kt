@@ -60,8 +60,12 @@ import sy.medpro.watani.data.WidgetSettingsStore
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.WidgetGoldAccent
 import sy.medpro.watani.ui.theme.lineColor
 import java.time.LocalDate
+
+// Wave5-C4 named constant (value unchanged).
+private const val LANDMARK_GRID_COLUMNS = 3
 
 /**
  * شاشة «إعدادات الويدجت» (بناء 1.2.25 — كما بنموذج الإعدادات
@@ -125,7 +129,7 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                 if (settings.bgMode == WidgetBgMode.FIXED) {
                     Spacer(modifier = Modifier.height(10.dp))
                     LazyVerticalGrid(
-                        columns = GridCells.Fixed(3),
+                        columns = GridCells.Fixed(LANDMARK_GRID_COLUMNS),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
@@ -152,7 +156,7 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                                             .then(
                                                 if (chosen) {
                                                     Modifier.border(
-                                                        2.dp, Color(0xFFD4AF37),
+                                                        2.dp, WidgetGoldAccent,
                                                         RoundedCornerShape(10.dp)
                                                     )
                                                 } else {
@@ -164,7 +168,7 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                                         Icon(
                                             Icons.Default.CheckCircle,
                                             contentDescription = null,
-                                            tint = Color(0xFFD4AF37),
+                                            tint = WidgetGoldAccent,
                                             modifier = Modifier
                                                 .align(Alignment.TopEnd)
                                                 .padding(4.dp)

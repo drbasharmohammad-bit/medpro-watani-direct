@@ -39,8 +39,18 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import sy.medpro.watani.data.FirstAidBankQuestionDto
 import sy.medpro.watani.data.FirstAidQuestionDto
+import sy.medpro.watani.ui.theme.FaCorrectBorder
+import sy.medpro.watani.ui.theme.FaQuizBorder
+import sy.medpro.watani.ui.theme.FaWrongBorder
+import sy.medpro.watani.ui.theme.IvoryGradientStart
+import sy.medpro.watani.ui.theme.IvoryGradientWarm
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
+
+private const val COUNTDOWN_TICK_MS = 1000L
+private const val SECONDS_PER_MINUTE = 60
+private const val FINAL_MINUTE_SECONDS = 60
+private const val PERCENT_FACTOR = 100
 
 /**
  * One normalized quiz item for the First Aid player (merge phase 5).
@@ -123,7 +133,7 @@ fun FirstAidQuizPlayer(
     LaunchedEffect(timedSeconds, finished) {
         if (timedSeconds == null || finished) return@LaunchedEffect
         while (remaining > 0 && !finished) {
-            delay(1000)
+            delay(COUNTDOWN_TICK_MS)
             remaining--
         }
         if (remaining <= 0) finished = true
@@ -161,9 +171,9 @@ fun FirstAidQuizPlayer(
             )
             if (timedSeconds != null) {
                 FaChip(
-                    text = "%d:%02d".format(remaining / 60, remaining % 60),
-                    bg = if (remaining <= 60) faRedTint() else faGoldTint(),
-                    fg = if (remaining <= 60) faRedText() else faGoldText()
+                    text = "%d:%02d".format(remaining / SECONDS_PER_MINUTE, remaining % SECONDS_PER_MINUTE),
+                    bg = if (remaining <= FINAL_MINUTE_SECONDS) faRedTint() else faGoldTint(),
+                    fg = if (remaining <= FINAL_MINUTE_SECONDS) faRedText() else faGoldText()
                 )
             }
         }
@@ -264,8 +274,8 @@ private data class FaOptionColors(
 @Composable
 private fun FaOptionRow(letter: String, text: String, state: FaOptionState, onClick: () -> Unit) {
     val colors = when (state) {
-        FaOptionState.CORRECT -> FaOptionColors(faGreenTint(), Color(0xFFBFE0CF), FaColors.Green, Color.White)
-        FaOptionState.WRONG -> FaOptionColors(faRedTint(), Color(0xFFEFC9BF), FaColors.Red, Color.White)
+        FaOptionState.CORRECT -> FaOptionColors(faGreenTint(), FaCorrectBorder, FaColors.Green, Color.White)
+        FaOptionState.WRONG -> FaOptionColors(faRedTint(), FaWrongBorder, FaColors.Red, Color.White)
         FaOptionState.CHOSEN -> FaOptionColors(faGoldTint(), FaColors.Gold, FaColors.Gold, Color.White)
         else -> FaOptionColors(faNeutralOptionBg(), faLine(), faSurface(), faMuted())
     }
@@ -331,9 +341,9 @@ private fun FaFeedbackPanel(item: FaQuizItem, selected: Int) {
             .clip(RoundedCornerShape(19.dp))
             .background(
                 if (sy.medpro.watani.ui.theme.wataniDarkTheme()) Brush.linearGradient(listOf(faGoldTint(), faGoldTint()))
-                else Brush.linearGradient(listOf(Color(0xFFFFFDF6), Color(0xFFFBF4E2)))
+                else Brush.linearGradient(listOf(IvoryGradientStart, IvoryGradientWarm))
             )
-            .border(1.dp, if (sy.medpro.watani.ui.theme.wataniDarkTheme()) faLine() else Color(0xFFEDDFC0), RoundedCornerShape(19.dp))
+            .border(1.dp, if (sy.medpro.watani.ui.theme.wataniDarkTheme()) faLine() else FaQuizBorder, RoundedCornerShape(19.dp))
             .padding(horizontal = 15.dp, vertical = 11.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -430,7 +440,7 @@ private fun FaQuizResult(
                     )
                 }
                 if (keyedTotal > 0) {
-                    val pct = (correct * 100) / keyedTotal
+                    val pct = (correct * PERCENT_FACTOR) / keyedTotal
                     Text(
                         "$correct من $keyedTotal إجابة صحيحة ($pct%)",
                         fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,

@@ -52,6 +52,8 @@ object DailyGoalMath {
 // ---------------------------------------------------------------------
 
 object DailyGoalStore {
+
+    private const val MAX_MANUAL_GOAL = 2000
     private const val PREF_BASE = "watani_daily_goal"
     private const val KEY_MANUAL_GOAL = "manual_goal"
 
@@ -77,7 +79,7 @@ object DailyGoalStore {
     fun setManualGoal(context: Context, goal: Int?) {
         val editor = prefs(context).edit()
         if (goal == null) editor.remove(KEY_MANUAL_GOAL)
-        else editor.putInt(KEY_MANUAL_GOAL, goal.coerceIn(1, 2000))
+        else editor.putInt(KEY_MANUAL_GOAL, goal.coerceIn(1, MAX_MANUAL_GOAL))
         editor.apply()
     }
 }

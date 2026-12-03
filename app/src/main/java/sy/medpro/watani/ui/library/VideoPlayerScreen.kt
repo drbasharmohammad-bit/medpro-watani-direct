@@ -68,6 +68,9 @@ import sy.medpro.watani.data.playbackErrorMessage
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import java.io.File
 
+private const val POSITION_SNAPSHOT_INTERVAL_MS = 2_000L
+private const val LOAD_ERROR_MIN_RETRIES = 5
+
 /**
  * Video player with toggleable Arabic SRT subtitles (Media3 ExoPlayer).
  *
@@ -183,7 +186,7 @@ fun VideoPlayerScreen(
     // within seconds of where playback actually stopped.
     LaunchedEffect(player) {
         while (true) {
-            delay(2_000)
+            delay(POSITION_SNAPSHOT_INTERVAL_MS)
             if (player.playbackState != Player.STATE_ENDED) {
                 val pos = player.currentPosition
                 if (pos > 0L) savedPositionMs = pos
@@ -449,7 +452,7 @@ private fun buildVideoPlayer(
         // 1.2.31: transient IO failures (a dropped connection
         // mid-segment on a weak network) get more load retries
         // before the player gives up and reports an error.
-        .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(5))
+        .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(LOAD_ERROR_MIN_RETRIES))
     return ExoPlayer.Builder(context).setMediaSourceFactory(mediaSourceFactory).build().apply {
         if (videoUri != null) {
             val itemBuilder = MediaItem.Builder().setUri(videoUri)

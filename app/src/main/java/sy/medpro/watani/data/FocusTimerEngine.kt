@@ -15,11 +15,16 @@ import sy.medpro.watani.notify.FocusSessionService
 import sy.medpro.watani.notify.StudyNotifications
 import java.time.LocalDate
 
+private const val CLASSIC_FOCUS_MINUTES = 25
+private const val CLASSIC_BREAK_MINUTES = 5
+private const val DEEP_FOCUS_MINUTES = 50
+private const val DEEP_BREAK_MINUTES = 10
+
 /** أنماط جلسة التركيز (بناء 1.2.23): كلاسيك 25/5، عميق 50/10، ومخصص. */
 enum class FocusMode(val focusMin: Int, val breakMin: Int) {
-    CLASSIC(25, 5),
-    DEEP(50, 10),
-    CUSTOM(25, 5)
+    CLASSIC(CLASSIC_FOCUS_MINUTES, CLASSIC_BREAK_MINUTES),
+    DEEP(DEEP_FOCUS_MINUTES, DEEP_BREAK_MINUTES),
+    CUSTOM(CLASSIC_FOCUS_MINUTES, CLASSIC_BREAK_MINUTES)
 }
 
 enum class FocusPhase { FOCUS, BREAK }
@@ -55,10 +60,12 @@ data class FocusTimerState(
 /** تجميع إحصاءات التركيز (منطق صافٍ — يُختبر وحدويًا). */
 object FocusStatsMath {
 
+    private const val WEEK_LAST_OFFSET = 6
+
     /** مجموع دقائق آخر 7 أيام شاملاً اليوم، من خريطة yyyy-MM-dd ← دقائق. */
     fun weekTotal(minutesByDate: Map<String, Int>, today: LocalDate): Int {
         var total = 0
-        for (offset in 0..6) {
+        for (offset in 0..WEEK_LAST_OFFSET) {
             total += minutesByDate[today.minusDays(offset.toLong()).toString()] ?: 0
         }
         return total
@@ -66,7 +73,7 @@ object FocusStatsMath {
 
     /** إسقاط الأيام الأقدم من نافذة الأسبوع من الخريطة قبل الحفظ. */
     fun pruned(minutesByDate: Map<String, Int>, today: LocalDate): Map<String, Int> {
-        val keep = (0..6).map { today.minusDays(it.toLong()).toString() }.toSet()
+        val keep = (0..WEEK_LAST_OFFSET).map { today.minusDays(it.toLong()).toString() }.toSet()
         return minutesByDate.filterKeys { it in keep }
     }
 }
@@ -88,6 +95,14 @@ object FocusStatsMath {
  */
 object FocusTimerEngine {
     const val FULL_SESSION_SEC = 25 * 60
+
+    private const val TICK_MILLIS = 1000L
+    private const val SECONDS_PER_MINUTE = 60
+    private const val DEFAULT_CUSTOM_FOCUS_MIN = 40
+    private const val DEFAULT_CUSTOM_BREAK_MIN = 8
+    private const val CUSTOM_FOCUS_MIN_MINUTES = 5
+    private const val CUSTOM_FOCUS_MAX_MINUTES = 180
+    private const val CUSTOM_BREAK_MAX_MINUTES = 60
 
     private const val PREFS_NAME = "watani_focus_timer"
     private const val KEY_SESSIONS_DATE = "sessions_date"
@@ -114,10 +129,10 @@ object FocusTimerEngine {
     private fun todayString(): String = LocalDate.now().toString()
 
     private fun focusSec(mode: FocusMode, customFocusMin: Int): Int =
-        (if (mode == FocusMode.CUSTOM) customFocusMin else mode.focusMin) * 60
+        (if (mode == FocusMode.CUSTOM) customFocusMin else mode.focusMin) * SECONDS_PER_MINUTE
 
     private fun breakSec(mode: FocusMode, customBreakMin: Int): Int =
-        (if (mode == FocusMode.CUSTOM) customBreakMin else mode.breakMin) * 60
+        (if (mode == FocusMode.CUSTOM) customBreakMin else mode.breakMin) * SECONDS_PER_MINUTE
 
     /** تُستدعى من أي قارئ للحالة: تحمل إعدادات المؤقت وإحصاءات اليوم
      * (وتُصفّر عدّادات اليوم عند تغيّره) مرة واحدة لكل يوم. */
@@ -133,8 +148,10 @@ object FocusTimerEngine {
         } catch (_: Exception) {
             FocusMode.CLASSIC
         }
-        val customFocus = prefs.getInt(KEY_CUSTOM_FOCUS, 40).coerceIn(5, 180)
-        val customBreak = prefs.getInt(KEY_CUSTOM_BREAK, 8).coerceIn(1, 60)
+        val customFocus = prefs.getInt(KEY_CUSTOM_FOCUS, DEFAULT_CUSTOM_FOCUS_MIN)
+            .coerceIn(CUSTOM_FOCUS_MIN_MINUTES, CUSTOM_FOCUS_MAX_MINUTES)
+        val customBreak = prefs.getInt(KEY_CUSTOM_BREAK, DEFAULT_CUSTOM_BREAK_MIN)
+            .coerceIn(1, CUSTOM_BREAK_MAX_MINUTES)
         val keepOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
         val lastSubject = prefs.getString(KEY_LAST_SUBJECT, null)
 
@@ -408,7 +425,7 @@ object FocusTimerEngine {
         tickJob?.cancel()
         tickJob = scope.launch {
             while (true) {
-                delay(1000L)
+                delay(TICK_MILLIS)
                 var stopLoop = false
                 synchronized(this@FocusTimerEngine) {
                     val current = _state.value

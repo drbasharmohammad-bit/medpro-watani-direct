@@ -33,6 +33,11 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
+private const val ICON_RASTER_SIZE_PX = 240
+private const val BYTES_PER_MEGABYTE = 1024.0 * 1024.0
+private const val BOOKLET_COUNT_FEW_MIN = 3
+private const val BOOKLET_COUNT_FEW_MAX = 10
+
 /**
  * Design tokens + shared components for the enhanced Library UI
  * (build 1.2.37), transcribed from the approved models in
@@ -51,6 +56,13 @@ import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
  * Dark mode follows the Fa* convention: maroon/gold accents stay,
  * page background and card surface follow the app theme.
  */
+// D1 (Wave-5 cluster 4, coordinator ruling): LibColors IS the
+// Library palette — every literal sits inside `val <Name> =
+// Color(0x…)`, where the property name already names the value;
+// the literal is the design token's own definition (the
+// SeasonalCream pattern in Color.kt, applied at the palette's
+// definition site).
+@Suppress("MagicNumber")
 object LibColors {
     val Maroon = Color(0xFF5E1224)
     val MaroonDeep = Color(0xFF42091A)
@@ -224,6 +236,10 @@ fun LibCard(
 
 /** The design's progress bar (.bar): warm track, gold gradient fill
  * anchored to the start side (right in RTL, as in the models). */
+// D1 (Wave-5 cluster 4): the track fallback colour below is a
+// design-definition value of this design file (same ruling as
+// LibColors above).
+@Suppress("MagicNumber")
 @Composable
 fun LibGoldBar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 6.dp) {
     // Girl (models): track = translucent white, fill = the pink→gold
@@ -326,10 +342,10 @@ fun LibAppLogo(modifier: Modifier = Modifier) {
         try {
             val drawable = context.packageManager.getApplicationIcon(context.packageName)
             val bmp = android.graphics.Bitmap.createBitmap(
-                240, 240, android.graphics.Bitmap.Config.ARGB_8888
+                ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
             )
             val canvas = android.graphics.Canvas(bmp)
-            drawable.setBounds(0, 0, 240, 240)
+            drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
             drawable.draw(canvas)
             bmp.asImageBitmap()
         } catch (e: Exception) {
@@ -412,7 +428,7 @@ fun LibGhostButton(text: String, modifier: Modifier = Modifier, onClick: () -> U
 
 /** Video/booklet size label, same formatting the old list used. */
 fun libSizeText(sizeBytes: Long?): String {
-    val mb = (sizeBytes ?: 0L) / (1024.0 * 1024.0)
+    val mb = (sizeBytes ?: 0L) / BYTES_PER_MEGABYTE
     return if (mb > 0) "%.1f MB".format(mb) else "حجم غير محدد"
 }
 
@@ -421,7 +437,7 @@ fun libSizeText(sizeBytes: Long?): String {
 fun libBookletCountWord(count: Int): String = when {
     count == 1 -> "كتيّب واحد"
     count == 2 -> "كتيّبان"
-    count in 3..10 -> "كتيّبات"
+    count in BOOKLET_COUNT_FEW_MIN..BOOKLET_COUNT_FEW_MAX -> "كتيّبات"
     else -> "كتيّبًا"
 }
 

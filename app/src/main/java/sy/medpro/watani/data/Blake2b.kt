@@ -13,6 +13,14 @@ package sy.medpro.watani.data
  */
 object Blake2b {
 
+    private const val BYTE_MASK: Long = 0xFF
+    private const val WORD_BITS = 64
+    private const val BYTES_PER_WORD = 8
+    private const val DEFAULT_DIGEST_BYTES = 8
+    private const val BLOCK_BYTES = 128
+    private const val MAX_DIGEST_BYTES = 64
+    private const val PARAM_BLOCK_BASE = 0x01010000L
+
     private val IV = longArrayOf(
         0x6a09e667f3bcc908uL.toLong(), 0xbb67ae8584caa73buL.toLong(),
         0x3c6ef372fe94f82buL.toLong(), 0xa54ff53a5f1d36f1uL.toLong(),
@@ -20,6 +28,11 @@ object Blake2b {
         0x1f83d9abfb41bd6buL.toLong(), 0x5be0cd19137e2179uL.toLong()
     )
 
+    // D2 (Wave-5 cluster 4, coordinator ruling): the RFC 7693 SIGMA
+    // permutation table is a published constant matrix, transcribed
+    // verbatim; naming its elements would reduce auditability
+    // against the RFC. Definition-site suppression.
+    @Suppress("MagicNumber")
     private val SIGMA = arrayOf(
         intArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15),
         intArrayOf(14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3),
@@ -33,18 +46,18 @@ object Blake2b {
         intArrayOf(10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0)
     )
 
-    private fun rotr(x: Long, n: Int): Long = (x ushr n) or (x shl (64 - n))
+    private fun rotr(x: Long, n: Int): Long = (x ushr n) or (x shl (WORD_BITS - n))
 
     private fun littleEndianLong(buf: ByteArray, offset: Int): Long {
         var v = 0L
-        for (i in 0 until 8) {
-            v = v or ((buf[offset + i].toLong() and 0xFF) shl (8 * i))
+        for (i in 0 until BYTES_PER_WORD) {
+            v = v or ((buf[offset + i].toLong() and BYTE_MASK) shl (BYTES_PER_WORD * i))
         }
         return v
     }
 
     /** One-shot digest of [data] with [digestSize] bytes of output (1..64). */
-    fun hash(data: ByteArray, digestSize: Int = 8): ByteArray {
+    fun hash(data: ByteArray, digestSize: Int = DEFAULT_DIGEST_BYTES): ByteArray {
         val digest = Digest(digestSize)
         digest.update(data, 0, data.size)
         return digest.digest()
@@ -60,18 +73,18 @@ object Blake2b {
      * Correctness is pinned by Blake2bTest's vectors through [hash]
      * (which now runs on this class) plus a chunked-update test.
      */
-    class Digest(private val digestSize: Int = 8) {
+    class Digest(private val digestSize: Int = DEFAULT_DIGEST_BYTES) {
         private val h: LongArray
         private var pending = ByteArray(0)
         private var bytesCompressed = 0L
         private var finished = false
 
         init {
-            require(digestSize in 1..64) { "digestSize out of range" }
+            require(digestSize in 1..MAX_DIGEST_BYTES) { "digestSize out of range" }
             h = IV.copyOf()
             // Parameter block (unkeyed, fanout 1, depth 1):
             // h[0] ^= 0x01010000 ^ digestSize
-            h[0] = h[0] xor (0x01010000L or digestSize.toLong())
+            h[0] = h[0] xor (PARAM_BLOCK_BASE or digestSize.toLong())
         }
 
         fun update(data: ByteArray, offset: Int = 0, length: Int = data.size - offset) {
@@ -83,10 +96,10 @@ object Blake2b {
             var pos = 0
             // Compress every full block that is NOT the final one:
             // exactly the one-shot loop's condition.
-            while (merged.size - pos > 128) {
-                bytesCompressed += 128
+            while (merged.size - pos > BLOCK_BYTES) {
+                bytesCompressed += BLOCK_BYTES
                 compress(h, merged, pos, bytesCompressed, last = false)
-                pos += 128
+                pos += BLOCK_BYTES
             }
             pending = merged.copyOfRange(pos, merged.size)
         }
@@ -94,7 +107,7 @@ object Blake2b {
         fun digest(): ByteArray {
             check(!finished) { "digest already finished" }
             finished = true
-            val lastBlock = ByteArray(128)
+            val lastBlock = ByteArray(BLOCK_BYTES)
             System.arraycopy(pending, 0, lastBlock, 0, pending.size)
             bytesCompressed += pending.size
             compress(h, lastBlock, 0, bytesCompressed, last = true)
@@ -105,8 +118,8 @@ object Blake2b {
             while (produced < digestSize) {
                 val le = h[word]
                 var b = 0
-                while (b < 8 && produced < digestSize) {
-                    out[produced] = ((le ushr (8 * b)) and 0xFF).toByte()
+                while (b < BYTES_PER_WORD && produced < digestSize) {
+                    out[produced] = ((le ushr (BYTES_PER_WORD * b)) and BYTE_MASK).toByte()
                     produced++
                     b++
                 }
@@ -119,9 +132,15 @@ object Blake2b {
             digest().joinToString("") { "%02x".format(it) }
     }
 
-    fun hashHex(data: ByteArray, digestSize: Int = 8): String =
+    fun hashHex(data: ByteArray, digestSize: Int = DEFAULT_DIGEST_BYTES): String =
         hash(data, digestSize).joinToString("") { "%02x".format(it) }
 
+    // D2 (Wave-5 cluster 4, coordinator ruling): compress is the
+    // RFC 7693 wiring diagram transcribed verbatim — the g() index
+    // arguments and state-word indices are the algorithm's published
+    // wiring; naming them would reduce auditability against the RFC.
+    // Definition-site suppression.
+    @Suppress("MagicNumber")
     private fun compress(h: LongArray, block: ByteArray, blockOffset: Int, counter: Long, last: Boolean) {
         val m = LongArray(16) { littleEndianLong(block, blockOffset + it * 8) }
         val v = LongArray(16)

@@ -40,6 +40,11 @@ data class ReminderConfig(
 }
 
 object ReminderSettings {
+
+    private const val DEFAULT_REMINDER_HOUR = 19
+    private const val DEFAULT_QUESTION_HOUR = 8
+    private const val HOUR_OF_DAY_MAX = 23
+    private const val MINUTE_OF_HOUR_MAX = 59
     private const val PREFS_NAME = "watani_reminder_settings"
     private const val KEY_STUDY_ENABLED = "study_enabled"
     private const val KEY_MISTAKES_ENABLED = "mistakes_enabled"
@@ -59,8 +64,8 @@ object ReminderSettings {
 
     fun config(context: Context): ReminderConfig {
         val prefs = prefs(context)
-        val hour = prefs.getInt(KEY_HOUR, 19).coerceIn(0, 23)
-        val minute = prefs.getInt(KEY_MINUTE, 0).coerceIn(0, 59)
+        val hour = prefs.getInt(KEY_HOUR, DEFAULT_REMINDER_HOUR).coerceIn(0, HOUR_OF_DAY_MAX)
+        val minute = prefs.getInt(KEY_MINUTE, 0).coerceIn(0, MINUTE_OF_HOUR_MAX)
         return ReminderConfig(
             studyEnabled = prefs.getBoolean(KEY_STUDY_ENABLED, false),
             mistakesEnabled = prefs.getBoolean(KEY_MISTAKES_ENABLED, false),
@@ -68,14 +73,14 @@ object ReminderSettings {
             minute = minute,
             countdownCardEnabled = prefs.getBoolean(KEY_COUNTDOWN_ENABLED, false),
             questionEnabled = prefs.getBoolean(KEY_QUESTION_ENABLED, false),
-            questionHour = prefs.getInt(KEY_QUESTION_HOUR, 8).coerceIn(0, 23),
-            questionMinute = prefs.getInt(KEY_QUESTION_MINUTE, 0).coerceIn(0, 59),
+            questionHour = prefs.getInt(KEY_QUESTION_HOUR, DEFAULT_QUESTION_HOUR).coerceIn(0, HOUR_OF_DAY_MAX),
+            questionMinute = prefs.getInt(KEY_QUESTION_MINUTE, 0).coerceIn(0, MINUTE_OF_HOUR_MAX),
             // وقت الأخطاء المستقل يُورث الوقت المشترك عند غيابه —
             // سلوك ما قبل 1.2.30 يبقى كما هو تمامًا بعد الترقية.
             mistakesHour = if (prefs.contains(KEY_MISTAKES_HOUR))
-                prefs.getInt(KEY_MISTAKES_HOUR, hour).coerceIn(0, 23) else hour,
+                prefs.getInt(KEY_MISTAKES_HOUR, hour).coerceIn(0, HOUR_OF_DAY_MAX) else hour,
             mistakesMinute = if (prefs.contains(KEY_MISTAKES_MINUTE))
-                prefs.getInt(KEY_MISTAKES_MINUTE, minute).coerceIn(0, 59) else minute,
+                prefs.getInt(KEY_MISTAKES_MINUTE, minute).coerceIn(0, MINUTE_OF_HOUR_MAX) else minute,
             focusBarEnabled = prefs.getBoolean(KEY_FOCUS_BAR_ENABLED, false),
             strongAlarmEnabled = prefs.getBoolean(KEY_STRONG_ALARM_ENABLED, false)
         )
@@ -91,8 +96,8 @@ object ReminderSettings {
 
     fun setTime(context: Context, hour: Int, minute: Int) {
         prefs(context).edit()
-            .putInt(KEY_HOUR, hour.coerceIn(0, 23))
-            .putInt(KEY_MINUTE, minute.coerceIn(0, 59))
+            .putInt(KEY_HOUR, hour.coerceIn(0, HOUR_OF_DAY_MAX))
+            .putInt(KEY_MINUTE, minute.coerceIn(0, MINUTE_OF_HOUR_MAX))
             .apply()
     }
 
@@ -106,15 +111,15 @@ object ReminderSettings {
 
     fun setQuestionTime(context: Context, hour: Int, minute: Int) {
         prefs(context).edit()
-            .putInt(KEY_QUESTION_HOUR, hour.coerceIn(0, 23))
-            .putInt(KEY_QUESTION_MINUTE, minute.coerceIn(0, 59))
+            .putInt(KEY_QUESTION_HOUR, hour.coerceIn(0, HOUR_OF_DAY_MAX))
+            .putInt(KEY_QUESTION_MINUTE, minute.coerceIn(0, MINUTE_OF_HOUR_MAX))
             .apply()
     }
 
     fun setMistakesTime(context: Context, hour: Int, minute: Int) {
         prefs(context).edit()
-            .putInt(KEY_MISTAKES_HOUR, hour.coerceIn(0, 23))
-            .putInt(KEY_MISTAKES_MINUTE, minute.coerceIn(0, 59))
+            .putInt(KEY_MISTAKES_HOUR, hour.coerceIn(0, HOUR_OF_DAY_MAX))
+            .putInt(KEY_MISTAKES_MINUTE, minute.coerceIn(0, MINUTE_OF_HOUR_MAX))
             .apply()
     }
 

@@ -250,11 +250,11 @@ class FirstAidRepository internal constructor(
         // right-size-but-wrong-content file (HTML error page, a
         // truncated transfer) must never reach the reader.
         fun hasPdfHeader(f: File): Boolean = try {
-            if (!f.exists() || f.length() < 5) {
+            if (!f.exists() || f.length() < PDF_HEADER_LENGTH) {
                 false
             } else {
                 f.inputStream().use { input ->
-                    val head = ByteArray(5)
+                    val head = ByteArray(PDF_HEADER_LENGTH)
                     var off = 0
                     while (off < head.size) {
                         val r = input.read(head, off, head.size - off)
@@ -419,6 +419,7 @@ class FirstAidRepository internal constructor(
             java.util.concurrent.ConcurrentHashMap<String, Long>()
 
         private const val FIRST_AID_REFRESH_MIN_INTERVAL_MS = 5 * 60 * 1000L
+        private const val PDF_HEADER_LENGTH = 5
 
         /** Bundled seeds: ONLY the two step indexes — the section's
          * navigation skeleton (system names, unit titles, counts).

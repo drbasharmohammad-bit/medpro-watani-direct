@@ -41,6 +41,13 @@ data class LogbookSyncInfo(
  */
 object LogbookRepository {
 
+    private const val HTTP_OK = 200
+    private const val HTTP_UNAUTHORIZED = 401
+    private const val HTTP_PAYLOAD_TOO_LARGE = 413
+    private const val PAGE_SIZE_LIMIT = 200
+    private const val MAX_SYNC_LOOPS = 10
+    private const val MAX_ENTRY_BYTES = 20480
+
     private const val PREF_BASE = "watani_logbook"
     private const val KEY_ENTRIES = "entries_json"
     private const val KEY_LAST_PULL = "last_pull_ms"
@@ -242,7 +249,7 @@ object LogbookRepository {
                 // يُحظر الرفع ويُعلَّم الإدخال بدل بقائه معلّقًا للأبد بصمت.
                 if (!entry.deleted) {
                     val bytes = entry.toDataJson().toString().toByteArray(Charsets.UTF_8).size
-                    if (bytes > 20480) {
+                    if (bytes > MAX_ENTRY_BYTES) {
                         synchronized(this) {
                             val idx = entries.indexOfFirst { it.id == entry.id }
                             if (idx >= 0 && entries[idx].updatedAt == entry.updatedAt) {
@@ -260,8 +267,8 @@ object LogbookRepository {
                     if (entry.deleted) put("deleted", true) else put("data", entry.toDataJson())
                 }
                 val res = WorkerActivationApi.postToWorker(user, "/v1/logbook", body)
-                if (res.code == 401 || res.code == -1) { authFailed = true; break }
-                if (res.code == 413) {
+                if (res.code == HTTP_UNAUTHORIZED || res.code == -1) { authFailed = true; break }
+                if (res.code == HTTP_PAYLOAD_TOO_LARGE) {
                     // الخادم رفض الحجم رغم الحارس المحلي (سباق تحرير): حظر موثّق.
                     synchronized(this) {
                         val idx = entries.indexOfFirst { it.id == entry.id }
@@ -273,7 +280,7 @@ object LogbookRepository {
                     }
                     continue
                 }
-                if (res.code != 200) continue // شبكة/خادم: يبقى معلّقًا لدورة قادمة
+                if (res.code != HTTP_OK) continue // شبكة/خادم: يبقى معلّقًا لدورة قادمة
                 val ok = try { JSONObject(res.body ?: "").optBoolean("ok", false) } catch (_: Exception) { false }
                 if (!ok) continue
                 val applied = try { JSONObject(res.body ?: "").optBoolean("applied", true) } catch (_: Exception) { true }
@@ -319,7 +326,7 @@ object LogbookRepository {
         // من تجميد الجلب كله.
         if (!authFailed && synchronized(this) { ownerUid } == syncUid) {
             var loops = 0
-            while (loops < 10) {
+            while (loops < MAX_SYNC_LOOPS) {
                 loops++
                 if (synchronized(this) { ownerUid } != syncUid) {
                     _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.IDLE)
@@ -327,8 +334,8 @@ object LogbookRepository {
                 }
                 val since = synchronized(this) { lastPullMs }
                 val res = WorkerActivationApi.getFromWorker(user, "/v1/logbook?since=$since&limit=200")
-                if (res.code == 401 || res.code == -1) { authFailed = true; break }
-                if (res.code != 200) break
+                if (res.code == HTTP_UNAUTHORIZED || res.code == -1) { authFailed = true; break }
+                if (res.code != HTTP_OK) break
                 val root = try { JSONObject(res.body ?: "") } catch (_: Exception) { break }
                 if (!root.optBoolean("ok", false)) break
                 val arr = root.optJSONArray("entries") ?: break
@@ -384,7 +391,7 @@ object LogbookRepository {
                     _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.IDLE)
                     return PullOutcome(authFailed = authFailed, aborted = true)
                 }
-                if (arr.length() < 200) break
+                if (arr.length() < PAGE_SIZE_LIMIT) break
             }
         }
 

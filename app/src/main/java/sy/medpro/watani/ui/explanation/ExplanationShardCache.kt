@@ -1,5 +1,7 @@
 package sy.medpro.watani.ui.explanation
 
+private const val LINKED_HASH_MAP_LOAD_FACTOR = 0.75f
+
 /**
  * 1.2.70 M6 — bounded, thread-safe LRU cache for parsed explanation
  * shards.
@@ -26,7 +28,7 @@ class ExplanationShardCache(
     class Entry(val records: List<ExplanationRecordDto>, val fingerprint: String?)
 
     // Access-ordered: iteration order is least-recently-used first.
-    private val entries = LinkedHashMap<String, Entry>(0, 0.75f, true)
+    private val entries = LinkedHashMap<String, Entry>(0, LINKED_HASH_MAP_LOAD_FACTOR, true)
     private var totalRecords = 0
 
     @Synchronized

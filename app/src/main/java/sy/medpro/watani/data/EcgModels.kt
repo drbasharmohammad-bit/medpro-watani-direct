@@ -3,6 +3,8 @@ package sy.medpro.watani.data
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 
+private const val DEFAULT_SAMPLE_RATE_HZ = 100
+
 /**
  * ECG mini-course content (build 1.2.4) — root content file "ecg.json",
  * loaded exactly like auscultation.json: a sections_cache file fetched
@@ -118,7 +120,7 @@ data class EcgStripDto(
     @Json(name = "guided") val guided: EcgGuidedDto?
 ) {
     /** Sampling rate with the contract default (100 Hz). */
-    fun sampleRate(): Int = fs?.takeIf { it > 0 } ?: 100
+    fun sampleRate(): Int = fs?.takeIf { it > 0 } ?: DEFAULT_SAMPLE_RATE_HZ
 
     fun leadSamples(lead: String): List<Int> = samples?.get(lead) ?: emptyList()
 

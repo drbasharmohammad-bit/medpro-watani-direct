@@ -34,6 +34,8 @@ data class DayGoalItem(
 
 object DayGoalsMath {
 
+    private const val GOAL_RECORD_FIELD_COUNT = 3
+
     const val MAX_ITEMS: Int = 12
     const val MAX_TEXT_LENGTH: Int = 80
 
@@ -97,7 +99,7 @@ object DayGoalsMath {
         if (raw.isNullOrEmpty()) return emptyList()
         return raw.split(RECORD_SEP).mapNotNull { record ->
             val parts = record.split(FIELD_SEP)
-            if (parts.size != 3) return@mapNotNull null
+            if (parts.size != GOAL_RECORD_FIELD_COUNT) return@mapNotNull null
             val id = parts[1].toIntOrNull() ?: return@mapNotNull null
             val text = sanitizeText(parts[2]) ?: return@mapNotNull null
             DayGoalItem(id = id, text = text, done = parts[0] == "1")
@@ -113,6 +115,8 @@ object DayGoalsMath {
 // ---------------------------------------------------------------------
 
 object CountdownMath {
+
+    private const val PERCENT_FACTOR = 100
 
     const val DAY_MILLIS: Long = 86_400_000L
 
@@ -135,7 +139,7 @@ object CountdownMath {
 
     /** Integer progress percent for RemoteViews progress bars. */
     fun progressPercent(done: Int, target: Int): Int =
-        if (target <= 0) 0 else (done * 100 / target).coerceIn(0, 100)
+        if (target <= 0) 0 else (done * PERCENT_FACTOR / target).coerceIn(0, PERCENT_FACTOR)
 }
 
 // ---------------------------------------------------------------------

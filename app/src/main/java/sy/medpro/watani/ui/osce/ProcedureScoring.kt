@@ -24,6 +24,8 @@ data class OrderingScore(
 
 object ProcedureScoring {
 
+    private const val PERCENT_FACTOR = 100
+
     /**
      * @param correctOrders true order-value sequence, position 0 first.
      * @param studentOrders the student's placed order-value sequence.
@@ -39,7 +41,7 @@ object ProcedureScoring {
             studentOrders.getOrNull(i) == correctOrders[i]
         }
         val exact = positionCorrect.count { it }
-        val percent = if (total > 0) exact * 100 / total else 0
+        val percent = if (total > 0) exact * PERCENT_FACTOR / total else 0
         val missedCritical = correctOrders.indices
             .filter { i -> !positionCorrect[i] && correctOrders[i] in criticalOrders }
             .map { correctOrders[it] }

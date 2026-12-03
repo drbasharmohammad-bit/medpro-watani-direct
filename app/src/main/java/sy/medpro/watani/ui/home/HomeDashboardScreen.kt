@@ -149,8 +149,8 @@ fun HomeDashboardScreen(
     // its small seed value and the percent label shows a dash.
     val totalAns = stats.totalAnswered
     val totalCor = stats.totalCorrect
-    val accuracy = if (totalAns == 0) 0 else (totalCor * 100) / totalAns
-    val progressVal = if (totalAns == 0) 0.05f else (totalCor.toFloat() / totalAns.toFloat()).coerceIn(0.05f, 1f)
+    val accuracy = if (totalAns == 0) 0 else (totalCor * PERCENT_FACTOR) / totalAns
+    val progressVal = if (totalAns == 0) PROGRESS_FLOOR_FRACTION else (totalCor.toFloat() / totalAns.toFloat()).coerceIn(PROGRESS_FLOOR_FRACTION, 1f)
 
     // Girl mode (1.2.66): the falling petals live ONLY on this home
     // dashboard (the doctor's scope — they stop on every study
@@ -388,9 +388,9 @@ fun HomeDashboardScreen(
             val focusAccent = LibColors.Maroon
             val focusState by FocusTimerEngine.state.collectAsStateWithLifecycle()
             val focusTimeText = if (focusState.isIdle) {
-                String.format("%02d:%02d", focusState.timeLeftSec / 60, focusState.timeLeftSec % 60) + " — جاهز"
+                String.format("%02d:%02d", focusState.timeLeftSec / SECONDS_PER_MINUTE, focusState.timeLeftSec % SECONDS_PER_MINUTE) + " — جاهز"
             } else {
-                String.format("%02d:%02d", focusState.timeLeftSec / 60, focusState.timeLeftSec % 60)
+                String.format("%02d:%02d", focusState.timeLeftSec / SECONDS_PER_MINUTE, focusState.timeLeftSec % SECONDS_PER_MINUTE)
             }
             LibCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -548,7 +548,7 @@ private fun ExamCountdownCard() {
     LaunchedEffect(target) {
         while (true) {
             now = System.currentTimeMillis()
-            delay(1000)
+            delay(TICK_MILLIS)
         }
     }
 
@@ -665,10 +665,10 @@ private fun ExamCountdownCard() {
                 }
                 else -> {
                     val remaining = target - now
-                    val days = remaining / 86_400_000L
-                    val hours = (remaining % 86_400_000L) / 3_600_000L
-                    val minutes = (remaining % 3_600_000L) / 60_000L
-                    val seconds = (remaining % 60_000L) / 1_000L
+                    val days = remaining / DAY_MILLIS
+                    val hours = (remaining % DAY_MILLIS) / HOUR_MILLIS
+                    val minutes = (remaining % HOUR_MILLIS) / MINUTE_MILLIS
+                    val seconds = (remaining % MINUTE_MILLIS) / SECOND_MILLIS
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -783,7 +783,7 @@ private fun MyDayGoalsCard() {
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = input,
-                        onValueChange = { input = it.filter { ch -> ch.isDigit() }.take(4) },
+                        onValueChange = { input = it.filter { ch -> ch.isDigit() }.take(DAILY_GOAL_MAX_DIGITS) },
                         label = { Text("هدفي اليومي (سؤال)") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -1015,7 +1015,7 @@ private fun MyDayGoalsCard() {
                     ) {
                         OutlinedTextField(
                             value = newGoalText,
-                            onValueChange = { newGoalText = it.take(90) },
+                            onValueChange = { newGoalText = it.take(GOAL_TEXT_MAX_CHARS) },
                             label = { Text("هدف جديد — مادة أو مهمة اليوم") },
                             singleLine = true,
                             modifier = Modifier.weight(1f)

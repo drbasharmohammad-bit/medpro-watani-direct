@@ -58,6 +58,14 @@ data class OfflineStudyStats(
 )
 
 object OfflineStudyVault {
+
+    private const val DEFAULT_EXAM_DAYS = 60
+    private const val DEFAULT_DAILY_STUDY_HOURS = 8
+    private const val DAILY_ACTIVITY_WINDOW_DAYS = 35
+    private const val SAVED_MISTAKES_OTHERS_KEPT = 49
+    private const val DAYS_WINDOW_MIN = 7
+    private const val DAYS_WINDOW_MAX = 180
+    private const val DAILY_HOURS_MAX = 16
     // Account binding (Oct 2026 — the doctor's bug report): progress used
     // to live in ONE store shared by every account on the device, so a
     // second Google account inherited the first account's points, and the
@@ -141,8 +149,8 @@ object OfflineStudyVault {
     /** اقتطاع خريطة النشاط اليومي لآخر 35 يومًا (المفاتيح yyyy-MM-dd
      * فالترتيب المعجمي هو الترتيب الزمني نفسه). */
     private fun trimDailyActivity(map: Map<String, Int>): Map<String, Int> =
-        if (map.size <= 35) map
-        else map.entries.sortedBy { it.key }.takeLast(35).associate { it.key to it.value }
+        if (map.size <= DAILY_ACTIVITY_WINDOW_DAYS) map
+        else map.entries.sortedBy { it.key }.takeLast(DAILY_ACTIVITY_WINDOW_DAYS).associate { it.key to it.value }
 
     /** خريطة النشاط اليومي بعد إجابة جديدة: اليوم +1 ثم الاقتطاع. */
     private fun bumpedDailyActivity(current: OfflineStudyStats): Map<String, Int> {
@@ -175,11 +183,11 @@ object OfflineStudyVault {
 
         val totalAns = prefs.getInt(KEY_TOTAL_ANSWERED, 0)
         val totalCor = prefs.getInt(KEY_TOTAL_CORRECT, 0)
-        val examDays = prefs.getInt(KEY_EXAM_DAYS, 60)
+        val examDays = prefs.getInt(KEY_EXAM_DAYS, DEFAULT_EXAM_DAYS)
         val examDate = prefs.getLong(KEY_EXAM_DATE, -1L).takeIf { it >= 0L }
         val adminExamDate = prefs.getLong(KEY_ADMIN_EXAM_DATE, -1L).takeIf { it >= 0L }
         val examManual = prefs.getBoolean(KEY_EXAM_MODE_MANUAL, false)
-        val dailyHrs = prefs.getInt(KEY_DAILY_HOURS, 8)
+        val dailyHrs = prefs.getInt(KEY_DAILY_HOURS, DEFAULT_DAILY_STUDY_HOURS)
         val completedPhases = prefs.getStringSet(KEY_COMPLETED_PHASES, emptySet()) ?: emptySet()
         val masteredEponyms = prefs.getStringSet(KEY_MASTERED_EPONYMS, emptySet()) ?: emptySet()
         val masteredFlashcards = (prefs.getStringSet(KEY_MASTERED_FLASHCARDS, emptySet()) ?: emptySet())
@@ -350,7 +358,7 @@ object OfflineStudyVault {
                 correctAnswer = correctOptionText,
                 explanation = explanation.ifBlank { "الإجابة الصحيحة المعتمدة هي: $correctOptionText" }
             )
-            listOf(item) + current.savedMistakes.filterNot { it.questionText == questionText }.take(49)
+            listOf(item) + current.savedMistakes.filterNot { it.questionText == questionText }.take(SAVED_MISTAKES_OTHERS_KEPT)
         } else {
             current.savedMistakes
         }
@@ -402,13 +410,13 @@ object OfflineStudyVault {
      * until the student picks a date again. */
     fun updateStudyPlannerConfig(context: Context, daysRemaining: Int, dailyHours: Int) {
         ensureInitialized(context)
-        val days = daysRemaining.coerceIn(7, 180)
+        val days = daysRemaining.coerceIn(DAYS_WINDOW_MIN, DAYS_WINDOW_MAX)
         val updated = _statsFlow.value.copy(
             examDaysRemaining = days,
             manualExamDays = days,
             examDateMillis = null,
             examModeManual = true,
-            dailyStudyHours = dailyHours.coerceIn(2, 16)
+            dailyStudyHours = dailyHours.coerceIn(2, DAILY_HOURS_MAX)
         )
         _statsFlow.value = updated
         persist(context, updated)
@@ -418,7 +426,7 @@ object OfflineStudyVault {
     fun updateDailyHours(context: Context, dailyHours: Int) {
         ensureInitialized(context)
         val updated = _statsFlow.value.copy(
-            dailyStudyHours = dailyHours.coerceIn(2, 16)
+            dailyStudyHours = dailyHours.coerceIn(2, DAILY_HOURS_MAX)
         )
         _statsFlow.value = updated
         persist(context, updated)

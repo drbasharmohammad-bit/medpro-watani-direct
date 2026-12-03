@@ -47,6 +47,13 @@ import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
  * only the page background and card surface follow the app theme so
  * the section never glares against a dark app.
  */
+// D1 (Wave-5 cluster 4, coordinator ruling): FaColors IS the
+// First Aid palette — every literal sits inside `val <Name> =
+// Color(0x…)`, where the property name already names the value;
+// the literal is the design token's own definition (the
+// SeasonalCream pattern in Color.kt, applied at the palette's
+// definition site).
+@Suppress("MagicNumber")
 object FaColors {
     val Maroon = Color(0xFF5E1224)
     val MaroonDeep = Color(0xFF42091A)
@@ -185,6 +192,10 @@ fun faLine(): Color = when {
 
 /** Progress-bar track: warm ivory in light mode, dark surface-variant
  * in dark mode. */
+// D1 (Wave-5 cluster 4): the track fallback colour below is a
+// design-definition value of this design file (same ruling as
+// FaColors above).
+@Suppress("MagicNumber")
 @Composable
 fun faTrack(): Color =
     if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant else Color(0xFFF0E7DB)

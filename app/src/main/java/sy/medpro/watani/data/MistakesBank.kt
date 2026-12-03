@@ -88,6 +88,9 @@ data class MistakeEntry(
  * files) fall back to a content hash of the normalized stem.
  */
 object MistakeKeys {
+    private const val FNV_OFFSET_BASIS_64_SIGNED = -3750763034362895579L
+    private const val FNV_PRIME_64 = 1099511628211L
+
     fun composeKey(
         bank: String,
         file: String,
@@ -120,10 +123,10 @@ object MistakeKeys {
      * out so the fallback key can never drift). */
     fun stemHash(stem: String): String {
         val normalized = stem.trim().replace(Regex("\\s+"), " ").lowercase()
-        var hash = -3750763034362895579L // FNV offset basis 14695981039346656037 (signed)
+        var hash = FNV_OFFSET_BASIS_64_SIGNED // FNV offset basis 14695981039346656037 (signed)
         for (ch in normalized) {
             hash = hash xor ch.code.toLong()
-            hash *= 1099511628211L // FNV prime
+            hash *= FNV_PRIME_64 // FNV prime
         }
         return java.lang.Long.toHexString(hash)
     }
@@ -147,15 +150,18 @@ data class MistakeSrsState(
 object MistakesSrs {
     const val DAY_MS: Long = 86_400_000L
     const val FIRST_INTERVAL_DAYS: Int = 1
+    const val SRS_INTERVAL_STAGE_2_DAYS: Int = 3
+    const val SRS_INTERVAL_STAGE_3_DAYS: Int = 7
+    const val SRS_INTERVAL_FINAL_DAYS: Int = 21
     const val MASTERY_MIN_INTERVAL_DAYS: Int = 7
     const val MASTERY_STREAK: Int = 2
 
     fun initial(): MistakeSrsState = MistakeSrsState(FIRST_INTERVAL_DAYS, 0, false)
 
     fun nextIntervalDays(current: Int): Int = when {
-        current < 3 -> 3
-        current < 7 -> 7
-        else -> 21
+        current < SRS_INTERVAL_STAGE_2_DAYS -> SRS_INTERVAL_STAGE_2_DAYS
+        current < SRS_INTERVAL_STAGE_3_DAYS -> SRS_INTERVAL_STAGE_3_DAYS
+        else -> SRS_INTERVAL_FINAL_DAYS
     }
 
     fun onWrong(state: MistakeSrsState): MistakeSrsState =

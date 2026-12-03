@@ -72,6 +72,8 @@ import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.lineColor
 import sy.medpro.watani.ui.theme.successInk
 
+private const val SHUFFLE_GUARD_MAX = 12
+
 /**
  * OSCE procedures wing (build 1.2.6) — the «الإجراءات» entry inside
  * the OSCE section. Content = osce_procedures.json (15 procedures with
@@ -445,7 +447,7 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
         var shuffled = ordered.shuffled()
         if (total > 2) {
             var guard = 0
-            while (shuffled == ordered && guard < 12) {
+            while (shuffled == ordered && guard < SHUFFLE_GUARD_MAX) {
                 shuffled = ordered.shuffled()
                 guard++
             }

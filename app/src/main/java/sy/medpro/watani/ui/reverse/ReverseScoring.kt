@@ -31,6 +31,12 @@ const val COMPLETE_KEY_POINTS = 5
 const val COMPLETE_TRUE_WEAK_POINTS = 2
 const val INTRUDER_PENALTY = -1
 const val DANGEROUS_INTRUDER_PENALTY = -3
+const val DISCRIMINATING_DEFAULT_POINTS = 3
+const val DIFFICULTY_HIGH = 3
+const val PERCENT_FACTOR = 100
+const val BAND_COMPLETE_MIN = 90
+const val BAND_GOOD_MIN = 70
+const val BAND_PARTIAL_MIN = 50
 
 fun patternLabel(pattern: String?): String = when (pattern) {
     ReversePatterns.BUILD -> "ركّب الصورة"
@@ -42,7 +48,7 @@ fun patternLabel(pattern: String?): String = when (pattern) {
 fun difficultyLabel(difficulty: Int?): String = when (difficulty) {
     1 -> "تمهيدي"
     2 -> "مستوى الامتحان"
-    3 -> "مميِّز عالٍ"
+    DIFFICULTY_HIGH -> "مميِّز عالٍ"
     else -> ""
 }
 
@@ -59,7 +65,7 @@ fun ReverseFeatureDto.isIntruder(): Boolean =
  * kind default. Intruder penalties come from kind only: -1 / -3.
  */
 fun featureSelectionPoints(feature: ReverseFeatureDto): Int = when (feature.kind) {
-    ReverseKinds.DISCRIMINATING -> feature.points ?: 3
+    ReverseKinds.DISCRIMINATING -> feature.points ?: DISCRIMINATING_DEFAULT_POINTS
     ReverseKinds.SUPPORTIVE -> feature.points ?: 1
     ReverseKinds.INTRUDER -> INTRUDER_PENALTY
     ReverseKinds.DANGEROUS_INTRUDER -> DANGEROUS_INTRUDER_PENALTY
@@ -82,9 +88,9 @@ data class BuildResult(
 
 /** Verbal rating for a build round, by percentage of the max score. */
 fun buildRating(percent: Int): String = when {
-    percent >= 90 -> "صورة مكتملة"
-    percent >= 70 -> "صورة جيدة — راجع الفجوات"
-    percent >= 50 -> "صورة ناقصة"
+    percent >= BAND_COMPLETE_MIN -> "صورة مكتملة"
+    percent >= BAND_GOOD_MIN -> "صورة جيدة — راجع الفجوات"
+    percent >= BAND_PARTIAL_MIN -> "صورة ناقصة"
     else -> "أعد بناء الصورة"
 }
 
@@ -101,7 +107,7 @@ fun scoreBuild(round: ReverseRoundDto, selectedIndices: Set<Int>): BuildResult {
     }
     val max = buildMaxScore(round)
     val score = maxOf(0, raw)
-    val percent = if (max > 0) (score * 100) / max else 0
+    val percent = if (max > 0) (score * PERCENT_FACTOR) / max else 0
     return BuildResult(
         score = score,
         maxScore = max,

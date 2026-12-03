@@ -51,6 +51,12 @@ import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 
+// Wave5-C4 named constants (values unchanged).
+private const val HTTP_OK = 200
+private const val HTTP_UNAUTHORIZED = 401
+private const val HTTP_FORBIDDEN = 403
+private const val XP_PER_CORRECT_ANSWER = 25
+
 data class LeaderboardUser(val rank: Int, val name: String, val score: Int, val university: String)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -96,7 +102,7 @@ fun LeaderboardScreen() {
             // رمز Google ID للمصادقة، و403 تعني «للمفعّلين فقط».
             val result = WorkerActivationApi.getFromWorker(user, "/v1/leaderboard?limit=50")
             when (result.code) {
-                200 -> {
+                HTTP_OK -> {
                     val entries = JSONObject(result.body ?: "{}").optJSONArray("entries")
                     val parsed = mutableListOf<LeaderboardUser>()
                     if (entries != null) {
@@ -115,12 +121,12 @@ fun LeaderboardScreen() {
                     users = parsed
                     isLoading = false
                 }
-                403 -> {
+                HTTP_FORBIDDEN -> {
                     notActivated = true
                     users = emptyList()
                     isLoading = false
                 }
-                401 -> {
+                HTTP_UNAUTHORIZED -> {
                     needsSignIn = true
                     users = emptyList()
                     isLoading = false
@@ -186,7 +192,7 @@ fun LeaderboardScreen() {
                                 ) {
                                     Text("نقاطك (على جهازك)", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                                     Text(
-                                        "${vaultStats.totalCorrect * 25} نقطة",
+                                        "${vaultStats.totalCorrect * XP_PER_CORRECT_ANSWER} نقطة",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
                                         color = brandInk()

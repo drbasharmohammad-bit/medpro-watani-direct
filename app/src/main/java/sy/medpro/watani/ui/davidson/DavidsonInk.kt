@@ -2,6 +2,7 @@ package sy.medpro.watani.ui.davidson
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import sy.medpro.watani.ui.theme.MutedOnDarkSurface
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.TextPrimary
 import sy.medpro.watani.ui.theme.TextSecondary
@@ -15,7 +16,7 @@ import sy.medpro.watani.ui.theme.wataniDarkTheme
  *  TooManyFunctions threshold. */
 
 /** Muted ink on dark Davidson surfaces (warm ivory-grey, ~7:1). */
-val DavMutedDark: Color = Color(0xFFD8C7B8)
+val DavMutedDark: Color = MutedOnDarkSurface
 
 @Composable
 fun davInk(): Color = when {

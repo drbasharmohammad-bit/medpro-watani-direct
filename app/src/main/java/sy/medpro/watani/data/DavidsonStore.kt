@@ -680,7 +680,7 @@ class DavidsonStore(context: Context) {
     private fun backoffBeforeRetry(attempt: Int) {
         if (attempt < MAX_FETCH_ATTEMPTS - 1) {
             try {
-                Thread.sleep(if (attempt == 0) 1_000L else 3_000L)
+                Thread.sleep(if (attempt == 0) RETRY_DELAY_FIRST_MS else RETRY_DELAY_NEXT_MS)
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
             }
@@ -776,6 +776,8 @@ class DavidsonStore(context: Context) {
 
     companion object {
 
+        private const val RETRY_DELAY_FIRST_MS = 1_000L
+        private const val RETRY_DELAY_NEXT_MS = 3_000L
         /** 1.2.70 M12 test seam: how many times the fingerprint
          * manifest was read from disk in this process. The M12 unit
          * test asserts one isDownloaded call over many ids performs

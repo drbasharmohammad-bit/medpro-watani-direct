@@ -1,3 +1,14 @@
+// D3 (Wave-5 cluster 4, coordinator ruling): this file is a
+// definition table of published clinical scores (Child-Pugh, Ranson,
+// Rockall, Alvarado, TIMI, SOFA, NIHSS, NEWS2…) — every flagged
+// number is a band bound or point value of a published instrument,
+// audited verbatim against the published scores; extracting them
+// into per-score constants would make the tables harder to audit
+// against the instruments, which is this file's primary safety
+// property. Definition-site suppression, same doctrine as the
+// palette files (D1).
+@file:Suppress("MagicNumber")
+
 package sy.medpro.watani.ui.clinical
 
 // محرك المقاييس النقطية (Point-based clinical scores) للمقاييس الوصفية الـ19

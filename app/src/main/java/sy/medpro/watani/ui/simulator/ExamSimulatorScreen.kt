@@ -88,6 +88,15 @@ import sy.medpro.watani.ui.theme.lineColor
 import sy.medpro.watani.ui.theme.successInk
 import java.io.File
 
+// Wave5-C4 named constants (values unchanged).
+private const val DEFAULT_TIMER_MINUTES = 15
+private const val TIMER_OPTION_MINUTES_SHORT = 10
+private const val TIMER_OPTION_MINUTES_LONG = 30
+private const val SECONDS_PER_MINUTE = 60
+private const val TICK_MILLIS = 1000L
+private const val PERCENT_FACTOR = 100
+private const val RULED_OUT_ALPHA = 0.45f
+
 /**
  * Builds one sitting (1.2.71, diagnosis items B-1/B-2/B-3/B-6):
  * reads the downloaded section cache, maps every envelope
@@ -169,8 +178,8 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var mode by remember { mutableStateOf("SETUP") } // SETUP, RUNNING, REPORT
     var selectedSpecialty by remember { mutableStateOf("شامل - جميع الاختصاصات") }
-    var timerMinutes by remember { mutableStateOf(15) }
-    var remainingSeconds by remember { mutableStateOf(15 * 60) }
+    var timerMinutes by remember { mutableStateOf(DEFAULT_TIMER_MINUTES) }
+    var remainingSeconds by remember { mutableStateOf(DEFAULT_TIMER_MINUTES * SECONDS_PER_MINUTE) }
     var currentIndex by remember { mutableStateOf(0) }
     var answers by remember { mutableStateOf(mapOf<Int, Int>()) }
     var ruledOut by remember { mutableStateOf(mapOf<Int, Set<Int>>()) }
@@ -191,9 +200,9 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
 
     LaunchedEffect(mode) {
         if (mode == "RUNNING") {
-            remainingSeconds = timerMinutes * 60
+            remainingSeconds = timerMinutes * SECONDS_PER_MINUTE
             while (remainingSeconds > 0 && mode == "RUNNING") {
-                delay(1000)
+                delay(TICK_MILLIS)
                 remainingSeconds--
             }
             if (remainingSeconds == 0 && mode == "RUNNING") {
@@ -267,8 +276,8 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                 Column {
                     SlimBarTitle("محاكاة الامتحان الوطني الموحد", maxFontSize = 15.sp, minFontSize = 11.sp)
                     if (mode == "RUNNING") {
-                        val mm = remainingSeconds / 60
-                        val ss = remainingSeconds % 60
+                        val mm = remainingSeconds / SECONDS_PER_MINUTE
+                        val ss = remainingSeconds % SECONDS_PER_MINUTE
                         Text(
                             text = String.format("الزمن المتبقي: %02d:%02d • سؤال %d من %d", mm, ss, currentIndex + 1, activeQuestions.size),
                             fontSize = 10.sp,
@@ -335,7 +344,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
 
                             Text("الزمن المخصص للجلسة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                listOf(10, 15, 30).forEach { mins ->
+                                listOf(TIMER_OPTION_MINUTES_SHORT, DEFAULT_TIMER_MINUTES, TIMER_OPTION_MINUTES_LONG).forEach { mins ->
                                     FilterChip(
                                         selected = timerMinutes == mins,
                                         onClick = { timerMinutes = mins },
@@ -497,7 +506,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                                     border = BorderStroke(1.5.dp, if (isSel) brandInk() else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .alpha(if (isRule) 0.45f else 1f)
+                                        .alpha(if (isRule) RULED_OUT_ALPHA else 1f)
                                         .clickable {
                                             answers = answers.toMutableMap().apply { put(currentIndex, optIdx) }
                                         }
@@ -573,7 +582,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                 val correctCount = activeQuestions.indices.count { idx ->
                     answers[idx] == activeQuestions[idx].correctIndex
                 }
-                val percent = if (activeQuestions.isEmpty()) 0 else (correctCount * 100) / activeQuestions.size
+                val percent = if (activeQuestions.isEmpty()) 0 else (correctCount * PERCENT_FACTOR) / activeQuestions.size
 
                 // 1.2.67 Girl celebration: the report is a RESULT
                 // surface (the session is finished) — in Girl mode

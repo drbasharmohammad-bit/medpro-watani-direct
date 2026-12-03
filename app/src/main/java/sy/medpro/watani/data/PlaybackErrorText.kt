@@ -1,5 +1,10 @@
 package sy.medpro.watani.data
 
+import androidx.media3.common.PlaybackException
+
+private const val DECODER_ERROR_FAMILY_MIN = 3000
+private const val DECODER_ERROR_FAMILY_MAX = 3999
+
 /**
  * نص خطأ تشغيل الفيديو الودّي (بناء 1.2.31).
  *
@@ -17,11 +22,17 @@ package sy.medpro.watani.data
  * دالة نقية على عدد صحيح — قابلة للاختبار خارج الجهاز.
  */
 fun playbackErrorMessage(errorCode: Int): String = when (errorCode) {
-    2001, 2002, 2003, 2004 ->
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+    PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE,
+    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
         "تعذّر الاتصال بخادم الفيديو — تحقق من الإنترنت ثم أعد المحاولة."
-    2005, 2006, 2007, 2008 ->
+    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+    PlaybackException.ERROR_CODE_IO_NO_PERMISSION,
+    PlaybackException.ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED,
+    PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE ->
         "تعذّر الوصول إلى ملف الفيديو على هذا الجهاز."
-    in 3000..3999 ->
+    in DECODER_ERROR_FAMILY_MIN..DECODER_ERROR_FAMILY_MAX ->
         "حدثت مشكلة أثناء فكّ تشفير الفيديو على هذا الجهاز."
     else ->
         "حدث خطأ أثناء تشغيل الفيديو."

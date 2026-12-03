@@ -1,5 +1,7 @@
 package sy.medpro.watani.data
 
+private const val LINKED_HASH_MAP_LOAD_FACTOR = 0.75f
+
 /**
  * In-memory parsed-envelope cache (build 1.2.27, doctor's device
  * report 16 Nov 2026: «يبقى وقتًا حتى يبدأ الاختبار»).
@@ -25,7 +27,7 @@ class EnvelopeCache<V>(
     private class Entry<V>(val hash: String, val weight: Int, val value: V)
 
     // Access-ordered: iteration order is least-recently-used first.
-    private val entries = LinkedHashMap<String, Entry<V>>(0, 0.75f, true)
+    private val entries = LinkedHashMap<String, Entry<V>>(0, LINKED_HASH_MAP_LOAD_FACTOR, true)
     private var totalWeight = 0
 
     /** The cached value for [path] ONLY when it was parsed from

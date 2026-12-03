@@ -39,6 +39,12 @@ import sy.medpro.watani.data.EcgStripDto
 import sy.medpro.watani.ui.theme.brandInk
 import kotlin.random.Random
 
+private const val DRAW_WEIGHT_MAX = 6
+private const val DISTRACTOR_COUNT = 3
+private const val TOTAL_ROUNDS = 10
+private const val SECONDS_PER_ROUND = 10
+private const val ROUND_TICK_MS = 1000L
+
 private data class DrillQuestion(
     val strip: EcgStripDto,
     val correct: EcgPatternDto,
@@ -54,14 +60,14 @@ private fun buildQuestion(envelope: EcgEnvelope, store: EcgProgressStore, exclud
     // Adaptive weighting: strips of often-missed patterns weigh more.
     val pool = strips.filter { it.id !in excludeStripIds }.ifEmpty { strips }
     val weighted = pool.flatMap { strip ->
-        val w = store.drawWeight(strip.patternId!!).coerceIn(1, 6)
+        val w = store.drawWeight(strip.patternId!!).coerceIn(1, DRAW_WEIGHT_MAX)
         List(w) { strip }
     }
     val strip = weighted[Random.nextInt(weighted.size)]
     val correct = patternsById[strip.patternId] ?: return null
     val sameCategory = patterns.filter { it.id != correct.id && it.category == correct.category }
     val others = patterns.filter { it.id != correct.id && it.category != correct.category }
-    val distractors = (sameCategory.shuffled() + others.shuffled()).take(3)
+    val distractors = (sameCategory.shuffled() + others.shuffled()).take(DISTRACTOR_COUNT)
     val options = (listOf(correct) + distractors).shuffled()
     return DrillQuestion(strip, correct, options)
 }
@@ -80,8 +86,8 @@ fun FlashDrillScreen(
     onOpenPattern: (String) -> Unit,
     onBack: () -> Unit
 ) {
-    val totalRounds = 10
-    val secondsPerRound = 10
+    val totalRounds = TOTAL_ROUNDS
+    val secondsPerRound = SECONDS_PER_ROUND
 
     var round by remember { mutableIntStateOf(0) }
     var question by remember { mutableStateOf<DrillQuestion?>(null) }
@@ -132,7 +138,7 @@ fun FlashDrillScreen(
         val interactionLocked = !started || finished || pickedId != null || timedOut
         if (interactionLocked) return@LaunchedEffect
         while (secondsLeft > 0) {
-            delay(1000)
+            delay(ROUND_TICK_MS)
             secondsLeft--
         }
         if (pickedId == null && !finished) {

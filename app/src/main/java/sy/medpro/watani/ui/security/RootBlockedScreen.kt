@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import sy.medpro.watani.ui.theme.BlockedMessageInk
 import sy.medpro.watani.ui.theme.MaroonPrimary
 
 /**
@@ -79,7 +80,7 @@ fun RootBlockedScreen(onClose: () -> Unit) {
                     Text(
                         text = "لا يعمل التطبيق على الأجهزة المروّتة حفاظًا على أمان المحتوى",
                         fontSize = 16.sp,
-                        color = Color(0xFF333333),
+                        color = BlockedMessageInk,
                         textAlign = TextAlign.Center,
                     )
                     Spacer(modifier = Modifier.height(20.dp))

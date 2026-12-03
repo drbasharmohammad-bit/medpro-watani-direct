@@ -153,7 +153,7 @@ class FocusSessionService : Service() {
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 .setShowWhen(true)
-                .setWhen(System.currentTimeMillis() + state.timeLeftSec * 1000L)
+                .setWhen(System.currentTimeMillis() + state.timeLeftSec * MILLIS_PER_SECOND)
         } else {
             builder
                 .setContentText(FocusBarMath.pausedLine(state.timeLeftSec))
@@ -186,6 +186,8 @@ class FocusSessionService : Service() {
     companion object {
         const val ACTION_TOGGLE = "sy.medpro.watani.action.FOCUS_TOGGLE"
         const val ACTION_FINISH = "sy.medpro.watani.action.FOCUS_FINISH"
+
+        private const val MILLIS_PER_SECOND = 1000L
 
         private const val REQ_CONTENT = 8200
         private const val REQ_TOGGLE = 8201

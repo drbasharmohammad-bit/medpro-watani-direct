@@ -26,6 +26,9 @@ import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 import java.io.File
 
+private const val PERCENT_FACTOR = 100
+private const val BYTES_PER_MEGABYTE_DECIMAL = 1_000_000.0
+
 /**
  * Booklet helpers (merge phase 5): a booklet is «متاح دائمًا» — its
  * button shows regardless of progress; the PDF downloads on FIRST
@@ -177,7 +180,7 @@ fun FirstAidBookletOpener.RenderDialogs() {
                 ) {
                     CircularProgressIndicator()
                     Text(
-                        "${(p * 100).toInt()}%",
+                        "${(p * PERCENT_FACTOR).toInt()}%",
                         fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp
                     )
                 }
@@ -216,7 +219,7 @@ fun BookletRow(
         repo.getFirstAidBookletFile("firstaid/${booklet.file.orEmpty()}")
     }
     val downloaded = local.exists() && local.length() > 0
-    val sizeMb = (booklet.size ?: 0L) / 1_000_000.0
+    val sizeMb = (booklet.size ?: 0L) / BYTES_PER_MEGABYTE_DECIMAL
     FaCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         androidx.compose.foundation.layout.Row(
             modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),

@@ -743,7 +743,7 @@ fun OfflineEcgAtlasScreen(onBack: () -> Unit) {
                             ) {
                                 Text(leads, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = brandInk(), modifier = Modifier.weight(1f))
                                 Text(wall, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                Text(artery, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk(), modifier = Modifier.weight(1.2f))
+                                Text(artery, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk(), modifier = Modifier.weight(ARTERY_COLUMN_WEIGHT))
                             }
                         }
                     }
@@ -754,7 +754,7 @@ fun OfflineEcgAtlasScreen(onBack: () -> Unit) {
 }
 
 /** أوزان المراحل المعيارية للمخطط (باطنة/جراحة/أطفال/نسائية/صغريات/مراجعة). */
-private val STUDY_PHASE_WEIGHTS = listOf(30, 25, 15, 15, 5, 10)
+private val STUDY_PHASE_WEIGHTS = listOf(PHASE_WT_INTERNAL, PHASE_WT_SURGERY, PHASE_WT_PEDS, PHASE_WT_OBGYN, PHASE_WT_MINORS, PHASE_WT_REVISION)
 
 /**
  * توزيع أيام الدراسة على المراحل الست بأسلوب «أكبر باقٍ» (Largest Remainder)
@@ -775,8 +775,8 @@ private val STUDY_PHASE_WEIGHTS = listOf(30, 25, 15, 15, 5, 10)
  */
 fun allocateStudyPhaseDays(totalDays: Int): List<Int> {
     val d = totalDays.coerceAtLeast(1)
-    val floors = STUDY_PHASE_WEIGHTS.map { (d * it) / 100 }
-    val remainders = STUDY_PHASE_WEIGHTS.map { (d * it) % 100 }
+    val floors = STUDY_PHASE_WEIGHTS.map { (d * it) / PERCENT_FACTOR }
+    val remainders = STUDY_PHASE_WEIGHTS.map { (d * it) % PERCENT_FACTOR }
     var leftover = d - floors.sum()
     val order = STUDY_PHASE_WEIGHTS.indices.sortedWith(
         compareByDescending<Int> { remainders[it] }
@@ -809,9 +809,9 @@ fun SmartStudyPlannerScreen(onBack: () -> Unit) {
         val internalDays = phaseDays[0]
         val surgeryDays = phaseDays[1]
         val pedsDays = phaseDays[2]
-        val obgynDays = phaseDays[3]
-        val minorDays = phaseDays[4]
-        val revDays = phaseDays[5]
+        val obgynDays = phaseDays[PHASE_INDEX_OBGYN]
+        val minorDays = phaseDays[PHASE_INDEX_MINORS]
+        val revDays = phaseDays[PHASE_INDEX_REVISION]
 
         listOf(
             StudyPhaseAllocation(
@@ -901,7 +901,7 @@ fun SmartStudyPlannerScreen(onBack: () -> Unit) {
                         Spacer(modifier = Modifier.height(6.dp))
                         if (stats.adminExamDateMillis == null) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(listOf(15, 30, 45, 60, 75, 90)) { days ->
+                            items(PLANNER_DAY_OPTIONS) { days ->
                                 FilterChip(
                                     selected = stats.examDaysRemaining == days,
                                     onClick = { OfflineStudyVault.updateStudyPlannerConfig(context, days, stats.dailyStudyHours) },
@@ -919,7 +919,7 @@ fun SmartStudyPlannerScreen(onBack: () -> Unit) {
                         Text("ساعات الدراسة الصافية يومياً: ${stats.dailyStudyHours} ساعات", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(modifier = Modifier.height(6.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(listOf(4, 6, 8, 10, 12)) { hrs ->
+                            items(PLANNER_HOUR_OPTIONS) { hrs ->
                                 FilterChip(
                                     selected = stats.dailyStudyHours == hrs,
                                     onClick = { OfflineStudyVault.updateDailyHours(context, hrs) },
@@ -982,7 +982,7 @@ fun SmartStudyPlannerScreen(onBack: () -> Unit) {
                         }
                         Surface(color = GoldAccent, shape = RoundedCornerShape(8.dp)) {
                             Text(
-                                text = "${(completedCount * 100) / 6}%",
+                                text = "${(completedCount * PERCENT_FACTOR) / PHASE_COUNT}%",
                                 color = MaroonDeep,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -1165,21 +1165,21 @@ fun OfflineClinicalCalculatorsScreen(onBack: () -> Unit, initialTab: Int = 0) {
                     }
                 }
             } else {
-                val ph = phInput.toFloatOrNull() ?: 7.40f
-                val pco2 = pco2Input.toFloatOrNull() ?: 40f
-                val hco3 = hco3Input.toFloatOrNull() ?: 24f
-                val na = naInput.toFloatOrNull() ?: 140f
-                val cl = clInput.toFloatOrNull() ?: 104f
+                val ph = phInput.toFloatOrNull() ?: ABG_PH_DEFAULT
+                val pco2 = pco2Input.toFloatOrNull() ?: ABG_PCO2_DEFAULT_MMHG
+                val hco3 = hco3Input.toFloatOrNull() ?: ABG_HCO3_DEFAULT_MEQ_L
+                val na = naInput.toFloatOrNull() ?: ABG_NA_DEFAULT_MEQ_L
+                val cl = clInput.toFloatOrNull() ?: ABG_CL_DEFAULT_MEQ_L
                 val anionGap = na - (cl + hco3)
 
                 val disorder = when {
-                    ph < 7.35f && hco3 < 22f ->
-                        if (anionGap > 12f) "حماض استقلابي مرتفع الفجوة الأنيونية (High Anion Gap Metabolic Acidosis " +
+                    ph < ABG_PH_ACIDOSIS_LIMIT && hco3 < ABG_HCO3_LOW_LIMIT_MEQ_L ->
+                        if (anionGap > ABG_ANION_GAP_HIGH_LIMIT_MEQ_L) "حماض استقلابي مرتفع الفجوة الأنيونية (High Anion Gap Metabolic Acidosis " +
                             "- MUDPILES/DKA)"
                             else "حماض استقلابي طبيعي الفجوة الأنيونية (مفرط الكلور - إسهال أو RTA)"
-                    ph < 7.35f && pco2 > 45f -> "حماض تنفسي (Respiratory Acidosis - نقص تهوية / COPD)"
-                    ph > 7.45f && hco3 > 26f -> "قلاء استقلابي (Metabolic Alkalosis - إقياءات متكررة / تضيق بواب / مدرات)"
-                    ph > 7.45f && pco2 < 35f -> "قلاء تنفسي (Respiratory Alkalosis - فرط تهوية / صمة رئوية)"
+                    ph < ABG_PH_ACIDOSIS_LIMIT && pco2 > ABG_PCO2_HIGH_LIMIT_MMHG -> "حماض تنفسي (Respiratory Acidosis - نقص تهوية / COPD)"
+                    ph > ABG_PH_ALKALOSIS_LIMIT && hco3 > ABG_HCO3_HIGH_LIMIT_MEQ_L -> "قلاء استقلابي (Metabolic Alkalosis - إقياءات متكررة / تضيق بواب / مدرات)"
+                    ph > ABG_PH_ALKALOSIS_LIMIT && pco2 < ABG_PCO2_LOW_LIMIT_MMHG -> "قلاء تنفسي (Respiratory Alkalosis - فرط تهوية / صمة رئوية)"
                     else -> "توازن حمضي قلوي ضمن الحدود الطبيعية أو اضطراب مختلط معوض"
                 }
 

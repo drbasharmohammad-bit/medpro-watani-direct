@@ -74,6 +74,21 @@ val MarkdownChipPaper = Color(0xFFFFF8EC)
 val MarkdownQuotePaper = Color(0xFFFBF7F0)
 val GoogleButtonBorder = Color(0xFFDADCE0)
 val RoseOutline = Color(0xFFEFE6DA)
+// Wave5-C4 second half (ب2) tokens, added for the First Aid / ECG /
+// misc alias cures; their literals join D1's definition-site scope
+// in this file, exactly like the reader tokens above.
+val EcgPaper = Color(0xFFFFFBFB)
+val MutedOnDarkSurface = Color(0xFFD8C7B8)
+val BlockedMessageInk = Color(0xFF333333)
+val FaCorrectBorder = Color(0xFFBFE0CF)
+val FaWrongBorder = Color(0xFFEFC9BF)
+val FaHeroGoldText = Color(0xFF97824F)
+val FaCaptionOnHero = Color(0xFFE4CFAF)
+val FaHeroCream = Color(0xFFFFF7EA)
+val UnitDividerWarm = Color(0xFFEFE3D3)
+val WidgetGoldAccent = Color(0xFFD4AF37)
+val IvoryGradientWarm = Color(0xFFFBF4E2)
+val FaQuizBorder = Color(0xFFEDDFC0)
 
 // Dark Theme Surfaces & Backgrounds — NEUTRAL CHARCOAL family
 // (1.2.67 night-mode rebuild, the doctor's direct order «ابحث و زبط

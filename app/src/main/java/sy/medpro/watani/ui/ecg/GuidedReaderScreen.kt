@@ -33,6 +33,14 @@ import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.data.EcgStripDto
 import sy.medpro.watani.ui.theme.brandInk
 
+private const val DEFAULT_HEART_RATE_BPM = 75
+private const val RATE_OPTION_STEP_UP_BPM = 15
+private const val RATE_OPTION_STEP_DOWN_BPM = 12
+private const val RATE_OPTION_MIN_BPM = 35
+private const val PICK_OPTION_COUNT = 3
+private const val LAST_STEP_INDEX = 4
+private const val STRIP_COLUMN_WEIGHT = 1.25f
+
 /**
  * The guided reader (build 1.2.4): the student reads one real strip
  * through the five-step method. The first three steps are picks
@@ -60,18 +68,18 @@ fun GuidedReaderScreen(
 
     // Options for the pick steps, built once per strip.
     val rateOptions = remember(strip.id) {
-        val hr = strip.hr ?: 75
-        listOf(hr, hr + 15, (hr - 12).coerceAtLeast(35)).distinct().map { it.toString() }.shuffled()
+        val hr = strip.hr ?: DEFAULT_HEART_RATE_BPM
+        listOf(hr, hr + RATE_OPTION_STEP_UP_BPM, (hr - RATE_OPTION_STEP_DOWN_BPM).coerceAtLeast(RATE_OPTION_MIN_BPM)).distinct().map { it.toString() }.shuffled()
     }
     val rhythmOptions = remember(strip.id) {
         val correct = guided?.rhythmAr ?: "نظم جيبي منتظم"
         (listOf(correct) + listOf("نظم جيبي منتظم", "رجفان أذيني", "تسرّع جيبي", "حصار أذيني بطيني كامل")
-            .filter { it != correct }).distinct().take(3).shuffled()
+            .filter { it != correct }).distinct().take(PICK_OPTION_COUNT).shuffled()
     }
     val axisOptions = remember(strip.id) {
         val correct = guided?.axisAr ?: "محور طبيعي"
         (listOf(correct) + listOf("محور طبيعي", "انحراف محور أيسر", "انحراف محور أيمن", "محور متطرّف")
-            .filter { it != correct }).distinct().take(3).shuffled()
+            .filter { it != correct }).distinct().take(PICK_OPTION_COUNT).shuffled()
     }
 
     fun correctForStep(s: Int): String? = when (s) {
@@ -234,13 +242,13 @@ fun GuidedReaderScreen(
                                 findings.forEach { Text("• $it", fontSize = 13.sp) }
                             }
                         }
-                        if (step == 4 && !revealed) {
+                        if (step == LAST_STEP_INDEX && !revealed) {
                             Spacer(Modifier.height(10.dp))
                             OutlinedButton(onClick = { revealed = true }) {
                                 Text("اكشف الخلاصة")
                             }
                         }
-                        if (step == 4 && revealed) {
+                        if (step == LAST_STEP_INDEX && revealed) {
                             guided?.conclusionAr?.let {
                                 Text("الخلاصة: $it", fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             }
@@ -252,7 +260,7 @@ fun GuidedReaderScreen(
                             Spacer(Modifier.height(12.dp))
                             Button(
                                 onClick = {
-                                    if (step >= 4) {
+                                    if (step >= LAST_STEP_INDEX) {
                                         strip.id?.let { store.markGuidedDone(it) }
                                         finished = true
                                     } else {
@@ -263,7 +271,7 @@ fun GuidedReaderScreen(
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(if (step >= 4) "إنهاء القراءة" else "الخطوة التالية")
+                                Text(if (step >= LAST_STEP_INDEX) "إنهاء القراءة" else "الخطوة التالية")
                             }
                         }
                     }
@@ -276,7 +284,7 @@ fun GuidedReaderScreen(
             if (isExpandedWidth()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(
-                        modifier = Modifier.weight(1.25f),
+                        modifier = Modifier.weight(STRIP_COLUMN_WEIGHT),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) { stripsBlock() }
                     Column(

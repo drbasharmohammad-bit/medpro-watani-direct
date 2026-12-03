@@ -303,7 +303,7 @@ fun QuizScreen(
             }
         }
         while (true) {
-            delay(1000)
+            delay(TICK_MILLIS)
             activeQuestionTimerSeconds++
         }
     }
@@ -345,7 +345,7 @@ fun QuizScreen(
         if (questionTimes.isEmpty()) 0 else questionTimes.values.sum() / questionTimes.size
     }
     val accuracyPercent = remember(selectedAnswers, score) {
-        if (selectedAnswers.isEmpty()) 0 else (score * 100) / selectedAnswers.size
+        if (selectedAnswers.isEmpty()) 0 else (score * PERCENT_FACTOR) / selectedAnswers.size
     }
     val pacerColor by animateColorAsState(
         targetValue = when {
@@ -907,7 +907,7 @@ private fun DawraResultsCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(subjectName, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    val pct = if (answered > 0) (correct * 100) / answered else 0
+                    val pct = if (answered > 0) (correct * PERCENT_FACTOR) / answered else 0
                     Text(
                         "$correct صحيحة من $answered مُجابة ($pct%)",
                         fontSize = 12.sp,
@@ -1219,7 +1219,7 @@ fun QuestionCard(
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .alpha(if (isRuledOut) 0.45f else 1f)
+                        .alpha(if (isRuledOut) RULED_OUT_ALPHA else 1f)
                         .clickable(enabled = !isAnswered) { onOptionSelected(optIndex) }
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
@@ -1250,7 +1250,7 @@ fun QuestionCard(
                                     Icon(
                                         imageVector = if (isRuledOut) Icons.Default.Undo else Icons.Default.StrikethroughS,
                                         contentDescription = "شطب واستبعاد الخيار",
-                                        tint = if (isRuledOut) brandInk() else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                                        tint = if (isRuledOut) brandInk() else MaterialTheme.colorScheme.onSurface.copy(alpha = RULED_OUT_ALPHA),
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -1314,8 +1314,8 @@ fun QuestionCard(
 
             AnimatedVisibility(
                 visible = isAnswered,
-                enter = expandVertically(animationSpec = tween(280)) + fadeIn(),
-                exit = shrinkVertically(animationSpec = tween(200)) + fadeOut()
+                enter = expandVertically(animationSpec = tween(EXPLANATION_EXPAND_MS)) + fadeIn(),
+                exit = shrinkVertically(animationSpec = tween(EXPLANATION_COLLAPSE_MS)) + fadeOut()
             ) {
                 Column {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -1366,7 +1366,7 @@ fun QuestionCard(
                     // (it arrives in the zubda field), in the same card
                     // chrome as the explanation card.
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = EXPLANATION_CARD_TINT_ALPHA),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1385,7 +1385,7 @@ fun QuestionCard(
                     // is gone. The card renders only with real text.
                     if (!question.explanation.isNullOrBlank()) {
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = EXPLANATION_CARD_TINT_ALPHA),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {

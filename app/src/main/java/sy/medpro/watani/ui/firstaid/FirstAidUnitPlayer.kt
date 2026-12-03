@@ -243,7 +243,7 @@ fun FirstAidUnitPlayer(
 
         FaStage.EXIT -> FirstAidQuizPlayer(
             title = "اختبار الخروج",
-            subtitle = "$title • ${FA_EXIT_TIME_SECONDS / 60} دقائق • النجاح من 60%",
+            subtitle = "$title • ${FA_EXIT_TIME_SECONDS / SECONDS_PER_MINUTE} دقائق • النجاح من 60%",
             items = pack.exitcheck.orEmpty().mapIndexed { i, q -> q.toFaQuizItem(i) },
             timedSeconds = FA_EXIT_TIME_SECONDS,
             onWrong = { wireWrong(it) },
@@ -441,13 +441,13 @@ private fun FaUnitHome(
             // 1.2.38: the exit check is openable directly like every
             // stage (no hard locks); ≥60% stays the DEFINITION of
             // completing the unit, not an opening gate.
-            "${pack.exitcheck.orEmpty().size} أسئلة · موقوت ${FA_EXIT_TIME_SECONDS / 60} دقائق · النجاح بـ60% فأكثر يُحسب إتمامًا للوحدة",
+            "${pack.exitcheck.orEmpty().size} أسئلة · موقوت ${FA_EXIT_TIME_SECONDS / SECONDS_PER_MINUTE} دقائق · النجاح بـ60% فأكثر يُحسب إتمامًا للوحدة",
             when {
                 exitDone -> FaStepState.DONE
                 else -> FaStepState.NOW
             },
             when {
-                exitDone -> "ناجح ${((exitFraction ?: 0.0) * 100).toInt()}%"
+                exitDone -> "ناجح ${((exitFraction ?: 0.0) * PERCENT_FACTOR).toInt()}%"
                 else -> "ابدأ"
             }
         )
@@ -753,7 +753,7 @@ private fun FaFlowStep(
                             FaStepState.NEXT -> if (sy.medpro.watani.ui.theme.wataniDarkTheme()) {
                                 sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
                             } else {
-                                Color(0xFFF3E9E4)
+                                sy.medpro.watani.ui.theme.RoseSurfaceVariant
                             }
                         }
                     ),
@@ -814,7 +814,7 @@ private fun FaFlowStep(
                     .padding(start = 18.dp, top = 2.dp, bottom = 2.dp)
                     .width(2.dp)
                     .height(13.dp)
-                    .background(if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonOutline else Color(0xFFEFE3D3))
+                    .background(if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonOutline else sy.medpro.watani.ui.theme.UnitDividerWarm)
             )
         }
     }

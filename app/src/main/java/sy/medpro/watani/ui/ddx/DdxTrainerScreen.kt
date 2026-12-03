@@ -556,7 +556,7 @@ private fun DdxDiagnosisPicker(
                 ddxMatchKey(entry.diagnosisEn) !in excludedKeys &&
                     (entry.diagnosisAr.contains(q, ignoreCase = true) ||
                         entry.diagnosisEn.contains(q, ignoreCase = true))
-            }.take(8)
+            }.take(SUGGESTION_LIMIT)
         }
     }
     Column {
@@ -982,7 +982,7 @@ private fun DdxCasePlay(
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 "عناصر إضافية في قائمتك خارج الترتيب المرجعي: ${score.extraStudentCount}" +
-                                    if (score.extraStudentCount <= 3) {
+                                    if (score.extraStudentCount <= OVER_INCLUSION_FREE_LIMIT) {
                                         " (ضمن حدّ الإفراط: بلا نقاط وبلا عقوبة)."
                                     } else {
                                         " (تجاوزت حدّ الإفراط (3) فخُفّض مكوّن الاتساع بعامل الانضباط)."

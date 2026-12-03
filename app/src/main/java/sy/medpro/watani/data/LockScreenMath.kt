@@ -10,6 +10,9 @@ package sy.medpro.watani.data
 /** نصوص بطاقة العدّاد الدائمة على شاشة القفل (الميزة 1). */
 object CountdownCardMath {
 
+    private const val PLURAL_DAYS_MIN = 3
+    private const val PLURAL_DAYS_MAX = 10
+
     /**
      * عنوان البطاقة من عدد الأيام المتبقية على الامتحان (أيام
      * كاملة كما يحسبها [DailyGoalEngine] — صفر يعني يوم الامتحان
@@ -20,7 +23,7 @@ object CountdownCardMath {
         daysLeft == 0 -> "الامتحان الوطني اليوم — بالتوفيق"
         daysLeft == 1 -> "بقي يوم واحد على الامتحان الوطني"
         daysLeft == 2 -> "بقي يومان على الامتحان الوطني"
-        daysLeft in 3..10 -> "بقي $daysLeft أيام على الامتحان الوطني"
+        daysLeft in PLURAL_DAYS_MIN..PLURAL_DAYS_MAX -> "بقي $daysLeft أيام على الامتحان الوطني"
         else -> "بقي $daysLeft يومًا على الامتحان الوطني"
     }
 
@@ -58,10 +61,12 @@ object DailyQuestionPick {
 /** صياغات شريط جلسة التركيز الحي على القفل (الميزة 3). */
 object FocusBarMath {
 
+    private const val SECONDS_PER_MINUTE = 60
+
     /** عدّاد «دقائق:ثوانٍ» — الدقائق إجمالية (قد تتجاوز 59). */
     fun formatClock(totalSec: Int): String {
         val safe = totalSec.coerceAtLeast(0)
-        return String.format("%02d:%02d", safe / 60, safe % 60)
+        return String.format("%02d:%02d", safe / SECONDS_PER_MINUTE, safe % SECONDS_PER_MINUTE)
     }
 
     /** عنوان الشريط حسب مرحلة الجلسة ومادتها. */

@@ -251,7 +251,7 @@ fun CasesScreen(cases: List<ClinicalCaseDto>, onCaseClick: (ClinicalCaseDto) -> 
                                     shape = MaterialTheme.shapes.small
                                 ) {
                                     Text(
-                                        text = "+${caseItem.xpReward ?: 50} XP",
+                                        text = "+${caseItem.xpReward ?: DEFAULT_COMPLETION_XP} XP",
                                         color = goldInk(),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp,
@@ -357,7 +357,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
             .filter { it.id != null && askedQuestions.contains(it.id) }
             .mapNotNull { it.domain }
             .toSet()
-        if (isV2 && !earlyDiagnosis && askedDomains.size < 3) {
+        if (isV2 && !earlyDiagnosis && askedDomains.size < EARLY_DIAGNOSIS_MIN_DOMAINS) {
             pendingDiagnosis = option
         } else {
             selectedDiagnosis = option
@@ -370,9 +370,9 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
             // Upgraded cases earn the score-based share of the reward;
             // legacy cases keep the full-reward grant exactly as before.
             val xpToGrant = if (isV2) {
-                v2Score?.xpEarned ?: (caseItem.xpReward ?: 25)
+                v2Score?.xpEarned ?: (caseItem.xpReward ?: DEFAULT_XP_REWARD)
             } else {
-                caseItem.xpReward ?: 25
+                caseItem.xpReward ?: DEFAULT_XP_REWARD
             }
             OfflineStudyVault.recordCaseCompletion(context, xpToGrant)
             // بوابة الأدوات (1.2.54): الحالات الألمانية أداة بقسم
@@ -447,8 +447,8 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                 Text(
                                     localized(
                                         de,
-                                        "مكافأة الإنجاز: +${caseItem.xpReward ?: 50} XP",
-                                        "Abschlussbelohnung: +${caseItem.xpReward ?: 50} XP"
+                                        "مكافأة الإنجاز: +${caseItem.xpReward ?: DEFAULT_COMPLETION_XP} XP",
+                                        "Abschlussbelohnung: +${caseItem.xpReward ?: DEFAULT_COMPLETION_XP} XP"
                                     ),
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold,
@@ -849,19 +849,19 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                 item {
                     val totalHistoryKey = caseItem.history.orEmpty().count { it.isKey == true }
                     val revealedHistoryKey = revealedHistory.count { idx -> caseItem.history.orEmpty().getOrNull(idx)?.isKey == true }
-                    val historyPct = if (totalHistoryKey > 0) (revealedHistoryKey * 100) / totalHistoryKey else 100
+                    val historyPct = if (totalHistoryKey > 0) (revealedHistoryKey * PERCENT_FACTOR) / totalHistoryKey else PERCENT_FACTOR
 
                     val totalExamsKey = caseItem.examinations.orEmpty().count { it.isKey == true }
                     val revealedExamsKey = revealedExams.count { idx -> caseItem.examinations.orEmpty().getOrNull(idx)?.isKey == true }
-                    val examsPct = if (totalExamsKey > 0) (revealedExamsKey * 100) / totalExamsKey else 100
+                    val examsPct = if (totalExamsKey > 0) (revealedExamsKey * PERCENT_FACTOR) / totalExamsKey else PERCENT_FACTOR
 
                     val totalTestsKey = caseItem.tests.orEmpty().count { it.isKey == true }
                     val revealedTestsKey = revealedTests.count { idx -> caseItem.tests.orEmpty().getOrNull(idx)?.isKey == true }
-                    val testsPct = if (totalTestsKey > 0) (revealedTestsKey * 100) / totalTestsKey else 100
+                    val testsPct = if (totalTestsKey > 0) (revealedTestsKey * PERCENT_FACTOR) / totalTestsKey else PERCENT_FACTOR
 
                     val totalKeyAll = totalHistoryKey + totalExamsKey + totalTestsKey
                     val revealedKeyAll = revealedHistoryKey + revealedExamsKey + revealedTestsKey
-                    val overallPct = if (totalKeyAll > 0) (revealedKeyAll * 100) / totalKeyAll else 100
+                    val overallPct = if (totalKeyAll > 0) (revealedKeyAll * PERCENT_FACTOR) / totalKeyAll else PERCENT_FACTOR
 
                     // Id to display text for every possible revealer of a
                     // critical fact (history question, examination, test).
@@ -1161,7 +1161,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                                         shape = MaterialTheme.shapes.small
                                     ) {
                                         Text(
-                                            text = "+${caseItem.xpReward ?: 50} XP",
+                                            text = "+${caseItem.xpReward ?: DEFAULT_COMPLETION_XP} XP",
                                             color = MaroonDeep,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp,

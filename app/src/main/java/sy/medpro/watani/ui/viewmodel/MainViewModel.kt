@@ -174,7 +174,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val downloadedSections: StateFlow<List<DownloadedSectionEntity>> = repository.downloadedSectionsFlow
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
+            started = SharingStarted.WhileSubscribed(SHARING_STOP_TIMEOUT_MS),
             initialValue = emptyList()
         )
 
@@ -421,7 +421,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 // made real defects undiagnosable on device
                                 // (the 1.2 download failures, 10 Nov 2026).
                                 val reason = error.localizedMessage?.takeIf { m ->
-                                    m.any { it.code in 0x0600..0x06FF }
+                                    m.any { it.code in ARABIC_BLOCK_START..ARABIC_BLOCK_END }
                                 }
                                 // Sweep fix M-3: the raw section path
                                 // (e.g. questions/<subject>.json) is an
@@ -658,7 +658,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { current ->
             if (current.screenState == state) current
             else current.copy(
-                backStack = (current.backStack + current.screenState).takeLast(24),
+                backStack = (current.backStack + current.screenState).takeLast(BACK_STACK_MAX_ENTRIES),
                 screenState = state
             )
         }
@@ -916,7 +916,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Bounded parallelism for shard sweeps (1.2.27): four parses
      * at a time — fast on multi-core phones, gentle on memory. */
-    private val shardSweepSemaphore = Semaphore(4)
+    private val shardSweepSemaphore = Semaphore(SHARD_SWEEP_PARALLELISM)
 
     /** Splits [shardPaths] into the «دورة كاملة» inputs the
      * persisted session-count index can serve directly (no shard

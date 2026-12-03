@@ -88,6 +88,10 @@ internal data class WidgetData(
 
 object Widgets {
 
+    private const val PROGRESS_MAX = 100
+    private const val REQUEST_CODE_BASE = 100
+    private const val REQUEST_CODE_KIND_STEP = 10
+
     private val PROVIDERS: List<Class<*>> = listOf(
         CountdownWidgetProvider::class.java,
         DayWidgetProvider::class.java,
@@ -415,14 +419,14 @@ object Widgets {
         if (target == null) {
             views.setTextViewText(R.id.widget_goal_text, data.doneToday.toString())
             views.setTextViewText(R.id.widget_goal_caption, "اضبط هدفك اليومي من التطبيق")
-            views.setProgressBar(R.id.widget_goal_progress, 100, 0, false)
+            views.setProgressBar(R.id.widget_goal_progress, PROGRESS_MAX, 0, false)
         } else {
             views.setTextViewText(
                 R.id.widget_goal_text, "${data.doneToday} من $target"
             )
             views.setTextViewText(R.id.widget_goal_caption, "هدف اليوم: $target سؤالًا")
             views.setProgressBar(
-                R.id.widget_goal_progress, 100,
+                R.id.widget_goal_progress, PROGRESS_MAX,
                 CountdownMath.progressPercent(data.doneToday, target), false
             )
         }
@@ -519,7 +523,7 @@ object Widgets {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         WidgetRouter.stampRoute(intent, context)
-        val requestCode = 100 + kind * 10 + action.ordinal
+        val requestCode = REQUEST_CODE_BASE + kind * REQUEST_CODE_KIND_STEP + action.ordinal
         return PendingIntent.getActivity(
             context, requestCode, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -563,6 +567,8 @@ private fun widgetClipPath(widthPx: Int, heightPx: Int, radiusPx: Float): Path =
  */
 internal object WidgetPhotos {
 
+    private const val CROP_HEIGHT_INDEX = 3
+
     private data class Key(val resId: Int, val widthPx: Int, val heightPx: Int)
 
     private var cachedKey: Key? = null
@@ -594,7 +600,7 @@ internal object WidgetPhotos {
             canvas.clipPath(widgetClipPath(widthPx, heightPx, radiusPx))
             val srcRect = android.graphics.Rect(
                 crop[0].toInt(), crop[1].toInt(),
-                (crop[0] + crop[2]).toInt(), (crop[1] + crop[3]).toInt()
+                (crop[0] + crop[2]).toInt(), (crop[1] + crop[CROP_HEIGHT_INDEX]).toInt()
             )
             val dstRect = RectF(0f, 0f, widthPx.toFloat(), heightPx.toFloat())
             canvas.drawBitmap(source, srcRect, dstRect, Paint(Paint.FILTER_BITMAP_FLAG))
@@ -643,6 +649,7 @@ internal object WidgetOverlay {
     private const val DEEP_G = 0x09
     private const val DEEP_B = 0x1A
     private const val GRADIENT_START = 0.5f
+    private const val COLOR_CHANNEL_MAX = 255
     private const val BOTTOM_GRADIENT_ALPHA = 0.88f
 
     private data class Key(val dim: Int, val widthPx: Int, val heightPx: Int)
@@ -661,18 +668,18 @@ internal object WidgetOverlay {
         canvas.clipPath(widgetClipPath(widthPx, heightPx, radiusPx))
         canvas.drawColor(
             Color.argb(
-                (WidgetSettingsMath.TINT_ALPHA * 255).toInt(), TINT_R, TINT_G, TINT_B
+                (WidgetSettingsMath.TINT_ALPHA * COLOR_CHANNEL_MAX).toInt(), TINT_R, TINT_G, TINT_B
             )
         )
         val paint = Paint()
         for (y in 0 until heightPx) {
             val t = y / (heightPx - 1).coerceAtLeast(1).toFloat()
-            val alpha = if (t < 0.5f) {
+            val alpha = if (t < GRADIENT_START) {
                 top + (mid - top) * (t * 2f)
             } else {
-                mid + (bottom - mid) * ((t - 0.5f) * 2f)
+                mid + (bottom - mid) * ((t - GRADIENT_START) * 2f)
             }
-            paint.color = Color.argb((alpha * 255).toInt(), DARK_R, DARK_G, DARK_B)
+            paint.color = Color.argb((alpha * COLOR_CHANNEL_MAX).toInt(), DARK_R, DARK_G, DARK_B)
             canvas.drawRect(0f, y.toFloat(), widthPx.toFloat(), y + 1f, paint)
         }
         // Unified bottom maroon gradient (Premium): a second pass
@@ -685,7 +692,7 @@ internal object WidgetOverlay {
             if (t <= GRADIENT_START) continue
             val local = (t - GRADIENT_START) / (1f - GRADIENT_START)
             val alpha = BOTTOM_GRADIENT_ALPHA * local
-            paint.color = Color.argb((alpha * 255).toInt(), DEEP_R, DEEP_G, DEEP_B)
+            paint.color = Color.argb((alpha * COLOR_CHANNEL_MAX).toInt(), DEEP_R, DEEP_G, DEEP_B)
             canvas.drawRect(0f, y.toFloat(), widthPx.toFloat(), y + 1f, paint)
         }
         cached = bmp

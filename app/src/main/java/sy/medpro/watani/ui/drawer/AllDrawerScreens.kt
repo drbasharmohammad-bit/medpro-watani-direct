@@ -239,7 +239,7 @@ fun ProfileScreen(onBack: () -> Unit) {
                                             JSONObject().put("name", displayName.trim()).put("university", university.trim())
                                         )
                                         isSavingProfile = false
-                                        profileSaveMessage = if (result.code == 200) {
+                                        profileSaveMessage = if (result.code == HTTP_OK) {
                                             profilePrefs.edit()
                                                 .putString("display_name", displayName.trim())
                                                 .putString("university", university.trim())
@@ -895,7 +895,7 @@ fun WeakPointsScreen(onBack: () -> Unit) {
             items(specs) { spec ->
                 val ans = stats.specialtyAnswered[spec] ?: 0
                 val cor = stats.specialtyCorrect[spec] ?: 0
-                val ratio = if (ans > 0) (cor * 100 / ans) else 0
+                val ratio = if (ans > 0) (cor * PERCENT_FACTOR / ans) else 0
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -951,10 +951,10 @@ fun BadgesScreen(onBack: () -> Unit) {
                 }
             }
             val badges = listOf(
-                Triple("طبيب نشط", "حل 10 أسئلة على الأقل", stats.totalAnswered >= 10),
-                Triple("مثابر متقدم", "حل 50 سؤالاً على الأقل", stats.totalAnswered >= 50),
-                Triple("خبير البنوك", "حل 200 سؤال على الأقل", stats.totalAnswered >= 200),
-                Triple("مستوى البورد", "تجاوز 500 نقطة XP", (stats.totalCorrect * 25) >= 500)
+                Triple("طبيب نشط", "حل 10 أسئلة على الأقل", stats.totalAnswered >= BADGE_ACTIVE_SOLVE_THRESHOLD),
+                Triple("مثابر متقدم", "حل 50 سؤالاً على الأقل", stats.totalAnswered >= BADGE_ADVANCED_SOLVE_THRESHOLD),
+                Triple("خبير البنوك", "حل 200 سؤال على الأقل", stats.totalAnswered >= BADGE_EXPERT_SOLVE_THRESHOLD),
+                Triple("مستوى البورد", "تجاوز 500 نقطة XP", (stats.totalCorrect * XP_PER_CORRECT_ANSWER) >= BADGE_BOARD_XP_THRESHOLD)
             )
             items(badges) { (title, desc, unlocked) ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {

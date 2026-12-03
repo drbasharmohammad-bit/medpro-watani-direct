@@ -25,10 +25,12 @@ data class DosingSessionScore(
 
 object DosingScoring {
 
+    private const val PERCENT_FACTOR = 100
+
     fun score(answers: List<DrillAnswer>): DosingSessionScore {
         val total = answers.size
         val correct = answers.count { it.isCorrect }
-        val percent = if (total > 0) correct * 100 / total else 0
+        val percent = if (total > 0) correct * PERCENT_FACTOR / total else 0
         return DosingSessionScore(
             total = total,
             correct = correct,

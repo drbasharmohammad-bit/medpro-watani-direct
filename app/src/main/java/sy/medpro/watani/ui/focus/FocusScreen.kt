@@ -69,6 +69,9 @@ import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.wataniDarkTheme
 
+private const val SECONDS_PER_MINUTE = 60
+private const val FOCUS_STEP_MINUTES = 5
+
 /** المواد الـ27 الرسمية لوسم جلسة التركيز (نفس أسماء بنوك الأسئلة). */
 val FOCUS_SUBJECTS: List<String> = listOf(
     "الأذنية", "الأطفال 1", "الأطفال 2", "التوليد", "الجراحة البولية",
@@ -256,8 +259,8 @@ fun FocusScreen() {
 @Composable
 private fun FocusTimerHero(state: FocusTimerState, isBreak: Boolean, progress: Float, ringSize: Dp) {
     val titleColor = if (wataniDarkTheme()) GoldAccent else brandInk()
-    val minutes = state.timeLeftSec / 60
-    val seconds = state.timeLeftSec % 60
+    val minutes = state.timeLeftSec / SECONDS_PER_MINUTE
+    val seconds = state.timeLeftSec % SECONDS_PER_MINUTE
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = if (isBreak) "وقت الاستراحة" else "جلسة تركيز",
@@ -361,8 +364,8 @@ private fun FocusModePicker(state: FocusTimerState, context: Context) {
                 DurationStepper(
                     label = "دقائق التركيز",
                     value = state.customFocusMin,
-                    onMinus = { FocusTimerEngine.setCustomDurations(context, state.customFocusMin - 5, state.customBreakMin) },
-                    onPlus = { FocusTimerEngine.setCustomDurations(context, state.customFocusMin + 5, state.customBreakMin) }
+                    onMinus = { FocusTimerEngine.setCustomDurations(context, state.customFocusMin - FOCUS_STEP_MINUTES, state.customBreakMin) },
+                    onPlus = { FocusTimerEngine.setCustomDurations(context, state.customFocusMin + FOCUS_STEP_MINUTES, state.customBreakMin) }
                 )
                 DurationStepper(
                     label = "دقائق الاستراحة",

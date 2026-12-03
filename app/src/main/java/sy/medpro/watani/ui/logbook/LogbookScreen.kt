@@ -71,6 +71,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private const val WEEK_MILLIS = 7L * 24 * 60 * 60 * 1000
+private const val DAY_MILLIS = 86400000L
+private const val MAX_DRAFT_BYTES = 20480
+
 private fun formatDay(millis: Long): String =
     SimpleDateFormat("yyyy/MM/dd", Locale("ar")).format(Date(millis))
 
@@ -173,7 +177,7 @@ private fun LogbookMain(context: Context, user: FirebaseUser) {
         }
     }
     val weekCount = remember(entries) {
-        val weekAgo = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
+        val weekAgo = System.currentTimeMillis() - WEEK_MILLIS
         entries.count { it.seenDate >= weekAgo }
     }
     val presentSpecialties = remember(entries) { entries.map { it.specialty }.filter { it.isNotBlank() }.distinct() }
@@ -475,7 +479,7 @@ private fun LogbookEditor(context: Context, uid: String, entry: LogbookEntry, on
     // تنبيه حجم حي: حدّ المزامنة السحابية 20KB بايتات — فوقه يبقى الإدخال
     // محفوظًا محليًا فقط، فيُقال للمستخدم هنا لا يُترك معلّقًا بصمت.
     val draftOversized = remember(draft) {
-        draft.toDataJson().toString().toByteArray(Charsets.UTF_8).size > 20480
+        draft.toDataJson().toString().toByteArray(Charsets.UTF_8).size > MAX_DRAFT_BYTES
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -534,8 +538,8 @@ private fun LogbookEditor(context: Context, uid: String, entry: LogbookEntry, on
                         label = { Text("اليوم") }
                     )
                     FilterChip(
-                        selected = formatDay(draft.seenDate) == formatDay(System.currentTimeMillis() - 86400000L),
-                        onClick = { update { it.copy(seenDate = System.currentTimeMillis() - 86400000L) } },
+                        selected = formatDay(draft.seenDate) == formatDay(System.currentTimeMillis() - DAY_MILLIS),
+                        onClick = { update { it.copy(seenDate = System.currentTimeMillis() - DAY_MILLIS) } },
                         label = { Text("أمس") }
                     )
                 }

@@ -317,7 +317,7 @@ fun HomeScreen(
                                         Text(
                                             text = "قم بتحميل القسم لعرض المواضيع والبدء بالدراسة دون اتصال بالإنترنت",
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = SECONDARY_TEXT_ALPHA)
                                         )
                                         Spacer(modifier = Modifier.height(8.dp))
                                     }
@@ -458,7 +458,7 @@ fun SectionCard(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                "${(downloadProgress * 100).toInt()}%",
+                                "${(downloadProgress * PERCENT_FACTOR).toInt()}%",
                                 fontSize = 11.sp,
                                 color = libMuted()
                             )
@@ -519,7 +519,7 @@ fun UniversityTabContent(onOpenUniversity: (String, String) -> Unit) {
             Text(
                 text = "اختر الجامعة للاطلاع على مقررات وأسئلة كل جامعة",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = SECONDARY_TEXT_ALPHA)
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -662,7 +662,7 @@ fun TopicSelectionScreen(
                         // looked dead. Show real progress instead.
                         LinearProgressIndicator(
                             progress = { downloadProgress },
-                            modifier = Modifier.fillMaxWidth(0.7f),
+                            modifier = Modifier.fillMaxWidth(PROGRESS_BAR_WIDTH_FRACTION),
                             color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(8.dp))

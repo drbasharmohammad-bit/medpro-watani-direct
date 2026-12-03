@@ -33,6 +33,8 @@ import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
+private const val PERCENT_FACTOR = 100
+
 /**
  * Path screen (merge phase 5, design model 02-path): one book's
  * systems in book order, each system's units as levels with their
@@ -128,7 +130,7 @@ fun FirstAidPathScreen(
                         )
                     }
                     Text(
-                        "${if (pathIds.isEmpty()) 0 else (doneCount * 100) / pathIds.size}%",
+                        "${if (pathIds.isEmpty()) 0 else (doneCount * PERCENT_FACTOR) / pathIds.size}%",
                         fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp, color = faAccentText()
                     )
@@ -283,7 +285,7 @@ private fun FaLevelRow(
                             else ->
                                 if (isNow) Color.White
                                 else if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
-                                else Color(0xFFF3E9E4)
+                                else sy.medpro.watani.ui.theme.RoseSurfaceVariant
                         }
                     )
                     .then(

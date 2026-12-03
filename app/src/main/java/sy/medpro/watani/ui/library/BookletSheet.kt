@@ -46,6 +46,9 @@ import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 import java.io.File
 
+// Wave5-C4 named constant (value unchanged).
+private const val PERCENT_FACTOR = 100
+
 /** What the booklet sheet is showing: one video's linked booklet. */
 data class BookletSheetRequest(
     val video: LibraryItem,
@@ -266,7 +269,7 @@ fun BookletSheet(
                         modifier = Modifier.padding(top = 9.dp)
                     )
                     Text(
-                        "${(s.progress.coerceIn(0f, 1f) * 100).toInt()}٪",
+                        "${(s.progress.coerceIn(0f, 1f) * PERCENT_FACTOR).toInt()}٪",
                         fontFamily = NotoSansArabicFontFamily,
                         fontSize = 12.sp, color = libMuted(),
                         modifier = Modifier.padding(top = 6.dp)

@@ -1560,7 +1560,7 @@ private fun LibraryVideoRow(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                "${(downloadProgress * 100).toInt()}٪",
+                                "${(downloadProgress * PERCENT_FACTOR).toInt()}٪",
                                 fontFamily = NotoSansArabicFontFamily,
                                 fontSize = 11.sp, color = libMuted()
                             )
@@ -1687,7 +1687,7 @@ private fun LibraryVideoRow(
                     ) {
                         LibGoldBar(dlProgress, height = 4.dp, modifier = Modifier.weight(1f))
                         Text(
-                            "${(dlProgress.coerceIn(0f, 1f) * 100).toInt()}٪",
+                            "${(dlProgress.coerceIn(0f, 1f) * PERCENT_FACTOR).toInt()}٪",
                             fontFamily = NotoSansArabicFontFamily,
                             fontSize = 11.sp, color = libMuted()
                         )
@@ -1700,7 +1700,7 @@ private fun LibraryVideoRow(
                     ) {
                         LibGoldBar(bookletReadingFraction, height = 4.dp, modifier = Modifier.weight(1f))
                         Text(
-                            "قرأت ${(bookletReadingFraction.coerceIn(0f, 1f) * 100).toInt()}٪",
+                            "قرأت ${(bookletReadingFraction.coerceIn(0f, 1f) * PERCENT_FACTOR).toInt()}٪",
                             fontFamily = NotoSansArabicFontFamily,
                             fontSize = 11.sp, color = libGoldText()
                         )

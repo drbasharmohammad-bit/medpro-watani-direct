@@ -111,6 +111,8 @@ import java.io.File
  */
 object RestrictedFileStore {
 
+    private const val ENCRYPTED_OVERHEAD_BYTES = 28
+
     /** Manifest-path prefixes (and the library index) that are restricted. */
     private val RESTRICTED_PREFIXES = listOf(
         "questions/",
@@ -168,7 +170,7 @@ object RestrictedFileStore {
     fun isStoredEncrypted(context: Context, path: String): Boolean {
         val encFile = encryptedFileFor(context, path)
         // 12-byte IV + 16-byte GCM tag minimum, as in the library path.
-        return encFile.exists() && encFile.length() >= 28
+        return encFile.exists() && encFile.length() >= ENCRYPTED_OVERHEAD_BYTES
     }
 
     /**

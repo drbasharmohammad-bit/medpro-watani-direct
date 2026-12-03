@@ -379,7 +379,7 @@ private fun ReverseRoundList(
             Text("الصعوبة", fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                 FilterChip(selected = difficultyFilter == null, onClick = { onDifficultyFilter(null) }, label = { Text("الكل") })
-                listOf(1, 2, 3).forEach { level ->
+                listOf(1, 2, DIFFICULTY_HIGH).forEach { level ->
                     FilterChip(
                         selected = difficultyFilter == level,
                         onClick = { onDifficultyFilter(level) },

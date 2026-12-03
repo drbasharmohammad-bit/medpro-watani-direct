@@ -728,7 +728,7 @@ private fun FaHome(
                     Text(
                         "First Aid",
                         fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
-                        fontSize = 27.sp, lineHeight = 40.sp, color = Color(0xFFFFF7EA)
+                        fontSize = 27.sp, lineHeight = 40.sp, color = sy.medpro.watani.ui.theme.FaHeroCream
                     )
                     Text(
                         " - Med Pro",
@@ -905,7 +905,7 @@ private fun FaHome(
                         .background(
                             androidx.compose.ui.graphics.Brush.linearGradient(
                                 if (sy.medpro.watani.ui.theme.wataniDarkTheme()) listOf(faGoldTint(), faGoldTint())
-                                else listOf(Color(0xFFFBF4E2), faGoldTint())
+                                else listOf(sy.medpro.watani.ui.theme.IvoryGradientWarm, faGoldTint())
                             )
                         )
                         .clickable { onOpenIntegration() }
@@ -925,7 +925,7 @@ private fun FaHome(
                                 "${integration.integrationSessions?.step2.orEmpty().size} جلسات Step 2 — جلسات التكامل للمفعّلين بالكود.",
                             fontFamily = NotoSansArabicFontFamily,
                             fontSize = 11.3.sp, lineHeight = 18.sp,
-                            color = if (sy.medpro.watani.ui.theme.wataniDarkTheme()) faGoldDeepText() else Color(0xFF97824F)
+                            color = if (sy.medpro.watani.ui.theme.wataniDarkTheme()) faGoldDeepText() else sy.medpro.watani.ui.theme.FaHeroGoldText
                         )
                     }
                     FaChip("افتح", Color.White, faGoldText())
@@ -992,8 +992,8 @@ private fun FaHome(
                             fontSize = 14.5.sp, color = faHeading()
                         )
                         Text(
-                            "${banks.count ?: 499} سؤالًا كما هي مطبوعة في خمسة اختبارات (${banks.keyed ?: 486} " +
-                                "بمفتاح مطبوع، ${banks.unkeyed ?: 13} بلا مفتاح تُعرض بلا تصحيح آلي)",
+                            "${banks.count ?: BANK_TOTAL_FALLBACK_COUNT} سؤالًا كما هي مطبوعة في خمسة اختبارات (${banks.keyed ?: KEYED_FALLBACK_COUNT} " +
+                                "بمفتاح مطبوع، ${banks.unkeyed ?: UNKEYED_FALLBACK_COUNT} بلا مفتاح تُعرض بلا تصحيح آلي)",
                             fontFamily = NotoSansArabicFontFamily,
                             fontSize = 11.8.sp, lineHeight = 18.sp, color = faMuted()
                         )
@@ -1046,7 +1046,7 @@ private fun FaHeroStat(value: String, label: String, modifier: Modifier = Modifi
         )
         Text(
             label, fontFamily = NotoSansArabicFontFamily,
-            fontSize = 10.5.sp, color = Color(0xFFE4CFAF)
+            fontSize = 10.5.sp, color = sy.medpro.watani.ui.theme.FaCaptionOnHero
         )
     }
 }

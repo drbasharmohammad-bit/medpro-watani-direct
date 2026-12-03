@@ -40,6 +40,9 @@ import sy.medpro.watani.data.PackDownloadManager
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.ui.theme.brandInk
 
+private const val TOTAL_ROUNDS = 10
+private const val DISTRACTOR_COUNT = 3
+
 /**
  * Auscultation quiz inside the cardiology course (build 1.2.4): ten
  * rounds, one random real clip each, four close label options
@@ -70,7 +73,7 @@ fun AuscultationQuizScreen(store: EcgProgressStore, onBack: () -> Unit) {
     var usedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var picked by remember { mutableStateOf<String?>(null) }
     var finished by remember { mutableStateOf(false) }
-    val totalRounds = 10
+    val totalRounds = TOTAL_ROUNDS
 
     fun titleOf(clip: AuscultationClipDto): String =
         arabicTitles[clip.id ?: ""] ?: clip.label ?: "صوت قلبي"
@@ -101,7 +104,7 @@ fun AuscultationQuizScreen(store: EcgProgressStore, onBack: () -> Unit) {
             .map { titleOf(it) }.distinct().filter { it != correct }
         val otherCategory = clips.filter { it.category != clip.category }
             .map { titleOf(it) }.distinct().filter { it != correct }
-        val distractors = (sameCategory.shuffled() + otherCategory.shuffled()).take(3)
+        val distractors = (sameCategory.shuffled() + otherCategory.shuffled()).take(DISTRACTOR_COUNT)
         options = (listOf(correct) + distractors).shuffled()
         picked = null
     }

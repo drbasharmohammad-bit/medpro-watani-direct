@@ -87,6 +87,11 @@ import java.util.Locale
 import androidx.compose.ui.platform.LocalContext
 import sy.medpro.watani.data.WataniRepository
 
+private const val DEFAULT_STATION_SECONDS = 300
+private const val SECONDS_PER_MINUTE = 60
+private const val TICK_MILLIS = 1000L
+private const val PERCENT_FACTOR = 100
+
 @Composable
 // Catch convention: T17 documented keep — same visible-error reload pattern as T9.
 @Suppress("TooGenericExceptionCaught")
@@ -354,7 +359,7 @@ fun OsceStationsScreen(onBack: () -> Unit) {
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
                                             "التخصص: ${station.specialty ?: "عام"} • المدة: " +
-                                                "${(station.durationSec ?: 300) / 60} دقائق",
+                                                "${(station.durationSec ?: DEFAULT_STATION_SECONDS) / SECONDS_PER_MINUTE} دقائق",
                                             fontSize = 12.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                                         )
@@ -397,7 +402,7 @@ private fun OsceStationDetailScreen(
             Spacer(modifier = Modifier.height(6.dp))
             Text(station.title ?: "", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = brandInk())
             Text(
-                "المدة الزمنية للمحطة: ${(station.durationSec ?: 300) / 60} دقائق",
+                "المدة الزمنية للمحطة: ${(station.durationSec ?: DEFAULT_STATION_SECONDS) / SECONDS_PER_MINUTE} دقائق",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
@@ -472,13 +477,13 @@ private fun OsceExamRunnerScreen(
     onFinish: () -> Unit,
     onExit: () -> Unit
 ) {
-    var timeLeft by remember { mutableIntStateOf(station.durationSec ?: 300) }
+    var timeLeft by remember { mutableIntStateOf(station.durationSec ?: DEFAULT_STATION_SECONDS) }
     var checkedItems by remember { mutableStateOf(setOf<Int>()) }
     var submitted by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         while (timeLeft > 0 && !submitted) {
-            delay(1000L)
+            delay(TICK_MILLIS)
             timeLeft--
         }
     }
@@ -486,7 +491,7 @@ private fun OsceExamRunnerScreen(
     val checklist = station.checklist ?: emptyList()
     val totalPoints = checklist.sumOf { it.points ?: 1 }
     val earnedPoints = checklist.indices.filter { checkedItems.contains(it) }.sumOf { checklist[it].points ?: 1 }
-    val scorePercent = if (totalPoints > 0) (earnedPoints * 100) / totalPoints else 0
+    val scorePercent = if (totalPoints > 0) (earnedPoints * PERCENT_FACTOR) / totalPoints else 0
 
     LazyColumn(
         modifier = Modifier
@@ -506,8 +511,8 @@ private fun OsceExamRunnerScreen(
                     color = if (timeLeft < 30) ErrorRed else MaroonPrimary,
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    val mins = timeLeft / 60
-                    val secs = timeLeft % 60
+                    val mins = timeLeft / SECONDS_PER_MINUTE
+                    val secs = timeLeft % SECONDS_PER_MINUTE
                     Text(
                         text = String.format(Locale.US, "%02d:%02d", mins, secs),
                         color = Color.White,

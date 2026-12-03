@@ -19,6 +19,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
+// D1 (Wave-5 cluster 4, coordinator ruling): the scheme's remaining
+// literal (error) is a definition-site value of this scheme; the
+// property name/scheme role already names it — same justification
+// pattern as Color.kt's SeasonalCream.
+@Suppress("MagicNumber")
 private val DarkColorScheme = darkColorScheme(
     // 1.2.67: primary/tertiary are the LIFTED burgundy (DarkPrimaryLift)
     // — Material dark guidance desaturates + lightens the brand colour
@@ -39,7 +44,7 @@ private val DarkColorScheme = darkColorScheme(
     surface = DarkMaroonSurface,
     onSurface = TextOnDark,
     surfaceVariant = DarkMaroonSurfaceVariant,
-    onSurfaceVariant = Color(0xFFD8C7B8),
+    onSurfaceVariant = MutedOnDarkSurface,
     outline = DarkMaroonOutline,
     error = Color(0xFFEF5350),
     onError = Color.White

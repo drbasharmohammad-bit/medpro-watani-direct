@@ -40,6 +40,9 @@ import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 
+// Wave5-C4 named constant (value unchanged).
+private const val PERCENT_FACTOR = 100
+
 /**
  * Phase-2 hardening (Nov 2026): the min-version block screen. Shown
  * instead of the whole app UI when the installed versionCode is below
@@ -155,7 +158,7 @@ fun UpdateRequiredScreen() {
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    "جاري تحميل التحديث... ${(progress * 100).toInt()}٪",
+                    "جاري تحميل التحديث... ${(progress * PERCENT_FACTOR).toInt()}٪",
                     fontSize = 13.5.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center

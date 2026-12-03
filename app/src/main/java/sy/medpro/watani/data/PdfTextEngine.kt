@@ -84,6 +84,12 @@ data class SearchHit(
 
 object PdfTextEngine {
 
+    private const val ARABIC_DIACRITIC_RANGE_START = 0x064B
+    private const val ARABIC_DIACRITIC_RANGE_END = 0x0652
+    private const val ARABIC_SUPERSCRIPT_ALEF = 0x0670
+    private const val ARABIC_TATWEEL = 0x0640
+    private const val ARABIC_INDIC_DIGIT_ZERO = 0x0660
+
     // PDFBoxResourceLoader.init must run exactly once per process.
     @Volatile
     private var resourceLoaderReady = false
@@ -332,7 +338,9 @@ object PdfTextEngine {
         var pendingSpace = false
         for (raw in s) {
             val code = raw.code
-            if (code in 0x064B..0x0652 || code == 0x0670 || code == 0x0640) {
+            if (code in ARABIC_DIACRITIC_RANGE_START..ARABIC_DIACRITIC_RANGE_END ||
+                code == ARABIC_SUPERSCRIPT_ALEF || code == ARABIC_TATWEEL
+            ) {
                 continue // diacritic or tatweel: dropped entirely
             }
             val ch = when (raw) {
@@ -340,7 +348,7 @@ object PdfTextEngine {
                 'ة' -> 'ه'
                 'ى', 'ئ' -> 'ي'
                 'ؤ' -> 'و'
-                in '٠'..'٩' -> '0' + (code - 0x0660)
+                in '٠'..'٩' -> '0' + (code - ARABIC_INDIC_DIGIT_ZERO)
                 else -> raw.lowercaseChar()
             }
             if (ch.isWhitespace()) {

@@ -64,6 +64,9 @@ object FirstAidProgressRules {
  */
 object FirstAidProgress {
 
+    private const val FRACTION_STORAGE_SCALE = 1000
+    private const val FRACTION_STORAGE_SCALE_D = 1000.0
+
     private fun prefs(context: Context): SharedPreferences {
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         val name = if (uid.isNullOrBlank()) "firstaid_progress" else "firstaid_progress_$uid"
@@ -98,7 +101,7 @@ object FirstAidProgress {
     /** Best exit fraction ever scored, or null when never attempted. */
     fun exitBestFraction(context: Context, unitId: String): Double? {
         val raw = prefs(context).getInt("exit_$unitId", -1)
-        return if (raw < 0) null else raw / 1000.0
+        return if (raw < 0) null else raw / FRACTION_STORAGE_SCALE_D
     }
 
     /** Records an exit attempt, keeping the best fraction. Returns the
@@ -109,7 +112,7 @@ object FirstAidProgress {
             val best = exitBestFraction(context, unitId) ?: 0.0
             if (fraction > best) {
                 prefs(context).edit()
-                    .putInt("exit_$unitId", (fraction * 1000).toInt())
+                    .putInt("exit_$unitId", (fraction * FRACTION_STORAGE_SCALE).toInt())
                     .apply()
             }
         }

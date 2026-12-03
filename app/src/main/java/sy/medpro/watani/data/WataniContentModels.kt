@@ -272,8 +272,8 @@ private val OPTION_LETTER_INDEX: Map<String, Int> = mapOf(
     "أ" to 0, "إ" to 0, "ا" to 0, "A" to 0, "a" to 0, "0" to 0,
     "ب" to 1, "B" to 1, "b" to 1, "1" to 1,
     "ج" to 2, "C" to 2, "c" to 2, "2" to 2,
-    "د" to 3, "D" to 3, "d" to 3, "3" to 3,
-    "ه" to 4, "هـ" to 4, "E" to 4, "e" to 4, "4" to 4,
+    "د" to OPTION_INDEX_DAL, "D" to OPTION_INDEX_DAL, "d" to OPTION_INDEX_DAL, "3" to OPTION_INDEX_DAL,
+    "ه" to OPTION_INDEX_HEH, "هـ" to OPTION_INDEX_HEH, "E" to OPTION_INDEX_HEH, "e" to OPTION_INDEX_HEH, "4" to OPTION_INDEX_HEH,
     "و" to OPTION_INDEX_WAW, "ز" to OPTION_INDEX_ZAY,
     "ح" to OPTION_INDEX_HA, "ط" to OPTION_INDEX_TA
 )

@@ -65,6 +65,10 @@ import sy.medpro.watani.ui.library.libSurface
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
+// Wave5-C4 named constant (value unchanged): launcher-icon raster
+// size for the dialog logo (P-240).
+private const val ICON_RASTER_SIZE_PX = 240
+
 /**
  * Team 1 — activation prompt shown when a non-activated user opens the
  * Questions section or the Library.
@@ -442,10 +446,10 @@ private fun ActivationLogo(size: Dp, radius: Dp) {
         try {
             val drawable = context.packageManager.getApplicationIcon(context.packageName)
             val bmp = android.graphics.Bitmap.createBitmap(
-                240, 240, android.graphics.Bitmap.Config.ARGB_8888
+                ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
             )
             val canvas = android.graphics.Canvas(bmp)
-            drawable.setBounds(0, 0, 240, 240)
+            drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
             drawable.draw(canvas)
             bmp.asImageBitmap()
         } catch (e: Exception) {

@@ -35,6 +35,11 @@ object FirstAidSrsScheduler {
 
     const val DAY_MS = 86_400_000L
 
+    // D4 (Wave-5 cluster 4, coordinator ruling): LADDER_DAYS is the
+    // courses' own published repetition ladder, already collected
+    // in one named definition — its elements are the definition
+    // itself. Definition-site suppression.
+    @Suppress("MagicNumber")
     val LADDER_DAYS: List<Long> = listOf(0, 1, 3, 7, 14, 30)
     const val LONG_TERM_MIN_DAYS = 45L
     const val LONG_TERM_MAX_DAYS = 90L
@@ -90,6 +95,8 @@ object FirstAidSrsScheduler {
  */
 object FirstAidSrs {
 
+    private const val RECORD_FIELD_COUNT = 3
+
     /** Bumped on every write so Compose readers recompute due counts. */
     private val _changes = MutableStateFlow(0L)
     val changes: StateFlow<Long> = _changes.asStateFlow()
@@ -105,7 +112,7 @@ object FirstAidSrs {
     private fun parse(raw: String?): FirstAidCardState? {
         if (raw.isNullOrBlank()) return null
         val parts = raw.split("|")
-        if (parts.size < 3) return null
+        if (parts.size < RECORD_FIELD_COUNT) return null
         return FirstAidCardState(
             stage = parts[0].toIntOrNull() ?: return null,
             dueAtMillis = parts[1].toLongOrNull() ?: return null,
