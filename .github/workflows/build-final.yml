@@ -44,7 +44,15 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    # Wave-4 D-11 timeout, revised after run 47068537784: p95 of
+    # completed runs is 39.5m, but that run proved a legitimate
+    # retry burn — one Compose idle-timeout flake cascade cost
+    # 14 x ~3m in unit attempt 1 (45m48s), the retry then passed
+    # in 1m55s, and the remaining gates needed ~20m more. 90m
+    # covers the measured worst legitimate case (~66m) + headroom;
+    # the flake itself is now visible in the flake-summary artifact
+    # instead of being absorbed silently.
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4
