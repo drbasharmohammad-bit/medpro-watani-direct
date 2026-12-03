@@ -1,0 +1,146 @@
+# Shared build setup for build-final.yml (Wave-4 D-11, 3 Dec 2026).
+#
+# Before this action existed, all 12 jobs of build-final.yml repeated
+# the same setup verbatim: JDK 17, Android SDK check, the Gradle 9.3.1
+# download (5 mirrors x 2 attempts) and the stable-keystore restore.
+# The step bodies below are those exact blocks, moved unchanged —
+# same mirrors, same retry counts, same failure behaviour. Checkout
+# stays in each job (it must precede this local action anyway).
+#
+# Inputs:
+#   robolectric-prefetch: 'true' only in the `build` job (the only job
+#     that runs Robolectric unit tests on the host JVM).
+#   keystore: 'false' would skip the keystore restore (no current job
+#     uses this; every job signs or verifies with the stable key).
+#   keystore-sha1: 'true' only in the `build` job, which also prints
+#     the stable SHA-1 to debug-sha1.txt for the step summary.
+name: Setup build environment
+description: JDK 17 + Android SDK check + Gradle 9.3.1 download + stable keystore restore (shared by all build-final.yml jobs)
+
+inputs:
+  robolectric-prefetch:
+    description: Pre-fetch the Robolectric android-all jar into the local Maven repo (build job only)
+    required: false
+    default: 'false'
+  keystore:
+    description: Restore the stable signing keystore from secrets
+    required: false
+    default: 'true'
+  keystore-sha1:
+    description: Also print the keystore SHA-1 to debug-sha1.txt (build job only)
+    required: false
+    default: 'false'
+  keystore-base64:
+    description: WATANI_KEYSTORE_BASE64 secret, passed in by the calling job (composite actions cannot read the secrets context)
+    required: false
+    default: ''
+  keystore-password:
+    description: WATANI_KEYSTORE_PASSWORD secret, passed in by the calling job
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Setup JDK 17
+      uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 17
+
+    - name: Pre-fetch Robolectric android-all (SDK 34) into the local Maven repo
+      if: inputs.robolectric-prefetch == 'true'
+      shell: bash
+      run: |
+        # Robolectric resolves its android-all jar from Maven at
+        # TEST RUNTIME, outside Gradle's download retry/caching:
+        # a flaky fetch there fails whole test classes at sandbox
+        # creation (seen 22 Nov 2026, run 45015082846 — every
+        # Robolectric class died on the fetch, no test ran). Seed
+        # the local Maven repository up front with the same retry
+        # discipline as the Gradle download step; the resolver
+        # then finds the artifact locally and never touches the
+        # network for it.
+        ver=14-robolectric-10818077-i7
+        dir="$HOME/.m2/repository/org/robolectric/android-all-instrumented/$ver"
+        mkdir -p "$dir"
+        # Mirror rotation + stall detection: repo1.maven.org
+        # crawled at ~100KB/s from a runner on the first attempt
+        # (run 45016011258, cancelled after 16 min in this step),
+        # so try Google's Maven Central mirror first, resume
+        # partial downloads (-C -), and abandon any attempt that
+        # stalls below 100KB/s for 30s instead of riding it.
+        mirrors="https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2 https://repo.maven.apache.org/maven2"
+        for f in "android-all-instrumented-$ver.jar" "android-all-instrumented-$ver.pom"; do
+          ok=""
+          for base in $mirrors; do
+            for attempt in 1 2; do
+              if curl -fsSL -C - --speed-limit 102400 --speed-time 30 "$base/org/robolectric/android-all-instrumented/$ver/$f" -o "$dir/$f"; then ok=1; break; fi
+              echo "Fetch of $f from $base (attempt $attempt) failed/stalled; retrying..."
+              sleep 5
+            done
+            if [ -n "$ok" ]; then break; fi
+          done
+          if [ -z "$ok" ]; then echo "ERROR: could not pre-fetch $f from any mirror" >&2; exit 1; fi
+        done
+        ls -la "$dir"
+
+    - name: Verify preinstalled Android SDK
+      shell: bash
+      run: |
+        if [ -z "${ANDROID_HOME:-}" ]; then
+          echo "ERROR: ANDROID_HOME is not set on this runner." >&2
+          exit 1
+        fi
+        echo "ANDROID_HOME=$ANDROID_HOME"
+        for dir in platform-tools build-tools; do
+          if [ ! -d "$ANDROID_HOME/$dir" ]; then
+            echo "ERROR: $ANDROID_HOME/$dir is missing." >&2
+            exit 1
+          fi
+          echo "Found $dir:"
+          ls -1 "$ANDROID_HOME/$dir"
+        done
+
+    - name: Download Gradle 9.3.1 (no gradlew in Studio export)
+      shell: bash
+      run: |
+        # Retry + integrity check: services.gradle.org intermittently
+        # serves a truncated zip (two consecutive runs failed unzip
+        # with "End-of-central-directory signature not found").
+        ok=""
+        for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
+          for attempt in 1 2; do
+            if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
+            echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
+            sleep 8
+          done
+          if [ -n "$ok" ]; then break; fi
+        done
+        if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
+        unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
+        echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
+
+    - name: Restore stable signing keystore (one key for all builds)
+      if: inputs.keystore == 'true' && inputs.keystore-sha1 == 'true'
+      shell: bash
+      env:
+        WATANI_KEYSTORE_BASE64: ${{ inputs.keystore-base64 }}
+        WATANI_KEYSTORE_PASSWORD: ${{ inputs.keystore-password }}
+        WATANI_KEY_ALIAS: watani
+        WATANI_KEYSTORE_TYPE: PKCS12
+      run: |
+        echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore
+        keytool -list -v -keystore debug.keystore -storetype "$WATANI_KEYSTORE_TYPE" -storepass "$WATANI_KEYSTORE_PASSWORD" -alias "$WATANI_KEY_ALIAS" \
+          | grep -E "SHA1:" | tee debug-sha1.txt
+
+    - name: Restore stable signing keystore (debug builds sign from it too)
+      if: inputs.keystore == 'true' && inputs.keystore-sha1 != 'true'
+      shell: bash
+      env:
+        WATANI_KEYSTORE_BASE64: ${{ inputs.keystore-base64 }}
+        WATANI_KEYSTORE_PASSWORD: ${{ inputs.keystore-password }}
+        WATANI_KEY_ALIAS: watani
+        WATANI_KEYSTORE_TYPE: PKCS12
+      run: |
+        echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore

@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 
 plugins {
   alias(libs.plugins.android.application)
@@ -366,9 +367,9 @@ detekt {
 // document exists in the library, and the primary text engine
 // (PDFium) is untouched by this.
 
-// JaCoCo coverage over the CI unit-test run. Measurement only in this
-// round: the baseline percentage is announced in the audit execution
-// log; no coverage target is imposed until the audit's phase 2.
+// JaCoCo coverage over the CI unit-test run. Measurement began in
+// audit phase 0; since Wave-4 D-12 (3 Dec 2026) the measured baseline
+// is enforced as a floor by jacocoCoverageVerification below.
 tasks.register<JacocoReport>("jacocoTestReport") {
   dependsOn(tasks.named("testDebugUnitTest"))
   reports {
@@ -399,6 +400,39 @@ tasks.register<JacocoReport>("jacocoTestReport") {
     println("JaCoCo audit diagnostic: exec files = ${executionData.files}")
     println("JaCoCo audit diagnostic: class files found = ${classDirectories.files.size}")
   }
+}
+
+// Wave-4 D-12 (3 Dec 2026): JaCoCo coverage FLOOR. Measured from the
+// decisive run 47039319775's own jacocoTestReport.xml: LINE covered
+// 8,622 / missed 46,396 = 15.68%. The floor is set at 14% — the
+// measured value minus a documented ~1.7pt margin for run-to-run
+// jitter — so coverage can only ratchet up from here; any drop below
+// the floor fails the CI unit-test step that invokes this task.
+tasks.register<JacocoCoverageVerification>("jacocoCoverageVerification") {
+  dependsOn(tasks.named("jacocoTestReport"))
+  violationRules {
+    rule {
+      limit {
+        counter = "LINE"
+        value = "COVEREDRATIO"
+        minimum = "0.14".toBigDecimal()
+      }
+    }
+  }
+  classDirectories.setFrom(
+    fileTree(layout.buildDirectory.get().asFile) {
+      include("**/*.class")
+      exclude(
+        "**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*",
+        "**/*_Factory.*", "**/*_MembersInjector.*", "**/Dagger*.*",
+        "**/res/**", "**/tmp/**/mockable*"
+      )
+    }
+  )
+  sourceDirectories.setFrom(files("src/main/java"))
+  executionData.setFrom(
+    fileTree(layout.buildDirectory.get().asFile) { include("**/*.exec") }
+  )
 }
 
 // C1: the file-length gate rides the detekt task (see above).

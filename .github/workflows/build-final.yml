@@ -44,7 +44,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 50
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -58,99 +58,13 @@ jobs:
           tar --no-same-owner -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
           /tmp/gitleaks dir . --config .gitleaks.toml --redact --no-banner
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Pre-fetch Robolectric android-all (SDK 34) into the local Maven repo
-        run: |
-          # Robolectric resolves its android-all jar from Maven at
-          # TEST RUNTIME, outside Gradle's download retry/caching:
-          # a flaky fetch there fails whole test classes at sandbox
-          # creation (seen 22 Nov 2026, run 45015082846 — every
-          # Robolectric class died on the fetch, no test ran). Seed
-          # the local Maven repository up front with the same retry
-          # discipline as the Gradle download step; the resolver
-          # then finds the artifact locally and never touches the
-          # network for it.
-          ver=14-robolectric-10818077-i7
-          dir="$HOME/.m2/repository/org/robolectric/android-all-instrumented/$ver"
-          mkdir -p "$dir"
-          # Mirror rotation + stall detection: repo1.maven.org
-          # crawled at ~100KB/s from a runner on the first attempt
-          # (run 45016011258, cancelled after 16 min in this step),
-          # so try Google's Maven Central mirror first, resume
-          # partial downloads (-C -), and abandon any attempt that
-          # stalls below 100KB/s for 30s instead of riding it.
-          mirrors="https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2 https://repo.maven.apache.org/maven2"
-          for f in "android-all-instrumented-$ver.jar" "android-all-instrumented-$ver.pom"; do
-            ok=""
-            for base in $mirrors; do
-              for attempt in 1 2; do
-                if curl -fsSL -C - --speed-limit 102400 --speed-time 30 "$base/org/robolectric/android-all-instrumented/$ver/$f" -o "$dir/$f"; then ok=1; break; fi
-                echo "Fetch of $f from $base (attempt $attempt) failed/stalled; retrying..."
-                sleep 5
-              done
-              if [ -n "$ok" ]; then break; fi
-            done
-            if [ -z "$ok" ]; then echo "ERROR: could not pre-fetch $f from any mirror" >&2; exit 1; fi
-          done
-          ls -la "$dir"
-
-      - name: Verify preinstalled Android SDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "ERROR: ANDROID_HOME is not set on this runner." >&2
-            exit 1
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          for dir in platform-tools build-tools; do
-            if [ ! -d "$ANDROID_HOME/$dir" ]; then
-              echo "ERROR: $ANDROID_HOME/$dir is missing." >&2
-              exit 1
-            fi
-            echo "Found $dir:"
-            ls -1 "$ANDROID_HOME/$dir"
-          done
-
-      - name: Download Gradle 9.3.1 (no gradlew in Studio export)
-        run: |
-          # Retry + integrity check: services.gradle.org intermittently
-          # serves a truncated zip (two consecutive runs failed unzip
-          # with "End-of-central-directory signature not found").
-          ok=""
-          for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
-            for attempt in 1 2; do
-              if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
-              echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
-              sleep 8
-            done
-            if [ -n "$ok" ]; then break; fi
-          done
-          if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
-          unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
-          echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
-
-      - name: Restore stable signing keystore (one key for all builds)
-        env:
-          WATANI_KEYSTORE_BASE64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
-          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
-          WATANI_KEY_ALIAS: watani
-          WATANI_KEYSTORE_TYPE: PKCS12
-        run: |
-          echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore
-          keytool -list -v -keystore debug.keystore -storetype "$WATANI_KEYSTORE_TYPE" -storepass "$WATANI_KEYSTORE_PASSWORD" -alias "$WATANI_KEY_ALIAS" \
-            | grep -E "SHA1:" | tee debug-sha1.txt
-
-      # Audit change (21 Nov 2026, CODE-001): the gate used to run
-      # only 25 NAMED test classes out of 31 — the excluded ones
-      # included the hardening suites, and the full suite carried a
-      # failure nobody saw (a faulty probe in
-      # FirstAidMarkdownParserTest, classified and fixed in the same
-      # audit). The gate now runs the FULL unit-test suite; a red
-      # test anywhere blocks the build.
+          robolectric-prefetch: 'true'
+          keystore-sha1: 'true'
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
       - name: Unit tests (full suite)
         env:
           WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
@@ -162,10 +76,44 @@ jobs:
           # upstream 504s (GitHub Releases / Gradle CDN); Gradle caches
           # progress between attempts, so a retry usually completes.
           for attempt in 1 2 3; do
-            if gradle :app:testDebugUnitTest :app:jacocoTestReport --console=plain --max-workers=2; then break; fi
-            if [ "$attempt" = "3" ]; then exit 1; fi
+            if gradle :app:testDebugUnitTest :app:jacocoTestReport :app:jacocoCoverageVerification --console=plain --max-workers=2; then break; fi
+            if [ "$attempt" = "3" ]; then echo "gradle-step unit-tests-full attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; exit 1; fi
             echo "Gradle attempt $attempt failed; retrying in 30s..."; sleep 30
           done
+          echo "gradle-step unit-tests-full attempts=$attempt result=pass" >> "$GITHUB_WORKSPACE/flake-attempts.txt"
+
+      # Wave-4 D-12: the FULL unit-test XML of this gate run is
+      # preserved (previously only the Layer-3 re-run's XML survived,
+      # so the true suite total could not be stated from records),
+      # plus a one-line counts summary for the release record.
+      - name: Test counts summary (full unit suite, one line)
+        if: always()
+        run: |
+          python3 - <<'PYEOF'
+          import glob, xml.etree.ElementTree as ET
+          tests = failures = errors = skipped = 0
+          files = sorted(glob.glob("app/build/test-results/testDebugUnitTest/*.xml"))
+          for p in files:
+              r = ET.parse(p).getroot()
+              tests += int(r.get("tests", 0)); failures += int(r.get("failures", 0))
+              errors += int(r.get("errors", 0)); skipped += int(r.get("skipped", 0))
+          line = f"unit-tests: classes={len(files)} tests={tests} failures={failures} errors={errors} skipped={skipped}"
+          open("test-counts.txt", "w").write(line + "\n")
+          print(line)
+          PYEOF
+          cat test-counts.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload FULL unit-test XML + counts summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports-full
+          path: |
+            app/build/test-results/testDebugUnitTest
+            app/build/reports/tests/testDebugUnitTest
+            test-counts.txt
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload coverage report
         if: always()
@@ -196,9 +144,10 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             if gradle :app:testDebugUnitTest --tests "sy.medpro.watani.integration.*" --console=plain --max-workers=2; then break; fi
-            if [ "$attempt" = "3" ]; then exit 1; fi
+            if [ "$attempt" = "3" ]; then echo "gradle-step layer3-integration attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; exit 1; fi
             echo "Gradle attempt $attempt failed; retrying in 30s..."; sleep 30
           done
+          echo "gradle-step layer3-integration attempts=$attempt result=pass" >> "$GITHUB_WORKSPACE/flake-attempts.txt"
 
       - name: Upload integration test reports
         if: always()
@@ -225,9 +174,10 @@ jobs:
           # warnings. The HTML/text reports are uploaded below.
           for attempt in 1 2 3; do
             if gradle :app:lintRelease --console=plain --max-workers=2; then break; fi
-            if [ "$attempt" = "3" ]; then exit 1; fi
+            if [ "$attempt" = "3" ]; then echo "gradle-step lint attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; exit 1; fi
             echo "Gradle attempt $attempt failed; retrying in 30s..."; sleep 30
           done
+          echo "gradle-step lint attempts=$attempt result=pass" >> "$GITHUB_WORKSPACE/flake-attempts.txt"
 
       - name: Upload lint reports
         if: always()
@@ -253,9 +203,10 @@ jobs:
           # findings; any NEW detekt finding fails this step.
           for attempt in 1 2 3; do
             if gradle :app:detekt --console=plain --max-workers=2; then break; fi
-            if [ "$attempt" = "3" ]; then exit 1; fi
+            if [ "$attempt" = "3" ]; then echo "gradle-step detekt attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; exit 1; fi
             echo "Gradle attempt $attempt failed; retrying in 30s..."; sleep 30
           done
+          echo "gradle-step detekt attempts=$attempt result=pass" >> "$GITHUB_WORKSPACE/flake-attempts.txt"
 
       - name: Upload detekt reports
         if: always()
@@ -278,9 +229,10 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             if gradle assembleRelease --console=plain --max-workers=2; then break; fi
-            if [ "$attempt" = "3" ]; then exit 1; fi
+            if [ "$attempt" = "3" ]; then echo "gradle-step assemble-release attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; exit 1; fi
             echo "Gradle attempt $attempt failed; retrying in 30s..."; sleep 30
           done
+          echo "gradle-step assemble-release attempts=$attempt result=pass" >> "$GITHUB_WORKSPACE/flake-attempts.txt"
           cp app/build/outputs/apk/release/app-release.apk medpro.apk
 
       # Audit gate (21 Nov 2026, SEC-R2): the built APK's signing
@@ -329,52 +281,29 @@ jobs:
   # scrolls) on an emulated Android runtime in the SAME workflow
   # run that produces the release APK. A red emulator gate must be
   # read together with the build job: no green run, no ship.
+
+      # Wave-4 D-11: retry/flake accounting — a pass on
+      # attempt 3 is now distinguishable from a clean pass.
+      - name: Upload retry/flake summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flake-summary-build
+          path: flake-attempts.txt
+          if-no-files-found: ignore
+          retention-days: 14
   emulator-reader:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Verify preinstalled Android SDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "ERROR: ANDROID_HOME is not set on this runner." >&2
-            exit 1
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -1 "$ANDROID_HOME/platform-tools" >/dev/null
-
-      - name: Download Gradle 9.3.1 (no gradlew in Studio export)
-        run: |
-          ok=""
-          for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
-            for attempt in 1 2; do
-              if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
-              echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
-              sleep 8
-            done
-            if [ -n "$ok" ]; then break; fi
-          done
-          if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
-          unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
-          echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
-
-      - name: Restore stable signing keystore (debug builds sign from it too)
-        env:
-          WATANI_KEYSTORE_BASE64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
-          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
-          WATANI_KEY_ALIAS: watani
-          WATANI_KEYSTORE_TYPE: PKCS12
-        run: |
-          echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore
-
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
       - name: Enable KVM (emulator hardware acceleration)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -432,50 +361,16 @@ jobs:
   # الوطني — واللقطات الثلاث هي أرتيفاكت الإثبات البصري.
   emulator-bidi:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Verify preinstalled Android SDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "ERROR: ANDROID_HOME is not set on this runner." >&2
-            exit 1
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -1 "$ANDROID_HOME/platform-tools" >/dev/null
-
-      - name: Download Gradle 9.3.1 (no gradlew in Studio export)
-        run: |
-          ok=""
-          for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
-            for attempt in 1 2; do
-              if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
-              echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
-              sleep 8
-            done
-            if [ -n "$ok" ]; then break; fi
-          done
-          if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
-          unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
-          echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
-
-      - name: Restore stable signing keystore (debug builds sign from it too)
-        env:
-          WATANI_KEYSTORE_BASE64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
-          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
-          WATANI_KEY_ALIAS: watani
-          WATANI_KEYSTORE_TYPE: PKCS12
-        run: |
-          echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore
-
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
       - name: Enable KVM (emulator hardware acceleration)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -520,50 +415,16 @@ jobs:
   # أرتيفاكت الإثبات البصري المرفق بسجل الإصدار.
   emulator-dark:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Verify preinstalled Android SDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "ERROR: ANDROID_HOME is not set on this runner." >&2
-            exit 1
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -1 "$ANDROID_HOME/platform-tools" >/dev/null
-
-      - name: Download Gradle 9.3.1 (no gradlew in Studio export)
-        run: |
-          ok=""
-          for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
-            for attempt in 1 2; do
-              if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
-              echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
-              sleep 8
-            done
-            if [ -n "$ok" ]; then break; fi
-          done
-          if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
-          unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
-          echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
-
-      - name: Restore stable signing keystore (debug builds sign from it too)
-        env:
-          WATANI_KEYSTORE_BASE64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
-          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
-          WATANI_KEY_ALIAS: watani
-          WATANI_KEYSTORE_TYPE: PKCS12
-        run: |
-          echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore
-
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
       - name: Enable KVM (emulator hardware acceleration)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -603,50 +464,16 @@ jobs:
 
   emulator-theme:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Verify preinstalled Android SDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "ERROR: ANDROID_HOME is not set on this runner." >&2
-            exit 1
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -1 "$ANDROID_HOME/platform-tools" >/dev/null
-
-      - name: Download Gradle 9.3.1 (no gradlew in Studio export)
-        run: |
-          ok=""
-          for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
-            for attempt in 1 2; do
-              if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
-              echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
-              sleep 8
-            done
-            if [ -n "$ok" ]; then break; fi
-          done
-          if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
-          unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
-          echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
-
-      - name: Restore stable signing keystore (debug builds sign from it too)
-        env:
-          WATANI_KEYSTORE_BASE64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
-          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
-          WATANI_KEY_ALIAS: watani
-          WATANI_KEYSTORE_TYPE: PKCS12
-        run: |
-          echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore
-
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
       - name: Enable KVM (emulator hardware acceleration)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -686,50 +513,16 @@ jobs:
 
   emulator-girl:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Verify preinstalled Android SDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "ERROR: ANDROID_HOME is not set on this runner." >&2
-            exit 1
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -1 "$ANDROID_HOME/platform-tools" >/dev/null
-
-      - name: Download Gradle 9.3.1 (no gradlew in Studio export)
-        run: |
-          ok=""
-          for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
-            for attempt in 1 2; do
-              if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
-              echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
-              sleep 8
-            done
-            if [ -n "$ok" ]; then break; fi
-          done
-          if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
-          unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
-          echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
-
-      - name: Restore stable signing keystore (debug builds sign from it too)
-        env:
-          WATANI_KEYSTORE_BASE64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
-          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
-          WATANI_KEY_ALIAS: watani
-          WATANI_KEYSTORE_TYPE: PKCS12
-        run: |
-          echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore
-
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
       - name: Enable KVM (emulator hardware acceleration)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -748,7 +541,8 @@ jobs:
             if gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
             echo "assemble attempt $attempt failed; retrying in 20s..."; sleep 20
           done
-          if [ -z "$ok" ]; then echo "ERROR: assemble failed after retries" >&2; exit 1; fi
+          if [ -z "$ok" ]; then echo "gradle-step assemble-debug attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; echo "ERROR: assemble failed after retries" >&2; exit 1; fi
+          echo "gradle-step assemble-debug attempts=$attempt result=pass" >> "$GITHUB_WORKSPACE/flake-attempts.txt"
 
       - name: Girl palette proof test on emulator (6 announcement shots)
         uses: reactivecircus/android-emulator-runner@v2
@@ -779,52 +573,28 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # Wave-4 D-11: retry/flake accounting — a pass on
+      # attempt 3 is now distinguishable from a clean pass.
+      - name: Upload retry/flake summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flake-summary-emulator-girl
+          path: flake-attempts.txt
+          if-no-files-found: ignore
+          retention-days: 14
   emulator-seasonal:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Verify preinstalled Android SDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "ERROR: ANDROID_HOME is not set on this runner." >&2
-            exit 1
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -1 "$ANDROID_HOME/platform-tools" >/dev/null
-
-      - name: Download Gradle 9.3.1 (no gradlew in Studio export)
-        run: |
-          ok=""
-          for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
-            for attempt in 1 2; do
-              if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
-              echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
-              sleep 8
-            done
-            if [ -n "$ok" ]; then break; fi
-          done
-          if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
-          unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
-          echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
-
-      - name: Restore stable signing keystore (debug builds sign from it too)
-        env:
-          WATANI_KEYSTORE_BASE64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
-          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
-          WATANI_KEY_ALIAS: watani
-          WATANI_KEYSTORE_TYPE: PKCS12
-        run: |
-          echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore
-
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
       - name: Enable KVM (emulator hardware acceleration)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -843,7 +613,8 @@ jobs:
             if gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
             echo "assemble attempt $attempt failed; retrying in 20s..."; sleep 20
           done
-          if [ -z "$ok" ]; then echo "ERROR: assemble failed after retries" >&2; exit 1; fi
+          if [ -z "$ok" ]; then echo "gradle-step assemble-debug attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; echo "ERROR: assemble failed after retries" >&2; exit 1; fi
+          echo "gradle-step assemble-debug attempts=$attempt result=pass" >> "$GITHUB_WORKSPACE/flake-attempts.txt"
 
       - name: Seasonal entry proof test on emulator (4 settled frames + v1 control)
         uses: reactivecircus/android-emulator-runner@v2
@@ -878,52 +649,29 @@ jobs:
   # frame-by-frame capture, «شو الجديد», launcher icon on/off, and
   # the announcement centre — all on the real app (Release1271ProofTest
   # + AnnouncementCenterProofTest via scripts/run-1271-emulator-test.sh).
+
+      # Wave-4 D-11: retry/flake accounting — a pass on
+      # attempt 3 is now distinguishable from a clean pass.
+      - name: Upload retry/flake summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flake-summary-emulator-seasonal
+          path: flake-attempts.txt
+          if-no-files-found: ignore
+          retention-days: 14
   emulator-1271:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Verify preinstalled Android SDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "ERROR: ANDROID_HOME is not set on this runner." >&2
-            exit 1
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -1 "$ANDROID_HOME/platform-tools" >/dev/null
-
-      - name: Download Gradle 9.3.1 (no gradlew in Studio export)
-        run: |
-          ok=""
-          for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
-            for attempt in 1 2; do
-              if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
-              echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
-              sleep 8
-            done
-            if [ -n "$ok" ]; then break; fi
-          done
-          if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
-          unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
-          echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
-
-      - name: Restore stable signing keystore (debug builds sign from it too)
-        env:
-          WATANI_KEYSTORE_BASE64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
-          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
-          WATANI_KEY_ALIAS: watani
-          WATANI_KEYSTORE_TYPE: PKCS12
-        run: |
-          echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore
-
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
       - name: Enable KVM (emulator hardware acceleration)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -942,7 +690,8 @@ jobs:
             if gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
             echo "assemble attempt $attempt failed; retrying in 20s..."; sleep 20
           done
-          if [ -z "$ok" ]; then echo "ERROR: assemble failed after retries" >&2; exit 1; fi
+          if [ -z "$ok" ]; then echo "gradle-step assemble-debug attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; echo "ERROR: assemble failed after retries" >&2; exit 1; fi
+          echo "gradle-step assemble-debug attempts=$attempt result=pass" >> "$GITHUB_WORKSPACE/flake-attempts.txt"
 
       - name: 1.2.71 proofs on emulator (entry frames, cold start, icon, whats-new, announcements)
         uses: reactivecircus/android-emulator-runner@v2
@@ -979,52 +728,29 @@ jobs:
   # cancel button on the card) and in its decided partial end
   # state («بقيت 12 صورة»), via ConceptsCompletionProofTest +
   # scripts/run-conceptscomplete-emulator-test.sh.
+
+      # Wave-4 D-11: retry/flake accounting — a pass on
+      # attempt 3 is now distinguishable from a clean pass.
+      - name: Upload retry/flake summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flake-summary-emulator-1271
+          path: flake-attempts.txt
+          if-no-files-found: ignore
+          retention-days: 14
   emulator-1272:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Verify preinstalled Android SDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "ERROR: ANDROID_HOME is not set on this runner." >&2
-            exit 1
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -1 "$ANDROID_HOME/platform-tools" >/dev/null
-
-      - name: Download Gradle 9.3.1 (no gradlew in Studio export)
-        run: |
-          ok=""
-          for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
-            for attempt in 1 2; do
-              if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
-              echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
-              sleep 8
-            done
-            if [ -n "$ok" ]; then break; fi
-          done
-          if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
-          unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
-          echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
-
-      - name: Restore stable signing keystore (debug builds sign from it too)
-        env:
-          WATANI_KEYSTORE_BASE64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
-          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
-          WATANI_KEY_ALIAS: watani
-          WATANI_KEYSTORE_TYPE: PKCS12
-        run: |
-          echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore
-
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
       - name: Enable KVM (emulator hardware acceleration)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -1043,7 +769,8 @@ jobs:
             if gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
             echo "assemble attempt $attempt failed; retrying in 20s..."; sleep 20
           done
-          if [ -z "$ok" ]; then echo "ERROR: assemble failed after retries" >&2; exit 1; fi
+          if [ -z "$ok" ]; then echo "gradle-step assemble-debug attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; echo "ERROR: assemble failed after retries" >&2; exit 1; fi
+          echo "gradle-step assemble-debug attempts=$attempt result=pass" >> "$GITHUB_WORKSPACE/flake-attempts.txt"
 
       - name: 1.2.72 completion-card proof on emulator (counter + cancel + partial state)
         uses: reactivecircus/android-emulator-runner@v2
@@ -1074,52 +801,28 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # Wave-4 D-11: retry/flake accounting — a pass on
+      # attempt 3 is now distinguishable from a clean pass.
+      - name: Upload retry/flake summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flake-summary-emulator-1272
+          path: flake-attempts.txt
+          if-no-files-found: ignore
+          retention-days: 14
   emulator-tablet:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Verify preinstalled Android SDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "ERROR: ANDROID_HOME is not set on this runner." >&2
-            exit 1
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -1 "$ANDROID_HOME/platform-tools" >/dev/null
-
-      - name: Download Gradle 9.3.1 (no gradlew in Studio export)
-        run: |
-          ok=""
-          for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
-            for attempt in 1 2; do
-              if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
-              echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
-              sleep 8
-            done
-            if [ -n "$ok" ]; then break; fi
-          done
-          if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
-          unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
-          echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
-
-      - name: Restore stable signing keystore (debug builds sign from it too)
-        env:
-          WATANI_KEYSTORE_BASE64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
-          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
-          WATANI_KEY_ALIAS: watani
-          WATANI_KEYSTORE_TYPE: PKCS12
-        run: |
-          echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore
-
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
       - name: Enable KVM (emulator hardware acceleration)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -1159,50 +862,16 @@ jobs:
 
   emulator-minsdk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Verify preinstalled Android SDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "ERROR: ANDROID_HOME is not set on this runner." >&2
-            exit 1
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -1 "$ANDROID_HOME/platform-tools" >/dev/null
-
-      - name: Download Gradle 9.3.1 (no gradlew in Studio export)
-        run: |
-          ok=""
-          for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
-            for attempt in 1 2; do
-              if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
-              echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
-              sleep 8
-            done
-            if [ -n "$ok" ]; then break; fi
-          done
-          if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
-          unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
-          echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
-
-      - name: Restore stable signing keystore (debug builds sign from it too)
-        env:
-          WATANI_KEYSTORE_BASE64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
-          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
-          WATANI_KEY_ALIAS: watani
-          WATANI_KEYSTORE_TYPE: PKCS12
-        run: |
-          echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore
-
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
       - name: Enable KVM (emulator hardware acceleration)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -1245,50 +914,16 @@ jobs:
 
   emulator-clip:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Verify preinstalled Android SDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "ERROR: ANDROID_HOME is not set on this runner." >&2
-            exit 1
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -1 "$ANDROID_HOME/platform-tools" >/dev/null
-
-      - name: Download Gradle 9.3.1 (no gradlew in Studio export)
-        run: |
-          ok=""
-          for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
-            for attempt in 1 2; do
-              if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
-              echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
-              sleep 8
-            done
-            if [ -n "$ok" ]; then break; fi
-          done
-          if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
-          unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
-          echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
-
-      - name: Restore stable signing keystore (debug builds sign from it too)
-        env:
-          WATANI_KEYSTORE_BASE64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
-          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
-          WATANI_KEY_ALIAS: watani
-          WATANI_KEYSTORE_TYPE: PKCS12
-        run: |
-          echo "$WATANI_KEYSTORE_BASE64" | base64 -d > debug.keystore
-
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
       - name: Enable KVM (emulator hardware acceleration)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
