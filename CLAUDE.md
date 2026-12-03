@@ -10,8 +10,10 @@
 - DO NOT run local Gradle builds in this VM. The Gradle daemon starts
   but the Java client never reaches it over loopback (proven with
   isolated loopback tests; Gradle 8.7 and 9.1.0 fail identically).
-- The build path is GitHub Actions: `.github/workflows/build-debug.yml`
-  (Gradle 9.3.1 downloaded on the runner, debug APK, no secrets).
+- The build path is GitHub Actions: `.github/workflows/build-final.yml`,
+  started manually (`workflow_dispatch`) on the branch being delivered
+  (Gradle 9.3.1 downloaded on the runner; the signing keystore is
+  restored from repository secrets — never print or commit their values).
   Verify a change by pushing and reading the Actions run log, never by
   claiming a local build succeeded.
 
@@ -38,16 +40,7 @@
   is dex-checked. Report failures immediately and plainly.
 - Never print, commit, or paste secrets, tokens, or API keys.
 
-## Work order (current scope)
-1. Side-drawer wiring for all 28 items (diagnosed: drawer `when` block
-   lacks cases for OSCE stations, ABG lab, ECG trainer, night-shift
-   simulator, lab-values lab, expanded clinical calculators,
-   virtual patient, sign-out — they fall through to ProfileScreen).
-2. Arabic descriptions for the 48 auscultation clips
-   (`watani-v3/auscultation-pack/auscultation_ar.json`, already prepared).
-3. Anki flashcards: decide + add the doctor-created cards.
-4. Library tab (6th bottom tab, Books | Videos, driven by `library.json`).
-5. Emergency room: single-player, brand-new scenarios, national-exam
-   level, live vitals responding to decisions, offline after download.
-6. Cosmetic pass (Thmanyah font, colours, real dark-maroon night mode).
-7. Carry over audit/cleanup fixes from the CLEANUP source.
+## Work order
+The Oct/Nov work order that used to stand here is complete and
+was removed (D-21, Wave 1): current scope is set per delivery
+program by the doctor, not by a standing list in this file.
