@@ -437,3 +437,91 @@ tasks.register<JacocoCoverageVerification>("jacocoCoverageVerification") {
 
 // C1: the file-length gate rides the detekt task (see above).
 tasks.named("detekt") { dependsOn(verifyFileLength) }
+
+// ---------------------------------------------------------------------------
+// Wave-5 flake cure #2 — STRUCTURAL ISOLATION of the Layer-3
+// integration package (diagnosed from CI run 47103375266, all three
+// attempts of the unit step; local log /tmp/buildjob_47103375266.log
+// and the preserved XML under /tmp/run47103375266).
+//
+// The mechanism, proven from that run's own records, is cross-class
+// contamination inside ONE shared test JVM:
+//  1. This build file configured NO forking at all (the only
+//     testOptions line is isIncludeAndroidResources), so Gradle's
+//     default forkEvery=0 ran all 783 tests / 135 classes in a
+//     single JVM — and the 52 Robolectric integration classes
+//     additionally share sandboxes/statics (Espresso's
+//     IdlingPolicies are process-global; Robolectric reuses a
+//     sandbox per @Config, and most of these classes share
+//     sdk=[34] + w800dp-h1280dp).
+//  2. The AppNotIdle failures are NOT intrinsic to the falling
+//     screens: UpdateGate (UpdateGateIntegrationTest.kt:92),
+//     WhatsNew (:106) and YearsOffline (:164) failed INSIDE
+//     setContent's own waitForIdle — yet UpdateRequiredScreen and
+//     WhatsNewScreen are provably static composables (no timer,
+//     no infinite transition, no LaunchedEffect loop in their
+//     production code). A static screen cannot keep Compose busy
+//     for 22 million idle attempts on its own; the busy state
+//     arrived from work leaked by classes that ran before it in
+//     the shared JVM.
+//  3. The falling SET rotates between attempts with ZERO assertion
+//     failures anywhere: attempts 1+3 fell on Paywall / UpdateGate
+//     / WhatsNew / YearsOffline, attempt 2 on TipsBack (x2) and
+//     UworldBilingualToggle (x2) instead — and every one of those
+//     classes passed in the attempts where it did not fall. A
+//     per-screen defect cannot rotate; shared-state contamination
+//     does exactly that. (In-repo precedent: IntegrationTestSupport
+//     documents run 46872550076, where one class's leaked seasonal
+//     entry burned the idle timeouts of UpdateGate / Uworld /
+//     WhatsNew / YearsOffline — the same victim set.)
+//  4. In attempts 2 and 3 the cluster follows QuizProgress's
+//     OutOfMemoryError in the same JVM (its own cure — the
+//     performScrollToIndex switch — is in QuizProgressIntegrationTest).
+//
+// Cure: the integration package runs in its OWN Test task with
+// forkEvery = 1 — a fresh JVM per class, so no class can inherit
+// another class's heap damage, leaked loopers/coroutines or global
+// idling state — and is EXCLUDED from testDebugUnitTest so it no
+// longer shares that JVM either. Every test and every assertion is
+// unchanged; only the process topology changes. The CI unit step
+// invokes both tasks plus the JaCoCo gates in one command, and
+// jacocoTestReport is wired to depend on the integration task too,
+// so the coverage floor keeps measuring the integration classes'
+// exec data (its report collects **/*.exec, which includes this
+// task's per-fork exec files).
+// ---------------------------------------------------------------------------
+tasks.named<Test>("testDebugUnitTest") {
+  exclude("sy/medpro/watani/integration/**")
+}
+
+val testDebugIntegrationUnitTest = tasks.register<Test>("testDebugIntegrationUnitTest") {
+  group = "verification"
+  description =
+    "Layer-3 integration tests (sy.medpro.watani.integration.*), " +
+      "one fresh JVM per class (forkEvery = 1) — Wave-5 flake cure #2."
+  val unitTest = tasks.named<Test>("testDebugUnitTest").get()
+  testClassesDirs = unitTest.testClassesDirs
+  classpath = unitTest.classpath
+  // Compile parity with the AGP unit-test task: reuse its own task
+  // dependencies (compile + resource processing) so this task also
+  // works when invoked on its own (the Layer-3 CI step does that).
+  dependsOn(unitTest.dependsOn)
+  forkEvery = 1
+  maxParallelForks = 1
+  filter {
+    includeTestsMatching("sy.medpro.watani.integration.*")
+  }
+  // Same reporting shape as the AGP task so the CI summary/upload
+  // globs keep finding one XML per class.
+  reports {
+    junitXml.required.set(true)
+    html.required.set(true)
+  }
+}
+
+// The JaCoCo report (and through it the coverage floor) must run
+// AFTER the isolated integration task, or its exec data would be
+// missing from the measured coverage.
+tasks.named("jacocoTestReport") {
+  dependsOn(testDebugIntegrationUnitTest)
+}

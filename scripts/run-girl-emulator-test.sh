@@ -30,4 +30,14 @@ for f in girl_1_home.png girl_2_bank.png girl_3_quiz.png girl_4_quiz_explanation
   if [ "$size" -lt 1000 ]; then rm -f "girl_screenshots/$f"; fi
 done
 ls -la girl_screenshots/
+# Wave-5 (run 47103375266): the proof passed and screenshots were pulled,
+# but qemu survived the runner action's own `adb emu kill` and the step
+# hung on the live process until the job timeout cancelled it. Force the
+# emulator processes down here, before returning, so the action's wait
+# for process exit completes.
+adb -s emulator-5554 emu kill >/dev/null 2>&1 || true
+sleep 2
+pkill -9 -f 'qemu-system' >/dev/null 2>&1 || true
+pkill -9 -f 'netsimd' >/dev/null 2>&1 || true
+pkill -9 -f 'crashpad_handler' >/dev/null 2>&1 || true
 exit $code

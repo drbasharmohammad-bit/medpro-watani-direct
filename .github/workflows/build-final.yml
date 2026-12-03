@@ -91,8 +91,14 @@ jobs:
           # Retry loop: dependency downloads intermittently hit
           # upstream 504s (GitHub Releases / Gradle CDN); Gradle caches
           # progress between attempts, so a retry usually completes.
+          # Wave-5 flake cure #2 (run 47103375266): the Layer-3
+          # integration package runs in its own task with
+          # forkEvery=1 (fresh JVM per class — see
+          # app/build.gradle.kts) and is excluded from
+          # testDebugUnitTest; both tasks run here so the step
+          # still gates the full 783 tests / 135 classes.
           for attempt in 1 2 3; do
-            if gradle :app:testDebugUnitTest :app:jacocoTestReport :app:jacocoCoverageVerification --console=plain --max-workers=2; then break; fi
+            if gradle :app:testDebugUnitTest :app:testDebugIntegrationUnitTest :app:jacocoTestReport :app:jacocoCoverageVerification --console=plain --max-workers=2; then break; fi
             if [ "$attempt" = "3" ]; then echo "gradle-step unit-tests-full attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; exit 1; fi
             echo "Gradle attempt $attempt failed; retrying in 30s..."; sleep 30
           done
@@ -108,7 +114,7 @@ jobs:
           python3 - <<'PYEOF'
           import glob, xml.etree.ElementTree as ET
           tests = failures = errors = skipped = 0
-          files = sorted(glob.glob("app/build/test-results/testDebugUnitTest/*.xml"))
+          files = sorted(glob.glob("app/build/test-results/testDebugUnitTest/*.xml") + glob.glob("app/build/test-results/testDebugIntegrationUnitTest/*.xml"))
           for p in files:
               r = ET.parse(p).getroot()
               tests += int(r.get("tests", 0)); failures += int(r.get("failures", 0))
@@ -126,7 +132,9 @@ jobs:
           name: unit-test-reports-full
           path: |
             app/build/test-results/testDebugUnitTest
+            app/build/test-results/testDebugIntegrationUnitTest
             app/build/reports/tests/testDebugUnitTest
+            app/build/reports/tests/testDebugIntegrationUnitTest
             test-counts.txt
           if-no-files-found: ignore
           retention-days: 14
@@ -158,8 +166,12 @@ jobs:
           WATANI_KEY_PASSWORD: ${{ secrets.WATANI_KEY_PASSWORD }}
           WATANI_KEYSTORE_TYPE: PKCS12
         run: |
+          # Wave-5 flake cure #2: the integration package is
+          # excluded from testDebugUnitTest and lives in its own
+          # forkEvery=1 task (app/build.gradle.kts), so this named
+          # re-run invokes that task directly.
           for attempt in 1 2 3; do
-            if gradle :app:testDebugUnitTest --tests "sy.medpro.watani.integration.*" --console=plain --max-workers=2; then break; fi
+            if gradle :app:testDebugIntegrationUnitTest --console=plain --max-workers=2; then break; fi
             if [ "$attempt" = "3" ]; then echo "gradle-step layer3-integration attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; exit 1; fi
             echo "Gradle attempt $attempt failed; retrying in 30s..."; sleep 30
           done
@@ -171,8 +183,8 @@ jobs:
         with:
           name: integration-test-reports
           path: |
-            app/build/reports/tests/testDebugUnitTest
-            app/build/test-results/testDebugUnitTest
+            app/build/reports/tests/testDebugIntegrationUnitTest
+            app/build/test-results/testDebugIntegrationUnitTest
           if-no-files-found: ignore
           retention-days: 14
 
@@ -529,7 +541,14 @@ jobs:
 
   emulator-girl:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Wave-5: run 47103375266 — the proof itself PASSED at 12:19:41
+    # (OK (5 tests), all 6 screenshots pulled), but qemu survived the
+    # action's `adb emu kill` and the step waited on the process
+    # until the 20m job timeout cancelled it (qemu/netsimd/crashpad
+    # orphans killed by job cleanup). The girl script now force-kills
+    # the emulator processes before exiting; 30m is headroom for slow
+    # boots alongside that cure.
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4

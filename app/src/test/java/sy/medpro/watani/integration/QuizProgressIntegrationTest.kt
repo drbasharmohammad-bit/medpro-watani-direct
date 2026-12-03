@@ -13,7 +13,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.activity.ComponentActivity
 import java.io.File
@@ -115,8 +115,21 @@ class QuizProgressIntegrationTest {
     fun shuffleKeepsEveryAnswerBoundToItsQuestion() {
         composeHarness(sourcePath = "questions/القلبية-shuffle.json")
         // Answer question 3 (its correct option is index 2).
+        // Wave-5 cure #2 (run 47103375266, all 3 attempts): the old
+        // performScrollToNode here died with OutOfMemoryError —
+        // its search loop (ActionsKt.findMatchInHierarchy, per the
+        // run's XML stack) walks the whole semantics hierarchy on
+        // every iteration, and under this class's FROZEN clock the
+        // scroll it drives never progresses, so the target never
+        // enters composition, the loop never exits, and every walk
+        // appends Robolectric ShadowTrace sections until the heap
+        // is gone. FullDawraOfflineIntegrationTest — the repo's
+        // proven pattern against this same QuizScreen under the
+        // same frozen clock — never searches: it jumps the lazy
+        // list straight to the item index (header card = item 0,
+        // Q1 = 1, Q2 = 2, Q3 = 3) and pumps. Applied literally here.
         composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText(STEM3))
+            .performScrollToIndex(Q3_ITEM_INDEX)
         IntegrationTestSupport.pumpSettle(composeRule)
         tapClickableWithText("خيار 3-3")
         // The progress header is a LazyColumn item: scrolled off
@@ -126,7 +139,7 @@ class QuizProgressIntegrationTest {
         // run 46869535783: its own dump showed the header absent
         // and question 3 correctly answered).
         composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText("المُنجز", substring = true))
+            .performScrollToIndex(HEADER_ITEM_INDEX)
         IntegrationTestSupport.pumpSettle(composeRule)
         assertProgress(answered = 1, total = 4)
         tapClickableWithText("خلط الأسئلة")
@@ -295,6 +308,13 @@ class QuizProgressIntegrationTest {
         fun raiseIdlingTimeouts() {
             IntegrationTestSupport.raiseIdlingTimeouts()
         }
+
+        /** Lazy-list item indices in QuizScreen's LazyColumn:
+         * the header card is item 0, then one item per question
+         * (Q3 = item 3) — the same layout FullDawraOffline proved
+         * with its Q3_ITEM_INDEX = 3. */
+        const val HEADER_ITEM_INDEX = 0
+        const val Q3_ITEM_INDEX = 3
 
         const val WAIT_MS = 15_000L
         const val TITLE = "موضوع التقدم التجريبي"
