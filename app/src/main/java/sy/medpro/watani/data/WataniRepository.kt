@@ -1328,18 +1328,8 @@ class WataniRepository(context: Context) {
         var result: Result<File>? = null
         while (result == null) {
             try {
-                val base = requestFor()
-                if (base == null) {
-                    result = Result.failure(Exception("لا يوجد طلب صالح للتحميل"))
-                } else {
-                    val outcome = attemptFetch(base, tempFile, expectedSize, onProgress)
-                    if (outcome == FetchOutcome.Done) {
-                        result = Result.success(tempFile)
-                    } else {
-                        // StalePartial: the temp was rejected — drop it and
-                        // let the bounded loop retry from zero.
-                        tempFile.delete()
-                    }
+                result = fetchToTempAttemptOutcome(requestFor(), tempFile) { base ->
+                    attemptFetch(base, tempFile, expectedSize, onProgress)
                 }
             } catch (e: java.io.IOException) {
                 // Network failure: the partial is KEPT for resume.
@@ -2049,17 +2039,7 @@ class WataniRepository(context: Context) {
                 // Decrypted ONLY when presented to the player (§4.2
                 // principle, same as the playlists): a small text file
                 // in cacheDir, never a plaintext copy in filesDir.
-                val bytes = sy.medpro.watani.security.ContentEncryption
-                    .decryptFileToBytes(enc)
-                if (bytes != null) {
-                    val temp = getLibrarySubtitleTempFile(item)
-                    result = try {
-                        temp.writeBytes(bytes)
-                        temp
-                    } catch (_: Exception) {
-                        null
-                    }
-                }
+                result = librarySubtitleDecryptedTemp(enc) { getLibrarySubtitleTempFile(item) }
                 resolved = true
             }
         }

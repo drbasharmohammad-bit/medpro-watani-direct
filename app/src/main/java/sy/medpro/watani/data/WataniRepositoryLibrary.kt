@@ -2,15 +2,6 @@ package sy.medpro.watani.data
 
 import java.io.File
 
-/** Batch 5.1: one fetchLibrary attempt's outcome — the attempt
- * result when the loop should stop, the error to remember, and
- * whether the next attempt starts without the backoff delay. */
-internal class FetchLibraryAttemptOutcome(
-    val result: Result<LibraryEnvelope?>?,
-    val lastError: Exception?,
-    val retryImmediately: Boolean
-)
-
 /** Batch 5.1 extraction child of fetchLibrary: the F3 freshness
  * short-circuit and the gateway request build. Returns the early
  * result when the stored copy is already current (or when no
@@ -149,6 +140,12 @@ internal suspend fun WataniRepository.downloadLibraryItemHeader(
 /** Batch 5.1 extraction child of downloadLibraryItem: one download
  * attempt (request, response classification, body copy, install
  * checks). Returns the finished result, or null to retry. */
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — the
+// attempt catch is the S14/T24 host-class family cover, lost when this
+// function left the class; a failure before the last attempt is retried by
+// the caller's loop (the partial temp is kept for Range resume) and on the
+// last attempt becomes a visible failure result the caller renders.
+@Suppress("TooGenericExceptionCaught", "SwallowedException")
 internal fun WataniRepository.downloadLibraryItemBody(
     item: LibraryItem,
     plainTarget: File,
@@ -185,12 +182,11 @@ internal fun WataniRepository.downloadLibraryItemBody(
             result = responseOutcome.first
             retry = responseOutcome.second
             if (result == null && !retry) {
-                val footerResult = downloadLibraryItemFooter(item, plainTarget, plainTemp, attempt, onProgress)
-                if (footerResult == null) {
-                    retry = true
-                } else {
-                    result = footerResult
-                }
+                val footerOutcome = downloadLibraryItemFooterResult(
+                    item, plainTarget, plainTemp, attempt, onProgress
+                )
+                result = footerOutcome.first
+                retry = footerOutcome.second
             }
         }
     } catch (e: Exception) {
@@ -310,37 +306,12 @@ internal fun WataniRepository.downloadLibraryItemFooter(
         }
     }
     if (!retry && result == null) {
-        val reason = verifyLibraryFile(plainTarget, item)
-        if (reason != null) {
-            plainTarget.delete()
-            if (attempt < 2) retry = true
-            else result = LibraryDownloadResult.fail("الملف تالف ($reason) — أعد المحاولة")
-        }
+        val checks = downloadLibraryItemFooterChecks(item, plainTarget, attempt)
+        result = checks.first
+        retry = checks.second
     }
     if (!retry && result == null) {
-        if (isPdfItem(item) && !hasPdfHeader(plainTarget)) {
-            plainTarget.delete()
-            if (attempt < 2) retry = true
-            else result = LibraryDownloadResult.fail("الملف المحمّل ليس PDF سليمًا — أعد المحاولة")
-        }
-    }
-    if (!retry && result == null) {
-        onProgress(WataniRepository.PROGRESS_TAIL_START)
-        val encFile = getLibraryEncryptedFile(item)
-        if (!sy.medpro.watani.security.ContentEncryption.encryptFile(context, plainTarget, encFile) { p ->
-                onProgress(WataniRepository.PROGRESS_TAIL_START + p * WataniRepository.PROGRESS_TAIL_SPAN)
-            }) {
-            plainTarget.delete()
-            encFile.delete()
-            result = LibraryDownloadResult.fail("فشل تشفير الملف")
-        } else {
-            plainTarget.delete()
-            // Side-car SRT travels with the video; its failure never
-            // fails the video download (see downloadLibrarySubtitle).
-            downloadLibrarySubtitle(item)
-            onProgress(1f)
-            result = LibraryDownloadResult.ok(encFile)
-        }
+        result = downloadLibraryItemFooterEncrypt(item, plainTarget, onProgress)
     }
     return if (retry) null else result
 }

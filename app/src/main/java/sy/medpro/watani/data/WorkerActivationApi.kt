@@ -788,10 +788,7 @@ object WorkerActivationApi {
     suspend fun checkRevocationIfOnline(context: Context): RefreshOutcome {
         var result: RefreshOutcome? = null
         val now = System.currentTimeMillis()
-        if (isActivated(context) && isOnline(context) &&
-            now - lastRevocationCheckMs.get() >= REVOCATION_CHECK_INTERVAL_MS &&
-            revocationCheckInFlight.compareAndSet(false, true)
-        ) {
+        if (revocationCheckDue(context, now, lastRevocationCheckMs, revocationCheckInFlight)) {
             result = try {
                 lastRevocationCheckMs.set(now)
                 when (val outcome = tryRefresh(context)) {

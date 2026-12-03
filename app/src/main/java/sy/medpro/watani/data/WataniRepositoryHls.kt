@@ -4,17 +4,6 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Batch 5.1: the outcome of the pre-fetch phase of
- * downloadAuscultationClip — a finished result when the clip
- * is already whole or the fetch failed, plus the working
- * files the install phase needs. */
-internal class AuscultationClipFetch(
-    val finished: Result<File>?,
-    val targetFile: File,
-    val tempFile: File,
-    val expectedSize: Long
-)
-
 /** Batch 5.1 extraction child of migratePlainHlsTree: the head
  * guards. Returns the finished verdict, or null when the tree
  * still needs the migration pass. */
@@ -57,30 +46,14 @@ internal fun WataniRepository.migratePlainHlsTreeFile2(item: LibraryItem): Boole
     }
     var result: Boolean? = null
     try {
-            if (tmpDir.exists()) tmpDir.deleteRecursively()
-            tmpDir.mkdirs()
-            val meta = mutableMapOf<String, Long>()
-            val plainFiles = plainDir.walkTopDown().filter { it.isFile }.toList()
-        for (plainFile in plainFiles) {
-            val target = File(tmpDir, plainFile.name)
-            if (result == null &&
-                !sy.medpro.watani.security.ContentEncryption
-                    .encryptFile(context, plainFile, target)
-            ) {
-                result = failMigration()
-            } else if (result == null) {
-                meta[plainFile.name] = plainFile.length()
-            }
+        if (tmpDir.exists()) tmpDir.deleteRecursively()
+        tmpDir.mkdirs()
+        val meta = mutableMapOf<String, Long>()
+        val plainFiles = plainDir.walkTopDown().filter { it.isFile }.toList()
+        result = migratePlainHlsTreeFiles(plainFiles, tmpDir, meta) { failMigration() }
+        if (result == null) {
+            result = migratePlainHlsTreeFinish(tmpDir, encDir, plainSrt, meta) { failMigration() }
         }
-        if (result == null && plainSrt.exists()) {
-            val srtTarget = File(tmpDir, plainSrt.name)
-            if (!sy.medpro.watani.security.ContentEncryption
-                    .encryptFile(context, plainSrt, srtTarget)
-            ) result = failMigration()
-        }
-        if (result == null && !writeHlsMeta(tmpDir, meta)) result = failMigration()
-        if (result == null && encDir.exists()) encDir.deleteRecursively()
-        if (result == null && !tmpDir.renameTo(encDir)) result = failMigration()
     } catch (_: Exception) {
         if (result == null) result = failMigration()
     }
@@ -228,23 +201,7 @@ internal suspend fun WataniRepository.findQuestionsByIdsBody(
     for ((path, ids) in byPath) {
         val envelope = if (path != null) getSubjectEnvelope(path) else null
         if (envelope != null) {
-            val idSet = ids.toSet()
-            for (topic in envelope.topics.orEmpty()) {
-                for (q in topic.questions.orEmpty()) {
-                    val id = q.id?.trim()
-                    if (id != null && id in idSet && id !in result) {
-                        result[id] = q to (topic.name ?: envelope.subjectName ?: "")
-                    }
-                }
-            }
-            for (session in envelope.sessions.orEmpty()) {
-                for (q in session.questions.orEmpty()) {
-                    val id = q.id?.trim()
-                    if (id != null && id in idSet && id !in result) {
-                        result[id] = q to (session.name ?: envelope.subjectName ?: "")
-                    }
-                }
-            }
+            findQuestionsInEnvelope(envelope, ids.toSet(), result)
         }
     }
     result

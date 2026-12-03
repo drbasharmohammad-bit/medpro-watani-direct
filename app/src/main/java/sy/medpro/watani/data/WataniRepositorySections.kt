@@ -258,6 +258,12 @@ internal suspend fun WataniRepository.downloadSectionPairException(
 
 /** Batch 5.1 extraction child of downloadSectionPair: the pre-install
  * snapshot of the current subject file and the subject install. */
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — the
+// backup-copy catch is the S14/T24 host-class family cover, lost when this
+// function left the class; the failure aborts the pair install before any
+// state changes, deletes both staged temps, and surfaces as a visible
+// Result.failure carrying the original exception as its cause.
+@Suppress("TooGenericExceptionCaught")
 internal fun WataniRepository.downloadSectionPairFile(
     stagedSubject: StagedSectionDownload,
     stagedTwin: StagedSectionDownload,

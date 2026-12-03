@@ -13,6 +13,12 @@ import org.json.JSONObject
  * the request drive and the response handling, moved verbatim as
  * internal extensions on the host object (frozen-file discipline:
  * WorkerActivationApi.kt may only shrink). */
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — the
+// activate catch is the T25 host-object family cover, lost when this
+// function left the object; the failure is logged (Log.d with the
+// exception message) and returns a visible Arabic failure pair the
+// caller renders — fail-closed, no activation state is written.
+@Suppress("TooGenericExceptionCaught")
 internal suspend fun WorkerActivationApi.activatePair(
     context: Context,
     user: FirebaseUser,
@@ -115,3 +121,18 @@ internal fun WorkerActivationApi.parseExpiresAtBody(json: JSONObject): Long = tr
 } catch (_: Exception) {
     0L
 }
+
+/** Batch 5.1 detekt cure, named predicate for
+ * [WorkerActivationApi.checkRevocationIfOnline]: a revocation
+ * check is due only when the app is activated and online, the
+ * interval has elapsed, and no other check is in flight (the
+ * compareAndSet claims the slot). */
+internal fun WorkerActivationApi.revocationCheckDue(
+    context: Context,
+    now: Long,
+    lastRevocationCheckMs: java.util.concurrent.atomic.AtomicLong,
+    revocationCheckInFlight: java.util.concurrent.atomic.AtomicBoolean
+): Boolean =
+    isActivated(context) && isOnline(context) &&
+        now - lastRevocationCheckMs.get() >= REVOCATION_CHECK_INTERVAL_MS &&
+        revocationCheckInFlight.compareAndSet(false, true)
