@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * D-01 app side (Wave 1, protocol v2 step 1): the refresh decision
@@ -20,9 +21,13 @@ import org.robolectric.RobolectricTestRunner
  * Robolectric runner: org.json needs its real implementation
  * (the plain android.jar stubs throw "not mocked" — diagnosed
  * from run 47018368460; same reason RestoreResponseTest runs
- * under Robolectric).
+ * under Robolectric). The sdk is pinned to 34 like every other
+ * Robolectric class here: unpinned, Robolectric picks SDK 36,
+ * whose sandbox needs Java 21 while CI runs Java 17 (diagnosed
+ * from run 47022877477).
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class RefreshResponseTest {
 
     @Test
