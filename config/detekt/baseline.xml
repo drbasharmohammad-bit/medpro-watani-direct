@@ -1553,6 +1553,7 @@
     <ID>ReturnCount:LogbookRepository.kt$LogbookRepository$@Synchronized fun discardLocal(context: Context, uid: String, id: String)</ID>
     <ID>ReturnCount:LogbookRepository.kt$LogbookRepository$@Synchronized fun flushDraft(context: Context, uid: String, draft: LogbookEntry)</ID>
     <ID>ReturnCount:LogbookRepository.kt$LogbookRepository$private suspend fun pullDelta( context: Context, user: com.google.firebase.auth.FirebaseUser, syncUid: String, authFailedIn: Boolean ): PullOutcome</ID>
+    <ID>ReturnCount:LogbookRepository.kt$LogbookRepository$suspend fun syncNow(context: Context)</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$fun requestTab(tab: AppTab): Boolean</ID>
     <ID>ReturnCount:MainViewModel.kt$MainViewModel$@Suppress("TooGenericExceptionCaught") private suspend fun prefetchExplanations(path: String): String?</ID>
     <ID>ReturnCount:MainViewModel.kt$MainViewModel$@Suppress("TooGenericExceptionCaught") private suspend fun prefetchUworldMedia(path: String): String?</ID>
