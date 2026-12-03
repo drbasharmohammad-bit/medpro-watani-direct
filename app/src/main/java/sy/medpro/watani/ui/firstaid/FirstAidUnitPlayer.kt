@@ -812,9 +812,9 @@ private fun FaFlowStep(
             Box(
                 modifier = Modifier
                     .padding(start = 18.dp, top = 2.dp, bottom = 2.dp)
-                    .width(2.dp)
-                    .height(13.dp)
-                    .background(if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonOutline else sy.medpro.watani.ui.theme.UnitDividerWarm)
+                    .width(2.dp).height(13.dp)
+                    .background(if (sy.medpro.watani.ui.theme.wataniDarkTheme()) sy.medpro.watani.ui.theme.DarkMaroonOutline
+                        else sy.medpro.watani.ui.theme.UnitDividerWarm)
             )
         }
     }

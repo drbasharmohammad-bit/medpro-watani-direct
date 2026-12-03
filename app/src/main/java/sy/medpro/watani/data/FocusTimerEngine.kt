@@ -294,11 +294,11 @@ object FocusTimerEngine {
         init(context)
         val current = _state.value
         if (current.isRunning) return
-        val f = focusMin.coerceIn(5, 180)
-        val b = breakMin.coerceIn(1, 60)
+        val f = focusMin.coerceIn(CUSTOM_FOCUS_MIN_MINUTES, CUSTOM_FOCUS_MAX_MINUTES)
+        val b = breakMin.coerceIn(1, CUSTOM_BREAK_MAX_MINUTES)
         val updated = current.copy(customFocusMin = f, customBreakMin = b)
         _state.value = if (updated.mode == FocusMode.CUSTOM && updated.phase == FocusPhase.FOCUS) {
-            val total = f * 60
+            val total = f * SECONDS_PER_MINUTE
             updated.copy(timeLeftSec = total, phaseTotalSec = total)
         } else updated
         persistSettings()
@@ -374,7 +374,7 @@ object FocusTimerEngine {
         tickJob = null
         if (current.phase == FocusPhase.FOCUS) {
             val elapsedSec = current.phaseTotalSec - current.timeLeftSec
-            if (elapsedSec >= 60) recordFocusMinutes(elapsedSec / 60, current.subject)
+            if (elapsedSec >= SECONDS_PER_MINUTE) recordFocusMinutes(elapsedSec / SECONDS_PER_MINUTE, current.subject)
         }
         val total = focusSec(current.mode, current.customFocusMin)
         _state.value = _state.value.copy(
@@ -449,7 +449,7 @@ object FocusTimerEngine {
         val now = System.currentTimeMillis()
         when (current.phase) {
             FocusPhase.FOCUS -> {
-                val focusMinutes = current.phaseTotalSec / 60
+                val focusMinutes = current.phaseTotalSec / SECONDS_PER_MINUTE
                 recordFocusMinutes(focusMinutes, current.subject)
                 val nextSessions = _state.value.sessionsToday + 1
                 val breakTotal = breakSec(current.mode, current.customBreakMin)

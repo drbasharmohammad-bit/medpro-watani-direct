@@ -113,8 +113,8 @@
     <ID>FunctionOnlyReturningConstant:WorkerActivationApi.kt$WorkerActivationApi$@Suppress("UNUSED_PARAMETER") fun isLeaseExpired(lastVerifiedAtMs: Long, nowMs: Long): Boolean</ID>
     <ID>ImplicitDefaultLocale:ExamSimulatorScreen.kt$String.format("الزمن المتبقي: %02d:%02d • سؤال %d من %d", mm, ss, currentIndex + 1, activeQuestions.size)</ID>
     <ID>ImplicitDefaultLocale:FocusScreen.kt$String.format("%02d:%02d", minutes, seconds)</ID>
-    <ID>ImplicitDefaultLocale:HomeDashboardScreen.kt$String.format("%02d:%02d", focusState.timeLeftSec / 60, focusState.timeLeftSec % 60)</ID>
-    <ID>ImplicitDefaultLocale:LockScreenMath.kt$FocusBarMath$String.format("%02d:%02d", safe / 60, safe % 60)</ID>
+    <ID>ImplicitDefaultLocale:HomeDashboardScreen.kt$String.format("%02d:%02d", focusState.timeLeftSec / SECONDS_PER_MINUTE, focusState.timeLeftSec % SECONDS_PER_MINUTE)</ID>
+    <ID>ImplicitDefaultLocale:LockScreenMath.kt$FocusBarMath$String.format("%02d:%02d", safe / SECONDS_PER_MINUTE, safe % SECONDS_PER_MINUTE)</ID>
     <ID>ImplicitDefaultLocale:NotificationSettingsScreen.kt$String.format("%02d:%02d", hour, minute)</ID>
     <ID>ImplicitDefaultLocale:OfflineMedicalEncyclopediaScreens.kt$String.format("%.1f", anionGap)</ID>
     <ID>InstanceOfCheckForException:WataniRepository.kt$WataniRepository$e is ActivationRevokedException</ID>
@@ -265,7 +265,7 @@
     <ID>LongParameterList:DdxTrainerScreen.kt$( index: Int, entry: DdxListEntry, isFirst: Boolean, isLast: Boolean, onMoveUp: () -&gt; Unit, onMoveDown: () -&gt; Unit, onRemove: (() -&gt; Unit)?, mnmChecked: Boolean?, onMnmToggle: ((Boolean) -&gt; Unit)? )</ID>
     <ID>LongParameterList:DosingDrillsScreen.kt$( drill: DosingDrillDto, position: Int, total: Int, chosen: Int?, onChoose: (Int) -&gt; Unit, onNext: () -&gt; Unit )</ID>
     <ID>LongParameterList:EcgCourseScreen.kt$( envelope: EcgEnvelope?, pattern: EcgPatternDto, store: EcgProgressStore, onCompare: () -&gt; Unit, onGuidedStrip: (String) -&gt; Unit, onBack: () -&gt; Unit )</ID>
-    <ID>LongParameterList:EcgStripView.kt$( samples: List&lt;Int&gt;, fs: Int, label: String?, modifier: Modifier = Modifier, seconds: Double = 10.0, interactive: Boolean = true )</ID>
+    <ID>LongParameterList:EcgStripView.kt$( samples: List&lt;Int&gt;, fs: Int, label: String?, modifier: Modifier = Modifier, seconds: Double = DEFAULT_STRIP_SECONDS, interactive: Boolean = true )</ID>
     <ID>LongParameterList:EcgStripView.kt$( samples: List&lt;Int&gt;, startSample: Int, count: Int, pxPerMm: Float, offsetX: Float, fs: Int )</ID>
     <ID>LongParameterList:FirstAidPathScreen.kt$( position: Int, title: String, sub: String, status: FirstAidProgressRules.UnitStatus, exitFraction: Double?, trainDone: Boolean, isSuggestedNext: Boolean, needsActivation: Boolean, onClick: () -&gt; Unit )</ID>
     <ID>LongParameterList:FirstAidPathScreen.kt$( step: Int, index: FirstAidIndexDto, onBack: () -&gt; Unit, onOpenUnit: (unitId: String) -&gt; Unit, onOpenBooklet: (sy.medpro.watani.data.FirstAidBookletDto) -&gt; Unit, activated: Boolean = true, freeUnitIds: Set&lt;String&gt; = emptySet() )</ID>

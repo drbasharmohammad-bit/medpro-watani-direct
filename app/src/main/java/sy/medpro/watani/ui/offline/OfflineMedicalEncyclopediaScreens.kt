@@ -735,15 +735,15 @@ fun OfflineEcgAtlasScreen(onBack: () -> Unit) {
                         )
                         rows.forEachIndexed { idx, (leads, wall, artery) ->
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth()
                                     .background(if (idx % 2 == 0) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f) else Color.Transparent)
                                     .padding(vertical = 8.dp, horizontal = 8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(leads, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = brandInk(), modifier = Modifier.weight(1f))
                                 Text(wall, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                Text(artery, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk(), modifier = Modifier.weight(ARTERY_COLUMN_WEIGHT))
+                                Text(artery, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk(),
+                                    modifier = Modifier.weight(ARTERY_COLUMN_WEIGHT))
                             }
                         }
                     }
@@ -1154,8 +1154,7 @@ fun OfflineClinicalCalculatorsScreen(onBack: () -> Unit, initialTab: Int = 0) {
                                 .clickable { onToggle(!checked) }
                         ) {
                             Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Checkbox(checked = checked, onCheckedChange = { onToggle(it) })
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -1178,7 +1177,8 @@ fun OfflineClinicalCalculatorsScreen(onBack: () -> Unit, initialTab: Int = 0) {
                             "- MUDPILES/DKA)"
                             else "حماض استقلابي طبيعي الفجوة الأنيونية (مفرط الكلور - إسهال أو RTA)"
                     ph < ABG_PH_ACIDOSIS_LIMIT && pco2 > ABG_PCO2_HIGH_LIMIT_MMHG -> "حماض تنفسي (Respiratory Acidosis - نقص تهوية / COPD)"
-                    ph > ABG_PH_ALKALOSIS_LIMIT && hco3 > ABG_HCO3_HIGH_LIMIT_MEQ_L -> "قلاء استقلابي (Metabolic Alkalosis - إقياءات متكررة / تضيق بواب / مدرات)"
+                    ph > ABG_PH_ALKALOSIS_LIMIT && hco3 > ABG_HCO3_HIGH_LIMIT_MEQ_L ->
+                        "قلاء استقلابي (Metabolic Alkalosis - إقياءات متكررة / تضيق بواب / مدرات)"
                     ph > ABG_PH_ALKALOSIS_LIMIT && pco2 < ABG_PCO2_LOW_LIMIT_MMHG -> "قلاء تنفسي (Respiratory Alkalosis - فرط تهوية / صمة رئوية)"
                     else -> "توازن حمضي قلوي ضمن الحدود الطبيعية أو اضطراب مختلط معوض"
                 }

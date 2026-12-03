@@ -39,6 +39,7 @@ private const val RATE_OPTION_STEP_DOWN_BPM = 12
 private const val RATE_OPTION_MIN_BPM = 35
 private const val PICK_OPTION_COUNT = 3
 private const val LAST_STEP_INDEX = 4
+private const val MEASUREMENT_STEP_INDEX = 3
 private const val STRIP_COLUMN_WEIGHT = 1.25f
 
 /**
@@ -69,7 +70,11 @@ fun GuidedReaderScreen(
     // Options for the pick steps, built once per strip.
     val rateOptions = remember(strip.id) {
         val hr = strip.hr ?: DEFAULT_HEART_RATE_BPM
-        listOf(hr, hr + RATE_OPTION_STEP_UP_BPM, (hr - RATE_OPTION_STEP_DOWN_BPM).coerceAtLeast(RATE_OPTION_MIN_BPM)).distinct().map { it.toString() }.shuffled()
+        listOf(
+            hr,
+            hr + RATE_OPTION_STEP_UP_BPM,
+            (hr - RATE_OPTION_STEP_DOWN_BPM).coerceAtLeast(RATE_OPTION_MIN_BPM)
+        ).distinct().map { it.toString() }.shuffled()
     }
     val rhythmOptions = remember(strip.id) {
         val correct = guided?.rhythmAr ?: "نظم جيبي منتظم"
@@ -163,7 +168,7 @@ fun GuidedReaderScreen(
                             0 -> Text("ما معدّل القلب التقريبي بهذا الشريط؟ (استخدم طريقة 300 أو الفرجار)", fontSize = 14.sp)
                             1 -> Text("ما النظم؟ ابحث عن موجات P وانتظام فواصل RR.", fontSize = 14.sp)
                             2 -> Text("ما اتجاه المحور؟ ابدأ بالاتجاهين I وaVF.", fontSize = 14.sp)
-                            3 -> {
+                            MEASUREMENT_STEP_INDEX -> {
                                 Text("قِس الفواصل بالفرجار: ضع العلامتين على قمّتي QRS متتاليتين ثم على بداية P وبداية QRS.", fontSize = 14.sp)
                                 Spacer(Modifier.height(10.dp))
                                 EcgCalipersView(
@@ -228,13 +233,13 @@ fun GuidedReaderScreen(
                             }
                         }
 
-                        if (step == 3 && !revealed) {
+                        if (step == MEASUREMENT_STEP_INDEX && !revealed) {
                             Spacer(Modifier.height(10.dp))
                             OutlinedButton(onClick = { revealed = true }) {
                                 Text("قستُ — اكشف الموجودات")
                             }
                         }
-                        if (step == 3 && revealed) {
+                        if (step == MEASUREMENT_STEP_INDEX && revealed) {
                             val findings = guided?.findingsAr ?: emptyList()
                             if (findings.isEmpty()) {
                                 Text("لا موجودات موثّقة بهذا الشريط بعد.", fontSize = 13.sp)

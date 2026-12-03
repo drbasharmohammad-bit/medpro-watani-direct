@@ -186,7 +186,7 @@ fun ProfileScreen(onBack: () -> Unit) {
                     } else {
                         Text("الحالة: غير مسجل الدخول (اختياري — التصفح المجاني متاح بدونه)")
                     }
-                    Text("إجمالي النقاط المكتسبة: ${stats.totalCorrect * 25} XP")
+                    Text("إجمالي النقاط المكتسبة: ${stats.totalCorrect * XP_PER_CORRECT_ANSWER} XP")
                     Text("الأسئلة المجابة محلياً: ${stats.totalAnswered} (${stats.totalCorrect} صحيحة)")
                 }
             }
@@ -941,7 +941,7 @@ fun BadgesScreen(onBack: () -> Unit) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaroonPrimary)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            "إجمالي النقاط: ${stats.totalCorrect * 25} XP",
+                            "إجمالي النقاط: ${stats.totalCorrect * XP_PER_CORRECT_ANSWER} XP",
                             color = MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
