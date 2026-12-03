@@ -52,31 +52,35 @@ private val UWORLD_LABELS_AR = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز"
  * is never produced.
  */
 internal fun QuestionDto.withUworldEnglish(en: UworldEnglishDto?): QuestionDto {
-    if (en == null) return this
-    val stem = en.stemEn?.takeIf { it.isNotBlank() } ?: return this
-    // QuestionDto.options is itself nullable: a null Arabic option
-    // list can never match a non-empty English one, so the record
-    // stays Arabic — the all-or-nothing contract holds there too.
-    val opts = en.optionsEn?.takeIf { it.isNotEmpty() && it.size == options?.size } ?: return this
-    val expl = en.explanationEn?.takeIf { it.isNotBlank() } ?: return this
-    val idx = when (val c = correct) {
-        is Number -> c.toInt()
-        is String -> optionLabels?.indexOf(c)?.takeIf { it >= 0 }
-            ?: UWORLD_LABELS_AR.indexOf(c).takeIf { it >= 0 } ?: 0
-        else -> 0
+    // Each field is extracted nullable first; if ANY is missing
+    // the record is partial and the Arabic original is returned.
+    // (QuestionDto.options is itself nullable: a null Arabic option
+    // list never matches a non-empty English count either.)
+    val stem = en?.stemEn?.takeIf { it.isNotBlank() }
+    val opts = en?.optionsEn?.takeIf { it.isNotEmpty() && it.size == options?.size }
+    val expl = en?.explanationEn?.takeIf { it.isNotBlank() }
+    return if (stem == null || opts == null || expl == null) {
+        this
+    } else {
+        val idx = when (val c = correct) {
+            is Number -> c.toInt()
+            is String -> optionLabels?.indexOf(c)?.takeIf { it >= 0 }
+                ?: UWORLD_LABELS_AR.indexOf(c).takeIf { it >= 0 } ?: 0
+            else -> 0
+        }
+        copy(
+            text = stem,
+            options = opts,
+            optionLabels = UWORLD_LABELS_EN.take(opts.size),
+            correct = idx,
+            correctIndices = null,
+            explanation = expl,
+            whyCorrect = null,
+            whyWrong = null,
+            summary = null,
+            zubda = null
+        )
     }
-    return copy(
-        text = stem,
-        options = opts,
-        optionLabels = UWORLD_LABELS_EN.take(opts.size),
-        correct = idx,
-        correctIndices = null,
-        explanation = expl,
-        whyCorrect = null,
-        whyWrong = null,
-        summary = null,
-        zubda = null
-    )
 }
 
 /** AR/EN display toggle for UWorld quizzes (build 1.2.65): the
