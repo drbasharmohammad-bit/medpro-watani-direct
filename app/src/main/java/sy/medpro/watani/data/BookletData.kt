@@ -264,6 +264,11 @@ object BookletProgress {
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): T4 documented keep — download failure settles a visible Failed state with the exception message.
 @Suppress("TooGenericExceptionCaught")
 object BookletDownloadManager {
+    // Wave5-C4: named constants (values byte-identical).
+    private const val HTTP_RANGE_NOT_SATISFIABLE = 416
+    private const val DOWNLOAD_BUFFER_BYTES = 16 * 1024
+    private const val PDF_HEADER_LENGTH = 5
+
 
     /** Public origin path prefix of the booklet family. */
     private const val BOOKLETS_PREFIX = "booklets/"
@@ -407,7 +412,7 @@ object BookletDownloadManager {
                         val call = client.newCall(requestBuilder.build())
                         calls[path] = call
                         val stalePartial = call.execute().use { response ->
-                            if (response.code == 416) {
+                            if (response.code == HTTP_RANGE_NOT_SATISFIABLE) {
                                 true
                             } else if (!response.isSuccessful) {
                                 throw IOException("HTTP ${response.code}")
@@ -438,7 +443,7 @@ object BookletDownloadManager {
                                         }
                                         body.byteStream().use { input ->
                                             java.io.FileOutputStream(temp, append).use { output ->
-                                                val buffer = ByteArray(16 * 1024)
+                                                val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
                                                 var readSoFar = offset
                                                 while (true) {
                                                     if (!isActive) {
@@ -570,7 +575,7 @@ object BookletDownloadManager {
     /** A real booklet starts with the five bytes "%PDF-". */
     private fun hasPdfHeader(f: File): Boolean {
         // N2: guard clauses + extracted read loop keep the depth flat.
-        if (!f.exists() || f.length() < 5) return false
+        if (!f.exists() || f.length() < PDF_HEADER_LENGTH) return false
         val head = readHeaderBytes(f) ?: return false
         return String(head, Charsets.US_ASCII) == "%PDF-"
     }
@@ -578,7 +583,7 @@ object BookletDownloadManager {
     /** Reads exactly the first five bytes of [f], or null on any failure/short read. */
     private fun readHeaderBytes(f: File): ByteArray? = try {
         f.inputStream().use { input ->
-            val head = ByteArray(5)
+            val head = ByteArray(PDF_HEADER_LENGTH)
             var off = 0
             while (off < head.size) {
                 val r = input.read(head, off, head.size - off)

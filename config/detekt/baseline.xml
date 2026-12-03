@@ -314,38 +314,9 @@
     <ID>MagicNumber:AllDrawerScreens.kt$25</ID>
     <ID>MagicNumber:AllDrawerScreens.kt$50</ID>
     <ID>MagicNumber:AllDrawerScreens.kt$500</ID>
-    <ID>MagicNumber:AnnouncementStore.kt$AnnouncementStore$200</ID>
-    <ID>MagicNumber:AppUpdate.kt$AppUpdate$10</ID>
-    <ID>MagicNumber:AppUpdate.kt$AppUpdate$1024</ID>
-    <ID>MagicNumber:AppUpdate.kt$AppUpdate$2000L</ID>
-    <ID>MagicNumber:AppUpdate.kt$AppUpdate$206</ID>
-    <ID>MagicNumber:AppUpdate.kt$AppUpdate$30_000L</ID>
-    <ID>MagicNumber:AppUpdate.kt$AppUpdate$416</ID>
-    <ID>MagicNumber:AppUpdate.kt$AppUpdate$64</ID>
     <ID>MagicNumber:AuscultationQuizScreen.kt$10</ID>
     <ID>MagicNumber:AuscultationQuizScreen.kt$3</ID>
     <ID>MagicNumber:AuscultationTrainerScreen.kt$3</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$0.4f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$0.6f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$0.85f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$1000f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$10f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$140f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$14f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$156f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$16f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$2.1f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$25f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$30f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$4f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$50f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$5f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$60f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$65f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$70f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$72f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$75f</ID>
-    <ID>MagicNumber:BedsideDosingAndIcuSuiteScreen.kt$8f</ID>
     <ID>MagicNumber:Blake2b.kt$Blake2b$0xFF</ID>
     <ID>MagicNumber:Blake2b.kt$Blake2b$10</ID>
     <ID>MagicNumber:Blake2b.kt$Blake2b$11</ID>
@@ -370,35 +341,11 @@
     <ID>MagicNumber:Blake2b.kt$Blake2b.Digest$128</ID>
     <ID>MagicNumber:Blake2b.kt$Blake2b.Digest$64</ID>
     <ID>MagicNumber:Blake2b.kt$Blake2b.Digest$8</ID>
-    <ID>MagicNumber:BookletData.kt$BookletDownloadManager$1024</ID>
-    <ID>MagicNumber:BookletData.kt$BookletDownloadManager$16</ID>
-    <ID>MagicNumber:BookletData.kt$BookletDownloadManager$416</ID>
-    <ID>MagicNumber:BookletData.kt$BookletDownloadManager$5</ID>
     <ID>MagicNumber:BookletSheet.kt$100</ID>
-    <ID>MagicNumber:BrandIntroScreen.kt$0.22f</ID>
-    <ID>MagicNumber:BrandIntroScreen.kt$0.48f</ID>
-    <ID>MagicNumber:BrandIntroScreen.kt$140</ID>
-    <ID>MagicNumber:BrandIntroScreen.kt$220</ID>
-    <ID>MagicNumber:BrandIntroScreen.kt$240</ID>
-    <ID>MagicNumber:BrandIntroScreen.kt$45f</ID>
     <ID>MagicNumber:CaliperScreen.kt$1.3f</ID>
     <ID>MagicNumber:CaliperScreen.kt$350</ID>
     <ID>MagicNumber:CaliperScreen.kt$470</ID>
     <ID>MagicNumber:CaliperScreen.kt$6</ID>
-    <ID>MagicNumber:CaseScoring.kt$0.25</ID>
-    <ID>MagicNumber:CaseScoring.kt$0.5</ID>
-    <ID>MagicNumber:CaseScoring.kt$0.75</ID>
-    <ID>MagicNumber:CaseScoring.kt$15.0</ID>
-    <ID>MagicNumber:CaseScoring.kt$25</ID>
-    <ID>MagicNumber:CaseScoring.kt$25.0</ID>
-    <ID>MagicNumber:CaseScoring.kt$3</ID>
-    <ID>MagicNumber:CaseScoring.kt$4</ID>
-    <ID>MagicNumber:CaseScoring.kt$40.0</ID>
-    <ID>MagicNumber:CaseScoring.kt$5</ID>
-    <ID>MagicNumber:CaseScoring.kt$5.0</ID>
-    <ID>MagicNumber:CaseScoring.kt$50.0</ID>
-    <ID>MagicNumber:CaseScoring.kt$70.0</ID>
-    <ID>MagicNumber:CaseScoring.kt$85.0</ID>
     <ID>MagicNumber:CasesScreen.kt$100</ID>
     <ID>MagicNumber:CasesScreen.kt$25</ID>
     <ID>MagicNumber:CasesScreen.kt$3</ID>
@@ -455,31 +402,12 @@
     <ID>MagicNumber:Color.kt$0xFFFFB86B</ID>
     <ID>MagicNumber:Color.kt$0xFFFFF3F5</ID>
     <ID>MagicNumber:Color.kt$0xFFFFFFFF</ID>
-    <ID>MagicNumber:ContentEncryption.kt$ContentEncryption$1024</ID>
-    <ID>MagicNumber:ContentEncryption.kt$ContentEncryption$8192</ID>
     <ID>MagicNumber:DailyGoal.kt$DailyGoalStore$2000</ID>
     <ID>MagicNumber:DavidsonInk.kt$0xFFD8C7B8</ID>
     <ID>MagicNumber:DavidsonStore.kt$DavidsonStore$1_000L</ID>
     <ID>MagicNumber:DavidsonStore.kt$DavidsonStore$3_000L</ID>
     <ID>MagicNumber:DayGoals.kt$CountdownMath$100</ID>
     <ID>MagicNumber:DayGoals.kt$DayGoalsMath$3</ID>
-    <ID>MagicNumber:DdxScoring.kt$100L</ID>
-    <ID>MagicNumber:DdxScoring.kt$10L</ID>
-    <ID>MagicNumber:DdxScoring.kt$12</ID>
-    <ID>MagicNumber:DdxScoring.kt$13L</ID>
-    <ID>MagicNumber:DdxScoring.kt$15</ID>
-    <ID>MagicNumber:DdxScoring.kt$20</ID>
-    <ID>MagicNumber:DdxScoring.kt$20L</ID>
-    <ID>MagicNumber:DdxScoring.kt$3</ID>
-    <ID>MagicNumber:DdxScoring.kt$30</ID>
-    <ID>MagicNumber:DdxScoring.kt$30L</ID>
-    <ID>MagicNumber:DdxScoring.kt$4</ID>
-    <ID>MagicNumber:DdxScoring.kt$40</ID>
-    <ID>MagicNumber:DdxScoring.kt$4L</ID>
-    <ID>MagicNumber:DdxScoring.kt$5</ID>
-    <ID>MagicNumber:DdxScoring.kt$60</ID>
-    <ID>MagicNumber:DdxScoring.kt$75</ID>
-    <ID>MagicNumber:DdxScoring.kt$90</ID>
     <ID>MagicNumber:DdxTrainerScreen.kt$3</ID>
     <ID>MagicNumber:DdxTrainerScreen.kt$8</ID>
     <ID>MagicNumber:DosingScoring.kt$DosingScoring$100</ID>
@@ -519,13 +447,6 @@
     <ID>MagicNumber:ExplanationModels.kt$5</ID>
     <ID>MagicNumber:ExplanationModels.kt$6</ID>
     <ID>MagicNumber:ExplanationModels.kt$7</ID>
-    <ID>MagicNumber:ExplanationRepository.kt$ExplanationRepository$16</ID>
-    <ID>MagicNumber:ExplanationRepository.kt$ExplanationRepository$16384</ID>
-    <ID>MagicNumber:ExplanationRepository.kt$ExplanationRepository$206</ID>
-    <ID>MagicNumber:ExplanationRepository.kt$ExplanationRepository$401</ID>
-    <ID>MagicNumber:ExplanationRepository.kt$ExplanationRepository$403</ID>
-    <ID>MagicNumber:ExplanationRepository.kt$ExplanationRepository$404</ID>
-    <ID>MagicNumber:ExplanationRepository.kt$ExplanationRepository$416</ID>
     <ID>MagicNumber:ExplanationShardCache.kt$ExplanationShardCache$0.75f</ID>
     <ID>MagicNumber:FirstAidBooklets.kt$100</ID>
     <ID>MagicNumber:FirstAidBooklets.kt$1_000_000.0</ID>
@@ -548,16 +469,6 @@
     <ID>MagicNumber:FirstAidDesign.kt$FaColors$0xFFF7EFDC</ID>
     <ID>MagicNumber:FirstAidDesign.kt$FaColors$0xFFFAEEEA</ID>
     <ID>MagicNumber:FirstAidDesign.kt$FaColors$0xFFFAF6F0</ID>
-    <ID>MagicNumber:FirstAidMarkdown.kt$0xFF5C4A33</ID>
-    <ID>MagicNumber:FirstAidMarkdown.kt$0xFFF8EFDA</ID>
-    <ID>MagicNumber:FirstAidMarkdown.kt$0xFFFBF7F0</ID>
-    <ID>MagicNumber:FirstAidMarkdown.kt$0xFFFFF8EC</ID>
-    <ID>MagicNumber:FirstAidMarkdown.kt$0xFFFFFDF6</ID>
-    <ID>MagicNumber:FirstAidMarkdown.kt$150</ID>
-    <ID>MagicNumber:FirstAidMarkdown.kt$3</ID>
-    <ID>MagicNumber:FirstAidMarkdown.kt$4</ID>
-    <ID>MagicNumber:FirstAidMarkdown.kt$FirstAidMarkdownParser$3</ID>
-    <ID>MagicNumber:FirstAidMarkdown.kt$FirstAidMarkdownParser$4</ID>
     <ID>MagicNumber:FirstAidPathScreen.kt$0xFFF3E9E4</ID>
     <ID>MagicNumber:FirstAidPathScreen.kt$100</ID>
     <ID>MagicNumber:FirstAidProgress.kt$FirstAidProgress$1000</ID>
@@ -607,10 +518,6 @@
     <ID>MagicNumber:FocusTimerEngine.kt$FocusTimerEngine$5</ID>
     <ID>MagicNumber:FocusTimerEngine.kt$FocusTimerEngine$60</ID>
     <ID>MagicNumber:FocusTimerEngine.kt$FocusTimerEngine$8</ID>
-    <ID>MagicNumber:GatewayHlsDataSource.kt$GatewayHlsDataSource$200</ID>
-    <ID>MagicNumber:GatewayHlsDataSource.kt$GatewayHlsDataSource$206</ID>
-    <ID>MagicNumber:GatewayHlsDataSource.kt$GatewayHlsDataSource$401</ID>
-    <ID>MagicNumber:GatewayHlsDataSource.kt$GatewayHlsDataSource$403</ID>
     <ID>MagicNumber:GuidedReaderScreen.kt$1.25f</ID>
     <ID>MagicNumber:GuidedReaderScreen.kt$12</ID>
     <ID>MagicNumber:GuidedReaderScreen.kt$15</ID>
@@ -670,15 +577,6 @@
     <ID>MagicNumber:LogbookScreen.kt$60</ID>
     <ID>MagicNumber:LogbookScreen.kt$7L</ID>
     <ID>MagicNumber:LogbookScreen.kt$86400000L</ID>
-    <ID>MagicNumber:MainActivity.kt$MainActivity$10f</ID>
-    <ID>MagicNumber:MainActivity.kt$MainActivity$180</ID>
-    <ID>MagicNumber:MainActivity.kt$MainActivity$1_000_000L</ID>
-    <ID>MagicNumber:MainActivity.kt$MainActivity$200</ID>
-    <ID>MagicNumber:MainActivity.kt$MainActivity$240</ID>
-    <ID>MagicNumber:MainActivity.kt$MainActivity$30f</ID>
-    <ID>MagicNumber:MainActivity.kt$MainActivity$33</ID>
-    <ID>MagicNumber:MainActivity.kt$MainActivity$5f</ID>
-    <ID>MagicNumber:MainActivity.kt$MainActivity$9f</ID>
     <ID>MagicNumber:MainViewModel.kt$MainViewModel$0x0600</ID>
     <ID>MagicNumber:MainViewModel.kt$MainViewModel$0x06FF</ID>
     <ID>MagicNumber:MainViewModel.kt$MainViewModel$24</ID>
@@ -689,29 +587,6 @@
     <ID>MagicNumber:MistakesBank.kt$MistakesSrs$21</ID>
     <ID>MagicNumber:MistakesBank.kt$MistakesSrs$3</ID>
     <ID>MagicNumber:MistakesBank.kt$MistakesSrs$7</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$1.5</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$100</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$102f</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$12</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$12f</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$13</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$140f</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$15</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$2</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$20</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$25f</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$3.0</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$30</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$35f</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$4.0</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$40</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$45f</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$52f</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$6.0</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$7.31f</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$7.35f</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$7.45f</ID>
-    <ID>MagicNumber:NewClinicalFeaturesScreens.kt$9</ID>
     <ID>MagicNumber:OfflineMedicalEncyclopediaScreens.kt$1.2f</ID>
     <ID>MagicNumber:OfflineMedicalEncyclopediaScreens.kt$10</ID>
     <ID>MagicNumber:OfflineMedicalEncyclopediaScreens.kt$100</ID>
@@ -756,33 +631,6 @@
     <ID>MagicNumber:PdfTextEngine.kt$PdfTextEngine$0x0652</ID>
     <ID>MagicNumber:PdfTextEngine.kt$PdfTextEngine$0x0660</ID>
     <ID>MagicNumber:PdfTextEngine.kt$PdfTextEngine$0x0670</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.131f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.168f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.189f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.272f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.349f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.35f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.393f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.45f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.534f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.55f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.686f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.769f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.8f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0.9f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0xFFF3E5C8</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0xFFFF9800</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$0xFFFFEB3B</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$1.01f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$10</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$100</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$12</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$255f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$3</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$300</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$3000</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$4f</ID>
-    <ID>MagicNumber:PdfViewerScreen.kt$80</ID>
     <ID>MagicNumber:PlaybackErrorText.kt$2001</ID>
     <ID>MagicNumber:PlaybackErrorText.kt$2002</ID>
     <ID>MagicNumber:PlaybackErrorText.kt$2003</ID>
@@ -806,27 +654,7 @@
     <ID>MagicNumber:ReminderSettings.kt$ReminderSettings$23</ID>
     <ID>MagicNumber:ReminderSettings.kt$ReminderSettings$59</ID>
     <ID>MagicNumber:ReminderSettings.kt$ReminderSettings$8</ID>
-    <ID>MagicNumber:RestoreResponse.kt$RestoreResponse$1000L</ID>
-    <ID>MagicNumber:RestoreResponse.kt$RestoreResponse$1_000_000_000L</ID>
-    <ID>MagicNumber:RestoreResponse.kt$RestoreResponse$1_000_000_000_000L</ID>
     <ID>MagicNumber:RestrictedFileStore.kt$RestrictedFileStore$28</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$0x0A</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$0x1A</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$0x38</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$0x46</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$0x47</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$0x49</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$0x4E</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$0x50</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$10</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$11</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$12</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$3</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$8</ID>
-    <ID>MagicNumber:ResumableDownload.kt$ImageHeaderCheck$9</ID>
-    <ID>MagicNumber:ResumableDownload.kt$RangeResumePolicy$200</ID>
-    <ID>MagicNumber:ResumableDownload.kt$RangeResumePolicy$206</ID>
-    <ID>MagicNumber:ResumableDownload.kt$RangeResumePolicy$416</ID>
     <ID>MagicNumber:ReverseScoring.kt$100</ID>
     <ID>MagicNumber:ReverseScoring.kt$3</ID>
     <ID>MagicNumber:ReverseScoring.kt$50</ID>
@@ -834,162 +662,13 @@
     <ID>MagicNumber:ReverseScoring.kt$90</ID>
     <ID>MagicNumber:ReverseTrainerScreen.kt$3</ID>
     <ID>MagicNumber:RootBlockedScreen.kt$0xFF333333</ID>
-    <ID>MagicNumber:SectionVerification.kt$SectionVerification$1024</ID>
-    <ID>MagicNumber:SectionVerification.kt$SectionVerification$16</ID>
-    <ID>MagicNumber:SectionVerification.kt$SectionVerification$64</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0.92f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0x13</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0x15</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0x18</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0x1C</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0x1E</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0x2B</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0x2C</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0x37</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0x52</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0x7A</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0x7C</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0xA6</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0xAF</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0xD4</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0xF2</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0xF7</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$0xFB</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$100</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$108f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$118f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$120f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$122f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$13f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$150f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$16</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$190</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$190f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$2.5f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$20</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$20f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$210f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$22f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$24</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$250f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$26</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$26f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$270f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$28f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$3</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$30f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$31f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$32f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$33f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$34f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$36</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$36f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$3f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$40</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$40f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$42f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$44f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$46</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$46f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$5</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$52f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$56f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$5f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$64</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$7f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$84f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$8f</ID>
-    <ID>MagicNumber:ShareCardRenderer.kt$ShareCardRenderer$90f</ID>
-    <ID>MagicNumber:SignInGate.kt$0.10f</ID>
-    <ID>MagicNumber:SignInGate.kt$0.22f</ID>
-    <ID>MagicNumber:SignInGate.kt$0.48f</ID>
-    <ID>MagicNumber:SignInGate.kt$0.55f</ID>
-    <ID>MagicNumber:SignInGate.kt$0xFF1F1F1F</ID>
-    <ID>MagicNumber:SignInGate.kt$0xFFDADCE0</ID>
-    <ID>MagicNumber:SignInGate.kt$140</ID>
-    <ID>MagicNumber:SignInGate.kt$220</ID>
-    <ID>MagicNumber:SignInGate.kt$240</ID>
-    <ID>MagicNumber:SignInGate.kt$45f</ID>
-    <ID>MagicNumber:TelegramLinkApi.kt$TelegramLinkApi$200</ID>
     <ID>MagicNumber:Theme.kt$0xFFD8C7B8</ID>
     <ID>MagicNumber:Theme.kt$0xFFEF5350</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0x13</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0x15</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0x18</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0x1C</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0x1E</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0x2B</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0x2C</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0x37</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0x52</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0x7A</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0x7C</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0xA6</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0xAF</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0xD4</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0xF2</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0xF7</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$0xFB</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$100</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$108f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$120f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$122f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$13f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$150f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$16</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$190</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$190f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$20</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$210f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$22f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$24</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$250f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$26</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$26f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$270f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$3</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$3.5f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$33f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$34f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$3f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$40f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$42f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$46f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$5</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$52f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$56f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$5f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$7f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$84f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$8f</ID>
-    <ID>MagicNumber:TipCardRenderer.kt$TipCardRenderer$90f</ID>
-    <ID>MagicNumber:TipsRepository.kt$TipsRepository$1024</ID>
-    <ID>MagicNumber:TipsRepository.kt$TipsRepository$16</ID>
     <ID>MagicNumber:UpdateRequiredScreen.kt$100</ID>
     <ID>MagicNumber:VideoPlayerScreen.kt$2_000</ID>
     <ID>MagicNumber:VideoPlayerScreen.kt$5</ID>
     <ID>MagicNumber:WataniContentModels.kt$3</ID>
     <ID>MagicNumber:WataniContentModels.kt$4</ID>
-    <ID>MagicNumber:WataniGatewaySync.kt$WataniGatewaySync$200</ID>
-    <ID>MagicNumber:WataniGatewaySync.kt$WataniGatewaySync$25</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$0.04f</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$0.95f</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$0.9f</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$1024</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$16</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$16384</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$206</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$28</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$28L</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$4</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$401</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$403</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$404</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$416</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$5</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$700L</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository$8192</ID>
-    <ID>MagicNumber:WataniRepository.kt$WataniRepository.Companion$4</ID>
     <ID>MagicNumber:WidgetSettings.kt$WidgetSettingsMath$100</ID>
     <ID>MagicNumber:WidgetSettings.kt$WidgetShapeMath$110</ID>
     <ID>MagicNumber:WidgetSettings.kt$WidgetShapeMath$140</ID>
@@ -1002,94 +681,6 @@
     <ID>MagicNumber:Widgets.kt$WidgetPhotos$3</ID>
     <ID>MagicNumber:Widgets.kt$Widgets$10</ID>
     <ID>MagicNumber:Widgets.kt$Widgets$100</ID>
-    <ID>MagicNumber:WorkerActivationApi.kt$WorkerActivationApi$10</ID>
-    <ID>MagicNumber:WorkerActivationApi.kt$WorkerActivationApi$1000L</ID>
-    <ID>MagicNumber:WorkerActivationApi.kt$WorkerActivationApi$12_000</ID>
-    <ID>MagicNumber:WorkerActivationApi.kt$WorkerActivationApi$1_000_000_000L</ID>
-    <ID>MagicNumber:WorkerActivationApi.kt$WorkerActivationApi$1_000_000_000_000L</ID>
-    <ID>MagicNumber:WorkerActivationApi.kt$WorkerActivationApi$2</ID>
-    <ID>MagicNumber:WorkerActivationApi.kt$WorkerActivationApi$401</ID>
-    <ID>MagicNumber:WorkerActivationApi.kt$WorkerActivationApi$403</ID>
-    <ID>MagicNumber:WorkerActivationApi.kt$WorkerActivationApi$60</ID>
-    <ID>MagicNumber:WorkerActivationApi.kt$WorkerActivationApi$60_000L</ID>
-    <ID>MagicNumber:calcCompute.kt$0.033</ID>
-    <ID>MagicNumber:calcCompute.kt$0.241</ID>
-    <ID>MagicNumber:calcCompute.kt$0.302</ID>
-    <ID>MagicNumber:calcCompute.kt$0.4</ID>
-    <ID>MagicNumber:calcCompute.kt$0.5</ID>
-    <ID>MagicNumber:calcCompute.kt$0.7</ID>
-    <ID>MagicNumber:calcCompute.kt$0.8</ID>
-    <ID>MagicNumber:calcCompute.kt$0.9</ID>
-    <ID>MagicNumber:calcCompute.kt$1.012</ID>
-    <ID>MagicNumber:calcCompute.kt$1.200</ID>
-    <ID>MagicNumber:calcCompute.kt$1.30</ID>
-    <ID>MagicNumber:calcCompute.kt$1.32</ID>
-    <ID>MagicNumber:calcCompute.kt$1.5</ID>
-    <ID>MagicNumber:calcCompute.kt$1.6</ID>
-    <ID>MagicNumber:calcCompute.kt$10</ID>
-    <ID>MagicNumber:calcCompute.kt$10.0</ID>
-    <ID>MagicNumber:calcCompute.kt$10.2</ID>
-    <ID>MagicNumber:calcCompute.kt$100.0</ID>
-    <ID>MagicNumber:calcCompute.kt$1000.0</ID>
-    <ID>MagicNumber:calcCompute.kt$11.0</ID>
-    <ID>MagicNumber:calcCompute.kt$11.2</ID>
-    <ID>MagicNumber:calcCompute.kt$110.0</ID>
-    <ID>MagicNumber:calcCompute.kt$12.0</ID>
-    <ID>MagicNumber:calcCompute.kt$125.0</ID>
-    <ID>MagicNumber:calcCompute.kt$130.0</ID>
-    <ID>MagicNumber:calcCompute.kt$137.0</ID>
-    <ID>MagicNumber:calcCompute.kt$140.0</ID>
-    <ID>MagicNumber:calcCompute.kt$142.0</ID>
-    <ID>MagicNumber:calcCompute.kt$15.0</ID>
-    <ID>MagicNumber:calcCompute.kt$160.0</ID>
-    <ID>MagicNumber:calcCompute.kt$18.0</ID>
-    <ID>MagicNumber:calcCompute.kt$18.5</ID>
-    <ID>MagicNumber:calcCompute.kt$19</ID>
-    <ID>MagicNumber:calcCompute.kt$190.0</ID>
-    <ID>MagicNumber:calcCompute.kt$2.3</ID>
-    <ID>MagicNumber:calcCompute.kt$2.5</ID>
-    <ID>MagicNumber:calcCompute.kt$2.54</ID>
-    <ID>MagicNumber:calcCompute.kt$2.67</ID>
-    <ID>MagicNumber:calcCompute.kt$2.8</ID>
-    <ID>MagicNumber:calcCompute.kt$20.0</ID>
-    <ID>MagicNumber:calcCompute.kt$200.0</ID>
-    <ID>MagicNumber:calcCompute.kt$24.0</ID>
-    <ID>MagicNumber:calcCompute.kt$25.0</ID>
-    <ID>MagicNumber:calcCompute.kt$275.0</ID>
-    <ID>MagicNumber:calcCompute.kt$29</ID>
-    <ID>MagicNumber:calcCompute.kt$295.0</ID>
-    <ID>MagicNumber:calcCompute.kt$3.0</ID>
-    <ID>MagicNumber:calcCompute.kt$3.78</ID>
-    <ID>MagicNumber:calcCompute.kt$30.0</ID>
-    <ID>MagicNumber:calcCompute.kt$300.0</ID>
-    <ID>MagicNumber:calcCompute.kt$320.0</ID>
-    <ID>MagicNumber:calcCompute.kt$35.0</ID>
-    <ID>MagicNumber:calcCompute.kt$3600.0</ID>
-    <ID>MagicNumber:calcCompute.kt$39</ID>
-    <ID>MagicNumber:calcCompute.kt$4.0</ID>
-    <ID>MagicNumber:calcCompute.kt$40</ID>
-    <ID>MagicNumber:calcCompute.kt$40.0</ID>
-    <ID>MagicNumber:calcCompute.kt$400.0</ID>
-    <ID>MagicNumber:calcCompute.kt$405.0</ID>
-    <ID>MagicNumber:calcCompute.kt$45.0</ID>
-    <ID>MagicNumber:calcCompute.kt$45.5</ID>
-    <ID>MagicNumber:calcCompute.kt$450.0</ID>
-    <ID>MagicNumber:calcCompute.kt$470.0</ID>
-    <ID>MagicNumber:calcCompute.kt$5.0</ID>
-    <ID>MagicNumber:calcCompute.kt$50.0</ID>
-    <ID>MagicNumber:calcCompute.kt$500.0</ID>
-    <ID>MagicNumber:calcCompute.kt$55.0</ID>
-    <ID>MagicNumber:calcCompute.kt$6</ID>
-    <ID>MagicNumber:calcCompute.kt$6.0</ID>
-    <ID>MagicNumber:calcCompute.kt$6.43</ID>
-    <ID>MagicNumber:calcCompute.kt$60.0</ID>
-    <ID>MagicNumber:calcCompute.kt$65.0</ID>
-    <ID>MagicNumber:calcCompute.kt$70.0</ID>
-    <ID>MagicNumber:calcCompute.kt$713.0</ID>
-    <ID>MagicNumber:calcCompute.kt$8.0</ID>
-    <ID>MagicNumber:calcCompute.kt$8.5</ID>
-    <ID>MagicNumber:calcCompute.kt$9.57</ID>
-    <ID>MagicNumber:calcCompute.kt$90.0</ID>
     <ID>MagicNumber:scoreCompute.kt$10</ID>
     <ID>MagicNumber:scoreCompute.kt$11</ID>
     <ID>MagicNumber:scoreCompute.kt$12</ID>

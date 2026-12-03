@@ -105,20 +105,20 @@ import java.util.Locale
 @Composable
 fun AbgLabScreen(onBack: () -> Unit) {
     BackHandler { onBack() }
-    var ph by remember { mutableFloatStateOf(7.31f) }
-    var pco2 by remember { mutableFloatStateOf(52f) }
-    var hco3 by remember { mutableFloatStateOf(25f) }
-    var na by remember { mutableFloatStateOf(140f) }
-    var cl by remember { mutableFloatStateOf(102f) }
+    var ph by remember { mutableFloatStateOf(DEFAULT_PH) }
+    var pco2 by remember { mutableFloatStateOf(DEFAULT_PCO2) }
+    var hco3 by remember { mutableFloatStateOf(DEFAULT_HCO3) }
+    var na by remember { mutableFloatStateOf(DEFAULT_NA) }
+    var cl by remember { mutableFloatStateOf(DEFAULT_CL) }
     var selectedTab by remember { mutableIntStateOf(0) }
 
     val anionGap = na - (cl + hco3)
     val primaryDisorder = when {
-        ph < 7.35f -> if (pco2 > 45f) "حماض تنفسي (Respiratory Acidosis)" else "حماض استقلابي (Metabolic Acidosis)"
-        ph > 7.45f -> if (pco2 < 35f) "قلاء تنفسي (Respiratory Alkalosis)" else "قلاء استقلابي (Metabolic Alkalosis)"
+        ph < PH_ACIDOSIS_MAX -> if (pco2 > PCO2_RESP_ACIDOSIS_MIN) "حماض تنفسي (Respiratory Acidosis)" else "حماض استقلابي (Metabolic Acidosis)"
+        ph > PH_ALKALOSIS_MIN -> if (pco2 < PCO2_RESP_ALKALOSIS_MAX) "قلاء تنفسي (Respiratory Alkalosis)" else "قلاء استقلابي (Metabolic Alkalosis)"
         else -> "درجة حموضة طبيعية (Normal pH)"
     }
-    val anionGapStatus = if (anionGap > 12f) "حماض استقلابي ذو فجوة صواعدية مرتفعة (High Anion Gap HAGMA)"
+    val anionGapStatus = if (anionGap > ANION_GAP_NORMAL_MAX) "حماض استقلابي ذو فجوة صواعدية مرتفعة (High Anion Gap HAGMA)"
             else "حماض استقلابي طبيعي الفجوة (Normal Anion Gap / NAGMA)"
 
     DrawerScreenScaffold(title = "مختبر غازات الدم والشوارد (ABG Interpreter)", onBack = onBack) { padding ->
@@ -156,7 +156,7 @@ fun AbgLabScreen(onBack: () -> Unit) {
                         Slider(value = pco2, onValueChange = { pco2 = it }, valueRange = 20f..80f)
 
                         Text("البيكاربونات (HCO3-): ${hco3.toInt()} mEq/L", fontWeight = FontWeight.Bold)
-                        Slider(value = hco3, onValueChange = { hco3 = it }, valueRange = 10f..45f)
+                        Slider(value = hco3, onValueChange = { hco3 = it }, valueRange = 10f..HCO3_SLIDER_MAX)
 
                         Text("الصوديوم (Na+): ${na.toInt()} | الكلور (Cl-): ${cl.toInt()}", fontWeight = FontWeight.Bold)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -181,7 +181,7 @@ fun AbgLabScreen(onBack: () -> Unit) {
                                 "mEq/L (المجال الطبيعي 8–12)",
                             fontSize = 13.sp
                         )
-                        if (ph < 7.35f) {
+                        if (ph < PH_ACIDOSIS_MAX) {
                             Text("• تصنيف الحماض: $anionGapStatus", fontSize = 13.sp, color = errorInk(), fontWeight = FontWeight.Bold)
                         }
                     }
@@ -294,7 +294,7 @@ fun EcgTrainerScreen(onBack: () -> Unit) {
 fun NightShiftSimulatorScreen(onBack: () -> Unit) {
     BackHandler { onBack() }
     var currentScenarioIndex by remember { mutableIntStateOf(0) }
-    var shiftScore by remember { mutableIntStateOf(100) }
+    var shiftScore by remember { mutableIntStateOf(SHIFT_SCORE_START) }
     var feedbackMessage by remember { mutableStateOf("") }
     var isShiftCompleted by remember { mutableStateOf(false) }
 
@@ -303,8 +303,8 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
             "المريض 1 (الإسعاف): مريض مسن 68 سنة يعاني ألماَ غامضاً بالبطن مع هبوط ضغط (80/50 mmHg) وتبيّن وجود كتلة نابضة بالبطن.",
             listOf(
                 Pair("إجراء طبقي محوري وعائي إسعافي فوراً لنفي أم دم أبهر بطينية منفتقة", 0),
-                Pair("الإنعاش الفوري بالسوائل الوريدية المحدودة ونقل الدم والاستدعاء الجراحي الإسعافي", 20),
-                Pair("إعطاء مسكنات أفيونية قوية ومراقبة المريض بالمصل العادي", -30)
+                Pair("الإنعاش الفوري بالسوائل الوريدية المحدودة ونقل الدم والاستدعاء الجراحي الإسعافي", SCENARIO_CORRECT_ACTION_POINTS),
+                Pair("إعطاء مسكنات أفيونية قوية ومراقبة المريض بالمصل العادي", SCENARIO_HARMFUL_ACTION_POINTS)
             ),
             "أم الدم الأبهرية البطينية المنفتقة (Ruptured AAA) هي طارئة جراحية قصوى؛ الطبقي المحوري مسموح فقط إذا " +
                 "كان المريض مستقراً تماماً، وإلا فالتحويل الفوري للعمليات هو المنقذ للحياة."
@@ -312,9 +312,9 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
         Triple(
             "المريض 2 (العناية): مريض مزروع قلب وضع على جهاز التنفس الاصطناعي أصيب بحمى مفاجئة وضيق تنفس وتراجع إشباع الأكسجين إلى 86%.",
             listOf(
-                Pair("إجراء صورة شعاعية للصدر وتركيب قثطرة وريدية مركزية وبدء صادات واسعة الطيف", 20),
-                Pair("تطبيق مناورات فتح الطرق الهوائية وشفط المفرزات وأخذ غازات دم شرياني ABG وتعديل إعدادات المنفسة", 15),
-                Pair("الانتظار حتى صباح الغد لرؤية الطبيب الأخصائي", -40)
+                Pair("إجراء صورة شعاعية للصدر وتركيب قثطرة وريدية مركزية وبدء صادات واسعة الطيف", SCENARIO_CORRECT_ACTION_POINTS),
+                Pair("تطبيق مناورات فتح الطرق الهوائية وشفط المفرزات وأخذ غازات دم شرياني ABG وتعديل إعدادات المنفسة", SCENARIO_PARTIAL_ACTION_POINTS),
+                Pair("الانتظار حتى صباح الغد لرؤية الطبيب الأخصائي", SCENARIO_DANGEROUS_DELAY_POINTS)
             ),
             "تدبير القصور التنفسي الحاد في العناية يتطلب تقييم ABCDE فورياً وشفط المفرزات و ABG وتعديل الأكسجة دون إبطاء."
         )
@@ -417,7 +417,7 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
                             Button(shape = MaterialTheme.shapes.medium,
                                 onClick = {
                                     currentScenarioIndex = 0
-                                    shiftScore = 100
+                                    shiftScore = SHIFT_SCORE_START
                                     isShiftCompleted = false
                                     feedbackMessage = ""
                                 },
@@ -822,7 +822,7 @@ private fun WellsDvtCalculator() {
         "وذمة انطباعية محصورة بالساق المصابة" to 1,
         "أوردة سطحية جانبية (غير دوالية)" to 1,
         "خثار وريدي عميق موثق سابقًا" to 1,
-        "تشخيص بديل مساوٍ أو أرجح من الخثار" to -2
+        "تشخيص بديل مساوٍ أو أرجح من الخثار" to WELLS_DVT_ALTERNATIVE_DIAGNOSIS_POINTS
     )
     val checked = remember { mutableStateListOf<Boolean>().apply { repeat(labels.size) { add(false) } } }
     val score = labels.indices.sumOf { if (checked[it]) labels[it].second else 0 }
@@ -850,11 +850,11 @@ private fun WellsDvtCalculator() {
 @Composable
 private fun WellsPeCalculator() {
     val labels = listOf(
-        "علامات سريرية لخثار وريدي عميق (تورم ساق + ألم بالجس)" to 3.0,
-        "تشخيص بديل أقل ترجيحًا من الانصمام الرئوي" to 3.0,
-        "سرعة قلب > 100 ضربة/دقيقة" to 1.5,
-        "تثبيت ≥ 3 أيام أو جراحة خلال الأسابيع الأربعة الماضية" to 1.5,
-        "خثار أو انصمام سابق موثق" to 1.5,
+        "علامات سريرية لخثار وريدي عميق (تورم ساق + ألم بالجس)" to WELLS_PE_MAJOR_POINTS,
+        "تشخيص بديل أقل ترجيحًا من الانصمام الرئوي" to WELLS_PE_MAJOR_POINTS,
+        "سرعة قلب > 100 ضربة/دقيقة" to WELLS_PE_MINOR_POINTS,
+        "تثبيت ≥ 3 أيام أو جراحة خلال الأسابيع الأربعة الماضية" to WELLS_PE_MINOR_POINTS,
+        "خثار أو انصمام سابق موثق" to WELLS_PE_MINOR_POINTS,
         "نفث دموي" to 1.0,
         "خباثة (علاج جارٍ أو خلال 6 أشهر أو تلطيفي)" to 1.0
     )
@@ -863,10 +863,10 @@ private fun WellsPeCalculator() {
     val scoreText = if (score % 1.0 == 0.0) score.toInt().toString() else String.format(Locale.US, "%.1f", score)
     val (band, action) = when {
         score < 2.0 -> "احتمال منخفض" to "D-dimer عالي الحساسية: إذا كان سلبيًا يُستبعد الانصمام دون تصوير."
-        score <= 6.0 -> "احتمال متوسط" to "D-dimer عالي الحساسية أو تصوير مقطعي وعائي رئوي (CTPA) حسب التوافر والسياق."
+        score <= WELLS_PE_MODERATE_MAX -> "احتمال متوسط" to "D-dimer عالي الحساسية أو تصوير مقطعي وعائي رئوي (CTPA) حسب التوافر والسياق."
         else -> "احتمال مرتفع" to "تصوير مقطعي وعائي رئوي (CTPA) مباشرة؛ لا يُعتمد على D-dimer لنفي الانصمام."
     }
-    val twoTier = if (score > 4.0) "مرجح (Likely)" else "غير مرجح (Unlikely)"
+    val twoTier = if (score > WELLS_PE_TWO_TIER_THRESHOLD) "مرجح (Likely)" else "غير مرجح (Unlikely)"
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("معيار Wells للانصمام الرئوي (Wells PE) — اختر الموجود لدى المريض:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         labels.forEachIndexed { idx, (label, pts) ->
@@ -933,8 +933,8 @@ private fun GcsCalculator() {
         ) { motor = it }
         if (total != null) {
             val (band, action) = when (total) {
-                in 13..15 -> "إصابة خفيفة" to "مراقبة وتصوير حسب الموجودات؛ إعادة التقييم المتكررة."
-                in 9..12 -> "إصابة متوسطة" to "مراقبة حثيثة وتصوير دماغي؛ استشارة جراحة الأعصاب حسب السبب."
+                in GCS_MILD_MIN..GCS_MILD_MAX -> "إصابة خفيفة" to "مراقبة وتصوير حسب الموجودات؛ إعادة التقييم المتكررة."
+                in GCS_MODERATE_MIN..GCS_MODERATE_MAX -> "إصابة متوسطة" to "مراقبة حثيثة وتصوير دماغي؛ استشارة جراحة الأعصاب حسب السبب."
                 else -> "إصابة وخيمة (غيبوبة)" to "تُقيَّم الحاجة لتأمين الطريق الهوائي والتنبيب فورًا مع الإنعاش والتصوير الإسعافي."
             }
             ScoreResultCard("$total / 15  (عيني $eye + لفظي $verbal + حركي $motor)", band, action)

@@ -77,14 +77,14 @@ class GatewayHlsDataSource(
         } catch (e: Exception) {
             throw IOException("Gateway request failed", e)
         }
-        if (resp.code == 401 || resp.code == 403) {
+        if (resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN) {
             // M3, same as the download paths: proven revocation clears
             // the activation, wipes restricted downloads and prompts.
             resp.close()
             WorkerActivationApi.notifyActivationLost(context)
             throw IOException("انتهى التفعيل على هذا الجهاز — أعد إدخال كود التفعيل.")
         }
-        if (!resp.isSuccessful && resp.code != 206) {
+        if (!resp.isSuccessful && resp.code != HTTP_PARTIAL_CONTENT) {
             val code = resp.code
             resp.close()
             throw IOException("Gateway answered HTTP $code")
@@ -96,7 +96,7 @@ class GatewayHlsDataSource(
         response = resp
         var stream: InputStream = body.byteStream()
         var contentLength = body.contentLength()
-        if (dataSpec.position > 0 && resp.code == 200) {
+        if (dataSpec.position > 0 && resp.code == HTTP_OK) {
             // Server ignored the Range header: skip to the position.
             var toSkip = dataSpec.position
             while (toSkip > 0) {
@@ -180,6 +180,12 @@ class GatewayHlsDataSource(
     }
 
     companion object {
+        // Wave5-C4: named constants (values byte-identical).
+        private const val HTTP_OK = 200
+        private const val HTTP_PARTIAL_CONTENT = 206
+        private const val HTTP_UNAUTHORIZED = 401
+        private const val HTTP_FORBIDDEN = 403
+
         // Same pinning + generous timeouts shape as the repository's
         // client: segment fetches on weak networks must not be cut by
         // a short read timeout.

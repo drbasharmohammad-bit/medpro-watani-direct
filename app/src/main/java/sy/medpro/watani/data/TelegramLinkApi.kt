@@ -24,6 +24,9 @@ import org.json.JSONObject
  * a retry; nothing here ever throws into the UI.
  */
 object TelegramLinkApi {
+    // Wave5-C4: named constants (values byte-identical).
+    private const val HTTP_OK = 200
+
 
     data class LinkStatus(
         val linked: Boolean,
@@ -41,7 +44,7 @@ object TelegramLinkApi {
      * bad body, missing session token). */
     suspend fun fetchLinkStatus(user: FirebaseUser): LinkStatus? {
         val res = WorkerActivationApi.getFromWorker(user, "/v1/telegram/link")
-        if (res.code != 200) return null
+        if (res.code != HTTP_OK) return null
         val root = try {
             JSONObject(res.body ?: "")
         } catch (_: Exception) {
@@ -58,7 +61,7 @@ object TelegramLinkApi {
      * carries no usable deep link. */
     suspend fun createLinkCode(user: FirebaseUser): LinkCode? {
         val res = WorkerActivationApi.postToWorker(user, "/v1/telegram/link-code", JSONObject())
-        if (res.code != 200) return null
+        if (res.code != HTTP_OK) return null
         val root = try {
             JSONObject(res.body ?: "")
         } catch (_: Exception) {
@@ -77,7 +80,7 @@ object TelegramLinkApi {
     /** Removes the link. True only on 200 + ok:true. */
     suspend fun unlink(user: FirebaseUser): Boolean {
         val res = WorkerActivationApi.deleteFromWorker(user, "/v1/telegram/link")
-        if (res.code != 200) return false
+        if (res.code != HTTP_OK) return false
         return try {
             JSONObject(res.body ?: "").optBoolean("ok", false)
         } catch (_: Exception) {

@@ -349,7 +349,7 @@ class MainActivity : ComponentActivity() {
         // is a number, not a guess (DEBUG log + [lastRootCheckMs]).
         val rootCheckStartNs = System.nanoTime()
         val rootBlocked = sy.medpro.watani.ui.security.RootBlockAndroid.isBlocked(this)
-        lastRootCheckMs = (System.nanoTime() - rootCheckStartNs) / 1_000_000L
+        lastRootCheckMs = (System.nanoTime() - rootCheckStartNs) / NANOS_PER_MILLI_L
         if (sy.medpro.watani.BuildConfig.DEBUG) {
             android.util.Log.d("WataniStartup", "root check: ${lastRootCheckMs}ms blocked=$rootBlocked")
         }
@@ -928,7 +928,7 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(currentUser) {
                         // C8: ask for the notification permission exactly once.
                         val shouldAskNotificationPermission = currentUser != null &&
-                            android.os.Build.VERSION.SDK_INT >= 33 &&
+                            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
                             androidx.core.content.ContextCompat.checkSelfPermission(
                                 contextForSync, android.Manifest.permission.POST_NOTIFICATIONS
                             ) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
@@ -1134,7 +1134,7 @@ class MainActivity : ComponentActivity() {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .zIndex(30f)
+                                        .zIndex(Z_INDEX_LAYER_TOP)
                                         .background(MaterialTheme.colorScheme.background)
                                 ) {
                                     sy.medpro.watani.ui.whatsnew.WhatsNewScreen(
@@ -1150,7 +1150,7 @@ class MainActivity : ComponentActivity() {
                             // ستارة الدرج: مركَّبة فقط حين الفتح، وضغطها يغلق.
                             AnimatedVisibility(
                                 visible = drawerOpen,
-                                modifier = Modifier.zIndex(9f),
+                                modifier = Modifier.zIndex(Z_INDEX_LAYER_BADGE),
                                 enter = fadeIn(),
                                 exit = fadeOut()
                             ) {
@@ -1167,7 +1167,7 @@ class MainActivity : ComponentActivity() {
                             AnimatedVisibility(
                                 visible = drawerOpen,
                                 modifier = Modifier
-                                    .zIndex(10f)
+                                    .zIndex(Z_INDEX_LAYER_PANEL)
                                     .align(Alignment.CenterStart),
                                 enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
                                 exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut()
@@ -1221,10 +1221,10 @@ class MainActivity : ComponentActivity() {
                                                 try {
                                                     val drawable = context.packageManager.getApplicationIcon(context.packageName)
                                                     val bmp = android.graphics.Bitmap.createBitmap(
-                                                        240, 240, android.graphics.Bitmap.Config.ARGB_8888
+                                                        ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
                                                     )
                                                     val canvas = android.graphics.Canvas(bmp)
-                                                    drawable.setBounds(0, 0, 240, 240)
+                                                    drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
                                                     drawable.draw(canvas)
                                                     bmp.asImageBitmap()
                                                 } catch (e: Exception) {
@@ -1552,7 +1552,7 @@ class MainActivity : ComponentActivity() {
                                         .align(Alignment.CenterStart)
                                         .fillMaxHeight()
                                         .width(24.dp)
-                                        .zIndex(5f)
+                                        .zIndex(Z_INDEX_LAYER_CARD)
                                         .pointerInput(Unit) {
                                             var edgeDrag = 0f
                                             detectHorizontalDragGestures(
@@ -1895,12 +1895,12 @@ class MainActivity : ComponentActivity() {
                                     AnimatedContent(
                                         targetState = drawerScreen,
                                         transitionSpec = {
-                                            (fadeIn(animationSpec = tween(200)) + slideInVertically(
+                                            (fadeIn(animationSpec = tween(TAB_FADE_IN_MS)) + slideInVertically(
                                                 initialOffsetY = { it / 8 },
-                                                animationSpec = tween(200)
-                                            )) togetherWith (fadeOut(animationSpec = tween(180)) + slideOutVertically(
+                                                animationSpec = tween(TAB_FADE_IN_MS)
+                                            )) togetherWith (fadeOut(animationSpec = tween(TAB_FADE_OUT_MS)) + slideOutVertically(
                                                 targetOffsetY = { it / 8 },
-                                                animationSpec = tween(180)
+                                                animationSpec = tween(TAB_FADE_OUT_MS)
                                             ))
                                         },
                                         label = "drawerScreenTransition"
@@ -2082,12 +2082,12 @@ class MainActivity : ComponentActivity() {
                                                             animationSpec = tween(GirlMotion.FADE_OUT_MS)
                                                         ))
                                                     } else {
-                                                        (fadeIn(animationSpec = tween(200)) + slideInVertically(
+                                                        (fadeIn(animationSpec = tween(TAB_FADE_IN_MS)) + slideInVertically(
                                                             initialOffsetY = { it / 8 },
-                                                            animationSpec = tween(200)
-                                                        )) togetherWith (fadeOut(animationSpec = tween(180)) + slideOutVertically(
+                                                            animationSpec = tween(TAB_FADE_IN_MS)
+                                                        )) togetherWith (fadeOut(animationSpec = tween(TAB_FADE_OUT_MS)) + slideOutVertically(
                                                             targetOffsetY = { it / 8 },
-                                                            animationSpec = tween(180)
+                                                            animationSpec = tween(TAB_FADE_OUT_MS)
                                                         ))
                                                     }
                                                 },
@@ -2113,7 +2113,7 @@ class MainActivity : ComponentActivity() {
                                                                     animationSpec = tween(GirlMotion.FADE_OUT_MS)
                                                                 ))
                                                             } else {
-                                                                fadeIn(animationSpec = tween(200)) togetherWith fadeOut(animationSpec = tween(180))
+                                                                fadeIn(tween(TAB_FADE_IN_MS)) togetherWith fadeOut(tween(TAB_FADE_OUT_MS))
                                                             }
                                                         },
                                                         label = "tabTransition"

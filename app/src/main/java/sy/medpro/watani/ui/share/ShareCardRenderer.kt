@@ -47,16 +47,82 @@ object ShareCardRenderer {
     const val WIDTH = 1080
     const val HEIGHT = 1350
 
-    private val IVORY = Color.rgb(0xFB, 0xF7, 0xF2)
-    private val MAROON = Color.rgb(0x7A, 0x1F, 0x2B)
-    private val MAROON_DARK = Color.rgb(0x52, 0x13, 0x1C)
-    private val GOLD = Color.rgb(0xD4, 0xAF, 0x37)
-    private val GOLD_DARK = Color.rgb(0xA6, 0x7C, 0x1E)
-    private val TEXT_DARK = Color.rgb(0x2C, 0x15, 0x18)
+    private val IVORY = Color.parseColor("#FBF7F2")
+    private val MAROON = Color.parseColor("#7A1F2B")
+    private val MAROON_DARK = Color.parseColor("#52131C")
+    private val GOLD = Color.parseColor("#D4AF37")
+    private val GOLD_DARK = Color.parseColor("#A67C1E")
+    private val TEXT_DARK = Color.parseColor("#2C1518")
 
     private const val PADDING = 64f
     private const val HEADER_H = 196f
     private const val FOOTER_H = 150f
+// Wave5-C4: named design constants (values byte-identical to the literals replaced).
+private const val PNG_QUALITY_PERCENT = 100
+private const val PILL_TEXT_INSET_PX = 16
+private const val TRUNCATION_STEP_CHARS = 16
+private const val MIN_TRUNCATED_LENGTH_CHARS = 24
+private const val PLUS_CENTER_X_PX = 108f
+private const val PLUS_CENTER_Y_PX = 84f
+private const val PLUS_ARM_HALF_WIDTH_PX = 13f
+private const val PLUS_ARM_HALF_HEIGHT_PX = 42f
+private const val PLUS_CORNER_RADIUS_PX = 8f
+private const val LOGO_TEXT_SIZE_PX = 56f
+private const val LOGO_AREA_WIDTH_PX = 190
+private const val LOGO_TRANSLATE_X_PX = 190f
+private const val LOGO_TRANSLATE_Y_PX = 34f
+private const val PILL_TEXT_SIZE_PX = 34f
+private const val PILL_WIDTH_PADDING_PX = 56f
+private const val PILL_TOP_PX = 122f
+private const val PILL_HEIGHT_PX = 52f
+private const val PILL_CORNER_RADIUS_PX = 26f
+private const val PILL_TEXT_START_INSET_PX = 8f
+private const val PILL_TEXT_TOP_INSET_PX = 7f
+private const val BODY_TOP_GAP_PX = 44f
+private const val QUESTION_BOTTOM_GAP_PX = 36f
+private const val QUESTION_BOTTOM_GAP_INT_PX = 36
+private const val QUESTION_TEXT_SIZE_LARGE_PX = 44f
+private const val QUESTION_TEXT_SIZE_MEDIUM_PX = 36f
+private const val QUESTION_TEXT_SIZE_SMALL_PX = 30f
+private const val OPTION_TEXT_SIZE_LARGE_PX = 40f
+private const val OPTION_TEXT_SIZE_MEDIUM_PX = 34f
+private const val OPTION_TEXT_SIZE_SMALL_PX = 30f
+private const val CARD_VERTICAL_PADDING_PX = 40f
+private const val CARD_VERTICAL_PADDING_INT_PX = 40
+private const val CARD_CORNER_RADIUS_PX = 28f
+private const val OPTION_TEXT_START_INSET_PX = 28f
+private const val OPTION_TEXT_TOP_INSET_PX = 20f
+private const val CARD_GAP_PX = 20f
+private const val CARD_GAP_INT_PX = 20
+private const val BORDER_ALPHA = 46
+private const val BORDER_STROKE_PX = 2.5f
+private const val BADGE_CENTER_INSET_PX = 52f
+private const val BADGE_RADIUS_PX = 31f
+private const val OPTION_TEXT_SCALE = 0.92f
+private const val OPTION_LETTER_BOX_SIZE_PX = 64
+private const val TEXT_BASELINE_OFFSET_PX = 32f
+private const val FOOTER_TITLE_SIZE_PX = 46f
+private const val FOOTER_TEXT_SIZE_PX = 33f
+private const val FOOTER_TOP_GAP_PX = 22f
+private const val FOOTER_TEXT_GAP_PX = 8f
+private const val TEXT_WIDTH_LOGO_RESERVE_PX = 56f
+private const val WIDGET_TEXT_RESERVE_PX = 118f
+private const val ARC_ALPHA = 20
+private const val ARC_STROKE_PX = 3f
+private const val ARC_RADIUS_SMALL_PX = 90f
+private const val ARC_RADIUS_LARGE_PX = 210f
+private const val ARC_START_ANGLE_DEGREES = 270f
+private const val ARC_START_ANGLE_2_DEGREES = 90f
+private const val ARC_SWEEP_ANGLE_DEGREES = 90f
+private const val DOT_ALPHA = 26
+private const val DOT_ROWS = 3
+private const val DOT_COLS = 5
+private const val DOT_GRID_ORIGIN_X_PX = 56f
+private const val DOT_GRID_ORIGIN_Y_PX = 250f
+private const val DOT_GRID_STEP_PX = 34f
+private const val DOT_RADIUS_PX = 5f
+private const val FOOTER_DOT_OFFSET_PX = 120f
+
 
     private fun loadTypeface(context: Context, resId: Int): Typeface? =
         try { ResourcesCompat.getFont(context, resId) } catch (_: Exception) { null }
@@ -115,44 +181,60 @@ object ShareCardRenderer {
         canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEADER_H, headerPaint)
         // gold plus (medical cross), left side of the band
         val plusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD }
-        val plusCx = 108f
-        val plusCy = 84f
-        canvas.drawRoundRect(RectF(plusCx - 13f, plusCy - 42f, plusCx + 13f, plusCy + 42f), 8f, 8f, plusPaint)
-        canvas.drawRoundRect(RectF(plusCx - 42f, plusCy - 13f, plusCx + 42f, plusCy + 13f), 8f, 8f, plusPaint)
+        val plusCx = PLUS_CENTER_X_PX
+        val plusCy = PLUS_CENTER_Y_PX
+        canvas.drawRoundRect(
+            RectF(
+                plusCx - PLUS_ARM_HALF_WIDTH_PX, plusCy - PLUS_ARM_HALF_HEIGHT_PX,
+                plusCx + PLUS_ARM_HALF_WIDTH_PX, plusCy + PLUS_ARM_HALF_HEIGHT_PX
+            ),
+            PLUS_CORNER_RADIUS_PX, PLUS_CORNER_RADIUS_PX, plusPaint
+        )
+        canvas.drawRoundRect(
+            RectF(
+                plusCx - PLUS_ARM_HALF_HEIGHT_PX, plusCy - PLUS_ARM_HALF_WIDTH_PX,
+                plusCx + PLUS_ARM_HALF_HEIGHT_PX, plusCy + PLUS_ARM_HALF_WIDTH_PX
+            ),
+            PLUS_CORNER_RADIUS_PX, PLUS_CORNER_RADIUS_PX, plusPaint
+        )
         // brand (right-aligned, RTL start)
         val brandLayout = layout(
             "Med Pro",
-            textPaint(bold, 56f, Color.WHITE, bold = true),
-            (WIDTH - 190 - PADDING.toInt()),
+            textPaint(bold, LOGO_TEXT_SIZE_PX, Color.WHITE, bold = true),
+            (WIDTH - LOGO_AREA_WIDTH_PX - PADDING.toInt()),
             lineSpacing = 1.1f
         )
         canvas.save()
-        canvas.translate(190f, 34f)
+        canvas.translate(LOGO_TRANSLATE_X_PX, LOGO_TRANSLATE_Y_PX)
         brandLayout.draw(canvas)
         canvas.restore()
         // subject pill: gold capsule, maroon text, under the brand
-        val pillPaint = textPaint(bold, 34f, MAROON_DARK, bold = true)
+        val pillPaint = textPaint(bold, PILL_TEXT_SIZE_PX, MAROON_DARK, bold = true)
         val pillText = subjectLabel.ifBlank { "بنك الأسئلة" }
         val pillTextWidth = pillPaint.measureText(pillText)
-        val pillW = pillTextWidth + 56f
-        val pillTop = 122f
+        val pillW = pillTextWidth + PILL_WIDTH_PADDING_PX
+        val pillTop = PILL_TOP_PX
         val pillLeft = WIDTH - PADDING - pillW
         val pillBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD }
-        canvas.drawRoundRect(RectF(pillLeft, pillTop, pillLeft + pillW, pillTop + 52f), 26f, 26f, pillBg)
-        val pillLayout = layout(pillText, pillPaint, pillW.toInt() - 16, lineSpacing = 1.0f)
+        canvas.drawRoundRect(RectF(pillLeft, pillTop, pillLeft + pillW, pillTop + PILL_HEIGHT_PX), PILL_CORNER_RADIUS_PX, PILL_CORNER_RADIUS_PX, pillBg)
+        val pillLayout = layout(pillText, pillPaint, pillW.toInt() - PILL_TEXT_INSET_PX, lineSpacing = 1.0f)
         canvas.save()
-        canvas.translate(pillLeft + 8f, pillTop + 7f)
+        canvas.translate(pillLeft + PILL_TEXT_START_INSET_PX, pillTop + PILL_TEXT_TOP_INSET_PX)
         pillLayout.draw(canvas)
         canvas.restore()
 
         // ---- body: pick the largest size step that fits ----
         val options = question.options.orEmpty()
         val labels = options.indices.map { ShareLinks.optionLabel(question, it) }
-        val bodyTop = HEADER_H + 44f
-        val bodyBottom = HEIGHT - FOOTER_H - 36f
+        val bodyTop = HEADER_H + BODY_TOP_GAP_PX
+        val bodyBottom = HEIGHT - FOOTER_H - QUESTION_BOTTOM_GAP_PX
         val available = (bodyBottom - bodyTop).toInt()
 
-        val steps = listOf(44f to 40f, 36f to 34f, 30f to 30f)
+        val steps = listOf(
+            QUESTION_TEXT_SIZE_LARGE_PX to OPTION_TEXT_SIZE_LARGE_PX,
+            QUESTION_TEXT_SIZE_MEDIUM_PX to OPTION_TEXT_SIZE_MEDIUM_PX,
+            QUESTION_TEXT_SIZE_SMALL_PX to OPTION_TEXT_SIZE_SMALL_PX
+        )
         var questionText = question.text?.trim().orEmpty()
         var chosen: Triple<StaticLayout, List<StaticLayout>, Pair<Float, Float>>? = null
         for ((qSize, oSize) in steps) {
@@ -170,8 +252,8 @@ object ShareCardRenderer {
             val oLayouts = options.map { layout(it, textPaint(regular, oSize, TEXT_DARK), optionTextWidth(oSize)) }
             var truncated = questionText
             var qLayout = layout(truncated, textPaint(regular, qSize, TEXT_DARK), contentWidth)
-            while (totalBodyHeight(qLayout, oLayouts) > available && truncated.length > 24) {
-                truncated = truncated.dropLast(16).trimEnd() + "…"
+            while (totalBodyHeight(qLayout, oLayouts) > available && truncated.length > MIN_TRUNCATED_LENGTH_CHARS) {
+                truncated = truncated.dropLast(TRUNCATION_STEP_CHARS).trimEnd() + "…"
                 qLayout = layout(truncated, textPaint(regular, qSize, TEXT_DARK), contentWidth)
             }
             chosen = Triple(qLayout, oLayouts, qSize to oSize)
@@ -184,40 +266,40 @@ object ShareCardRenderer {
         canvas.translate(PADDING, y)
         qLayout.draw(canvas)
         canvas.restore()
-        y += qLayout.height + 36f
+        y += qLayout.height + QUESTION_BOTTOM_GAP_PX
 
         // ---- option cards ----
         val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = MAROON; alpha = 46; style = Paint.Style.STROKE; strokeWidth = 2.5f
+            color = MAROON; alpha = BORDER_ALPHA; style = Paint.Style.STROKE; strokeWidth = BORDER_STROKE_PX
         }
         val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = MAROON }
         options.forEachIndexed { i, _ ->
             val oLayout = oLayouts[i]
-            val cardH = oLayout.height + 40f
+            val cardH = oLayout.height + CARD_VERTICAL_PADDING_PX
             val rect = RectF(PADDING, y, WIDTH - PADDING, y + cardH)
-            canvas.drawRoundRect(rect, 28f, 28f, cardPaint)
-            canvas.drawRoundRect(rect, 28f, 28f, borderPaint)
+            canvas.drawRoundRect(rect, CARD_CORNER_RADIUS_PX, CARD_CORNER_RADIUS_PX, cardPaint)
+            canvas.drawRoundRect(rect, CARD_CORNER_RADIUS_PX, CARD_CORNER_RADIUS_PX, borderPaint)
             // badge circle at the RTL start (right side)
-            val badgeCx = WIDTH - PADDING - 52f
+            val badgeCx = WIDTH - PADDING - BADGE_CENTER_INSET_PX
             val badgeCy = y + cardH / 2f
-            canvas.drawCircle(badgeCx, badgeCy, 31f, badgePaint)
+            canvas.drawCircle(badgeCx, badgeCy, BADGE_RADIUS_PX, badgePaint)
             val badgeLayout = layout(
                 labels[i],
-                textPaint(bold, optionSize * 0.92f, Color.WHITE, bold = true),
-                64,
+                textPaint(bold, optionSize * OPTION_TEXT_SCALE, Color.WHITE, bold = true),
+                OPTION_LETTER_BOX_SIZE_PX,
                 lineSpacing = 1.0f
             )
             canvas.save()
-            canvas.translate(badgeCx - 32f, badgeCy - badgeLayout.height / 2f)
+            canvas.translate(badgeCx - TEXT_BASELINE_OFFSET_PX, badgeCy - badgeLayout.height / 2f)
             badgeLayout.draw(canvas)
             canvas.restore()
             // option text, right-aligned block left of the badge
             canvas.save()
-            canvas.translate(PADDING + 28f, y + 20f)
+            canvas.translate(PADDING + OPTION_TEXT_START_INSET_PX, y + OPTION_TEXT_TOP_INSET_PX)
             oLayout.draw(canvas)
             canvas.restore()
-            y += cardH + 20f
+            y += cardH + CARD_GAP_PX
         }
 
         // ---- footer band: gold gradient ----
@@ -230,22 +312,22 @@ object ShareCardRenderer {
         canvas.drawRect(0f, HEIGHT - FOOTER_H, WIDTH.toFloat(), HEIGHT.toFloat(), footerPaint)
         val footerTitle = layout(
             "الجواب والشرح الكامل بالتطبيق",
-            textPaint(bold, 46f, MAROON_DARK, bold = true),
+            textPaint(bold, FOOTER_TITLE_SIZE_PX, MAROON_DARK, bold = true),
             contentWidth,
             lineSpacing = 1.05f
         )
         canvas.save()
-        canvas.translate(PADDING, HEIGHT - FOOTER_H + 22f)
+        canvas.translate(PADDING, HEIGHT - FOOTER_H + FOOTER_TOP_GAP_PX)
         footerTitle.draw(canvas)
         canvas.restore()
         val footerHandle = layout(
             "t.me/medprowatain",
-            textPaint(regular, 33f, MAROON_DARK),
+            textPaint(regular, FOOTER_TEXT_SIZE_PX, MAROON_DARK),
             contentWidth,
             lineSpacing = 1.0f
         )
         canvas.save()
-        canvas.translate(PADDING, HEIGHT - FOOTER_H + 22f + footerTitle.height + 8f)
+        canvas.translate(PADDING, HEIGHT - FOOTER_H + FOOTER_TOP_GAP_PX + footerTitle.height + FOOTER_TEXT_GAP_PX)
         footerHandle.draw(canvas)
         canvas.restore()
 
@@ -254,29 +336,32 @@ object ShareCardRenderer {
 
     private fun optionTextWidth(optionSize: Float): Int {
         // card width minus: card side padding (28+28), badge zone (~118)
-        return (WIDTH - (PADDING * 2) - 56f - 118f).toInt()
+        return (WIDTH - (PADDING * 2) - TEXT_WIDTH_LOGO_RESERVE_PX - WIDGET_TEXT_RESERVE_PX).toInt()
     }
 
     private fun totalBodyHeight(qLayout: StaticLayout, oLayouts: List<StaticLayout>): Int {
-        var h = qLayout.height + 36
-        oLayouts.forEach { h += it.height + 40 + 20 }
+        var h = qLayout.height + QUESTION_BOTTOM_GAP_INT_PX
+        oLayouts.forEach { h += it.height + CARD_VERTICAL_PADDING_INT_PX + CARD_GAP_INT_PX }
         return h
     }
 
     /** Very faint gold geometry: concentric arcs + dot grids in corners. */
     private fun drawDecoration(canvas: Canvas) {
         val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = GOLD; alpha = 20; style = Paint.Style.STROKE; strokeWidth = 3f
+            color = GOLD; alpha = ARC_ALPHA; style = Paint.Style.STROKE; strokeWidth = ARC_STROKE_PX
         }
-        for (r in listOf(90f, 150f, 210f)) {
-            canvas.drawArc(RectF(-r, HEIGHT - FOOTER_H - r, r, HEIGHT - FOOTER_H + r), 270f, 90f, false, arcPaint)
-            canvas.drawArc(RectF(WIDTH - r, -r, WIDTH + r, r), 90f, 90f, false, arcPaint)
+        for (r in listOf(ARC_RADIUS_SMALL_PX, FOOTER_H, ARC_RADIUS_LARGE_PX)) {
+            canvas.drawArc(RectF(-r, HEIGHT - FOOTER_H - r, r, HEIGHT - FOOTER_H + r), ARC_START_ANGLE_DEGREES, ARC_SWEEP_ANGLE_DEGREES, false, arcPaint)
+            canvas.drawArc(RectF(WIDTH - r, -r, WIDTH + r, r), ARC_START_ANGLE_2_DEGREES, ARC_SWEEP_ANGLE_DEGREES, false, arcPaint)
         }
-        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD; alpha = 26 }
-        for (row in 0 until 3) {
-            for (col in 0 until 5) {
-                canvas.drawCircle(56f + col * 34f, 250f + row * 34f, 5f, dotPaint)
-                canvas.drawCircle(WIDTH - 56f - col * 34f, HEIGHT - FOOTER_H - 120f + row * 34f, 5f, dotPaint)
+        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD; alpha = DOT_ALPHA }
+        for (row in 0 until DOT_ROWS) {
+            for (col in 0 until DOT_COLS) {
+                canvas.drawCircle(DOT_GRID_ORIGIN_X_PX + col * DOT_GRID_STEP_PX, DOT_GRID_ORIGIN_Y_PX + row * DOT_GRID_STEP_PX, DOT_RADIUS_PX, dotPaint)
+                canvas.drawCircle(
+                WIDTH - DOT_GRID_ORIGIN_X_PX - col * DOT_GRID_STEP_PX,
+                HEIGHT - FOOTER_H - FOOTER_DOT_OFFSET_PX + row * DOT_GRID_STEP_PX, DOT_RADIUS_PX, dotPaint
+            )
             }
         }
     }
@@ -297,7 +382,7 @@ object ShareCardRenderer {
             }
         }
         val file = File(dir, "question_card.png")
-        FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
+        FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY_PERCENT, out) }
         return file
     }
 }

@@ -15,6 +15,11 @@ package sy.medpro.watani.data
  *  2. whether a failure keeps the partial for the next attempt.
  */
 object RangeResumePolicy {
+    // Wave5-C4: named constants (values byte-identical).
+    private const val HTTP_OK = 200
+    private const val HTTP_PARTIAL_CONTENT = 206
+    private const val HTTP_RANGE_NOT_SATISFIABLE = 416
+
 
     enum class AppendDecision {
         /** Write the body over the temp from byte 0 (truncate). */
@@ -41,10 +46,10 @@ object RangeResumePolicy {
         contentRangeStart: Long?,
         requestedOffset: Long
     ): AppendDecision = when {
-        responseCode == 416 -> AppendDecision.DISCARD_AND_RETRY
+        responseCode == HTTP_RANGE_NOT_SATISFIABLE -> AppendDecision.DISCARD_AND_RETRY
         requestedOffset <= 0L -> AppendDecision.WRITE_FRESH
-        responseCode == 200 -> AppendDecision.WRITE_FRESH
-        responseCode == 206 ->
+        responseCode == HTTP_OK -> AppendDecision.WRITE_FRESH
+        responseCode == HTTP_PARTIAL_CONTENT ->
             if (contentRangeStart != null && contentRangeStart == requestedOffset) {
                 AppendDecision.APPEND
             } else {
@@ -108,23 +113,40 @@ object RangeResumePolicy {
  * treated as a verification failure, never installed.
  */
 object ImageHeaderCheck {
+    // Wave5-C4: signature-byte constants (S3; values byte-identical).
+    private const val HEADER_BYTES = 12
+    private const val PNG_SIGNATURE_BYTE_4 = 0x0D
+    private const val PNG_SIGNATURE_BYTE_5 = 0x0A
+    private const val PNG_SIGNATURE_BYTE_6 = 0x1A
+    private const val PNG_SIGNATURE_BYTE_7 = 0x0A
+    private const val GIF_SIGNATURE_BYTE_3 = 0x38
+    private const val RIFF_LAST_BYTE_INDEX = 3
+    private const val RIFF_FORMAT_OFFSET = 8
+    private const val WEBP_BYTE_1_OFFSET = 9
+    private const val WEBP_BYTE_2_OFFSET = 10
+    private const val WEBP_FORMAT_END_OFFSET = 11
+
 
     private val PNG = byteArrayOf(
-        0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+        0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(),
+        PNG_SIGNATURE_BYTE_4.toByte(), PNG_SIGNATURE_BYTE_5.toByte(),
+        PNG_SIGNATURE_BYTE_6.toByte(), PNG_SIGNATURE_BYTE_7.toByte()
     )
     private val JPEG = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
-    private val GIF = byteArrayOf(0x47, 0x49, 0x46, 0x38)
+    private val GIF = byteArrayOf(
+        'G'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), GIF_SIGNATURE_BYTE_3.toByte()
+    )
 
     fun matchesKnownFormat(head: ByteArray): Boolean = when {
         head.size >= PNG.size && PNG.indices.all { head[it] == PNG[it] } -> true
         head.size >= JPEG.size && JPEG.indices.all { head[it] == JPEG[it] } -> true
         head.size >= GIF.size && GIF.indices.all { head[it] == GIF[it] } -> true
         // WebP: "RIFF" .... "WEBP"
-        head.size >= 12 &&
+        head.size >= HEADER_BYTES &&
             head[0] == 0x52.toByte() && head[1] == 0x49.toByte() &&
-            head[2] == 0x46.toByte() && head[3] == 0x46.toByte() &&
-            head[8] == 0x57.toByte() && head[9] == 0x45.toByte() &&
-            head[10] == 0x42.toByte() && head[11] == 0x50.toByte() -> true
+            head[2] == 0x46.toByte() && head[RIFF_LAST_BYTE_INDEX] == 0x46.toByte() &&
+            head[RIFF_FORMAT_OFFSET] == 0x57.toByte() && head[WEBP_BYTE_1_OFFSET] == 0x45.toByte() &&
+            head[WEBP_BYTE_2_OFFSET] == 0x42.toByte() && head[WEBP_FORMAT_END_OFFSET] == 0x50.toByte() -> true
         else -> false
     }
 
@@ -140,7 +162,7 @@ object ImageHeaderCheck {
     /** Reads up to the first 12 bytes of [file]; null on any read failure. */
     private fun readHead(file: java.io.File): ByteArray? = try {
         file.inputStream().use { input ->
-            val head = ByteArray(12)
+            val head = ByteArray(HEADER_BYTES)
             var off = 0
             while (off < head.size) {
                 val r = input.read(head, off, head.size - off)

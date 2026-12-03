@@ -459,7 +459,7 @@ object WorkerActivationApi {
             "server_misconfigured" -> "خطأ في إعدادات الخادم — أبلغ الإدارة."
             "auth" -> "تعذر التحقق من الحساب — سجّل الدخول ثم أعد المحاولة."
             "uid_only_disabled" -> "تعذر التحقق من الحساب — سجّل الدخول من جديد ثم أعد المحاولة."
-            else -> if (httpCode == 401 || httpCode == 403) {
+            else -> if (httpCode == HTTP_UNAUTHORIZED || httpCode == HTTP_FORBIDDEN) {
                 "انتهى التفعيل على هذا الجهاز — أعد إدخال كود التفعيل."
             } else {
                 "تعذر التفعيل — تحقق من الكود والاتصال ثم أعد المحاولة."
@@ -852,7 +852,7 @@ object WorkerActivationApi {
         if (!isActivated(context)) return RefreshOutcome.UNAVAILABLE
         if (!isOnline(context)) return RefreshOutcome.UNAVAILABLE
         val now = System.currentTimeMillis()
-        if (now - lastRevocationCheckMs.get() < 10 * 60 * 1000L) return RefreshOutcome.UNAVAILABLE
+        if (now - lastRevocationCheckMs.get() < REVOCATION_CHECK_INTERVAL_MS) return RefreshOutcome.UNAVAILABLE
         if (!revocationCheckInFlight.compareAndSet(false, true)) return RefreshOutcome.UNAVAILABLE
         return try {
             lastRevocationCheckMs.set(now)
@@ -935,7 +935,7 @@ object WorkerActivationApi {
         val token = prefs.getString(KEY_TOKEN, null)
         if (token.isNullOrBlank()) return null
         val expiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
-        if (expiresAt == 0L || expiresAt > System.currentTimeMillis() + 60_000L) return token
+        if (expiresAt == 0L || expiresAt > System.currentTimeMillis() + TOKEN_EXPIRY_SKEW_MS) return token
         val (fresh, revoked) = refreshInternal(context)
         if (revoked) notifyActivationLost(context)
         return fresh
@@ -961,8 +961,8 @@ object WorkerActivationApi {
      * there for minSdk reasons — so the pair stays duplicated by
      * decision, plan §4 N21). */
     private fun parseEpoch(v: Long): Long = when {
-        v > 1_000_000_000_000L -> v
-        v > 1_000_000_000L -> v * 1000L
+        v > EPOCH_MILLIS_THRESHOLD -> v
+        v > EPOCH_SECONDS_THRESHOLD -> v * MILLIS_PER_SECOND_L
         else -> v
     }
 
@@ -1183,7 +1183,7 @@ object WorkerActivationApi {
     // await() froze a caller forever (incident 2026-11-20).
     // A timeout returns null and the caller degrades immediately.
     private suspend fun googleIdToken(user: FirebaseUser): String? =
-        withTimeoutOrNull(12_000) {
+        withTimeoutOrNull(REQUEST_TIMEOUT_MS) {
             try {
                 user.getIdToken(false).await().token
             } catch (_: Exception) {
@@ -1203,7 +1203,7 @@ object WorkerActivationApi {
                 WorkerIdResult(response.code, response.body?.string())
             }
         } catch (_: Exception) {
-            WorkerIdResult(-2, null)
+            WorkerIdResult(WORKER_RESULT_NETWORK_ERROR, null)
         }
     }
 
@@ -1219,7 +1219,7 @@ object WorkerActivationApi {
                 WorkerIdResult(response.code, response.body?.string())
             }
         } catch (_: Exception) {
-            WorkerIdResult(-2, null)
+            WorkerIdResult(WORKER_RESULT_NETWORK_ERROR, null)
         }
     }
 
@@ -1235,7 +1235,7 @@ object WorkerActivationApi {
                 WorkerIdResult(response.code, response.body?.string())
             }
         } catch (_: Exception) {
-            WorkerIdResult(-2, null)
+            WorkerIdResult(WORKER_RESULT_NETWORK_ERROR, null)
         }
     }
 
@@ -1385,7 +1385,7 @@ object WorkerActivationApi {
                 WorkerIdResult(response.code, response.body?.string())
             }
         } catch (_: Exception) {
-            WorkerIdResult(-2, null)
+            WorkerIdResult(WORKER_RESULT_NETWORK_ERROR, null)
         }
     }
 }

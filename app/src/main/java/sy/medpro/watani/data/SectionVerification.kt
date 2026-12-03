@@ -63,6 +63,10 @@ enum class SectionFamily {
  * every family the live manifest carries.
  */
 object SectionVerification {
+    // Wave5-C4: named constants (values byte-identical).
+    private const val SHA256_HEX_PREFIX_LENGTH = 16
+    private const val STREAM_BUFFER_BYTES = 64 * 1024
+
 
     /**
      * The manifest hash of [bytes] for [path]'s family: blake2b-8 for
@@ -75,7 +79,7 @@ object SectionVerification {
             Blake2b.hashHex(bytes, digestSize = 8)
         } else {
             val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
-            digest.joinToString("") { "%02x".format(it) }.take(16)
+            digest.joinToString("") { "%02x".format(it) }.take(SHA256_HEX_PREFIX_LENGTH)
         }
     }
 
@@ -96,7 +100,7 @@ object SectionVerification {
     private fun blakeStream(file: java.io.File): String {
         val digest = Blake2b.Digest(digestSize = 8)
         file.inputStream().use { input ->
-            val buffer = ByteArray(64 * 1024)
+            val buffer = ByteArray(STREAM_BUFFER_BYTES)
             while (true) {
                 val n = input.read(buffer)
                 if (n < 0) break
@@ -110,14 +114,14 @@ object SectionVerification {
     private fun shaStream(file: java.io.File): String {
         val digest = java.security.MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
-            val buffer = ByteArray(64 * 1024)
+            val buffer = ByteArray(STREAM_BUFFER_BYTES)
             while (true) {
                 val n = input.read(buffer)
                 if (n < 0) break
                 digest.update(buffer, 0, n)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }.take(16)
+        return digest.digest().joinToString("") { "%02x".format(it) }.take(SHA256_HEX_PREFIX_LENGTH)
     }
 
     /** F-01 over a staged FILE (1.2.70 D5): size from the file's

@@ -17,6 +17,11 @@ data class RestoredActivation(val token: String, val code: String, val expiresAt
  *   absent/unparseable means 0 (no known expiry).
  */
 object RestoreResponse {
+    // Wave5-C4: named constants (values byte-identical).
+    private const val EPOCH_MILLIS_THRESHOLD = 1_000_000_000_000L
+    private const val EPOCH_SECONDS_THRESHOLD = 1_000_000_000L
+    private const val MILLIS_PER_SECOND_L = 1000L
+
 
     fun parse(httpSuccessful: Boolean, bodyText: String): RestoredActivation? {
         if (!httpSuccessful) return null
@@ -47,8 +52,8 @@ object RestoreResponse {
 
     /** N11: epoch branch — millis pass through, seconds are scaled, smaller values pass as-is. */
     private fun parseEpoch(v: Long): Long = when {
-        v > 1_000_000_000_000L -> v
-        v > 1_000_000_000L -> v * 1000L
+        v > EPOCH_MILLIS_THRESHOLD -> v
+        v > EPOCH_SECONDS_THRESHOLD -> v * MILLIS_PER_SECOND_L
         else -> v
     }
 

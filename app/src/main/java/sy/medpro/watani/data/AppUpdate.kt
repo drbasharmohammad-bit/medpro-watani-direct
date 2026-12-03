@@ -68,6 +68,14 @@ import java.io.IOException
  * the certificate decides what may INSTALL.
  */
 object AppUpdate {
+    // Wave5-C4: named constants (values byte-identical).
+    private const val HTTP_PARTIAL_CONTENT = 206
+    private const val HTTP_RANGE_NOT_SATISFIABLE = 416
+    private const val BACKOFF_BASE_MS = 2000L
+    private const val BACKOFF_CAP_MS = 30_000L
+    private const val BACKOFF_MAX_SHIFT = 10
+    private const val STREAM_BUFFER_BYTES = 64 * 1024
+
 
     /** The fixed update address on the content host; replaced in
      * place per release. */
@@ -158,12 +166,12 @@ object AppUpdate {
     /** Pure (unit-tested): only a 206 answer may be appended to a
      * kept partial; a 200 means the server ignored the range and
      * is streaming the whole file again. */
-    fun shouldAppend(responseCode: Int): Boolean = responseCode == 206
+    fun shouldAppend(responseCode: Int): Boolean = responseCode == HTTP_PARTIAL_CONTENT
 
     /** Pure (unit-tested): retry backoff — 2 s doubling to a 30 s
      * cap. */
     fun backoffMs(attempt: Int): Long =
-        minOf(2000L shl attempt.coerceIn(0, 10), 30_000L)
+        minOf(BACKOFF_BASE_MS shl attempt.coerceIn(0, BACKOFF_MAX_SHIFT), BACKOFF_CAP_MS)
 
     /** Pure (unit-tested): completion check at end of stream. */
     fun isComplete(downloaded: Long, total: Long): Boolean =
@@ -426,7 +434,7 @@ object AppUpdate {
     ): Boolean {
         var offset = initialOffset
         downloadClient.newCall(request.build()).execute().use { resp ->
-            if (resp.code == 416) {
+            if (resp.code == HTTP_RANGE_NOT_SATISFIABLE) {
                 // The kept partial no longer matches the server's
                 // file; drop it so the next attempt starts clean.
                 part.delete()
@@ -453,7 +461,7 @@ object AppUpdate {
             var downloaded = offset
             body.byteStream().use { input ->
                 FileOutputStream(part, append).use { out ->
-                    val buffer = ByteArray(64 * 1024)
+                    val buffer = ByteArray(STREAM_BUFFER_BYTES)
                     while (true) {
                         val n = input.read(buffer)
                         if (n < 0) break

@@ -1,4 +1,14 @@
 package sy.medpro.watani.ui.auth
+// Wave5-C4: named constants (values byte-identical).
+private const val ICON_RASTER_SIZE_PX = 240
+private const val GRADIENT_STOP_MID = 0.48f
+private const val ENTRANCE_INITIAL_SCALE = 0.22f
+private const val ENTRANCE_INITIAL_SCALE_SMALL = 0.10f
+private const val ENTRANCE_DELAY_1_MS = 140
+private const val ENTRANCE_DELAY_2_MS = 220
+private const val DIMMED_ALPHA = 0.55f
+private const val ROTATE_DIAMOND_DEGREES = 45f
+
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -209,7 +219,7 @@ fun SignInGate(
             .background(
                 Brush.verticalGradient(
                     0.0f to MaroonInk,
-                    0.48f to MaroonDark,
+                    GRADIENT_STOP_MID to MaroonDark,
                     1.0f to MaroonPrimary
                 )
             )
@@ -221,7 +231,7 @@ fun SignInGate(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // ---------- Hero: logo, wordmark, slogan ----------
-            AnimatedVisibility(visible = shown, enter = entrance(0, 0.22f)) {
+            AnimatedVisibility(visible = shown, enter = entrance(0, ENTRANCE_INITIAL_SCALE)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(modifier = Modifier.height(48.dp))
                     // The official app logo (the launcher icon itself —
@@ -234,10 +244,10 @@ fun SignInGate(
                         try {
                             val drawable = context.packageManager.getApplicationIcon(context.packageName)
                             val bmp = android.graphics.Bitmap.createBitmap(
-                                240, 240, android.graphics.Bitmap.Config.ARGB_8888
+                                ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
                             )
                             val canvas = android.graphics.Canvas(bmp)
-                            drawable.setBounds(0, 0, 240, 240)
+                            drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
                             drawable.draw(canvas)
                             bmp.asImageBitmap()
                         } catch (e: Exception) {
@@ -270,7 +280,7 @@ fun SignInGate(
                                     .clip(RoundedCornerShape(28.dp))
                                     .border(
                                         1.dp,
-                                        GoldAccent.copy(alpha = 0.55f),
+                                        GoldAccent.copy(alpha = DIMMED_ALPHA),
                                         RoundedCornerShape(28.dp)
                                     )
                             )
@@ -283,7 +293,7 @@ fun SignInGate(
                                     .background(MaroonInk)
                                     .border(
                                         1.dp,
-                                        GoldAccent.copy(alpha = 0.55f),
+                                        GoldAccent.copy(alpha = DIMMED_ALPHA),
                                         RoundedCornerShape(28.dp)
                                     ),
                                 contentAlignment = Alignment.Center
@@ -307,7 +317,7 @@ fun SignInGate(
                     )
                 }
             }
-            AnimatedVisibility(visible = shown, enter = entrance(140, 0.22f)) {
+            AnimatedVisibility(visible = shown, enter = entrance(ENTRANCE_DELAY_1_MS, ENTRANCE_INITIAL_SCALE)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(modifier = Modifier.height(18.dp))
                     // Hairline divider with a centre diamond.
@@ -329,7 +339,7 @@ fun SignInGate(
                         Box(
                             modifier = Modifier
                                 .size(7.dp)
-                                .rotate(45f)
+                                .rotate(ROTATE_DIAMOND_DEGREES)
                                 .background(GoldAccent)
                         )
                     }
@@ -338,7 +348,7 @@ fun SignInGate(
             }
 
             // ---------- Sheet: the form ----------
-            AnimatedVisibility(visible = shown, enter = entrance(220, 0.10f)) {
+            AnimatedVisibility(visible = shown, enter = entrance(ENTRANCE_DELAY_2_MS, ENTRANCE_INITIAL_SCALE_SMALL)) {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -490,14 +500,14 @@ fun SignInGate(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(56.dp)
-                                        .alpha(if (consentChecked) 1f else 0.55f),
+                                        .alpha(if (consentChecked) 1f else DIMMED_ALPHA),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = Color.White,
-                                        contentColor = Color(0xFF1F1F1F),
+                                        contentColor = Color(sy.medpro.watani.ui.theme.DarkMaroonSurface),
                                         disabledContainerColor = Color.White,
-                                        disabledContentColor = Color(0xFF1F1F1F)
+                                        disabledContentColor = Color(sy.medpro.watani.ui.theme.DarkMaroonSurface)
                                     ),
-                                    border = BorderStroke(1.dp, Color(0xFFDADCE0)),
+                                    border = BorderStroke(1.dp, Color(sy.medpro.watani.ui.theme.GoogleButtonBorder)),
                                     elevation = ButtonDefaults.buttonElevation(
                                         defaultElevation = 0.dp,
                                         pressedElevation = 0.dp,
@@ -523,7 +533,7 @@ fun SignInGate(
                                                     fontFamily = TajawalFontFamily,
                                                     fontWeight = FontWeight.Medium,
                                                     fontSize = 14.sp,
-                                                    color = Color(0xFF1F1F1F)
+                                                    color = Color(sy.medpro.watani.ui.theme.DarkMaroonSurface)
                                                 )
                                             }
                                         } else {
@@ -532,7 +542,7 @@ fun SignInGate(
                                                 fontFamily = TajawalFontFamily,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 16.sp,
-                                                color = Color(0xFF1F1F1F)
+                                                color = Color(sy.medpro.watani.ui.theme.DarkMaroonSurface)
                                             )
                                             Icon(
                                                 painter = painterResource(R.drawable.ic_google_g),

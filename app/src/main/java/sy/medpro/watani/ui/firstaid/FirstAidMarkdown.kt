@@ -1,4 +1,9 @@
 package sy.medpro.watani.ui.firstaid
+// Wave5-C4: named constants (values byte-identical).
+private const val HEADING_LEVEL_3 = 3
+private const val TABLE_MAX_FLEX_COLUMNS = 4
+private const val TABLE_COLUMN_WIDTH_DP = 150
+
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -91,6 +96,10 @@ data class FaMdListItem(
 )
 
 object FirstAidMarkdownParser {
+    // Wave5-C4: named constants (values byte-identical).
+    private const val MAX_HEADING_LEVEL = 4
+    private const val CODE_FENCE_GROUP_INDEX = 3
+
 
     private val HEADING = Regex("^(#{1,6})\\s+(.*)$")
     private val LIST_ITEM = Regex("^(\\s*)([-*]|\\d+[.)])\\s+(.*)$")
@@ -187,7 +196,7 @@ object FirstAidMarkdownParser {
 
                 HEADING.matches(line) -> {
                     val m = HEADING.matchEntire(line)!!
-                    val level = minOf(m.groupValues[1].length, 4)
+                    val level = minOf(m.groupValues[1].length, MAX_HEADING_LEVEL)
                     blocks += FaMdBlock.Heading(level, parseInline(m.groupValues[2].trim()))
                     i++
                 }
@@ -249,7 +258,7 @@ object FirstAidMarkdownParser {
                 level = indent / 2,
                 ordered = ordered,
                 number = if (ordered) marker.trim('.', ')').toIntOrNull() else null,
-                spans = parseInline(m.groupValues[3].trim())
+                spans = parseInline(m.groupValues[CODE_FENCE_GROUP_INDEX].trim())
             )
             i++
         }
@@ -347,7 +356,7 @@ private fun FaMdHeading(block: FaMdBlock.Heading) {
     val (size, color) = when (block.level) {
         1 -> 19.5.sp to faHeading()
         2 -> 16.5.sp to faHeading()
-        3 -> 14.5.sp to FaColors.Maroon
+        HEADING_LEVEL_3 -> 14.5.sp to FaColors.Maroon
         else -> 13.5.sp to FaColors.Maroon
     }
     Text(
@@ -395,7 +404,7 @@ private fun FaSimpleBox(block: FaMdBlock.SimpleBox) {
                     if (dark) listOf(
                         sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant,
                         sy.medpro.watani.ui.theme.DarkMaroonSurface
-                    ) else listOf(Color(0xFFFFFDF6), Color(0xFFF8EFDA))
+                    ) else listOf(Color(sy.medpro.watani.ui.theme.IvoryGradientStart), Color(sy.medpro.watani.ui.theme.IvoryGradientEnd))
                 )
             )
             .padding(13.dp),
@@ -423,7 +432,7 @@ private fun FaSimpleBox(block: FaMdBlock.SimpleBox) {
                 Text(
                     block.body.toAnnotated(),
                     fontFamily = NotoSansArabicFontFamily,
-                    fontSize = 12.3.sp, lineHeight = 21.5.sp, color = if (dark) faInk() else Color(0xFF5C4A33),
+                    fontSize = 12.3.sp, lineHeight = 21.5.sp, color = if (dark) faInk() else Color(sy.medpro.watani.ui.theme.MarkdownCodeInk),
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
@@ -442,10 +451,10 @@ fun FaMdTable(
 ) {
     val colCount = maxOf(header.size, rows.maxOfOrNull { it.size } ?: 0)
     if (colCount == 0) return
-    val wide = colCount > 4
+    val wide = colCount > TABLE_MAX_FLEX_COLUMNS
     val table: @Composable () -> Unit = {
         Column(
-            modifier = if (wide) Modifier.width((colCount * 150).dp) else Modifier.fillMaxWidth()
+            modifier = if (wide) Modifier.width((colCount * TABLE_COLUMN_WIDTH_DP).dp) else Modifier.fillMaxWidth()
         ) {
             // Header
             Row(
@@ -459,7 +468,7 @@ fun FaMdTable(
                     Text(
                         cell?.toAnnotated() ?: AnnotatedString(""),
                         fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                        fontSize = 11.6.sp, color = Color(0xFFFFF8EC),
+                        fontSize = 11.6.sp, color = Color(sy.medpro.watani.ui.theme.MarkdownChipPaper),
                         modifier = (if (wide) Modifier.width(150.dp) else Modifier.weight(1f))
                             .padding(horizontal = 9.dp, vertical = 7.dp)
                     )
@@ -500,7 +509,7 @@ private fun FaMdBodyRow(
                     if (sy.medpro.watani.ui.theme.wataniDarkTheme()) {
                         sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
                     } else {
-                        Color(0xFFFBF7F0)
+                        Color(sy.medpro.watani.ui.theme.MarkdownQuotePaper)
                     }
                 } else {
                     Color.Transparent

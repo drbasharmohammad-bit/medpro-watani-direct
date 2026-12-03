@@ -132,6 +132,15 @@ class ExplanationRepository(
     private var lastIndexRefreshMs: Long = 0L
 
     private companion object {
+        // Wave5-C4: named constants (values byte-identical).
+        private const val HTTP_PARTIAL_CONTENT = 206
+        private const val HTTP_UNAUTHORIZED = 401
+        private const val HTTP_FORBIDDEN = 403
+        private const val HTTP_NOT_FOUND = 404
+        private const val HTTP_RANGE_NOT_SATISFIABLE = 416
+        private const val BUFFER_SIZE_16K_BYTES = 16384
+        private const val SHA256_HEX_PREFIX_LENGTH = 16
+
         /** O1: the ONE total cap for a no-local-copy explanation
          * lookup; resumable shard partials survive it, so a retry
          * continues instead of restarting. */
@@ -344,7 +353,7 @@ class ExplanationRepository(
                 // so the unified bank can never show the banner.
                 val cause = indexResult.exceptionOrNull()
                 val httpCode = (cause as? ExplanationIndexException)?.httpCode
-                return@withContext if (httpCode == 404) {
+                return@withContext if (httpCode == HTTP_NOT_FOUND) {
                     ExplanationPrefetchReport(0, 0, emptyList(), null)
                 } else {
                     ExplanationPrefetchReport(
@@ -433,7 +442,7 @@ class ExplanationRepository(
             val request = WorkerActivationApi.contentRequest(context, "${layerBasePath}index.json")
                 ?: return@withContext Result.success(null)
             client.newCall(request).execute().use { resp ->
-                if (resp.code == 401 || resp.code == 403) {
+                if (resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN) {
                     // M3: revoked activation — clear + wipe + prompt
                     // event; never fall back to cached explanations.
                     WorkerActivationApi.notifyActivationLost(context)
@@ -671,21 +680,21 @@ class ExplanationRepository(
                 if (existingBytes > 0) builder.header("Range", "bytes=$existingBytes-")
                 val resp = client.newCall(builder.build()).execute()
                 resp.use {
-                    if (it.code == 401 || it.code == 403) {
+                    if (it.code == HTTP_UNAUTHORIZED || it.code == HTTP_FORBIDDEN) {
                         // M3: same revocation path as the index fetch.
                         WorkerActivationApi.notifyActivationLost(context)
                         return@withContext Result.failure(Exception("انتهى التفعيل"))
                     }
-                    if (it.code == 416) {
+                    if (it.code == HTTP_RANGE_NOT_SATISFIABLE) {
                         // Stale Range — drop the temp and retry from zero once.
                         tempFile.delete()
                         if (attempt < 2) return@use
                         return@withContext Result.failure(Exception("تعذر استئناف تحميل الشرح — أعد المحاولة"))
                     }
-                    if (!it.isSuccessful && it.code != 206) {
+                    if (!it.isSuccessful && it.code != HTTP_PARTIAL_CONTENT) {
                         return@withContext Result.failure(Exception("تعذر تحميل الشرح — تحقق من الاتصال"))
                     }
-                    val isPartial = it.code == 206
+                    val isPartial = it.code == HTTP_PARTIAL_CONTENT
                     val startBytes = if (isPartial) existingBytes else {
                         if (tempFile.exists()) tempFile.delete()
                         0L
@@ -695,7 +704,7 @@ class ExplanationRepository(
                     try {
                         body.byteStream().use { input ->
                             FileOutputStream(tempFile, startBytes > 0).use { output ->
-                                val buf = ByteArray(16384)
+                                val buf = ByteArray(BUFFER_SIZE_16K_BYTES)
                                 var read: Int
                                 while (input.read(buf).also { read = it } != -1) {
                                     output.write(buf, 0, read)
@@ -764,7 +773,7 @@ class ExplanationRepository(
         MessageDigest.getInstance("SHA-256")
             .digest(shardName.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
-            .take(16)
+            .take(SHA256_HEX_PREFIX_LENGTH)
 
     private fun shardCacheFile(shardName: String): File =
         File(explanationDir(), "${shardHash(shardName)}.json")

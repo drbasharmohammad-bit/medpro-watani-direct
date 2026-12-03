@@ -15,6 +15,9 @@ import org.json.JSONObject
  * gateway has no read-state concept and none is invented.
  */
 object AnnouncementStore {
+    // Wave5-C4: named constants (values byte-identical).
+    private const val HTTP_OK = 200
+
 
     private const val PREFS_NAME = "announcements"
     private const val KEY_LIST = "list_json"
@@ -82,7 +85,7 @@ object AnnouncementStore {
             null
         } ?: return null
         val result = WorkerActivationApi.getFromWorker(user, "/v1/notifications")
-        if (result.code != 200) return null
+        if (result.code != HTTP_OK) return null
         val body = result.body ?: return null
         return try {
             Announcements.parseList(JSONObject(body))

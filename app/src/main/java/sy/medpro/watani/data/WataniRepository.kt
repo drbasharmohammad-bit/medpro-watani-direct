@@ -174,7 +174,7 @@ class WataniRepository(context: Context) {
         for ((path, value) in allEntries) {
             if (value is String) {
                 val parts = value.split("|")
-                if (parts.size >= 4) {
+                if (parts.size >= MIN_PARTS_FOR_BUNDLE) {
                     list.add(
                         DownloadedSectionEntity(
                             sectionPath = path,
@@ -249,6 +249,24 @@ class WataniRepository(context: Context) {
     private fun manifestCacheFile(): File = File(context.filesDir, MANIFEST_CACHE_FILENAME)
 
     companion object {
+        // Wave5-C4: named constants (values byte-identical; the 28L site
+        // uses the Int const — Long + Int promotes identically).
+        private const val HTTP_PARTIAL_CONTENT = 206
+        private const val HTTP_UNAUTHORIZED = 401
+        private const val HTTP_FORBIDDEN = 403
+        private const val HTTP_NOT_FOUND = 404
+        private const val HTTP_RANGE_NOT_SATISFIABLE = 416
+        private const val BUFFER_SIZE_BYTES = 8192
+        private const val BUFFER_SIZE_16K_BYTES = 16384
+        private const val COPY_BUFFER_BYTES = 16 * 1024
+        private const val ENCRYPTED_OVERHEAD_BYTES = 28
+        private const val RETRY_BACKOFF_BASE_MS = 700L
+        private const val MIN_PARTS_FOR_BUNDLE = 4
+        private const val SESSION_INDEX_MIN_FIELDS = 4
+        private const val PDF_HEADER_LENGTH = 5
+        private const val PROGRESS_TAIL_START = 0.95f
+        private const val PROGRESS_TAIL_SPAN = 0.04f
+
         /** Disk file of the manifest cache (see manifestCacheFile()).
          * Deleted by [RestrictedInventory.wipeRestrictedDownloads] on a
          * proven revocation: a stale copy would keep listing restricted
@@ -414,7 +432,7 @@ class WataniRepository(context: Context) {
                     if (value !is String) continue
                     if (totalPrefixes.none { path.startsWith(it) }) continue
                     val parts = value.split("|")
-                    if (parts.size >= 4) total += parts[2].toIntOrNull() ?: 0
+                    if (parts.size >= SESSION_INDEX_MIN_FIELDS) total += parts[2].toIntOrNull() ?: 0
                 }
                 total
             } catch (_: Exception) {
@@ -1016,7 +1034,7 @@ class WataniRepository(context: Context) {
         // D9b: section downloads run on the no-call-cap DOWNLOAD
         // profile (see sectionDownloadClient) — never on [client].
         var resp = sectionDownloadClient.newCall(requestBuilder.build()).execute()
-        if (resp.code == 416) {
+        if (resp.code == HTTP_RANGE_NOT_SATISFIABLE) {
             if (tempFile.exists()) tempFile.delete()
             SectionResumeMeta.delete(metaFile)
             resp.close()
@@ -1032,7 +1050,7 @@ class WataniRepository(context: Context) {
                 // Firebase ID token instead — its 401/403 means the
                 // sign-in session needs a refresh, never an
                 // activation loss (no wipe, no revocation prompt).
-                resp.code == 401 || resp.code == 403 ->
+                resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN ->
                     if (WorkerActivationApi.requiresActivation(path) ||
                         WorkerActivationApi.isActivated(context)
                     ) {
@@ -1042,7 +1060,7 @@ class WataniRepository(context: Context) {
                             Exception("انتهت جلسة تسجيل الدخول — أعد تسجيل الدخول ثم حاول مجددًا.")
                         )
                     }
-                !resp.isSuccessful && resp.code != 206 -> Result.failure(
+                !resp.isSuccessful && resp.code != HTTP_PARTIAL_CONTENT -> Result.failure(
                     Exception("فشل التحميل — تأكد من اتصال الإنترنت أو صحة الرابط.")
                 )
                 else -> copySectionBodyToTemp(resp, path, tempFile, existingBytes, entry, onProgress)
@@ -1062,7 +1080,7 @@ class WataniRepository(context: Context) {
         onProgress: (Float) -> Unit
     ): Result<Unit> {
         // A1: Resume safety - if server answered HTTP 200 instead of 206 with full body, discard partial temp file
-        val isPartial = (resp.code == 206)
+        val isPartial = (resp.code == HTTP_PARTIAL_CONTENT)
         // D6: a 206 may be appended ONLY when its Content-Range
         // starts exactly at the offset we asked for. A mismatched
         // partial response is rejected (temp + sidecar dropped);
@@ -1091,7 +1109,7 @@ class WataniRepository(context: Context) {
 
         body.byteStream().use { inputStream ->
             java.io.FileOutputStream(tempFile, actualExistingBytes > 0).use { outputStream ->
-                val buffer = ByteArray(8192)
+                val buffer = ByteArray(BUFFER_SIZE_BYTES)
                 var bytesCopied = actualExistingBytes
                 var read: Int
                 while (inputStream.read(buffer).also { read = it } != -1) {
@@ -1497,7 +1515,7 @@ class WataniRepository(context: Context) {
             if (offset > 0L) builder.header("Range", "bytes=$offset-")
             val outcome = client.newCall(builder.build()).execute().use { resp ->
                 when {
-                    resp.code == 416 -> FetchOutcome.StalePartial
+                    resp.code == HTTP_RANGE_NOT_SATISFIABLE -> FetchOutcome.StalePartial
                     !resp.isSuccessful -> throw java.io.IOException("HTTP ${resp.code}")
                     else -> {
                         val body = resp.body
@@ -1527,7 +1545,7 @@ class WataniRepository(context: Context) {
                                 var downloaded = offset
                                 body.byteStream().use { input ->
                                     java.io.FileOutputStream(tempFile, append).use { out ->
-                                        val buffer = ByteArray(16 * 1024)
+                                        val buffer = ByteArray(COPY_BUFFER_BYTES)
                                         while (true) {
                                             val n = input.read(buffer)
                                             if (n < 0) break
@@ -2283,8 +2301,8 @@ class WataniRepository(context: Context) {
                 val attemptResult: Result<LibraryEnvelope?>? =
                     client.newCall(libraryRequest).execute().use { resp ->
                         when {
-                            resp.code == 404 -> Result.success(null)
-                            resp.code == 401 || resp.code == 403 ->
+                            resp.code == HTTP_NOT_FOUND -> Result.success(null)
+                            resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN ->
                                 // M3: revoked activation — no retry, no
                                 // cached fallback, prompt event fires
                                 // from the gateway path.
@@ -2338,13 +2356,13 @@ class WataniRepository(context: Context) {
                     // 1.2.70 M9: delay() — fetchLibrary is a
                     // coroutine; Thread.sleep blocked the IO thread
                     // and ignored cancellation.
-                    delay(700L * attempt)
+                    delay(RETRY_BACKOFF_BASE_MS * attempt)
                     continue
                 }
                 break
             } catch (e: Exception) {
                 lastError = e
-                if (attempt < retries) delay(700L * attempt) // 1.2.70 M9: was Thread.sleep
+                if (attempt < retries) delay(RETRY_BACKOFF_BASE_MS * attempt) // 1.2.70 M9: was Thread.sleep
             }
         }
         // Offline fallback: if we have a cached copy, serve it rather than failing.
@@ -2511,7 +2529,7 @@ class WataniRepository(context: Context) {
         if (!meta.containsKey(masterName)) return false
         return meta.all { (name, plainSize) ->
             val f = File(dir, name)
-            f.exists() && f.length() == plainSize + 28L
+            f.exists() && f.length() == plainSize + ENCRYPTED_OVERHEAD_BYTES
         }
     }
 
@@ -2706,7 +2724,7 @@ class WataniRepository(context: Context) {
     private fun hlsTextFromResponse(resp: Response): HlsTextFetch {
         val text = if (resp.isSuccessful) resp.body?.string() else null
         return when {
-            resp.code == 401 || resp.code == 403 -> {
+            resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN -> {
                 WorkerActivationApi.notifyActivationLost(context)
                 HlsTextFetch.Fail(HlsFailKind.AUTH)
             }
@@ -2740,7 +2758,7 @@ class WataniRepository(context: Context) {
     private fun hlsSegmentFromResponse(resp: Response, partFile: File): HlsFailKind? {
         val body = if (resp.isSuccessful) resp.body else null
         return when {
-            resp.code == 401 || resp.code == 403 -> {
+            resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN -> {
                 WorkerActivationApi.notifyActivationLost(context)
                 HlsFailKind.AUTH
             }
@@ -2837,9 +2855,9 @@ class WataniRepository(context: Context) {
         // and matches plaintext size + 28 when plaintext size is declared.
         // Hash check is not valid for ciphertext (integrity was verified on plaintext before encryption at download).
         val len = encFile.length()
-        if (len < 28) return false
+        if (len < ENCRYPTED_OVERHEAD_BYTES) return false
         val expectedSize = item.size ?: 0L
-        if (expectedSize > 0 && len != expectedSize + 28) return false
+        if (expectedSize > 0 && len != expectedSize + ENCRYPTED_OVERHEAD_BYTES) return false
         return true
     }
 
@@ -2877,7 +2895,7 @@ class WataniRepository(context: Context) {
     private fun hashFile(file: File, algo: String): String {
         val digest = java.security.MessageDigest.getInstance(algo)
         file.inputStream().use { input ->
-            val buf = ByteArray(8192)
+            val buf = ByteArray(BUFFER_SIZE_BYTES)
             var read: Int
             while (input.read(buf).also { read = it } != -1) digest.update(buf, 0, read)
         }
@@ -2901,10 +2919,10 @@ class WataniRepository(context: Context) {
      * bytes that happen to match the declared size must never be blessed
      * as a downloaded book — they only surface later as a corrupt open. */
     private fun hasPdfHeader(file: File): Boolean {
-        if (!file.exists() || file.length() < 5) return false
+        if (!file.exists() || file.length() < PDF_HEADER_LENGTH) return false
         return try {
-            val head = ByteArray(5)
-            java.io.FileInputStream(file).use { it.read(head) == 5 } && head.decodeToString() == "%PDF-"
+            val head = ByteArray(PDF_HEADER_LENGTH)
+            java.io.FileInputStream(file).use { it.read(head) == PDF_HEADER_LENGTH } && head.decodeToString() == "%PDF-"
         } catch (_: Exception) {
             false
         }
@@ -3000,7 +3018,7 @@ class WataniRepository(context: Context) {
                 val builder = itemRequest.newBuilder()
                 if (existingBytes > 0) builder.header("Range", "bytes=$existingBytes-")
                 client.newCall(builder.build()).execute().use { resp ->
-                    if (resp.code == 401 || resp.code == 403) {
+                    if (resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN) {
                         // M3: revoked activation — the prompt itself
                         // fires from the activationLost event; the
                         // failure text stands alone, no HTTP generic.
@@ -3010,17 +3028,17 @@ class WataniRepository(context: Context) {
                             "انتهى التفعيل على هذا الجهاز — أعد إدخال كود التفعيل."
                         )
                     }
-                    if (resp.code == 416) {
+                    if (resp.code == HTTP_RANGE_NOT_SATISFIABLE) {
                         // Detector fix (b5): stale Range — drop the temp
                         // and let the attempt loop retry from zero.
                         plainTemp.delete()
                         if (attempt < 2) continue
                         return@withContext LibraryDownloadResult.fail("تعذر استئناف التحميل — أعد المحاولة.")
                     }
-                    if (!resp.isSuccessful && resp.code != 206) {
+                    if (!resp.isSuccessful && resp.code != HTTP_PARTIAL_CONTENT) {
                         return@withContext LibraryDownloadResult.fail("فشل التحميل — تأكد من اتصال الإنترنت.")
                     }
-                    val isPartial = resp.code == 206
+                    val isPartial = resp.code == HTTP_PARTIAL_CONTENT
                     val startBytes = if (isPartial) existingBytes else {
                         if (plainTemp.exists()) plainTemp.delete()
                         0L
@@ -3035,13 +3053,13 @@ class WataniRepository(context: Context) {
                     }
                     body.byteStream().use { input ->
                         java.io.FileOutputStream(plainTemp, startBytes > 0).use { output ->
-                            val buf = ByteArray(16384)
+                            val buf = ByteArray(BUFFER_SIZE_16K_BYTES)
                             var copied = startBytes
                             var read: Int
                             while (input.read(buf).also { read = it } != -1) {
                                 output.write(buf, 0, read)
                                 copied += read
-                                if (total > 0) onProgress((copied.toFloat() / total).coerceIn(0f, 0.9f))
+                                if (total > 0) onProgress((copied.toFloat() / total).coerceIn(0f, CONCEPTS_SECTION_PROGRESS_SHARE))
                             }
                             output.flush()
                         }
@@ -3073,10 +3091,10 @@ class WataniRepository(context: Context) {
                     return@withContext LibraryDownloadResult.fail("الملف المحمّل ليس PDF سليمًا — أعد المحاولة")
                 }
 
-                onProgress(0.95f)
+                onProgress(PROGRESS_TAIL_START)
                 val encFile = getLibraryEncryptedFile(item)
                 if (!sy.medpro.watani.security.ContentEncryption.encryptFile(context, plainTarget, encFile) { p ->
-                        onProgress(0.95f + p * 0.04f)
+                        onProgress(PROGRESS_TAIL_START + p * PROGRESS_TAIL_SPAN)
                     }) {
                     plainTarget.delete()
                     encFile.delete()

@@ -48,6 +48,7 @@ object TipsRepository {
     private const val OUTBOX_PREF_BASE = "watani_tips_outbox"
     private const val KEY_OUTBOX = "outbox_json"
     private const val SHA_PREFIX_LENGTH = 16
+    private const val DOWNLOAD_BUFFER_BYTES = 16 * 1024
 
     // D12/C7: the factory INTERACTIVE profile (read 30 s -> 60 s
     // by design — the profile value; packs are small and the
@@ -144,7 +145,7 @@ object TipsRepository {
                             var written = 0L
                             body.byteStream().use { input ->
                                 java.io.FileOutputStream(tmp).use { out ->
-                                    val buffer = ByteArray(16 * 1024)
+                                    val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
                                     while (true) {
                                         val n = input.read(buffer)
                                         if (n < 0) break

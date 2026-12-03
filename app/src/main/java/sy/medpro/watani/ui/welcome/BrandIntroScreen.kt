@@ -1,4 +1,12 @@
 package sy.medpro.watani.ui.welcome
+// Wave5-C4: named constants (values byte-identical).
+private const val ICON_RASTER_SIZE_PX = 240
+private const val GRADIENT_STOP_MID = 0.48f
+private const val ENTRANCE_INITIAL_SCALE = 0.22f
+private const val ENTRANCE_DELAY_1_MS = 140
+private const val ENTRANCE_DELAY_2_MS = 220
+private const val ROTATE_DIAMOND_DEGREES = 45f
+
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -227,7 +235,7 @@ fun BrandIntroScreen(onDone: () -> Unit) {
                     Modifier.background(
                         Brush.verticalGradient(
                             0.0f to MaroonInk,
-                            0.48f to MaroonDark,
+                            GRADIENT_STOP_MID to MaroonDark,
                             1.0f to MaroonPrimary
                         )
                     )
@@ -249,7 +257,7 @@ fun BrandIntroScreen(onDone: () -> Unit) {
         if (seasonal !is SeasonalAppearance.Active) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             // ---------- Logo with its copper halo ----------
-            AnimatedVisibility(visible = shown, enter = entrance(0, 0.22f)) {
+            AnimatedVisibility(visible = shown, enter = entrance(0, ENTRANCE_INITIAL_SCALE)) {
                 // The official app logo (the launcher icon itself —
                 // the fixed white M + gold plus on maroon).
                 // Rasterized from the installed application icon so
@@ -260,10 +268,10 @@ fun BrandIntroScreen(onDone: () -> Unit) {
                     try {
                         val drawable = context.packageManager.getApplicationIcon(context.packageName)
                         val bmp = android.graphics.Bitmap.createBitmap(
-                            240, 240, android.graphics.Bitmap.Config.ARGB_8888
+                            ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
                         )
                         val canvas = android.graphics.Canvas(bmp)
-                        drawable.setBounds(0, 0, 240, 240)
+                        drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
                         drawable.draw(canvas)
                         bmp.asImageBitmap()
                     } catch (e: Exception) {
@@ -325,7 +333,7 @@ fun BrandIntroScreen(onDone: () -> Unit) {
                 }
             }
             // ---------- Wordmark ----------
-            AnimatedVisibility(visible = shown, enter = entrance(140, 0.22f)) {
+            AnimatedVisibility(visible = shown, enter = entrance(ENTRANCE_DELAY_1_MS, ENTRANCE_INITIAL_SCALE)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(modifier = Modifier.height(20.dp))
                     Text(
@@ -338,7 +346,7 @@ fun BrandIntroScreen(onDone: () -> Unit) {
                 }
             }
             // ---------- Diamond divider ----------
-            AnimatedVisibility(visible = shown, enter = entrance(220, 0.22f)) {
+            AnimatedVisibility(visible = shown, enter = entrance(ENTRANCE_DELAY_2_MS, ENTRANCE_INITIAL_SCALE)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(modifier = Modifier.height(18.dp))
                     // Hairline divider with a centre diamond.
@@ -360,7 +368,7 @@ fun BrandIntroScreen(onDone: () -> Unit) {
                         Box(
                             modifier = Modifier
                                 .size(7.dp)
-                                .rotate(45f)
+                                .rotate(ROTATE_DIAMOND_DEGREES)
                                 .background(GoldAccent)
                         )
                     }

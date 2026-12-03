@@ -480,7 +480,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
             totalPages = total,
             timestamp = System.currentTimeMillis()
         )
-        saveRecents((listOf(entry) + recents.filter { it.path != entry.path }).take(12))
+        saveRecents((listOf(entry) + recents.filter { it.path != entry.path }).take(RECENTS_CAP))
     }
     /** Refreshes this book's saved page (on every page turn, next to
      * the existing last_page_ write) and keeps it most-recent. */
@@ -513,7 +513,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
     // paper applies to the NORMAL display mode.
     val girlReader = sy.medpro.watani.ui.theme.wataniGirlTheme()
     val girlPaperMode = girlReader && displayMode == "NORMAL"
-    val highlightMarkColor = if (girlReader) sy.medpro.watani.ui.theme.GirlPetalMid else Color(0xFFFFEB3B)
+    val highlightMarkColor = if (girlReader) sy.medpro.watani.ui.theme.GirlPetalMid else Color(sy.medpro.watani.ui.theme.ReaderHighlightYellow)
     fun cycleDisplayMode() {
         displayMode = when (displayMode) {
             "NORMAL" -> "WARM"
@@ -525,7 +525,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
             .putBoolean("reader_night_mode", displayMode == "NIGHT")
             .apply()
     }
-    val nightColorFilter = remember {
+    @Suppress("MagicNumber") val nightColorFilter = remember { // D4: the 255f offsets ARE the published inversion matrix
         ColorFilter.colorMatrix(
             ColorMatrix(
                 floatArrayOf(
@@ -539,7 +539,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
     }
     // Warm paper: the classic sepia matrix (no inversion) — warm
     // tint on the page image only, over a warm page background.
-    val warmColorFilter = remember {
+    @Suppress("MagicNumber") val warmColorFilter = remember { // D4: the coefficients ARE the classic published sepia matrix
         ColorFilter.colorMatrix(
             ColorMatrix(
                 floatArrayOf(
@@ -648,7 +648,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
         // from under it.
         if (textHighlightMode) return
         hideBarJob = coroutineScope.launch {
-            kotlinx.coroutines.delay(3000)
+            kotlinx.coroutines.delay(BAR_AUTO_HIDE_MS)
             showBars = false
         }
     }
@@ -1236,7 +1236,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                     searchHits = emptyList()
                     currentHitIndex = -1
                 } else {
-                    kotlinx.coroutines.delay(300)
+                    kotlinx.coroutines.delay(SEARCH_DEBOUNCE_MS)
                     val hits = withContext(Dispatchers.Default) {
                         PdfTextEngine.search(index, searchQuery)
                     }
@@ -1367,7 +1367,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
             }
 
             fun toggleZoom() {
-                if (zoom > 1.01f) {
+                if (zoom > ZOOM_PAN_THRESHOLD) {
                     zoom = 1f
                 } else {
                     zoom = 2f
@@ -1428,9 +1428,9 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                                 if (scale != 1f || newC != oldC) {
                                                     val oldZoom = zoom
                                                     val newZoom =
-                                                        (zoom * scale).coerceIn(1f, 4f)
+                                                        (zoom * scale).coerceIn(1f, MAX_ZOOM)
                                                     zoom = newZoom
-                                                    pan = if (newZoom <= 1.01f) {
+                                                    pan = if (newZoom <= ZOOM_PAN_THRESHOLD) {
                                                         Offset.Zero
                                                     } else {
                                                         // Anchored zoom
@@ -1470,7 +1470,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                             }
                                         }
                                         prev = cur
-                                    } else if (!textHighlightMode && down.size == 1 && zoom > 1.01f) {
+                                    } else if (!textHighlightMode && down.size == 1 && zoom > ZOOM_PAN_THRESHOLD) {
                                         val c = down[0]
                                         val p = prev[c.id.value]
                                         if (p != null && c.position != p) {
@@ -1511,7 +1511,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                         // of scrolling; while a second finger is
                         // down the pinch owns the gesture; at 1x
                         // a single finger always scrolls.
-                        userScrollEnabled = zoom <= 1.01f && !textHighlightMode && !multiTouch,
+                        userScrollEnabled = zoom <= ZOOM_PAN_THRESHOLD && !textHighlightMode && !multiTouch,
                         verticalArrangement = Arrangement.spacedBy(READER_PAGE_GAP_DP.dp),
                         modifier = Modifier
                             .fillMaxSize()
@@ -1648,7 +1648,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                 .background(
                                     when {
                                         nightMode -> Color.Black
-                                        warmMode -> Color(0xFFF3E5C8)
+                                        warmMode -> Color(sy.medpro.watani.ui.theme.ReaderWarmPaper)
                                         girlPaperMode -> sy.medpro.watani.ui.theme.GirlPaper
                                         else -> Color.White
                                     }
@@ -1819,7 +1819,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                     }
                                 }
                                 textHighlights.filter { it.page == page }.forEach { th ->
-                                    th.rects.forEach { r -> drawWordRect(r, highlightMarkColor, 0.45f) }
+                                    th.rects.forEach { r -> drawWordRect(r, highlightMarkColor, HIGHLIGHT_FILL_ALPHA) }
                                 }
                                 if (searchHits.isNotEmpty()) {
                                     val pageWords = textIndex?.pages?.firstOrNull { it.page == page }?.words.orEmpty()
@@ -1830,9 +1830,9 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                             for (wi in hit.wordStart..hit.wordEnd) {
                                                 pageWords.getOrNull(wi)?.let { w ->
                                                     if (isCurrentHit) {
-                                                        drawWordRect(w, Color(0xFFFF9800), 0.55f, outline = true)
+                                                        drawWordRect(w, Color(sy.medpro.watani.ui.theme.ReaderSearchOrange), SEARCH_HIT_ALPHA, outline = true)
                                                     } else {
-                                                        drawWordRect(w, highlightMarkColor, 0.35f)
+                                                        drawWordRect(w, highlightMarkColor, HIGHLIGHT_DIM_ALPHA)
                                                     }
                                                 }
                                             }
@@ -1850,7 +1850,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                             size = rectSize, alpha = 0.30f
                                         )
                                         drawRect(
-                                            color = Color(0xFFFF9800), topLeft = Offset(left, top),
+                                            color = Color(sy.medpro.watani.ui.theme.ReaderSearchOrange), topLeft = Offset(left, top),
                                             size = rectSize, style = Stroke(width = 2f)
                                         )
                                     }
@@ -1870,7 +1870,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                             Modifier.fillMaxSize().background(
                                 when {
                                     nightMode -> Color.Black
-                                    warmMode -> Color(0xFFF3E5C8)
+                                    warmMode -> Color(sy.medpro.watani.ui.theme.ReaderWarmPaper)
                                     girlPaperMode -> sy.medpro.watani.ui.theme.GirlPaper
                                     else -> Color.White
                                 }
@@ -2258,7 +2258,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                         showGoToPage = true
                     }) {
                         Text(
-                            "صفحة ${currentPage + 1} من $totalPages (${((currentPage + 1).toFloat() / totalPages * 100).toInt()}%)",
+                            "صفحة ${currentPage + 1} من $totalPages (${((currentPage + 1).toFloat() / totalPages * PERCENT_FACTOR).toInt()}%)",
                             color = Color.White, fontWeight = FontWeight.Medium, fontSize = 12.sp
                         )
                     }
@@ -2300,7 +2300,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                         showZoomPopup = !showZoomPopup
                     }) {
                         Text(
-                            "${(zoom * 100).toInt()}%",
+                            "${(zoom * PERCENT_FACTOR).toInt()}%",
                             color = if (showZoomPopup) GoldAccent else Color.White,
                             fontWeight = FontWeight.Medium, fontSize = 12.sp
                         )
@@ -2331,9 +2331,9 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                         IconButton(
                             onClick = {
                                 zoom = (zoom - 0.5f).coerceAtLeast(1f)
-                                if (zoom <= 1.01f) pan = Offset.Zero
+                                if (zoom <= ZOOM_PAN_THRESHOLD) pan = Offset.Zero
                             },
-                            enabled = zoom > 1.01f,
+                            enabled = zoom > ZOOM_PAN_THRESHOLD,
                             modifier = Modifier.size(36.dp)
                         ) {
                             Icon(Icons.Default.ZoomOut, null, tint = Color.White, modifier = Modifier.size(20.dp))
@@ -2342,9 +2342,9 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                             value = zoom,
                             onValueChange = {
                                 zoom = it
-                                if (zoom <= 1.01f) pan = Offset.Zero
+                                if (zoom <= ZOOM_PAN_THRESHOLD) pan = Offset.Zero
                             },
-                            valueRange = 1f..4f,
+                            valueRange = 1f..MAX_ZOOM,
                             modifier = Modifier.width(130.dp),
                             colors = SliderDefaults.colors(
                                 thumbColor = GoldAccent,
@@ -2353,8 +2353,8 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                             )
                         )
                         IconButton(
-                            onClick = { zoom = (zoom + 0.5f).coerceAtMost(4f) },
-                            enabled = zoom < 4f,
+                            onClick = { zoom = (zoom + 0.5f).coerceAtMost(MAX_ZOOM) },
+                            enabled = zoom < MAX_ZOOM,
                             modifier = Modifier.size(36.dp)
                         ) {
                             Icon(Icons.Default.ZoomIn, null, tint = Color.White, modifier = Modifier.size(20.dp))
@@ -2398,7 +2398,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                 if (showBookmarks) {
                     Box(
                         Modifier
-                            .fillMaxWidth(0.8f)
+                            .fillMaxWidth(DIALOG_WIDTH_FRACTION)
                             .align(Alignment.CenterEnd)
                             .background(MaroonPrimary, RoundedCornerShape(12.dp))
                             .padding(16.dp)
@@ -2434,7 +2434,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                 if (showSearch) {
                     Box(
                         Modifier
-                            .fillMaxWidth(0.9f)
+                            .fillMaxWidth(SHEET_WIDTH_FRACTION)
                             .align(Alignment.TopCenter)
                             .padding(top = 52.dp)
                             .background(MaroonPrimary, RoundedCornerShape(8.dp))
@@ -2598,7 +2598,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                         Column(Modifier.weight(1f)) {
                                             Text("الصفحة ${th.page + 1}", fontSize = 11.sp, color = brandInk())
                                             Text(
-                                                th.text.take(80),
+                                                th.text.take(HIGHLIGHT_SNIPPET_MAX_CHARS),
                                                 fontSize = 13.sp,
                                                 maxLines = 2
                                             )
@@ -2693,7 +2693,7 @@ fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -> Unit, onDeleteCo
                                 remainingPages <= 0 -> "لا صفحات متبقية"
                                 remainingPages == 1 -> "تبقّت صفحة واحدة"
                                 remainingPages == 2 -> "تبقّت صفحتان"
-                                remainingPages in 3..10 -> "تبقّى $remainingPages صفحات"
+                                remainingPages in REMAINING_PAGES_PLURAL_MIN..REMAINING_PAGES_PLURAL_MAX -> "تبقّى $remainingPages صفحات"
                                 else -> "تبقّى $remainingPages صفحة"
                             }
                             Text(

@@ -53,6 +53,24 @@ data class CaseScore(
     val missedFacts: List<MissedCriticalFact>
 )
 
+// Wave5-C4: scoring constants (values byte-identical to the literals replaced).
+private const val HISTORY_ESSENTIAL_POINTS = 25.0
+private const val HISTORY_ESSENTIAL_POINTS_COMBINED = 40.0
+private const val RED_FLAG_POINTS = 15.0
+private const val EXAM_KEY_POINTS = 15.0
+private const val EXAM_EFFICIENCY_POINTS = 5.0
+private const val EXAM_EFFICIENCY_PENALTY_CAP = 5
+private const val DIAGNOSIS_POINTS = 40.0
+private const val DISTRACTOR_PENALTY_CAP = 4
+private const val DISTRACTOR_SMALL_BANK_MAX = 3
+private const val DEFAULT_XP_REWARD = 25
+private const val XP_TIER_1_MIN = 85.0
+private const val XP_TIER_2_MIN = 70.0
+private const val XP_TIER_3_MIN = 50.0
+private const val XP_TIER_2_SHARE = 0.75
+private const val XP_TIER_3_SHARE = 0.5
+private const val XP_TIER_4_SHARE = 0.25
+
 // Effective tier of an examination or test element: the explicit tier when
 // present, otherwise derived from isKey (key when isKey is true, supportive
 // otherwise). A derived tier is therefore never "distractor".
@@ -129,19 +147,19 @@ fun computeCaseScore(
     val redFlagPoints: Double
     val historyBase: Double
     if (merged) {
-        essentialPoints = 40.0 * coverageRatio(essentialAsked, essentialNonRed.size)
+        essentialPoints = HISTORY_ESSENTIAL_POINTS_COMBINED * coverageRatio(essentialAsked, essentialNonRed.size)
         redFlagPoints = 0.0
         historyBase = essentialPoints
     } else {
-        essentialPoints = 25.0 * coverageRatio(essentialAsked, essentialNonRed.size)
-        redFlagPoints = 15.0 * coverageRatio(redFlagAsked, redFlags.size)
+        essentialPoints = HISTORY_ESSENTIAL_POINTS * coverageRatio(essentialAsked, essentialNonRed.size)
+        redFlagPoints = RED_FLAG_POINTS * coverageRatio(redFlagAsked, redFlags.size)
         historyBase = essentialPoints + redFlagPoints
     }
 
     val totalDistractors = bank.count { it.tier == "distractor" }
-    val freeDistractors = if (totalDistractors in 2..3) 1 else 2
+    val freeDistractors = if (totalDistractors in 2..DISTRACTOR_SMALL_BANK_MAX) 1 else 2
     val distractorsAsked = bank.count { it.tier == "distractor" && it.id != null && asked.contains(it.id) }
-    val distractorPenalty = minOf(4, maxOf(0, distractorsAsked - freeDistractors)).toDouble()
+    val distractorPenalty = minOf(DISTRACTOR_PENALTY_CAP, maxOf(0, distractorsAsked - freeDistractors)).toDouble()
     val historyTotal = maxOf(0.0, historyBase - distractorPenalty)
 
     // ---- Examinations and tests (20) ----
@@ -152,16 +170,16 @@ fun computeCaseScore(
     val examKeyRevealed =
         exams.count { effectiveExamTier(it.tier, it.isKey) == "key" && it.id != null && revealedExams.contains(it.id) } +
             tests.count { effectiveExamTier(it.tier, it.isKey) == "key" && it.id != null && revealedTests.contains(it.id) }
-    val examCoveragePoints = 15.0 * coverageRatio(examKeyRevealed, examKeyTotal)
+    val examCoveragePoints = EXAM_KEY_POINTS * coverageRatio(examKeyRevealed, examKeyTotal)
     val examDistractorsRequested =
         exams.count { effectiveExamTier(it.tier, it.isKey) == "distractor" && it.id != null && revealedExams.contains(it.id) } +
             tests.count { effectiveExamTier(it.tier, it.isKey) == "distractor" && it.id != null && revealedTests.contains(it.id) }
-    val examEfficiencyPenalty = minOf(5, maxOf(0, examDistractorsRequested - 1)).toDouble()
-    val examEfficiencyPoints = 5.0 - examEfficiencyPenalty
+    val examEfficiencyPenalty = minOf(EXAM_EFFICIENCY_PENALTY_CAP, maxOf(0, examDistractorsRequested - 1)).toDouble()
+    val examEfficiencyPoints = EXAM_EFFICIENCY_POINTS - examEfficiencyPenalty
     val examTotal = examCoveragePoints + examEfficiencyPoints
 
     // ---- Diagnosis (40) ----
-    val diagnosisPoints = if (diagnosisCorrect) 40.0 else 0.0
+    val diagnosisPoints = if (diagnosisCorrect) DIAGNOSIS_POINTS else 0.0
 
     val total = historyTotal + examTotal + diagnosisPoints
 
@@ -185,12 +203,12 @@ fun computeCaseScore(
     }
 
     // ---- XP from score ----
-    val xpBase = c.xpReward ?: 25
+    val xpBase = c.xpReward ?: DEFAULT_XP_REWARD
     val xpFraction = when {
-        total >= 85.0 -> 1.0
-        total >= 70.0 -> 0.75
-        total >= 50.0 -> 0.5
-        else -> 0.25
+        total >= XP_TIER_1_MIN -> 1.0
+        total >= XP_TIER_2_MIN -> XP_TIER_2_SHARE
+        total >= XP_TIER_3_MIN -> XP_TIER_3_SHARE
+        else -> XP_TIER_4_SHARE
     }
     val xpEarned = round(xpBase * xpFraction).toInt()
 

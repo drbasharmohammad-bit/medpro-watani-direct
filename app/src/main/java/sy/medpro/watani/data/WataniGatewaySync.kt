@@ -61,6 +61,10 @@ import kotlinx.coroutines.withContext
  * lands, for exactly the values that were pushed.
  */
 object WataniGatewaySync {
+    // Wave5-C4: named constants (values byte-identical).
+    private const val HTTP_OK = 200
+    private const val XP_PER_CORRECT_ANSWER = 25
+
     /** Wall-clock time of the most recent failed sync attempt (0 = none); diagnostic only. */
     @Volatile var lastSyncFailureAtMs: Long = 0L
 
@@ -98,7 +102,7 @@ object WataniGatewaySync {
 
     private suspend fun pull(user: FirebaseUser): PullResult? {
         val res = WorkerActivationApi.getFromWorker(user, "/v1/user/me")
-        if (res.code != 200) return null
+        if (res.code != HTTP_OK) return null
         val root = try {
             JSONObject(res.body ?: "")
         } catch (_: Exception) {
@@ -112,7 +116,7 @@ object WataniGatewaySync {
     /** One gateway partial-merge push. True only on 200 + ok:true. */
     private suspend fun put(user: FirebaseUser, patch: JSONObject): Boolean {
         val res = WorkerActivationApi.putToWorker(user, "/v1/user/me", patch)
-        if (res.code != 200) return false
+        if (res.code != HTTP_OK) return false
         return try {
             JSONObject(res.body ?: "").optBoolean("ok", false)
         } catch (_: Exception) {
@@ -188,7 +192,7 @@ object WataniGatewaySync {
             } else {
                 0L
             }
-            if (remoteXp > statsBeforePull.totalCorrect * 25) {
+            if (remoteXp > statsBeforePull.totalCorrect * XP_PER_CORRECT_ANSWER) {
                 val rAns = (if (remoteData.has("totalAnswered") && !remoteData.isNull("totalAnswered")) {
                     remoteData.optLong("totalAnswered")
                 } else {
@@ -344,7 +348,7 @@ object WataniGatewaySync {
             val syncJson = JSONObject().apply {
                 put("totalAnswered", stats.totalAnswered)
                 put("totalCorrect", stats.totalCorrect)
-                put("xp", stats.totalCorrect * 25)
+                put("xp", stats.totalCorrect * XP_PER_CORRECT_ANSWER)
                 put("mistakes", mistakesArr)
                 put("favorites", favsArr)
                 put("notes", notesJson)
@@ -383,7 +387,7 @@ object WataniGatewaySync {
 
             // تثبيت النقاط على الـWorker (بذر الصدارة الجديدة؛ فشلها صامت ولا يمس المزامنة)
             try {
-                val xp = stats.totalCorrect * 25
+                val xp = stats.totalCorrect * XP_PER_CORRECT_ANSWER
                 WorkerActivationApi.postToWorker(user, "/v1/score/set", JSONObject().put("points", xp))
             } catch (_: Exception) {
             }

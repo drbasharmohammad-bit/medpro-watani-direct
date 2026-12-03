@@ -1,5 +1,11 @@
 package sy.medpro.watani.ui.theme
 
+// D1 (Wave-5 cluster 4, coordinator ruling): this file IS the palette —
+// every literal sits inside `val <Name> = Color(0x…)`, where the property
+// name already names the value; the literal is the design token's own
+// definition (the SeasonalCream pattern below, applied file-wide).
+@file:Suppress("MagicNumber")
+
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
@@ -55,6 +61,17 @@ val RoseBackground = Color(0xFFFAF6F0)
 val SeasonalCream = Color(0xFFF7F6F2)
 val RoseSurface = Color(0xFFFFFFFF)
 val RoseSurfaceVariant = Color(0xFFF3E9E4)
+// Wave5-C4 (ب2) reader tokens, added for PdfViewerScreen alias cures;
+// their literals join D1's definition-site scope in this file.
+val ReaderWarmPaper = Color(0xFFF3E5C8)
+val ReaderHighlightYellow = Color(0xFFFFEB3B)
+val ReaderSearchOrange = Color(0xFFFF9800)
+val IvoryGradientStart = Color(0xFFFFFDF6)
+val IvoryGradientEnd = Color(0xFFF8EFDA)
+val MarkdownCodeInk = Color(0xFF5C4A33)
+val MarkdownChipPaper = Color(0xFFFFF8EC)
+val MarkdownQuotePaper = Color(0xFFFBF7F0)
+val GoogleButtonBorder = Color(0xFFDADCE0)
 val RoseOutline = Color(0xFFEFE6DA)
 
 // Dark Theme Surfaces & Backgrounds — NEUTRAL CHARCOAL family

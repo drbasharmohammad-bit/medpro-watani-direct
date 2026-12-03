@@ -59,16 +59,44 @@ data class DdxScoreBreakdown(
     val extraStudentCount: Int
 )
 
+// Wave5-C4: scoring constants (values byte-identical to the literals replaced).
+private const val BAND_EXCELLENT_MIN = 90
+private const val BAND_GOOD_MIN = 75
+private const val BAND_FAIR_MIN = 60
+private const val BAND_POOR_MIN = 40
+private const val A1_POINTS_RANK_1 = 30
+private const val A1_POINTS_RANK_2 = 20
+private const val A1_POINTS_RANK_3 = 12
+private const val A1_POINTS_RANK_4_TO_5 = 5
+private const val A1_THIRD_POSITION = 3
+private const val A1_RANK_4_POSITION = 4
+private const val A1_RANK_5_POSITION = 5
+private const val COMPONENT_A2_MAX = 20
+private const val COMPONENT_A2_MAX_L = 20L
+private const val COMPONENT_B_MAX = 30
+private const val COMPONENT_B_MAX_L = 30L
+private const val COMPONENT_C_MAX_L = 20L
+private const val PROXIMITY_POINTS_DISTANCE_0 = 4
+private const val PROXIMITY_POINTS_DISTANCE_1 = 3
+private const val PROXIMITY_DISTANCE_3 = 3
+private const val PROXIMITY_NORMALIZER_PER_REF_L = 4L
+private const val OVER_INCLUSION_FREE_EXTRAS = 3
+private const val DISCIPLINE_DECAY_NUMERATOR_BASE = 13L
+private const val DISCIPLINE_DECAY_DENOMINATOR = 10L
+private const val MISSED_DANGER_PENALTY_PER_ITEM = 5
+private const val MISSED_DANGER_PENALTY_CAP = 15
+private const val TOTAL_SCORE_MAX_L = 100L
+
 /** Warning line shown whenever a completely-missed danger penalty applied. */
 const val DDX_MISS_WARNING: String =
     "⚠️ فاتك تشخيص لا يُفوَّت بالكامل — راجعه في الكشف قبل أي شيء آخر"
 
 /** Interpretation band (label + student-facing text) for a total score. */
 fun ddxBandFor(total: Int): Pair<String, String> = when {
-    total >= 90 -> "ممتاز" to "ممتاز — استدلال سريري متكامل: ترتيب دقيق وخطر مضبوط"
-    total >= 75 -> "جيد جدًا" to "جيد جدًا — ترتيب قوي، راجع الفجوات المحدودة في الكشف"
-    total >= 60 -> "مقبول" to "مقبول — أساس موجود؛ راجع التشخيصات الفائتة ومواضعها"
-    total >= 40 -> "يحتاج تطويرًا" to "يحتاج تطويرًا — فجوات في التغطية أو الترتيب؛ ادرس التعليل المرجعي"
+    total >= BAND_EXCELLENT_MIN -> "ممتاز" to "ممتاز — استدلال سريري متكامل: ترتيب دقيق وخطر مضبوط"
+    total >= BAND_GOOD_MIN -> "جيد جدًا" to "جيد جدًا — ترتيب قوي، راجع الفجوات المحدودة في الكشف"
+    total >= BAND_FAIR_MIN -> "مقبول" to "مقبول — أساس موجود؛ راجع التشخيصات الفائتة ومواضعها"
+    total >= BAND_POOR_MIN -> "يحتاج تطويرًا" to "يحتاج تطويرًا — فجوات في التغطية أو الترتيب؛ ادرس التعليل المرجعي"
     else -> "ضعيف" to "ضعيف — أعد دراسة الحالة من الكشف المرجعي خطوة بخطوة"
 }
 
@@ -240,10 +268,10 @@ fun scoreDdxCommit(
     // ---- A1: position of the most likely diagnosis (documented table).
     val a1Points = when {
         topPosition == null -> 0
-        topPosition == 1 -> 30
-        topPosition == 2 -> 20
-        topPosition == 3 -> 12
-        topPosition in 4..5 -> 5
+        topPosition == 1 -> A1_POINTS_RANK_1
+        topPosition == 2 -> A1_POINTS_RANK_2
+        topPosition == A1_THIRD_POSITION -> A1_POINTS_RANK_3
+        topPosition in A1_RANK_4_POSITION..A1_RANK_5_POSITION -> A1_POINTS_RANK_4_TO_5
         else -> 0
     }
 
@@ -251,7 +279,7 @@ fun scoreDdxCommit(
     val m = n - 1
     val a2: Frac = when {
         n == 0 -> Frac.ZERO
-        m == 0 -> Frac.of(20)
+        m == 0 -> Frac.of(COMPONENT_A2_MAX)
         else -> {
             var r = 0
             references.forEachIndexed { index, ref ->
@@ -261,14 +289,14 @@ fun scoreDdxCommit(
                 val q = positionOf(ref.diagnosisEn) ?: return@forEachIndexed
                 val rank = ref.rank ?: (index + 1)
                 r += when (abs(q - rank)) {
-                    0 -> 4
-                    1 -> 3
+                    0 -> PROXIMITY_POINTS_DISTANCE_0
+                    1 -> PROXIMITY_POINTS_DISTANCE_1
                     2 -> 2
-                    3 -> 1
+                    PROXIMITY_DISTANCE_3 -> 1
                     else -> 0
                 }
             }
-            Frac.of(20L * r, 4L * m)
+            Frac.of(COMPONENT_A2_MAX_L * r, PROXIMITY_NORMALIZER_PER_REF_L * m)
         }
     }
 
@@ -277,24 +305,24 @@ fun scoreDdxCommit(
     val k = mnmRefs.size
     val covered = mnmRefs.count { ddxMatchKey(it.diagnosisEn) in dKeys }
     val b: Frac = when {
-        k == 0 -> Frac.of(30)
+        k == 0 -> Frac.of(COMPONENT_B_MAX)
         covered == 0 || dSize == 0 -> Frac.ZERO
-        else -> Frac.of(30L * covered * covered, k.toLong() * dSize)
+        else -> Frac.of(COMPONENT_B_MAX_L * covered * covered, k.toLong() * dSize)
     }
 
     // ---- C: breadth with the discipline factor over the extra limit.
     val matched = references.count { positionOf(it.diagnosisEn) != null }
     val extras = studentRankingEn.size - matched
-    val discipline: Frac = if (extras <= 3) {
+    val discipline: Frac = if (extras <= OVER_INCLUSION_FREE_EXTRAS) {
         Frac.of(1)
     } else {
-        val decayed = Frac.of(13L - extras, 10L)
+        val decayed = Frac.of(DISCIPLINE_DECAY_NUMERATOR_BASE - extras, DISCIPLINE_DECAY_DENOMINATOR)
         if (decayed.atLeast(Frac.of(1, 2))) decayed else Frac.of(1, 2)
     }
     val c: Frac = if (n == 0) {
         Frac.ZERO
     } else {
-        Frac.of(20L * matched, n.toLong()) * discipline
+        Frac.of(COMPONENT_C_MAX_L * matched, n.toLong()) * discipline
     }
 
     // ---- Penalty: completely missed lethal dangers (v2 shield rule).
@@ -306,11 +334,11 @@ fun scoreDdxCommit(
             !shieldedByD
         }
     }
-    val penaltyPoints = minOf(5 * missed, 15)
+    val penaltyPoints = minOf(MISSED_DANGER_PENALTY_PER_ITEM * missed, MISSED_DANGER_PENALTY_CAP)
 
     // ---- Total: exact-fraction sum, half-up rounding, clamped [0, 100].
     val raw = Frac.of(a1Points.toLong()) + a2 + b + c - Frac.of(penaltyPoints.toLong())
-    val total = raw.roundHalfUp().coerceIn(0L, 100L).toInt()
+    val total = raw.roundHalfUp().coerceIn(0L, TOTAL_SCORE_MAX_L).toInt()
     val (bandLabel, bandText) = ddxBandFor(total)
 
     // Display placements keep the pre-existing behaviour: every

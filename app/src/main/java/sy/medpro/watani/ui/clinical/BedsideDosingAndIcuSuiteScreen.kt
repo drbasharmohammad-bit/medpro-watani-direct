@@ -104,7 +104,7 @@ object AccreditedBedsideCatalog {
             id = "norepinephrine",
             nameAr = "النورإيبينفرين (Norepinephrine / Levophed)",
             nameEn = "Norepinephrine",
-            standardDilutionMg = 4f,
+            standardDilutionMg = VASOPRESSOR_STANDARD_DILUTION_MG,
             standardVolumeMl = 250f, // 16 mcg/mL
             minDoseMcgKgMin = 0.05f,
             maxDoseMcgKgMin = 0.50f,
@@ -119,7 +119,7 @@ object AccreditedBedsideCatalog {
             id = "epinephrine",
             nameAr = "الإيبينفرين / الأدرينالين (Epinephrine)",
             nameEn = "Epinephrine",
-            standardDilutionMg = 4f,
+            standardDilutionMg = VASOPRESSOR_STANDARD_DILUTION_MG,
             standardVolumeMl = 250f, // 16 mcg/mL
             minDoseMcgKgMin = 0.02f,
             maxDoseMcgKgMin = 0.40f,
@@ -220,7 +220,7 @@ object AccreditedBedsideCatalog {
             indicationAr = "خافض حرارة ومسكن ألم (الخط الأول الآمن منذ الولادة)",
             doseMgPerKg = 15f,
             frequencyAr = "كل 4–6 ساعات (بحد أقصى 5 جرعات/24 ساعة)",
-            maxSingleDoseMg = 1000f,
+            maxSingleDoseMg = CATALOG_MAX_SINGLE_DOSE_1000_MG,
             suspensionMgPer5Ml = 120f, // 120 mg / 5 mL standard syrup
             noteAr = "الجرعة السمية الحادة التي تستدعي N-Acetylcysteine هي > 150 mg/kg."
         ),
@@ -228,7 +228,7 @@ object AccreditedBedsideCatalog {
             nameAr = "إيبوبروفين (Ibuprofen - للأطفال > 6 أشهر)",
             nameEn = "Ibuprofen",
             indicationAr = "خافض حرارة ومضاد التهاب غير ستيروئيدي",
-            doseMgPerKg = 10f,
+            doseMgPerKg = CATALOG_DOSE_10_MG_PER_KG,
             frequencyAr = "كل 6–8 ساعات بعد الطعام",
             maxSingleDoseMg = 400f,
             suspensionMgPer5Ml = 100f, // 100 mg / 5 mL
@@ -240,7 +240,7 @@ object AccreditedBedsideCatalog {
             indicationAr = "الخط الأول في التهاب الأذن الوسطى الحاد وذات الرئة المكتسبة بالمجتمع",
             doseMgPerKg = 45f, // 45 mg/kg per dose q12h = 90 mg/kg/day
             frequencyAr = "كل 12 ساعة (إجمالي 90 mg/kg/day)",
-            maxSingleDoseMg = 1000f,
+            maxSingleDoseMg = CATALOG_MAX_SINGLE_DOSE_1000_MG,
             suspensionMgPer5Ml = 250f, // 250 mg / 5 mL
             noteAr = "الجرعة العالية (80–90 mg/kg/day) ضرورية للتغلب على المكورات الرئوية ناقصة الحساسية للبنسلين."
         ),
@@ -248,7 +248,7 @@ object AccreditedBedsideCatalog {
             nameAr = "سيفترياكسون (Ceftriaxone IV/IM)",
             nameEn = "Ceftriaxone",
             indicationAr = "الإنتانات الجرثومية الشديدة والتهاب السحايا الجرثومي",
-            doseMgPerKg = 50f,
+            doseMgPerKg = CATALOG_DOSE_50_MG_PER_KG,
             frequencyAr = "كل 24 ساعة (أو 50 mg/kg كل 12 ساعة في التهاب السحايا)",
             maxSingleDoseMg = 2000f,
             suspensionMgPer5Ml = 0f,
@@ -260,7 +260,7 @@ object AccreditedBedsideCatalog {
             indicationAr = "نوبات الربو الحادة والتهاب الحنجرة والرغامى (الخانوق)",
             doseMgPerKg = 1.5f,
             frequencyAr = "مرة واحدة صباحاً لمدة 3–5 أيام دون حاجة لسحب تدريجي",
-            maxSingleDoseMg = 60f,
+            maxSingleDoseMg = CATALOG_MAX_SINGLE_DOSE_60_MG,
             suspensionMgPer5Ml = 15f, // 15 mg / 5 mL
             noteAr = "في الخانوق (Croup) يُفضل الديكساميثازون جرعة وحيدة 0.6 mg/kg."
         )
@@ -320,14 +320,14 @@ fun BedsideDosingAndIcuSuiteScreen(
 @Composable
 private fun IcuInfusionCalculatorPane() {
     var selectedDrug by remember { mutableStateOf(AccreditedBedsideCatalog.icuDrugs.first()) }
-    var weightKg by remember { mutableFloatStateOf(75f) }
+    var weightKg by remember { mutableFloatStateOf(VASOPRESSOR_DEFAULT_WEIGHT_KG) }
     var doseMcgKgMin by remember(selectedDrug) { mutableFloatStateOf(selectedDrug.defaultDoseMcgKgMin) }
 
     val concentrationMcgPerMl = remember(selectedDrug) {
-        (selectedDrug.standardDilutionMg * 1000f) / selectedDrug.standardVolumeMl
+        (selectedDrug.standardDilutionMg * MG_TO_MCG) / selectedDrug.standardVolumeMl
     }
     val totalMcgPerMin = weightKg * doseMcgKgMin
-    val rateMlPerHour = (totalMcgPerMin * 60f) / concentrationMcgPerMl
+    val rateMlPerHour = (totalMcgPerMin * MINUTES_PER_HOUR_F) / concentrationMcgPerMl
     val microDropsPerMin = rateMlPerHour // In microdrip set (60 gtt/mL), gtt/min == mL/hr
 
     LazyColumn(
@@ -355,7 +355,7 @@ private fun IcuInfusionCalculatorPane() {
                     AccreditedBedsideCatalog.icuDrugs.forEach { drug ->
                         val isSelected = selectedDrug.id == drug.id
                         Surface(
-                            color = if (isSelected) brandInk().copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            color = if (isSelected) brandInk().copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = UNSELECTED_ALPHA),
                             shape = RoundedCornerShape(10.dp),
                             border = if (isSelected) BorderStroke(1.5.dp, brandInk()) else null,
                             modifier = Modifier
@@ -407,7 +407,7 @@ private fun IcuInfusionCalculatorPane() {
                     Slider(
                         value = weightKg,
                         onValueChange = { weightKg = it },
-                        valueRange = 40f..140f,
+                        valueRange = 40f..WEIGHT_SLIDER_MAX_KG,
                         colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
                     )
 
@@ -458,7 +458,7 @@ private fun IcuInfusionCalculatorPane() {
                             )
                             Text(
                                 text = "أو ${microDropsPerMin.toInt()} قطرة/دقيقة (بجهاز الميكرودريب 60 gtt/mL)",
-                                color = Color.White.copy(alpha = 0.85f),
+                                color = Color.White.copy(alpha = WHITE_OVERLAY_ALPHA),
                                 fontSize = 12.sp
                             )
                         }
@@ -491,20 +491,20 @@ private fun IcuInfusionCalculatorPane() {
 
 @Composable
 private fun FluidsAndParklandCalculatorPane() {
-    var patientWeightKg by remember { mutableFloatStateOf(70f) }
-    var burnTbsaPercent by remember { mutableFloatStateOf(25f) }
-    var measuredSerumNa by remember { mutableFloatStateOf(156f) }
+    var patientWeightKg by remember { mutableFloatStateOf(BURN_DEFAULT_WEIGHT_KG) }
+    var burnTbsaPercent by remember { mutableFloatStateOf(BURN_DEFAULT_TBSA_PERCENT) }
+    var measuredSerumNa by remember { mutableFloatStateOf(DEFAULT_SERUM_NA) }
 
     // Parkland Formula = 4 mL * Weight(kg) * %TBSA (2nd & 3rd degree burns)
-    val totalParklandMl = 4f * patientWeightKg * burnTbsaPercent
+    val totalParklandMl = PARKLAND_COEF * patientWeightKg * burnTbsaPercent
     val first8HoursMl = totalParklandMl / 2f
-    val first8HoursRate = first8HoursMl / 8f
-    val next16HoursRate = (totalParklandMl / 2f) / 16f
+    val first8HoursRate = first8HoursMl / PARKLAND_FIRST_PERIOD_HOURS
+    val next16HoursRate = (totalParklandMl / 2f) / PARKLAND_SECOND_PERIOD_HOURS
 
     // Free Water Deficit in Hypernatremia = TBW (0.6 * Wt) * ((Na / 140) - 1)
-    val totalBodyWaterL = 0.6f * patientWeightKg
-    val freeWaterDeficitL = if (measuredSerumNa > 140f) {
-        totalBodyWaterL * ((measuredSerumNa / 140f) - 1f)
+    val totalBodyWaterL = TBW_FACTOR * patientWeightKg
+    val freeWaterDeficitL = if (measuredSerumNa > NA_REFERENCE_F) {
+        totalBodyWaterL * ((measuredSerumNa / NA_REFERENCE_F) - 1f)
     } else 0f
 
     LazyColumn(
@@ -547,7 +547,7 @@ private fun FluidsAndParklandCalculatorPane() {
                     Slider(
                         value = burnTbsaPercent,
                         onValueChange = { burnTbsaPercent = it },
-                        valueRange = 10f..80f,
+                        valueRange = TBSA_SLIDER_MIN_PERCENT..80f,
                         colors = SliderDefaults.colors(thumbColor = errorInk(), activeTrackColor = errorInk())
                     )
 
@@ -618,7 +618,7 @@ private fun FluidsAndParklandCalculatorPane() {
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = String.format(Locale.US, "عجز الماء الحر المقدر: %.2f ليتر (%.0f mL)", freeWaterDeficitL, freeWaterDeficitL * 1000f),
+                                text = String.format(Locale.US, "عجز الماء الحر المقدر: %.2f ليتر (%.0f mL)", freeWaterDeficitL, freeWaterDeficitL * ML_PER_L),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
                                 color = brandInk()
@@ -642,15 +642,15 @@ private fun FluidsAndParklandCalculatorPane() {
 
 @Composable
 private fun SanfordRenalAntibioticsPane() {
-    var ageYears by remember { mutableFloatStateOf(65f) }
-    var weightKg by remember { mutableFloatStateOf(72f) }
-    var serumCreatinine by remember { mutableFloatStateOf(2.1f) }
+    var ageYears by remember { mutableFloatStateOf(DEFAULT_AGE_YEARS) }
+    var weightKg by remember { mutableFloatStateOf(CRCL_DEFAULT_WEIGHT_KG) }
+    var serumCreatinine by remember { mutableFloatStateOf(DEFAULT_CREATININE) }
     var isFemale by remember { mutableStateOf(false) }
 
     // Cockcroft-Gault Formula: ((140 - Age) * Weight) / (72 * SCr) * (0.85 if female)
     val crCl = remember(ageYears, weightKg, serumCreatinine, isFemale) {
-        val base = ((140f - ageYears) * weightKg) / (72f * serumCreatinine.coerceAtLeast(0.4f))
-        if (isFemale) base * 0.85f else base
+        val base = ((COCKCROFT_AGE_BASE - ageYears) * weightKg) / (COCKCROFT_DENOMINATOR_COEF * serumCreatinine.coerceAtLeast(CREATININE_FLOOR))
+        if (isFemale) base * COCKCROFT_FEMALE_FACTOR else base
     }
 
     LazyColumn(
@@ -704,14 +704,14 @@ private fun SanfordRenalAntibioticsPane() {
                     Slider(
                         value = serumCreatinine,
                         onValueChange = { serumCreatinine = it },
-                        valueRange = 0.6f..6.0f,
+                        valueRange = CRCL_SLIDER_MIN..6.0f,
                         colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
                     )
 
                     Surface(
                         color = when {
-                            crCl < 30f -> errorInk().copy(alpha = 0.12f)
-                            crCl < 50f -> warningInk().copy(alpha = 0.15f)
+                            crCl < CRCL_MODERATE_MIN -> errorInk().copy(alpha = 0.12f)
+                            crCl < CRCL_NORMAL_MIN -> warningInk().copy(alpha = 0.15f)
                             else -> successInk().copy(alpha = 0.12f)
                         },
                         shape = RoundedCornerShape(12.dp),
@@ -726,12 +726,12 @@ private fun SanfordRenalAntibioticsPane() {
                                 text = String.format(Locale.US, "تصفية الكرياتينين المقدرة: %.0f mL/min", crCl),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
-                                color = if (crCl < 30f) errorInk() else brandInk()
+                                color = if (crCl < CRCL_MODERATE_MIN) errorInk() else brandInk()
                             )
                             Text(
                                 text = when {
-                                    crCl >= 50f -> "لا حاجة لتعديل معظم الصادات"
-                                    crCl >= 30f -> "قصور متوسط (تعديل واجب)"
+                                    crCl >= CRCL_NORMAL_MIN -> "لا حاجة لتعديل معظم الصادات"
+                                    crCl >= CRCL_MODERATE_MIN -> "قصور متوسط (تعديل واجب)"
                                     else -> "قصور شديد (تخفيض حاسم)"
                                 },
                                 fontSize = 11.sp,
@@ -745,9 +745,9 @@ private fun SanfordRenalAntibioticsPane() {
 
         items(AccreditedBedsideCatalog.renalAntibiotics, key = { it.nameEn }) { drug ->
             val recommendedDose = when {
-                crCl >= 50f -> drug.normalDose
-                crCl >= 30f -> drug.crCl30To50
-                crCl >= 10f -> drug.crCl10To29
+                crCl >= CRCL_NORMAL_MIN -> drug.normalDose
+                crCl >= CRCL_MODERATE_MIN -> drug.crCl30To50
+                crCl >= CRCL_BAND_10_MIN -> drug.crCl10To29
                 else -> drug.crClUnder10OrHd
             }
             Card(
@@ -792,7 +792,7 @@ private fun SanfordRenalAntibioticsPane() {
 
 @Composable
 private fun HarrietLanePediatricDosingPane() {
-    var childWeightKg by remember { mutableFloatStateOf(14f) }
+    var childWeightKg by remember { mutableFloatStateOf(CHILD_DEFAULT_WEIGHT_KG) }
 
     LazyColumn(
         modifier = Modifier
@@ -824,7 +824,7 @@ private fun HarrietLanePediatricDosingPane() {
                     Slider(
                         value = childWeightKg,
                         onValueChange = { childWeightKg = it },
-                        valueRange = 4f..45f,
+                        valueRange = CHILD_WEIGHT_RANGE_MIN_KG..45f,
                         colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
                     )
                 }
@@ -834,7 +834,7 @@ private fun HarrietLanePediatricDosingPane() {
         items(AccreditedBedsideCatalog.pediatricDrugs, key = { it.nameEn }) { med ->
             val rawDoseMg = (childWeightKg * med.doseMgPerKg).coerceAtMost(med.maxSingleDoseMg)
             val suspensionMl = if (med.suspensionMgPer5Ml > 0f) {
-                (rawDoseMg * 5f) / med.suspensionMgPer5Ml
+                (rawDoseMg * SUSPENSION_VOLUME_ML) / med.suspensionMgPer5Ml
             } else 0f
 
             Card(

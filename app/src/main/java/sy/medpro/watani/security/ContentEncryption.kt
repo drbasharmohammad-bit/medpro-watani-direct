@@ -16,6 +16,10 @@ import javax.crypto.spec.GCMParameterSpec
 // fail-closed crypto — failure deletes the temp and returns false/null, callers branch on the value (SEC-S9).
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 object ContentEncryption {
+    // Wave5-C4: named constants (values byte-identical).
+    private const val BUFFER_SIZE_BYTES = 8192
+    private const val PROGRESS_REPORT_INTERVAL_BYTES = 1024 * 1024
+
     private const val KEY_ALIAS = "watani_content_key"
     private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
@@ -91,7 +95,7 @@ object ContentEncryption {
         total: Long,
         onProgress: ((Float) -> Unit)?
     ) {
-        val buffer = ByteArray(8192)
+        val buffer = ByteArray(BUFFER_SIZE_BYTES)
         var processed = 0L
         var lastReported = 0L
         var bytesRead: Int
@@ -101,7 +105,7 @@ object ContentEncryption {
                 output.write(encrypted)
             }
             processed += bytesRead
-            if (processed - lastReported >= 1024 * 1024) {
+            if (processed - lastReported >= PROGRESS_REPORT_INTERVAL_BYTES) {
                 lastReported = processed
                 onProgress?.invoke((processed.toFloat() / total).coerceIn(0f, 1f))
             }
@@ -175,7 +179,7 @@ object ContentEncryption {
      * the decrypt flow itself stays flat and auditable. */
     private fun streamDecryptToFile(input: FileInputStream, tmpFile: File, cipher: Cipher) {
         FileOutputStream(tmpFile).use { output ->
-            val buffer = ByteArray(8192)
+            val buffer = ByteArray(BUFFER_SIZE_BYTES)
             var bytesRead: Int
             while (input.read(buffer).also { bytesRead = it } != -1) {
                 val decrypted = cipher.update(buffer, 0, bytesRead)
