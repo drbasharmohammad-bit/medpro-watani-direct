@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  D-20 (Wave 1): project-wide opt-in declaration for media3's
+  UnstableApi marker — the remedy lint's own UnsafeOptInUsageError
+  explanation documents. The app's playback stack is deliberately
+  built on media3's unstable surface, and every usage site carries
+  its own @OptIn(UnstableApi::class) in code (see VideoPlayerScreen's
+  buildVideoPlayer / createPlayerView). Lint 9.1.1's detector,
+  however, does not credit those annotations for this marker: run
+  47027145397's lint report flags even the @OptIn annotation lines
+  themselves, plus usages inside a plain @OptIn function, while
+  crediting other usages in the same function — a detector blind
+  spot that kept 7 entries frozen in the old lint baseline for
+  four releases. This file opts the PROJECT into that ONE marker,
+  formally, in lint configuration. The check itself stays enabled
+  at error severity for every other opt-in marker in the codebase;
+  nothing is ignored or suppressed here.
+-->
+<lint>
+    <issue id="UnsafeOptInUsageError">
+        <option name="opt-in" value="androidx.media3.common.util.UnstableApi" />
+    </issue>
+</lint>

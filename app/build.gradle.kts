@@ -89,15 +89,19 @@ android {
     // 1.2.18 (Nov 2026): the 48 NewApi java.time-on-minSdk-24 errors
     // were FIXED AT THE ROOT by core library desugaring (below).
     // D-20 (Wave 1, Dec 2026): the lint baseline is DELETED — its
-    // last 8 entries are fixed at the root: the 7 media3
-    // UnsafeOptInUsageError entries by extracting every unstable
-    // usage in VideoPlayerScreen.kt into plain @OptIn functions
-    // (buildVideoPlayer / createPlayerView) that lint's detector
-    // can credit directly instead of usages hidden inside the
-    // composable's remember/AndroidView lambdas, and the 1
-    // WrongConstant by using LineBreaker.BREAK_STRATEGY_HIGH_QUALITY
-    // in ShareCardRenderer. Lint now runs baseline-free: any lint
-    // error fails the CI lint step; warnings never fail it.
+    // last 8 entries are closed: the 1 WrongConstant at the root
+    // (LineBreaker.BREAK_STRATEGY_HIGH_QUALITY in ShareCardRenderer),
+    // and the 7 media3 UnsafeOptInUsageError entries by (i)
+    // extracting every unstable usage in VideoPlayerScreen.kt out
+    // of the composable's remember/AndroidView lambdas into plain
+    // @OptIn functions (buildVideoPlayer / createPlayerView), and
+    // (ii) declaring the project's media3 opt-in formally in
+    // app/lint.xml — the remedy the detector's own explanation
+    // documents, made necessary by its proven blind spot (run
+    // 47027145397: it flags even @OptIn annotation lines for this
+    // marker). The check stays at error severity for every other
+    // opt-in marker. Lint now runs baseline-free: any lint error
+    // fails the CI lint step; warnings never fail it.
   }
   compileOptions {
     // Core library desugaring (1.2.18): java.time & friends are used
