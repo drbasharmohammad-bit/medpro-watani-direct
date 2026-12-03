@@ -138,7 +138,8 @@ fun UpdateRequiredScreen() {
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            "هذه النسخة من التطبيق قديمة ولم تعد مدعومة. حمّل النسخة الجديدة من هنا وستُثبّت فوق نسختك الحالية مباشرة — دون أن تفقد أيًّا من بياناتك أو تقدّمك.",
+            "هذه النسخة من التطبيق قديمة ولم تعد مدعومة. حمّل النسخة الجديدة من هنا وستُثبّت فوق نسختك الحالية " +
+                "مباشرة — دون أن تفقد أيًّا من بياناتك أو تقدّمك.",
             fontSize = 15.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
             textAlign = TextAlign.Center

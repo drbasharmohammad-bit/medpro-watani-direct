@@ -98,7 +98,9 @@ private val erCasesPilot: List<ErCase> = listOf(
     ErCase(
         id = "stemi",
         title = "ألم صدري حاد — احتشاء بارتفاع ST",
-        presentation = "رجل 58 سنة، ألم صدري ضاغط خلف القص منذ ساعتين ينتشر للذراع اليسرى، مع تعرق وغثيان. لا قصة نزف حديث ولا جراحة. ضغطه 150/90، ولا علامات قصور قلب.",
+        presentation =
+            "رجل 58 سنة، ألم صدري ضاغط خلف القص منذ ساعتين ينتشر للذراع اليسرى، مع تعرق وغثيان. لا قصة نزف حديث ولا " +
+                "جراحة. ضغطه 150/90، ولا علامات قصور قلب.",
         guidelineRef = "ESC 2023 ACS Guidelines: ECG خلال 10 دقائق، أسبرين، وإعادة تروية فورية (PCI أولي إن أمكن خلال 120 دقيقة).",
         startNodeId = "s1",
         nodes = listOf(
@@ -761,7 +763,10 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
             when {
                 shiftDone -> {
                     item {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaroonDeep), shape = RoundedCornerShape(16.dp)) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaroonDeep),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("تقرير المناوبة", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                             Text("مجموع نقاط المناوبة: $totalScore", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -781,7 +786,12 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
                     if (mistakes.isNotEmpty()) {
                     item { Text("مراجعة الأخطاء:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()) }
                     items(mistakes) { m ->
-                            Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                            Card(
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer
+                                )
+                            ) {
                                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(m.caseTitle, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                     Text("اخترت: ${m.actionLabel}", fontSize = 12.sp)
@@ -806,10 +816,19 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
 
                 caseIndex < 0 -> {
                     item {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaroonDeep), shape = RoundedCornerShape(16.dp)) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaroonDeep),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("غرفة الطوارئ — مناوبة فردية أوفلاين", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text("189 حالة طارئة مقسمة حسب الاختصاص. كل حالة: عرض وعلامات حيوية، ثم اختر إجراءً من 3-4 إجراءات. العلامات تتغير فقط مع قرارك، والتغذية الراجعة تشرح لماذا الصح صحيح ولماذا الخطأ خطأ، مع مرجع إرشادي. بلا اتصال أثناء اللعب.", color = Color.White, fontSize = 13.sp)
+                            Text(
+                                "189 حالة طارئة مقسمة حسب الاختصاص. كل حالة: عرض وعلامات حيوية، ثم اختر إجراءً من " +
+                                    "3-4 إجراءات. العلامات تتغير فقط مع قرارك، والتغذية الراجعة تشرح لماذا الصح " +
+                                    "صحيح ولماذا الخطأ خطأ، مع مرجع إرشادي. بلا اتصال أثناء اللعب.",
+                                color = Color.White,
+                                fontSize = 13.sp
+                            )
                         }
                     }
                     }
@@ -862,9 +881,17 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
                     item { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     val c = visibleCases[caseIndex]
                     val node = c.node(nodeId ?: c.startNodeId)
-                    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f))) {
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f))
+                    ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("الحالة ${caseIndex + 1} من ${visibleCases.size}: ${c.title}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                            Text(
+                                "الحالة ${caseIndex + 1} من ${visibleCases.size}: ${c.title}",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = brandInk()
+                            )
                             Text(c.presentation, fontSize = 13.sp)
                             Text("المرجع: ${c.guidelineRef}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                         }
@@ -873,7 +900,10 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
                     Text("نقاط هذه الحالة: $caseScore | مجموع المناوبة: $totalScore", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
 
                     if (caseEnded) {
-                        Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = MaroonDeep)) {
+                        Card(
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaroonDeep)
+                        ) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(pendingOutcome ?: c.endSummary, color = Color.White, fontSize = 13.sp)
                                 Text(c.endSummary, color = GoldAccent, fontSize = 12.sp)
@@ -897,7 +927,11 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
                             )
                         ) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(if (fb.points >= 0) "إجراء صحيح (+${fb.points})" else "إجراء خاطئ (${fb.points})", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(
+                                    if (fb.points >= 0) "إجراء صحيح (+${fb.points})" else "إجراء خاطئ (${fb.points})",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                )
                                 Text(fb.feedback, fontSize = 13.sp)
                             }
                         }

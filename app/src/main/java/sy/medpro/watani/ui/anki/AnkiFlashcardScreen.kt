@@ -330,7 +330,13 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
                             modifier = Modifier.padding(24.dp)
                         ) {
                             Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
-                            Text("لقد أتقنت جميع البطاقات المتاحة.", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk(), textAlign = TextAlign.Center)
+                            Text(
+                                "لقد أتقنت جميع البطاقات المتاحة.",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                color = brandInk(),
+                                textAlign = TextAlign.Center
+                            )
                             Button(
                                 onClick = onBack,
                                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
@@ -350,7 +356,13 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
                             modifier = Modifier.padding(24.dp)
                         ) {
                             Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
-                            Text("لا توجد بطاقات مستحقة الآن في هذا النطاق.", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk(), textAlign = TextAlign.Center)
+                            Text(
+                                "لا توجد بطاقات مستحقة الآن في هذا النطاق.",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                color = brandInk(),
+                                textAlign = TextAlign.Center
+                            )
                             Text("البطاقات التي راجعتها ستعود إليك في مواعيدها المجدولة حسب تقييمك لها.", fontSize = 14.sp, textAlign = TextAlign.Center)
                             Button(
                                 onClick = { backToPicker() },

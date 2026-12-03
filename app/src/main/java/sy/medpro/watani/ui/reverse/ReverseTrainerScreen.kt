@@ -228,7 +228,11 @@ fun ReverseTrainerScreen(onBack: () -> Unit) {
         Box(modifier = Modifier.fillMaxSize().padding(padding).background(MaterialTheme.colorScheme.background)) {
             when {
                 isLoading -> {
-                    Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         CircularProgressIndicator(color = brandInk())
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(statusText, fontWeight = FontWeight.Bold)
@@ -237,12 +241,20 @@ fun ReverseTrainerScreen(onBack: () -> Unit) {
                     }
                 }
                 reverseEnvelope?.rounds.isNullOrEmpty() -> {
-                    Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Icon(Icons.Default.CloudDownload, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
                         Spacer(modifier = Modifier.height(12.dp))
                         Text("تعذر تحميل حزمة «اقلبها».", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Button(shape = MaterialTheme.shapes.medium, onClick = { loadPack() }, colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)) {
+                        Button(
+                            shape = MaterialTheme.shapes.medium,
+                            onClick = { loadPack() },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
+                        ) {
                             Text("إعادة المحاولة")
                         }
                     }
@@ -346,9 +358,21 @@ private fun ReverseRoundList(
             Text("النمط", fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                 FilterChip(selected = patternFilter == null, onClick = { onPatternFilter(null) }, label = { Text("الكل") })
-                FilterChip(selected = patternFilter == ReversePatterns.BUILD, onClick = { onPatternFilter(ReversePatterns.BUILD) }, label = { Text("ركّب الصورة") })
-                FilterChip(selected = patternFilter == ReversePatterns.INTRUDER, onClick = { onPatternFilter(ReversePatterns.INTRUDER) }, label = { Text("اطرِد الدخيل") })
-                FilterChip(selected = patternFilter == ReversePatterns.COMPLETE, onClick = { onPatternFilter(ReversePatterns.COMPLETE) }, label = { Text("أكمل الناقص") })
+                FilterChip(
+                    selected = patternFilter == ReversePatterns.BUILD,
+                    onClick = { onPatternFilter(ReversePatterns.BUILD) },
+                    label = { Text("ركّب الصورة") }
+                )
+                FilterChip(
+                    selected = patternFilter == ReversePatterns.INTRUDER,
+                    onClick = { onPatternFilter(ReversePatterns.INTRUDER) },
+                    label = { Text("اطرِد الدخيل") }
+                )
+                FilterChip(
+                    selected = patternFilter == ReversePatterns.COMPLETE,
+                    onClick = { onPatternFilter(ReversePatterns.COMPLETE) },
+                    label = { Text("أكمل الناقص") }
+                )
             }
         }
         item {

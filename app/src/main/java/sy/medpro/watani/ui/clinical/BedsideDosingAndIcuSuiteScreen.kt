@@ -111,7 +111,9 @@ object AccreditedBedsideCatalog {
             defaultDoseMcgKgMin = 0.10f,
             receptorProfile = "α1 >>>> β1 (مقبض وعائي قوي مع أثر إيجابي التقلص المعتدل)",
             firstLineIndicationAr = "الخط الأول المطلق في الصدمة الإنتانية (Septic Shock) والصدمة التوزعية ومعظم حالات الصدمة القلبية.",
-            clinicalWarningAr = "يُسرّب عبر قثطرة وريدية مركزية؛ في حال التسرب تحت الجلد (Extravasation) يُحقن الفينتولامين (Phentolamine) موضعياً فوراً لمنع النخر."
+            clinicalWarningAr =
+                "يُسرّب عبر قثطرة وريدية مركزية؛ في حال التسرب تحت الجلد (Extravasation) يُحقن الفينتولامين " +
+                    "(Phentolamine) موضعياً فوراً لمنع النخر."
         ),
         VasopressorDrug(
             id = "epinephrine",
@@ -372,7 +374,9 @@ private fun IcuInfusionCalculatorPane() {
                                         color = if (isSelected) brandInk() else MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "التمديد القياسي: ${drug.standardDilutionMg.toInt()} mg في ${drug.standardVolumeMl.toInt()} mL (${concentrationMcgPerMl.toInt()} mcg/mL)",
+                                        text = "التمديد القياسي: ${drug.standardDilutionMg.toInt()} mg في " +
+                                                "${drug.standardVolumeMl.toInt()} mL " +
+                                                "(${concentrationMcgPerMl.toInt()} mcg/mL)",
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                                     )
@@ -620,7 +624,10 @@ private fun FluidsAndParklandCalculatorPane() {
                                 color = brandInk()
                             )
                             Text(
-                                text = "• قاعدة الأمان الذهبية (Harrison's): لا يجوز خفض أو رفع صوديوم المصل بأكثر من 8–10 mEq/L خلال 24 ساعة لتجنب الوذمة الدماغية (في فرط الصوديوم) أو انحلال النخاعين الجسري المركزي ODS (في نقص الصوديوم).",
+                                text =
+                                    "• قاعدة الأمان الذهبية (Harrison's): لا يجوز خفض أو رفع صوديوم المصل بأكثر من " +
+                                        "8–10 mEq/L خلال 24 ساعة لتجنب الوذمة الدماغية (في فرط الصوديوم) أو انحلال " +
+                                        "النخاعين الجسري المركزي ODS (في نقص الصوديوم).",
                                 fontSize = 12.sp,
                                 color = brandInk(),
                                 fontWeight = FontWeight.Medium
@@ -688,7 +695,12 @@ private fun SanfordRenalAntibioticsPane() {
                     }
 
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text("العمر: ${ageYears.toInt()} سنة • الوزن: ${weightKg.toInt()} كغ • الكرياتينين: ${String.format(Locale.US, "%.1f", serumCreatinine)} mg/dL", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "العمر: ${ageYears.toInt()} سنة • الوزن: ${weightKg.toInt()} كغ • الكرياتينين: " +
+                            "${String.format(Locale.US, "%.1f", serumCreatinine)} mg/dL",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                     Slider(
                         value = serumCreatinine,
                         onValueChange = { serumCreatinine = it },

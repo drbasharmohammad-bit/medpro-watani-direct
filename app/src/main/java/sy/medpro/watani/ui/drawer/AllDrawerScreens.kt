@@ -161,7 +161,13 @@ fun ProfileScreen(onBack: () -> Unit) {
     var profileSaveMessage by remember { mutableStateOf<String?>(null) }
 
     DrawerScreenScaffold(title = "الملف الشخصي", onBack = onBack) { padding ->
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp).padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier =
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp).padding(
+                    bottom = 16.dp
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Surface(shape = RoundedCornerShape(50.dp), color = brandInk().copy(alpha = 0.2f), modifier = Modifier.size(96.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.Person, contentDescription = null, tint = brandInk(), modifier = Modifier.size(48.dp))
@@ -190,7 +196,11 @@ fun ProfileScreen(onBack: () -> Unit) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text("الاسم والجامعة بالصدارة", fontWeight = FontWeight.Bold, color = brandInk())
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text("الاسم المعروض بالصدارة فقط — بريدك لا يظهر أبدًا لأي طالب.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                        Text(
+                            "الاسم المعروض بالصدارة فقط — بريدك لا يظهر أبدًا لأي طالب.",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                        )
                         Spacer(modifier = Modifier.height(12.dp))
                         OutlinedTextField(
                             value = displayName,
@@ -297,14 +307,23 @@ fun ProfileScreen(onBack: () -> Unit) {
 fun ActivationScreen(onBack: () -> Unit, onActivationChanged: () -> Unit = {}) {
     val context = LocalContext.current
     var code by remember { mutableStateOf("") }
-    var statusMessage by remember { mutableStateOf(WorkerActivationApi.activatedCode(context)?.let { "الحساب مفعل بالكود: $it" } ?: "الحساب غير مفعل. يرجى إدخال كود تفعيل صحيح.") }
+    var statusMessage by remember {
+        mutableStateOf(WorkerActivationApi.activatedCode(context)?.let { "الحساب مفعل بالكود: $it" }
+            ?: "الحساب غير مفعل. يرجى إدخال كود تفعيل صحيح.")
+    }
     var isActivated by remember { mutableStateOf(WorkerActivationApi.isActivated(context)) }
     var isLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     DrawerScreenScaffold(title = "الاشتراك وتفعيل الحساب", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-            Card(colors = CardDefaults.cardColors(containerColor = if (isActivated) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant), modifier = Modifier.fillMaxWidth()) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isActivated) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(if (isActivated) "حالة الباقة: مفعلة ✓" else "حالة الباقة: غير مفعلة", fontWeight = FontWeight.Bold, color = brandInk())
                     Spacer(modifier = Modifier.height(4.dp))
@@ -370,7 +389,9 @@ fun ActivationScreen(onBack: () -> Unit, onActivationChanged: () -> Unit = {}) {
                             // the same code can re-activate this device later.
                             WorkerActivationApi.clearActivationAndWipe(context)
                             isActivated = false
-                            statusMessage = "تمت إزالة التفعيل من هذا الجهاز وحُذف المحتوى المقيّد المنزّل. ملاحظة: خانة الجهاز على الخادم تبقى محجوزة حتى يعيد الإداري ضبطها من اللوحة."
+                            statusMessage =
+                                "تمت إزالة التفعيل من هذا الجهاز وحُذف المحتوى المقيّد المنزّل. ملاحظة: خانة الجهاز " +
+                                    "على الخادم تبقى محجوزة حتى يعيد الإداري ضبطها من اللوحة."
                             isLoading = false
                             // Refresh download badges elsewhere (the wipe
                             // removed prefs entries behind the flow).
@@ -430,7 +451,11 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text("لا توجد بنوك أسئلة محملة حالياً.", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text("يرجى تحميل بعض الأقسام من الشاشة الرئيسية لتوليد التحدي اليومي من البنوك الحقيقية.", fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(
+                        "يرجى تحميل بعض الأقسام من الشاشة الرئيسية لتوليد التحدي اليومي من البنوك الحقيقية.",
+                        fontSize = 13.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
                 }
             }
         } else {
@@ -445,7 +470,10 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
                 enabled = q.explanation.isNullOrBlank()
             )
 
-            Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                     Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Whatshot, contentDescription = null, tint = brandInk(), modifier = Modifier.size(32.dp))
@@ -530,7 +558,12 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
                 if (submitted) {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Column(modifier = Modifier.padding(14.dp)) {
-                            Text(if (selectedOptionIndex == correctIdx) "إجابة صحيحة!" else "إجابة غير صحيحة. الجواب الصحيح: ${options.getOrNull(correctIdx)}", fontWeight = FontWeight.Bold, color = brandInk())
+                            Text(
+                                if (selectedOptionIndex == correctIdx) "إجابة صحيحة!"
+                                    else "إجابة غير صحيحة. الجواب الصحيح: ${options.getOrNull(correctIdx)}",
+                                fontWeight = FontWeight.Bold,
+                                color = brandInk()
+                            )
                             if (!q.explanation.isNullOrBlank()) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 if (!dailyShowExplanation) {
@@ -569,7 +602,11 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
                                         color = MaterialTheme.colorScheme.error
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    OutlinedButton(border = BorderStroke(1.dp, brandInk()), shape = MaterialTheme.shapes.medium, onClick = ex.retry) {
+                                    OutlinedButton(
+                                        border = BorderStroke(1.dp, brandInk()),
+                                        shape = MaterialTheme.shapes.medium,
+                                        onClick = ex.retry
+                                    ) {
                                         Text("إعادة تحميل الشرح", fontSize = 13.sp)
                                     }
                                 }
@@ -646,12 +683,25 @@ fun StudyGuideScreen(onBack: () -> Unit) {
                     }
                 }
                 guideEnvelope == null || guideEnvelope?.groups.isNullOrEmpty() -> {
-                    Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Icon(Icons.Default.MenuBook, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text("لم يتم تحميل دليل الدراسة (guide.json) بعد.", fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text(
+                            "لم يتم تحميل دليل الدراسة (guide.json) بعد.",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Button(shape = MaterialTheme.shapes.medium, onClick = { loadGuide() }, colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)) {
+                        Button(
+                            shape = MaterialTheme.shapes.medium,
+                            onClick = { loadGuide() },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
+                        ) {
                             Text("تحميل دليل الدراسة")
                         }
                     }
@@ -659,9 +709,22 @@ fun StudyGuideScreen(onBack: () -> Unit) {
                 selectedGroup == null -> {
                     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(guideEnvelope!!.groups!!) { group ->
-                            Card(modifier = Modifier.fillMaxWidth().clickable { selectedGroup = group }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                                Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(group.title ?: "موضوع", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk(), modifier = Modifier.weight(1f))
+                            Card(
+                                modifier = Modifier.fillMaxWidth().clickable { selectedGroup = group },
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(16.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        group.title ?: "موضوع",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        color = brandInk(),
+                                        modifier = Modifier.weight(1f)
+                                    )
                                     Icon(Icons.Default.ArrowForwardIos, contentDescription = null, tint = brandInk(), modifier = Modifier.size(16.dp))
                                 }
                             }
@@ -732,8 +795,18 @@ fun WrongAnswersScreen(onBack: () -> Unit, onOpenAnkiWrong: (() -> Unit)? = null
                                 )
                             }
                         }
-                        Text("لا توجد أخطاء مسجلة حالياً.", fontWeight = FontWeight.Bold, fontSize = 17.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        Text("أي سؤال تخطئ في حله سيُحفظ هنا تلقائياً للمراجعة بدون إنترنت.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text(
+                            "لا توجد أخطاء مسجلة حالياً.",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                        Text(
+                            "أي سؤال تخطئ في حله سيُحفظ هنا تلقائياً للمراجعة بدون إنترنت.",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
                         Spacer(modifier = Modifier.height(4.dp))
                         Button(
                             onClick = onBack,
@@ -750,16 +823,34 @@ fun WrongAnswersScreen(onBack: () -> Unit, onOpenAnkiWrong: (() -> Unit)? = null
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaroonPrimary)) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("إجمالي الأخطاء المحفوظة للمراجعة: ${stats.savedMistakes.size}", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text(
+                                "إجمالي الأخطاء المحفوظة للمراجعة: ${stats.savedMistakes.size}",
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
+                            )
                         }
                     }
                 }
                 items(stats.savedMistakes, key = { it.id }) { mistake ->
-                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Surface(color = brandInk().copy(alpha = 0.1f), shape = MaterialTheme.shapes.extraSmall) {
-                                    Text(mistake.subjectTitle, color = brandInk(), fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                    Text(
+                                        mistake.subjectTitle,
+                                        color = brandInk(),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
                                 }
                                 TextButton(onClick = { OfflineStudyVault.removeMistake(context, mistake.id) }) {
                                     Text("حذف", color = brandInk(), fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -812,7 +903,11 @@ fun WeakPointsScreen(onBack: () -> Unit) {
                             Text("$ratio% دقة ($cor / $ans)", fontWeight = FontWeight.Bold, color = brandInk())
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        LinearProgressIndicator(progress = { (ratio.toFloat() / 100f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp), color = brandInk())
+                        LinearProgressIndicator(
+                            progress = { (ratio.toFloat() / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().height(6.dp),
+                            color = brandInk()
+                        )
                     }
                 }
             }
@@ -845,7 +940,12 @@ fun BadgesScreen(onBack: () -> Unit) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaroonPrimary)) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("إجمالي النقاط: ${stats.totalCorrect * 25} XP", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(
+                            "إجمالي النقاط: ${stats.totalCorrect * 25} XP",
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
+                        )
                         Text("الأسئلة المحلولة: ${stats.totalAnswered}", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f), fontSize = 13.sp)
                     }
                 }
@@ -867,7 +967,13 @@ fun BadgesScreen(onBack: () -> Unit) {
                         )
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = if (unlocked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                            Text(
+                                title,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = if (unlocked) MaterialTheme.colorScheme.onSurface
+                                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                            )
                             Text(desc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                         }
                     }
@@ -908,8 +1014,19 @@ fun FavoritesScreen(onBack: () -> Unit) {
                             )
                         }
                     }
-                    Text("لا توجد عناصر مضافة للمفضلة حالياً.", fontWeight = FontWeight.Bold, fontSize = 17.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Text("يمكنك إضافة الأسئلة أو الحالات إلى المفضلة بالضغط على أيقونة القلب في بطاقة السؤال أو شاشة الحالة السريرية.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(
+                        "لا توجد عناصر مضافة للمفضلة حالياً.",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Text(
+                        "يمكنك إضافة الأسئلة أو الحالات إلى المفضلة بالضغط على أيقونة القلب في بطاقة السؤال أو شاشة " +
+                            "الحالة السريرية.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
                     Spacer(modifier = Modifier.height(4.dp))
                     Button(
                         onClick = onBack,
@@ -924,8 +1041,15 @@ fun FavoritesScreen(onBack: () -> Unit) {
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(favs.toList()) { item ->
-                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                        Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(item, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.weight(1f))
                             IconButton(onClick = {
                                 val next = favs - item
@@ -992,8 +1116,15 @@ fun MyNotesScreen(onBack: () -> Unit) {
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
                     items(notesList) { note ->
-                        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(note, fontSize = 14.sp, modifier = Modifier.weight(1f))
                                 IconButton(onClick = {
                                     val next = notesList - note
@@ -1120,7 +1251,12 @@ fun ContactScreen(onBack: () -> Unit) {
                         Text("قنوات التواصل الرسمية", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 16.sp)
                         Spacer(modifier = Modifier.height(16.dp))
                         if (contactLinks.supportBot.isNotBlank()) {
-                            Button(shape = MaterialTheme.shapes.medium, onClick = { openLink(contactLinks.supportBot) }, colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary), modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                shape = MaterialTheme.shapes.medium,
+                                onClick = { openLink(contactLinks.supportBot) },
+                                colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 Icon(Icons.Default.SupportAgent, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("بوت الدعم الفني")
@@ -1128,7 +1264,12 @@ fun ContactScreen(onBack: () -> Unit) {
                             Spacer(modifier = Modifier.height(8.dp))
                         }
                         if (contactLinks.wataniChannel.isNotBlank()) {
-                            OutlinedButton(border = BorderStroke(1.dp, brandInk()), shape = MaterialTheme.shapes.medium, onClick = { openLink(contactLinks.wataniChannel) }, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                border = BorderStroke(1.dp, brandInk()),
+                                shape = MaterialTheme.shapes.medium,
+                                onClick = { openLink(contactLinks.wataniChannel) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 Icon(Icons.Default.Send, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("القناة الرسمية")
@@ -1136,7 +1277,12 @@ fun ContactScreen(onBack: () -> Unit) {
                             Spacer(modifier = Modifier.height(8.dp))
                         }
                         if (contactLinks.medproChannel.isNotBlank()) {
-                            OutlinedButton(border = BorderStroke(1.dp, brandInk()), shape = MaterialTheme.shapes.medium, onClick = { openLink(contactLinks.medproChannel) }, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                border = BorderStroke(1.dp, brandInk()),
+                                shape = MaterialTheme.shapes.medium,
+                                onClick = { openLink(contactLinks.medproChannel) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 Icon(Icons.Default.Send, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("منصة Med Pro SY")
@@ -1144,7 +1290,12 @@ fun ContactScreen(onBack: () -> Unit) {
                             Spacer(modifier = Modifier.height(8.dp))
                         }
                         if (contactLinks.instagram.isNotBlank()) {
-                            OutlinedButton(border = BorderStroke(1.dp, brandInk()), shape = MaterialTheme.shapes.medium, onClick = { openLink(contactLinks.instagram) }, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                border = BorderStroke(1.dp, brandInk()),
+                                shape = MaterialTheme.shapes.medium,
+                                onClick = { openLink(contactLinks.instagram) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 Icon(Icons.Default.CameraAlt, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("إنستغرام")
@@ -1173,7 +1324,8 @@ fun ContactScreen(onBack: () -> Unit) {
                             Text(info.supportMessage ?: "تواصل معنا عبر القنوات الرسمية أدناه:", fontSize = 13.sp)
                             if (!info.adminEmail.isNullOrBlank()) {
                                 Spacer(modifier = Modifier.height(16.dp))
-                                OutlinedButton(border = BorderStroke(1.dp, brandInk()), shape = MaterialTheme.shapes.medium, onClick = {
+                                OutlinedButton(border = BorderStroke(1.dp, brandInk()),
+                                    shape = MaterialTheme.shapes.medium, onClick = {
                                     // Sweep fix M-4: the mailto intent was the
                                     // only unguarded startActivity on this
                                     // screen — on a device with no mail app it

@@ -118,7 +118,8 @@ fun AbgLabScreen(onBack: () -> Unit) {
         ph > 7.45f -> if (pco2 < 35f) "قلاء تنفسي (Respiratory Alkalosis)" else "قلاء استقلابي (Metabolic Alkalosis)"
         else -> "درجة حموضة طبيعية (Normal pH)"
     }
-    val anionGapStatus = if (anionGap > 12f) "حماض استقلابي ذو فجوة صواعدية مرتفعة (High Anion Gap HAGMA)" else "حماض استقلابي طبيعي الفجوة (Normal Anion Gap / NAGMA)"
+    val anionGapStatus = if (anionGap > 12f) "حماض استقلابي ذو فجوة صواعدية مرتفعة (High Anion Gap HAGMA)"
+            else "حماض استقلابي طبيعي الفجوة (Normal Anion Gap / NAGMA)"
 
     DrawerScreenScaffold(title = "مختبر غازات الدم والشوارد (ABG Interpreter)", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -143,7 +144,10 @@ fun AbgLabScreen(onBack: () -> Unit) {
             }
 
             item {
-                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text("درجة الحموضة (pH): ${String.format(Locale.US, "%.2f", ph)}", fontWeight = FontWeight.Bold)
                         Slider(value = ph, onValueChange = { ph = it }, valueRange = 6.8f..7.7f)
@@ -164,11 +168,19 @@ fun AbgLabScreen(onBack: () -> Unit) {
             }
 
             item {
-                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f)), border = BorderStroke(1.dp, lineColor())) {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f)),
+                    border = BorderStroke(1.dp, lineColor())
+                ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("التفسير السريري الفوري:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                         Text("• الاضطراب الأولي: $primaryDisorder", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                        Text("• الفجوة الصواعدية الحسابية (Anion Gap): ${String.format(Locale.US, "%.1f", anionGap)} mEq/L (المجال الطبيعي 8–12)", fontSize = 13.sp)
+                        Text(
+                            "• الفجوة الصواعدية الحسابية (Anion Gap): ${String.format(Locale.US, "%.1f", anionGap)} " +
+                                "mEq/L (المجال الطبيعي 8–12)",
+                            fontSize = 13.sp
+                        )
                         if (ph < 7.35f) {
                             Text("• تصنيف الحماض: $anionGapStatus", fontSize = 13.sp, color = errorInk(), fontWeight = FontWeight.Bold)
                         }
@@ -197,10 +209,35 @@ fun EcgTrainerScreen(onBack: () -> Unit) {
     BackHandler { onBack() }
     var selectedTrace by remember { mutableIntStateOf(0) }
     val traces = listOf(
-        TrainerTrace("النظم الجيبي الطبيعي (Normal Sinus Rhythm)", "معدل 75 ضربة/دقيقة، أمواج P نظامية تليها QRS ومسافة PR طبيعية (0.12–0.20s).", true, R.drawable.ecg_nsr, "المصدر: Ptrump16 — CC BY-SA 4.0 (مقصوصة الترويسة)"),
-        TrainerTrace("احتشاء العضلة القلبية حاد (STEMI - ST Elevation)", "ارتفاع قطعة ST مقعر للأعلى مع أمواج T حادة شاهقة في المساري المخبرية الأمامية V1-V4.", false, R.drawable.ecg_stemi_ant, "المصدر: Cureus 2018 — CC BY"),
-        TrainerTrace("الرجفان الأذيني (Atrial Fibrillation)", "غياب أمواج P الواضحة، عدم انتظام مسافات R-R تماماً، وظهور خط الأساس المتعرج (Baseline Fibrillatory waves).", false, R.drawable.ecg_afib, "المصدر: R.W. Koster (ECGPedia) — CC BY-SA 3.0"),
-        TrainerTrace("تسرع القلب البطيني (Ventricular Tachycardia - VT)", "مركبات QRS عريضة ومنتظمة وسريعة (> 150 bpm) دون أمواج P سابقة.", false, R.drawable.ecg_vtach, "المصدر: Glenlarson — ملكية عامة")
+        TrainerTrace(
+            "النظم الجيبي الطبيعي (Normal Sinus Rhythm)",
+            "معدل 75 ضربة/دقيقة، أمواج P نظامية تليها QRS ومسافة PR طبيعية (0.12–0.20s).",
+            true,
+            R.drawable.ecg_nsr,
+            "المصدر: Ptrump16 — CC BY-SA 4.0 (مقصوصة الترويسة)"
+        ),
+        TrainerTrace(
+            "احتشاء العضلة القلبية حاد (STEMI - ST Elevation)",
+            "ارتفاع قطعة ST مقعر للأعلى مع أمواج T حادة شاهقة في المساري المخبرية الأمامية V1-V4.",
+            false,
+            R.drawable.ecg_stemi_ant,
+            "المصدر: Cureus 2018 — CC BY"
+        ),
+        TrainerTrace(
+            "الرجفان الأذيني (Atrial Fibrillation)",
+            "غياب أمواج P الواضحة، عدم انتظام مسافات R-R تماماً، وظهور خط الأساس المتعرج (Baseline Fibrillatory " +
+                "waves).",
+            false,
+            R.drawable.ecg_afib,
+            "المصدر: R.W. Koster (ECGPedia) — CC BY-SA 3.0"
+        ),
+        TrainerTrace(
+            "تسرع القلب البطيني (Ventricular Tachycardia - VT)",
+            "مركبات QRS عريضة ومنتظمة وسريعة (> 150 bpm) دون أمواج P سابقة.",
+            false,
+            R.drawable.ecg_vtach,
+            "المصدر: Glenlarson — ملكية عامة"
+        )
     )
 
     DrawerScreenScaffold(title = "مدرب قراءة تخطيط القلب (ECG Trainer)", onBack = onBack) { padding ->
@@ -269,7 +306,8 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
                 Pair("الإنعاش الفوري بالسوائل الوريدية المحدودة ونقل الدم والاستدعاء الجراحي الإسعافي", 20),
                 Pair("إعطاء مسكنات أفيونية قوية ومراقبة المريض بالمصل العادي", -30)
             ),
-            "أم الدم الأبهرية البطينية المنفتقة (Ruptured AAA) هي طارئة جراحية قصوى؛ الطبقي المحوري مسموح فقط إذا كان المريض مستقراً تماماً، وإلا فالتحويل الفوري للعمليات هو المنقذ للحياة."
+            "أم الدم الأبهرية البطينية المنفتقة (Ruptured AAA) هي طارئة جراحية قصوى؛ الطبقي المحوري مسموح فقط إذا " +
+                "كان المريض مستقراً تماماً، وإلا فالتحويل الفوري للعمليات هو المنقذ للحياة."
         ),
         Triple(
             "المريض 2 (العناية): مريض مزروع قلب وضع على جهاز التنفس الاصطناعي أصيب بحمى مفاجئة وضيق تنفس وتراجع إشباع الأكسجين إلى 86%.",
@@ -303,9 +341,17 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
             if (!isShiftCompleted) {
                 val sc = scenarios[currentScenarioIndex]
                 item {
-                    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("الحالة الإسعافية رقم ${currentScenarioIndex + 1} من ${scenarios.size}:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+                            Text(
+                                "الحالة الإسعافية رقم ${currentScenarioIndex + 1} من ${scenarios.size}:",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = brandInk()
+                            )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(sc.first, fontSize = 15.sp, lineHeight = 23.sp)
                         }
@@ -394,7 +440,11 @@ fun LabValuesLabScreen(onBack: () -> Unit) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedTab by remember { mutableIntStateOf(0) }
     val labs = listOf(
-        Triple("الهيموغلوبين (Hb)", "ذكر: 13.5–17.5 g/dL • أنثى: 12.0–15.5 g/dL", "نقص الحاد يشير للنزف؛ الارتفاع يشير لكثرة الحمر الحقيقية (Polycythemia vera)."),
+        Triple(
+            "الهيموغلوبين (Hb)",
+            "ذكر: 13.5–17.5 g/dL • أنثى: 12.0–15.5 g/dL",
+            "نقص الحاد يشير للنزف؛ الارتفاع يشير لكثرة الحمر الحقيقية (Polycythemia vera)."
+        ),
         Triple("الصوديوم (Na+)", "135–145 mEq/L", "القيم الحرجة < 120 أو > 160 مح/لتر تهدد بالحياة وتسبب اختلاجات ووذمة أو نزف دماغي."),
         Triple("البوتاسيوم (K+)", "3.5–5.0 mEq/L", "فرط البوتاسيوم (> 6.0) يسبب تطاول PR وتموج T والانسمام بطيني."),
         Triple("الكرياتينين (Serum Cr)", "0.6–1.2 mg/dL", "المؤشر الأساسي لتقييم الوظيفة الكلوية وتصفية CrCl."),
@@ -413,14 +463,27 @@ fun LabValuesLabScreen(onBack: () -> Unit) {
         Triple("المغنيسيوم (Magnesium)", "1.7–2.2 mg/dL", "نقصه يسبب نقص بوتاسيوم وكالسيوم مقاوماً للتصحيح واضطرابات نظم."),
         Triple("الفوسفات (Phosphate)", "2.5–4.5 mg/dL", "انخفاضه الشديد يسبب ضعفاً عضلياً وانحلالاً عضلياً؛ ارتفاعه يرافق القصور الكلوي."),
         Triple("يوريا الدم (Urea / BUN)", "7–20 mg/dL", "ارتفاعها مع كرياتينين طبيعي نسبياً يرجح نقص حجم أو نزفاً هضمياً علوياً أو حمية غنية بالبروتين."),
-        Triple("تروبونين عالي الحساسية (hs-Troponin)", "حسب الفحص: hs-cTnT أنثى <14 ng/L • ذكر <22 ng/L", "أي قيمة فوق الحد الأعلى المرجعي (المئين 99) تعني أذية عضلة قلبية؛ التشخيص النهائي يعتمد السياق السريري والتغير التسلسلي."),
+        Triple(
+            "تروبونين عالي الحساسية (hs-Troponin)",
+            "حسب الفحص: hs-cTnT أنثى <14 ng/L • ذكر <22 ng/L",
+            "أي قيمة فوق الحد الأعلى المرجعي (المئين 99) تعني أذية عضلة قلبية؛ التشخيص النهائي يعتمد السياق السريري " +
+                "والتغير التسلسلي."
+        ),
         Triple("الهرمون المنبه للدرق (TSH)", "0.4–4.0 mIU/L", "ارتفاعه مع انخفاض T4 الحر = قصور درق أولي؛ انخفاضه مع ارتفاع T4 الحر = فرط درق."),
         Triple("زمن البروثرومبين (PT)", "11–13.5 sec", "يطول في عوز عوامل التخثر ونقص فيتامين K وأمراض الكبد؛ يختلف قليلاً حسب الكاشف المخبري."),
         Triple("النسبة المعيارية الدولية (INR)", "0.8–1.1", "الهدف العلاجي عند مميعات الوارفارين عادة 2.0–3.0 حسب الاستطباب."),
         Triple("زمن الثرومبوبلاستين الجزئي المنشط (aPTT)", "25–35 sec", "يطول عند استخدام الهيبارين غير المجزأ وعوز عوامل المسار الداخلي."),
         Triple("البروتين المتفاعل C (CRP)", "<10 mg/L", "يرتفع سريعاً في العدوى والالتهاب الحاد؛ قيم > 100 mg/L ترجح عدوى جرثومية شديدة."),
-        Triple("سرعة ترسب الكريات (ESR)", "ذكر: 0–15 mm/hr • أنثى: 0–20 mm/hr", "علامة التهابية بطيئة وغير نوعية؛ ترتفع مع العمر وفقر الدم وأمراض المناعة الذاتية."),
-        Triple("كيناز الكرياتين (CK)", "ذكر: 55–170 U/L • أنثى: 30–135 U/L", "ارتفاعه الشديد يرجح انحلالاً عضلياً أو أذية عضلية؛ يرتفع باعتدال بعد الجهد العضلي الشديد."),
+        Triple(
+            "سرعة ترسب الكريات (ESR)",
+            "ذكر: 0–15 mm/hr • أنثى: 0–20 mm/hr",
+            "علامة التهابية بطيئة وغير نوعية؛ ترتفع مع العمر وفقر الدم وأمراض المناعة الذاتية."
+        ),
+        Triple(
+            "كيناز الكرياتين (CK)",
+            "ذكر: 55–170 U/L • أنثى: 30–135 U/L",
+            "ارتفاعه الشديد يرجح انحلالاً عضلياً أو أذية عضلية؛ يرتفع باعتدال بعد الجهد العضلي الشديد."
+        ),
         Triple("اللاكتات (Lactate)", "0.5–2.2 mmol/L", "≥ 4 mmol/L مع علامات نقص إرواء = صدمة وحماض لاكتيكي ويستدعي إنعاشاً فورياً.")
     )
     val filteredLabs = labs.filter { it.first.contains(searchQuery) || it.third.contains(searchQuery) }
@@ -775,7 +838,12 @@ private fun WellsDvtCalculator() {
             CheckRow(label, if (pts >= 0) "+$pts" else "$pts", checked[idx]) { checked[idx] = it }
         }
         ScoreResultCard("$score", "$band — النموذج ثنائي المستوى: $twoTier", action)
-        Text("المصدر: Wells et al., Lancet 1997 / Wells 2003 (ثلاثي المستوى: ≤0 منخفض، 1-2 متوسط، ≥3 مرتفع؛ ثنائي المستوى: ≤1 غير مرجح، ≥2 مرجح).", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+        Text(
+            "المصدر: Wells et al., Lancet 1997 / Wells 2003 (ثلاثي المستوى: ≤0 منخفض، 1-2 متوسط، ≥3 مرتفع؛ ثنائي " +
+                "المستوى: ≤1 غير مرجح، ≥2 مرجح).",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
     }
 }
 
@@ -806,7 +874,12 @@ private fun WellsPeCalculator() {
             CheckRow(label, ptsText, checked[idx]) { checked[idx] = it }
         }
         ScoreResultCard(scoreText, "$band — النموذج ثنائي المستوى: $twoTier", action)
-        Text("المصدر: Wells et al., Thromb Haemost 2000 (ثلاثي المستوى: <2 منخفض، 2-6 متوسط، >6 مرتفع؛ ثنائي المستوى: ≤4 غير مرجح، >4 مرجح).", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+        Text(
+            "المصدر: Wells et al., Thromb Haemost 2000 (ثلاثي المستوى: <2 منخفض، 2-6 متوسط، >6 مرتفع؛ ثنائي المستوى: " +
+                "≤4 غير مرجح، >4 مرجح).",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
     }
 }
 
@@ -841,8 +914,23 @@ private fun GcsCalculator() {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("مقياس غلاسكو للغيبوبة (GCS) — اختر أفضل استجابة في كل محور:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         GcsRadioGroup("الاستجابة العينية (1-4)", listOf("لا يفتح عينيه (1)", "للألم (2)", "للصوت (3)", "تلقائيًا (4)"), eye ?: 0) { eye = it }
-        GcsRadioGroup("الاستجابة اللفظية (1-5)", listOf("لا استجابة (1)", "أصوات غير مفهومة (2)", "كلمات غير مناسبة (3)", "مرتبك (4)", "موجه (5)"), verbal ?: 0) { verbal = it }
-        GcsRadioGroup("الاستجابة الحركية (1-6)", listOf("لا استجابة (1)", "بسط (2)", "انثناء شاذ (3)", "انسحاب من الألم (4)", "يحدد الألم (5)", "يطيع الأوامر (6)"), motor ?: 0) { motor = it }
+        GcsRadioGroup(
+            "الاستجابة اللفظية (1-5)",
+            listOf("لا استجابة (1)", "أصوات غير مفهومة (2)", "كلمات غير مناسبة (3)", "مرتبك (4)", "موجه (5)"),
+            verbal ?: 0
+        ) { verbal = it }
+        GcsRadioGroup(
+            "الاستجابة الحركية (1-6)",
+            listOf(
+                "لا استجابة (1)",
+                "بسط (2)",
+                "انثناء شاذ (3)",
+                "انسحاب من الألم (4)",
+                "يحدد الألم (5)",
+                "يطيع الأوامر (6)"
+            ),
+            motor ?: 0
+        ) { motor = it }
         if (total != null) {
             val (band, action) = when (total) {
                 in 13..15 -> "إصابة خفيفة" to "مراقبة وتصوير حسب الموجودات؛ إعادة التقييم المتكررة."
@@ -853,7 +941,11 @@ private fun GcsCalculator() {
         } else {
             Text("اختر الاستجابة في المحاور الثلاثة لعرض النتيجة.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
         }
-        Text("المصدر: Teasdale & Jennett 1974 (13-15 خفيف، 9-12 متوسط، ≤8 وخيم).", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+        Text(
+            "المصدر: Teasdale & Jennett 1974 (13-15 خفيف، 9-12 متوسط، ≤8 وخيم).",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
     }
 }
 
@@ -901,8 +993,17 @@ private fun ChaCalculator() {
             Spacer(modifier = Modifier.width(8.dp))
             Text("75 سنة أو أكثر (+2)", fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
-        ScoreResultCard("$score", recommendation, "عتبات التوصية: الرجال ≥2 والنساء ≥3 → مضاد تخثر فموي؛ الرجال 1 والنساء 2 → يُنظر فيه؛ أقل من ذلك → لا يُستطب.")
-        Text("المصدر: Lip et al. / ESC Atrial Fibrillation guideline (CHA2DS2-VASc).", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+        ScoreResultCard(
+            "$score",
+            recommendation,
+            "عتبات التوصية: الرجال ≥2 والنساء ≥3 → مضاد تخثر فموي؛ الرجال 1 والنساء 2 → يُنظر فيه؛ أقل من ذلك → لا " +
+                "يُستطب."
+        )
+        Text(
+            "المصدر: Lip et al. / ESC Atrial Fibrillation guideline (CHA2DS2-VASc).",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
     }
 }
 
@@ -1008,49 +1109,72 @@ val abgQuizCases = listOf(
         question = "ما الاضطراب الحمضي-القاعدي الأرجح؟",
         options = listOf("حماض استقلابي عالي الفجوة", "حماض استقلابي طبيعي الفجوة", "حماض تنفسي", "قلاء استقلابي"),
         correctIndex = 0,
-        explanation = "الفجوة الصواعدية = 140 − (108 + 14) = 18 mEq/L (مرتفعة) مع pH منخفض وHCO3 منخفضة = حماض استقلابي عالي الفجوة؛ وPaCO2 المتوقعة بمعادلة وينتر = 1.5×14+8±2 = 29±2، والقيمة الفعلية 30 ضمنها، فالتعويض التنفسي كافٍ."
+        explanation =
+            "الفجوة الصواعدية = 140 − (108 + 14) = 18 mEq/L (مرتفعة) مع pH منخفض وHCO3 منخفضة = حماض استقلابي عالي " +
+                "الفجوة؛ وPaCO2 المتوقعة بمعادلة وينتر = 1.5×14+8±2 = 29±2، والقيمة الفعلية 30 ضمنها، فالتعويض " +
+                "التنفسي كافٍ."
     ),
     LabQuizCase(
         valuesText = "pH 7.30, PaCO2 34 mmHg, HCO3 16 mEq/L, Na 140, Cl 116",
         question = "ما الاضطراب الحمضي-القاعدي الأرجح؟",
         options = listOf("حماض استقلابي عالي الفجوة", "حماض استقلابي طبيعي الفجوة", "حماض تنفسي", "قلاء تنفسي"),
         correctIndex = 1,
-        explanation = "الفجوة الصواعدية = 140 − (116 + 16) = 8 mEq/L (طبيعية) مع pH منخفض وHCO3 منخفضة = حماض استقلابي طبيعي الفجوة (كإسهال أو حماض أنبوبي كلوي)؛ وPaCO2 المتوقعة بمعادلة وينتر = 1.5×16+8±2 = 32±2، والقيمة الفعلية 34 ضمنها، فالتعويض كافٍ."
+        explanation =
+            "الفجوة الصواعدية = 140 − (116 + 16) = 8 mEq/L (طبيعية) مع pH منخفض وHCO3 منخفضة = حماض استقلابي طبيعي " +
+                "الفجوة (كإسهال أو حماض أنبوبي كلوي)؛ وPaCO2 المتوقعة بمعادلة وينتر = 1.5×16+8±2 = 32±2، والقيمة " +
+                "الفعلية 34 ضمنها، فالتعويض كافٍ."
     ),
     LabQuizCase(
         valuesText = "pH 7.52, PaCO2 48 mmHg, HCO3 34 mEq/L, Na 140, Cl 98",
         question = "ما الاضطراب الحمضي-القاعدي الأرجح؟",
         options = listOf("قلاء تنفسي", "حماض استقلابي", "قلاء استقلابي", "حماض تنفسي"),
         correctIndex = 2,
-        explanation = "الفجوة الصواعدية = 140 − (98 + 34) = 8 mEq/L (طبيعية)؛ pH مرتفع مع HCO3 مرتفعة = قلاء استقلابي أولي، وارتفاع PaCO2 إلى 48 هو التعويض التنفسي المتوقع."
+        explanation =
+            "الفجوة الصواعدية = 140 − (98 + 34) = 8 mEq/L (طبيعية)؛ pH مرتفع مع HCO3 مرتفعة = قلاء استقلابي أولي، " +
+                "وارتفاع PaCO2 إلى 48 هو التعويض التنفسي المتوقع."
     ),
     LabQuizCase(
         valuesText = "pH 7.30, PaCO2 60 mmHg, HCO3 27 mEq/L, Na 140, Cl 102",
         question = "ما الاضطراب الحمضي-القاعدي الأرجح؟",
         options = listOf("حماض تنفسي", "حماض استقلابي", "قلاء تنفسي", "قلاء استقلابي"),
         correctIndex = 0,
-        explanation = "الفجوة الصواعدية = 140 − (102 + 27) = 11 mEq/L (طبيعية)؛ pH منخفض مع PaCO2 مرتفعة = حماض تنفسي أولي (نقص تهوية)، وHCO3 المرتفعة قليلاً تعويض كلوي مبكر."
+        explanation =
+            "الفجوة الصواعدية = 140 − (102 + 27) = 11 mEq/L (طبيعية)؛ pH منخفض مع PaCO2 مرتفعة = حماض تنفسي أولي " +
+                "(نقص تهوية)، وHCO3 المرتفعة قليلاً تعويض كلوي مبكر."
     ),
     LabQuizCase(
         valuesText = "pH 7.50, PaCO2 26 mmHg, HCO3 20 mEq/L, Na 140, Cl 108",
         question = "ما الاضطراب الحمضي-القاعدي الأرجح؟",
         options = listOf("قلاء استقلابي", "قلاء تنفسي", "حماض تنفسي", "حماض استقلابي"),
         correctIndex = 1,
-        explanation = "الفجوة الصواعدية = 140 − (108 + 20) = 12 mEq/L (ضمن الطبيعي)؛ pH مرتفع مع PaCO2 منخفضة = قلاء تنفسي أولي (فرط تهوية)، وانخفاض HCO3 تعويض كلوي."
+        explanation =
+            "الفجوة الصواعدية = 140 − (108 + 20) = 12 mEq/L (ضمن الطبيعي)؛ pH مرتفع مع PaCO2 منخفضة = قلاء تنفسي " +
+                "أولي (فرط تهوية)، وانخفاض HCO3 تعويض كلوي."
     ),
     LabQuizCase(
         valuesText = "pH 7.38, PaCO2 22 mmHg, HCO3 12 mEq/L, Na 140, Cl 106",
         question = "ما الاضطراب الحمضي-القاعدي الأرجح؟",
-        options = listOf("حماض استقلابي عالي الفجوة وحده معوض تعويضاً كافياً", "حماض استقلابي طبيعي الفجوة", "حماض استقلابي عالي الفجوة مع قلاء تنفسي مرافق", "قلاء استقلابي"),
+        options = listOf(
+            "حماض استقلابي عالي الفجوة وحده معوض تعويضاً كافياً",
+            "حماض استقلابي طبيعي الفجوة",
+            "حماض استقلابي عالي الفجوة مع قلاء تنفسي مرافق",
+            "قلاء استقلابي"
+        ),
         correctIndex = 2,
-        explanation = "الفجوة الصواعدية = 140 − (106 + 12) = 22 mEq/L (مرتفعة) = حماض استقلابي عالي الفجوة، لكن PaCO2 المتوقعة بمعادلة وينتر = 1.5×12+8±2 = 26±2، والقيمة الفعلية 22 أقل منها، وpH شبه طبيعي رغم شدة الحماض = قلاء تنفسي مرافق (اضطراب مختلط)."
+        explanation =
+            "الفجوة الصواعدية = 140 − (106 + 12) = 22 mEq/L (مرتفعة) = حماض استقلابي عالي الفجوة، لكن PaCO2 المتوقعة " +
+                "بمعادلة وينتر = 1.5×12+8±2 = 26±2، والقيمة الفعلية 22 أقل منها، وpH شبه طبيعي رغم شدة الحماض = قلاء " +
+                "تنفسي مرافق (اضطراب مختلط)."
     ),
     LabQuizCase(
         valuesText = "pH 7.42, PaCO2 40 mmHg, HCO3 24 mEq/L, Na 144, Cl 100",
         question = "ما الاضطراب الحمضي-القاعدي الأرجح؟",
         options = listOf("حماض استقلابي عالي الفجوة وحده", "حماض استقلابي طبيعي الفجوة", "قلاء تنفسي", "حماض استقلابي عالي الفجوة مع قلاء استقلابي مرافق"),
         correctIndex = 3,
-        explanation = "الفجوة الصواعدية = 144 − (100 + 24) = 20 mEq/L (مرتفعة) تثبت حماضاً استقلابياً عالي الفجوة، لكن HCO3 لم تنخفض كما يتوقع من الحماض وحده (بقيت 24 رغم ارتفاع الفجوة 8 فوق الطبيعي) وpH طبيعي = قلاء استقلابي مرافق (اضطراب مختلط)."
+        explanation =
+            "الفجوة الصواعدية = 144 − (100 + 24) = 20 mEq/L (مرتفعة) تثبت حماضاً استقلابياً عالي الفجوة، لكن HCO3 لم " +
+                "تنخفض كما يتوقع من الحماض وحده (بقيت 24 رغم ارتفاع الفجوة 8 فوق الطبيعي) وpH طبيعي = قلاء استقلابي " +
+                "مرافق (اضطراب مختلط)."
     ),
     LabQuizCase(
         valuesText = "pH 7.40, PaCO2 40 mmHg, HCO3 24 mEq/L, Na 140, Cl 104",
@@ -1062,16 +1186,27 @@ val abgQuizCases = listOf(
     LabQuizCase(
         valuesText = "pH 7.25, PaCO2 45 mmHg, HCO3 15 mEq/L, Na 140, Cl 110",
         question = "ما الاضطراب الحمضي-القاعدي الأرجح؟ (فحص تعويض وينتر)",
-        options = listOf("حماض استقلابي عالي الفجوة مع حماض تنفسي مرافق", "حماض استقلابي عالي الفجوة معوض تعويضاً كافياً", "حماض تنفسي وحده", "حماض استقلابي طبيعي الفجوة"),
+        options = listOf(
+            "حماض استقلابي عالي الفجوة مع حماض تنفسي مرافق",
+            "حماض استقلابي عالي الفجوة معوض تعويضاً كافياً",
+            "حماض تنفسي وحده",
+            "حماض استقلابي طبيعي الفجوة"
+        ),
         correctIndex = 0,
-        explanation = "الفجوة الصواعدية = 140 − (110 + 15) = 15 mEq/L (مرتفعة) = حماض استقلابي عالي الفجوة، لكن PaCO2 المتوقعة بمعادلة وينتر = 1.5×15+8±2 = 30.5±2، والقيمة الفعلية 45 أعلى بكثير = تعويض تنفسي غير كافٍ لوجود حماض تنفسي مرافق (اضطراب مختلط)."
+        explanation =
+            "الفجوة الصواعدية = 140 − (110 + 15) = 15 mEq/L (مرتفعة) = حماض استقلابي عالي الفجوة، لكن PaCO2 المتوقعة " +
+                "بمعادلة وينتر = 1.5×15+8±2 = 30.5±2، والقيمة الفعلية 45 أعلى بكثير = تعويض تنفسي غير كافٍ لوجود " +
+                "حماض تنفسي مرافق (اضطراب مختلط)."
     ),
     LabQuizCase(
         valuesText = "pH 7.34, PaCO2 60 mmHg, HCO3 32 mEq/L, Na 140, Cl 100",
         question = "ما الاضطراب الحمضي-القاعدي الأرجح؟",
         options = listOf("حماض تنفسي حاد", "حماض استقلابي", "حماض تنفسي مزمن معوض كلوياً", "قلاء استقلابي"),
         correctIndex = 2,
-        explanation = "الفجوة الصواعدية = 140 − (100 + 32) = 8 mEq/L (طبيعية)؛ PaCO2 مرتفعة جداً مع pH شبه طبيعي وHCO3 مرتفعة جداً = حماض تنفسي مزمن مع تعويض كلوي كامل تقريباً (لا حماضاً حاداً، لأن الحاد لا يرفع HCO3 إلى هذا الحد)."
+        explanation =
+            "الفجوة الصواعدية = 140 − (100 + 32) = 8 mEq/L (طبيعية)؛ PaCO2 مرتفعة جداً مع pH شبه طبيعي وHCO3 مرتفعة " +
+                "جداً = حماض تنفسي مزمن مع تعويض كلوي كامل تقريباً (لا حماضاً حاداً، لأن الحاد لا يرفع HCO3 إلى هذا " +
+                "الحد)."
     )
 )
 
@@ -1083,20 +1218,46 @@ private fun LabQuizTab(cases: List<LabQuizCase>) {
     var score by remember { mutableIntStateOf(0) }
     var finished by remember { mutableStateOf(false) }
     val current = cases.getOrNull(index)
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(
+            start = 16.dp,
+            end = 16.dp,
+            top = 16.dp,
+            bottom = 24.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
         if (finished) {
-            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f)), border = BorderStroke(1.dp, lineColor()), modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f)),
+                border = BorderStroke(1.dp, lineColor()),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text("انتهى الاختبار!", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
                     Text("نتيجتك: $score من ${cases.size}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Button(onClick = { index = 0; selectedOption = null; submitted = false; score = 0; finished = false }, colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary), shape = MaterialTheme.shapes.medium) {
+                    Button(
+                        onClick = { index = 0; selectedOption = null; submitted = false; score = 0; finished = false },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
                         Text("إعادة الاختبار")
                     }
                 }
             }
         } else if (current != null) {
             Text("السؤال ${index + 1} من ${cases.size} — النقاط: $score", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
-            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), modifier = Modifier.fillMaxWidth()) {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(current.valuesText, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                     Text(current.question, fontSize = 15.sp, fontWeight = FontWeight.Medium)
@@ -1138,7 +1299,12 @@ private fun LabQuizTab(cases: List<LabQuizCase>) {
                     Text("تأكيد الإجابة", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             } else {
-                Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), modifier = Modifier.fillMaxWidth()) {
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             if (selectedOption == current.correctIndex) "إجابة صحيحة ✓" else "إجابة خاطئة — الصحيح: ${current.options[current.correctIndex]}",
@@ -1380,7 +1546,13 @@ private fun ScoreSpecBlock(spec: CalcSpec) {
             }
         } else if (outcome is CalcOutcome.Rejected) {
             Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Text("لا يمكن الحساب: ${outcome.reason}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.padding(12.dp))
+                Text(
+                    "لا يمكن الحساب: ${outcome.reason}",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(12.dp)
+                )
             }
         }
     }
@@ -1506,7 +1678,13 @@ private fun NumericSpecBlock(spec: CalcSpec) {
         }
         if (errorText != null) {
             Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Text(errorText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.padding(12.dp))
+                Text(
+                    errorText,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(12.dp)
+                )
             }
         }
     }

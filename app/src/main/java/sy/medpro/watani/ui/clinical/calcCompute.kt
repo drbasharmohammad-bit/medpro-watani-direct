@@ -403,7 +403,10 @@ fun evaluateCalcSpec(specId: String, inputs: Map<String, Double>): CalcOutcome {
             val conservative = na + 8.0
             val absolute = na + 10.0
             val h48 = na + 18.0
-            CalcOutcome.Value("سقف 24 ساعة (محافظ، عالي الخطر) = ${fmt(conservative, 0)} mEq/L؛ السقف المطلق 24 ساعة = ${fmt(absolute, 0)} mEq/L؛ سقف 48 ساعة = ${fmt(h48, 0)} mEq/L")
+            CalcOutcome.Value(
+                "سقف 24 ساعة (محافظ، عالي الخطر) = ${fmt(conservative, 0)} mEq/L؛ السقف المطلق 24 ساعة = " +
+                    "${fmt(absolute, 0)} mEq/L؛ سقف 48 ساعة = ${fmt(h48, 0)} mEq/L"
+            )
         }
         "adrogue_madias" -> {
             val infNa = inputs["infusate_na"] ?: return missingInputs()
@@ -491,7 +494,10 @@ fun evaluateCalcSpec(specId: String, inputs: Map<String, Double>): CalcOutcome {
             val rv = roundTo(v, 1)
             val rNormal = roundTo(normal, 1)
             val band = if (rv <= rNormal) "ضمن الطبيعي التقريبي" else "مرتفع"
-            CalcOutcome.Value("التدرج A-a = ${fmt(rv, 1)} mmHg (PAO2 = ${fmt(pao2Alv, 1)} mmHg؛ الطبيعي التقريبي لعمر ${fmt(age, 0)} ≈ ${fmt(rNormal, 1)} mmHg) — $band")
+            CalcOutcome.Value(
+                "التدرج A-a = ${fmt(rv, 1)} mmHg (PAO2 = ${fmt(pao2Alv, 1)} mmHg؛ الطبيعي التقريبي لعمر " +
+                    "${fmt(age, 0)} ≈ ${fmt(rNormal, 1)} mmHg) — $band"
+            )
         }
         "oxygenation_index" -> {
             val fio2Pct = inputs["fio2_pct"] ?: return missingInputs()

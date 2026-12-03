@@ -296,7 +296,11 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
         Box(modifier = Modifier.fillMaxSize().padding(padding).background(MaterialTheme.colorScheme.background)) {
             when {
                 isLoading -> {
-                    Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(statusText, fontWeight = FontWeight.Bold)
@@ -309,12 +313,20 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                     }
                 }
                 auscultationEnvelope?.clips.isNullOrEmpty() -> {
-                    Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Icon(Icons.Default.CloudDownload, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
                         Spacer(modifier = Modifier.height(12.dp))
                         Text("تعذر تحميل حزمة الأصوات.", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Button(shape = MaterialTheme.shapes.medium, onClick = { loadPack() }, colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)) {
+                        Button(
+                            shape = MaterialTheme.shapes.medium,
+                            onClick = { loadPack() },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
+                        ) {
                             Text("إعادة المحاولة")
                         }
                     }
@@ -323,8 +335,16 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                     val clips = auscultationEnvelope!!.clips!!
                     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                         TabRow(selectedTabIndex = selectedTab, containerColor = MaterialTheme.colorScheme.surface) {
-                            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("مكتبة الأصوات الحقيقية", fontWeight = FontWeight.Bold) })
-                            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1; setupQuiz(clips) }, text = { Text("اختبار الإصغاء (Quiz)", fontWeight = FontWeight.Bold) })
+                            Tab(
+                                selected = selectedTab == 0,
+                                onClick = { selectedTab = 0 },
+                                text = { Text("مكتبة الأصوات الحقيقية", fontWeight = FontWeight.Bold) }
+                            )
+                            Tab(
+                                selected = selectedTab == 1,
+                                onClick = { selectedTab = 1; setupQuiz(clips) },
+                                text = { Text("اختبار الإصغاء (Quiz)", fontWeight = FontWeight.Bold) }
+                            )
                         }
                         Spacer(modifier = Modifier.height(16.dp))
                         playbackError?.let { err ->
@@ -337,7 +357,10 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                                     val isPlaying = playingClipId == clip.id
                                     Card(
                                         shape = RoundedCornerShape(12.dp),
-                                        colors = CardDefaults.cardColors(containerColor = if (isPlaying) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface),
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = if (isPlaying) MaterialTheme.colorScheme.primaryContainer
+                                                    else MaterialTheme.colorScheme.surface
+                                        ),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Row(
@@ -357,7 +380,12 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                                                 Column {
                                                     val ar = arabicClips[clip.id ?: ""]
                                                     Text(ar?.arTitle ?: clip.label ?: "صوت إصغائي", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                                    Text("الفئة: ${clip.category} • المصدر: ${clip.dataset ?: "CirCor/ICBHI"}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                                    Text(
+                                                        "الفئة: ${clip.category} • المصدر: " +
+                                                            "${clip.dataset ?: "CirCor/ICBHI"}",
+                                                        fontSize = 12.sp,
+                                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                                    )
                                                     WaveformImage(clip.waveform, repo)
                                                     if (ar != null) {
                                                         Spacer(modifier = Modifier.height(6.dp))
@@ -384,9 +412,17 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                             if (qClip != null) {
                                 val qAr = arabicClips[qClip.id ?: ""]
                                 val qCorrect = qAr?.arTitle ?: qClip.label ?: ""
-                                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(
+                                        bottom = 24.dp
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
                                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                                        Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Column(
+                                            modifier = Modifier.padding(20.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally
+                                        ) {
                                             Text(
                                                 "استمع للصوت وحدد النتيجة السريرية الأرجح:",
                                                 fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk()

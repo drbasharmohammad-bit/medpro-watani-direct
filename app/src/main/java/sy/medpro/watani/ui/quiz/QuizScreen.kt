@@ -552,7 +552,10 @@ fun QuizScreen(
                                     ) {
                                         AssistChip(
                                             onClick = { highlightKeywords = !highlightKeywords },
-                                            label = { Text(if (highlightKeywords) "تظليل الكلمات المفتاحية: مفعل" else "تفعيل تظليل الكلمات المفتاحية", fontSize = 11.sp) },
+                                            label = { Text(
+                                                if (highlightKeywords) "تظليل الكلمات المفتاحية: مفعل"
+                                                else "تفعيل تظليل الكلمات المفتاحية",
+                                                fontSize = 11.sp) },
                                             leadingIcon = {
                                                 Icon(Icons.Default.Highlight, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
                                             }
@@ -1447,7 +1450,11 @@ fun QuestionCard(
                                 color = MaterialTheme.colorScheme.error
                             )
                             Spacer(modifier = Modifier.height(6.dp))
-                            OutlinedButton(border = BorderStroke(1.dp, if (dark) DarkPrimaryLift else MaroonPrimary), shape = MaterialTheme.shapes.medium, onClick = ex.retry) {
+                            OutlinedButton(
+                                border = BorderStroke(1.dp, if (dark) DarkPrimaryLift else MaroonPrimary),
+                                shape = MaterialTheme.shapes.medium,
+                                onClick = ex.retry
+                            ) {
                                 Text("إعادة تحميل الشرح", fontSize = 13.sp)
                             }
                         }

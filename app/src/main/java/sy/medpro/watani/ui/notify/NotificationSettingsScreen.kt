@@ -249,7 +249,8 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                     Text("وقت تذكير الدراسة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        "الساعة ${fmtTime(config.hour, config.minute)} — وقت تذكير الدراسة اليومي (والمنبّه القوي معه). لتنبيه الأخطاء وسؤال اليوم وقتاهما داخل بطاقتيهما بقسم «الظهور على شاشة القفل».",
+                        "الساعة ${fmtTime(config.hour, config.minute)} — وقت تذكير الدراسة اليومي (والمنبّه القوي " +
+                            "معه). لتنبيه الأخطاء وسؤال اليوم وقتاهما داخل بطاقتيهما بقسم «الظهور على شاشة القفل».",
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                     )
@@ -282,7 +283,8 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                     Text("منبّه الدراسة القوي (ملء الشاشة)", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        "بدل الإشعار العادي: في وقت تذكير الدراسة تضيء شاشة كاملة فوق القفل «حان وقت الدراسة» مع هدف اليوم وزر بدء أو تأجيل عشر دقائق. يعمل مع تذكير الدراسة اليومي حين يكون مفعّلًا.",
+                        "بدل الإشعار العادي: في وقت تذكير الدراسة تضيء شاشة كاملة فوق القفل «حان وقت الدراسة» مع هدف " +
+                            "اليوم وزر بدء أو تأجيل عشر دقائق. يعمل مع تذكير الدراسة اليومي حين يكون مفعّلًا.",
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                     )
@@ -350,7 +352,8 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                     Text("تنبيه مراجعة الأخطاء", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        "إشعار يومي واحد بعدد أسئلة «بنك أخطائي» التي حان وقت مراجعتها — لا يُرسل إن لم يوجد مستحقّات. زره «ابدأ المراجعة» يفتح جلسة المراجعة مباشرة.",
+                        "إشعار يومي واحد بعدد أسئلة «بنك أخطائي» التي حان وقت مراجعتها — لا يُرسل إن لم يوجد " +
+                            "مستحقّات. زره «ابدأ المراجعة» يفتح جلسة المراجعة مباشرة.",
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                     )
@@ -391,7 +394,8 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                     Text("سؤال اليوم صباحًا", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        "كل صباح يصلك سؤال اليوم على شاشة القفل بنصّه ومادته، والنقر عليه يفتح شاشة «التحدي اليومي» لحلّه فورًا. يحتاج بنوكًا محمّلة على جهازك.",
+                        "كل صباح يصلك سؤال اليوم على شاشة القفل بنصّه ومادته، والنقر عليه يفتح شاشة «التحدي اليومي» " +
+                            "لحلّه فورًا. يحتاج بنوكًا محمّلة على جهازك.",
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                     )
@@ -423,7 +427,9 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
             // ---------------- بطاقة العدّاد الدائمة ----------------
             ToggleCard(
                 title = "بطاقة العدّاد على شاشة القفل",
-                description = "بطاقة ثابتة صامتة أعلى إشعارات القفل: كم بقي على الامتحان الوطني وشريط تقدم هدف اليوم — تتحدث وحدها عند منتصف الليل وبعد جلساتك وعند فتح التطبيق.",
+                description =
+                    "بطاقة ثابتة صامتة أعلى إشعارات القفل: كم بقي على الامتحان الوطني وشريط تقدم هدف اليوم — تتحدث " +
+                        "وحدها عند منتصف الليل وبعد جلساتك وعند فتح التطبيق.",
                 enabled = config.countdownCardEnabled,
                 onToggle = { onToggle("countdown", it) }
             )

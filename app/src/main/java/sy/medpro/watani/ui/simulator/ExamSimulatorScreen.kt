@@ -303,7 +303,11 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
                                     Text("بيئة محاكاة الامتحان الطبي الموحد", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                    Text("توقيت معياري • شطب الخيارات • القيم المخبرية • تقرير تحليلي", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                                    Text(
+                                        "توقيت معياري • شطب الخيارات • القيم المخبرية • تقرير تحليلي",
+                                        color = Color.White.copy(alpha = 0.8f),
+                                        fontSize = 12.sp
+                                    )
                                 }
                             }
                         }

@@ -992,7 +992,8 @@ private fun FaHome(
                             fontSize = 14.5.sp, color = faHeading()
                         )
                         Text(
-                            "${banks.count ?: 499} سؤالًا كما هي مطبوعة في خمسة اختبارات (${banks.keyed ?: 486} بمفتاح مطبوع، ${banks.unkeyed ?: 13} بلا مفتاح تُعرض بلا تصحيح آلي)",
+                            "${banks.count ?: 499} سؤالًا كما هي مطبوعة في خمسة اختبارات (${banks.keyed ?: 486} " +
+                                "بمفتاح مطبوع، ${banks.unkeyed ?: 13} بلا مفتاح تُعرض بلا تصحيح آلي)",
                             fontFamily = NotoSansArabicFontFamily,
                             fontSize = 11.8.sp, lineHeight = 18.sp, color = faMuted()
                         )

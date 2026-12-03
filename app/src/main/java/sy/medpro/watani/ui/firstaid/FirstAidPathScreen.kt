@@ -92,7 +92,8 @@ fun FirstAidPathScreen(
                 // package ALSO carries its integration sessions, and
                 // the two add up to the index's full unit count —
                 // Step 1: 77 + 10 = 87 · Step 2: 61 + 6 = 67.
-                subtitle = "${pathIds.size} وحدة بالمسار + ${sessionIds.size} جلسات تكامل = ${units.size} بالحزمة · ${index.systems.orEmpty().size} نظامًا بترتيب فصول الكتاب",
+                subtitle = "${pathIds.size} وحدة بالمسار + ${sessionIds.size} جلسات تكامل = ${units.size} بالحزمة · " +
+                        "${index.systems.orEmpty().size} نظامًا بترتيب فصول الكتاب",
                 onBack = onBack
             )
         }

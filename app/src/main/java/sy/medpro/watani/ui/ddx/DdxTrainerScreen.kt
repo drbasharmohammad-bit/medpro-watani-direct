@@ -862,7 +862,8 @@ private fun DdxCasePlay(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    "${status.diagnosisAr ?: status.diagnosisEn ?: ""} — ${if (status.markedByStudent) "مُعلَّم في مجموعتك" else "غير مُعلَّم في مجموعتك"}",
+                                    "${status.diagnosisAr ?: status.diagnosisEn ?: ""} — " +
+                                "${if (status.markedByStudent) "مُعلَّم في مجموعتك" else "غير مُعلَّم في مجموعتك"}",
                                     fontSize = 13.sp
                                 )
                             }

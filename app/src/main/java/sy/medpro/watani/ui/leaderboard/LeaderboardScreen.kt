@@ -263,7 +263,8 @@ fun LeaderboardScreen() {
                                             Box(contentAlignment = Alignment.Center) {
                                                 Text(
                                                     "${user.rank}",
-                                                    color = if (user.rank <= 3) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    color = if (user.rank <= 3) MaterialTheme.colorScheme.onPrimary
+                                                            else MaterialTheme.colorScheme.onSurfaceVariant,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                             }

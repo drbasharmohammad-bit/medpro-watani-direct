@@ -2232,7 +2232,10 @@ class MainActivity : ComponentActivity() {
                                                                     if (casesEntry != null) {
                                                                         Card(
                                                                             shape = MaterialTheme.shapes.large,
-                                                                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                                                            colors = CardDefaults.cardColors(
+                                                                                containerColor =
+                                                                                    MaterialTheme.colorScheme.surface
+                                                                            ),
                                                                             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                                                                             modifier = Modifier.fillMaxWidth()
                                                                         ) {
@@ -2254,7 +2257,11 @@ class MainActivity : ComponentActivity() {
                                                                                         )
                                                                                         Spacer(modifier = Modifier.height(4.dp))
                                                                                         Text(
-                                                                                            text = "عدد الحالات: ${casesEntry.count ?: 436} | الحجم: ${((casesEntry.size ?: 0) / 1024)} كيلوبايت",
+                                                                                            text = "عدد الحالات: " +
+                                                                                "${casesEntry.count ?: 436} " +
+                                                                                "| الحجم: " +
+                                                                                "${((casesEntry.size ?: 0) / 1024)} " +
+                                                                                "كيلوبايت",
                                                                                             fontSize = 13.sp,
                                                                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                                                                         )
@@ -2279,7 +2286,13 @@ class MainActivity : ComponentActivity() {
                                                                                         shape = MaterialTheme.shapes.small,
                                                                                         modifier = Modifier.fillMaxWidth()
                                                                                     ) {
-                                                                                        Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                                                        Icon(
+                                                                                            Icons.Default.CloudDownload,
+                                                                                            contentDescription = null,
+                                                                                            modifier = Modifier.size(
+                                                                                                18.dp
+                                                                                            )
+                                                                                        )
                                                                                         Spacer(modifier = Modifier.width(8.dp))
                                                                                         Text("تحميل الحالات السريرية", fontSize = 14.sp)
                                                                                     }

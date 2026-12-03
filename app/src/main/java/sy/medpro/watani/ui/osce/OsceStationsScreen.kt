@@ -315,7 +315,12 @@ fun OsceStationsScreen(onBack: () -> Unit) {
                                 Column(modifier = Modifier.padding(16.dp)) {
                                     Text("محطات الامتحان السريري العملي (OSCE)", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text("محطات تقييم سريري معيارية تغطي مهارات الفحص، التواصل، قراءة الاستقصاءات، وإعطاء خطة التدبير الإسعافي.", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
+                                    Text(
+                                        "محطات تقييم سريري معيارية تغطي مهارات الفحص، التواصل، قراءة الاستقصاءات، " +
+                                            "وإعطاء خطة التدبير الإسعافي.",
+                                        color = Color.White.copy(alpha = 0.9f),
+                                        fontSize = 12.sp
+                                    )
                                 }
                             }
                         }
@@ -347,7 +352,12 @@ fun OsceStationsScreen(onBack: () -> Unit) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(station.title ?: "", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                                         Spacer(modifier = Modifier.height(2.dp))
-                                        Text("التخصص: ${station.specialty ?: "عام"} • المدة: ${(station.durationSec ?: 300) / 60} دقائق", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                                        Text(
+                                            "التخصص: ${station.specialty ?: "عام"} • المدة: " +
+                                                "${(station.durationSec ?: 300) / 60} دقائق",
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                        )
                                     }
                                     Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = brandInk())
                                 }
@@ -386,7 +396,11 @@ private fun OsceStationDetailScreen(
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(station.title ?: "", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = brandInk())
-            Text("المدة الزمنية للمحطة: ${(station.durationSec ?: 300) / 60} دقائق", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+            Text(
+                "المدة الزمنية للمحطة: ${(station.durationSec ?: 300) / 60} دقائق",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            )
         }
 
         item {

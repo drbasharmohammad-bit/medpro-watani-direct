@@ -495,7 +495,13 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
                 ) {
                     Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Surface(color = brandInk(), shape = RoundedCornerShape(8.dp)) {
-                            Text("$pos", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                            Text(
+                                "$pos",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(step.ar ?: "", fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))

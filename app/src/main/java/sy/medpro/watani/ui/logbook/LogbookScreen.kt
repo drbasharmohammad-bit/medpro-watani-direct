@@ -120,7 +120,8 @@ private fun LogbookSignedOutState() {
         Text("سجلّك مربوط بحسابك", fontWeight = FontWeight.Bold, fontSize = 17.sp)
         Spacer(Modifier.height(6.dp))
         Text(
-            "سجلّ الحالات بياناتك الشخصية: تُحفظ على جهازك فورًا وتُزامَن سحابيًا مع حساب Google الخاص بك، فتصلها من أي جهاز تدخل منه بنفس الحساب ولا تضيع بحذف التطبيق. سجّل دخولك لبدء التوثيق.",
+            "سجلّ الحالات بياناتك الشخصية: تُحفظ على جهازك فورًا وتُزامَن سحابيًا مع حساب Google الخاص بك، فتصلها من " +
+                "أي جهاز تدخل منه بنفس الحساب ولا تضيع بحذف التطبيق. سجّل دخولك لبدء التوثيق.",
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
             textAlign = TextAlign.Center
@@ -381,7 +382,12 @@ private fun LogbookEntryCard(entry: LogbookEntry, onClick: () -> Unit) {
                 Text(headline, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
             }
             if (entry.diagnosis.isNotBlank() && entry.diagnosis != headline) {
-                Text("التشخيص: ${entry.diagnosis}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+                Text(
+                    "التشخيص: ${entry.diagnosis}",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
             }
             if (entry.tags.isNotEmpty()) {
                 Text(

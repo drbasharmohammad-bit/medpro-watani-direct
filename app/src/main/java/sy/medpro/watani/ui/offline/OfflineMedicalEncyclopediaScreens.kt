@@ -141,7 +141,9 @@ private val offlineEponymsList = listOf(
         englishName = "Courvoisier's Law",
         specialty = "الجراحة العامة",
         clinicalDescription = "مرارة مجسوسة متضخمة غير مؤلمة مترافقة مع يرقان انسدادي.",
-        associatedCondition = "سرطان رأس البنكرياس أو أورام الطرق الصفراوية القاصية (وليس الحصيات الصفراوية لأن التهاب المرارة الحصوي المزمن يؤدي لتليف المرارة فلا تتمدد).",
+        associatedCondition =
+            "سرطان رأس البنكرياس أو أورام الطرق الصفراوية القاصية (وليس الحصيات الصفراوية لأن التهاب المرارة الحصوي " +
+                "المزمن يؤدي لتليف المرارة فلا تتمدد).",
         nationalExamKey = "يرقان انسدادي غير مؤلم + مرارة مجسوسة غير مؤلمة + نقص وزن = سرطان رأس البنكرياس حتى يثبت العكس.",
         reference = "Bailey & Love's Surgery"
     ),
@@ -150,7 +152,9 @@ private val offlineEponymsList = listOf(
         arabicName = "علامة روفزينغ وعلامة البسواس والسادة",
         englishName = "Rovsing, Psoas & Obturator Signs",
         specialty = "الجراحة العامة",
-        clinicalDescription = "• روفزينغ: ألم في الحفرة الحرقفية اليمنى عند جس الحفرة الحرقفية اليسرى.\n• البسواس: ألم عند بسط الفخذ الأيمن (زائدة خلف الأعور).\n• السادة: ألم عند الدوران الداخلي للفخذ الأيمن المثني (زائدة حوضية).",
+        clinicalDescription =
+            "• روفزينغ: ألم في الحفرة الحرقفية اليمنى عند جس الحفرة الحرقفية اليسرى.\n• البسواس: ألم عند بسط الفخذ " +
+                "الأيمن (زائدة خلف الأعور).\n• السادة: ألم عند الدوران الداخلي للفخذ الأيمن المثني (زائدة حوضية).",
         associatedCondition = "التهاب الزائدة الدودية الحاد وتحديد توضعها التشريحي.",
         nationalExamKey = "إيجابية علامة البسواس تدل على زائدة خلف الأعور (Retrocecal)، بينما إيجابية السادة تدل على زائدة حوضية (Pelvic).",
         reference = "Sabiston Textbook of Surgery"
@@ -160,9 +164,13 @@ private val offlineEponymsList = listOf(
         arabicName = "ثلاثية ويبل",
         englishName = "Whipple's Triad",
         specialty = "الباطنة والغدد",
-        clinicalDescription = "1) أعراض نقص سكر الدم (تعرق، رجفان، تخليط) + 2) توثيق سكر دم منخفض (< 50 ملغ/دل) أثناء النوبة + 3) زوال الأعراض فوراً بعد إعطاء الغلوكوز.",
+        clinicalDescription =
+            "1) أعراض نقص سكر الدم (تعرق، رجفان، تخليط) + 2) توثيق سكر دم منخفض (< 50 ملغ/دل) أثناء النوبة + 3) زوال " +
+                "الأعراض فوراً بعد إعطاء الغلوكوز.",
         associatedCondition = "الورم الجزيري المفرز للأنسولين (Insulinoma).",
-        nationalExamKey = "للتفريق بين الورم المفرز للأنسولين وحقن الأنسولين الخارجي: الببتيد C (C-peptide) يكون مرتفعاً في الـ Insulinoma ومنخفضاً في الحقن الخارجي.",
+        nationalExamKey =
+            "للتفريق بين الورم المفرز للأنسولين وحقن الأنسولين الخارجي: الببتيد C (C-peptide) يكون مرتفعاً في الـ " +
+                "Insulinoma ومنخفضاً في الحقن الخارجي.",
         reference = "Harrison's Principles of Internal Medicine"
     ),
     MedicalEponymEntry(
@@ -172,7 +180,9 @@ private val offlineEponymsList = listOf(
         specialty = "العصبية والجراحة العصبية",
         clinicalDescription = "1) فرط التوتر الشرياني (اتساع ضغط النبض) + 2) بطء القلب الانعكاسي + 3) اضطراب نظم التنفس (Cheyne-Stokes).",
         associatedCondition = "ارتفاع التوتر داخل القحف الشديد (Increased ICP) والانفتاق الدماغي الوشيك.",
-        nationalExamKey = "تعاكس تماماً علامات الصدمة النزفية (التي تتظاهر بهبوط ضغط وتسرع قلب). التدبير الإسعافي: رفع الرأس 30 درجة، فرط تهوية معتدل، ومانيتول أو ملحي مفرط التوتر.",
+        nationalExamKey =
+            "تعاكس تماماً علامات الصدمة النزفية (التي تتظاهر بهبوط ضغط وتسرع قلب). التدبير الإسعافي: رفع الرأس 30 " +
+                "درجة، فرط تهوية معتدل، ومانيتول أو ملحي مفرط التوتر.",
         reference = "ATLS & Greenberg Neurosurgery"
     ),
     MedicalEponymEntry(
@@ -190,7 +200,9 @@ private val offlineEponymsList = listOf(
         arabicName = "متلازمة هورنر",
         englishName = "Horner's Syndrome",
         specialty = "الباطنة الصدرية والعصبية",
-        clinicalDescription = "الثلاثية الكلاسيكية: 1) تقبض الحدقة (Miosis) + 2) إطراق الجفن العلوي (Ptosis) + 3) غياب التعرق في نصف الوجه الموافق (Anhidrosis) مع خوص ظاهري.",
+        clinicalDescription =
+            "الثلاثية الكلاسيكية: 1) تقبض الحدقة (Miosis) + 2) إطراق الجفن العلوي (Ptosis) + 3) غياب التعرق في نصف " +
+                "الوجه الموافق (Anhidrosis) مع خوص ظاهري.",
         associatedCondition = "ورم قمة الرئة (ورم بانكوست Pancoast Tumor) لغزوه السلسلة الودية الرقبية، أو تسلخ الشريان السباتي، أو متلازمة فالنبرغ.",
         nationalExamKey = "مدخن لديه ألم كتف ينتشر للجانب الإنسي للذراع (C8-T1) مع ثلاثية هورنر = ورم بانكوست في قمة الرئة.",
         reference = "Harrison's Internal Medicine"
@@ -200,7 +212,9 @@ private val offlineEponymsList = listOf(
         arabicName = "علامتا تروسو وشفوستيك",
         englishName = "Trousseau & Chvostek Signs",
         specialty = "الباطنة والجراحة",
-        clinicalDescription = "• تروسو: تشنج رسغي مشطي (يد المولدة) عند نفخ كم جهاز الضغط فوق الضغط الانقباضي لمدة 3 دقائق.\n• شفوستيك: تقلص عضلات الوجه المماثلة عند القرع على العصب الوجهي أمام الأذن.",
+        clinicalDescription =
+            "• تروسو: تشنج رسغي مشطي (يد المولدة) عند نفخ كم جهاز الضغط فوق الضغط الانقباضي لمدة 3 دقائق.\n• " +
+                "شفوستيك: تقلص عضلات الوجه المماثلة عند القرع على العصب الوجهي أمام الأذن.",
         associatedCondition = "نقص كالسيوم الدم الحاد (Hypocalcemia) — أشيع أسبابه الجراحية أذية أو استئصال جارات الدرق بالخطأ أثناء استئصال الدرق التام.",
         nationalExamKey = "علامة تروسو أكثر نوعية من علامة شفوستيك لنقص الكالسيوم. على تخطيط القلب يسبب نقص الكالسيوم تطاول القطعة QT.",
         reference = "Sabiston & Harrison's"
@@ -210,9 +224,13 @@ private val offlineEponymsList = listOf(
         arabicName = "داء كاواساكي (المتلازمة الجلدية المخاطية العقدية)",
         englishName = "Kawasaki Disease (CRASH & Burn)",
         specialty = "طب الأطفال",
-        clinicalDescription = "حمى مستمرة ≥ 5 أيام + 4 من 5 معايير: التهاب ملتحمة ثنائي الجانب غير قيحي، تغيرات فموية (لسان الفريز وتشقق الشفاه)، طفح متعدد الأشكال، تغيرات بالأطراف (وذمة وتوسف)، وضخامة عقدة رقبية.",
+        clinicalDescription =
+            "حمى مستمرة ≥ 5 أيام + 4 من 5 معايير: التهاب ملتحمة ثنائي الجانب غير قيحي، تغيرات فموية (لسان الفريز " +
+                "وتشقق الشفاه)، طفح متعدد الأشكال، تغيرات بالأطراف (وذمة وتوسف)، وضخامة عقدة رقبية.",
         associatedCondition = "التهاب أوعية متوسطة الحجم عند الأطفال يصيب الشرايين الإكليلية.",
-        nationalExamKey = "الاختلاط الأخطر هو أمهات دم الشرايين الإكليلية (تُكشف بالإيكو القلبي). العلاج النوعي الفوري: الغلوبولين المناعي الوريدي (IVIG) + الأسبرين (الحالة الاستثنائية لإعطاء الأسبرين عند الأطفال).",
+        nationalExamKey =
+            "الاختلاط الأخطر هو أمهات دم الشرايين الإكليلية (تُكشف بالإيكو القلبي). العلاج النوعي الفوري: الغلوبولين " +
+                "المناعي الوريدي (IVIG) + الأسبرين (الحالة الاستثنائية لإعطاء الأسبرين عند الأطفال).",
         reference = "Nelson Textbook of Pediatrics"
     ),
     MedicalEponymEntry(
@@ -220,7 +238,9 @@ private val offlineEponymsList = listOf(
         arabicName = "متلازمة بلومر-فينسون (باترسون-كيلي)",
         englishName = "Plummer-Vinson Syndrome",
         specialty = "الباطنة الهضمية والدمويات",
-        clinicalDescription = "الثلاثية: 1) فقر دم بعوز الحديد + 2) عسر بلع للجوامل بسبب وترات المريء العلوية (Esophageal Webs) + 3) التهاب لسان ضموري وتقعر الأظافر (Koilonychia).",
+        clinicalDescription =
+            "الثلاثية: 1) فقر دم بعوز الحديد + 2) عسر بلع للجوامل بسبب وترات المريء العلوية (Esophageal Webs) + 3) " +
+                "التهاب لسان ضموري وتقعر الأظافر (Koilonychia).",
         associatedCondition = "عامل خطورة مؤهب لسرطان المريء حرشفي الخلايا (Squamous Cell Carcinoma) في القسم العلوي/المتوسط للمريء.",
         nationalExamKey = "تعالج الوترات وعسر البلع غالباً بتعويض الحديد وتوسيع المريء بالتنظير عند الحاجة مع المراقبة لنفي التسرطن.",
         reference = "Harrison's Internal Medicine"
@@ -274,8 +294,13 @@ private val offlineEcgCases = listOf(
             "المسافات R-R غير متساوية إطلاقاً وبلا أي نمط متكرر.",
             "مركبات QRS ضيقة (إلا بوجود حصار غصن مرافق أو ممر إضافي WPW)."
         ),
-        firstLineManagement = "إذا كان غير مستقر هيموديناميكياً -> صدمة كهربائية متزامنة فورية. إذا كان مستقراً -> ضبط السرعة بحاصرات بيتا أو حاصرات الكالسيوم اللاثنائية الهيدروبيريدين (Diltiazem/Verapamil) + تقييم التميع بحرز CHA2DS2-VASc.",
-        examTrap = "الرجفان الأذيني الصمامي (تضيق التاجي المتوسط/الشديد أو صمام صنعي ميكانيكي) يُميّع حصراً بالوارفارين وليس بمضادات التخثر الفموية المباشرة (DOACs).",
+        firstLineManagement =
+            "إذا كان غير مستقر هيموديناميكياً -> صدمة كهربائية متزامنة فورية. إذا كان مستقراً -> ضبط السرعة بحاصرات " +
+                "بيتا أو حاصرات الكالسيوم اللاثنائية الهيدروبيريدين (Diltiazem/Verapamil) + تقييم التميع بحرز " +
+                "CHA2DS2-VASc.",
+        examTrap =
+            "الرجفان الأذيني الصمامي (تضيق التاجي المتوسط/الشديد أو صمام صنعي ميكانيكي) يُميّع حصراً بالوارفارين " +
+                "وليس بمضادات التخثر الفموية المباشرة (DOACs).",
         reference = "ESC Atrial Fibrillation Guidelines",
         attribution = "المصدر: R.W. Koster (ECGPedia) — CC BY-SA 3.0",
     ),
@@ -306,7 +331,9 @@ private val offlineEcgCases = listOf(
             "مركبات QRS عريضة (> 120 ميلي ثانية) ومتشابهة الشكل ومتتالية بسرعة > 100/د.",
             "افتراق أذيني بطيني (AV Dissociation) + ضربات التحام (Fusion Beats) وضربات اقتناص (Capture Beats) وهي علامات واسمة لـ VT."
         ),
-        firstLineManagement = "• نبض غائب (Pulseless VT): صدمة غير متزامنة (Defibrillation) + إنعاش قلبي رئوي.\n• نبض موجود وغير مستقر: صدمة كهربائية متزامنة.\n• نبض موجود ومستقر: Amiodarone أو Procainamide وريدياً.",
+        firstLineManagement =
+            "• نبض غائب (Pulseless VT): صدمة غير متزامنة (Defibrillation) + إنعاش قلبي رئوي.\n• نبض موجود وغير " +
+                "مستقر: صدمة كهربائية متزامنة.\n• نبض موجود ومستقر: Amiodarone أو Procainamide وريدياً.",
         examTrap = "أي تسرع قلب عريض المركب لدى مريض لديه قصة احتشاء عضلة قلبية سابق يُعامل على أنه تسرع بطيني (VT) حتى يثبت العكس، ويُمنع إعطاء الفيراباميل.",
         reference = "AHA ACLS Guidelines",
         attribution = "المصدر: Glenlarson — ملكية عامة",
@@ -323,7 +350,9 @@ private val offlineEcgCases = listOf(
             "المرحلة المتوسطة: تطاول PR، تسطح واختفاء موجة P، وتعريض مركب QRS.",
             "المرحلة النهائية قبل الرجفان البطيني: موجة الجيب (Sine Wave Pattern)."
         ),
-        firstLineManagement = "الخطوة الأولى الفورية لحماية غشاء الخلية القلبية هي: غلوكونات الكالسيوم الوريدية (IV Calcium Gluconate)، يتبعها الأنسولين مع الغلوكوز لإدخال البوتاسيوم للخلايا.",
+        firstLineManagement =
+            "الخطوة الأولى الفورية لحماية غشاء الخلية القلبية هي: غلوكونات الكالسيوم الوريدية (IV Calcium " +
+                "Gluconate)، يتبعها الأنسولين مع الغلوكوز لإدخال البوتاسيوم للخلايا.",
         examTrap = "غلوكونات الكالسيوم لا تخفض رقم البوتاسيوم في الدم بل تثبت غشاء العضلة القلبية فوراً ريثما تعمل الأدوية الخافضة للبوتاسيوم.",
         reference = "Harrison's Internal Medicine",
         attribution = "المصدر: Agbayani وGonzales — CC BY 4.0",
@@ -375,7 +404,15 @@ fun EponymsAtlasScreen(onBack: () -> Unit) {
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedSpecialty by remember { mutableStateOf("الكل") }
-    val specialties = listOf("الكل", "الجراحة العامة", "الباطنة الهضمية والجراحة", "الباطنة والغدد", "العصبية والجراحة العصبية", "الباطنة الصدرية والعصبية", "طب الأطفال")
+    val specialties = listOf(
+        "الكل",
+        "الجراحة العامة",
+        "الباطنة الهضمية والجراحة",
+        "الباطنة والغدد",
+        "العصبية والجراحة العصبية",
+        "الباطنة الصدرية والعصبية",
+        "طب الأطفال"
+    )
 
     val filtered = remember(searchQuery, selectedSpecialty) {
         offlineEponymsList.filter { item ->
@@ -682,7 +719,12 @@ fun OfflineEcgAtlasScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("جدول توضع الاحتشاء السريع والشريان الموافق (STEMI Localization)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+                        Text(
+                            "جدول توضع الاحتشاء السريع والشريان الموافق (STEMI Localization)",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = brandInk()
+                        )
                         Spacer(modifier = Modifier.height(8.dp))
                         val rows = listOf(
                             Triple("V1 – V2", "حاجزي (Septal)", "الفرع الحاجزي من LAD"),
@@ -1131,7 +1173,10 @@ fun OfflineClinicalCalculatorsScreen(onBack: () -> Unit, initialTab: Int = 0) {
                 val anionGap = na - (cl + hco3)
 
                 val disorder = when {
-                    ph < 7.35f && hco3 < 22f -> if (anionGap > 12f) "حماض استقلابي مرتفع الفجوة الأنيونية (High Anion Gap Metabolic Acidosis - MUDPILES/DKA)" else "حماض استقلابي طبيعي الفجوة الأنيونية (مفرط الكلور - إسهال أو RTA)"
+                    ph < 7.35f && hco3 < 22f ->
+                        if (anionGap > 12f) "حماض استقلابي مرتفع الفجوة الأنيونية (High Anion Gap Metabolic Acidosis " +
+                            "- MUDPILES/DKA)"
+                            else "حماض استقلابي طبيعي الفجوة الأنيونية (مفرط الكلور - إسهال أو RTA)"
                     ph < 7.35f && pco2 > 45f -> "حماض تنفسي (Respiratory Acidosis - نقص تهوية / COPD)"
                     ph > 7.45f && hco3 > 26f -> "قلاء استقلابي (Metabolic Alkalosis - إقياءات متكررة / تضيق بواب / مدرات)"
                     ph > 7.45f && pco2 < 35f -> "قلاء تنفسي (Respiratory Alkalosis - فرط تهوية / صمة رئوية)"
@@ -1155,23 +1200,58 @@ fun OfflineClinicalCalculatorsScreen(onBack: () -> Unit, initialTab: Int = 0) {
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(disorder, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 Spacer(modifier = Modifier.height(6.dp))
-                                Text("الفجوة الأنيونية (Anion Gap): ${String.format("%.1f", anionGap)} mEq/L (الطبيعي 8–12)", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+                                Text(
+                                    "الفجوة الأنيونية (Anion Gap): ${String.format("%.1f", anionGap)} mEq/L (الطبيعي " +
+                                        "8–12)",
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    fontSize = 13.sp
+                                )
                             }
                         }
                     }
 
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(value = phInput, onValueChange = { phInput = it }, label = { Text("pH") }, modifier = Modifier.weight(1f), singleLine = true)
-                            OutlinedTextField(value = pco2Input, onValueChange = { pco2Input = it }, label = { Text("PaCO2") }, modifier = Modifier.weight(1f), singleLine = true)
-                            OutlinedTextField(value = hco3Input, onValueChange = { hco3Input = it }, label = { Text("HCO3-") }, modifier = Modifier.weight(1f), singleLine = true)
+                            OutlinedTextField(
+                                value = phInput,
+                                onValueChange = { phInput = it },
+                                label = { Text("pH") },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = pco2Input,
+                                onValueChange = { pco2Input = it },
+                                label = { Text("PaCO2") },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = hco3Input,
+                                onValueChange = { hco3Input = it },
+                                label = { Text("HCO3-") },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true
+                            )
                         }
                     }
 
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(value = naInput, onValueChange = { naInput = it }, label = { Text("Na+ (mEq/L)") }, modifier = Modifier.weight(1f), singleLine = true)
-                            OutlinedTextField(value = clInput, onValueChange = { clInput = it }, label = { Text("Cl- (mEq/L)") }, modifier = Modifier.weight(1f), singleLine = true)
+                            OutlinedTextField(
+                                value = naInput,
+                                onValueChange = { naInput = it },
+                                label = { Text("Na+ (mEq/L)") },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = clInput,
+                                onValueChange = { clInput = it },
+                                label = { Text("Cl- (mEq/L)") },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true
+                            )
                         }
                     }
                 }

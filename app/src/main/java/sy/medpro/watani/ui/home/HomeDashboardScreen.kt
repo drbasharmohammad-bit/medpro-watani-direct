@@ -771,7 +771,8 @@ private fun MyDayGoalsCard() {
                     if (snapshot.hasBank && snapshot.autoGoal > 0) {
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            "اقتراح اختياري من التطبيق: ${snapshot.autoGoal} سؤالًا في اليوم (المتبقي ${snapshot.remaining} سؤالًا على ${snapshot.daysLeft} يومًا حتى الامتحان).",
+                            "اقتراح اختياري من التطبيق: ${snapshot.autoGoal} سؤالًا في اليوم (المتبقي " +
+                                "${snapshot.remaining} سؤالًا على ${snapshot.daysLeft} يومًا حتى الامتحان).",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                         )
