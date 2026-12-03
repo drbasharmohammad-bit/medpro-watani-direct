@@ -490,38 +490,44 @@ tasks.named("detekt") { dependsOn(verifyFileLength) }
 // exec data (its report collects **/*.exec, which includes this
 // task's per-fork exec files).
 // ---------------------------------------------------------------------------
-tasks.named<Test>("testDebugUnitTest") {
-  exclude("sy/medpro/watani/integration/**")
-}
-
-val testDebugIntegrationUnitTest = tasks.register<Test>("testDebugIntegrationUnitTest") {
-  group = "verification"
-  description =
-    "Layer-3 integration tests (sy.medpro.watani.integration.*), " +
-      "one fresh JVM per class (forkEvery = 1) — Wave-5 flake cure #2."
+// Wiring note (run 47111777399): AGP creates testDebugUnitTest in
+// its own afterEvaluate, so any tasks.named() lookup at script
+// evaluation time throws "Task with name 'testDebugUnitTest' not
+// found". All wiring below therefore lives in afterEvaluate — the
+// Android plugin's callback was registered first (plugins block),
+// so the AGP task exists by the time this block runs.
+afterEvaluate {
   val unitTest = tasks.named<Test>("testDebugUnitTest").get()
-  testClassesDirs = unitTest.testClassesDirs
-  classpath = unitTest.classpath
-  // Compile parity with the AGP unit-test task: reuse its own task
-  // dependencies (compile + resource processing) so this task also
-  // works when invoked on its own (the Layer-3 CI step does that).
-  dependsOn(unitTest.dependsOn)
-  forkEvery = 1
-  maxParallelForks = 1
-  filter {
-    includeTestsMatching("sy.medpro.watani.integration.*")
-  }
-  // Same reporting shape as the AGP task so the CI summary/upload
-  // globs keep finding one XML per class.
-  reports {
-    junitXml.required.set(true)
-    html.required.set(true)
-  }
-}
+  unitTest.exclude("sy/medpro/watani/integration/**")
 
-// The JaCoCo report (and through it the coverage floor) must run
-// AFTER the isolated integration task, or its exec data would be
-// missing from the measured coverage.
-tasks.named("jacocoTestReport") {
-  dependsOn(testDebugIntegrationUnitTest)
+  val testDebugIntegrationUnitTest = tasks.register<Test>("testDebugIntegrationUnitTest") {
+    group = "verification"
+    description =
+      "Layer-3 integration tests (sy.medpro.watani.integration.*), " +
+        "one fresh JVM per class (forkEvery = 1) — Wave-5 flake cure #2."
+    testClassesDirs = unitTest.testClassesDirs
+    classpath = unitTest.classpath
+    // Compile parity with the AGP unit-test task: reuse its own task
+    // dependencies (compile + resource processing) so this task also
+    // works when invoked on its own (the Layer-3 CI step does that).
+    dependsOn(unitTest.dependsOn)
+    forkEvery = 1
+    maxParallelForks = 1
+    filter {
+      includeTestsMatching("sy.medpro.watani.integration.*")
+    }
+    // Same reporting shape as the AGP task so the CI summary/upload
+    // globs keep finding one XML per class.
+    reports {
+      junitXml.required.set(true)
+      html.required.set(true)
+    }
+  }
+
+  // The JaCoCo report (and through it the coverage floor) must run
+  // AFTER the isolated integration task, or its exec data would be
+  // missing from the measured coverage.
+  tasks.named("jacocoTestReport") {
+    dependsOn(testDebugIntegrationUnitTest)
+  }
 }
