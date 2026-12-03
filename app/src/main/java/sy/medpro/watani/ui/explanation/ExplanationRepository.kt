@@ -772,36 +772,12 @@ class ExplanationRepository(
     private fun shardTempFile(shardName: String): File =
         File(explanationDir(), "${shardHash(shardName)}.tmp")
 
-    /** N5: deletes one legacy cache file, swallowing any failure — the
-     * sweep continues with the next file either way. */
-    private fun deleteLegacyQuietly(file: java.io.File) {
-        try {
-            file.delete()
-        } catch (_: Exception) {
-        }
-    }
-
-    /** One-time cleanup of legacy sanitized cache files (they are caches,
-     * never user data, and are re-downloaded on demand if still needed). */
+    /** One-time legacy-cache sweep — the sweep itself lives in
+     * [LegacyExplanationCacheCleanup] (Wave 5, D-16 seam extraction);
+     * only the once-only guard stays here. */
     private fun cleanupLegacyCache() {
         if (legacyCleaned) return
         legacyCleaned = true
-        try {
-            val dir = explanationDir()
-            // G1: the ".fp" fingerprint sidecars are part of the cache
-            // and survive the sweep alongside the shard files.
-            val keep = Regex("^[0-9a-f]{16}\\.(json|tmp|fp)$")
-            // Phase-2b: the encrypted store writes atomically via a
-            // "<name>.enc.tmp" sibling (ContentEncryption) — never let
-            // this sweep delete an in-flight encrypted write.
-            val keepEncTmp = Regex("^[0-9a-f]{16}\\.json\\.enc\\.tmp$")
-            dir.listFiles()?.forEach { f ->
-                if (f.name == "index.json" || f.name == "index.json.enc.tmp") return@forEach
-                if (!keep.matches(f.name) && !keepEncTmp.matches(f.name)) {
-                    deleteLegacyQuietly(f)
-                }
-            }
-        } catch (_: Exception) {
-        }
+        LegacyExplanationCacheCleanup.sweep(explanationDir())
     }
 }
