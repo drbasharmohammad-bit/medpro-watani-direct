@@ -176,7 +176,11 @@ internal class PdfReaderScope {
     var onProgress: ((Int, Int) -> Unit)? = null
     var onOpenRecent: ((File, String) -> Unit)? = null
     var pageColorFilter: ColorFilter? = null
-    lateinit var highlightMarkColor: Color
+    // Not lateinit: Color is a value class and lateinit is forbidden on
+    // value-class-typed properties. The parent wires this at scope
+    // construction (PdfViewerScreen) before any use, exactly as it did
+    // the lateinit fields; Color.Unspecified is the never-read default.
+    var highlightMarkColor: Color = Color.Unspecified
     var nightMode: Boolean = false
     var warmMode: Boolean = false
     var girlPaperMode: Boolean = false
@@ -188,6 +192,19 @@ internal class PdfReaderScope {
     lateinit var setSystemBarsVisible: (Boolean) -> Unit
     lateinit var renderStage: suspend (Int, ReaderPagePipeline.Stage) -> Bitmap?
     lateinit var recycleAfterFrame: (Bitmap?, Int, Bitmap) -> Unit
+    lateinit var renderPageBitmapFn: suspend (Int, Float, Int, Int) -> Bitmap?
+
+    /** Delegates to the PdfRenderScope extension of the same name in
+     * PdfPageRender.kt (wired by the parent through
+     * [renderPageBitmapFn], the renderStage/recycleAfterFrame pattern):
+     * the hi-res effect calls it with named arguments, which a lambda
+     * property cannot accept, so the member carries the real signature. */
+    suspend fun renderPageBitmap(
+        page: Int,
+        scaleFactor: Float,
+        targetWidthPx: Int = 0,
+        maxPixels: Int = 0
+    ): Bitmap? = renderPageBitmapFn(page, scaleFactor, targetWidthPx, maxPixels)
     lateinit var getCurrentPage: () -> Int
     val currentPage: Int
         get() = getCurrentPage()

@@ -3,6 +3,7 @@ package sy.medpro.watani.ui.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -56,7 +57,8 @@ import kotlin.math.roundToInt
 // PdfViewerScreen (Wave 5 / D-16); see PdfViewerBundles.kt.
 
 @Composable
-internal fun PdfReaderScope.PdfBottomBar() {
+internal fun BoxScope.PdfBottomBar(scope: PdfReaderScope) {
+    with(scope) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -112,6 +114,7 @@ internal fun PdfReaderScope.PdfBottomBar() {
         }
         PdfBottomBarTail()
     }
+    }
 }
 
 @Composable
@@ -148,7 +151,8 @@ internal fun PdfReaderScope.PdfBottomBarTail() {
 }
 
 @Composable
-internal fun PdfReaderScope.PdfZoomPopup() {
+internal fun BoxScope.PdfZoomPopup(scope: PdfReaderScope) {
+    with(scope) {
     // Zoom popup (1.2.38): an on-demand overlay above
     // the bottom bar — it never pushes the page.
     if (showZoomPopup) {
@@ -200,10 +204,12 @@ internal fun PdfReaderScope.PdfZoomPopup() {
             }
         }
     }
+    }
 }
 
 @Composable
-internal fun PdfReaderScope.PdfBrightnessPopup() {
+internal fun BoxScope.PdfBrightnessPopup(scope: PdfReaderScope) {
+    with(scope) {
     // Brightness popup (1.2.38): same on-demand shape.
     if (showBrightnessPopup) {
         Row(
@@ -230,10 +236,12 @@ internal fun PdfReaderScope.PdfBrightnessPopup() {
             Icon(Icons.Default.BrightnessHigh, null, tint = Color.White, modifier = Modifier.size(18.dp))
         }
     }
+    }
 }
 
 @Composable
-internal fun PdfReaderScope.PdfBookmarksPanel() {
+internal fun BoxScope.PdfBookmarksPanel(scope: PdfReaderScope) {
+    with(scope) {
     if (showBookmarks) {
         Box(
             Modifier
@@ -269,10 +277,12 @@ internal fun PdfReaderScope.PdfBookmarksPanel() {
             }
         }
     }
+    }
 }
 
 @Composable
-internal fun PdfReaderScope.PdfSearchPanel() {
+internal fun BoxScope.PdfSearchPanel(scope: PdfReaderScope) {
+    with(scope) {
     if (showSearch) {
         Box(
             Modifier
@@ -314,6 +324,7 @@ internal fun PdfReaderScope.PdfSearchPanel() {
                 }
             }
         }
+    }
     }
 }
 
@@ -414,7 +425,8 @@ internal fun PdfViewerStatus(isLoading: Boolean, error: String?, onDeleteCorrupt
 }
 
 @Composable
-internal fun PdfReaderScope.PdfHighlightPanel() {
+internal fun BoxScope.PdfHighlightPanel(scope: PdfReaderScope) {
+    with(scope) {
     // Text-highlight panel (1.2.38): a slim overlay row
     // under the top bar — the hint, the saved-highlights
     // list entry, undo, and the mode's ONE exit («إنهاء ✓»
@@ -466,6 +478,7 @@ internal fun PdfReaderScope.PdfHighlightPanel() {
                 Text("إنهاء ✓", color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
+    }
     }
 }
 

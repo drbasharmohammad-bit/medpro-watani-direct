@@ -28,7 +28,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * the page background opaque white itself, so the old
  * explicit white erase the PdfRenderer path needed
  * for transparent-background pages is built in.) */
-suspend fun PdfRenderScope.renderPageBitmap(
+internal suspend fun PdfRenderScope.renderPageBitmap(
     page: Int,
     scaleFactor: Float,
     targetWidthPx: Int = 0,
@@ -84,7 +84,7 @@ suspend fun PdfRenderScope.renderPageBitmap(
  * at the pipeline timeout instead of hanging the page
  * state, and the caller walks the stage chain
  * (FAST → FULL → failure state). */
-suspend fun PdfRenderScope.renderStage(
+internal suspend fun PdfRenderScope.renderStage(
     page: Int,
     stage: ReaderPagePipeline.Stage
 ): Bitmap? {

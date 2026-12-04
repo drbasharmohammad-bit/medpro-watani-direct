@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -80,21 +81,22 @@ internal fun BoxScope.PdfViewerChrome(scope: PdfReaderScope) {
         // toggle + list, display-mode cycle, recents,
         // outline, fullscreen) moved into the on-demand
         // tools panel behind that button — no other
-            PdfTopBar()
-            PdfToolsPanel()
-            PdfHighlightPanel()
-            PdfBottomBar()
-            PdfZoomPopup()
-            PdfBrightnessPopup()
-            PdfBookmarksPanel()
-            PdfSearchPanel()
+            PdfTopBar(scope)
+            PdfToolsPanel(scope)
+            PdfHighlightPanel(scope)
+            PdfBottomBar(scope)
+            PdfZoomPopup(scope)
+            PdfBrightnessPopup(scope)
+            PdfBookmarksPanel(scope)
+            PdfSearchPanel(scope)
         }
         PdfFullscreenExit()
     }
 }
 
 @Composable
-internal fun PdfReaderScope.PdfTopBar() {
+internal fun BoxScope.PdfTopBar(scope: PdfReaderScope) {
+    with(scope) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -113,6 +115,7 @@ internal fun PdfReaderScope.PdfTopBar() {
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
             PdfTopBarActions()
+    }
     }
 }
 
@@ -167,7 +170,8 @@ internal fun PdfReaderScope.PdfTopBarActions() {
 }
 
 @Composable
-internal fun PdfReaderScope.PdfToolsPanel() {
+internal fun BoxScope.PdfToolsPanel(scope: PdfReaderScope) {
+    with(scope) {
     // Secondary tools panel (Premium chrome): composed
     // ONLY while the overflow button has it open — a
     // floating card under the top bar that never pushes
@@ -194,6 +198,7 @@ internal fun PdfReaderScope.PdfToolsPanel() {
             PdfToolsOutlineRow()
             PdfToolsFullscreenRow()
         }
+    }
     }
 }
 

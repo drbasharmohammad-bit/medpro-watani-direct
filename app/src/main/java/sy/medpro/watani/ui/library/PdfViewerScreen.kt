@@ -56,28 +56,28 @@ import java.util.concurrent.Executors
  * composed beyond each edge. The per-bitmap pixel budgets are
  * unchanged, so the worst case grows by the same pages the
  * student can actually see.) */
-private const val READER_MAX_CACHED_BITMAPS = 6
+internal const val READER_MAX_CACHED_BITMAPS = 6
 
 /** Fallback page size (A4 points) for a page whose size the
  * engine could not report — layout only; the render itself
  * always uses the page's real size (build 1.2.52). */
-private const val DEFAULT_PAGE_WIDTH_PT = 595
-private const val DEFAULT_PAGE_HEIGHT_PT = 842
+internal const val DEFAULT_PAGE_WIDTH_PT = 595
+internal const val DEFAULT_PAGE_HEIGHT_PT = 842
 
 /** The seam between stacked pages in the vertical reader
  * (build 1.2.52): enough to read as a page boundary while
  * scrolling, never a layout band. */
-private const val READER_PAGE_GAP_DP = 6
+internal const val READER_PAGE_GAP_DP = 6
 
 /** Settle delay before a zoom level earns its hi-res re-render
  * (1.2.46): pinch movements stream zoom values continuously, and
  * only the level the student actually stops at is rendered. */
-private const val READER_HIRES_DEBOUNCE_MS = 250L
+internal const val READER_HIRES_DEBOUNCE_MS = 250L
 
 /** How long the "drag over the words themselves" hint stays in
  * the highlight panel after a selection matched nothing
  * (1.2.50). */
-private const val SELECTION_MISS_HINT_MS = 2500L
+internal const val SELECTION_MISS_HINT_MS = 2500L
 
 /**
  * Whether the book's text layer — the extracted words that
@@ -656,6 +656,7 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
                 this.setSystemBarsVisible = { visible -> setSystemBarsVisible(visible) }
                 this.renderStage = { page, stage -> with(renderScope) { renderStage(page, stage) } }
                 this.recycleAfterFrame = { replaced, page, current -> with(renderScope) { recycleAfterFrame(replaced, page, current) } }
+                this.renderPageBitmapFn = { page, scale, targetWidth, maxPx -> with(renderScope) { renderPageBitmap(page, scale, targetWidth, maxPx) } }
                 this.getCurrentPage = { currentPage }
                 this.getTotalPages = { totalPages }
                 this.getPdfiumDoc = { pdfiumDoc }
