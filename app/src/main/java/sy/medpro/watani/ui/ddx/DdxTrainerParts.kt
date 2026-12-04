@@ -405,73 +405,73 @@ internal fun DdxCaseList(
 @Composable
 internal fun DdxCaseCard(case: DdxCaseDto, record: DdxAttemptRecord?, onClick: () -> Unit) {
     val c = case
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                modifier = Modifier.fillMaxWidth()
-                    .clickable { onClick() }
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        c.chiefComplaintAr ?: c.titleAr ?: "حالة تفريقية",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        modifier = Modifier.fillMaxWidth()
+            .clickable { onClick() }
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                c.chiefComplaintAr ?: c.titleAr ?: "حالة تفريقية",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp
+            )
+            if (!c.titleAr.isNullOrBlank() && c.titleAr != c.chiefComplaintAr) {
+                Text(c.titleAr, fontSize = 13.sp)
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (subjectIconRes(c.specialtyAr) != null) {
+                    SubjectIcon(c.specialtyAr, Modifier.size(13.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
+                Text(
+                    listOfNotNull(c.systemAr, c.specialtyAr)
+                        .joinToString(" • "),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Default.AccessTime,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    "${ddxDifficultyLabel(c.difficulty)} • ≈ ${c.estimatedMinutes ?: 0} دقيقة",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+            }
+            if (record != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = brandInk()
                     )
-                    if (!c.titleAr.isNullOrBlank() && c.titleAr != c.chiefComplaintAr) {
-                        Text(c.titleAr, fontSize = 13.sp)
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (subjectIconRes(c.specialtyAr) != null) {
-                            SubjectIcon(c.specialtyAr, Modifier.size(13.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                        }
-                        Text(
-                            listOfNotNull(c.systemAr, c.specialtyAr)
-                                .joinToString(" • "),
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.AccessTime,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            "${ddxDifficultyLabel(c.difficulty)} • ≈ ${c.estimatedMinutes ?: 0} دقيقة",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                        )
-                    }
-                    if (record != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = brandInk()
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                if (record.total != null) {
-                                    "المحاولة الأولى محفوظة (الدرجة: ${record.total}/100) — إعادة اللعب تدريب"
-                                } else {
-                                    "المحاولة الأولى محفوظة (أ1: ${record.a1Points}/30) — إعادة اللعب تدريب"
-                                },
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = brandInk()
-                            )
-                        }
-                    }
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        if (record.total != null) {
+                            "المحاولة الأولى محفوظة (الدرجة: ${record.total}/100) — إعادة اللعب تدريب"
+                        } else {
+                            "المحاولة الأولى محفوظة (أ1: ${record.a1Points}/30) — إعادة اللعب تدريب"
+                        },
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = brandInk()
+                    )
                 }
             }
         }
+    }
+}
