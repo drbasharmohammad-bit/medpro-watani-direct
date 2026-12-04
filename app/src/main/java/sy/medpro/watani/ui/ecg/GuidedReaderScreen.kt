@@ -1,6 +1,5 @@
 package sy.medpro.watani.ui.ecg
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +15,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,8 +36,8 @@ private const val RATE_OPTION_STEP_UP_BPM = 15
 private const val RATE_OPTION_STEP_DOWN_BPM = 12
 private const val RATE_OPTION_MIN_BPM = 35
 private const val PICK_OPTION_COUNT = 3
-private const val LAST_STEP_INDEX = 4
-private const val MEASUREMENT_STEP_INDEX = 3
+internal const val LAST_STEP_INDEX = 4
+internal const val MEASUREMENT_STEP_INDEX = 3
 private const val STRIP_COLUMN_WEIGHT = 1.25f
 
 /**
@@ -112,7 +110,7 @@ fun GuidedReaderScreen(
  * screen's remembered step/pick/reveal state, grouped so the panel
  * children stay within the parameter budget; initial values and
  * mutation sites are the screen's own, verbatim). */
-private class GuidedReaderState {
+internal class GuidedReaderState {
     var step by mutableIntStateOf(0)
     var picked by mutableStateOf<String?>(null)
     var revealed by mutableStateOf(false)
@@ -127,13 +125,6 @@ private class GuidedStepOptions(
     val rhythm: List<String>,
     val axis: List<String>
 )
-
-private fun guidedCorrectForStep(s: Int, strip: EcgStripDto): String? = when (s) {
-    0 -> strip.hr?.toString()
-    1 -> strip.guided?.rhythmAr
-    2 -> strip.guided?.axisAr
-    else -> null
-}
 
 private fun guidedOptionsForStep(s: Int, options: GuidedStepOptions): List<String> = when (s) {
     0 -> options.rate
@@ -305,61 +296,6 @@ private fun GuidedPickOptions(
     }
 }
 
-/** One pick-option card (batch 5.7 detekt cure: extracted
- * verbatim from [GuidedPickOptions]). */
-@Composable
-private fun GuidedPickOptionCard(
-    ui: GuidedReaderState,
-    option: String,
-    isPicked: Boolean,
-    isCorrect: Boolean
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-            .clickable(enabled = !ui.revealed) {
-                ui.picked = option
-                ui.revealed = true
-                if (isCorrect) ui.correctPicks++
-            },
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = when {
-                !ui.revealed -> MaterialTheme.colorScheme.surface
-                isCorrect -> MaterialTheme.colorScheme.surfaceVariant
-                isPicked -> MaterialTheme.colorScheme.errorContainer
-                else -> MaterialTheme.colorScheme.surface
-            }
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Text(
-            option + if (ui.revealed && isCorrect) " ✓" else if (ui.revealed && isPicked) " ✗" else "",
-            modifier = Modifier.padding(12.dp),
-            fontSize = 14.sp
-        )
-    }
-}
-
-/** The documented answer line shown once a pick is revealed
- * (batch 5.7 detekt cure: extracted verbatim from
- * [GuidedPickOptions]). */
-@Composable
-private fun GuidedRevealedAnswerLine(ui: GuidedReaderState, step: Int, strip: EcgStripDto) {
-    if (ui.revealed) {
-        val correct = guidedCorrectForStep(step, strip)
-        Text(
-            when (step) {
-                0 -> "المعدّل الموثّق: ${strip.hr ?: "—"}/دقيقة"
-                1 -> "النظم الموثّق: ${strip.guided?.rhythmAr ?: "—"}"
-                else -> "المحور الموثّق: ${strip.guided?.axisAr ?: "—"}${strip.axis?.let { " ($it°)" } ?: ""}"
-            },
-            fontSize = 13.sp,
-            color = brandInk()
-        )
-        @Suppress("UNUSED_EXPRESSION") correct
-    }
-}
-
 /** The measurement/last steps' reveal sections (batch 5.7
  * extraction, verbatim). */
 @Composable
@@ -367,43 +303,4 @@ private fun GuidedRevealSections(ui: GuidedReaderState, strip: EcgStripDto) {
     val guided = strip.guided
     GuidedMeasurementReveal(ui, guided)
     GuidedConclusionReveal(ui, guided)
-}
-
-/** The measurement step's reveal section (batch 5.7 detekt
- * cure: extracted verbatim from [GuidedRevealSections]). */
-@Composable
-private fun GuidedMeasurementReveal(ui: GuidedReaderState, guided: sy.medpro.watani.data.EcgGuidedDto?) {
-    if (ui.step == MEASUREMENT_STEP_INDEX && !ui.revealed) {
-        Spacer(Modifier.height(10.dp))
-        OutlinedButton(onClick = { ui.revealed = true }) {
-            Text("قستُ — اكشف الموجودات")
-        }
-    }
-    if (ui.step == MEASUREMENT_STEP_INDEX && ui.revealed) {
-        val findings = guided?.findingsAr ?: emptyList()
-        if (findings.isEmpty()) {
-            Text("لا موجودات موثّقة بهذا الشريط بعد.", fontSize = 13.sp)
-        } else {
-            findings.forEach { Text("• $it", fontSize = 13.sp) }
-        }
-    }
-}
-
-/** The last step's reveal section (batch 5.7 detekt cure:
- * extracted verbatim from [GuidedRevealSections]). */
-@Composable
-private fun GuidedConclusionReveal(ui: GuidedReaderState, guided: sy.medpro.watani.data.EcgGuidedDto?) {
-    if (ui.step == LAST_STEP_INDEX && !ui.revealed) {
-        Spacer(Modifier.height(10.dp))
-        OutlinedButton(onClick = { ui.revealed = true }) {
-            Text("اكشف الخلاصة")
-        }
-    }
-    if (ui.step == LAST_STEP_INDEX && ui.revealed) {
-        guided?.conclusionAr?.let {
-            Text("الخلاصة: $it", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        }
-        val findings = guided?.findingsAr ?: emptyList()
-        findings.forEach { Text("• $it", fontSize = 13.sp) }
-    }
 }

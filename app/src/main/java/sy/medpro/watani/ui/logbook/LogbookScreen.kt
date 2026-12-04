@@ -13,27 +13,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.NoteAlt
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +47,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -222,7 +216,7 @@ private fun LogbookMain(context: Context, user: FirebaseUser) {
  * the screen's remembered values, grouped so the list child stays
  * within the parameter budget; initial values are the screen's
  * own, verbatim). */
-private class LogbookMainState {
+internal class LogbookMainState {
     var query by mutableStateOf("")
     var specialtyFilter by mutableStateOf<String?>(null)
     var showTemplates by mutableStateOf(false)
@@ -231,7 +225,7 @@ private class LogbookMainState {
 }
 
 /** The logbook list's derived data bundle (batch 5.7 extraction). */
-private data class LogbookListData(
+internal data class LogbookListData(
     val entries: List<LogbookEntry>,
     val filtered: List<LogbookEntry>,
     val presentSpecialties: List<String>,
@@ -282,86 +276,6 @@ private fun LogbookListColumn(state: LogbookMainState, data: LogbookListData, sy
     }
 }
 
-
-/** The list column's counters + sync header card (batch 5.7
- * detekt cure: extracted verbatim from [LogbookListColumn]). */
-@Composable
-private fun LogbookListHeaderCard(data: LogbookListData, syncInfo: LogbookSyncInfo) {
-    // ترويسة العدّادات + حالة المزامنة
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text("${data.entries.size} حالة موثّقة", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text("${data.weekCount} هذا الأسبوع", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            SyncStatusBadge(syncInfo)
-        }
-    }
-}
-
-/** The list column's specialty filter row (batch 5.7 detekt
- * cure: extracted verbatim from [LogbookListColumn]). */
-@Composable
-private fun LogbookSpecialtyFilterRow(state: LogbookMainState, data: LogbookListData) {
-    if (data.presentSpecialties.size > 1) {
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(vertical = 8.dp)
-        ) {
-            item {
-                FilterChip(
-                    selected = state.specialtyFilter == null,
-                    onClick = { state.specialtyFilter = null },
-                    label = { Text("الكل") }
-                )
-            }
-            items(data.presentSpecialties) { sp ->
-                FilterChip(
-                    selected = state.specialtyFilter == sp,
-                    onClick = { state.specialtyFilter = if (state.specialtyFilter == sp) null else sp },
-                    label = { Text(sp) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SyncStatusBadge(info: LogbookSyncInfo) {
-    if (info.blocked > 0) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.size(4.dp))
-            Text(
-                "${info.blocked} فوق حدّ الرفع — قلّص نصّها",
-                fontSize = 11.sp, color = MaterialTheme.colorScheme.error
-            )
-        }
-        return
-    }
-    val (icon: ImageVector, text: String) = when (info.state) {
-        LogbookSyncState.SYNCING -> Icons.Default.Sync to "جارٍ المزامنة…"
-        LogbookSyncState.SYNCED -> Icons.Default.CheckCircle to "متزامن مع حسابك"
-        LogbookSyncState.AUTH_ERROR -> Icons.Default.Schedule to "المزامنة بانتظار الدخول"
-        else -> when {
-            info.pending > 0 -> Icons.Default.Schedule to "${info.pending} بانتظار الرفع — محفوظة بجهازك"
-            info.lastSyncAt > 0L -> Icons.Default.CheckCircle to "متزامن مع حسابك"
-            else -> Icons.Default.Schedule to "محفوظ على جهازك"
-        }
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = brandInk(), modifier = Modifier.size(16.dp))
-        Text(" $text", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
 
 @Composable
 private fun LogbookEmptyState(hasEntries: Boolean, onAdd: () -> Unit) {
