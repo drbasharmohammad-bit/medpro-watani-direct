@@ -270,7 +270,6 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         QUESTION_TEXT_SIZE_MEDIUM_PX to OPTION_TEXT_SIZE_MEDIUM_PX,
         QUESTION_TEXT_SIZE_SMALL_PX to OPTION_TEXT_SIZE_SMALL_PX
     )
-    var questionText = question.text?.trim().orEmpty()
     var chosen: Triple<StaticLayout, List<StaticLayout>, Pair<Float, Float>>? = null
     for ((qSize, oSize) in steps) {
         val qLayout = layout(questionText, textPaint(regular, qSize, TEXT_DARK), contentWidth)
@@ -312,7 +311,7 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         color = MAROON; alpha = BORDER_ALPHA; style = Paint.Style.STROKE; strokeWidth = BORDER_STROKE_PX
     }
     val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = MAROON }
-    options.forEachIndexed { i, _ ->
+    oLayouts.forEachIndexed { i, _ ->
         val oLayout = oLayouts[i]
         val cardH = oLayout.height + CARD_VERTICAL_PADDING_PX
         val rect = RectF(PADDING, y, WIDTH - PADDING, y + cardH)

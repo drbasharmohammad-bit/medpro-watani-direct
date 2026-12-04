@@ -671,7 +671,7 @@ private val erCaseSpecialty: Map<String, String> = mapOf(
     "d_ludwig" to "قلبية",
 )
 
-private val ErCase.specialty: String get() = erCaseSpecialty[id] ?: "عامة"
+internal val ErCase.specialty: String get() = erCaseSpecialty[id] ?: "عامة"
 
 // ---------------------------------------------------------------------------
 // UI state: one case at a time, one node at a time.

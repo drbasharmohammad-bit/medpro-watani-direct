@@ -92,7 +92,7 @@ private const val ENTRANCE_INITIAL_SCALE = 0.22f
 private const val ENTRANCE_INITIAL_SCALE_SMALL = 0.10f
 private const val ENTRANCE_DELAY_1_MS = 140
 private const val ENTRANCE_DELAY_2_MS = 220
-private const val DIMMED_ALPHA = 0.55f
+internal const val DIMMED_ALPHA = 0.55f
 private const val ROTATE_DIAMOND_DEGREES = 45f
 
 
@@ -452,7 +452,7 @@ private fun SignInSheet(
  * وزرّ Google لا يعمل قبل التأشير (انظر isSignInEnabled).
  */
 @Composable
-private fun ConsentCheckboxRow(
+internal fun ConsentCheckboxRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     onOpenPolicy: () -> Unit
@@ -508,7 +508,7 @@ private fun ConsentCheckboxRow(
  * والمتابعة بالدخول نفسه إقرار بها (بلا خطوة تأكيد إضافية).
  */
 @Composable
-private fun PrivacyConsentLine(onOpenPolicy: (Int) -> Unit) {
+internal fun PrivacyConsentLine(onOpenPolicy: (Int) -> Unit) {
     // 1.2.68 theme audit: same sheet/link fix as ConsentCheckboxRow.
     val linkInk = brandInk()
     val annotated = remember {

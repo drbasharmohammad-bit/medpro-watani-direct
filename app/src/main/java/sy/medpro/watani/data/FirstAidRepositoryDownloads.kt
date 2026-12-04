@@ -33,7 +33,7 @@ suspend fun FirstAidRepository.downloadFirstAidBooklet(
     // right-size-but-wrong-content file (HTML error page, a
     // truncated transfer) must never reach the reader.
     if (isCompleteLocalFile(targetFile, expectedSize)) {
-        if (hasPdfHeader(targetFile)) {
+        if (firstAidBookletHasPdfHeader(targetFile)) {
             return@withContext Result.success(targetFile)
         }
         // Cached copy has the right size but is not a PDF:
@@ -71,7 +71,7 @@ suspend fun FirstAidRepository.downloadFirstAidBooklet(
             )
         )
     }
-    if (!hasPdfHeader(tempFile)) {
+    if (!firstAidBookletHasPdfHeader(tempFile)) {
         if (tempFile.exists()) tempFile.delete()
         return@withContext Result.failure(
             java.io.IOException(
@@ -156,7 +156,7 @@ suspend fun FirstAidRepository.downloadFirstAidMedia(
         Result.success(targetFile)
     }
 
-private fun hasPdfHeader(f: File): Boolean = try {
+private fun firstAidBookletHasPdfHeader(f: File): Boolean = try {
     if (!f.exists() || f.length() < FirstAidRepository.PDF_HEADER_LENGTH) {
         false
     } else {

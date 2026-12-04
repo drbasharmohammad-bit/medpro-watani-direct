@@ -310,7 +310,7 @@ private object DdxScoringParts {
 
     /** 1-based position of a diagnosis in the student's list, or null
      * (batch 5.7: [scoreDdxCommit]'s local helper, verbatim). */
-    private fun ddxPositionOf(studentKeys: List<String>, diagnosisEn: String?): Int? {
+    internal fun ddxPositionOf(studentKeys: List<String>, diagnosisEn: String?): Int? {
         val key = ddxMatchKey(diagnosisEn)
         if (key.isEmpty()) return null
         val idx = studentKeys.indexOf(key)
@@ -318,7 +318,7 @@ private object DdxScoringParts {
     }
 
     /** A1's documented position table (batch 5.7 extraction, verbatim). */
-    private fun ddxA1Points(topPosition: Int?): Int = when {
+    internal fun ddxA1Points(topPosition: Int?): Int = when {
         topPosition == null -> 0
         topPosition == 1 -> A1_POINTS_RANK_1
         topPosition == 2 -> A1_POINTS_RANK_2
@@ -329,7 +329,7 @@ private object DdxScoringParts {
 
     /** A2's proximity sum over the remaining reference order
      * (batch 5.7 extraction, verbatim). */
-    private fun ddxA2(
+    internal fun ddxA2(
         references: List<sy.medpro.watani.data.DdxReferenceDto>,
         top: sy.medpro.watani.data.DdxReferenceDto?,
         studentKeys: List<String>
@@ -362,7 +362,7 @@ private object DdxScoringParts {
 
     /** B's recall x precision danger points (batch 5.7 extraction,
      * verbatim). */
-    private fun ddxRiskPoints(
+    internal fun ddxRiskPoints(
         mnmRefs: List<sy.medpro.watani.data.DdxReferenceDto>,
         dKeys: Set<String>,
         dSize: Int
@@ -378,13 +378,13 @@ private object DdxScoringParts {
 
     /** C's line items: points, discipline factor and extra count
      * (batch 5.7 extraction, verbatim). */
-    private data class DdxBreadth(
+    internal data class DdxBreadth(
         val points: Frac,
         val discipline: Frac,
         val extras: Int
     )
 
-    private fun ddxBreadth(
+    internal fun ddxBreadth(
         references: List<sy.medpro.watani.data.DdxReferenceDto>,
         studentKeys: List<String>,
         studentSize: Int
@@ -408,7 +408,7 @@ private object DdxScoringParts {
 
     /** The completely-missed danger count (batch 5.7 extraction,
      * verbatim). */
-    private fun ddxMissedCount(
+    internal fun ddxMissedCount(
         mnmRefs: List<sy.medpro.watani.data.DdxReferenceDto>,
         studentKeys: List<String>,
         dKeys: Set<String>,
@@ -426,7 +426,7 @@ private object DdxScoringParts {
     }
 
     /** The report's display lists (batch 5.7 extraction, verbatim). */
-    private fun ddxDisplay(
+    internal fun ddxDisplay(
         case: DdxCaseDto,
         studentKeys: List<String>,
         mnmRefs: List<sy.medpro.watani.data.DdxReferenceDto>,
