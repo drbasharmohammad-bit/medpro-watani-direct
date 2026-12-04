@@ -188,11 +188,17 @@ object AppUpdate {
         }
     }
 
-    /** Pure (unit-tested): a downloaded APK may only be installed
-     * when it is strictly NEWER than the installed build — the
-     * signing certificate is identical across releases, so the cert
-     * check alone cannot tell an old mirror file from an update
-     * (1.2.70 D1). An unreadable archive version (0) never passes. */
-    fun isNewerThanInstalled(archiveVersionCode: Long, installedVersionCode: Long): Boolean =
-        archiveVersionCode > 0L && archiveVersionCode > installedVersionCode
 }
+
+/** Pure (unit-tested): a downloaded APK may only be installed
+ * when it is strictly NEWER than the installed build — the
+ * signing certificate is identical across releases, so the cert
+ * check alone cannot tell an old mirror file from an update
+ * (1.2.70 D1). An unreadable archive version (0) never passes.
+ * Declared as a top-level extension on the object (Wave-5
+ * cluster-5 batch 5.3 detekt cure): it reads no object state,
+ * and every call site is in this package, so all
+ * `AppUpdate.isNewerThanInstalled(...)` calls resolve unchanged
+ * while the object itself stays under the function-count gate. */
+fun AppUpdate.isNewerThanInstalled(archiveVersionCode: Long, installedVersionCode: Long): Boolean =
+    archiveVersionCode > 0L && archiveVersionCode > installedVersionCode
