@@ -172,7 +172,7 @@ internal class AnkiDeckFacts(
 
 /** Holds the loaded deck so the refresh adoption survives
  * recomposition (the screen's old `set` remember). */
-private class AnkiDeckHolder {
+internal class AnkiDeckHolder {
     var set by mutableStateOf<AnkiSet?>(null)
 }
 

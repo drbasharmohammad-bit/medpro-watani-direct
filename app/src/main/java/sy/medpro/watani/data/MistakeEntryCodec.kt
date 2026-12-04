@@ -16,7 +16,7 @@ internal object MistakeEntryCodec {
     /** Cap guard: mastered items are evicted first (oldest miss first),
      * then the stalest active items. Keeps the store bounded no matter
      * how many quizzes the student takes. */
-    private fun trimLocked(list: MutableList<MistakeEntry>) {
+    internal fun trimLocked(list: MutableList<MistakeEntry>) {
         while (list.size > MAX_ENTRIES) {
             val victim = list.filter { it.mastered }.minByOrNull { it.lastWrongAt }
                 ?: list.minByOrNull { it.lastWrongAt }
@@ -25,7 +25,7 @@ internal object MistakeEntryCodec {
         }
     }
 
-    private fun serializeEntries(entries: List<MistakeEntry>): String {
+    internal fun serializeEntries(entries: List<MistakeEntry>): String {
         val arr = JSONArray()
         entries.forEach { e ->
             val o = JSONObject()
@@ -62,7 +62,7 @@ internal object MistakeEntryCodec {
         return arr.toString()
     }
 
-    private fun parseEntries(json: String): MutableList<MistakeEntry> {
+    internal fun parseEntries(json: String): MutableList<MistakeEntry> {
         return try {
             val arr = JSONArray(json)
             // N10: per-element conversion lives in parseEntry; the
