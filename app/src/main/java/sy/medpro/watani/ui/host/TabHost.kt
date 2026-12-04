@@ -160,7 +160,7 @@ private fun BankHomeHost(
             // M5: the in-bank tab selector goes
             // through requestTab (activation +
             // device gate), never setTab directly.
-            onTabSelected = actions.requestTab,
+            onTabSelected = { actions.requestTab(it) },
         onRefreshManifest = { viewModel.fetchManifest() },
         onDownloadSection = { path, entry -> viewModel.downloadSection(path, entry) },
         onOpenSubject = callbacks.onOpenSubject,

@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import sy.medpro.watani.ui.cases.CasePlayerScreen
 import sy.medpro.watani.ui.quiz.QuizScreen
 import sy.medpro.watani.ui.quiz.UworldLangToggle
@@ -65,7 +66,7 @@ UniversitySubjectsScreen(
         universityKey = screen.universityKey,
         files = state.uiState.files,
         downloads = sy.medpro.watani.ui.home.HomeDownloadState(
-            state.downloadedSections = state.downloadedSections,
+            downloadedSections = state.downloadedSections,
             downloadingPaths = state.uiState.downloadingPaths,
             downloadingProgress = state.uiState.downloadingProgress,
             bundleProgressByPath = state.uiState.bundleProgressByPath
@@ -129,7 +130,7 @@ sy.medpro.watani.ui.home.FullDawraDetailScreen(
         dawraName = screen.dawraName,
         inputs = state.uiState.fullDawraInputs,
         files = state.uiState.files,
-        state.downloadedSections = state.downloadedSections,
+        downloadedSections = state.downloadedSections,
         downloadingPaths = state.uiState.downloadingPaths,
         downloadingProgress = state.uiState.downloadingProgress,
         bundleProgressByPath = state.uiState.bundleProgressByPath,

@@ -1,6 +1,7 @@
 package sy.medpro.watani.ui.host
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.toArgb
 
 // 1.2.70 S-BAR — pre-first-frame seasonal bars. The
 // launch window (Theme.MyApplication) is maroon and, on

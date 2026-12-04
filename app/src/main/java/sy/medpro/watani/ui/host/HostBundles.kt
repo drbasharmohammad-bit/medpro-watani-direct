@@ -73,7 +73,7 @@ internal class TopicFlags(
 
 /** The topic-selection callbacks built by its effects host. */
 internal class TopicCallbacks(
-    val onYearClick: (String, String) -> Unit,
+    val onYearClick: (Int, String) -> Unit,
     val onOpenEnglish: (String) -> Unit,
     val onOpenTips: ((String) -> Unit)?
 )
@@ -145,6 +145,7 @@ internal class ChromeState(
 
 /** The bottom-bar facts (selected tab / badge counts / Girl mode). */
 internal class BottomBarState(
+    val readerFullscreen: Boolean,
     val currentTab: AppTab,
     val savedMistakesCount: Int,
     val faDueCount: Int,

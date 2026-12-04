@@ -116,7 +116,7 @@ private fun CasesDownloadCard(
 }
 
 @Composable
-private fun CasesDownloadHeader(entry: ManifestFileEntry) {
+private fun CasesDownloadHeader(casesEntry: ManifestFileEntry) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,

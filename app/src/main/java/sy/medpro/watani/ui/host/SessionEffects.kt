@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import sy.medpro.watani.DEFERRED_POST_ENTRY_MS
 import sy.medpro.watani.data.ClinicalCaseDto
 import sy.medpro.watani.data.DownloadedSectionEntity

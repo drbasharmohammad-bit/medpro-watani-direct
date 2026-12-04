@@ -140,7 +140,7 @@ internal fun CalculatorsScreensHost(title: String, actions: DrawerScreensActions
             "اقلبها" -> ReverseTrainerScreen(onBack = { actions.onDrawerScreenChange(null) })
             "غرفة الطوارئ" -> EmergencyRoomScreen(
                 onBack = { actions.onDrawerScreenChange(null) },
-                onOpenNightShift = { drawerScreen = "محاكاة المناوبة الليلية" }
+                onOpenNightShift = { actions.onDrawerScreenChange("محاكاة المناوبة الليلية") }
             )
             "محاكاة المناوبة الليلية" -> NightShiftSimulatorScreen(onBack = { actions.onDrawerScreenChange("غرفة الطوارئ") })
             "محاكاة الامتحان" -> ExamSimulationScreen(onBack = { actions.onDrawerScreenChange(null) })

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import sy.medpro.watani.ui.home.TopicSelectionScreen
 import sy.medpro.watani.ui.viewmodel.MainViewModel
+import kotlinx.coroutines.launch
 import sy.medpro.watani.ui.viewmodel.ScreenState
 
 /** The topic-selection host family: derived flags, envelope

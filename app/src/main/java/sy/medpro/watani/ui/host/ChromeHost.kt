@@ -4,6 +4,11 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
@@ -116,7 +121,7 @@ internal fun ChromeHost(
 }
 
 @Composable
-private fun GirlSprigs(girlMode: Boolean) {
+private fun BoxScope.GirlSprigs(girlMode: Boolean) {
             // Girl mode corner bouquets (the
             // models' unified rose sprig):
             // the full sprig at the top corner
@@ -270,7 +275,7 @@ private fun BottomBarTabs(
     }
 
 @Composable
-private fun BottomBarCell(
+private fun RowScope.BottomBarCell(
     tab: AppTab,
     label: String,
     selected: Boolean,
@@ -335,7 +340,7 @@ private fun BottomBarCell(
 }
 
 @Composable
-private fun BottomBarBadge(count: Int, girlMode: Boolean) {
+private fun BoxScope.BottomBarBadge(count: Int, girlMode: Boolean) {
     if (count > 0) {
         Box(
             modifier = Modifier
@@ -389,7 +394,7 @@ internal fun DrawerScrimHost(drawerOpen: Boolean, onClose: () -> Unit) {
  * the drawer — the edge gesture for landscape, where there is
  * no top bar or menu button. Not composed while open. */
 @Composable
-internal fun DrawerEdgeHost(drawerOpen: Boolean, onOpen: () -> Unit) {
+internal fun BoxScope.DrawerEdgeHost(drawerOpen: Boolean, onOpen: () -> Unit) {
     // شريط حافة البداية (24dp): سحب نحو الداخل
     // يفتح الدرج — إيماءة الحافة المطلوبة في الوضع
     // الأفقي حيث لا شريط علوي ولا زر قائمة. لا

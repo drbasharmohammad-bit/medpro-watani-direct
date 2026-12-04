@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -98,7 +100,7 @@ import sy.medpro.watani.ui.theme.brandInk
 /** The drawer sheet host: the sheet is composed only while
  * open (structural absence at cold start — see MainActivity). */
 @Composable
-internal fun DrawerHost(
+internal fun BoxScope.DrawerHost(
     drawerOpen: Boolean,
     themeMode: ThemeMode,
     girlMode: Boolean,
@@ -272,7 +274,7 @@ internal val drawerGroups = listOf(
 )
 
 @Composable
-private fun DrawerSheetList(
+private fun ColumnScope.DrawerSheetList(
     themeMode: ThemeMode,
     girlMode: Boolean,
     onDrawerAction: (String) -> Unit
@@ -300,7 +302,7 @@ private fun DrawerSheetList(
 }
 
 @Composable
-private fun DrawerSheetItems(
+private fun ColumnScope.DrawerSheetItems(
     query: String,
     expandedGroup: String?,
     onToggleGroup: (String) -> Unit,
@@ -326,7 +328,6 @@ private fun DrawerSheetItems(
                     items(matches) { title -> destination(title) }
                 }
             } else {
-        } else {
             drawerGroups.forEach { (groupTitle, groupItems) ->
                 item {
                     DrawerGroupHeader(

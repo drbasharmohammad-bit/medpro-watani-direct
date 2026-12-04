@@ -708,6 +708,7 @@ class MainActivity : ComponentActivity() {
                                 bottomBar = {
                                     BottomBarHost(
                                         state = BottomBarState(
+                                            readerFullscreen = readerFullscreen,
                                             currentTab = uiState.currentTab,
                                             savedMistakesCount = vaultStats.savedMistakes.size,
                                             faDueCount = faDueCount,
