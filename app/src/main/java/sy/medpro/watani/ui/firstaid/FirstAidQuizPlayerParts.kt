@@ -236,6 +236,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.FaQuizPlayColumn(
     }
 }
 
+@Composable
 private fun faOptionColors(state: FaOptionState): FaOptionColors {
     return when (state) {
         FaOptionState.CORRECT -> FaOptionColors(faGreenTint(), FaCorrectBorder, FaColors.Green, Color.White)

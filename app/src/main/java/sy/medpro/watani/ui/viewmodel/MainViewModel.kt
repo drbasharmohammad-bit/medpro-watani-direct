@@ -1032,7 +1032,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** The standalone-file path of [openFullDawra] (extracted verbatim
      * in batch 5.4): true when the dawra was opened from its own
      * downloaded session file. */
-    private fun openFullDawraFromFile(dawraName: String): Boolean {
+    private suspend fun openFullDawraFromFile(dawraName: String): Boolean {
         // 1.2.32: the standalone dawra file wins when it is on
         // the device — the whole dawra runs from its own file
         // alone. Any failure (not downloaded, unreadable, empty)

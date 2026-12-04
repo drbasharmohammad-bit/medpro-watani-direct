@@ -177,6 +177,7 @@ internal fun QuestionOptionSide(
     }
 }
 
+@Composable
 internal fun optionBorderColor(state: QuestionOptionState, isSelected: Boolean, isCorrectOpt: Boolean): androidx.compose.ui.graphics.Color {
     // Identity border language (items 4+5): a thin line
     // border (#EFE6DA) by default; colour appears ONLY as
@@ -205,6 +206,7 @@ internal fun optionBorderWidth(state: QuestionOptionState, isSelected: Boolean, 
     }
 }
 
+@Composable
 internal fun optionBackgroundColor(state: QuestionOptionState, isSelected: Boolean, isCorrectOpt: Boolean): androidx.compose.ui.graphics.Color {
     return when {
         state.isAnswered && isCorrectOpt -> LibColors.Green.copy(alpha = 0.10f)

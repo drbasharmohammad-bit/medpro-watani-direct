@@ -79,7 +79,7 @@ data class StudyPhaseAllocation(
     val keyTopicsChecklist: String
 )
 
-private val offlineEponymsList = listOf(
+internal val offlineEponymsList = listOf(
     MedicalEponymEntry(
         id = "ep_courvoisier",
         arabicName = "قانون وعلامة كورفوازييه",
@@ -192,7 +192,7 @@ private val offlineEponymsList = listOf(
     )
 )
 
-private val offlineEcgCases = listOf(
+internal val offlineEcgCases = listOf(
     EcgAtlasCase(
         id = "ecg_stemi_ant",
         title = "احتشاء العضلة القلبية الأمامي الواسع (Anterior STEMI)",
@@ -337,7 +337,6 @@ private val offlineEcgCases = listOf(
     )
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EponymsAtlasScreen(onBack: () -> Unit) {

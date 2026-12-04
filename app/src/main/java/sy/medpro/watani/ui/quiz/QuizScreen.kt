@@ -111,7 +111,7 @@ fun QuizScreen(
  * full-dawra sitting — a plain burgundy band (no thick frames).
  */
 @Composable
-private fun DawraSectionHeader(subjectName: String, count: Int) {
+internal fun DawraSectionHeader(subjectName: String, count: Int) {
     Surface(
         color = brandInk(),
         shape = RoundedCornerShape(10.dp),
@@ -175,7 +175,7 @@ private fun dawraSpanCounts(
  * it counts in neither the correct nor the graded total).
  */
 @Composable
-private fun DawraResultsCard(
+internal fun DawraResultsCard(
     sections: List<QuizSectionSpan>,
     questions: List<QuestionDto>,
     selectedAnswers: Map<Int, Int>
@@ -286,9 +286,10 @@ fun QuestionCard(
     // Girl mode (1.2.66): the models' selected-option treatment
     // (deep-rose tint + border + radio). Read once here — the option
     // rows below are built in a non-composable loop.
+    val context = LocalContext.current
     val girl = wataniGirlTheme()
     val dark = wataniDarkTheme()
-    val figureRepo = remember { WataniRepository(androidx.compose.ui.platform.LocalContext.current) }
+    val figureRepo = remember { WataniRepository(context) }
     // Architectural key rule (Damascus readiness, build 1.2.67):
     // the explanation layer is keyed by text id for the national
     // bank and by NUMERIC qid for the university banks — the UI
@@ -420,7 +421,7 @@ internal fun UworldEnrichmentBlock(enrichment: UworldEnrichDto) {
  * channel URL (ShareLinks.FALLBACK_URL) — the question text itself
  * never leaves the app as text. On any rendering/IO failure nothing
  * is shared at all: there is deliberately no text fallback. */
-private fun shareQuestionAsImage(
+internal fun shareQuestionAsImage(
     context: android.content.Context,
     question: QuestionDto,
     subjectLabel: String
@@ -456,7 +457,7 @@ private fun shareQuestionAsImage(
 
 
 
-private fun buildHighlightedClinicalStem(
+internal fun buildHighlightedClinicalStem(
     text: String,
     highlightBg: Color,
     highlightInk: Color

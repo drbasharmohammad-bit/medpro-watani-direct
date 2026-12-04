@@ -85,7 +85,7 @@ internal fun EcgCourseHome(
         if ((env.methodLessons ?: emptyList()).isNotEmpty()) {
             item { EcgMethodCourseCard { onPush(EcgDest.METHOD_COURSE) } }
         }
-        item { EcgProgressCard(env, store, patterns, strips, weak) }
+        item { EcgProgressCard(env, store, patterns, strips, weak.toSet()) }
         ecgUnitItems(ecgUnitEntries(env, store, patterns, strips), mediumWidth, onPush)
     }
 }
@@ -301,7 +301,7 @@ internal fun LazyListScope.ecgPatternActions(
 @Composable
 internal fun androidx.compose.foundation.layout.BoxScope.EcgHomeContent(
     loadState: EcgLoadState,
-    store: sy.medpro.watani.data.EcgProgressStore,
+    store: EcgProgressStore,
     navState: EcgNavState
 ) {
     when {
