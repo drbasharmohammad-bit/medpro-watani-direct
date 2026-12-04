@@ -90,7 +90,7 @@ private const val PILL_TEXT_START_INSET_PX = 8f
 private const val PILL_TEXT_TOP_INSET_PX = 7f
 private const val BODY_TOP_GAP_PX = 44f
 private const val QUESTION_BOTTOM_GAP_PX = 36f
-private const val QUESTION_BOTTOM_GAP_INT_PX = 36
+internal const val QUESTION_BOTTOM_GAP_INT_PX = 36
 private const val QUESTION_TEXT_SIZE_LARGE_PX = 44f
 private const val QUESTION_TEXT_SIZE_MEDIUM_PX = 36f
 private const val QUESTION_TEXT_SIZE_SMALL_PX = 30f
@@ -98,12 +98,12 @@ private const val OPTION_TEXT_SIZE_LARGE_PX = 40f
 private const val OPTION_TEXT_SIZE_MEDIUM_PX = 34f
 private const val OPTION_TEXT_SIZE_SMALL_PX = 30f
 private const val CARD_VERTICAL_PADDING_PX = 40f
-private const val CARD_VERTICAL_PADDING_INT_PX = 40
+internal const val CARD_VERTICAL_PADDING_INT_PX = 40
 private const val CARD_CORNER_RADIUS_PX = 28f
 private const val OPTION_TEXT_START_INSET_PX = 28f
 private const val OPTION_TEXT_TOP_INSET_PX = 20f
 private const val CARD_GAP_PX = 20f
-private const val CARD_GAP_INT_PX = 20
+internal const val CARD_GAP_INT_PX = 20
 private const val BORDER_ALPHA = 46
 private const val BORDER_STROKE_PX = 2.5f
 private const val BADGE_CENTER_INSET_PX = 52f
@@ -428,7 +428,7 @@ private fun layout(text: String, paint: TextPaint, width: Int, lineSpacing: Floa
     return builder.build()
 }
 private fun totalBodyHeight(qLayout: StaticLayout, oLayouts: List<StaticLayout>): Int {
-    var h = qLayout.height + QUESTION_BOTTOM_GAP_INT_PX
-    oLayouts.forEach { h += it.height + CARD_VERTICAL_PADDING_INT_PX + CARD_GAP_INT_PX }
+    var h = qLayout.height + ShareCardRenderer.QUESTION_BOTTOM_GAP_INT_PX
+    oLayouts.forEach { h += it.height + ShareCardRenderer.CARD_VERTICAL_PADDING_INT_PX + ShareCardRenderer.CARD_GAP_INT_PX }
     return h
 }
