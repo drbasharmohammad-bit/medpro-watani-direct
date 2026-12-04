@@ -699,10 +699,6 @@ fun UniversitySubjectsScreen(
     val universityName = state.universityName
     val universityKey = state.universityKey
     val files = state.files
-    val downloadedSections = state.downloads.downloadedSections
-    val downloadingPaths = state.downloads.downloadingPaths
-    val downloadingProgress = state.downloads.downloadingProgress
-    val bundleProgressByPath = state.downloads.bundleProgressByPath
     // Bank auto-update (build 1.2.21): same background stale-check as
     // the bank tabs — this university's installed subjects refresh
     // silently while the list is browsed.
@@ -735,35 +731,7 @@ fun UniversitySubjectsScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
-            items(univFiles.entries.toList()) { (path, entry) ->
-                // Unified pair verdict (doctor's spec 23 Nov 2026):
-                // a subject with a years twin in the manifest counts
-                // as downloaded only when BOTH files are present and
-                // current — never on the subject file alone.
-                val isDownloaded = sy.medpro.watani.data.isSectionPairUpToDate(
-                    path, files, downloadedSections
-                )
-                val isDownloading = downloadingPaths.contains(path)
-                val subjectName = path.substringAfterLast("/").substringBeforeLast(".json")
-
-                SectionCardContent(
-                    state = SectionCardState(
-                        path = path,
-                        displayName = subjectName,
-                        entry = entry,
-                        download = SectionDownloadState(
-                            isDownloaded = isDownloaded,
-                            isDownloading = isDownloading,
-                            downloadProgress = downloadingProgress[path],
-                            bundleProgressText = bundleProgressByPath[path]?.let {
-                                sy.medpro.watani.data.bundlePhaseText(it)
-                            }
-                        )
-                    ),
-                    onDownloadClick = { onDownloadSection(path, entry) },
-                    onOpenClick = { onOpenSubject(path, subjectName) }
-                )
-            }
+            universitySubjectItems(state, univFiles, onDownloadSection, onOpenSubject)
         }
     }
 }

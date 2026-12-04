@@ -1,10 +1,8 @@
 package sy.medpro.watani.ui.concepts
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +18,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -225,53 +221,9 @@ internal fun ConceptDiffTable(table: ConceptDiffTableDto) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.horizontalScroll(scrollState)) {
-            // Header row.
-            Row(modifier = Modifier.background(MaroonPrimary)) {
-                columns.forEach { column ->
-                    Box(
-                        modifier = Modifier
-                            .width(150.dp)
-                            .padding(horizontal = 10.dp, vertical = 9.dp)
-                    ) {
-                        Text(
-                            column,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.5.sp,
-                            lineHeight = 18.sp
-                        )
-                    }
-                }
-            }
+            ConceptDiffTableHeader(columns)
             rows.forEachIndexed { rowIndex, row ->
-                Row(
-                    modifier = Modifier.background(
-                        if (rowIndex % 2 == 0) {
-                            MaterialTheme.colorScheme.surface
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                        }
-                    )
-                ) {
-                    columns.indices.forEach { colIndex ->
-                        Box(
-                            modifier = Modifier
-                                .width(150.dp)
-                                .padding(horizontal = 10.dp, vertical = 9.dp)
-                        ) {
-                            Text(
-                                row.getOrNull(colIndex) ?: "",
-                                fontSize = 12.5.sp,
-                                lineHeight = 18.sp,
-                                fontWeight = if (colIndex == 0) FontWeight.Bold else FontWeight.Normal,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-                if (rowIndex < rows.lastIndex) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                }
+                ConceptDiffTableRow(columns, row, rowIndex, rowIndex == rows.lastIndex)
             }
         }
     }

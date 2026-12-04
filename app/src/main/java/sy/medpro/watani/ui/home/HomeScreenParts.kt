@@ -133,6 +133,13 @@ data class SectionCardState(
     val download: SectionDownloadState
 )
 
+/** The callback bundle of [homeSectionItems] (detekt cure,
+ * batch 5.3 follow-up: the two section callbacks travel together). */
+internal data class HomeSectionCallbacks(
+    val onDownloadSection: (String, ManifestFileEntry) -> Unit,
+    val onOpenSubject: (String, String, AppTab) -> Unit
+)
+
 /** The input bundle of [UniversitySubjectsScreen] (§3.1 (P)). */
 data class UniversitySubjectsState(
     val universityName: String,
@@ -378,8 +385,10 @@ internal fun HomeSectionList(
         downloads = state.manifest.downloads,
         downloadedMap = downloadedMap,
         targetTab = targetTab,
-        onDownloadSection = state.actions.onDownloadSection,
-        onOpenSubject = state.nav.onOpenSubject
+        callbacks = HomeSectionCallbacks(
+            onDownloadSection = state.actions.onDownloadSection,
+            onOpenSubject = state.nav.onOpenSubject
+        )
     )
     }
 }
@@ -390,9 +399,10 @@ internal fun LazyListScope.homeSectionItems(
     downloads: HomeDownloadState,
     downloadedMap: Map<String, DownloadedSectionEntity>,
     targetTab: AppTab,
-    onDownloadSection: (String, ManifestFileEntry) -> Unit,
-    onOpenSubject: (String, String, AppTab) -> Unit
+    callbacks: HomeSectionCallbacks
 ) {
+    val onDownloadSection = callbacks.onDownloadSection
+    val onOpenSubject = callbacks.onOpenSubject
     items(entries) { (path, entry) ->
     val downloadedEntity = downloadedMap[path]
     val isDownloaded = isSectionUpToDate(downloadedEntity, entry)

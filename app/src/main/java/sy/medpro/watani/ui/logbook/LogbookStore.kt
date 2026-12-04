@@ -53,7 +53,7 @@ internal fun LogbookRepository.persist(context: Context) {
 
 internal fun LogbookRepository.publish() {
     synchronized(this) {
-        _entriesFlow.value = entries.filter { !it.deleted }
+        entriesFlowBacking.value = entries.filter { !it.deleted }
             .sortedWith(compareByDescending<LogbookEntry> { it.seenDate }.thenByDescending { it.updatedAt })
         refreshPendingInfo()
     }
@@ -62,8 +62,8 @@ internal fun LogbookRepository.publish() {
 internal fun LogbookRepository.refreshPendingInfo() {
     val pending = entries.count { it.isPendingSync() && !it.syncBlocked }
     val blocked = entries.count { it.syncBlocked && it.isPendingSync() && !it.deleted }
-    val current = _syncInfo.value
-    _syncInfo.value = current.copy(
+    val current = syncInfoBacking.value
+    syncInfoBacking.value = current.copy(
         pending = pending,
         blocked = blocked,
         state = when {

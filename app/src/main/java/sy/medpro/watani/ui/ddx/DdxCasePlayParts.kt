@@ -236,83 +236,9 @@ internal fun DdxScoreCard(score: DdxScoreBreakdown?, practiceRun: Boolean) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("نتيجة التنقيط", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                if (practiceRun) {
-                    Text("محاولة تدريبية — لم تُستبدل نتيجة المحاولة الأولى.", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "الدرجة الكلية: ${score.total}/100",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp, lineHeight = 30.sp,
-                    color = brandInk()
-                )
-                Text(
-                    score.bandText,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                if (score.hasMissWarning) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        DDX_MISS_WARNING,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "موضع التشخيص الأرجح (أ1): ${score.a1Points}/30",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
-                Text(
-                    if (score.topStudentPosition != null) {
-                        "وضعتَ التشخيص الأرجح «${score.topDiagnosisAr ?: score.topDiagnosisEn ?: ""}» في الموضع ${score.topStudentPosition} من قائمتك."
-                    } else {
-                        "التشخيص الأرجح «${score.topDiagnosisAr ?: score.topDiagnosisEn ?: ""}» كان غائبًا عن قائمتك."
-                    },
-                    fontSize = 13.sp
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    "قرب باقي الترتيب (أ2): ${ddxFormatPoints(score.a2Points)}/20",
-                    fontSize = 14.sp
-                )
-                Text(
-                    "بُعد الخطر «لا يُفوَّت» (ب): ${ddxFormatPoints(score.riskPoints)}/30",
-                    fontSize = 14.sp
-                )
-                Text(
-                    "الاتساع (ج): ${ddxFormatPoints(score.breadthPoints)}/20" +
-                        if (score.disciplineFactor < 1.0) {
-                            " (خُفّض بعامل انضباط لتجاوز حدّ الإفراط)"
-                        } else {
-                            ""
-                        },
-                    fontSize = 14.sp
-                )
-                if (score.penaltyPoints > 0) {
-                    Text(
-                        "عقوبة إغفال خطر قاتل بالكامل: −${score.penaltyPoints}",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-                if (score.extraStudentCount > 0) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        "عناصر إضافية في قائمتك خارج الترتيب المرجعي: ${score.extraStudentCount}" +
-                            if (score.extraStudentCount <= OVER_INCLUSION_FREE_LIMIT) {
-                                " (ضمن حدّ الإفراط: بلا نقاط وبلا عقوبة)."
-                            } else {
-                                " (تجاوزت حدّ الإفراط (3) فخُفّض مكوّن الاتساع بعامل الانضباط)."
-                            },
-                        fontSize = 12.sp
-                    )
-                }
+                DdxScoreHeadTexts(score, practiceRun)
+                DdxScoreDetailTexts(score)
+                DdxScorePenaltyTexts(score)
             }
         }
     }

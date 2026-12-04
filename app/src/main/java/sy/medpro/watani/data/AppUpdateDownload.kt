@@ -33,6 +33,17 @@ data class UpdateStreamAttempt(
     val source: UpdateStreamSource
 )
 
+/** Everything one stream pump needs, grouped so the pump itself
+ * takes a single spec object plus the progress callback (detekt
+ * cure, batch 5.3 follow-up: LongParameterList). */
+data class UpdatePumpSpec(
+    val input: java.io.InputStream,
+    val part: File,
+    val append: Boolean,
+    val offset: Long,
+    val total: Long
+)
+
 /**
  * Stream/download family of the in-app updater (Wave 5 cluster 5
  * batch 5.3: extracted from [AppUpdate] for the TooManyFunctions
@@ -245,7 +256,10 @@ object AppUpdateDownload {
                 )
             } catch (_: Exception) {
             }
-            pumpStreamToPart(body.byteStream(), part, append, offset, total, onProgress)
+            pumpStreamToPart(
+                UpdatePumpSpec(body.byteStream(), part, append, offset, total),
+                onProgress
+            )
         }
 
         val target = updateFile(attempt.context)
@@ -260,34 +274,46 @@ object AppUpdateDownload {
 
     /** The stream copy itself (batch 5.3 extraction: it carried
      * streamAttempt's deepest nesting and its short-read throw):
-     * copies [input] into the partial — appending when [append] —
-     * reporting progress per buffer, and returns the total byte
-     * count now in the partial. */
+     * copies the spec's input into the partial — appending when
+     * the spec says so — reporting progress per buffer, and
+     * returns the total byte count now in the partial. */
     private fun pumpStreamToPart(
-        input: java.io.InputStream,
-        part: File,
-        append: Boolean,
-        offset: Long,
+        spec: UpdatePumpSpec,
+        onProgress: (downloaded: Long, total: Long) -> Unit
+    ): Long {
+        var downloaded = spec.offset
+        spec.input.use { stream ->
+            FileOutputStream(spec.part, spec.append).use { out ->
+                downloaded = transferPumpBuffers(stream, out, downloaded, spec.total, onProgress)
+            }
+        }
+        if (!AppUpdate.isComplete(downloaded, spec.total)) {
+            throw IOException("short read: $downloaded of ${spec.total}")
+        }
+        return downloaded
+    }
+
+    /** The pump's buffer loop, extracted so neither function nests
+     * past two levels (detekt cure, batch 5.3 follow-up:
+     * NestedBlockDepth): copies until end of stream, reporting
+     * progress per buffer, and returns the new byte count. */
+    private fun transferPumpBuffers(
+        stream: java.io.InputStream,
+        out: FileOutputStream,
+        start: Long,
         total: Long,
         onProgress: (downloaded: Long, total: Long) -> Unit
     ): Long {
-        var downloaded = offset
-        input.use { stream ->
-            FileOutputStream(part, append).use { out ->
-                val buffer = ByteArray(STREAM_BUFFER_BYTES)
-                while (true) {
-                    val n = stream.read(buffer)
-                    if (n < 0) break
-                    out.write(buffer, 0, n)
-                    downloaded += n
-                    onProgress(downloaded, total)
-                }
-                out.flush()
-            }
+        var downloaded = start
+        val buffer = ByteArray(STREAM_BUFFER_BYTES)
+        while (true) {
+            val n = stream.read(buffer)
+            if (n < 0) break
+            out.write(buffer, 0, n)
+            downloaded += n
+            onProgress(downloaded, total)
         }
-        if (!AppUpdate.isComplete(downloaded, total)) {
-            throw IOException("short read: $downloaded of $total")
-        }
+        out.flush()
         return downloaded
     }
 }

@@ -19,12 +19,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.FirstAidIndexDto
 import sy.medpro.watani.data.FirstAidIntegrationDto
-import sy.medpro.watani.data.FirstAidUnitPackageDto
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 import java.io.File
@@ -87,114 +82,63 @@ fun FirstAidUnitPlayer(
     bankActionLabel: String?,
     callbacks: FaUnitPlayerCallbacks
 ) {
-    val step = state.step
-    val unitId = state.unitId
-    val isSession = state.isSession
-    val index = state.index
-    val integration = state.integration
     val context = LocalContext.current
     val repo = remember { WataniRepository(context) }
     val scope = rememberCoroutineScope()
     val bookletOpener = rememberBookletOpener(repo, callbacks.onOpenBookletPdf)
     // 1.2.47: booklet titles derive from this step's systems.
-    bookletOpener.systems = index.systems.orEmpty()
+    bookletOpener.systems = state.index.systems.orEmpty()
 
-    var pkg by remember(unitId) { mutableStateOf<FirstAidUnitPackageDto?>(null) }
-    var loadFailed by remember(unitId) { mutableStateOf(false) }
     // 1.2.45: the failure state carries a real retry — bumping the
     // attempt re-runs the load effect below (the doctor's rule: no
     // loading state without a resolution — content, or an error the
     // student can act on).
-    var loadAttempt by remember(unitId) { mutableIntStateOf(0) }
-    var stage by remember(unitId) { mutableStateOf(FaStage.HOME) }
-    var progressTick by remember(unitId) { mutableIntStateOf(0) }
-    var mediaFiles by remember(unitId) { mutableStateOf<Map<String, File>>(emptyMap()) }
+    val load = remember(state.unitId) { FaUnitLoadSession() }
 
-    LaunchedEffect(unitId, loadAttempt) {
-        loadFailed = false
-        val loaded = repo.getFirstAidUnit(step, unitId)
-        pkg = loaded
-        loadFailed = loaded == null
+    LaunchedEffect(state.unitId, load.loadAttempt) {
+        load.loadFailed = false
+        val loaded = repo.getFirstAidUnit(state.step, state.unitId)
+        load.pkg = loaded
+        load.loadFailed = loaded == null
         // Step-1 figures download WITH the unit (plan §4.3).
-        mediaFiles = resolveUnitMedia(repo, unitId, loaded)
+        load.mediaFiles = resolveUnitMedia(repo, state.unitId, loaded)
     }
 
-    BackHandler(enabled = stage != FaStage.HOME) { stage = FaStage.HOME }
+    BackHandler(enabled = load.stage != FaStage.HOME) { load.stage = FaStage.HOME }
 
-    val pack = pkg
+    val pack = load.pkg
     if (pack == null) {
         FaUnitLoadingState(
-            title = callbacks.unitTitleOf(step, unitId) ?: unitId,
-            loadFailed = loadFailed,
+            title = callbacks.unitTitleOf(state.step, state.unitId) ?: state.unitId,
+            loadFailed = load.loadFailed,
             onBack = callbacks.onBack,
-            onRetry = { loadAttempt++ }
+            onRetry = { load.loadAttempt++ }
         )
         return
     }
 
     val meta = pack.unit
-    val title = meta?.titleAr ?: callbacks.unitTitleOf(step, unitId) ?: unitId
-    val flashcardCount = pack.flashcards.orEmpty().size
+    val title = meta?.titleAr ?: callbacks.unitTitleOf(state.step, state.unitId) ?: state.unitId
 
-    fun wireWrong(item: FaQuizItem) {
-        FirstAidMistakeWiring.recordWrong(
-            context = context,
-            file = unitId,
-            subject = title,
-            item = item,
-            flashcardCount = flashcardCount
-        )
-    }
-
-    if (stage == FaStage.HOME) {
-        FaUnitHome(
-            state = FaUnitHomeState(
-                step = step,
-                isSession = isSession,
-                pack = pack,
-                title = title,
-                progressTick = progressTick
+    FaUnitPlayerLoaded(
+        state = FaUnitLoadedState(
+            stage = load.stage,
+            home = FaUnitHomeState(
+                step = state.step, isSession = state.isSession, pack = pack,
+                title = title, progressTick = load.progressTick
             ),
-            links = FaUnitHomeLinks(index = index, integration = integration),
-            bankActionLabel = bankActionLabel,
-            nav = FaUnitHomeNav(
-                unitTitleOf = callbacks.unitTitleOf,
-                onBack = callbacks.onBack,
-                onOpenUnit = callbacks.onOpenUnit
-            ),
-            actions = FaUnitHomeActions(
-                onStage = { stage = it },
-                onOpenBooklet = { booklet -> bookletOpener.openIn(scope, booklet) },
-                onBankAction = callbacks.onBankAction
-            )
-        )
-    } else {
-        FaStageContent(
-            stage = stage,
-            input = FaStageInput(pack = pack, title = title, isSession = isSession, unitId = unitId),
-            mediaFiles = mediaFiles,
-            callbacks = FaStageCallbacks(
-                onClose = { stage = FaStage.HOME },
-                onWrong = { wireWrong(it) },
-                onPrecheckDone = {
-                    FirstAidProgress.markPrecheckDone(context, unitId)
-                    progressTick++
-                },
-                onTrainingDone = {
-                    FirstAidProgress.markTrainingDone(context, unitId)
-                    progressTick++
-                },
-                onExitRecorded = { correct, total ->
-                    FirstAidProgress.recordExit(context, unitId, correct, total)
-                    progressTick++
-                }
-            ),
-            onFlashcardsDone = {
-                FirstAidProgress.markFlashcardsDone(context, unitId)
-                progressTick++
-            }
-        )
-    }
+            links = FaUnitHomeLinks(index = state.index, integration = state.integration),
+            mediaFiles = load.mediaFiles,
+            unitId = state.unitId
+        ),
+        actions = FaUnitLoadedActions(
+            callbacks = callbacks,
+            onStage = { load.stage = it },
+            onOpenBooklet = { booklet -> bookletOpener.openIn(scope, booklet) },
+            onProgressTick = { load.progressTick++ }
+        ),
+        bankActionLabel = bankActionLabel
+    )
 }
 
 /**

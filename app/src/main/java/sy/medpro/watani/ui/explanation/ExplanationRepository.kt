@@ -220,17 +220,16 @@ class ExplanationRepository(
     ): Result<ExplanationContent?>? {
         var allLocal = true
         var match: ExplanationContent? = null
-        for (shardName in index.files?.keys.orEmpty()) {
-            val records = loadShardLocal(shardName)
+        val shardNames = index.files?.keys.orEmpty().toList()
+        var shardIndex = 0
+        while (shardIndex < shardNames.size && match == null) {
+            val records = loadShardLocal(shardNames[shardIndex])
             if (records == null) {
                 allLocal = false
-                continue
+            } else {
+                match = records.firstOrNull { it.lookupKey() == questionId }?.toContent()
             }
-            val found = records.firstOrNull { it.lookupKey() == questionId }
-            if (found != null) {
-                match = found.toContent()
-                break
-            }
+            shardIndex++
         }
         return when {
             match != null -> Result.success(match)

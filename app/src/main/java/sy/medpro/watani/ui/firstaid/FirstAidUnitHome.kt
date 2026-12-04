@@ -147,78 +147,14 @@ internal fun faUnitSteps(
     pack: FirstAidUnitPackageDto,
     progress: FaProgressSnapshot
 ): List<FaStepRowData> {
-    val preDone = progress.preDone
     val trainDone = progress.trainDone
-    val exitFraction = progress.exitFraction
-    val exitDone = progress.exitDone
-val steps = mutableListOf<FaStepRowData>()
-if (isSession) {
-    steps += FaStepRowData(
-        FaStage.TRAINING, "اختبار الجلسة",
-        "${pack.quiz.orEmpty().size} سؤالًا — جلسة تكامل للمفعّلين بالكود",
-        if (trainDone) FaStepState.DONE else FaStepState.NOW,
-        if (trainDone) "منجزة" else "ابدأ"
-    )
-} else if (step == 2) {
-    steps += FaStepRowData(
-        FaStage.PRECHECK, "اختبار المدخل",
-        "${pack.precheck.orEmpty().size} أسئلة تقيس جاهزيتك قبل بدء الوحدة",
-        if (preDone) FaStepState.DONE else FaStepState.NOW,
-        if (preDone) "منجز" else "ابدأ"
-    )
-    steps += FaStepRowData(
-        FaStage.REFERENCE, "المرجع",
-        "نص الدروس كاملًا مع صناديق «اشرحها ببساطة» وجداول المقارنة",
-        FaStepState.NOW, "اقرأ"
-    )
-    steps += FaStepRowData(
-        FaStage.TRAINING, "التدريب",
-        "${pack.quiz.orEmpty().size} سؤالًا سريريًا بتغذية راجعة فورية",
-        if (trainDone) FaStepState.DONE else FaStepState.NOW,
-        if (trainDone) "منجز" else "ابدأ"
-    )
-    steps += FaStepRowData(
-        FaStage.EXIT, "اختبار الخروج",
-        // 1.2.38: the exit check is openable directly like every
-        // stage (no hard locks); ≥60% stays the DEFINITION of
-        // completing the unit, not an opening gate.
-        "${pack.exitcheck.orEmpty().size} أسئلة · موقوت ${FA_EXIT_TIME_SECONDS / SECONDS_PER_MINUTE} دقائق · النجاح بـ60% فأكثر يُحسب إتمامًا للوحدة",
-        when {
-            exitDone -> FaStepState.DONE
-            else -> FaStepState.NOW
-        },
-        when {
-            exitDone -> "ناجح ${((exitFraction ?: 0.0) * PERCENT_FACTOR).toInt()}%"
-            else -> "ابدأ"
-        }
-    )
-} else {
-    steps += FaStepRowData(
-        FaStage.REFERENCE, "المرجع",
-        "نص الدروس كاملًا مع صناديق «اشرحها ببساطة» والأشكال بأماكنها",
-        FaStepState.NOW, "اقرأ"
-    )
-    steps += FaStepRowData(
-        FaStage.TRAINING, "التدريب",
-        "${pack.quiz.orEmpty().size} سؤالًا بتغذية راجعة فورية — إتمام التدريب يُحسب إتمامًا للوحدة، وكل المراحل قابلة للفتح مباشرة",
-        if (trainDone) FaStepState.DONE else FaStepState.NOW,
-        if (trainDone) "منجز" else "ابدأ"
-    )
-}
-if (pack.interactive != null) {
-    steps += FaStepRowData(
-        FaStage.INTERACTIVE, "التفاعليات",
-        "حالة متفرعة وتمارين ترتيب وجداول مقارنة",
-        FaStepState.NOW, "العب"
-    )
-}
-if (pack.glossary.orEmpty().isNotEmpty()) {
-    steps += FaStepRowData(
-        FaStage.GLOSSARY, "القاموس",
-        "${pack.glossary.orEmpty().size} مصطلحًا بمقابله الإنجليزي وشرحه",
-        FaStepState.NOW, "تصفح"
-    )
-}
+    val steps = mutableListOf<FaStepRowData>()
+    when {
+        isSession -> steps += faSessionStepRow(pack, trainDone)
+        step == 2 -> steps.addAll(faStep2StepRows(pack, progress))
+        else -> steps.addAll(faStandardStepRows(pack, trainDone))
+    }
+    steps.addAll(faExtraStepRows(pack))
     return steps
 }
 

@@ -1,16 +1,12 @@
 package sy.medpro.watani.ui.ddx
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
@@ -22,11 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -104,137 +96,60 @@ internal fun DdxCasePlay(
 ) {
     val context = LocalContext.current
     val caseId = case.id ?: ""
-    val stages = remember(caseId) {
-        case.stagedData.orEmpty().sortedBy { it.stage ?: Int.MAX_VALUE }
-    }
-
-    var phase by remember(caseId) { mutableIntStateOf(0) }
-    var revealedCount by remember(caseId) { mutableIntStateOf(0) }
-    var working by remember(caseId) { mutableStateOf<List<DdxListEntry>>(emptyList()) }
-    var mnmSelected by remember(caseId) { mutableStateOf<Set<DdxListEntry>>(emptySet()) }
-    var dangerExtras by remember(caseId) { mutableStateOf<List<DdxListEntry>>(emptyList()) }
-    var breakdown by remember(caseId) { mutableStateOf<DdxScoreBreakdown?>(null) }
-    var practiceRun by remember(caseId) { mutableStateOf(false) }
-
-    val dangerRanks = remember(caseId) {
-        ddxReferenceMustNotMiss(case).mapNotNull { it.rank }.toSet()
-    }
-
-    fun move(index: Int, delta: Int) {
-        val target = index + delta
-        if (index in working.indices && target in working.indices) {
-            val mutable = working.toMutableList()
-            val item = mutable.removeAt(index)
-            mutable.add(target, item)
-            working = mutable
-        }
-    }
-
-    val playState = DdxPlayState(
-        stages = stages,
-        revealedCount = revealedCount,
-        phase = phase,
-        working = working
-    )
-    val commitState = DdxCommitState(dangerExtras = dangerExtras, mnmSelected = mnmSelected)
-    val edits = DdxPlayEdits(
-        working = DdxListEditCallbacks(
-            onMove = { index, delta -> move(index, delta) },
-            onRemove = { index, entry ->
-                working = working.filterIndexed { i, _ -> i != index }
-                mnmSelected = mnmSelected - entry
-            },
-            onToggleMnm = { entry, checked ->
-                mnmSelected = if (checked) mnmSelected + entry else mnmSelected - entry
-            },
-            onPick = { entry -> working = working + entry }
+    val stages = remember(caseId) { case.stagedData.orEmpty().sortedBy { it.stage ?: Int.MAX_VALUE } }
+    val session = remember(caseId) { DdxPlaySessionState() }
+    val dangerRanks = remember(caseId) { ddxReferenceMustNotMiss(case).mapNotNull { it.rank }.toSet() }
+    val wiring = ddxPlayWiring(
+        input = DdxPlayWiringInput(
+            session = session,
+            stages = stages,
+            case = case,
+            hasFirstAttempt = hasFirstAttempt
         ),
-        danger = DdxListEditCallbacks(
-            onMove = { _, _ -> },
-            onRemove = { _, extra -> dangerExtras = dangerExtras - extra },
-            onToggleMnm = { _, _ -> },
-            onPick = { entry -> dangerExtras = dangerExtras + entry }
+        sink = DdxCommitSink(
+            context = context,
+            caseId = caseId,
+            onFirstAttemptSaved = onFirstAttemptSaved,
+            onOutcome = { result, wasPractice ->
+                session.breakdown = result
+                session.practiceRun = wasPractice
+                session.phase = 2
+            }
         )
     )
-    val callbacks = DdxPlayCallbacks(
-        onRevealNext = { revealedCount += 1 },
-        onAdvanceToCommit = { phase = 1 },
-        onCommit = {
-                // The ranking mirrors the student's list slot for
-                // slot: a null entry is a free-text item, which
-                // still occupies its position for A1 (design 4.2).
-                val rankingEn: List<String?> = working.map { it.keyEn }
-                // The danger commitment mirrors the student's
-                // flags entry for entry: a null entry is a
-                // free-text flag, which still counts toward
-                // |D| in scoring (design section 14.2).
-                val mnmEn: List<String?> = mnmSelected.map { it.keyEn } +
-                    dangerExtras.map { it.keyEn }
-                val result = scoreDdxCommit(case, rankingEn, mnmEn)
-                val wasPractice = hasFirstAttempt
-                if (!wasPractice) {
-                    saveDdxFirstAttempt(
-                        context,
-                        DdxAttemptRecord(
-                            caseId = caseId,
-                            rankingLabels = working.map { it.labelAr },
-                            rankingEn = rankingEn.map { it ?: "" },
-                            mnmLabels = (mnmSelected.map { it.labelAr } +
-                                dangerExtras.map { it.labelAr }).distinct(),
-                            mnmEn = mnmEn.map { it ?: "" },
-                            a1Points = result.a1Points,
-                            total = result.total,
-                            timestamp = System.currentTimeMillis()
-                        )
-                    )
-                    onFirstAttemptSaved()
-                }
-                breakdown = result
-                practiceRun = wasPractice
-                phase = 2
-        }
+
+    DdxCasePlayColumn(
+        state = DdxPlayColumnState(
+            case = case,
+            phase = session.phase,
+            hasFirstAttempt = hasFirstAttempt,
+            reveal = DdxRevealState(
+                case = case,
+                score = session.breakdown,
+                dangerRanks = dangerRanks,
+                practiceRun = session.practiceRun
+            )
+        ),
+        args = DdxPlaySectionArgs(
+            play = wiring.playState,
+            dictionary = dictionary,
+            edits = wiring.edits,
+            commit = wiring.commitState,
+            callbacks = wiring.callbacks
+        ),
+        onReplay = {
+            // Replay: fresh run, marked practice when a first
+            // attempt already exists for this case.
+            session.phase = 0
+            session.revealedCount = 0
+            session.working = emptyList()
+            session.mnmSelected = emptySet()
+            session.dangerExtras = emptyList()
+            session.breakdown = null
+            session.practiceRun = false
+        },
+        onExitToList = onExitToList
     )
-
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        // Presentation card: the only data visible before any stage.
-        DdxPresentationCard(case = case, hasFirstAttempt = hasFirstAttempt, phase = phase)
-
-        if (phase == 2) {
-            DdxRevealSection(
-                state = DdxRevealState(
-                    case = case,
-                    score = breakdown,
-                    dangerRanks = dangerRanks,
-                    practiceRun = practiceRun
-                ),
-                onReplay = {
-                    // Replay: fresh run, marked practice when a first
-                    // attempt already exists for this case.
-                    phase = 0
-                    revealedCount = 0
-                    working = emptyList()
-                    mnmSelected = emptySet()
-                    dangerExtras = emptyList()
-                    breakdown = null
-                    practiceRun = false
-                },
-                onExitToList = onExitToList
-            )
-        } else {
-            DdxPlaySection(
-                play = playState,
-                dictionary = dictionary,
-                edits = edits,
-                commit = commitState,
-                callbacks = callbacks
-            )
-        }
-        Spacer(modifier = Modifier.height(24.dp))
-    }
 }
 
 /** The presentation card: the only data visible before any
@@ -324,69 +239,13 @@ internal fun DdxPlaySection(
     // Revealed stages stay visible; reveal is strictly in order.
     play.stages.take(play.revealedCount).forEach { stage ->        DdxStageCard(stage)
     }
-    if (!allRevealed && play.phase == 0) {
-        val nextStage = play.stages.getOrNull(play.revealedCount)
-        Button(
-            shape = MaterialTheme.shapes.medium,
-            onClick = { callbacks.onRevealNext() },
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-        ) {
-            Text(
-                "فتح المرحلة التالية: ${nextStage?.titleAr ?: ""}",
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-            )
-        }
-    }
+    DdxRevealNextButton(play, allRevealed, callbacks)
     DdxWorkingListCard(
         play = play, dictionary = dictionary, workingKeys = workingKeys,
         commit = commit, edit = edits.working
     )
-    if (play.phase == 0 && play.stages.isNotEmpty() && allRevealed) {
-        Button(
-            shape = MaterialTheme.shapes.medium,
-            onClick = callbacks.onAdvanceToCommit,
-            enabled = play.working.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-        ) {
-            Icon(Icons.Default.Lock, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("الالتزام النهائي", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        }
-        if (play.working.isEmpty()) {
-            Text(
-                "أضف تشخيصًا واحدًا على الأقل إلى القائمة قبل الالتزام.",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-            )
-        }
-    }
-    if (play.phase == 1) {
-        DdxDangerCard(
-            commit = commit,
-            dictionary = dictionary,
-            workingKeys = workingKeys,
-            edit = edits.danger
-        )
-        Button(
-            shape = MaterialTheme.shapes.medium,
-            onClick = callbacks.onCommit,
-            enabled = play.working.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-        ) {
-            Icon(Icons.Default.Lock, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("تأكيد الالتزام وعرض الكشف", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        }
-        Text(
-            "بعد التأكيد يُقفل كل شيء ولا يمكن تعديل القائمتين.",
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-        )
-    }
+    DdxCommitPhaseSection(play, commit, dictionary, edits, callbacks)
+
 }
 
 /** One revealed stage card, verbatim. */
@@ -562,5 +421,87 @@ internal fun DdxDangerCard(
                 onPick = { entry -> edit.onPick(entry) }
             )
         }
+    }
+}
+
+/** The reveal-next button of [DdxPlaySection], verbatim. */
+@Composable
+internal fun DdxRevealNextButton(
+    play: DdxPlayState,
+    allRevealed: Boolean,
+    callbacks: DdxPlayCallbacks
+) {
+    if (!allRevealed && play.phase == 0) {
+        val nextStage = play.stages.getOrNull(play.revealedCount)
+        Button(
+            shape = MaterialTheme.shapes.medium,
+            onClick = { callbacks.onRevealNext() },
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
+        ) {
+            Text(
+                "فتح المرحلة التالية: ${nextStage?.titleAr ?: ""}",
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
+            )
+        }
+    }
+}
+
+/** The advance-to-commit and commit-phase blocks of
+ * [DdxPlaySection], verbatim. */
+@Composable
+internal fun DdxCommitPhaseSection(
+    play: DdxPlayState,
+    commit: DdxCommitState,
+    dictionary: List<DdxDictionaryEntry>,
+    edits: DdxPlayEdits,
+    callbacks: DdxPlayCallbacks
+) {
+    val allRevealed = play.revealedCount >= play.stages.size
+    val workingKeys = play.working.mapNotNull { it.keyEn?.let { en -> ddxMatchKey(en) } }.toSet()
+    if (play.phase == 0 && play.stages.isNotEmpty() && allRevealed) {
+        Button(
+            shape = MaterialTheme.shapes.medium,
+            onClick = callbacks.onAdvanceToCommit,
+            enabled = play.working.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
+        ) {
+            Icon(Icons.Default.Lock, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("الالتزام النهائي", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        }
+        if (play.working.isEmpty()) {
+            Text(
+                "أضف تشخيصًا واحدًا على الأقل إلى القائمة قبل الالتزام.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
+        }
+    }
+    if (play.phase == 1) {
+        DdxDangerCard(
+            commit = commit,
+            dictionary = dictionary,
+            workingKeys = workingKeys,
+            edit = edits.danger
+        )
+        Button(
+            shape = MaterialTheme.shapes.medium,
+            onClick = callbacks.onCommit,
+            enabled = play.working.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
+        ) {
+            Icon(Icons.Default.Lock, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("تأكيد الالتزام وعرض الكشف", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        }
+        Text(
+            "بعد التأكيد يُقفل كل شيء ولا يمكن تعديل القائمتين.",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+        )
     }
 }

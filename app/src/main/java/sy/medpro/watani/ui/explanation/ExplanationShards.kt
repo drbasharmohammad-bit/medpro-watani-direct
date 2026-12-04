@@ -4,7 +4,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.SectionCacheCrypto
 import sy.medpro.watani.data.WorkerActivationApi
-import java.io.FileOutputStream
 import kotlin.text.Charsets
 
 /**
@@ -186,7 +185,9 @@ internal fun ExplanationRepository.memoryCachedShard(
  *
  * (Batch 5.3: the byte-copy loop moved to [copyShardBodyToTemp] —
  * it carried this function's deepest nesting; the attempt loop,
- * status verdicts and retry-once discipline are unchanged.)
+ * status verdicts and retry-once discipline are unchanged.
+ * Follow-up: each attempt is [runShardAttempt] in
+ * ExplanationShardDownload.kt — same verdicts, same discipline.)
  */
 @Suppress("TooGenericExceptionCaught")
 // T10 documented keep (docs/CATCH_CONVENTION.md): download failures convert to Result.failure with the cause
@@ -201,77 +202,16 @@ internal suspend fun ExplanationRepository.downloadShard(
             ?: return@withContext Result.failure(Exception("هذا المحتوى يحتاج كود تفعيل"))
         val tempFile = shardTempFile(shardName)
         var attempt = 0
-        while (attempt < 2) {
+        var outcome: Result<String>? = null
+        while (attempt < 2 && outcome == null) {
             attempt++
-            val existingBytes = if (tempFile.exists()) tempFile.length() else 0L
-            val builder = baseRequest.newBuilder()
-            if (existingBytes > 0) builder.header("Range", "bytes=$existingBytes-")
-            val resp = client.newCall(builder.build()).execute()
-            resp.use {
-                if (it.code == ExplanationRepository.HTTP_UNAUTHORIZED ||
-                    it.code == ExplanationRepository.HTTP_FORBIDDEN
-                ) {
-                    // M3: same revocation path as the index fetch.
-                    WorkerActivationApi.notifyActivationLost(context)
-                    return@withContext Result.failure(Exception("انتهى التفعيل"))
-                }
-                if (it.code == ExplanationRepository.HTTP_RANGE_NOT_SATISFIABLE) {
-                    // Stale Range — drop the temp and retry from zero once.
-                    tempFile.delete()
-                    if (attempt < 2) return@use
-                    return@withContext Result.failure(Exception("تعذر استئناف تحميل الشرح — أعد المحاولة"))
-                }
-                if (!it.isSuccessful && it.code != ExplanationRepository.HTTP_PARTIAL_CONTENT) {
-                    return@withContext Result.failure(Exception("تعذر تحميل الشرح — تحقق من الاتصال"))
-                }
-                val isPartial = it.code == ExplanationRepository.HTTP_PARTIAL_CONTENT
-                val startBytes = if (isPartial) existingBytes else {
-                    if (tempFile.exists()) tempFile.delete()
-                    0L
-                }
-                val body = it.body
-                    ?: return@withContext Result.failure(Exception("استجابة فارغة من الخادم"))
-                try {
-                    copyShardBodyToTemp(body.byteStream(), tempFile, startBytes)
-                } catch (e: Exception) {
-                    // Keep the partial file for resume; retry once
-                    // inside this call, then report failure (the next
-                    // question still resumes from the partial file).
-                    if (attempt >= 2) {
-                        return@withContext Result.failure(e)
-                    } else {
-                        return@use
-                    }
-                }
-                return@withContext Result.success(tempFile.readText(Charsets.UTF_8))
-            }
+            outcome = runShardAttempt(baseRequest, tempFile, attempt).result
         }
-        Result.failure(Exception("تعذر تحميل الشرح"))
+        outcome ?: Result.failure(Exception("تعذر تحميل الشرح"))
     } catch (e: Exception) {
         Result.failure(e)
     }
 }
-
-/** The byte copy of one shard-download attempt: streams [input]
- * into the resume temp, appending when [startBytes] > 0. Throws
- * on I/O failure — the caller keeps the partial for resume. */
-private fun ExplanationRepository.copyShardBodyToTemp(
-    input: java.io.InputStream,
-    tempFile: java.io.File,
-    startBytes: Long
-) {
-    input.use { stream ->
-        FileOutputStream(tempFile, startBytes > 0).use { output ->
-            val buf = ByteArray(ExplanationRepository.BUFFER_SIZE_16K_BYTES)
-            var read: Int
-            while (stream.read(buf).also { read = it } != -1) {
-                output.write(buf, 0, read)
-            }
-            output.flush()
-        }
-    }
-}
-
 
 @Suppress("TooGenericExceptionCaught")
 // T10 documented keep (docs/CATCH_CONVENTION.md): an unparseable shard reads as an empty record list — the

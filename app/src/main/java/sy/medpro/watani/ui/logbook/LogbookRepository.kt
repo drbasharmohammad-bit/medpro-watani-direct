@@ -54,11 +54,11 @@ object LogbookRepository {
     internal val entries = mutableListOf<LogbookEntry>()
     internal var lastPullMs: Long = 0L
 
-    internal val _entriesFlow = MutableStateFlow<List<LogbookEntry>>(emptyList())
-    val entriesFlow: StateFlow<List<LogbookEntry>> = _entriesFlow.asStateFlow()
+    internal val entriesFlowBacking = MutableStateFlow<List<LogbookEntry>>(emptyList())
+    val entriesFlow: StateFlow<List<LogbookEntry>> = entriesFlowBacking.asStateFlow()
 
-    internal val _syncInfo = MutableStateFlow(LogbookSyncInfo())
-    val syncInfo: StateFlow<LogbookSyncInfo> = _syncInfo.asStateFlow()
+    internal val syncInfoBacking = MutableStateFlow(LogbookSyncInfo())
+    val syncInfo: StateFlow<LogbookSyncInfo> = syncInfoBacking.asStateFlow()
 
     private val syncMutex = Mutex()
 
@@ -181,7 +181,7 @@ object LogbookRepository {
             // شاشة اللاحق (عرض عابر بلا خلط بيانات — أغلقته المراجعة).
             val user = FirebaseAuth.getInstance().currentUser
             if (user == null) {
-                _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.AUTH_ERROR)
+                syncInfoBacking.value = syncInfoBacking.value.copy(state = LogbookSyncState.AUTH_ERROR)
             } else {
                 // The cycle itself (switchAccount for this user,
                 // push, pull, settle) lives in LogbookSync.kt.

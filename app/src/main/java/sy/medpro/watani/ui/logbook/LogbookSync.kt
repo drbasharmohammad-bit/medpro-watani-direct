@@ -71,7 +71,7 @@ private suspend fun LogbookRepository.pushOneEntry(
         entry.toDataJson().toString().toByteArray(Charsets.UTF_8).size > MAX_ENTRY_BYTES
     return when {
         ownerChanged -> {
-            _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.IDLE)
+            syncInfoBacking.value = syncInfoBacking.value.copy(state = LogbookSyncState.IDLE)
             PushStep.ABORTED
         }
         oversized -> {
@@ -174,33 +174,10 @@ internal suspend fun LogbookRepository.pullDelta(
         var loops = 0
         while (loops < MAX_SYNC_LOOPS && !aborted) {
             loops++
-            if (synchronized(this) { ownerUid } != syncUid) {
-                _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.IDLE)
-                aborted = true
-            } else {
-                val since = synchronized(this) { lastPullMs }
-                val res = WorkerActivationApi.getFromWorker(user, "/v1/logbook?since=$since&limit=200")
-                when {
-                    res.code == HTTP_UNAUTHORIZED || res.code == -1 -> {
-                        authFailed = true
-                        loops = MAX_SYNC_LOOPS
-                    }
-                    res.code != HTTP_OK -> loops = MAX_SYNC_LOOPS
-                    else -> {
-                        val root = try { JSONObject(res.body ?: "") } catch (_: Exception) { null }
-                        val arr = root?.takeIf { it.optBoolean("ok", false) }?.optJSONArray("entries")
-                        if (arr == null) {
-                            loops = MAX_SYNC_LOOPS
-                        } else {
-                            if (mergePullPage(context, arr, syncUid)) {
-                                _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.IDLE)
-                                aborted = true
-                            }
-                            if (arr.length() < PAGE_SIZE_LIMIT) loops = MAX_SYNC_LOOPS
-                        }
-                    }
-                }
-            }
+            val page = pullOnePage(context, user, syncUid, authFailed)
+            authFailed = page.authFailed
+            if (page.aborted) aborted = true
+            if (page.finished) loops = MAX_SYNC_LOOPS
         }
     }
     return PullOutcome(authFailed = authFailed, aborted = aborted)
@@ -210,7 +187,7 @@ internal suspend fun LogbookRepository.pullDelta(
  * the merge was aborted because the account changed while the
  * GET was in flight (nothing is merged into another account's
  * store — N1). */
-private fun LogbookRepository.mergePullPage(
+internal fun LogbookRepository.mergePullPage(
     context: Context,
     arr: org.json.JSONArray,
     syncUid: String
@@ -232,48 +209,6 @@ private fun LogbookRepository.mergePullPage(
     return mergeAborted
 }
 
-/** Merges one pulled item (LWW by updatedAt, tombstones included).
- * Called only under the repository lock (from [mergePullPage]). */
-private fun LogbookRepository.applyPulledItem(item: JSONObject) {
-    val id = item.optString("id", "")
-    if (id.isNotBlank()) {
-        val remoteUpdated = item.optLong("updatedAt", 0L)
-        if (remoteUpdated > lastPullMs) {
-            lastPullMs = minOf(remoteUpdated, System.currentTimeMillis())
-        }
-        val local = findById(id)
-        if (item.optBoolean("deleted", false)) {
-            // قبر وارد: يزيل المحلي ما لم يحمل تعديلًا أحدث منه.
-            if (local != null && local.updatedAt <= remoteUpdated) {
-                entries.removeAll { it.id == id }
-            }
-        } else {
-            val data = item.optJSONObject("data")
-            if (data != null) {
-                val remote = LogbookEntry.fromDataJson(
-                    id = id, data = data, updatedAt = remoteUpdated,
-                    deleted = false, syncedUpdatedAt = remoteUpdated
-                )
-                when {
-                    local == null -> entries.add(remote)
-                    local.deleted -> {
-                        // قبرنا المحلي أقدم من نسخة الخادم: الحذف خسر، تُستعاد النسخة.
-                        if (local.updatedAt < remoteUpdated) {
-                            val idx = entries.indexOfFirst { it.id == id }
-                            if (idx >= 0) entries[idx] = remote
-                        }
-                    }
-                    remoteUpdated > local.updatedAt -> {
-                        val idx = entries.indexOfFirst { it.id == id }
-                        if (idx >= 0) entries[idx] = remote
-                    }
-                    // المحلي أحدث أو مساوٍ: يبقى، ودفعه (إن كان معلّقًا) يحسمه.
-                }
-            }
-        }
-    }
-}
-
 /** The sync cycle itself (push, then pull, then settle), run by
  * syncNow once it holds the mutex and has the account's user. */
 internal suspend fun LogbookRepository.runSyncCycle(
@@ -284,7 +219,7 @@ internal suspend fun LogbookRepository.runSyncCycle(
     // مالك هذه الدورة: أي تبديل حساب أثناء الانتظار على الشبكة يوقف
     // الدورة قبل أن تدمج/تحفظ بمخزن غير صاحبها (إصلاح سباق مراجعة مستقلة).
     val syncUid = user.uid
-    _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.SYNCING)
+    syncInfoBacking.value = syncInfoBacking.value.copy(state = LogbookSyncState.SYNCING)
 
     val pushOutcome = pushPending(context, user, syncUid)
     if (!pushOutcome.aborted) {
@@ -300,10 +235,10 @@ internal suspend fun LogbookRepository.runSyncCycle(
  * pending-info refresh keeps SYNCING sticky by design). */
 private fun LogbookRepository.settleSyncCycle(authFailed: Boolean) {
     synchronized(this) { publish() }
-    _syncInfo.value = _syncInfo.value.copy(
+    syncInfoBacking.value = syncInfoBacking.value.copy(
         state = if (authFailed) LogbookSyncState.AUTH_ERROR else LogbookSyncState.IDLE,
-        lastSyncAt = if (authFailed) _syncInfo.value.lastSyncAt else System.currentTimeMillis()
+        lastSyncAt = if (authFailed) syncInfoBacking.value.lastSyncAt else System.currentTimeMillis()
     )
     refreshPendingInfo()
-    if (authFailed) _syncInfo.value = _syncInfo.value.copy(state = LogbookSyncState.AUTH_ERROR)
+    if (authFailed) syncInfoBacking.value = syncInfoBacking.value.copy(state = LogbookSyncState.AUTH_ERROR)
 }
