@@ -1,6 +1,5 @@
 package sy.medpro.watani.ui.host
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,7 +15,6 @@ import sy.medpro.watani.data.ReleaseNotes
 @Composable
 internal fun WhatsNewHost(
     notes: ReleaseNotes?,
-    context: Context,
     onDismiss: () -> Unit
 ) {
     // «شو الجديد» (1.2.70، A1): طبقة كاملة فوق

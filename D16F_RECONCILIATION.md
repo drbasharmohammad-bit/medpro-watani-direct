@@ -121,3 +121,59 @@ sat at the same indentation as its braceless guard
   and reported one error only. The remaining braceless ifs in ui/host
   (ChromeHost.kt:414, DrawerHost.kt:133, ReferralHost.kt:47) carry their
   body on the same line and are not this pattern.
+
+## Fix 3: 6 new detekt findings in ui/host (CI run 47432914571, on head 5ad8641)
+
+CI run 47432914571 was green everywhere (emulators 11/11, unit,
+integration, lint) except the Detekt step: 6 NEW findings, all in the
+new ui/host files. All cured in code; baseline.xml untouched (stays
+149), no detekt.yml change, no new @Suppress. Bodies verbatim, zero
+behaviour change. No local detekt run is possible (no gradle wrapper
+in the repo — CI-only build), so every number below is a static count
+from the source; CI is the judge.
+
+1. LongParameterList — ChromeHost.kt:278 BottomBarCell (6 params:
+   tab, label, selected, badgeCount, girlMode, onSelect). The five
+   value params are now one `private data class BottomBarCellState`
+   built at the single call site with the identical values in the
+   identical order; signature 6 -> 2 params (cell, onSelect). Body
+   verbatim, reading cell.* (10 reference sites). ChromeHost
+   423 -> 427 lines, functions 9 -> 9 (a data class is not a
+   function).
+2. CyclomaticComplexMethod — DrawerHost.kt:390 drawerItemIcon,
+   complexity 28 (threshold 15). The `when` is a pure value table,
+   so it is now a table: `private val DRAWER_ITEM_ICONS` with the
+   same 26 title->icon pairs in the same order (verified pairwise
+   equal against the old branches, including the duplicated
+   LocalHospital value), and the function is one lookup with the
+   same `else` fallback (Icons.Default.Logout). Complexity 28 -> 2.
+   No icon value changed. DrawerHost 495 -> 495 lines, functions
+   9 -> 9 (a property is not a function, so no TooManyFunctions
+   risk from helper extraction).
+3. MatchingDeclarationName — ThemeHost.kt:16: the file's single
+   top-level declaration is ThemeModeState. File renamed with
+   `git mv` to ThemeModeState.kt; content byte-identical, 59 lines.
+4. UnusedParameter — DetailHost.kt:96 FullDawraListHost `screen`:
+   verified against the parent body (18af038, the
+   `is ScreenState.FullDawraList` branch): the branch never reads
+   `screen` there either — the extraction dropped no use. Param and
+   its call-site argument removed; the function is private, so no
+   public signature changes. DetailHost 189 -> 188 lines.
+5. UnusedParameter — TabHost.kt:221 ToolsTabHost `state`: verified
+   against the parent `AppTab.TOOLS` branch, which reads only
+   context-derived values, never the tab state. Param and its
+   call-site argument removed; private function. TabHost stays
+   301 lines (signature/call-site lines shortened in place).
+6. UnusedParameter — WhatsNewHost.kt:19 WhatsNewHost `context`:
+   verified against the parent block — `context` was used only by
+   the onDismiss lambda, which stayed in MainActivity; the host
+   body never used it. Param, its named call-site argument in
+   MainActivity, and the now-unused `android.content.Context`
+   import removed. Signature change documented: WhatsNewHost is
+   `internal` (module-visible), called from exactly one site
+   (MainActivity), updated in this same commit. WhatsNewHost
+   38 -> 36 lines; MainActivity -1 line.
+
+No baseline entry is freed by any removal: the three unused
+parameters were function-private (2) / module-internal (1), none was
+covered by a baseline entry (the findings were new, unbaselined).

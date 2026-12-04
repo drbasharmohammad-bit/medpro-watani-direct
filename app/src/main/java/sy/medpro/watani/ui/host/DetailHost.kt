@@ -32,7 +32,7 @@ internal fun DetailScreensHost(
             TopicSelectionContent(screen, viewModel, state, actions)
         }
         is ScreenState.UniversitySubjects -> UniSubjectsHost(screen, viewModel, state, actions)
-        is ScreenState.FullDawraList -> FullDawraListHost(screen, viewModel, state)
+        is ScreenState.FullDawraList -> FullDawraListHost(viewModel, state)
         is ScreenState.FullDawraDetail -> FullDawraDetailHost(screen, viewModel, state)
         is ScreenState.Quiz -> QuizHost(screen, viewModel)
         is ScreenState.ConceptUnit -> {
@@ -93,7 +93,6 @@ UniversitySubjectsScreen(
 
 @Composable
 private fun FullDawraListHost(
-    screen: ScreenState.FullDawraList,
     viewModel: MainViewModel,
     state: DetailHostState
 ) {

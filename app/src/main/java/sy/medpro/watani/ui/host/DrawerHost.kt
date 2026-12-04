@@ -387,37 +387,37 @@ private fun DrawerGroupHeader(
             }
 }
 
+private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
+    "الملف الشخصي" to Icons.Default.Person,
+    "ربط التليجرام" to Icons.Default.Send,
+    "ادعُ أصدقاءك" to Icons.Default.GroupAdd,
+    "الاشتراك وتفعيل الحساب" to Icons.Default.VpnKey,
+    "المراجعة الذكية Anki" to Icons.Default.Style,
+    "دليل الدراسة" to Icons.Default.Book,
+    "سجل أخطائي والاختبارات" to Icons.Default.History,
+    "المريض الافتراضي" to Icons.Default.LocalHospital,
+    "نقاط الضعف" to Icons.Default.Assessment,
+    "مؤقت التركيز" to Icons.Default.Timer,
+    "الإنجازات والأوسمة" to Icons.Default.WorkspacePremium,
+    "المفضلة" to Icons.Default.Favorite,
+    "ملاحظاتي" to Icons.Default.NoteAlt,
+    "سجلّ حالاتي" to Icons.Default.Assignment,
+    "زوادة الطالب" to Icons.Default.Lightbulb,
+    "مركز الإعلانات" to Icons.Default.Campaign,
+    "الإشعارات والتذكير" to Icons.Default.Notifications,
+    "إعدادات الويدجت" to Icons.Default.Widgets,
+    "الوضع الليلي" to Icons.Default.DarkMode,
+    "Girl" to Icons.Default.LocalFlorist,
+    "التواصل" to Icons.Default.SupportAgent,
+    "محطات OSCE" to Icons.Default.MedicalServices,
+    "القلب والإصغاء" to Icons.Default.MonitorHeart,
+    "غرفة الطوارئ" to Icons.Default.LocalHospital,
+    "المختبرات وغازات الدم" to Icons.Default.Science,
+    "سياسة الخصوصية والشروط" to Icons.Default.Policy
+)
+
 internal fun drawerItemIcon(title: String): ImageVector {
-    val icon = when (title) {
-        "الملف الشخصي" -> Icons.Default.Person
-        "ربط التليجرام" -> Icons.Default.Send
-        "ادعُ أصدقاءك" -> Icons.Default.GroupAdd
-        "الاشتراك وتفعيل الحساب" -> Icons.Default.VpnKey
-        "المراجعة الذكية Anki" -> Icons.Default.Style
-        "دليل الدراسة" -> Icons.Default.Book
-        "سجل أخطائي والاختبارات" -> Icons.Default.History
-        "المريض الافتراضي" -> Icons.Default.LocalHospital
-        "نقاط الضعف" -> Icons.Default.Assessment
-        "مؤقت التركيز" -> Icons.Default.Timer
-        "الإنجازات والأوسمة" -> Icons.Default.WorkspacePremium
-        "المفضلة" -> Icons.Default.Favorite
-        "ملاحظاتي" -> Icons.Default.NoteAlt
-        "سجلّ حالاتي" -> Icons.Default.Assignment
-        "زوادة الطالب" -> Icons.Default.Lightbulb
-        "مركز الإعلانات" -> Icons.Default.Campaign
-        "الإشعارات والتذكير" -> Icons.Default.Notifications
-        "إعدادات الويدجت" -> Icons.Default.Widgets
-        "الوضع الليلي" -> Icons.Default.DarkMode
-        "Girl" -> Icons.Default.LocalFlorist
-        "التواصل" -> Icons.Default.SupportAgent
-        "محطات OSCE" -> Icons.Default.MedicalServices
-        "القلب والإصغاء" -> Icons.Default.MonitorHeart
-        "غرفة الطوارئ" -> Icons.Default.LocalHospital
-        "المختبرات وغازات الدم" -> Icons.Default.Science
-        "سياسة الخصوصية والشروط" -> Icons.Default.Policy
-        else -> Icons.Default.Logout
-    }
-    return icon
+    return DRAWER_ITEM_ICONS[title] ?: Icons.Default.Logout
 }
 
 /** The badge slot of a drawer item: the night-mode and Girl

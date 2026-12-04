@@ -269,25 +269,29 @@ private fun BottomBarTabs(
                 // drawer screen too; on a gate failure
                 // (prompt shown) keep it, so the user
                 // does not lose their place.
-                BottomBarCell(tab, label, selected, badgeCount, state.girlMode) { onSelectTab(tab) }
+                BottomBarCell(BottomBarCellState(tab, label, selected, badgeCount, state.girlMode)) { onSelectTab(tab) }
             }
         }
     }
 
+private data class BottomBarCellState(
+    val tab: AppTab,
+    val label: String,
+    val selected: Boolean,
+    val badgeCount: Int,
+    val girlMode: Boolean
+)
+
 @Composable
 private fun RowScope.BottomBarCell(
-    tab: AppTab,
-    label: String,
-    selected: Boolean,
-    badgeCount: Int,
-    girlMode: Boolean,
+    cell: BottomBarCellState,
     onSelect: () -> Unit
 ) {
     Box(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .selectable(selected = selected, role = Role.Tab) { onSelect() },
+            .selectable(selected = cell.selected, role = Role.Tab) { onSelect() },
         contentAlignment = Alignment.Center
     ) {
         // 1.2.67 Girl bars package:
@@ -296,7 +300,7 @@ private fun RowScope.BottomBarCell(
         // small rose above it — the
         // mode's selection language,
         // Girl mode only.
-        if (girlMode && selected) {
+        if (cell.girlMode && cell.selected) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -314,24 +318,24 @@ private fun RowScope.BottomBarCell(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box {
                 Image(
-                    painter = painterResource(sy.medpro.watani.ui.TabIcons.forTab(tab)),
-                    contentDescription = label,
+                    painter = painterResource(sy.medpro.watani.ui.TabIcons.forTab(cell.tab)),
+                    contentDescription = cell.label,
                     modifier = Modifier.size(24.dp)
                 )
-                BottomBarBadge(badgeCount, girlMode)
+                BottomBarBadge(cell.badgeCount, cell.girlMode)
             }
             Text(
-                label,
+                cell.label,
                 color = when {
                     // Girl (models): rose
                     // active, soft
                     // rose-grey idle.
-                    girlMode && selected -> GirlAccent
-                    girlMode -> GirlTabInactive
-                    selected -> LibColors.Maroon
+                    cell.girlMode && cell.selected -> GirlAccent
+                    cell.girlMode -> GirlTabInactive
+                    cell.selected -> LibColors.Maroon
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (cell.selected) FontWeight.Bold else FontWeight.Normal,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )

@@ -55,7 +55,7 @@ internal fun TabContentHost(
         AppTab.DAVIDSON -> DavidsonSectionScreen(
             onReaderFullscreenChange = actions.onReaderFullscreenChange
         )
-        AppTab.TOOLS -> ToolsTabHost(state, actions)
+        AppTab.TOOLS -> ToolsTabHost(actions)
     }
 }
 
@@ -218,7 +218,7 @@ private fun LibraryTabHost(
 }
 
 @Composable
-private fun ToolsTabHost(state: TabHostState, actions: TabHostActions) {
+private fun ToolsTabHost(actions: TabHostActions) {
     val context = LocalContext.current
     // بوابة الأدوات (1.2.54): حالة
     // التفعيل والعدّادات والحدّ

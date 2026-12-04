@@ -653,7 +653,6 @@ class MainActivity : ComponentActivity() {
                         Box(modifier = Modifier.fillMaxSize()) {
                             WhatsNewHost(
                                 notes = whatsNew,
-                                context = context,
                                 onDismiss = {
                                     whatsNew?.let { notes ->
                                         sy.medpro.watani.data.ReleaseNotesStore.markSeen(context, notes.buildCode)
