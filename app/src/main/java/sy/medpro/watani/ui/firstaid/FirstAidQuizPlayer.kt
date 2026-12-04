@@ -2,15 +2,12 @@ package sy.medpro.watani.ui.firstaid
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,36 +36,13 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import sy.medpro.watani.data.FirstAidBankQuestionDto
 import sy.medpro.watani.data.FirstAidQuestionDto
-import sy.medpro.watani.ui.theme.FaCorrectBorder
 import sy.medpro.watani.ui.theme.FaQuizBorder
-import sy.medpro.watani.ui.theme.FaWrongBorder
 import sy.medpro.watani.ui.theme.IvoryGradientStart
 import sy.medpro.watani.ui.theme.IvoryGradientWarm
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
-private const val COUNTDOWN_TICK_MS = 1000L
-private const val FINAL_MINUTE_SECONDS = 60
-
-/**
- * One normalized quiz item for the First Aid player (merge phase 5).
- * [correctIndex] == null is the printed-banks case: the item ships
- * with NO printed key, so the player shows it WITHOUT auto-grading —
- * no right/wrong colours, no score, no mistakes-bank record, no
- * guessing (merge plan §4.2 / phase-5 task: الـ13 تُعرض بلا تصحيح آلي).
- */
-data class FaQuizItem(
-    val stem: String,
-    val options: List<String>,
-    val correctIndex: Int?,
-    val explanation: String?,
-    val optionExplanations: List<String>?,
-    val tag: String?,
-    /** Index inside its source list (quiz/precheck/… of the unit, or
-     * the question's position in its printed test) — the mistakes
-     * bank's indexInFile. */
-    val sourceIndex: Int
-)
+internal const val COUNTDOWN_TICK_MS = 1000L
 
 fun FirstAidQuestionDto.toFaQuizItem(sourceIndex: Int): FaQuizItem = FaQuizItem(
     stem = question.orEmpty(),
@@ -123,22 +97,16 @@ fun FirstAidQuizPlayer(
     var selected by remember { mutableStateOf<Int?>(null) }
     var correctCount by remember { mutableIntStateOf(0) }
     var finished by remember { mutableStateOf(false) }
-    var remaining by remember { mutableIntStateOf(timedSeconds ?: 0) }
+    val remainingState = remember { mutableIntStateOf(timedSeconds ?: 0) }
+    var remaining by remainingState
 
     val keyedTotal = remember(items) { items.count { it.correctIndex != null } }
 
-    // Exit-check countdown: at zero the sitting ends as-is.
-    LaunchedEffect(timedSeconds, finished) {
-        if (timedSeconds == null || finished) return@LaunchedEffect
-        while (remaining > 0 && !finished) {
-            delay(COUNTDOWN_TICK_MS)
-            remaining--
-        }
-        if (remaining <= 0) finished = true
-    }
-    LaunchedEffect(finished) {
-        if (finished) onFinish(correctCount, keyedTotal)
-    }
+    FaQuizEffects(
+        state = FaQuizEffectState(timedSeconds, finished, remainingState, correctCount, keyedTotal),
+        onFinish = onFinish,
+        onTimeout = { finished = true }
+    )
 
     Column(modifier = Modifier.fillMaxSize().background(faReadingBackground())) {
         FaScreenHeader(title = title, subtitle = subtitle, onBack = onClose)
@@ -151,178 +119,25 @@ fun FirstAidQuizPlayer(
                 onClose = onClose
             )
         } else {
-
-        val item = items[index]
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            FaProgressBar(
-                fraction = (index + 1).toFloat() / items.size.toFloat(),
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                "السؤال ${index + 1} من ${items.size}",
-                fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                fontSize = 11.5.sp, color = faAccentText()
-            )
-            if (timedSeconds != null) {
-                FaChip(
-                    text = "%d:%02d".format(remaining / SECONDS_PER_MINUTE, remaining % SECONDS_PER_MINUTE),
-                    bg = if (remaining <= FINAL_MINUTE_SECONDS) faRedTint() else faGoldTint(),
-                    fg = if (remaining <= FINAL_MINUTE_SECONDS) faRedText() else faGoldText()
-                )
-            }
-        }
-
-        LazyColumn(
-            modifier = Modifier.weight(1f).padding(top = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(11.dp)
-        ) {
-            item {
-                FaCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp)) {
-                        if (!item.tag.isNullOrBlank()) {
-                            FaChip(item.tag, faGoldTint(), faGoldText())
-                        }
-                        Text(
-                            item.stem,
-                            fontFamily = NotoSansArabicFontFamily,
-                            fontSize = 15.sp, lineHeight = 29.sp, color = faInk(),
-                            modifier = Modifier.padding(top = 9.dp)
-                        )
+            FaQuizPlayColumn(
+                item = items[index],
+                state = FaPlayState(index, items.size, selected, timedSeconds, remaining),
+                onSelect = { optIndex ->
+                    selected = optIndex
+                    val ci = items[index].correctIndex
+                    if (ci != null) {
+                        if (optIndex == ci) correctCount++ else onWrong(items[index])
+                    }
+                },
+                onAdvance = {
+                    if (index < items.lastIndex) {
+                        index++
+                        selected = null
+                    } else {
+                        finished = true
                     }
                 }
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    item.options.forEachIndexed { optIndex, option ->
-                        FaOptionRow(
-                            letter = faOptionLetter(optIndex),
-                            text = option,
-                            state = optionState(item, selected, optIndex),
-                            onClick = {
-                                if (selected == null) {
-                                    selected = optIndex
-                                    val ci = item.correctIndex
-                                    if (ci != null) {
-                                        if (optIndex == ci) correctCount++ else onWrong(item)
-                                    }
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-            if (selected != null) {
-                item { FaFeedbackPanel(item, selected!!) }
-                item {
-                    Column {
-                        FaPrimaryButton(
-                            text = if (index < items.lastIndex) "السؤال التالي" else "إنهاء وعرض النتيجة",
-                            onClick = {
-                                if (index < items.lastIndex) {
-                                    index++
-                                    selected = null
-                                } else {
-                                    finished = true
-                                }
-                            }
-                        )
-                        if (item.correctIndex != null && selected != item.correctIndex) {
-                            Text(
-                                "أخطأت في هذا السؤال — حُفظ في بنك أخطائي وستجده في مراجعاتك.",
-                                fontFamily = NotoSansArabicFontFamily,
-                                fontSize = 11.3.sp, color = faMuted(),
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                    }
-                }
-            }
-        }
-        }
-    }
-}
-
-private enum class FaOptionState { IDLE, CHOSEN, CORRECT, WRONG, REVEALED }
-
-private fun optionState(item: FaQuizItem, selected: Int?, optIndex: Int): FaOptionState {
-    if (selected == null) return FaOptionState.IDLE
-    val ci = item.correctIndex ?: return if (optIndex == selected) FaOptionState.CHOSEN else FaOptionState.IDLE
-    return when {
-        optIndex == ci -> FaOptionState.CORRECT
-        optIndex == selected -> FaOptionState.WRONG
-        else -> FaOptionState.IDLE
-    }
-}
-
-/** The four colours of an option row in one state (1.2.43: a data
- * class instead of a destructured list — same values). */
-private data class FaOptionColors(
-    val bg: Color,
-    val borderColor: Color,
-    val letterBg: Color,
-    val letterFg: Color
-)
-
-@Composable
-private fun FaOptionRow(letter: String, text: String, state: FaOptionState, onClick: () -> Unit) {
-    val colors = when (state) {
-        FaOptionState.CORRECT -> FaOptionColors(faGreenTint(), FaCorrectBorder, FaColors.Green, Color.White)
-        FaOptionState.WRONG -> FaOptionColors(faRedTint(), FaWrongBorder, FaColors.Red, Color.White)
-        FaOptionState.CHOSEN -> FaOptionColors(faGoldTint(), FaColors.Gold, FaColors.Gold, Color.White)
-        else -> FaOptionColors(faNeutralOptionBg(), faLine(), faSurface(), faMuted())
-    }
-    val bg = colors.bg
-    val borderColor = colors.borderColor
-    val letterBg = colors.letterBg
-    val letterFg = colors.letterFg
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(15.dp))
-            .background(bg)
-            .border(1.5.dp, borderColor, RoundedCornerShape(15.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 9.5.dp),
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Box(
-            modifier = Modifier
-                .size(26.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(letterBg)
-                .border(1.5.dp, borderColor, RoundedCornerShape(9.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                letter, fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                fontSize = 12.5.sp, color = letterFg
             )
-        }
-        Text(
-            text, fontFamily = NotoSansArabicFontFamily,
-            fontSize = 13.3.sp, lineHeight = 22.5.sp, color = faInk(),
-            modifier = Modifier.weight(1f).padding(top = 2.dp)
-        )
-        if (state == FaOptionState.CORRECT || state == FaOptionState.WRONG) {
-            Box(
-                modifier = Modifier
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .background(if (state == FaOptionState.CORRECT) FaColors.Green else FaColors.Red),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    if (state == FaOptionState.CORRECT) Icons.Filled.Check else Icons.Filled.Close,
-                    contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp)
-                )
-            }
         }
     }
 }
@@ -331,7 +146,7 @@ private fun FaOptionRow(letter: String, text: String, state: FaOptionState, onCl
  * and «لماذا الخطأ» rows sourced from option_explanations, plus the
  * general explanation. Unkeyed items get an honest no-grading note. */
 @Composable
-private fun FaFeedbackPanel(item: FaQuizItem, selected: Int) {
+internal fun FaFeedbackPanel(item: FaQuizItem, selected: Int) {
     val ci = item.correctIndex
     Column(
         modifier = Modifier
@@ -355,12 +170,12 @@ private fun FaFeedbackPanel(item: FaQuizItem, selected: Int) {
         }
         val whyCorrect = ci?.let { item.optionExplanations?.getOrNull(it) }
         if (!whyCorrect.isNullOrBlank()) {
-            FaFeedbackRow(correct = true, label = "لماذا الصح:", text = stripWhyPrefix(whyCorrect))
+            FaFeedbackRow(correct = true, text = stripWhyPrefix(whyCorrect))
         }
         if (ci != null && selected != ci) {
             val whyWrong = item.optionExplanations?.getOrNull(selected)
             if (!whyWrong.isNullOrBlank()) {
-                FaFeedbackRow(correct = false, label = "لماذا اختيارك خطأ:", text = stripWhyPrefix(whyWrong))
+                FaFeedbackRow(correct = false, text = stripWhyPrefix(whyWrong))
             }
         }
         if (!item.explanation.isNullOrBlank() && ci != null) {
@@ -380,7 +195,7 @@ private fun FaFeedbackPanel(item: FaQuizItem, selected: Int) {
 }
 
 @Composable
-private fun FaFeedbackRow(correct: Boolean, label: String, text: String) {
+private fun FaFeedbackRow(correct: Boolean, text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Box(
             modifier = Modifier

@@ -374,7 +374,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
             } else {
                 caseItem.xpReward ?: DEFAULT_XP_REWARD
             }
-            OfflineStudyVault.recordCaseCompletion(context, xpToGrant)
+            OfflineStudyVault.recordCaseCompletion(context)
             // بوابة الأدوات (1.2.54): الحالات الألمانية أداة بقسم
             // الأدوات — إنهاء حالة (كشف التشخيص والشرح) = استخدام
             // واحد. الحالات العربية هنا قسم الحالات لا أداة، فلا عدّ.

@@ -69,6 +69,7 @@ import sy.medpro.watani.data.AuscultationArClipDto
 import sy.medpro.watani.data.AuscultationClipDto
 import sy.medpro.watani.data.AuscultationEnvelope
 import sy.medpro.watani.data.OfflineStudyVault
+import sy.medpro.watani.data.QuestionAttempt
 import sy.medpro.watani.data.PackDownloadManager
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.ui.SlimSubBar
@@ -466,8 +467,7 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                                             if (selectedOption != null) {
                                                 isSubmitted = true
                                                 val isCorrect = selectedOption == qCorrect
-                                                OfflineStudyVault.recordQuestionAttempt(
-                                                    context = context,
+                                                OfflineStudyVault.recordQuestionAttempt(context, QuestionAttempt(
                                                     subjectTitle = "مدرب الإصغاء السريري",
                                                     questionId = qClip.id ?: "ausc_${System.currentTimeMillis()}",
                                                     questionText = "ما هو التشخيص السريري للإصغاء المطابق؟",
@@ -476,7 +476,7 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                                                     explanation = qAr?.arDescription
                                                         ?: "التسجيل الصوتي الحقيقي يعكس: ${qClip.label ?: ""} (${qClip.category})",
                                                     isCorrect = isCorrect
-                                                )
+                                                ))
                                             }
                                         },
                                         enabled = selectedOption != null && !isSubmitted,

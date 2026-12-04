@@ -2195,7 +2195,7 @@ class MainActivity : ComponentActivity() {
                                                                     // نهائيًا (1.2.55).
                                                                     coroutineScope.launch {
                                                                         activeSubjectEnvelope = viewModel.getSubjectEnvelope(path)
-                                                                        viewModel.openSubject(path, name, tab)
+                                                                        viewModel.openSubject(path, name)
                                                                     }
                                                                 },
                                                                 onOpenFullDawra = { viewModel.openFullDawraList() },
@@ -2492,7 +2492,7 @@ class MainActivity : ComponentActivity() {
                                                         onOpenEnglish = { enPath ->
                                                             coroutineScope.launch {
                                                                 activeSubjectEnvelope = viewModel.getSubjectEnvelope(enPath)
-                                                                viewModel.openSubject(enPath, screen.subjectName, AppTab.BANK)
+                                                                viewModel.openSubject(enPath, screen.subjectName)
                                                             }
                                                         },
                                                         // «زوادة الطالب» (1.2.51): the strip
@@ -2535,7 +2535,7 @@ class MainActivity : ComponentActivity() {
                                                                     ?.takeIf { uiState.files.containsKey(it) }
                                                                 activeYearsEnvelope = twin?.let { viewModel.getYearsEnvelope(it) }
                                                                 activeYearsPath = twin
-                                                                viewModel.openSubject(path, name, AppTab.UNIVERSITIES)
+                                                                viewModel.openSubject(path, name)
                                                             }
                                                         },
                                                         onBack = { viewModel.goBack() },

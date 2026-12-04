@@ -18,13 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -409,95 +403,19 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                         enrichment = current.enrichment
                     )
                 } else if (current is FaDest.Pdf) {
-                    // Booklet integrity gate (1.2.37): before the
-                    // reader opens, the file must actually parse as a
-                    // PDF (PDFium since 1.2.52, pageCount > 0, on IO). A file
-                    // that fails is deleted and re-downloaded ONCE
-                    // automatically (matched back to its index booklet
-                    // by its local file); a second failure surfaces
-                    // the REAL reason (exception class + message) —
-                    // never a bare «check your connection».
-                    var pdfGate by remember(current.file) { mutableStateOf(0) } // 0 checking, 1 ready, 2 failed
-                    var pdfGateError by remember(current.file) { mutableStateOf<String?>(null) }
-                    LaunchedEffect(current.file) {
-                        pdfGate = 0
-                        pdfGateError = null
-                        val firstError = validateFaPdfFile(current.file)
-                        if (firstError == null) {
-                            pdfGate = 1
-                        } else {
-                            val booklet = (index1?.booklets.orEmpty() + index2?.booklets.orEmpty())
-                                .firstOrNull { b ->
-                                    !b.file.isNullOrBlank() &&
-                                        repo.getFirstAidBookletFile("firstaid/${b.file}") == current.file
-                                }
-                            var secondError: String? = firstError
-                            if (booklet?.file != null) {
-                                try { current.file.delete() } catch (_: Exception) {}
-                                val dl = repo.downloadFirstAidBooklet(
-                                    "firstaid/${booklet.file}",
-                                    booklet.size ?: 0L
-                                )
-                                secondError = dl.fold(
-                                    onSuccess = { validateFaPdfFile(current.file) },
-                                    onFailure = { e ->
-                                        "${e.javaClass.simpleName}: ${e.message ?: "فشل إعادة تحميل الكتيّب"}"
-                                    }
-                                )
-                            } else {
-                                try { current.file.delete() } catch (_: Exception) {}
-                            }
-                            if (secondError == null) {
-                                pdfGate = 1
-                            } else {
-                                pdfGateError = secondError
-                                pdfGate = 2
-                            }
-                        }
-                    }
-                    when (pdfGate) {
-                        1 -> {
-                            // The PDF reader owns the whole window (never the
-                            // width-governed reading column). Recents from
-                            // inside the reader open as new Pdf destinations.
-                            PdfViewerScreen(
-                                pdfFile = current.file,
-                                title = current.title,
-                                onBack = { pop() },
-                                // 1.2.38 (item هـ): the First Aid host now
-                                // reports reader fullscreen exactly like
-                                // the Library host, so the app scaffold
-                                // hides its bars during reading here too.
-                                onFullscreenChange = onReaderFullscreenChange,
-                                onOpenRecent = { f, t -> push(FaDest.Pdf(f, t)) }
-                            )
-                        }
-                        2 -> Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.padding(24.dp)
-                            ) {
-                                Text(
-                                    "تعذّر فتح الكتيّب — ${pdfGateError ?: "خطأ غير معروف"}",
-                                    fontFamily = NotoSansArabicFontFamily,
-                                    fontSize = 13.5.sp, color = faHeading()
-                                )
-                                Spacer(modifier = Modifier.height(14.dp))
-                                Button(onClick = { pop() }) {
-                                    Text("رجوع", fontFamily = NotoSansArabicFontFamily)
-                                }
-                            }
-                        }
-                        else -> Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(color = faAccentText())
-                        }
-                    }
+                    FaPdfDestination(
+                        state = FaPdfState(
+                            file = current.file,
+                            title = current.title,
+                            booklets = index1?.booklets.orEmpty() + index2?.booklets.orEmpty()
+                        ),
+                        repo = repo,
+                        onReaderFullscreenChange = onReaderFullscreenChange,
+                        callbacks = FaPdfCallbacks(
+                            onBack = { pop() },
+                            onOpenRecent = { f, t -> push(FaDest.Pdf(f, t)) }
+                        )
+                    )
                 } else {
                 FaReadingColumn(
                     modifier = Modifier
@@ -506,28 +424,31 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                 ) {
                     when (current) {
                         FaDest.Home -> FaHome(
-                            index1 = index1, index2 = index2,
-                            integration = integration, banks = banks,
-                            dueToday = dueToday,
-                            activated = activated,
-                            onOpenPath = { push(FaDest.Path(it)) },
-                            onOpenUnit = { s, id, sess -> openUnit(s, id, sess) },
-                            onOpenIntegration = { push(FaDest.Integration) },
-                            onOpenBanks = { openBanks() },
-                            onOpenDueReview = { push(FaDest.DueReview) },
-                            onOpenBooklet = { s, booklet -> openBooklet(s, booklet) },
-                            step1BankIndex = step1BankIndex,
-                            onOpenStep1Bank = { openStep1Bank() }
+                            data = FaHomeData(index1, index2, integration, banks, step1BankIndex),
+                            flags = FaHomeFlags(dueToday, activated),
+                            nav = FaHomeNavCallbacks(
+                                onOpenPath = { push(FaDest.Path(it)) },
+                                onOpenUnit = { s, id, sess -> openUnit(s, id, sess) },
+                                onOpenIntegration = { push(FaDest.Integration) },
+                                onOpenBooklet = { s, booklet -> openBooklet(s, booklet) }
+                            ),
+                            bank = FaHomeBankCallbacks(
+                                onOpenBanks = { openBanks() },
+                                onOpenDueReview = { push(FaDest.DueReview) },
+                                onOpenStep1Bank = { openStep1Bank() }
+                            )
                         )
 
                         is FaDest.Path -> indexOf(current.step)?.let { idx ->
                             FirstAidPathScreen(
-                                step = current.step, index = idx,
+                                state = FaPathScreenState(
+                                    step = current.step, index = idx,
+                                    activated = activated,
+                                    freeUnitIds = FirstAidAccessRules.freePathUnitIds(pathIdsOf(current.step))
+                                ),
                                 onBack = { pop() },
                                 onOpenUnit = { id -> openUnit(current.step, id, false) },
-                                onOpenBooklet = { booklet -> openBooklet(current.step, booklet) },
-                                activated = activated,
-                                freeUnitIds = FirstAidAccessRules.freePathUnitIds(pathIdsOf(current.step))
+                                onOpenBooklet = { booklet -> openBooklet(current.step, booklet) }
                             )
                         }
 
@@ -643,66 +564,22 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
 
 @Composable
 private fun FaHome(
-    index1: FirstAidIndexDto?,
-    index2: FirstAidIndexDto?,
-    integration: FirstAidIntegrationDto?,
-    banks: FirstAidBanksDto?,
-    dueToday: Int,
-    activated: Boolean,
-    onOpenPath: (Int) -> Unit,
-    onOpenUnit: (Int, String, Boolean) -> Unit,
-    onOpenIntegration: () -> Unit,
-    onOpenBanks: () -> Unit,
-    onOpenDueReview: () -> Unit,
-    onOpenBooklet: (Int, sy.medpro.watani.data.FirstAidBookletDto) -> Unit,
-    step1BankIndex: Step1BankIndexDto? = null,
-    onOpenStep1Bank: () -> Unit = {}
+    data: FaHomeData,
+    flags: FaHomeFlags,
+    nav: FaHomeNavCallbacks,
+    bank: FaHomeBankCallbacks
 ) {
     val context = LocalContext.current
-
-    // Package stats (1.2.38, item D): the totals count EVERY unit in
-    // the step's published index — path units AND integration
-    // sessions — so the card matches the package on disk and the
-    // index's own question totals (Step 1: 87 = 77 path + 10
-    // sessions, 2,075 questions; Step 2: 67 = 61 + 6). In 1.2.37 the
-    // card counted path units only (77) beside the package-wide
-    // question total — the mismatch the doctor flagged.
-    fun packageStats(step: Int, index: FirstAidIndexDto?): Pair<Int, Int> {
-        val units = index?.units.orEmpty()
-        val done = units.count { u ->
-            u.id != null &&
-                FirstAidProgress.isUnitDone(context, step, u.id!!, u.kind == "integration")
-        }
-        return done to units.size
-    }
-    fun pathState(step: Int, index: FirstAidIndexDto?): FirstAidAccessRules.PathState {
-        val pathIds = index?.units.orEmpty()
-            .sortedBy { it.order ?: Int.MAX_VALUE }
-            .filter { it.kind != "integration" }
-            .mapNotNull { it.id }
-        val done = pathIds.filterTo(HashSet()) {
-            FirstAidProgress.isUnitDone(context, step, it)
-        }
-        return FirstAidAccessRules.PathState(pathIds, done)
-    }
-    val (done1, total1) = packageStats(1, index1)
-    val (done2, total2) = packageStats(2, index2)
-    val totalDone = done1 + done2
-    val totalUnits = total1 + total2
-    // Resume (1.2.38, item أ): derived from the student's OWN trail —
-    // the last unit they actually opened (FirstAidProgress) plus
-    // their done sets, via FirstAidAccessRules.resumeTarget. Root
-    // cause of the 1.2.37 defect: the card showed the first undone
-    // unit of the Step 2 path for EVERY student (no last-opened
-    // record existed), so even a brand-new account saw a fixed
-    // «تابع من حيث توقفت». Now a zero-progress student gets null
-    // here and the start card below instead.
-    val lastOpened = FirstAidProgress.lastOpened(context)
-    val resume = FirstAidAccessRules.resumeTarget(
-        lastOpened?.first, lastOpened?.second,
-        pathState(1, index1), pathState(2, index2)
-    )
-    val linkCount = integration?.count ?: integration?.links?.size ?: 0
+    val stats = faHomeStats(context, data)
+    val index1 = data.index1
+    val index2 = data.index2
+    val integration = data.integration
+    val banks = data.banks
+    val step1BankIndex = data.step1BankIndex
+    val dueToday = flags.dueToday
+    val activated = flags.activated
+    val totalDone = stats.done1 + stats.done2
+    val totalUnits = stats.total1 + stats.total2
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -711,332 +588,34 @@ private fun FaHome(
         item { Spacer(modifier = Modifier.height(6.dp)) }
 
         // Hero (.hero): maroon gradient, section progress + stats.
-        item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(14.dp, RoundedCornerShape(26.dp), clip = false)
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(FaColors.MaroonBrush)
-                    .padding(horizontal = 18.dp, vertical = 16.dp)
-            ) {
-                Text(
-                    "قسم التعلّم التفاعلي",
-                    fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                    fontSize = 11.5.sp, color = FaColors.Gold
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Text(
-                        "First Aid",
-                        fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
-                        fontSize = 27.sp, lineHeight = 40.sp, color = sy.medpro.watani.ui.theme.FaHeroCream
-                    )
-                    Text(
-                        " - Med Pro",
-                        fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.5.sp, color = FaColors.GoldSoft,
-                        modifier = Modifier.padding(bottom = 4.dp)
-                    )
-                }
-                Text(
-                    "كورس First Aid بمسارين مترابطين — أساسيات Step 1 وتطبيق Step 2، بترتيب الكتابين وطبقة تكامل بينهما.",
-                    fontFamily = NotoSansArabicFontFamily,
-                    fontSize = 12.sp, lineHeight = 19.sp, color = FaColors.HeroTextSoft,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 11.dp)
-                        .height(7.dp)
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(Color.White.copy(alpha = 0.18f))
-                ) {
-                    val f = if (totalUnits == 0) 0f else totalDone.toFloat() / totalUnits
-                    if (f > 0f) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(f)
-                                .height(7.dp)
-                                .clip(RoundedCornerShape(99.dp))
-                                .background(FaColors.GoldBrush)
-                        )
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 11.dp),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    FaHeroStat("$totalDone", "وحدة منجزة", Modifier.weight(1f))
-                    FaHeroStat("$dueToday", "بطاقة مستحقة اليوم", Modifier.weight(1f))
-                    FaHeroStat("$linkCount", "رابط تكامل", Modifier.weight(1f))
-                }
-            }
-        }
+        item { FaHomeHero(totalDone, totalUnits, dueToday, stats.linkCount) }
 
-        // Resume card (.resume): the student's own stopping point —
-        // shown only when they actually started something.
-        if (resume != null) {
-            val rStep = resume.step
-            val rUnit = resume.unitId
-            val rTitle = (if (rStep == 1) index1 else index2)?.units.orEmpty()
-                .firstOrNull { it.id == rUnit }?.titleAr ?: rUnit
-            item {
-                FaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { onOpenUnit(rStep, rUnit, false) }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(41.dp)
-                                .shadow(6.dp, CircleShape, clip = false)
-                                .clip(CircleShape)
-                                .background(FaColors.Maroon),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Filled.PlayArrow, contentDescription = null,
-                                tint = Color.White, modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "تابع من حيث توقفت",
-                                fontFamily = NotoSansArabicFontFamily,
-                                fontSize = 11.3.sp, color = faMuted()
-                            )
-                            Text(
-                                "Step $rStep — $rTitle",
-                                fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                                fontSize = 13.5.sp, color = faHeading()
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        faHomeStartItems(stats, index1, index2, nav)
 
-        // Start card (1.2.38, item أ): a student with zero progress
-        // gets NO resume card — this start card takes its place.
-        if (resume == null && (index1 != null || index2 != null)) {
-            item {
-                FaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { onOpenPath(1) }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(41.dp)
-                                .shadow(6.dp, CircleShape, clip = false)
-                                .clip(CircleShape)
-                                .background(FaColors.Maroon),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Filled.PlayArrow, contentDescription = null,
-                                tint = Color.White, modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "ابدأ الكورس",
-                                fontFamily = NotoSansArabicFontFamily,
-                                fontSize = 11.3.sp, color = faMuted()
-                            )
-                            Text(
-                                "ابدأ من Step 1 — الأساسيات بترتيب الكتاب المقترح",
-                                fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                                fontSize = 13.5.sp, color = faHeading()
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // The two paths (.paths / .path).
-        item {
-            Text(
-                "المساران",
-                fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                fontSize = 15.5.sp, color = faHeading(),
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-        if (index1 != null) {
-            item {
-                FaPathCard(
-                    badge = "S1", step = 1, index = index1!!,
-                    done = done1, total = total1,
-                    sub = "الأساسيات: كيمياء حيوية ومناعة وأحياء دقيقة وباثولوجيا وأدوية…",
-                    gateNote = if (!activated) "أول 3 وحدات بالمسار مجانية — كل ما عداها بالتفعيل" else null,
-                    onClick = { onOpenPath(1) }
-                )
-            }
-        }
-        if (index2 != null) {
-            item {
-                FaPathCard(
-                    badge = "S2", step = 2, index = index2!!,
-                    done = done2, total = total2,
-                    sub = "التطبيق السريري: مدخل ومرجع وتدريب وخروج لكل وحدة",
-                    gateNote = if (!activated) "أول 3 وحدات بالمسار مجانية — كل ما عداها بالتفعيل" else null,
-                    onClick = { onOpenPath(2) }
-                )
-            }
-        }
-
-        // Integration strip (.integ).
-        if (integration != null) {
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(
-                            androidx.compose.ui.graphics.Brush.linearGradient(
-                                if (sy.medpro.watani.ui.theme.wataniDarkTheme()) listOf(faGoldTint(), faGoldTint())
-                                else listOf(sy.medpro.watani.ui.theme.IvoryGradientWarm, faGoldTint())
-                            )
-                        )
-                        .clickable { onOpenIntegration() }
-                        .padding(horizontal = 15.dp, vertical = 11.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "طبقة التكامل بين الكتابين",
-                            fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                            fontSize = 13.5.sp, color = faGoldDeepText()
-                        )
-                        Text(
-                            "$linkCount رابط مواضيع موثّقًا + " +
-                                "${integration.integrationSessions?.step1.orEmpty().size} جلسة Step 1 و" +
-                                "${integration.integrationSessions?.step2.orEmpty().size} جلسات Step 2 — جلسات التكامل للمفعّلين بالكود.",
-                            fontFamily = NotoSansArabicFontFamily,
-                            fontSize = 11.3.sp, lineHeight = 18.sp,
-                            color = if (sy.medpro.watani.ui.theme.wataniDarkTheme()) faGoldDeepText() else sy.medpro.watani.ui.theme.FaHeroGoldText
-                        )
-                    }
-                    FaChip("افتح", Color.White, faGoldText())
-                }
-            }
-        }
-
-        // Due flashcards entry.
-        if (dueToday > 0) {
-            item {
-                FaCard(modifier = Modifier.fillMaxWidth(), onClick = onOpenDueReview) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "مراجعة البطاقات المستحقة",
-                                fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                                fontSize = 13.5.sp, color = faHeading()
-                            )
-                            Text(
-                                "$dueToday بطاقة مستحقة اليوم على سلّم تكرار الكورس",
-                                fontFamily = NotoSansArabicFontFamily,
-                                fontSize = 11.3.sp, color = faMuted()
-                            )
-                        }
-                        FaChip("ابدأ المراجعة", faGoldTint(), faGoldText())
-                    }
-                }
-            }
-        }
-
-        // Step 1 practice bank entry (1.2.63).
-        if (step1BankIndex != null) {
-            item {
-                FaCard(modifier = Modifier.fillMaxWidth(), onClick = onOpenStep1Bank) {
-                    Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
-                        Text(
-                            "بنك الأسئلة الأصلي — Step 1",
-                            fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                            fontSize = 14.5.sp, color = faHeading()
-                        )
-                        Text(
-                            "${step1BankIndex.total ?: 0} سؤالًا بالعربية والإنجليزية — تدريب مرتبط بوحدات " +
-                                "مسار Step 1 وبنوك مستقلة حسب المواد، بإحصائيات المجاوبين وصور الشرح",
-                            fontFamily = NotoSansArabicFontFamily,
-                            fontSize = 11.8.sp, lineHeight = 18.sp, color = faMuted()
-                        )
-                    }
-                }
-            }
-        }
-
-        // Printed banks entry.
-        if (banks != null) {
-            item {
-                FaCard(modifier = Modifier.fillMaxWidth(), onClick = onOpenBanks) {
-                    Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
-                        Text(
-                            "بنوك الكتاب المطبوعة — Step 2",
-                            fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                            fontSize = 14.5.sp, color = faHeading()
-                        )
-                        Text(
-                            "${banks.count ?: BANK_TOTAL_FALLBACK_COUNT} سؤالًا كما هي مطبوعة في خمسة اختبارات (${banks.keyed ?: KEYED_FALLBACK_COUNT} " +
-                                "بمفتاح مطبوع، ${banks.unkeyed ?: UNKEYED_FALLBACK_COUNT} بلا مفتاح تُعرض بلا تصحيح آلي)",
-                            fontFamily = NotoSansArabicFontFamily,
-                            fontSize = 11.8.sp, lineHeight = 18.sp, color = faMuted()
-                        )
-                    }
-                }
-            }
-        }
+        faHomePathAndEntryItems(
+            items = FaHomeItemsData(
+                index1 = index1,
+                index2 = index2,
+                integration = integration,
+                banks = banks,
+                step1BankIndex = step1BankIndex,
+                dueToday = dueToday,
+                activated = activated,
+                stats = stats
+            ),
+            nav = nav,
+            bank = bank
+        )
 
         // Booklet catalog: opening follows each booklet's unit gate.
-        val booklets = (index1?.booklets.orEmpty().map { 1 to it } +
-            index2?.booklets.orEmpty().map { 2 to it })
-        if (booklets.isNotEmpty()) {
-            item {
-                Text(
-                    "الكتيّبات (PDF — تُفتح حسب بوابة وحدتها)",
-                    fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                    fontSize = 15.5.sp, color = faHeading(),
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-            items(booklets.size) { i ->
-                val (bStep, booklet) = booklets[i]
-                BookletRow(
-                    step = bStep,
-                    booklet = booklet,
-                    title = bookletDisplayTitle(
-                        booklet,
-                        (if (bStep == 1) index1 else index2)?.systems.orEmpty()
-                    )
-                ) { onOpenBooklet(bStep, booklet) }
-            }
-        }
+        faBookletCatalogItems(index1, index2, nav.onOpenBooklet)
 
         item { Spacer(modifier = Modifier.height(10.dp)) }
     }
 }
 
 @Composable
-private fun FaHeroStat(value: String, label: String, modifier: Modifier = Modifier) {
+internal fun FaHeroStat(value: String, label: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
@@ -1055,35 +634,41 @@ private fun FaHeroStat(value: String, label: String, modifier: Modifier = Modifi
     }
 }
 
+/** The bundled state of [FaPathCard] (batch 5.4 §3.1(P)). */
+internal data class FaPathCardState(
+    val badge: String,
+    val step: Int,
+    val done: Int,
+    val total: Int
+)
+
+/** The bundled detail of [FaPathCard] (batch 5.4 §3.1(P)). */
+internal data class FaPathCardDetail(
+    val index: FirstAidIndexDto,
+    val sub: String,
+    val gateNote: String? = null
+)
+
 @Composable
-private fun FaPathCard(
-    badge: String,
-    step: Int,
-    index: FirstAidIndexDto,
-    done: Int,
-    total: Int,
-    sub: String,
-    gateNote: String? = null,
+internal fun FaPathCard(
+    state: FaPathCardState,
+    detail: FaPathCardDetail,
     onClick: () -> Unit
 ) {
+    val badge = state.badge
+    val step = state.step
+    val done = state.done
+    val total = state.total
+    val index = detail.index
+    val sub = detail.sub
+    val gateNote = detail.gateNote
     FaCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(
             modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp),
             horizontalArrangement = Arrangement.spacedBy(13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(if (step == 1) FaColors.MaroonMidBrush else FaColors.GoldBrush),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    badge, fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
-                    fontSize = 13.5.sp, color = Color.White
-                )
-            }
+            FaPathCardBadge(badge, step)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     if (step == 1) "Step 1 — الأساسيات" else "Step 2 — التطبيق السريري",
@@ -1098,20 +683,7 @@ private fun FaPathCard(
                     fraction = if (total == 0) 0f else done.toFloat() / total,
                     modifier = Modifier.padding(top = 8.dp)
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        "$total وحدة · ${index.totals?.quiz ?: "—"} سؤال تدريب",
-                        fontFamily = NotoSansArabicFontFamily, fontSize = 11.sp, color = faMuted()
-                    )
-                    Text(
-                        "أُنجز $done",
-                        fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp, color = faAccentText()
-                    )
-                }
+                FaPathCardStats(total, index, done)
                 if (gateNote != null) {
                     Text(
                         gateNote,
@@ -1157,24 +729,7 @@ private fun FaIntegrationScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            if (sessions1.isNotEmpty() || sessions2.isNotEmpty()) {
-                item {
-                    Text(
-                        "جلسات التكامل (اختبار 25 سؤالًا — للمفعّلين بالكود)",
-                        fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                        fontSize = 14.5.sp, color = faHeading(),
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
-                }
-                items(sessions1.size) { i ->
-                    val id = sessions1[i]
-                    FaSessionRow("Step 1", id, unitTitleOf(1, id)) { onOpenUnit(1, id) }
-                }
-                items(sessions2.size) { i ->
-                    val id = sessions2[i]
-                    FaSessionRow("Step 2", id, unitTitleOf(2, id)) { onOpenUnit(2, id) }
-                }
-            }
+            faIntegrationSessionItems(sessions1, sessions2, unitTitleOf, onOpenUnit)
             item {
                 Text(
                     "روابط المواضيع (${integration.links.orEmpty().size})",
@@ -1185,33 +740,7 @@ private fun FaIntegrationScreen(
             }
             val links = integration.links.orEmpty()
             items(links.size) { i ->
-                val link = links[i]
-                FaCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                link.topicAr ?: link.topicEn ?: "",
-                                fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp, color = faAccentText(),
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (link.crossSystem == true) {
-                                FaChip("عابر للأنظمة", faGoldTint(), faGoldText())
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            link.step1Unit?.let { id ->
-                                FaUnitLinkRow(1, unitTitleOf(1, id) ?: id) { onOpenLinkedUnit(1, id) }
-                            }
-                            link.step2Unit?.let { id ->
-                                FaUnitLinkRow(2, unitTitleOf(2, id) ?: id) { onOpenLinkedUnit(2, id) }
-                            }
-                        }
-                    }
-                }
+                FaIntegrationLinkCard(links[i], unitTitleOf, onOpenLinkedUnit)
             }
             item { Spacer(modifier = Modifier.height(8.dp)) }
         }
@@ -1219,7 +748,7 @@ private fun FaIntegrationScreen(
 }
 
 @Composable
-private fun FaSessionRow(stepLabel: String, id: String, title: String?, onClick: () -> Unit) {
+internal fun FaSessionRow(stepLabel: String, id: String, title: String?, onClick: () -> Unit) {
     FaCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(
             modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
@@ -1242,7 +771,7 @@ private fun FaSessionRow(stepLabel: String, id: String, title: String?, onClick:
 }
 
 @Composable
-private fun FaUnitLinkRow(step: Int, title: String, onClick: () -> Unit) {
+internal fun FaUnitLinkRow(step: Int, title: String, onClick: () -> Unit) {
     val isStep1 = step == 1
     Row(
         modifier = Modifier
@@ -1387,7 +916,7 @@ private fun FaDueReview(
  * failure (an Exception) is reported as-is, never masked by
  * the fallback.
  */
-private suspend fun validateFaPdfFile(file: File): String? = withContext(Dispatchers.IO) {
+internal suspend fun validateFaPdfFile(file: File): String? = withContext(Dispatchers.IO) {
     if (!file.exists() || file.length() == 0L) {
         return@withContext "الملف غير موجود على الجهاز أو فارغ"
     }

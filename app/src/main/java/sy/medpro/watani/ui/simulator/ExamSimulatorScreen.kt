@@ -64,6 +64,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.MistakesBank
 import sy.medpro.watani.data.OfflineStudyVault
+import sy.medpro.watani.data.QuestionAttempt
 import sy.medpro.watani.data.SubjectEnvelope
 import sy.medpro.watani.data.getCorrectIndices
 import sy.medpro.watani.ui.SlimSubBar
@@ -220,8 +221,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                 // Only real attempts are recorded now — the same
                 // guard the mistakes-bank call below always had.
                 if (userAns != null) {
-                    OfflineStudyVault.recordQuestionAttempt(
-                        context = context,
+                    OfflineStudyVault.recordQuestionAttempt(context, QuestionAttempt(
                         subjectTitle = q.specialty,
                         questionId = "sim_${q.id ?: "sample"}_$idx",
                         questionText = q.stem,
@@ -229,7 +229,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                         correctOptionText = q.options.getOrNull(q.correctIndex) ?: "",
                         explanation = q.explanation,
                         isCorrect = userAns == q.correctIndex
-                    )
+                    ))
                 }
                 // بنك أخطائي (1.2.5): questions the student actually
                 // answered wrong join the mistakes bank (unanswered

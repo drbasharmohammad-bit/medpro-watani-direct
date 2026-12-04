@@ -57,6 +57,30 @@ data class OfflineStudyStats(
     val answeredTodayDate: String = ""
 )
 
+/** One answered question as recorded by [OfflineStudyVault.recordQuestionAttempt]
+ * (batch 5.4 §3.1(P): the eight recording values travel as one bundle;
+ * the recording context stays a separate parameter). */
+data class QuestionAttempt(
+    val subjectTitle: String,
+    val questionId: String,
+    val questionText: String,
+    val selectedOptionText: String,
+    val correctOptionText: String,
+    val explanation: String,
+    val isCorrect: Boolean
+)
+
+/** The JSON-list half of the vault's stored state (see
+ * [OfflineStudyVault.loadStoredLists]). */
+private data class StoredVaultLists(
+    val mistakesList: List<SavedMistakeItem>,
+    val specAns: Map<String, Int>,
+    val specCor: Map<String, Int>,
+    val subjAns: Map<String, Int>,
+    val subjCor: Map<String, Int>,
+    val dailyAct: Map<String, Int>
+)
+
 object OfflineStudyVault {
 
     private const val DEFAULT_EXAM_DAYS = 60
@@ -138,17 +162,16 @@ object OfflineStudyVault {
      * student's, not the panel's). The admin panel date is only a
      * fallback while the student has set no date; manual days are the
      * last fallback. */
-    private fun effectiveDays(stats: OfflineStudyStats): Int {
-        stats.examDateMillis?.let { return daysUntilExam(it) }
-        stats.adminExamDateMillis?.let { return daysUntilExam(it) }
-        return stats.manualExamDays
-    }
+    private fun effectiveDays(stats: OfflineStudyStats): Int =
+        stats.examDateMillis?.let { daysUntilExam(it) }
+            ?: stats.adminExamDateMillis?.let { daysUntilExam(it) }
+            ?: stats.manualExamDays
 
     private fun todayString(): String = java.time.LocalDate.now().toString()
 
     /** اقتطاع خريطة النشاط اليومي لآخر 35 يومًا (المفاتيح yyyy-MM-dd
      * فالترتيب المعجمي هو الترتيب الزمني نفسه). */
-    private fun trimDailyActivity(map: Map<String, Int>): Map<String, Int> =
+    internal fun trimDailyActivity(map: Map<String, Int>): Map<String, Int> =
         if (map.size <= DAILY_ACTIVITY_WINDOW_DAYS) map
         else map.entries.sortedBy { it.key }.takeLast(DAILY_ACTIVITY_WINDOW_DAYS).associate { it.key to it.value }
 
@@ -181,6 +204,15 @@ object OfflineStudyVault {
             return
         }
 
+        val baseStats = loadStoredStats(prefs)
+        _statsFlow.value = baseStats.copy(examDaysRemaining = effectiveDays(baseStats))
+        isInitialized = true
+        fetchAdminExamDate(context)
+    }
+
+    /** Reads the full stored state from [prefs] (the load half of
+     * [ensureInitialized], extracted verbatim in batch 5.4). */
+    private fun loadStoredStats(prefs: android.content.SharedPreferences): OfflineStudyStats {
         val totalAns = prefs.getInt(KEY_TOTAL_ANSWERED, 0)
         val totalCor = prefs.getInt(KEY_TOTAL_CORRECT, 0)
         val examDays = prefs.getInt(KEY_EXAM_DAYS, DEFAULT_EXAM_DAYS)
@@ -197,35 +229,7 @@ object OfflineStudyVault {
             .mapNotNull { it.toIntOrNull() }
             .toSet()
 
-        val mistakesJson = prefs.getString(KEY_SAVED_MISTAKES_JSON, null)
-        val mistakesList = if (!mistakesJson.isNullOrBlank()) {
-            parseMistakes(mistakesJson)
-        } else {
-            defaultInitialStats().savedMistakes
-        }
-
-        val specJson = prefs.getString(KEY_SPECIALTY_STATS_JSON, null)
-        val (specAns, specCor) = if (!specJson.isNullOrBlank()) {
-            parseSpecialtyStats(specJson)
-        } else {
-            val d = defaultInitialStats()
-            d.specialtyAnswered to d.specialtyCorrect
-        }
-
-        // أداء المواد بالعنوان الخام: نفس صيغة JSON الخاصة بإحصاءات الفئات.
-        val subjectJson = prefs.getString(KEY_SUBJECT_STATS_JSON, null)
-        val (subjAns, subjCor) = if (!subjectJson.isNullOrBlank()) {
-            parseSpecialtyStats(subjectJson)
-        } else {
-            emptyMap<String, Int>() to emptyMap()
-        }
-
-        val dailyJson = prefs.getString(KEY_DAILY_ACTIVITY_JSON, null)
-        val dailyAct = if (!dailyJson.isNullOrBlank()) {
-            parseDailyActivity(dailyJson)
-        } else {
-            emptyMap()
-        }
+        val lists = loadStoredLists(prefs)
 
         // العدّاد اليومي: تاريخ مخزّن مختلف عن اليوم يعني يومًا جديدًا — يُصفَّر.
         val storedTodayDate = prefs.getString(KEY_ANSWERED_TODAY_DATE, "") ?: ""
@@ -234,7 +238,7 @@ object OfflineStudyVault {
         val (loadedAnsweredToday, loadedAnsweredTodayDate) =
             if (storedTodayDate == today) storedAnsweredToday to storedTodayDate else 0 to today
 
-        val baseStats = OfflineStudyStats(
+        return OfflineStudyStats(
             totalAnswered = totalAns,
             totalCorrect = totalCor,
             answeredToday = loadedAnsweredToday,
@@ -249,16 +253,50 @@ object OfflineStudyVault {
             masteredEponymIds = masteredEponyms,
             masteredFlashcardIds = masteredFlashcards,
             wrongFlashcardIds = wrongFlashcards,
-            savedMistakes = mistakesList,
-            specialtyAnswered = specAns,
-            specialtyCorrect = specCor,
-            subjectAnswered = subjAns,
-            subjectCorrect = subjCor,
-            dailyActivity = dailyAct
+            savedMistakes = lists.mistakesList,
+            specialtyAnswered = lists.specAns,
+            specialtyCorrect = lists.specCor,
+            subjectAnswered = lists.subjAns,
+            subjectCorrect = lists.subjCor,
+            dailyActivity = lists.dailyAct
         )
-        _statsFlow.value = baseStats.copy(examDaysRemaining = effectiveDays(baseStats))
-        isInitialized = true
-        fetchAdminExamDate(context)
+    }
+
+
+    /** The JSON-list half of the stored state (mistakes, specialty and
+     * subject maps, daily activity), extracted from [loadStoredStats]. */
+    private fun loadStoredLists(prefs: android.content.SharedPreferences): StoredVaultLists {
+        val mistakesJson = prefs.getString(KEY_SAVED_MISTAKES_JSON, null)
+        val mistakesList = if (!mistakesJson.isNullOrBlank()) {
+            OfflineStudyVaultParsing.parseMistakes(mistakesJson)
+        } else {
+            defaultInitialStats().savedMistakes
+        }
+
+        val specJson = prefs.getString(KEY_SPECIALTY_STATS_JSON, null)
+        val (specAns, specCor) = if (!specJson.isNullOrBlank()) {
+            OfflineStudyVaultParsing.parseSpecialtyStats(specJson)
+        } else {
+            val d = defaultInitialStats()
+            d.specialtyAnswered to d.specialtyCorrect
+        }
+
+        // أداء المواد بالعنوان الخام: نفس صيغة JSON الخاصة بإحصاءات الفئات.
+        val subjectJson = prefs.getString(KEY_SUBJECT_STATS_JSON, null)
+        val (subjAns, subjCor) = if (!subjectJson.isNullOrBlank()) {
+            OfflineStudyVaultParsing.parseSpecialtyStats(subjectJson)
+        } else {
+            emptyMap<String, Int>() to emptyMap()
+        }
+
+        val dailyJson = prefs.getString(KEY_DAILY_ACTIVITY_JSON, null)
+        val dailyAct = if (!dailyJson.isNullOrBlank()) {
+            OfflineStudyVaultParsing.parseDailyActivity(dailyJson)
+        } else {
+            emptyMap()
+        }
+
+        return StoredVaultLists(mistakesList, specAns, specCor, subjAns, subjCor, dailyAct)
     }
 
     /**
@@ -321,53 +359,30 @@ object OfflineStudyVault {
         persist(context, updated)
     }
 
-    fun recordQuestionAttempt(
-        context: Context,
-        subjectTitle: String,
-        questionId: String,
-        questionText: String,
-        selectedOptionText: String,
-        correctOptionText: String,
-        explanation: String,
-        isCorrect: Boolean
-    ) {
+    fun recordQuestionAttempt(context: Context, attempt: QuestionAttempt) {
         ensureInitialized(context)
         val current = _statsFlow.value
-        val category = classifySpecialtyCategory(subjectTitle)
+        val category = OfflineStudyVaultParsing.classifySpecialtyCategory(attempt.subjectTitle)
         val nextAnsMap = current.specialtyAnswered.toMutableMap().apply {
             put(category, (get(category) ?: 0) + 1)
         }
         val nextCorMap = current.specialtyCorrect.toMutableMap().apply {
-            if (isCorrect) put(category, (get(category) ?: 0) + 1)
+            if (attempt.isCorrect) put(category, (get(category) ?: 0) + 1)
         }
         // أداء المادة بعنوانها الخام (بلا تصنيف) — لتقارير البوابة الشهرية.
-        val rawTitle = subjectTitle.trim()
+        val rawTitle = attempt.subjectTitle.trim()
         val nextSubjectAnsMap = current.subjectAnswered.toMutableMap().apply {
             if (rawTitle.isNotEmpty()) put(rawTitle, (get(rawTitle) ?: 0) + 1)
         }
         val nextSubjectCorMap = current.subjectCorrect.toMutableMap().apply {
-            if (isCorrect && rawTitle.isNotEmpty()) put(rawTitle, (get(rawTitle) ?: 0) + 1)
-        }
-
-        val nextMistakes = if (!isCorrect) {
-            val item = SavedMistakeItem(
-                id = questionId,
-                subjectTitle = subjectTitle,
-                questionText = questionText,
-                selectedAnswer = selectedOptionText,
-                correctAnswer = correctOptionText,
-                explanation = explanation.ifBlank { "الإجابة الصحيحة المعتمدة هي: $correctOptionText" }
-            )
-            listOf(item) + current.savedMistakes.filterNot { it.questionText == questionText }.take(SAVED_MISTAKES_OTHERS_KEPT)
-        } else {
-            current.savedMistakes
+            if (attempt.isCorrect && rawTitle.isNotEmpty()) put(rawTitle, (get(rawTitle) ?: 0) + 1)
         }
 
         val (nextAnsweredToday, nextAnsweredTodayDate) = bumpedAnsweredToday(current)
         val updated = current.copy(
             totalAnswered = current.totalAnswered + 1,
-            totalCorrect = current.totalCorrect + (if (isCorrect) 1 else 0),
-            savedMistakes = nextMistakes,
+            totalCorrect = current.totalCorrect + (if (attempt.isCorrect) 1 else 0),
+            savedMistakes = nextSavedMistakes(current, attempt),
             specialtyAnswered = nextAnsMap,
             specialtyCorrect = nextCorMap,
             subjectAnswered = nextSubjectAnsMap,
@@ -380,7 +395,24 @@ object OfflineStudyVault {
         persist(context, updated)
     }
 
-    fun recordCaseCompletion(context: Context, xpReward: Int) {
+    /** The saved-mistakes list after an attempt: a wrong answer prepends
+     * its mistake (replacing any older copy of the same question text,
+     * keeping at most [SAVED_MISTAKES_OTHERS_KEPT] others); a correct
+     * answer leaves the list untouched. */
+    private fun nextSavedMistakes(current: OfflineStudyStats, attempt: QuestionAttempt): List<SavedMistakeItem> {
+        if (attempt.isCorrect) return current.savedMistakes
+        val item = SavedMistakeItem(
+            id = attempt.questionId,
+            subjectTitle = attempt.subjectTitle,
+            questionText = attempt.questionText,
+            selectedAnswer = attempt.selectedOptionText,
+            correctAnswer = attempt.correctOptionText,
+            explanation = attempt.explanation.ifBlank { "الإجابة الصحيحة المعتمدة هي: ${attempt.correctOptionText}" }
+        )
+        return listOf(item) + current.savedMistakes.filterNot { it.questionText == attempt.questionText }.take(SAVED_MISTAKES_OTHERS_KEPT)
+    }
+
+    fun recordCaseCompletion(context: Context) {
         ensureInitialized(context)
         val current = _statsFlow.value
         val (nextAnsweredToday, nextAnsweredTodayDate) = bumpedAnsweredToday(current)
@@ -463,20 +495,22 @@ object OfflineStudyVault {
     }
 
     fun applyAdminExamDate(context: Context, dateString: String?) {
-        if (dateString.isNullOrBlank()) return
-        val millis = try {
-            val zone = java.time.ZoneId.systemDefault()
-            java.time.LocalDate.parse(dateString.trim()).atStartOfDay(zone).toInstant().toEpochMilli()
-        } catch (_: Exception) {
-            return
-        }
+        val millis = dateString?.takeIf { it.isNotBlank() }?.let {
+            try {
+                val zone = java.time.ZoneId.systemDefault()
+                java.time.LocalDate.parse(it.trim()).atStartOfDay(zone).toInstant().toEpochMilli()
+            } catch (_: Exception) {
+                null
+            }
+        } ?: return
         ensureInitialized(context)
         val current = _statsFlow.value
-        if (current.adminExamDateMillis == millis) return
-        val base = current.copy(adminExamDateMillis = millis)
-        val updated = base.copy(examDaysRemaining = effectiveDays(base))
-        _statsFlow.value = updated
-        persist(context, updated)
+        if (current.adminExamDateMillis != millis) {
+            val base = current.copy(adminExamDateMillis = millis)
+            val updated = base.copy(examDaysRemaining = effectiveDays(base))
+            _statsFlow.value = updated
+            persist(context, updated)
+        }
     }
 
     fun togglePlanPhaseCompleted(context: Context, phaseId: String) {
@@ -549,17 +583,6 @@ object OfflineStudyVault {
         persist(context, updated)
     }
 
-    private fun classifySpecialtyCategory(rawTitle: String): String {
-        val t = rawTitle.lowercase()
-        return when {
-            t.contains("جراح") || t.contains("surgery") -> "الجراحة"
-            t.contains("أطفال") || t.contains("اطفال") || t.contains("ped") -> "الأطفال"
-            t.contains("نسائ") || t.contains("توليد") || t.contains("ob") || t.contains("gyn") -> "النسائية والتوليد"
-            t.contains("جلد") || t.contains("عين") || t.contains("أذن") || t.contains("اذن") -> "الجلدية والعينية والأذنية"
-            else -> "الباطنة"
-        }
-    }
-
     private fun persist(context: Context, stats: OfflineStudyStats) {
         val prefs = prefsFor(context)
         val mistakesArr = JSONArray()
@@ -618,53 +641,5 @@ object OfflineStudyVault {
             .apply()
     }
 
-    private fun parseMistakes(json: String): List<SavedMistakeItem> {
-        return try {
-            val arr = JSONArray(json)
-            buildList {
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    add(
-                        SavedMistakeItem(
-                            id = o.optString("id", "m_$i"),
-                            subjectTitle = o.optString("subjectTitle", "الباطنة"),
-                            questionText = o.optString("questionText", ""),
-                            selectedAnswer = o.optString("selectedAnswer", ""),
-                            correctAnswer = o.optString("correctAnswer", ""),
-                            explanation = o.optString("explanation", ""),
-                            timestamp = o.optLong("timestamp", 0L)
-                        )
-                    )
-                }
-            }
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
 
-    private fun parseDailyActivity(json: String): Map<String, Int> {
-        return try {
-            val root = JSONObject(json)
-            val map = mutableMapOf<String, Int>()
-            root.keys().forEach { k -> map[k] = root.optInt(k, 0) }
-            trimDailyActivity(map)
-        } catch (_: Exception) {
-            emptyMap()
-        }
-    }
-
-    private fun parseSpecialtyStats(json: String): Pair<Map<String, Int>, Map<String, Int>> {
-        return try {
-            val root = JSONObject(json)
-            val ansObj = root.optJSONObject("answered") ?: JSONObject()
-            val corObj = root.optJSONObject("correct") ?: JSONObject()
-            val ansMap = mutableMapOf<String, Int>()
-            val corMap = mutableMapOf<String, Int>()
-            ansObj.keys().forEach { k -> ansMap[k] = ansObj.optInt(k, 0) }
-            corObj.keys().forEach { k -> corMap[k] = corObj.optInt(k, 0) }
-            ansMap to corMap
-        } catch (_: Exception) {
-            emptyMap<String, Int>() to emptyMap()
-        }
-    }
 }

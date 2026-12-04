@@ -2,50 +2,19 @@ package sy.medpro.watani.ui.offline
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MonitorHeart
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,17 +24,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -74,20 +33,6 @@ import sy.medpro.watani.R
 import sy.medpro.watani.data.OfflineStudyVault
 import sy.medpro.watani.ui.SlimSubBar
 import sy.medpro.watani.ui.SlimBarTitle
-import sy.medpro.watani.ui.theme.GoldAccent
-import sy.medpro.watani.ui.theme.MaroonDeep
-import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.SuccessGreen
-import sy.medpro.watani.ui.theme.brandInk
-import sy.medpro.watani.ui.theme.errorInk
-import sy.medpro.watani.ui.theme.goldInk
-import sy.medpro.watani.ui.theme.lineColor
-import sy.medpro.watani.ui.theme.successInk
-import sy.medpro.watani.ui.theme.warningInk
-import kotlin.math.PI
-import kotlin.math.exp
-import kotlin.math.pow
-import kotlin.math.sin
 
 data class MedicalEponymEntry(
     val id: String,
@@ -393,6 +338,7 @@ private val offlineEcgCases = listOf(
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EponymsAtlasScreen(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
@@ -414,17 +360,7 @@ fun EponymsAtlasScreen(onBack: () -> Unit) {
         "طب الأطفال"
     )
 
-    val filtered = remember(searchQuery, selectedSpecialty) {
-        offlineEponymsList.filter { item ->
-            val matchSpec = selectedSpecialty == "الكل" || item.specialty.contains(selectedSpecialty)
-            val matchSearch = searchQuery.isBlank() ||
-                item.arabicName.contains(searchQuery, ignoreCase = true) ||
-                item.englishName.contains(searchQuery, ignoreCase = true) ||
-                item.associatedCondition.contains(searchQuery, ignoreCase = true) ||
-                item.clinicalDescription.contains(searchQuery, ignoreCase = true)
-            matchSpec && matchSearch
-        }
-    }
+    val filtered = rememberEponymsFiltered(searchQuery, selectedSpecialty)
 
     Scaffold(
         topBar = {
@@ -444,126 +380,15 @@ fun EponymsAtlasScreen(onBack: () -> Unit) {
                 .padding(padding)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("ابحث عن علامة أو متلازمة (مثال: كورفوازييه، ويبل، هورنر)...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = brandInk()) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    singleLine = true
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(specialties) { spec ->
-                        FilterChip(
-                            selected = selectedSpecialty == spec,
-                            onClick = { selectedSpecialty = spec },
-                            label = { Text(spec, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaroonPrimary,
-                                selectedLabelColor = Color.White
-                            )
-                        )
-                    }
-                }
-            }
+            EponymsFilterHeader(
+                searchQuery = searchQuery,
+                selectedSpecialty = selectedSpecialty,
+                specialties = specialties,
+                onQueryChange = { searchQuery = it },
+                onSpecialtyChange = { selectedSpecialty = it }
+            )
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
-                items(filtered, key = { it.id }) { item ->
-                    val isMastered = stats.masteredEponymIds.contains(item.id)
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, if (isMastered) successInk() else lineColor()),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    color = brandInk().copy(alpha = 0.12f),
-                                    shape = RoundedCornerShape(6.dp)
-                                ) {
-                                    Text(
-                                        text = item.specialty,
-                                        color = brandInk(),
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
-                                Text(
-                                    text = item.englishName,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = goldInk()
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(item.arabicName, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(item.clinicalDescription, fontSize = 14.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurface)
-
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Text("المرض أو الآلية الموافقة:", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = brandInk())
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(item.associatedCondition, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Surface(
-                                color = GoldAccent.copy(alpha = 0.16f),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.Top) {
-                                    Icon(Icons.Default.Star, contentDescription = null, tint = goldInk(), modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(item.nationalExamKey, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk())
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("المرجع: ${item.reference}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                                FilterChip(
-                                    selected = isMastered,
-                                    onClick = { OfflineStudyVault.toggleEponymMastered(context, item.id) },
-                                    label = { Text(if (isMastered) "محفوظ بذاكرتي ✓" else "تحديد كـ متقن", fontSize = 11.sp) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = SuccessGreen,
-                                        selectedLabelColor = Color.White
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            EponymsList(filtered, stats, context)
         }
     }
 }
@@ -596,158 +421,19 @@ fun OfflineEcgAtlasScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {
-                Text("اختر التخطيط الامتحاني للمعاينة:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
-                Spacer(modifier = Modifier.height(8.dp))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(offlineEcgCases, key = { it.id }) { ecgCase ->
-                        val isSelected = selectedCase.id == ecgCase.id
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { selectedCase = ecgCase },
-                            label = { Text(ecgCase.title.substringBefore("(").trim(), fontSize = 12.sp, fontWeight = FontWeight.Bold) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaroonPrimary,
-                                selectedLabelColor = Color.White
-                            )
-                        )
-                    }
-                }
+                EcgCasePicker(selectedCase) { selectedCase = it }
             }
 
             item {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.5.dp, lineColor()),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.MonitorHeart, contentDescription = null, tint = errorInk(), modifier = Modifier.size(20.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(selectedCase.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
-                            }
-                            Text("25 mm/s • 10 mm/mV", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = brandInk())
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Image(
-                            painter = painterResource(id = selectedCase.imageRes),
-                            contentDescription = selectedCase.title,
-                            contentScale = ContentScale.FillWidth,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(selectedCase.heartRateAndRhythm, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk())
-                        Text(selectedCase.attribution, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                    }
-                }
+                EcgCaseImageCard(selectedCase)
             }
 
             item {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("التحليل التخطيطي والتدبير السريري المعتمد", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
-
-                        Surface(
-                            color = brandInk().copy(alpha = 0.08f),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text("الشريان المصاب / الآلية الإمراضية:", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = brandInk())
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(selectedCase.culpritOrMechanism, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-
-                        Text("المعايير التشخيصية على ورقة التخطيط:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
-                        selectedCase.ecgCriteria.forEach { crit ->
-                            Row(verticalAlignment = Alignment.Top) {
-                                Text("• ", fontWeight = FontWeight.Bold, color = brandInk())
-                                Text(crit, fontSize = 13.sp, lineHeight = 20.sp)
-                            }
-                        }
-
-                        Surface(
-                            color = successInk().copy(alpha = 0.1f),
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, successInk().copy(alpha = 0.35f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text("خط التدبير الإسعافي الأول المعتمد:", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = successInk())
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(selectedCase.firstLineManagement, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                            }
-                        }
-
-                        Surface(
-                            color = warningInk().copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
-                                Icon(Icons.Default.WarningAmber, contentDescription = null, tint = warningInk(), modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("فخ الامتحان الوطني: ${selectedCase.examTrap}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk())
-                            }
-                        }
-                    }
-                }
+                EcgCaseAnalysisCard(selectedCase)
             }
 
             item {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            "جدول توضع الاحتشاء السريع والشريان الموافق (STEMI Localization)",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = brandInk()
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        val rows = listOf(
-                            Triple("V1 – V2", "حاجزي (Septal)", "الفرع الحاجزي من LAD"),
-                            Triple("V3 – V4", "أمامي (Anterior)", "الشريان الأمامي النازل LAD"),
-                            Triple("I, aVL, V5 – V6", "جانبي (Lateral)", "الشريان المنعكس LCx"),
-                            Triple("II, III, aVF", "سفلي (Inferior)", "الشريان الإكليلي الأيمن RCA"),
-                            Triple("تزحل ST بـ V1-V3 مع R طويلة", "خلفي (Posterior)", "الشريان الإكليلي الأيمن RCA / LCx")
-                        )
-                        rows.forEachIndexed { idx, (leads, wall, artery) ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth()
-                                    .background(if (idx % 2 == 0) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f) else Color.Transparent)
-                                    .padding(vertical = 8.dp, horizontal = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(leads, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = brandInk(), modifier = Modifier.weight(1f))
-                                Text(wall, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                Text(artery, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk(),
-                                    modifier = Modifier.weight(ARTERY_COLUMN_WEIGHT))
-                            }
-                        }
-                    }
-                }
+                StemiTableCard()
             }
         }
     }
@@ -793,6 +479,7 @@ fun allocateStudyPhaseDays(totalDays: Int): List<Int> {
     return result
 }
 
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SmartStudyPlannerScreen(onBack: () -> Unit) {
@@ -804,65 +491,7 @@ fun SmartStudyPlannerScreen(onBack: () -> Unit) {
     val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
 
     val allocations = remember(stats.examDaysRemaining, stats.dailyStudyHours) {
-        val h = stats.dailyStudyHours
-        val phaseDays = allocateStudyPhaseDays(stats.examDaysRemaining)
-        val internalDays = phaseDays[0]
-        val surgeryDays = phaseDays[1]
-        val pedsDays = phaseDays[2]
-        val obgynDays = phaseDays[PHASE_INDEX_OBGYN]
-        val minorDays = phaseDays[PHASE_INDEX_MINORS]
-        val revDays = phaseDays[PHASE_INDEX_REVISION]
-
-        listOf(
-            StudyPhaseAllocation(
-                id = "phase_internal",
-                specialtyTitle = "المرحلة 1: الأمراض الباطنية (القلبية، الصدرية، الهضمية، الغدد، الكلية، العصبية)",
-                examWeightPercent = 30,
-                allocatedDays = internalDays,
-                totalHours = internalDays * h,
-                keyTopicsChecklist = "التركيز على ACS، قصور القلب، الربو و COPD، تشمع الكبد، DKA، والتهاب السحايا + حل دورات الباطنة."
-            ),
-            StudyPhaseAllocation(
-                id = "phase_surgery",
-                specialtyTitle = "المرحلة 2: الجراحة العامة والرضوض والجراحات التخصصية",
-                examWeightPercent = 25,
-                allocatedDays = surgeryDays,
-                totalHours = surgeryDays * h,
-                keyTopicsChecklist = "بروتوكول ATLS، البطن الحاد، انسداد الأمعاء، أورام الكولون والثدي والدرق، والطرق الصفراوية."
-            ),
-            StudyPhaseAllocation(
-                id = "phase_pediatrics",
-                specialtyTitle = "المرحلة 3: طب الأطفال والوليد",
-                examWeightPercent = 15,
-                allocatedDays = pedsDays,
-                totalHours = pedsDays * h,
-                keyTopicsChecklist = "اليرقان الوليدي، تضيق البواب، الإنتانات التنفسية، المعالم التطورية، اللقاحات، وداء كاواساكي."
-            ),
-            StudyPhaseAllocation(
-                id = "phase_obgyn",
-                specialtyTitle = "المرحلة 4: النسائية والتوليد",
-                examWeightPercent = 15,
-                allocatedDays = obgynDays,
-                totalHours = obgynDays * h,
-                keyTopicsChecklist = "نزوف الثلث الأول والثالث، الانسمام الحملي و HELLP، السكري الحملي، وأورام عنق وبطانة الرحم."
-            ),
-            StudyPhaseAllocation(
-                id = "phase_minors",
-                specialtyTitle = "المرحلة 5: الجلدية، العينية، والأذنية (ENT)",
-                examWeightPercent = 5,
-                allocatedDays = minorDays,
-                totalHours = minorDays * h,
-                keyTopicsChecklist = "العين الحمراء الحادة والزرق، التهاب الأذن الوسطى والدوار، والاندفاعات الجلدية الفقاعية والحمامية."
-            ),
-            StudyPhaseAllocation(
-                id = "phase_revision",
-                specialtyTitle = "المرحلة 6: المراجعة الشاملة وحل الامتحانات التجريبية والأخطاء المحفوظة",
-                examWeightPercent = 10,
-                allocatedDays = revDays,
-                totalHours = revDays * h,
-                keyTopicsChecklist = "مراجعة موسوعة المتلازمات والخطوط العلاجية الأولى، سجل الأخطاء المحفوظة أوفلاين، وإجراء محاكاة امتحان كاملة يومياً."
-            )
-        )
+        studyPhaseAllocations(stats)
     }
 
     Scaffold(
@@ -887,173 +516,15 @@ fun SmartStudyPlannerScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("ضبط الأيام المتبقية وساعات الدراسة اليومية:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Text("الأيام المتبقية للامتحان الوطني: ${stats.examDaysRemaining} يوماً", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        if (stats.adminExamDateMillis == null) {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(PLANNER_DAY_OPTIONS) { days ->
-                                FilterChip(
-                                    selected = stats.examDaysRemaining == days,
-                                    onClick = { OfflineStudyVault.updateStudyPlannerConfig(context, days, stats.dailyStudyHours) },
-                                    label = { Text("$days يوماً", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaroonPrimary,
-                                        selectedLabelColor = Color.White
-                                    )
-                                )
-                            }
-                        }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text("ساعات الدراسة الصافية يومياً: ${stats.dailyStudyHours} ساعات", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(PLANNER_HOUR_OPTIONS) { hrs ->
-                                FilterChip(
-                                    selected = stats.dailyStudyHours == hrs,
-                                    onClick = { OfflineStudyVault.updateDailyHours(context, hrs) },
-                                    label = { Text("$hrs ساعات/يوم", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaroonPrimary,
-                                        selectedLabelColor = Color.White
-                                    )
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        // Exam date: set ONLY by the admin panel and shown
-                        // to every user. The old frozen "60" never counted
-                        // down, so it was wrong the moment time passed — a
-                        // date counts down daily. Manual chips remain only
-                        // as a fallback while the panel has no date.
-                        val examDateMillis = stats.adminExamDateMillis
-                        Text("تاريخ الامتحان الوطني:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                        Spacer(modifier = Modifier.height(6.dp))
-                        if (examDateMillis != null) {
-                            val examDateText = try {
-                                val zone = java.time.ZoneId.systemDefault()
-                                val d = java.time.Instant.ofEpochMilli(examDateMillis).atZone(zone).toLocalDate()
-                                "%02d/%02d/%04d".format(d.dayOfMonth, d.monthValue, d.year)
-                            } catch (_: Exception) { "" }
-                            Text(
-                                "الامتحان: $examDateText — باقي ${stats.examDaysRemaining} يوماً (محدد من لوحة الإدارة ويظهر لكل المستخدمين)",
-                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold
-                            )
-                        } else {
-                            Text(
-                                "لم يُحدد موعد الامتحان من لوحة الإدارة بعد — العداد يدوي حاليًا: ${stats.examDaysRemaining} يوماً.",
-                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
+                PlannerSettingsCard(stats, context)
             }
 
             item {
-                val completedCount = stats.completedPlanPhaseIds.size
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaroonDeep),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("إجمالي الساعات التخصصية المخططة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Text(
-                                "${stats.examDaysRemaining * stats.dailyStudyHours} ساعة دراسية صافية • أُنجزت $completedCount من 6 مراحل",
-                                color = Color.White.copy(alpha = 0.85f),
-                                fontSize = 12.sp
-                            )
-                        }
-                        Surface(color = GoldAccent, shape = RoundedCornerShape(8.dp)) {
-                            Text(
-                                text = "${(completedCount * PERCENT_FACTOR) / PHASE_COUNT}%",
-                                color = MaroonDeep,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
+                PlannerTotalsCard(stats)
             }
 
             items(allocations, key = { it.id }) { phase ->
-                val isDone = stats.completedPlanPhaseIds.contains(phase.id)
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, if (isDone) successInk() else lineColor()),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                color = brandInk().copy(alpha = 0.12f),
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
-                                Text(
-                                    text = "الثقل الامتحاني: ${phase.examWeightPercent}%",
-                                    color = brandInk(),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                            Surface(
-                                color = GoldAccent.copy(alpha = 0.2f),
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
-                                Text(
-                                    text = "${phase.allocatedDays} أيام (${phase.totalHours} ساعة)",
-                                    color = brandInk(),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(phase.specialtyTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(phase.keyTopicsChecklist, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f))
-
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            FilterChip(
-                                selected = isDone,
-                                onClick = { OfflineStudyVault.togglePlanPhaseCompleted(context, phase.id) },
-                                label = { Text(if (isDone) "تم إنجاز المرحلة ✓" else "تأشير كمكتملة", fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = SuccessGreen,
-                                    selectedLabelColor = Color.White
-                                )
-                            )
-                        }
-                    }
-                }
+                PlannerPhaseCard(phase, stats.completedPlanPhaseIds.contains(phase.id), context)
             }
         }
     }
@@ -1066,19 +537,22 @@ fun OfflineClinicalCalculatorsScreen(onBack: () -> Unit, initialTab: Int = 0) {
     var selectedTab by remember { mutableStateOf(initialTab.coerceIn(0, 1)) }
 
     // CURB-65 states
-    var cConfusion by remember { mutableStateOf(false) }
-    var cUrea by remember { mutableStateOf(false) }
-    var cResp by remember { mutableStateOf(false) }
-    var cBp by remember { mutableStateOf(false) }
-    var cAge65 by remember { mutableStateOf(false) }
-    val curbScore = listOf(cConfusion, cUrea, cResp, cBp, cAge65).count { it }
+    val curbState = CurbState(
+        confusion = remember { mutableStateOf(false) },
+        urea = remember { mutableStateOf(false) },
+        resp = remember { mutableStateOf(false) },
+        bp = remember { mutableStateOf(false) },
+        age65 = remember { mutableStateOf(false) }
+    )
 
     // ABG states
-    var phInput by remember { mutableStateOf("7.28") }
-    var pco2Input by remember { mutableStateOf("26") }
-    var hco3Input by remember { mutableStateOf("12") }
-    var naInput by remember { mutableStateOf("138") }
-    var clInput by remember { mutableStateOf("100") }
+    val abgState = AbgInputState(
+        ph = remember { mutableStateOf("7.28") },
+        pco2 = remember { mutableStateOf("26") },
+        hco3 = remember { mutableStateOf("12") },
+        na = remember { mutableStateOf("138") },
+        cl = remember { mutableStateOf("100") }
+    )
 
     Scaffold(
         topBar = {
@@ -1098,163 +572,12 @@ fun OfflineClinicalCalculatorsScreen(onBack: () -> Unit, initialTab: Int = 0) {
                 .padding(padding)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            PrimaryTabRow(selectedTabIndex = selectedTab) {
-                Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    text = { Text("معيار CURB-65 لذات الرئة", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
-                )
-                Tab(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    text = { Text("مفسر غازات الدم ABG", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
-                )
-            }
+            CalcTabRow(selectedTab) { selectedTab = it }
 
             if (selectedTab == 0) {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    item {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaroonDeep),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text("مجموع حرز CURB-65: $curbScore من 5", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                Spacer(modifier = Modifier.height(6.dp))
-                                val recommendation = when (curbScore) {
-                                    0, 1 -> "خطورة منخفضة — التدبير خارج المشفى (Outpatient) بصادات فموية."
-                                    2 -> "خطورة متوسطة — استشفاء قصير في الجناح العام أو مراقبة حثيثة."
-                                    else -> "ذات رئة وخيمة عالية الخطورة (3-5) — استشفاء فوري وتقييم للقبول في العناية المشددة (ICU)."
-                                }
-                                Text(recommendation, color = Color.White, fontSize = 13.sp)
-                            }
-                        }
-                    }
-
-                    val criteria = listOf(
-                        Triple("C — تخليط ذهني حديث البدء (Confusion)", cConfusion) { v: Boolean -> cConfusion = v },
-                        Triple("U — يوريا الدم > 42 ملغ/دل أو BUN > 19 mg/dL", cUrea) { v: Boolean -> cUrea = v },
-                        Triple("R — تسرع التنفس ≥ 30 مرة/دقيقة", cResp) { v: Boolean -> cResp = v },
-                        Triple("B — هبوط الضغط (الانقباضي < 90 أو الانبساطي ≤ 60 mmHg)", cBp) { v: Boolean -> cBp = v },
-                        Triple("65 — العمر ≥ 65 سنة", cAge65) { v: Boolean -> cAge65 = v }
-                    )
-
-                    items(criteria) { (label, checked, onToggle) ->
-                        Card(
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onToggle(!checked) }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Checkbox(checked = checked, onCheckedChange = { onToggle(it) })
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                            }
-                        }
-                    }
-                }
+                Curb65Tab(curbState)
             } else {
-                val ph = phInput.toFloatOrNull() ?: ABG_PH_DEFAULT
-                val pco2 = pco2Input.toFloatOrNull() ?: ABG_PCO2_DEFAULT_MMHG
-                val hco3 = hco3Input.toFloatOrNull() ?: ABG_HCO3_DEFAULT_MEQ_L
-                val na = naInput.toFloatOrNull() ?: ABG_NA_DEFAULT_MEQ_L
-                val cl = clInput.toFloatOrNull() ?: ABG_CL_DEFAULT_MEQ_L
-                val anionGap = na - (cl + hco3)
-
-                val disorder = when {
-                    ph < ABG_PH_ACIDOSIS_LIMIT && hco3 < ABG_HCO3_LOW_LIMIT_MEQ_L ->
-                        if (anionGap > ABG_ANION_GAP_HIGH_LIMIT_MEQ_L) "حماض استقلابي مرتفع الفجوة الأنيونية (High Anion Gap Metabolic Acidosis " +
-                            "- MUDPILES/DKA)"
-                            else "حماض استقلابي طبيعي الفجوة الأنيونية (مفرط الكلور - إسهال أو RTA)"
-                    ph < ABG_PH_ACIDOSIS_LIMIT && pco2 > ABG_PCO2_HIGH_LIMIT_MMHG -> "حماض تنفسي (Respiratory Acidosis - نقص تهوية / COPD)"
-                    ph > ABG_PH_ALKALOSIS_LIMIT && hco3 > ABG_HCO3_HIGH_LIMIT_MEQ_L ->
-                        "قلاء استقلابي (Metabolic Alkalosis - إقياءات متكررة / تضيق بواب / مدرات)"
-                    ph > ABG_PH_ALKALOSIS_LIMIT && pco2 < ABG_PCO2_LOW_LIMIT_MMHG -> "قلاء تنفسي (Respiratory Alkalosis - فرط تهوية / صمة رئوية)"
-                    else -> "توازن حمضي قلوي ضمن الحدود الطبيعية أو اضطراب مختلط معوض"
-                }
-
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaroonDeep),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text("النتيجة الفورية لتحليل ABG:", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(disorder, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    "الفجوة الأنيونية (Anion Gap): ${String.format("%.1f", anionGap)} mEq/L (الطبيعي " +
-                                        "8–12)",
-                                    color = Color.White.copy(alpha = 0.85f),
-                                    fontSize = 13.sp
-                                )
-                            }
-                        }
-                    }
-
-                    item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
-                                value = phInput,
-                                onValueChange = { phInput = it },
-                                label = { Text("pH") },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true
-                            )
-                            OutlinedTextField(
-                                value = pco2Input,
-                                onValueChange = { pco2Input = it },
-                                label = { Text("PaCO2") },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true
-                            )
-                            OutlinedTextField(
-                                value = hco3Input,
-                                onValueChange = { hco3Input = it },
-                                label = { Text("HCO3-") },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true
-                            )
-                        }
-                    }
-
-                    item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
-                                value = naInput,
-                                onValueChange = { naInput = it },
-                                label = { Text("Na+ (mEq/L)") },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true
-                            )
-                            OutlinedTextField(
-                                value = clInput,
-                                onValueChange = { clInput = it },
-                                label = { Text("Cl- (mEq/L)") },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true
-                            )
-                        }
-                    }
-                }
+                AbgTab(abgState)
             }
         }
     }

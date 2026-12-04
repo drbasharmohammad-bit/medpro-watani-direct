@@ -26,12 +26,8 @@ import sy.medpro.watani.data.DawraSubjectSessions
 import sy.medpro.watani.data.DownloadedSectionEntity
 import sy.medpro.watani.data.FullDawraLock
 import sy.medpro.watani.data.ManifestFileEntry
-import sy.medpro.watani.data.QuestionDto
-import sy.medpro.watani.data.QuizSectionSpan
 import sy.medpro.watani.data.SectionIndex
 import sy.medpro.watani.data.SubjectEnvelope
-import sy.medpro.watani.data.UworldEnglishDto
-import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.data.YearsEnvelope
@@ -46,124 +42,6 @@ import sy.medpro.watani.data.questionsForYear
 import sy.medpro.watani.data.uworldMediaIncompleteMessage
 import sy.medpro.watani.data.yearsPathFor
 import sy.medpro.watani.ui.quiz.withUworldEnglish
-
-enum class AppTab(val title: String) {
-    HOME("الرئيسية"),
-    BANK("بنك الأسئلة"),
-    UNIVERSITIES("الجامعات"),
-    UWORLD("UWorld"),
-    CASES("المريض الافتراضي"),
-    LIBRARY("المكتبة"),
-    FIRSTAID("First Aid - Med Pro"),
-    DAVIDSON("Davidson"),
-    LEADERBOARD("الصدارة"),
-    TOOLS("أدوات")
-}
-
-sealed class ScreenState {
-    object Home : ScreenState()
-    data class TopicSelection(val path: String, val subjectName: String) : ScreenState()
-    data class UniversitySubjects(val universityKey: String, val universityName: String) : ScreenState()
-    data class Quiz(
-        val title: String,
-        val questions: List<QuestionDto>,
-        /** Section path the quiz was opened from (share-card
-         * subject-label fallback). */
-        val sourcePath: String? = null,
-        /** Envelope subject_name when known (share-card subject label). */
-        val subjectName: String? = null,
-        /** English-bank quizzes (questions_en/): stems/options render
-         * LTR while chrome and explanations stay RTL (Nov 2026). */
-        val ltr: Boolean = false,
-        /** «دورة كاملة» (1.2.26): per-subject spans over the flat
-         * question list of an assembled full-dawra quiz. Empty for
-         * every ordinary quiz — QuizScreen then renders exactly as
-         * before (no separators, no per-subject results card). */
-        val sections: List<QuizSectionSpan> = emptyList(),
-        /** UWorld enrichment (1.2.63): responder statistics + original
-         * figures per question id, loaded only for uworld/ quizzes.
-         * Empty for every other bank. */
-        val enrichment: Map<String, UworldEnrichDto> = emptyMap(),
-        /** UWorld English sidecar (1.2.65): the proven English
-         * original per question id (uworlden/), loaded only for
-         * uworld/ quizzes. Questions without a record stay Arabic
-         * in both views. Empty for every other bank. */
-        val english: Map<String, UworldEnglishDto> = emptyMap(),
-        /** The pristine Arabic question list of a UWorld quiz: the
-         * language toggle re-derives the rendered list from it, so
-         * switching back restores the Arabic exactly. */
-        val baseQuestions: List<QuestionDto> = emptyList(),
-        /** UWorld quiz display language (1.2.65): true = Arabic
-         * (the default); false = English where a record exists. */
-        val uwLangAr: Boolean = true
-    ) : ScreenState()
-    /** «دورة كاملة» (1.2.26): the named-dawra list, assembled from
-     * the downloaded questions/ shards. */
-    object FullDawraList : ScreenState()
-    /** «دورة كاملة» (1.2.26): one dawra's assembly/coverage detail. */
-    data class FullDawraDetail(val dawraName: String) : ScreenState()
-    data class CasePlayer(val caseItem: ClinicalCaseDto) : ScreenState()
-    /** «ادرس مع ميد برو» unit page opened from a quiz question's
-     * «شرح فكرة هالسؤال» link (build 1.2.13) — the Library entry
-     * point navigates inside LibraryScreen itself; this state is
-     * only the cross-screen path from QuizScreen, and back returns
-     * to the quiz through the shared back stack. */
-    data class ConceptUnit(val unitId: String) : ScreenState()
-}
-
-data class UiState(
-    val currentTab: AppTab = AppTab.HOME,
-    val manifestVersion: String? = null,
-    val files: Map<String, ManifestFileEntry> = emptyMap(),
-    val isLoadingManifest: Boolean = false,
-    val manifestError: String? = null,
-    val downloadingPaths: Set<String> = emptySet(),
-    /** Live download progress per section path (0f..1f), so a slow
-     * section download shows a percentage instead of an endless
-     * spinner — the same fix as the library book downloads. */
-    val downloadingProgress: Map<String, Float> = emptyMap(),
-    val downloadError: String? = null,
-    /** Section path whose questions downloaded but whose explanations did
-     * not finish prefetching (bundle rule) — the Home error banner offers
-     * a retry for this path only, without re-downloading the questions. */
-    val explanationFailedPath: String? = null,
-    /** 1.2.70 O3: uworld section path whose questions + enrichment
-     * landed but whose enrichment FIGURES did not all download —
-     * the section is not complete until they do (same bundle-rule
-     * mechanism as explanations: banner + targeted retry). */
-    val uworldMediaFailedPath: String? = null,
-    /** Build 1.2.72 (downloads audit D1): the live «حزمة الإكمال»
-     * counter per section path — the bundle phase (explanation
-     * shards / UWorld figures) that follows the section file used
-     * to run silently; the section card now shows
-     * «جارٍ إكمال الشروحات 4/12» while it runs. An entry exists
-     * only while that section's bundle phase is running. */
-    val bundleProgressByPath: Map<String, sy.medpro.watani.data.BundleCounter> = emptyMap(),
-    /** Back-stack of detail screens (Quiz → TopicSelection → … → Home),
-     * so back steps through the menus the user came through instead of
-     * jumping straight to Home. Cleared on tab switch and on Home. */
-    val backStack: List<ScreenState> = emptyList(),
-    /** Device-gate block message (M8), shown as a dialog by MainActivity. */
-    val gateMessage: String? = null,
-    /** «دورة كاملة» (1.2.26): light per-subject session tables of the
-     * downloaded questions/ shards (session name -> question count,
-     * in official subject order). Question objects are never held
-     * here — a dawra's questions load only when it is opened. */
-    val fullDawraInputs: List<DawraSubjectSessions> = emptyList(),
-    /** «دورة كاملة» (1.2.32): the same light session tables built
-     * from the downloaded standalone dawrat_sessions files instead
-     * of the subject shards — one entry per subject present in each
-     * downloaded dawra file. A dawra present here is complete on the
-     * device from its own file alone. */
-    val fullDawraFileInputs: List<DawraSubjectSessions> = emptyList(),
-    val fullDawraLoading: Boolean = false,
-    /** «حسب السنوات»: مسار ملف سنوات المادة المفتوحة حاليًا، محسوب
-     * عند فتح المادة من مسار شاردتها (yearsPathFor) ولا يُعرَض إلا
-     * إن وُجد الملف بالمانيفست فعلًا — null لكل مادة بلا ملف سنوات
-     * ولكل العائلات الأخرى، فلا وضع «حسب السنوات» عندها إطلاقًا. */
-    val subjectYearsPath: String? = null,
-    val screenState: ScreenState = ScreenState.Home
-)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = WataniRepository(application)
@@ -387,55 +265,72 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val mediaError = if (prefetchError == null) {
                         prefetchUworldMedia(path)
                     } else null
-                    _uiState.update { st ->
-                        st.copy(
-                            downloadingPaths = st.downloadingPaths - activePaths,
-                            downloadingProgress = st.downloadingProgress - activePaths,
-                            downloadError = mediaError ?: prefetchError
-                                ?: if (st.explanationFailedPath == path || st.uworldMediaFailedPath == path) {
-                                    null
-                                } else st.downloadError,
-                            explanationFailedPath = if (prefetchError != null) path
-                                else if (st.explanationFailedPath == path) null else st.explanationFailedPath,
-                            uworldMediaFailedPath = if (mediaError != null) path
-                                else if (st.uworldMediaFailedPath == path) null else st.uworldMediaFailedPath
-                        )
-                    }
+                    applyDownloadSuccess(path, activePaths, prefetchError, mediaError)
                 },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            downloadingPaths = it.downloadingPaths - activePaths,
-                            downloadingProgress = it.downloadingProgress - activePaths,
-                            // M3: revocation text stands alone (Arabic,
-                            // no "download failed" prefix); the prompt
-                            // itself fires from the repository event.
-                            downloadError = if (error is ActivationRevokedException) {
-                                error.localizedMessage
-                            } else {
-                                // M14 stays for RAW technical text (English
-                                // exception strings never reach the UI), but
-                                // our own Arabic user-facing reasons (the
-                                // SectionVerification / repository messages)
-                                // are shown as-is — Fix 1.2.1: masking them
-                                // made real defects undiagnosable on device
-                                // (the 1.2 download failures, 10 Nov 2026).
-                                val reason = error.localizedMessage?.takeIf { m ->
-                                    m.any { it.code in ARABIC_BLOCK_START..ARABIC_BLOCK_END }
-                                }
-                                // Sweep fix M-3: the raw section path
-                                // (e.g. questions/<subject>.json) is an
-                                // internal identifier and must never be
-                                // shown to the student; the banner names
-                                // the section generically and keeps the
-                                // Arabic reason when there is one.
-                                if (reason != null) {
-                                    "فشل تحميل القسم — $reason"
-                                } else {
-                                    "فشل تحميل القسم — تحقق من الاتصال وحاول مجددًا."
-                                }
-                            }
-                        )
+                onFailure = { error -> applyDownloadFailure(activePaths, error) }
+            )
+        }
+    }
+
+    /** The success half of [downloadSection]'s state update (extracted
+     * verbatim in batch 5.4): clears the active paths and folds the two
+     * bundle-prefetch outcomes into the banner/failure-path fields. */
+    private fun applyDownloadSuccess(
+        path: String,
+        activePaths: Set<String>,
+        prefetchError: String?,
+        mediaError: String?
+    ) {
+        _uiState.update { st ->
+            st.copy(
+                downloadingPaths = st.downloadingPaths - activePaths,
+                downloadingProgress = st.downloadingProgress - activePaths,
+                downloadError = mediaError ?: prefetchError
+                    ?: if (st.explanationFailedPath == path || st.uworldMediaFailedPath == path) {
+                        null
+                    } else st.downloadError,
+                explanationFailedPath = if (prefetchError != null) path
+                    else if (st.explanationFailedPath == path) null else st.explanationFailedPath,
+                uworldMediaFailedPath = if (mediaError != null) path
+                    else if (st.uworldMediaFailedPath == path) null else st.uworldMediaFailedPath
+            )
+        }
+    }
+
+    /** The failure half of [downloadSection]'s state update (extracted
+     * verbatim in batch 5.4): clears the active paths and maps the
+     * error to its banner text. */
+    private fun applyDownloadFailure(activePaths: Set<String>, error: Throwable) {
+        _uiState.update {
+            it.copy(
+                downloadingPaths = it.downloadingPaths - activePaths,
+                downloadingProgress = it.downloadingProgress - activePaths,
+                // M3: revocation text stands alone (Arabic,
+                // no "download failed" prefix); the prompt
+                // itself fires from the repository event.
+                downloadError = if (error is ActivationRevokedException) {
+                    error.localizedMessage
+                } else {
+                    // M14 stays for RAW technical text (English
+                    // exception strings never reach the UI), but
+                    // our own Arabic user-facing reasons (the
+                    // SectionVerification / repository messages)
+                    // are shown as-is — Fix 1.2.1: masking them
+                    // made real defects undiagnosable on device
+                    // (the 1.2 download failures, 10 Nov 2026).
+                    val reason = error.localizedMessage?.takeIf { m ->
+                        m.any { it.code in ARABIC_BLOCK_START..ARABIC_BLOCK_END }
+                    }
+                    // Sweep fix M-3: the raw section path
+                    // (e.g. questions/<subject>.json) is an
+                    // internal identifier and must never be
+                    // shown to the student; the banner names
+                    // the section generically and keeps the
+                    // Arabic reason when there is one.
+                    if (reason != null) {
+                        "فشل تحميل القسم — $reason"
+                    } else {
+                        "فشل تحميل القسم — تحقق من الاتصال وحاول مجددًا."
                     }
                 }
             )
@@ -513,44 +408,49 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * questions / no layer), else the Arabic incomplete message for the banner. */
     @Suppress("TooGenericExceptionCaught")
     private suspend fun prefetchExplanations(path: String): String? {
-        return try {
-            val envelope = repository.getSubjectEnvelope(path) ?: return null
-            // Unified explanation rule (Nov 2026, doctor's order — a
-            // section download is complete in ONE step, never partial):
-            // a question whose EMBEDDED explanation is non-blank never
-            // enters the separate-layer prefetch and never counts as
-            // missing. Only questions with a blank embedded explanation
-            // (legacy sections that genuinely rely on the layer) may
-            // prefetch, keyed by id.
-            val ids = (envelope.topics.orEmpty().flatMap { it.questions.orEmpty() } +
-                envelope.sessions.orEmpty().flatMap { it.questions.orEmpty() })
-                .filter { it.explanation.isNullOrBlank() }
-                // id-or-qid, normalized (Damascus readiness, 1.2.67):
-                // a university-bank question whose layer key is its
-                // numeric qid prefetches exactly like an id question.
-                .mapNotNull { sy.medpro.watani.ui.explanation.explanationKeyOf(it.id, it.qid) }
-            if (ids.isEmpty()) return null
-            // Shared process-lifetime repository (not a fresh instance):
-            // its in-memory index + shard cache are the same ones the
-            // question screens read, so a background prefetch on section
-            // open warms them and repeat opens do not re-download the
-            // layer index network-first every time.
-            val repo = sy.medpro.watani.ui.explanation.explanationRepository(
-                getApplication<Application>().applicationContext
-            )
-            // 1.2.72 D1: the bundle phase publishes its counter
-            // while it runs, tolerates failed shards (they are
-            // collected, the rest completes), and its incomplete
-            // message names exactly how many shards remain.
-            val report = repo.prefetchForQuestionIdsWithProgress(ids) { done, total ->
-                publishBundleProgress(
-                    path, sy.medpro.watani.data.BUNDLE_LABEL_EXPLANATIONS, done, total
-                )
+        var result: String? = null
+        try {
+            val envelope = repository.getSubjectEnvelope(path)
+            if (envelope != null) {
+                // Unified explanation rule (Nov 2026, doctor's order — a
+                // section download is complete in ONE step, never partial):
+                // a question whose EMBEDDED explanation is non-blank never
+                // enters the separate-layer prefetch and never counts as
+                // missing. Only questions with a blank embedded explanation
+                // (legacy sections that genuinely rely on the layer) may
+                // prefetch, keyed by id.
+                val ids = (envelope.topics.orEmpty().flatMap { it.questions.orEmpty() } +
+                    envelope.sessions.orEmpty().flatMap { it.questions.orEmpty() })
+                    .filter { it.explanation.isNullOrBlank() }
+                    // id-or-qid, normalized (Damascus readiness, 1.2.67):
+                    // a university-bank question whose layer key is its
+                    // numeric qid prefetches exactly like an id question.
+                    .mapNotNull { sy.medpro.watani.ui.explanation.explanationKeyOf(it.id, it.qid) }
+                if (ids.isNotEmpty()) {
+                    // Shared process-lifetime repository (not a fresh instance):
+                    // its in-memory index + shard cache are the same ones the
+                    // question screens read, so a background prefetch on section
+                    // open warms them and repeat opens do not re-download the
+                    // layer index network-first every time.
+                    val repo = sy.medpro.watani.ui.explanation.explanationRepository(
+                        getApplication<Application>().applicationContext
+                    )
+                    // 1.2.72 D1: the bundle phase publishes its counter
+                    // while it runs, tolerates failed shards (they are
+                    // collected, the rest completes), and its incomplete
+                    // message names exactly how many shards remain.
+                    val report = repo.prefetchForQuestionIdsWithProgress(ids) { done, total ->
+                        publishBundleProgress(
+                            path, sy.medpro.watani.data.BUNDLE_LABEL_EXPLANATIONS, done, total
+                        )
+                    }
+                    if (!report.complete) {
+                        result = sy.medpro.watani.data.explanationsIncompleteMessage(
+                            report.remaining, report.totalShards
+                        )
+                    }
+                }
             }
-            if (report.complete) null
-            else sy.medpro.watani.data.explanationsIncompleteMessage(
-                report.remaining, report.totalShards
-            )
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -558,10 +458,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // returned message stays the existing incomplete notice and
             // no new counter is fabricated here.
             android.util.Log.w("MainViewModel", "explanation prefetch failed for $path", e)
-            sy.medpro.watani.data.explanationsIncompleteMessage(0, 0)
+            result = sy.medpro.watani.data.explanationsIncompleteMessage(0, 0)
         } finally {
             clearBundleProgress(path)
         }
+        return result
     }
 
     /**
@@ -577,44 +478,49 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     @Suppress("TooGenericExceptionCaught")
     private suspend fun prefetchUworldMedia(path: String): String? {
-        if (!path.startsWith("uworld/")) return null
-        return try {
-            val envelope = repository.getSubjectEnvelope(path) ?: return null
-            val subject = envelope.subjectName ?: return null
-            val enrich = repository.getUworldEnrichment(subject) ?: return null
-            val files = enrich.records.orEmpty().values
-                .flatMap { it.images.orEmpty() }
-                .mapNotNull { it.file?.takeIf { f -> f.isNotBlank() } }
-                .distinct()
-            if (files.isEmpty()) return null
-            // 1.2.72 D1: was a sequential loop that aborted the
-            // whole bundle on the FIRST failed figure, silently.
-            // Now the resilient gather: failures are collected,
-            // the rest completes, the counter is published while
-            // the phase runs, and the incomplete message names
-            // the remainder (the retry fetches only the missing —
-            // downloadUworldMedia is a no-op success when present).
-            val outcome = sy.medpro.watani.data.prefetchConceptImagesResilient(
-                paths = files,
-                fetch = { file -> repository.downloadUworldMedia(file).isSuccess },
-                onProgress = { done, total ->
-                    publishBundleProgress(
-                        path, sy.medpro.watani.data.BUNDLE_LABEL_UWORLD_MEDIA, done, total
+        var result: String? = null
+        try {
+            val envelope = if (path.startsWith("uworld/")) repository.getSubjectEnvelope(path) else null
+            val subject = envelope?.subjectName
+            val enrich = if (subject != null) repository.getUworldEnrichment(subject) else null
+            if (enrich != null) {
+                val files = enrich.records.orEmpty().values
+                    .flatMap { it.images.orEmpty() }
+                    .mapNotNull { it.file?.takeIf { f -> f.isNotBlank() } }
+                    .distinct()
+                if (files.isNotEmpty()) {
+                    // 1.2.72 D1: was a sequential loop that aborted the
+                    // whole bundle on the FIRST failed figure, silently.
+                    // Now the resilient gather: failures are collected,
+                    // the rest completes, the counter is published while
+                    // the phase runs, and the incomplete message names
+                    // the remainder (the retry fetches only the missing —
+                    // downloadUworldMedia is a no-op success when present).
+                    val outcome = sy.medpro.watani.data.prefetchConceptImagesResilient(
+                        paths = files,
+                        fetch = { file -> repository.downloadUworldMedia(file).isSuccess },
+                        onProgress = { done, total ->
+                            publishBundleProgress(
+                                path, sy.medpro.watani.data.BUNDLE_LABEL_UWORLD_MEDIA, done, total
+                            )
+                        }
                     )
+                    if (!outcome.complete) {
+                        result = sy.medpro.watani.data.uworldMediaIncompleteMessage(
+                            outcome.remaining, outcome.total
+                        )
+                    }
                 }
-            )
-            if (outcome.complete) null
-            else sy.medpro.watani.data.uworldMediaIncompleteMessage(
-                outcome.remaining, outcome.total
-            )
+            }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             android.util.Log.w("MainViewModel", "uworld media prefetch failed for $path", e)
-            sy.medpro.watani.data.uworldMediaIncompleteMessage(0, 0)
+            result = sy.medpro.watani.data.uworldMediaIncompleteMessage(0, 0)
         } finally {
             clearBundleProgress(path)
         }
+        return result
     }
 
     /** Retries only the figure prefetch for the failed uworld
@@ -685,7 +591,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun openSubject(path: String, subjectName: String, tab: AppTab) {
+    fun openSubject(path: String, subjectName: String) {
         // «حسب السنوات»: مسار ملف سنوات المادة يُحسب من مسار
         // شاردتها ويُعرَض بالحالة فقط إن وُجد بالمانيفست — لغير
         // عائلة الجامعات يرجع yearsPathFor بـnull فلا أثر إطلاقًا.
@@ -1062,51 +968,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         viewModelScope.launch {
-            val context = getApplication<Application>().applicationContext
-            val representativePath = downloadedSections.value
-                .firstOrNull {
-                    it.sectionPath.startsWith("questions/") && it.sectionPath.endsWith(".json")
-                }?.sectionPath
-                // 1.2.32: a device holding ONLY a standalone dawra file
-                // (no subject shard yet) still passes the same gates —
-                // the dawra file is the same restriction class.
-                ?: dawraSessionPath(dawraName).takeIf { path ->
-                    downloadedSections.value.any { it.sectionPath == path }
-                }
-            if (representativePath != null && WorkerActivationApi.isRestrictedPath(representativePath)) {
-                val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(context)
-                if (!gate.allowed) {
-                    _uiState.update { it.copy(gateMessage = gate.userMessage) }
-                    return@launch
-                }
-                if (!WorkerActivationApi.isActivated(context)) {
-                    _activationPromptRequests.tryEmit(Unit)
-                    return@launch
-                }
-            }
-            // 1.2.32: the standalone dawra file wins when it is on
-            // the device — the whole dawra runs from its own file
-            // alone. Any failure (not downloaded, unreadable, empty)
-            // falls through to the shard assembly below, unchanged.
-            val sessionPath = dawraSessionPath(dawraName)
-            if (downloadedSections.value.any { it.sectionPath == sessionPath }) {
-                val records = repository.getDawraSessionRecords(sessionPath)
-                if (!records.isNullOrEmpty()) {
-                    val fromFile = buildDawraQuizFromRecords(records)
-                    if (fromFile.questions.isNotEmpty()) {
-                        navigateTo(
-                            ScreenState.Quiz(
-                                title = "دورة $dawraName",
-                                questions = fromFile.questions,
-                                sourcePath = null,
-                                subjectName = null,
-                                sections = fromFile.sections
-                            )
-                        )
-                        return@launch
-                    }
-                }
-            }
+            if (dawraGateBlocks(dawraName)) return@launch
+            if (openFullDawraFromFile(dawraName)) return@launch
             val downloadedPaths = downloadedSections.value
                 .map { it.sectionPath }
                 .filter { it.startsWith("questions/") && it.endsWith(".json") }
@@ -1135,6 +998,66 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
         }
+    }
+
+    /** The activation/device gates of [openFullDawra] (extracted
+     * verbatim in batch 5.4): true when a gate stopped the open and
+     * its message/prompt has already been published. */
+    private suspend fun dawraGateBlocks(dawraName: String): Boolean {
+        val context = getApplication<Application>().applicationContext
+        val representativePath = downloadedSections.value
+            .firstOrNull {
+                it.sectionPath.startsWith("questions/") && it.sectionPath.endsWith(".json")
+            }?.sectionPath
+            // 1.2.32: a device holding ONLY a standalone dawra file
+            // (no subject shard yet) still passes the same gates —
+            // the dawra file is the same restriction class.
+            ?: dawraSessionPath(dawraName).takeIf { path ->
+                downloadedSections.value.any { it.sectionPath == path }
+            }
+        var blocked = false
+        if (representativePath != null && WorkerActivationApi.isRestrictedPath(representativePath)) {
+            val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(context)
+            if (!gate.allowed) {
+                _uiState.update { it.copy(gateMessage = gate.userMessage) }
+                blocked = true
+            } else if (!WorkerActivationApi.isActivated(context)) {
+                _activationPromptRequests.tryEmit(Unit)
+                blocked = true
+            }
+        }
+        return blocked
+    }
+
+    /** The standalone-file path of [openFullDawra] (extracted verbatim
+     * in batch 5.4): true when the dawra was opened from its own
+     * downloaded session file. */
+    private fun openFullDawraFromFile(dawraName: String): Boolean {
+        // 1.2.32: the standalone dawra file wins when it is on
+        // the device — the whole dawra runs from its own file
+        // alone. Any failure (not downloaded, unreadable, empty)
+        // falls through to the shard assembly in the caller, unchanged.
+        val sessionPath = dawraSessionPath(dawraName)
+        var opened = false
+        if (downloadedSections.value.any { it.sectionPath == sessionPath }) {
+            val records = repository.getDawraSessionRecords(sessionPath)
+            if (!records.isNullOrEmpty()) {
+                val fromFile = buildDawraQuizFromRecords(records)
+                if (fromFile.questions.isNotEmpty()) {
+                    navigateTo(
+                        ScreenState.Quiz(
+                            title = "دورة $dawraName",
+                            questions = fromFile.questions,
+                            sourcePath = null,
+                            subjectName = null,
+                            sections = fromFile.sections
+                        )
+                    )
+                    opened = true
+                }
+            }
+        }
+        return opened
     }
 
     fun openUniversity(universityKey: String, universityName: String) {

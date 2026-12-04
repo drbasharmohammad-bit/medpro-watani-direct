@@ -45,6 +45,7 @@ import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.DailyChallengeSource
 import sy.medpro.watani.data.MistakesBank
 import sy.medpro.watani.data.OfflineStudyVault
+import sy.medpro.watani.data.QuestionAttempt
 import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.getCorrectIndices
 import sy.medpro.watani.ui.explanation.ExplanationUiState
@@ -172,8 +173,7 @@ internal fun recordDailyAnswer(
     val correctIdx = correctIndices.firstOrNull() ?: 0
     val selected = selectedOptionIndex ?: return
     val isCorrect = selected == correctIdx
-    OfflineStudyVault.recordQuestionAttempt(
-        context = context,
+    OfflineStudyVault.recordQuestionAttempt(context, QuestionAttempt(
         subjectTitle = subj,
         questionId = q.id ?: "daily_${System.currentTimeMillis()}",
         questionText = q.text ?: "",
@@ -181,7 +181,7 @@ internal fun recordDailyAnswer(
         correctOptionText = options[correctIdx],
         explanation = q.explanation ?: "لا توجد تفاصيل إضافية.",
         isCorrect = isCorrect
-    )
+    ))
     // بنك أخطائي (1.2.5): a missed daily question joins the mistakes
     // bank too. The daily pool loses each question's source file, so
     // the bank is "daily" and id-less questions fall back to the

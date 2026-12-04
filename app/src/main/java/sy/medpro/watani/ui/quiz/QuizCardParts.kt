@@ -1,0 +1,333 @@
+package sy.medpro.watani.ui.quiz
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import sy.medpro.watani.data.QuestionDto
+import sy.medpro.watani.data.UworldEnrichDto
+import sy.medpro.watani.data.WataniRepository
+import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.featuredCardBackground
+
+/**
+ * Batch 5.4: QuestionCard children (header, stem, concept link)
+ * extracted verbatim from the card; favorites state lives in the
+ * header, exactly where the card kept it.
+ */
+@Composable
+internal fun QuestionCardHeader(
+    question: QuestionDto,
+    questionNumber: Int,
+    subjectLabel: String,
+    timeSpentSeconds: Int?
+) {
+    val context = LocalContext.current
+    // Account binding: favorites live per account, never in one shared store.
+    val favUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+    val favPrefsName = if (favUid.isNullOrBlank()) "watani_favorites" else "watani_favorites_$favUid"
+    val favPrefs = remember(favUid) { context.getSharedPreferences(favPrefsName, android.content.Context.MODE_PRIVATE) }
+    var favList by remember(favUid) { mutableStateOf(favPrefs.getStringSet("fav_list", emptySet()) ?: emptySet()) }
+    val qId = question.id ?: question.text ?: "سؤال $questionNumber"
+    val isFav = favList.contains(qId)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                color = brandInk(),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(
+                    text = "سؤال $questionNumber",
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            QuestionShareButton(question, subjectLabel)
+            Spacer(modifier = Modifier.width(4.dp))
+            QuestionFavButton(isFav) {
+                val next = if (isFav) favList - qId else favList + qId
+                favPrefs.edit().putStringSet("fav_list", next).apply()
+                favList = next
+            }
+            Spacer(modifier = Modifier.width(4.dp))
+            QuestionMetaChips(question, timeSpentSeconds)
+        }
+    }
+}
+
+@Composable
+internal fun QuestionShareButton(question: QuestionDto, subjectLabel: String) {
+    val context = LocalContext.current
+    val shareScope = rememberCoroutineScope()
+    IconButton(
+        onClick = {
+            shareScope.launch(Dispatchers.IO) {
+                shareQuestionAsImage(context, question, subjectLabel)
+            }
+        },
+        modifier = Modifier.size(32.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Share,
+            contentDescription = "مشاركة السؤال",
+            tint = brandInk(),
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+internal fun QuestionFavButton(isFav: Boolean, onToggle: () -> Unit) {
+    IconButton(
+        onClick = onToggle,
+        modifier = Modifier.size(32.dp)
+    ) {
+        Icon(
+            imageVector = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+            contentDescription = "إضافة للمفضلة",
+            tint = if (isFav) Color.Red else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+internal fun QuestionMetaChips(question: QuestionDto, timeSpentSeconds: Int?) {
+    if (timeSpentSeconds != null) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(6.dp)
+        ) {
+            Text(
+                text = "زمن الحل: ${timeSpentSeconds}ث",
+                fontSize = 11.sp,
+                color = brandInk(),
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(6.dp))
+    }
+    if (!question.session.isNullOrEmpty()) {
+        Surface(
+            color = brandInk().copy(alpha = 0.1f),
+            shape = RoundedCornerShape(6.dp)
+        ) {
+            Text(
+                text = question.session,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = brandInk()
+            )
+        }
+    }
+}
+
+@Composable
+internal fun QuestionStemBlock(
+    rawStem: String,
+    highlightKeywords: Boolean,
+    figureRepo: WataniRepository,
+    enrichment: UworldEnrichDto?
+) {
+    val highlightCard = featuredCardBackground()
+    val highlightInk = brandInk()
+    val styledStem = remember(rawStem, highlightKeywords, highlightCard, highlightInk) {
+        if (highlightKeywords) buildHighlightedClinicalStem(rawStem, highlightCard, highlightInk)
+        else AnnotatedString(rawStem)
+    }
+    Text(
+        text = styledStem,
+        fontSize = 16.sp,
+        lineHeight = 26.sp,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurface
+    )
+
+    // Question figures (build 1.2.65, the doctor's rule): a
+    // figure the question itself carries (stem/attached
+    // positions) is part of the question — it renders here,
+    // above the options, BEFORE any answer. Pure explanation
+    // figures stay below, in the enrichment block under the
+    // revealed answer (see QuestionFigures.kt).
+    QuestionAreaFigures(figureRepo, enrichment)
+
+    Spacer(modifier = Modifier.height(14.dp))
+}
+
+@Composable
+internal fun QuestionConceptLink(
+    conceptUnitId: String?,
+    onOpenConceptUnit: (String) -> Unit
+) {
+    // «شرح فكرة هالسؤال» (1.2.13): a plain text link under the
+    // options, shown only when this question's topic matched a
+    // downloaded «ادرس مع ميد برو» unit. Uncovered topics (and
+    // devices with no concepts pack) render nothing here.
+    if (!conceptUnitId.isNullOrBlank()) {
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable { onOpenConceptUnit(conceptUnitId) }
+                .padding(horizontal = 6.dp, vertical = 6.dp)
+        ) {
+            Icon(
+                Icons.Default.MenuBook,
+                contentDescription = null,
+                tint = brandInk(),
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "شرح فكرة هالسؤال",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = brandInk(),
+                style = androidx.compose.material3.LocalTextStyle.current.copy(
+                    textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline
+                )
+            )
+        }
+    }
+}
+
+internal data class QuestionCardBodyData(
+    val questionNumber: Int,
+    val question: QuestionDto,
+    val options: List<String>,
+    val selectedOption: Int?,
+    val correctIndices: List<Int>,
+    val isAnswered: Boolean,
+    val ruledOutIndices: Set<Int>,
+    val highlightKeywords: Boolean,
+    val ltr: Boolean,
+    val timeSpentSeconds: Int?,
+    val subjectLabel: String,
+    val enrichment: UworldEnrichDto?,
+    val conceptUnitId: String?,
+    val structuredContent: sy.medpro.watani.ui.explanation.ExplanationContent?,
+    val explanationState: sy.medpro.watani.ui.explanation.ExplanationUiState,
+    val girl: Boolean,
+    val dark: Boolean,
+    val figureRepo: WataniRepository
+)
+
+@Composable
+internal fun QuestionCardBody(
+    data: QuestionCardBodyData,
+    optionCallbacks: QuestionOptionCallbacks,
+    onOpenConceptUnit: (String) -> Unit
+) {
+    val question = data.question
+    // «إظهار الشرح» (doctor's order, build 1.2.3): after answering,
+    // NOTHING of the explanation shows automatically — a single button
+    // reveals all of it (embedded text, structured fields, layer
+    // content) inline in this card's natural scroll column: no text
+    // clipping, no capped height, no nested scroll.
+    // 1.2.71 companion fix (Morhaf investigation): the open state
+    // was a plain remember inside a keyless lazy item — scrolling
+    // the card off destroyed it and the explanation collapsed.
+    // Saveable state + the caller's item keys keep it attached to
+    // its question for the whole session.
+    var showExplanation by androidx.compose.runtime.saveable.rememberSaveable(question.id) { mutableStateOf(false) }
+    // «الزبدة» tabs (build 1.2.10, doctor's final order 13 Nov 2026):
+    // when the question carries a zubda field — its existing تجميعة
+    // block, split out of the merged explanation string by the content
+    // builders with zero content change — the revealed explanation area
+    // opens with a «الشرح» | «الزبدة» tab row side by side. الشرح is
+    // the default and renders exactly what rendered before; الزبدة
+    // swaps the zubda text into the same card area. A question with no
+    // zubda shows NO tab row at all and behaves exactly as in 1.2.9
+    // (the same no-content-no-card rule, one level up).
+    var explanationTab by androidx.compose.runtime.saveable.rememberSaveable(question.id) { mutableStateOf(0) }
+    val hasZubda = !question.zubda.isNullOrBlank()
+
+    QuestionCardHeader(question, data.questionNumber, data.subjectLabel, data.timeSpentSeconds)
+
+    Spacer(modifier = Modifier.height(12.dp))
+
+    // English-bank mode (questions_en/): stems and options render
+    // LTR; the card chrome and the (Arabic) explanation below
+    // stay RTL.
+    CompositionLocalProvider(LocalLayoutDirection provides if (data.ltr) LayoutDirection.Ltr else LocalLayoutDirection.current) {
+        QuestionStemBlock(question.text ?: "", data.highlightKeywords, data.figureRepo, data.enrichment)
+        QuestionOptionsColumn(
+            options = data.options,
+            state = QuestionOptionState(data.selectedOption, data.correctIndices, data.isAnswered, data.ruledOutIndices, data.girl, data.dark),
+            enrichment = data.enrichment,
+            callbacks = optionCallbacks
+        )
+    }
+
+    QuestionConceptLink(data.conceptUnitId, onOpenConceptUnit)
+
+    AnimatedVisibility(
+        visible = data.isAnswered,
+        enter = expandVertically(animationSpec = tween(EXPLANATION_EXPAND_MS)) + fadeIn(),
+        exit = shrinkVertically(animationSpec = tween(EXPLANATION_COLLAPSE_MS)) + fadeOut()
+    ) {
+        QuestionExplanationBody(
+            content = QuestionContentBundle(question, data.structuredContent, data.enrichment),
+            explanationState = data.explanationState,
+            flags = QuestionExplanationFlags(showExplanation, explanationTab, hasZubda, data.dark),
+            callbacks = QuestionExplanationCallbacks(
+                onShow = { showExplanation = true },
+                onTab = { explanationTab = it }
+            )
+        )
+    }
+}

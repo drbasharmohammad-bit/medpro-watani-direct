@@ -1,0 +1,226 @@
+package sy.medpro.watani.ui.quiz
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.StrikethroughS
+import androidx.compose.material.icons.filled.Undo
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import sy.medpro.watani.data.UworldEnrichDto
+import sy.medpro.watani.ui.library.LibColors
+import sy.medpro.watani.ui.library.libLine
+import sy.medpro.watani.ui.theme.DarkPrimaryLift
+import sy.medpro.watani.ui.theme.ErrorRed
+import sy.medpro.watani.ui.theme.GirlAccent
+import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.errorInk
+
+/**
+ * Batch 5.4: QuestionCard's options column, extracted verbatim
+ * from the card (the option rows were built in a loop inside the
+ * card; the state bundle carries exactly the values that loop
+ * read).
+ */
+internal class QuestionOptionState(
+    val selectedOption: Int?,
+    val correctIndices: List<Int>,
+    val isAnswered: Boolean,
+    val ruledOutIndices: Set<Int>,
+    val girl: Boolean,
+    val dark: Boolean
+)
+
+internal class QuestionOptionCallbacks(
+    val onToggleRuleOut: (Int) -> Unit,
+    val onOptionSelected: (Int) -> Unit
+)
+
+internal class QuestionOptionSideState(
+    val optIndex: Int,
+    val isAnswered: Boolean,
+    val isRuledOut: Boolean,
+    val isCorrectOpt: Boolean,
+    val isSelected: Boolean,
+    val choicePct: Int?
+)
+
+@Composable
+internal fun QuestionOptionsColumn(
+    options: List<String>,
+    state: QuestionOptionState,
+    enrichment: UworldEnrichDto?,
+    callbacks: QuestionOptionCallbacks
+) {
+    options.forEachIndexed { optIndex, optionText ->
+        QuestionOptionRow(optionText, optIndex, state, enrichment, callbacks)
+    }
+}
+
+@Composable
+internal fun QuestionOptionRow(
+    optionText: String,
+    optIndex: Int,
+    state: QuestionOptionState,
+    enrichment: UworldEnrichDto?,
+    callbacks: QuestionOptionCallbacks
+) {
+    val isSelected = state.selectedOption == optIndex
+    val isCorrectOpt = state.correctIndices.contains(optIndex)
+    val isRuledOut = state.ruledOutIndices.contains(optIndex) && !state.isAnswered
+
+    val borderColor = optionBorderColor(state, isSelected, isCorrectOpt)
+    val borderWidth = optionBorderWidth(state, isSelected, isCorrectOpt)
+    val backgroundColor = optionBackgroundColor(state, isSelected, isCorrectOpt)
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = backgroundColor,
+        border = BorderStroke(borderWidth, borderColor),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .alpha(if (isRuledOut) RULED_OUT_ALPHA else 1f)
+            .clickable(enabled = !state.isAnswered) { callbacks.onOptionSelected(optIndex) }
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                QuestionOptionRadio(isSelected, state.girl)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = optionText,
+                    modifier = Modifier.weight(1f),
+                    fontSize = 15.sp,
+                    style = LocalTextStyle.current.copy(
+                        textDecoration = if (isRuledOut) TextDecoration.LineThrough else TextDecoration.None
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                QuestionOptionSide(
+                    QuestionOptionSideState(
+                        optIndex = optIndex,
+                        isAnswered = state.isAnswered,
+                        isRuledOut = isRuledOut,
+                        isCorrectOpt = isCorrectOpt,
+                        isSelected = isSelected,
+                        choicePct = enrichment?.stats?.choicePercents?.getOrNull(optIndex)
+                    ),
+                    callbacks.onToggleRuleOut
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun QuestionOptionSide(
+    side: QuestionOptionSideState,
+    onToggleRuleOut: (Int) -> Unit
+) {
+    if (!side.isAnswered) {
+        IconButton(
+            onClick = { onToggleRuleOut(side.optIndex) },
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                imageVector = if (side.isRuledOut) Icons.Default.Undo else Icons.Default.StrikethroughS,
+                contentDescription = "شطب واستبعاد الخيار",
+                tint = if (side.isRuledOut) brandInk() else MaterialTheme.colorScheme.onSurface.copy(alpha = RULED_OUT_ALPHA),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    } else {
+        // UWorld enrichment (1.2.63): the share of
+        // responders who picked this option, shown
+        // once the question is answered.
+        val choicePct = side.choicePct
+        if (choicePct != null) {
+            Text(
+                text = "$choicePct٪",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        if (side.isCorrectOpt) {
+            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = LibColors.Green)
+        } else if (side.isSelected) {
+            Icon(Icons.Default.Error, contentDescription = null, tint = errorInk())
+        }
+    }
+}
+
+internal fun optionBorderColor(state: QuestionOptionState, isSelected: Boolean, isCorrectOpt: Boolean): androidx.compose.ui.graphics.Color {
+    // Identity border language (items 4+5): a thin line
+    // border (#EFE6DA) by default; colour appears ONLY as
+    // functional state — gold/maroon for the selection,
+    // semantic green #2E7D5B for correct, quiet red for
+    // wrong — at 1.5.dp so the state stays legible.
+    return when {
+        state.isAnswered && isCorrectOpt -> LibColors.Green
+        state.isAnswered && isSelected && !isCorrectOpt -> ErrorRed
+        isSelected && state.girl -> GirlAccent.copy(alpha = 0.55f)
+        // 1.2.67 night palette: raw maroon measured 1.25:1
+        // on the dark surface — the selection state was
+        // nearly invisible; dark takes the lifted burgundy.
+        isSelected && state.dark -> DarkPrimaryLift
+        isSelected -> LibColors.Maroon
+        else -> libLine()
+    }
+}
+
+internal fun optionBorderWidth(state: QuestionOptionState, isSelected: Boolean, isCorrectOpt: Boolean): androidx.compose.ui.unit.Dp {
+    return when {
+        state.isAnswered && isCorrectOpt -> 1.5.dp
+        state.isAnswered && isSelected && !isCorrectOpt -> 1.5.dp
+        isSelected -> 1.5.dp
+        else -> 1.dp
+    }
+}
+
+internal fun optionBackgroundColor(state: QuestionOptionState, isSelected: Boolean, isCorrectOpt: Boolean): androidx.compose.ui.graphics.Color {
+    return when {
+        state.isAnswered && isCorrectOpt -> LibColors.Green.copy(alpha = 0.10f)
+        state.isAnswered && isSelected && !isCorrectOpt -> ErrorRed.copy(alpha = 0.10f)
+        isSelected && state.girl -> GirlAccent.copy(alpha = 0.10f)
+        else -> MaterialTheme.colorScheme.surface
+    }
+}
+
+@Composable
+internal fun QuestionOptionRadio(isSelected: Boolean, girl: Boolean) {
+    RadioButton(
+        selected = isSelected,
+        onClick = null,
+        colors = RadioButtonDefaults.colors(
+            selectedColor = if (girl) GirlAccent else MaterialTheme.colorScheme.primary
+        )
+    )
+}
