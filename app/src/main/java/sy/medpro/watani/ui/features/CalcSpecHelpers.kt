@@ -45,36 +45,36 @@ internal fun ScoreItemsList(
 ) {
     val stages = def.stages.orEmpty()
     val stageLabels = def.stageLabels.orEmpty()
-        if (stages.isEmpty()) {
-            def.items.forEach { item ->
-                ScoreItemChips(item = item, allItems = def.items, values = values)
-            }
-        } else {
-            stages.forEach { stage ->
-                val stageItems = def.items.filter { it.stage == stage }
-                if (stageItems.isNotEmpty()) {
-                    Text(stageLabels[stage] ?: stage, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
-                    stageItems.forEach { item ->
-                        ScoreItemChips(item = item, allItems = def.items, values = values)
+    if (stages.isEmpty()) {
+        def.items.forEach { item ->
+            ScoreItemChips(item = item, allItems = def.items, values = values)
+        }
+    } else {
+        stages.forEach { stage ->
+            val stageItems = def.items.filter { it.stage == stage }
+            if (stageItems.isNotEmpty()) {
+                Text(stageLabels[stage] ?: stage, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+                stageItems.forEach { item ->
+                    ScoreItemChips(item = item, allItems = def.items, values = values)
+                }
+                if (scoreAnsweredUnits(stageItems, selections.keys) >= scoreRequiredUnits(stageItems)) {
+                    val stageTotal = stageItems.sumOf { stageItem ->
+                        selections[stageItem.key]?.let { idx -> stageItem.options.getOrNull(idx)?.points ?: 0 } ?: 0
                     }
-                    if (scoreAnsweredUnits(stageItems, selections.keys) >= scoreRequiredUnits(stageItems)) {
-                        val stageTotal = stageItems.sumOf { stageItem ->
-                            selections[stageItem.key]?.let { idx -> stageItem.options.getOrNull(idx)?.points ?: 0 } ?: 0
-                        }
-                        Text(
-                            "مجموع ${stageLabels[stage] ?: stage} حتى الآن: $stageTotal",
-                            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk()
-                        )
-                    }
+                    Text(
+                        "مجموع ${stageLabels[stage] ?: stage} حتى الآن: $stageTotal",
+                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk()
+                    )
                 }
             }
-            // Items without a stage (or with an unlisted stage) still render,
-            // after the staged groups, so no item can silently disappear.
-            val stagedKeys = stages.toSet()
-            def.items.filter { it.stage == null || it.stage !in stagedKeys }.forEach { item ->
-                ScoreItemChips(item = item, allItems = def.items, values = values)
-            }
         }
+        // Items without a stage (or with an unlisted stage) still render,
+        // after the staged groups, so no item can silently disappear.
+        val stagedKeys = stages.toSet()
+        def.items.filter { it.stage == null || it.stage !in stagedKeys }.forEach { item ->
+            ScoreItemChips(item = item, allItems = def.items, values = values)
+        }
+    }
 }
 
 @Composable
