@@ -2381,7 +2381,7 @@ class WataniRepository(context: Context) {
                 }
                 else -> {
                     val encryptedFile = getLibraryEncryptedFile(item)
-                    sy.medpro.watani.security.ContentEncryption.encryptFile(context, plainFile, encryptedFile).also {
+                    sy.medpro.watani.security.ContentEncryption.encryptFile(plainFile, encryptedFile).also {
                         if (it) plainFile.delete()
                     }
                 }

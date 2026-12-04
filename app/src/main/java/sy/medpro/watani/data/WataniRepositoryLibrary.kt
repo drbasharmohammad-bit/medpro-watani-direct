@@ -355,7 +355,7 @@ internal fun WataniRepository.openLibraryItemException2(item: LibraryItem): Resu
     } else {
         val tempFile = getDecryptTempFile(item)
         if (tempFile.exists()) tempFile.delete()
-        val success = sy.medpro.watani.security.ContentEncryption.decryptFile(context, encFile, tempFile)
+        val success = sy.medpro.watani.security.ContentEncryption.decryptFile(encFile, tempFile)
         var result: Result<File>? = null
         if (!success || !tempFile.exists()) {
             tempFile.delete()

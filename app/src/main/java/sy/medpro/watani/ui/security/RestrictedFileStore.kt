@@ -147,7 +147,7 @@ object RestrictedFileStore {
      */
     fun storePlaintext(context: Context, plainFile: File, path: String): Boolean {
         val encFile = encryptedFileFor(context, path)
-        val ok = ContentEncryption.encryptFile(context, plainFile, encFile)
+        val ok = ContentEncryption.encryptFile(plainFile, encFile)
         if (ok) {
             plainFile.delete()
         }
@@ -185,7 +185,7 @@ object RestrictedFileStore {
         val temp = TempDecryptedFiles.newTempFile(context, path)
         try {
             if (temp.exists()) temp.delete()
-            val ok = ContentEncryption.decryptFile(context, encFile, temp)
+            val ok = ContentEncryption.decryptFile(encFile, temp)
             if (!ok || !temp.exists()) return null
             return temp.readText(Charsets.UTF_8)
         } catch (_: Exception) {
@@ -207,7 +207,7 @@ object RestrictedFileStore {
         if (!encFile.exists()) return null
         val temp = TempDecryptedFiles.newTempFile(context, path)
         if (temp.exists()) temp.delete()
-        val ok = ContentEncryption.decryptFile(context, encFile, temp)
+        val ok = ContentEncryption.decryptFile(encFile, temp)
         if (!ok || !temp.exists()) {
             TempDecryptedFiles.delete(temp)
             return null

@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -111,67 +110,11 @@ private fun FaBranchingCase(case: FirstAidBranchingCaseDto) {
                     fontSize = 13.sp, color = faGreenText()
                 )
             } else {
-            val step = steps[stepIndex]
-            Text(
-                "الخطوة ${step.step ?: stepIndex + 1} من ${steps.size}",
-                fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                fontSize = 11.5.sp, color = faGoldText()
-            )
-            Text(
-                step.prompt.orEmpty(),
-                fontFamily = NotoSansArabicFontFamily,
-                fontSize = 14.sp, lineHeight = 25.sp, color = faInk()
-            )
-            val options = step.options.orEmpty().filter { !it.text.isNullOrBlank() }
-            options.forEachIndexed { i, option ->
-                val isPicked = picked == i
-                val border = when {
-                    isPicked && option.correct == true -> faGreenText()
-                    isPicked -> faRedText()
-                    else -> faLine()
-                }
-                val bg = when {
-                    isPicked && option.correct == true -> faGreenTint()
-                    isPicked -> faRedTint()
-                    else -> faNeutralOptionBg()
-                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(bg)
-                        .border(1.5.dp, border, RoundedCornerShape(15.dp))
-                        .clickable { if (picked == null || options[picked!!].correct != true) picked = i }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        option.text.orEmpty(),
-                        fontFamily = NotoSansArabicFontFamily,
-                        fontSize = 13.3.sp, lineHeight = 22.sp, color = faInk()
-                    )
-                    if (isPicked && !option.feedback.isNullOrBlank()) {
-                        Text(
-                            option.feedback,
-                            fontFamily = NotoSansArabicFontFamily,
-                            fontSize = 12.3.sp, lineHeight = 21.sp,
-                            color = if (option.correct == true) faGreenText() else faRedText()
-                        )
-                    }
-                }
-            }
-            val pickedOption = picked?.let { options.getOrNull(it) }
-            if (pickedOption?.correct == true) {
-                if (!step.feedbackCorrect.isNullOrBlank()) {
-                    Text(
-                        step.feedbackCorrect,
-                        fontFamily = NotoSansArabicFontFamily,
-                        fontSize = 12.3.sp, lineHeight = 21.sp, color = faGreenText()
-                    )
-                }
-                FaPrimaryButton(
-                    text = if (stepIndex < steps.lastIndex) "الخطوة التالية" else "إنهاء الحالة",
-                    onClick = {
+                FaBranchingStep(
+                    ui = FaBranchingStepUi(steps[stepIndex], stepIndex, steps.size),
+                    picked = picked,
+                    onPick = { picked = it },
+                    onAdvance = {
                         if (stepIndex < steps.lastIndex) {
                             stepIndex++
                             picked = null
@@ -180,7 +123,6 @@ private fun FaBranchingCase(case: FirstAidBranchingCaseDto) {
                         }
                     }
                 )
-            }
             }
         }
     }
@@ -212,65 +154,23 @@ private fun FaOrderingExercise(exercise: FirstAidOrderingDto) {
                 )
             }
             if (chosen.isNotEmpty()) {
-                Text(
-                    "ترتيبك الحالي (انقر خطوة لإزالتها):",
-                    fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp, color = faAccentText()
-                )
-                chosen.forEachIndexed { i, stepText ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(faChipCodeBg())
-                            .clickable { chosen = chosen - stepText; verdict = null }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        Text(
-                            "${i + 1}.", fontFamily = NotoSansArabicFontFamily,
-                            fontWeight = FontWeight.Bold, fontSize = 13.sp, color = faAccentText()
-                        )
-                        Text(
-                            stepText, fontFamily = NotoSansArabicFontFamily,
-                            fontSize = 13.sp, lineHeight = 21.sp, color = faInk()
-                        )
-                    }
+                FaOrderingChosen(chosen) { stepText ->
+                    chosen = chosen - stepText
+                    verdict = null
                 }
             }
             val remaining = shuffled.filter { it !in chosen }
             if (remaining.isNotEmpty()) {
-                Text(
-                    "اختر الخطوة التالية:",
-                    fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp, color = faAccentText()
-                )
-                remaining.forEach { stepText ->
-                    Box2StepOption(stepText) {
-                        chosen = chosen + stepText
-                        verdict = null
-                    }
+                FaOrderingRemaining(remaining) { stepText ->
+                    chosen = chosen + stepText
+                    verdict = null
                 }
             }
-            if (chosen.size == correct.size && correct.isNotEmpty()) {
-                FaPrimaryButton(
-                    text = "تحقق من الترتيب",
-                    onClick = { verdict = chosen == correct }
-                )
-            }
-            when (verdict) {
-                true -> Text(
-                    "ترتيب صحيح — أحسنت.",
-                    fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp, color = faGreenText()
-                )
-                false -> Text(
-                    "الترتيب غير صحيح — راجع الخطوات وحاول مجددًا.",
-                    fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp, color = faRedText()
-                )
-                null -> Unit
-            }
+            FaOrderingVerdict(
+                verdict = verdict,
+                canCheck = chosen.size == correct.size && correct.isNotEmpty(),
+                onCheck = { verdict = chosen == correct }
+            )
         }
     }
 }

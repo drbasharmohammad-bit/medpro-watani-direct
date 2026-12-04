@@ -19,6 +19,7 @@ private const val CLASSIC_FOCUS_MINUTES = 25
 private const val CLASSIC_BREAK_MINUTES = 5
 private const val DEEP_FOCUS_MINUTES = 50
 private const val DEEP_BREAK_MINUTES = 10
+private const val FOCUS_FOCUS_SECONDS_PER_MINUTE = 60
 
 /** أنماط جلسة التركيز (بناء 1.2.23): كلاسيك 25/5، عميق 50/10، ومخصص. */
 enum class FocusMode(val focusMin: Int, val breakMin: Int) {
@@ -76,6 +77,33 @@ object FocusStatsMath {
         val keep = (0..WEEK_LAST_OFFSET).map { today.minusDays(it.toLong()).toString() }.toSet()
         return minutesByDate.filterKeys { it in keep }
     }
+
+    /** تحليل خريطة الدقائق المحفوظة (JSON) — نُقلت من المحرك بلا تغيير. */
+    fun parseMinutesMap(json: String?): MutableMap<String, Int> {
+        val out = mutableMapOf<String, Int>()
+        if (json.isNullOrBlank()) return out
+        try {
+            val obj = JSONObject(json)
+            obj.keys().forEach { k -> out[k] = obj.optInt(k, 0) }
+        } catch (_: Exception) {
+        }
+        return out
+    }
+
+    /** تحليل خريطة دقائق المواد المحفوظة ليوم [today] فقط. */
+    fun parseSubjectMap(json: String?, today: String): MutableMap<String, Int> {
+        val out = mutableMapOf<String, Int>()
+        try {
+            val root = JSONObject(json ?: "")
+            if (root.optString("date", "") == today) {
+                root.optJSONObject("subjects")?.let { map ->
+                    map.keys().forEach { k -> out[k] = map.optInt(k, 0) }
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return out
+    }
 }
 
 /**
@@ -96,8 +124,6 @@ object FocusStatsMath {
 object FocusTimerEngine {
     const val FULL_SESSION_SEC = 25 * 60
 
-    private const val TICK_MILLIS = 1000L
-    private const val SECONDS_PER_MINUTE = 60
     private const val DEFAULT_CUSTOM_FOCUS_MIN = 40
     private const val DEFAULT_CUSTOM_BREAK_MIN = 8
     private const val CUSTOM_FOCUS_MIN_MINUTES = 5
@@ -116,7 +142,6 @@ object FocusTimerEngine {
     private const val KEY_LAST_SUBJECT = "last_subject"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var tickJob: Job? = null
 
     private var appContext: Context? = null
     private var loadedDate: String? = null
@@ -126,13 +151,7 @@ object FocusTimerEngine {
     private val _state = MutableStateFlow(FocusTimerState())
     val state: StateFlow<FocusTimerState> = _state.asStateFlow()
 
-    private fun todayString(): String = LocalDate.now().toString()
-
-    private fun focusSec(mode: FocusMode, customFocusMin: Int): Int =
-        (if (mode == FocusMode.CUSTOM) customFocusMin else mode.focusMin) * SECONDS_PER_MINUTE
-
-    private fun breakSec(mode: FocusMode, customBreakMin: Int): Int =
-        (if (mode == FocusMode.CUSTOM) customBreakMin else mode.breakMin) * SECONDS_PER_MINUTE
+    private val ticker = FocusTicker(scope, _state, this) { current -> onPhaseCompleteLocked(current) }
 
     /** تُستدعى من أي قارئ للحالة: تحمل إعدادات المؤقت وإحصاءات اليوم
      * (وتُصفّر عدّادات اليوم عند تغيّره) مرة واحدة لكل يوم. */
@@ -161,28 +180,13 @@ object FocusTimerEngine {
             if (storedDate != today) {
                 prefs.edit().putString(KEY_SESSIONS_DATE, today).putInt(KEY_SESSIONS_COUNT, 0).apply()
             }
-            minutesByDate = parseMinutesMap(prefs.getString(KEY_MINUTES_JSON, null))
-            subjectMinutesToday = parseSubjectMap(prefs.getString(KEY_SUBJECTS_JSON, null), today)
+            minutesByDate = FocusStatsMath.parseMinutesMap(prefs.getString(KEY_MINUTES_JSON, null))
+            subjectMinutesToday = FocusStatsMath.parseSubjectMap(prefs.getString(KEY_SUBJECTS_JSON, null), today)
             loadedDate = today
-            val current = _state.value
-            val focusTotal = focusSec(mode, customFocus)
-            _state.value = current.copy(
-                mode = mode,
-                customFocusMin = customFocus,
-                customBreakMin = customBreak,
-                keepScreenOn = keepOn,
-                subject = current.subject ?: lastSubject,
-                sessionsToday = sessions,
-                minutesToday = minutesByDate[today] ?: 0,
-                minutesWeek = FocusStatsMath.weekTotal(minutesByDate, LocalDate.now()),
-                subjectMinutesToday = subjectMinutesToday.toMap(),
-                // مؤقت خامل يتبع النمط المحفوظ؛ جلسة جارية لا تُلمس.
-                timeLeftSec = if (!current.isRunning && current.phase == FocusPhase.FOCUS &&
-                    current.timeLeftSec == current.phaseTotalSec
-                ) focusTotal else current.timeLeftSec,
-                phaseTotalSec = if (!current.isRunning && current.phase == FocusPhase.FOCUS &&
-                    current.timeLeftSec == current.phaseTotalSec
-                ) focusTotal else current.phaseTotalSec
+            _state.value = freshDayState(
+                _state.value,
+                FocusInitSettings(mode, customFocus, customBreak, keepOn, lastSubject),
+                FocusDayData(sessions, minutesByDate, subjectMinutesToday, today)
             )
         } else {
             // نفس اليوم: حدّث الإعدادات الخفيفة فقط إن تغيّرت من شاشة أخرى.
@@ -191,59 +195,6 @@ object FocusTimerEngine {
                 _state.value = current.copy(mode = mode, keepScreenOn = keepOn)
             }
         }
-    }
-
-    private fun parseMinutesMap(json: String?): MutableMap<String, Int> {
-        val out = mutableMapOf<String, Int>()
-        if (json.isNullOrBlank()) return out
-        try {
-            val obj = JSONObject(json)
-            obj.keys().forEach { k -> out[k] = obj.optInt(k, 0) }
-        } catch (_: Exception) {
-        }
-        return out
-    }
-
-    private fun parseSubjectMap(json: String?, today: String): MutableMap<String, Int> {
-        val out = mutableMapOf<String, Int>()
-        if (json.isNullOrBlank()) return out
-        try {
-            val root = JSONObject(json)
-            if (root.optString("date", "") != today) return out
-            val map = root.optJSONObject("subjects") ?: return out
-            map.keys().forEach { k -> out[k] = map.optInt(k, 0) }
-        } catch (_: Exception) {
-        }
-        return out
-    }
-
-    private fun persistStats() {
-        val ctx = appContext ?: return
-        val today = todayString()
-        minutesByDate = FocusStatsMath.pruned(minutesByDate, LocalDate.now()).toMutableMap()
-        val minutesObj = JSONObject()
-        minutesByDate.forEach { (k, v) -> minutesObj.put(k, v) }
-        val subjectsObj = JSONObject()
-        subjectMinutesToday.forEach { (k, v) -> subjectsObj.put(k, v) }
-        val subjectRoot = JSONObject().put("date", today).put("subjects", subjectsObj)
-        ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-            .putString(KEY_SESSIONS_DATE, today)
-            .putInt(KEY_SESSIONS_COUNT, _state.value.sessionsToday)
-            .putString(KEY_MINUTES_JSON, minutesObj.toString())
-            .putString(KEY_SUBJECTS_JSON, subjectRoot.toString())
-            .apply()
-    }
-
-    private fun persistSettings() {
-        val ctx = appContext ?: return
-        val s = _state.value
-        ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-            .putString(KEY_MODE, s.mode.name)
-            .putInt(KEY_CUSTOM_FOCUS, s.customFocusMin)
-            .putInt(KEY_CUSTOM_BREAK, s.customBreakMin)
-            .putBoolean(KEY_KEEP_SCREEN_ON, s.keepScreenOn)
-            .putString(KEY_LAST_SUBJECT, s.subject)
-            .apply()
     }
 
     /** تسجيل دقائق تركيز منجزة: لليوم، ولأسبوعه، ولمادة الجلسة. */
@@ -266,7 +217,7 @@ object FocusTimerEngine {
             minutesWeek = FocusStatsMath.weekTotal(minutesByDate, LocalDate.now()),
             subjectMinutesToday = subjectMinutesToday.toMap()
         )
-        persistStats()
+        appContext?.let { ctx -> minutesByDate = persistFocusStats(ctx, minutesByDate, subjectMinutesToday, _state.value.sessionsToday) }
     }
 
     // -----------------------------------------------------------------
@@ -286,7 +237,7 @@ object FocusTimerEngine {
             phaseTotalSec = total,
             isRunning = false
         )
-        persistSettings()
+        appContext?.let { ctx -> persistFocusSettings(ctx, _state.value) }
     }
 
     @Synchronized
@@ -298,17 +249,17 @@ object FocusTimerEngine {
         val b = breakMin.coerceIn(1, CUSTOM_BREAK_MAX_MINUTES)
         val updated = current.copy(customFocusMin = f, customBreakMin = b)
         _state.value = if (updated.mode == FocusMode.CUSTOM && updated.phase == FocusPhase.FOCUS) {
-            val total = f * SECONDS_PER_MINUTE
+            val total = f * FOCUS_SECONDS_PER_MINUTE
             updated.copy(timeLeftSec = total, phaseTotalSec = total)
         } else updated
-        persistSettings()
+        appContext?.let { ctx -> persistFocusSettings(ctx, _state.value) }
     }
 
     @Synchronized
     fun setKeepScreenOn(context: Context, on: Boolean) {
         init(context)
         _state.value = _state.value.copy(keepScreenOn = on)
-        persistSettings()
+        appContext?.let { ctx -> persistFocusSettings(ctx, _state.value) }
     }
 
     // -----------------------------------------------------------------
@@ -330,8 +281,8 @@ object FocusTimerEngine {
             subject = subject?.takeIf { it.isNotBlank() } ?: current.subject,
             lastEvent = FocusEvent.NONE
         )
-        persistSettings()
-        startTickLoop()
+        appContext?.let { ctx -> persistFocusSettings(ctx, _state.value) }
+        ticker.start()
         // بوابة الأدوات (1.2.54): بدء جلسة تركيز = استخدام مكتمل
         // للمؤقت (بأمر الدكتور: الجلسة المبدوءة تُحتسب).
         ToolUsageStore.recordUse(context, "focus_timer")
@@ -345,8 +296,7 @@ object FocusTimerEngine {
         init(context)
         val current = _state.value
         if (current.isRunning) {
-            tickJob?.cancel()
-            tickJob = null
+            ticker.cancel()
             _state.value = current.copy(isRunning = false)
         } else {
             if (current.timeLeftSec <= 0) {
@@ -356,7 +306,7 @@ object FocusTimerEngine {
                 )
             }
             _state.value = _state.value.copy(isRunning = true)
-            startTickLoop()
+            ticker.start()
         }
         FocusSessionService.sync(context)
     }
@@ -370,11 +320,10 @@ object FocusTimerEngine {
     fun finishSession(context: Context) {
         init(context)
         val current = _state.value
-        tickJob?.cancel()
-        tickJob = null
+        ticker.cancel()
         if (current.phase == FocusPhase.FOCUS) {
             val elapsedSec = current.phaseTotalSec - current.timeLeftSec
-            if (elapsedSec >= SECONDS_PER_MINUTE) recordFocusMinutes(elapsedSec / SECONDS_PER_MINUTE, current.subject)
+            if (elapsedSec >= FOCUS_SECONDS_PER_MINUTE) recordFocusMinutes(elapsedSec / FOCUS_SECONDS_PER_MINUTE, current.subject)
         }
         val total = focusSec(current.mode, current.customFocusMin)
         _state.value = _state.value.copy(
@@ -392,8 +341,7 @@ object FocusTimerEngine {
         init(context)
         val current = _state.value
         if (current.phase != FocusPhase.BREAK) return
-        tickJob?.cancel()
-        tickJob = null
+        ticker.cancel()
         val total = focusSec(current.mode, current.customFocusMin)
         _state.value = current.copy(
             phase = FocusPhase.FOCUS,
@@ -408,8 +356,7 @@ object FocusTimerEngine {
      * بعدد جلسات اليوم (السلوك التاريخي). */
     @Synchronized
     fun reset() {
-        tickJob?.cancel()
-        tickJob = null
+        ticker.cancel()
         val current = _state.value
         val total = focusSec(current.mode, current.customFocusMin)
         _state.value = current.copy(
@@ -421,35 +368,13 @@ object FocusTimerEngine {
         appContext?.let { FocusSessionService.sync(it) }
     }
 
-    private fun startTickLoop() {
-        tickJob?.cancel()
-        tickJob = scope.launch {
-            while (true) {
-                delay(TICK_MILLIS)
-                var stopLoop = false
-                synchronized(this@FocusTimerEngine) {
-                    val current = _state.value
-                    if (!current.isRunning) {
-                        stopLoop = true
-                    } else if (current.timeLeftSec > 1) {
-                        _state.value = current.copy(timeLeftSec = current.timeLeftSec - 1)
-                    } else {
-                        onPhaseCompleteLocked(current)
-                        stopLoop = !_state.value.isRunning
-                    }
-                }
-                if (stopLoop) return@launch
-            }
-        }
-    }
-
     /** انتقال المرحلة عند بلوغ الصفر (يُستدعى داخل القفل). */
     private fun onPhaseCompleteLocked(current: FocusTimerState) {
         val ctx = appContext
         val now = System.currentTimeMillis()
         when (current.phase) {
             FocusPhase.FOCUS -> {
-                val focusMinutes = current.phaseTotalSec / SECONDS_PER_MINUTE
+                val focusMinutes = current.phaseTotalSec / FOCUS_SECONDS_PER_MINUTE
                 recordFocusMinutes(focusMinutes, current.subject)
                 val nextSessions = _state.value.sessionsToday + 1
                 val breakTotal = breakSec(current.mode, current.customBreakMin)
@@ -462,7 +387,7 @@ object FocusTimerEngine {
                     lastEvent = FocusEvent.FOCUS_DONE,
                     lastEventAt = now
                 )
-                persistStats()
+                appContext?.let { ctx -> minutesByDate = persistFocusStats(ctx, minutesByDate, subjectMinutesToday, _state.value.sessionsToday) }
                 if (ctx != null) {
                     StudyNotifications.postFocusDone(ctx, current.subject)
                     // جلسة اكتملت ⇒ أرقام الهدف/العدّاد تغيّرت: حدّث بطاقة القفل الدائمة.
@@ -486,5 +411,135 @@ object FocusTimerEngine {
                 }
             }
         }
+    }
+}
+
+private fun todayString(): String = LocalDate.now().toString()
+
+private fun focusSec(mode: FocusMode, customFocusMin: Int): Int =
+    (if (mode == FocusMode.CUSTOM) customFocusMin else mode.focusMin) * FOCUS_SECONDS_PER_MINUTE
+
+private fun breakSec(mode: FocusMode, customBreakMin: Int): Int =
+    (if (mode == FocusMode.CUSTOM) customBreakMin else mode.breakMin) * FOCUS_SECONDS_PER_MINUTE
+
+/** الإعدادات المحفوظة كما تُقرأ عند init (حزمة واحدة لدالة اليوم الجديد). */
+internal data class FocusInitSettings(
+    val mode: FocusMode,
+    val customFocusMin: Int,
+    val customBreakMin: Int,
+    val keepScreenOn: Boolean,
+    val lastSubject: String?
+)
+
+/** حالة اليوم الجديد عند init: الجلسات/الدقائق المحفوظة تُطوى في
+ * الحالة، ومؤقت خامل يتبع النمط المحفوظ؛ جلسة جارية لا تُلمس. */
+/** The stored day data freshDayState seeds from (bundle). */
+internal data class FocusDayData(
+    val sessions: Int,
+    val minutesByDate: Map<String, Int>,
+    val subjectMinutesToday: Map<String, Int>,
+    val today: String
+)
+
+private fun freshDayState(
+    current: FocusTimerState,
+    settings: FocusInitSettings,
+    day: FocusDayData
+): FocusTimerState {
+    val sessions = day.sessions
+    val minutesByDate = day.minutesByDate
+    val subjectMinutesToday = day.subjectMinutesToday
+    val today = day.today
+    val focusTotal = focusSec(settings.mode, settings.customFocusMin)
+    val idleAtFull = !current.isRunning && current.phase == FocusPhase.FOCUS &&
+        current.timeLeftSec == current.phaseTotalSec
+    return current.copy(
+        mode = settings.mode,
+        customFocusMin = settings.customFocusMin,
+        customBreakMin = settings.customBreakMin,
+        keepScreenOn = settings.keepScreenOn,
+        subject = current.subject ?: settings.lastSubject,
+        sessionsToday = sessions,
+        minutesToday = minutesByDate[today] ?: 0,
+        minutesWeek = FocusStatsMath.weekTotal(minutesByDate, LocalDate.now()),
+        subjectMinutesToday = subjectMinutesToday.toMap(),
+        timeLeftSec = if (idleAtFull) focusTotal else current.timeLeftSec,
+        phaseTotalSec = if (idleAtFull) focusTotal else current.phaseTotalSec
+    )
+}
+
+/** حفظ الإحصاءات (نُقلت من المحرك بنفس ترتيب الكتابة)؛ يعيد خريطة
+ * الدقائق بعد تقليمها لنافذة الأسبوع. */
+private fun persistFocusStats(
+    ctx: Context,
+    minutesByDate: MutableMap<String, Int>,
+    subjectMinutesToday: MutableMap<String, Int>,
+    sessionsToday: Int
+): MutableMap<String, Int> {
+    val today = todayString()
+    val pruned = FocusStatsMath.pruned(minutesByDate, LocalDate.now()).toMutableMap()
+    val minutesObj = JSONObject()
+    pruned.forEach { (k, v) -> minutesObj.put(k, v) }
+    val subjectsObj = JSONObject()
+    subjectMinutesToday.forEach { (k, v) -> subjectsObj.put(k, v) }
+    val subjectRoot = JSONObject().put("date", today).put("subjects", subjectsObj)
+    ctx.getSharedPreferences(FOCUS_PREFS_NAME, Context.MODE_PRIVATE).edit()
+        .putString("sessions_date", today)
+        .putInt("sessions_count", sessionsToday)
+        .putString("minutes_by_date_json", minutesObj.toString())
+        .putString("subject_minutes_json", subjectRoot.toString())
+        .apply()
+    return pruned
+}
+
+/** حفظ الإعدادات الخفيفة (نُقلت من المحرك بنفس القيم). */
+private fun persistFocusSettings(ctx: Context, s: FocusTimerState) {
+    ctx.getSharedPreferences(FOCUS_PREFS_NAME, Context.MODE_PRIVATE).edit()
+        .putString("mode", s.mode.name)
+        .putInt("custom_focus_min", s.customFocusMin)
+        .putInt("custom_break_min", s.customBreakMin)
+        .putBoolean("keep_screen_on", s.keepScreenOn)
+        .putString("last_subject", s.subject)
+        .apply()
+}
+
+private const val FOCUS_PREFS_NAME = "watani_focus_timer"
+private const val FOCUS_TICK_MILLIS = 1000L
+
+/** حلقة العدّ الوحيدة للمؤقت (نُقلت من المحرك): تنقص الثانية كل
+ * ثانية تحت قفل المحرك نفسه، وتسلّم بلوغ الصفر لمعالج الانتقال. */
+private class FocusTicker(
+    private val scope: CoroutineScope,
+    private val state: MutableStateFlow<FocusTimerState>,
+    private val lock: Any,
+    private val onPhaseComplete: (FocusTimerState) -> Unit
+) {
+    private var tickJob: Job? = null
+
+    fun start() {
+        tickJob?.cancel()
+        tickJob = scope.launch {
+            while (true) {
+                delay(FOCUS_TICK_MILLIS)
+                var stopLoop = false
+                synchronized(lock) {
+                    val current = state.value
+                    if (!current.isRunning) {
+                        stopLoop = true
+                    } else if (current.timeLeftSec > 1) {
+                        state.value = current.copy(timeLeftSec = current.timeLeftSec - 1)
+                    } else {
+                        onPhaseComplete(current)
+                        stopLoop = !state.value.isRunning
+                    }
+                }
+                if (stopLoop) return@launch
+            }
+        }
+    }
+
+    fun cancel() {
+        tickJob?.cancel()
+        tickJob = null
     }
 }

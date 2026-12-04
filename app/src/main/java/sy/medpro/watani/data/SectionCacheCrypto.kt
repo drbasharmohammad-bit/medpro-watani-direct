@@ -54,7 +54,7 @@ object SectionCacheCrypto {
      * plaintext is never loaded into memory (1.2.70 D5). */
     fun writeFile(context: Context, file: File, plainFile: File): Boolean {
         file.parentFile?.mkdirs()
-        return ContentEncryption.encryptFile(context, plainFile, file)
+        return ContentEncryption.encryptFile(plainFile, file)
     }
 
     /** Encrypts verified plaintext [text] into [file] (atomic). */
@@ -128,7 +128,7 @@ object SectionCacheCrypto {
     private fun readTextStreaming(context: Context, file: File): String? {
         val tmp = File(file.parentFile, file.name + ".stream.tmp")
         return try {
-            if (!ContentEncryption.decryptFile(context, file, tmp)) return null
+            if (!ContentEncryption.decryptFile(file, tmp)) return null
             tmp.readText(Charsets.UTF_8)
         } catch (_: Exception) {
             null

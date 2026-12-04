@@ -245,14 +245,20 @@ internal fun LibraryVideoReader(
     // data layer, so no book can ever reach this reader.
     if (reader.file != null && reader.file.exists()) {
         VideoPlayerScreen(
-            reader.file, reader.item.title ?: "فيديو", onBack = onBack,
-            subtitleFile = reader.subtitleFile, subtitleUrl = reader.subtitleUrl,
+            VideoPlayerRequest(
+                videoFile = reader.file, title = reader.item.title ?: "فيديو",
+                subtitleFile = reader.subtitleFile, subtitleUrl = reader.subtitleUrl
+            ),
+            onBack = onBack,
             onFullscreenChange = onReaderFullscreenChange
         )
     } else if (!reader.url.isNullOrEmpty()) {
         VideoPlayerScreen(
-            null, reader.item.title ?: "فيديو", onBack = onBack,
-            videoFileUrl = reader.url, subtitleUrl = reader.subtitleUrl,
+            VideoPlayerRequest(
+                videoFile = null, title = reader.item.title ?: "فيديو",
+                videoFileUrl = reader.url, subtitleUrl = reader.subtitleUrl
+            ),
+            onBack = onBack,
             onFullscreenChange = onReaderFullscreenChange
         )
     }

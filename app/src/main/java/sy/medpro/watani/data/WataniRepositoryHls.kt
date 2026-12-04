@@ -85,7 +85,7 @@ internal fun WataniRepository.downloadLibrarySubtitleFile(
             java.io.FileOutputStream(tmp).use { output -> input.copyTo(output) }
         }
         sy.medpro.watani.security.ContentEncryption
-            .encryptFile(context, tmp, target)
+            .encryptFile(tmp, target)
         tmp.delete()
     }
 }
@@ -228,7 +228,7 @@ internal suspend fun WataniRepository.downloadHlsItemDownload(
         },
         encryptFile = { plain, target ->
             sy.medpro.watani.security.ContentEncryption
-                .encryptFile(context, plain, target)
+                .encryptFile(plain, target)
         },
         encryptBytes = { bytes, target ->
             sy.medpro.watani.security.ContentEncryption

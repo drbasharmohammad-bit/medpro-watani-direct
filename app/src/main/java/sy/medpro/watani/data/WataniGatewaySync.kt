@@ -2,7 +2,6 @@ package sy.medpro.watani.data
 
 import android.content.Context
 import com.google.firebase.auth.FirebaseUser
-import org.json.JSONArray
 import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -63,7 +62,7 @@ import kotlinx.coroutines.withContext
 object WataniGatewaySync {
     // Wave5-C4: named constants (values byte-identical).
     private const val HTTP_OK = 200
-    private const val XP_PER_CORRECT_ANSWER = 25
+    internal const val XP_PER_CORRECT_ANSWER = 25
 
     /** Wall-clock time of the most recent failed sync attempt (0 = none); diagnostic only. */
     @Volatile var lastSyncFailureAtMs: Long = 0L
@@ -72,29 +71,6 @@ object WataniGatewaySync {
     // last successful push + when it happened). Kept apart from the
     // vault on purpose: the vault is the progress source of truth;
     // this store only remembers what the server already has.
-    private const val GATE_PREFS_NAME = "watani_sync_gate"
-
-    private fun gatePrefs(context: Context) =
-        context.applicationContext.getSharedPreferences(GATE_PREFS_NAME, Context.MODE_PRIVATE)
-
-    private fun gateFpKey(uid: String) = "fp_$uid"
-
-    private fun gateTsKey(uid: String) = "ts_$uid"
-
-    private fun fingerprintOf(
-        stats: OfflineStudyStats,
-        favorites: List<String>,
-        notesJson: String
-    ): String = ProgressSyncGate.fingerprint(
-        totalAnswered = stats.totalAnswered,
-        totalCorrect = stats.totalCorrect,
-        mistakes = stats.savedMistakes,
-        favorites = favorites,
-        notesJson = notesJson,
-        subjectAnswered = stats.subjectAnswered,
-        subjectCorrect = stats.subjectCorrect,
-        dailyActivity = stats.dailyActivity
-    )
 
     /** One gateway pull. Null = any failure (network, non-200, bad
      * body): the caller must abort the sync without pushing. */
@@ -102,15 +78,20 @@ object WataniGatewaySync {
 
     private suspend fun pull(user: FirebaseUser): PullResult? {
         val res = WorkerActivationApi.getFromWorker(user, "/v1/user/me")
-        if (res.code != HTTP_OK) return null
         val root = try {
             JSONObject(res.body ?: "")
         } catch (_: Exception) {
-            return null
+            null
         }
-        if (!root.optBoolean("ok", false)) return null
-        val exists = root.optBoolean("exists", false)
-        return PullResult(exists, if (exists) root.optJSONObject("user") else null)
+        return when {
+            res.code != HTTP_OK -> null
+            root == null -> null
+            !root.optBoolean("ok", false) -> null
+            else -> {
+                val exists = root.optBoolean("exists", false)
+                PullResult(exists, if (exists) root.optJSONObject("user") else null)
+            }
+        }
     }
 
     /** One gateway partial-merge push. True only on 200 + ok:true. */
@@ -138,13 +119,11 @@ object WataniGatewaySync {
             OfflineStudyVault.ensureInitialized(context)
 
             // Favorites/notes are per-account too (same leak class).
-            val favsPrefsName = if (user.uid.isBlank()) "watani_favorites" else "watani_favorites_${user.uid}"
-            val favsPrefs = context.getSharedPreferences(favsPrefsName, Context.MODE_PRIVATE)
-            var favs = favsPrefs.getStringSet("fav_list", emptySet())?.toList() ?: emptyList()
-
-            val notesPrefsName = if (user.uid.isBlank()) "watani_notes" else "watani_notes_${user.uid}"
-            val notesPrefs = context.getSharedPreferences(notesPrefsName, Context.MODE_PRIVATE)
-            var notesJson = notesPrefs.getString("notes_json", "[]") ?: "[]"
+            val details = readLocalDetails(context, user.uid)
+            val favsPrefs = details.favsPrefs
+            val notesPrefs = details.notesPrefs
+            var favs = details.favs
+            var notesJson = details.notesJson
 
             val gate = gatePrefs(context)
             if (!ProgressSyncGate.shouldSync(
@@ -161,236 +140,7 @@ object WataniGatewaySync {
                 return@withContext
             }
 
-            // 1) Ensure the doc exists (create with merge when absent).
-            val firstPull = pull(user) ?: return@withContext
-            if (!firstPull.exists) {
-                val initialData = JSONObject().apply {
-                    put("name", user.displayName ?: "طبيب مقيم")
-                    put("email", user.email ?: "")
-                    put("createdAt", System.currentTimeMillis())
-                }
-                if (!put(user, initialData)) return@withContext
-            }
-
-            // (The account binding already happened at the gate above:
-            // the vault belongs to THIS user before any stat is read
-            // or pushed — otherwise the device's previous account
-            // progress would be pushed to the new account.)
-            val statsBeforePull = OfflineStudyVault.statsFlow.value
-
-            // Pull remote FIRST: a fresh per-uid vault starts at zero, so
-            // the account's own server totals must be restored BEFORE
-            // anything is pushed — pushing first would overwrite the
-            // server totals with zero. Only higher remote totals win.
-            val remoteData = pull(user)?.doc ?: return@withContext
-            // عدّادات الأدوات (1.2.54): النسخة الخادمية تُطوى محليًا
-            // بالأعلى لكل أداة (رتيبة — لا تنقص أبدًا)، والدفع بالأسفل
-            // يحمل اللقطة المحلية ضمن وثيقة التقدم نفسها.
-            ToolUsageStore.applyRemoteMax(context, remoteData.optJSONObject("toolUsage"))
-            val remoteXp = if (remoteData.has("xp") && !remoteData.isNull("xp")) {
-                remoteData.optLong("xp", 0L)
-            } else {
-                0L
-            }
-            if (remoteXp > statsBeforePull.totalCorrect * XP_PER_CORRECT_ANSWER) {
-                val rAns = (if (remoteData.has("totalAnswered") && !remoteData.isNull("totalAnswered")) {
-                    remoteData.optLong("totalAnswered")
-                } else {
-                    statsBeforePull.totalAnswered.toLong()
-                }).toInt()
-                val rCor = (if (remoteData.has("totalCorrect") && !remoteData.isNull("totalCorrect")) {
-                    remoteData.optLong("totalCorrect")
-                } else {
-                    statsBeforePull.totalCorrect.toLong()
-                }).toInt()
-                OfflineStudyVault.adoptRemoteTotals(context, rAns, rCor)
-            }
-            val stats = OfflineStudyVault.statsFlow.value
-
-            // (Favorites/notes were already read at the gate above —
-            // same per-account stores; the restores below may refill
-            // them from the server copies.)
-
-            // Restore the account's own detail lists on first sync only:
-            // the local stores are empty on a fresh per-uid vault, so the
-            // server copies refill them — and the push below then keeps
-            // them instead of overwriting the cloud lists with empty ones.
-            if (stats.savedMistakes.isEmpty()) {
-                val remoteMistakesArr = remoteData.optJSONArray("mistakes")
-                val remoteMistakes = buildList {
-                    if (remoteMistakesArr != null) {
-                        for (i in 0 until remoteMistakesArr.length()) {
-                            val m = remoteMistakesArr.optJSONObject(i) ?: continue
-                            val mistakeId = m.optString("id", "")
-                            if (mistakeId.isEmpty()) continue
-                            try {
-                                add(
-                                    SavedMistakeItem(
-                                        id = mistakeId,
-                                        subjectTitle = m.optString("subjectTitle", ""),
-                                        questionText = m.optString("questionText", ""),
-                                        selectedAnswer = m.optString("selectedAnswer", ""),
-                                        correctAnswer = m.optString("correctAnswer", ""),
-                                        explanation = m.optString("explanation", ""),
-                                        timestamp = m.optLong("timestamp", 0L)
-                                    )
-                                )
-                            } catch (_: Exception) {
-                                // Skip the malformed item, like the old mapNotNull.
-                            }
-                        }
-                    }
-                }
-                if (remoteMistakes.isNotEmpty()) OfflineStudyVault.adoptRemoteMistakes(context, remoteMistakes)
-            }
-            if (favs.isEmpty()) {
-                val remoteFavsArr = remoteData.optJSONArray("favorites")
-                val remoteFavs = buildList {
-                    if (remoteFavsArr != null) {
-                        for (i in 0 until remoteFavsArr.length()) {
-                            (remoteFavsArr.opt(i) as? String)?.let { add(it) }
-                        }
-                    }
-                }
-                if (remoteFavs.isNotEmpty()) {
-                    favsPrefs.edit().putStringSet("fav_list", remoteFavs.toSet()).apply()
-                    favs = remoteFavs
-                }
-            }
-            if (notesJson.isBlank() || notesJson == "[]") {
-                val remoteNotes = remoteData.optString("notes", "")
-                if (remoteNotes.isNotBlank() && remoteNotes != "[]") {
-                    notesPrefs.edit().putString("notes_json", remoteNotes).apply()
-                    notesJson = remoteNotes
-                }
-            }
-
-            // Subject performance / daily activity (monthly Telegram
-            // study reports): same first-sync restore rule as the detail
-            // lists above — the server copies are adopted only while the
-            // local maps are empty, so newer local data is never
-            // overwritten. Read fresh from the flow: the restores above
-            // may have changed the vault since `stats` was captured.
-            run {
-                val fresh = OfflineStudyVault.statsFlow.value
-                var adoptAns: Map<String, Int>? = null
-                var adoptCor: Map<String, Int>? = null
-                var adoptDaily: Map<String, Int>? = null
-                if (fresh.subjectAnswered.isEmpty() && fresh.subjectCorrect.isEmpty()) {
-                    val perf = remoteData.optJSONObject("subjectPerformance")
-                    if (perf != null) {
-                        val ansMap = mutableMapOf<String, Int>()
-                        val corMap = mutableMapOf<String, Int>()
-                        perf.optJSONObject("answered")?.let { o ->
-                            o.keys().forEach { k -> ansMap[k] = o.optInt(k, 0) }
-                        }
-                        perf.optJSONObject("correct")?.let { o ->
-                            o.keys().forEach { k -> corMap[k] = o.optInt(k, 0) }
-                        }
-                        if (ansMap.isNotEmpty() || corMap.isNotEmpty()) {
-                            adoptAns = ansMap
-                            adoptCor = corMap
-                        }
-                    }
-                }
-                if (fresh.dailyActivity.isEmpty()) {
-                    remoteData.optJSONObject("dailyActivity")?.let { dailyObj ->
-                        if (dailyObj.length() > 0) {
-                            val dailyMap = mutableMapOf<String, Int>()
-                            dailyObj.keys().forEach { k -> dailyMap[k] = dailyObj.optInt(k, 0) }
-                            if (dailyMap.isNotEmpty()) adoptDaily = dailyMap
-                        }
-                    }
-                }
-                if (adoptAns != null || adoptCor != null || adoptDaily != null) {
-                    OfflineStudyVault.adoptRemoteSubjectStats(context, adoptAns, adoptCor, adoptDaily)
-                }
-            }
-
-            // Fresh flow read: the detail-pull above may have restored the
-            // mistakes list into the vault — pushing the stale copy would
-            // overwrite the cloud list with empty.
-            val pushedMistakes = OfflineStudyVault.statsFlow.value.savedMistakes
-            val mistakesArr = JSONArray()
-            pushedMistakes.forEach { m ->
-                mistakesArr.put(
-                    JSONObject().apply {
-                        put("id", m.id)
-                        put("subjectTitle", m.subjectTitle)
-                        put("questionText", m.questionText)
-                        put("selectedAnswer", m.selectedAnswer)
-                        put("correctAnswer", m.correctAnswer)
-                        put("explanation", m.explanation)
-                        put("timestamp", m.timestamp)
-                    }
-                )
-            }
-            val favsArr = JSONArray()
-            favs.forEach { favsArr.put(it) }
-
-            // Subject performance + daily activity for the monthly
-            // Telegram study reports — read fresh from the flow (the
-            // restore above may have just adopted the server copies, and
-            // pushing stale empty maps would erase them server-side).
-            val freshStats = OfflineStudyVault.statsFlow.value
-            val subjectPerfJson = JSONObject().apply {
-                put("answered", JSONObject().apply {
-                    freshStats.subjectAnswered.forEach { (k, v) -> put(k, v) }
-                })
-                put("correct", JSONObject().apply {
-                    freshStats.subjectCorrect.forEach { (k, v) -> put(k, v) }
-                })
-            }
-            val dailyActivityJson = JSONObject().apply {
-                freshStats.dailyActivity.forEach { (k, v) -> put(k, v) }
-            }
-
-            val syncJson = JSONObject().apply {
-                put("totalAnswered", stats.totalAnswered)
-                put("totalCorrect", stats.totalCorrect)
-                put("xp", stats.totalCorrect * XP_PER_CORRECT_ANSWER)
-                put("mistakes", mistakesArr)
-                put("favorites", favsArr)
-                put("notes", notesJson)
-                put("subjectPerformance", subjectPerfJson)
-                put("dailyActivity", dailyActivityJson)
-                put("toolUsage", ToolUsageStore.snapshotJson(context))
-                put("lastSyncedAt", System.currentTimeMillis())
-            }
-
-            if (!put(user, syncJson)) return@withContext
-
-            // Build 1.2.15: record the gate state ONLY here — after
-            // the push actually landed — and for exactly the values
-            // that were pushed (the live flow may already hold newer
-            // progress; that must stay "dirty" for the next trigger).
-            // commit() on this IO thread: if the process is killed
-            // right after the push, a persisted gate state merely
-            // skips a duplicate sync, and a lost one costs only an
-            // idempotent re-push — never progress.
-            gate.edit()
-                .putString(
-                    gateFpKey(user.uid),
-                    ProgressSyncGate.fingerprint(
-                        totalAnswered = stats.totalAnswered,
-                        totalCorrect = stats.totalCorrect,
-                        mistakes = pushedMistakes,
-                        favorites = favs,
-                        notesJson = notesJson,
-                        subjectAnswered = freshStats.subjectAnswered,
-                        subjectCorrect = freshStats.subjectCorrect,
-                        dailyActivity = freshStats.dailyActivity
-                    )
-                )
-                .putLong(gateTsKey(user.uid), System.currentTimeMillis())
-                .commit()
-
-            // تثبيت النقاط على الـWorker (بذر الصدارة الجديدة؛ فشلها صامت ولا يمس المزامنة)
-            try {
-                val xp = stats.totalCorrect * XP_PER_CORRECT_ANSWER
-                WorkerActivationApi.postToWorker(user, "/v1/score/set", JSONObject().put("points", xp))
-            } catch (_: Exception) {
-            }
+            pullRestoreAndPush(context, user, gate, GatewayLocalState(favs, notesJson, favsPrefs, notesPrefs))
         } catch (e: Exception) {
             // Catch convention (docs/CATCH_CONVENTION.md §1.2/2): a sync
             // failure is never silent — structured log only. Behaviour is
@@ -401,4 +151,115 @@ object WataniGatewaySync {
             lastSyncFailureAtMs = System.currentTimeMillis()
         }
     }
+
+    /** The network round-trip after the gate opens: ensure the doc,
+     * pull + restore, then push the merged snapshot and record the
+     * gate. Extracted verbatim from ensureAndSyncUser (batch 5.6). */
+    /** The local favorites/notes state the restore step merges. */
+    private data class GatewayLocalState(
+        val favs: Set<String>,
+        val notesJson: String?,
+        val favsPrefs: android.content.SharedPreferences,
+        val notesPrefs: android.content.SharedPreferences
+    )
+
+    private suspend fun pullRestoreAndPush(
+        context: Context,
+        user: FirebaseUser,
+        gate: android.content.SharedPreferences,
+        local: GatewayLocalState
+    ) {
+        var favs = local.favs
+        var notesJson = local.notesJson
+        val favsPrefs = local.favsPrefs
+        val notesPrefs = local.notesPrefs
+        // 1) Ensure the doc exists (create with merge when absent).
+        if (!ensureRemoteDoc(user)) return
+
+        // (The account binding already happened at the gate above.)
+        val statsBeforePull = OfflineStudyVault.statsFlow.value
+
+        // Pull remote FIRST (see ensureAndSyncUser): only higher
+        // remote totals win; pushing first would zero the server.
+        val remoteData = pull(user)?.doc ?: return
+        // عدّادات الأدوات (1.2.54): النسخة الخادمية تُطوى محليًا
+        // بالأعلى لكل أداة (رتيبة — لا تنقص أبدًا)، والدفع بالأسفل
+        // يحمل اللقطة المحلية ضمن وثيقة التقدم نفسها.
+        ToolUsageStore.applyRemoteMax(context, remoteData.optJSONObject("toolUsage"))
+        adoptRemoteTotalsIfWinning(context, remoteData, statsBeforePull)
+        val stats = OfflineStudyVault.statsFlow.value
+
+        restoreRemoteMistakes(context, remoteData)
+        val restoredDetails = restoreRemoteDetails(favsPrefs, notesPrefs, remoteData, favs, notesJson)
+        favs = restoredDetails.first
+        notesJson = restoredDetails.second
+        restoreSubjectStats(context, remoteData)
+
+        // Fresh flow read: pushing a stale copy would overwrite
+        // the cloud mistakes list with empty.
+        val snapshot = GatewaySyncSnapshot(
+            stats = stats,
+            freshStats = OfflineStudyVault.statsFlow.value,
+            pushedMistakes = OfflineStudyVault.statsFlow.value.savedMistakes,
+            favs = favs,
+            notesJson = notesJson
+        )
+        val syncJson = buildSyncJson(context, snapshot)
+
+        if (!put(user, syncJson)) return
+
+        // Build 1.2.15: record the gate state ONLY here, after
+        // the push actually landed, for exactly the pushed values.
+        recordSyncGate(gate, user.uid, snapshot)
+
+        // تثبيت النقاط على الـWorker (بذر الصدارة الجديدة؛ فشلها صامت ولا يمس المزامنة)
+        try {
+            val xp = stats.totalCorrect * XP_PER_CORRECT_ANSWER
+            WorkerActivationApi.postToWorker(user, "/v1/score/set", JSONObject().put("points", xp))
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Step 1 of the sync: the first pull + the merge-create when the
+     * doc is absent. False = abort the sync without pushing. */
+    private suspend fun ensureRemoteDoc(user: FirebaseUser): Boolean {
+        val firstPull = pull(user)
+        return when {
+            firstPull == null -> false
+            !firstPull.exists -> put(
+                user,
+                JSONObject().apply {
+                    put("name", user.displayName ?: "طبيب مقيم")
+                    put("email", user.email ?: "")
+                    put("createdAt", System.currentTimeMillis())
+                }
+            )
+            else -> true
+        }
+    }
+
 }
+
+private const val GATE_PREFS_NAME = "watani_sync_gate"
+
+private fun gatePrefs(context: Context) =
+    context.applicationContext.getSharedPreferences(GATE_PREFS_NAME, Context.MODE_PRIVATE)
+
+private fun gateFpKey(uid: String) = "fp_$uid"
+
+private fun gateTsKey(uid: String) = "ts_$uid"
+
+private fun fingerprintOf(
+    stats: OfflineStudyStats,
+    favorites: List<String>,
+    notesJson: String
+): String = ProgressSyncGate.fingerprint(
+    totalAnswered = stats.totalAnswered,
+    totalCorrect = stats.totalCorrect,
+    mistakes = stats.savedMistakes,
+    favorites = favorites,
+    notesJson = notesJson,
+    subjectAnswered = stats.subjectAnswered,
+    subjectCorrect = stats.subjectCorrect,
+    dailyActivity = stats.dailyActivity
+)

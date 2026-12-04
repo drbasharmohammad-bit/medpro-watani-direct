@@ -12,45 +12,45 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+// Wave5-C4: named constants (values byte-identical).
+private const val BUFFER_SIZE_BYTES = 8192
+private const val PROGRESS_REPORT_INTERVAL_BYTES = 1024 * 1024
+
+private const val KEY_ALIAS = "watani_content_key"
+private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
+private const val TRANSFORMATION = "AES/GCM/NoPadding"
+private const val GCM_TAG_LENGTH = 128
+private const val IV_SIZE = 12
+
+private fun getOrCreateKey(): SecretKey {
+    val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+
+    if (keyStore.containsAlias(KEY_ALIAS)) {
+        return keyStore.getKey(KEY_ALIAS, null) as SecretKey
+    }
+
+    val keyGenerator = KeyGenerator.getInstance(
+        KeyProperties.KEY_ALGORITHM_AES,
+        KEYSTORE_PROVIDER
+    )
+    val spec = KeyGenParameterSpec.Builder(
+        KEY_ALIAS,
+        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+    )
+        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+        .setRandomizedEncryptionRequired(true)
+        .build()
+
+    keyGenerator.init(spec)
+    return keyGenerator.generateKey()
+}
+
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S5/T7:
 // fail-closed crypto — failure deletes the temp and returns false/null, callers branch on the value (SEC-S9).
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 object ContentEncryption {
-    // Wave5-C4: named constants (values byte-identical).
-    private const val BUFFER_SIZE_BYTES = 8192
-    private const val PROGRESS_REPORT_INTERVAL_BYTES = 1024 * 1024
-
-    private const val KEY_ALIAS = "watani_content_key"
-    private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
-    private const val TRANSFORMATION = "AES/GCM/NoPadding"
-    private const val GCM_TAG_LENGTH = 128
-    private const val IV_SIZE = 12
-
-    private fun getOrCreateKey(): SecretKey {
-        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-
-        if (keyStore.containsAlias(KEY_ALIAS)) {
-            return keyStore.getKey(KEY_ALIAS, null) as SecretKey
-        }
-
-        val keyGenerator = KeyGenerator.getInstance(
-            KeyProperties.KEY_ALGORITHM_AES,
-            KEYSTORE_PROVIDER
-        )
-        val spec = KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-        )
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setRandomizedEncryptionRequired(true)
-            .build()
-
-        keyGenerator.init(spec)
-        return keyGenerator.generateKey()
-    }
-
-    fun encryptFile(context: Context, plainFile: File, encryptedFile: File, onProgress: ((Float) -> Unit)? = null): Boolean {
+    fun encryptFile(plainFile: File, encryptedFile: File, onProgress: ((Float) -> Unit)? = null): Boolean {
         // Audit fix (21 Nov 2026, SEC-C5): write to a temp file in the
         // same directory and rename over the target only on success —
         // the old code streamed straight into the target, so a failure
@@ -84,38 +84,6 @@ object ContentEncryption {
         }
     }
 
-    /** N3: the chunk-copy + progress loop of [encryptFile], extracted
-     * verbatim (same buffer, same 1 MB progress cadence, same doFinal
-     * tail). Temp-file management and the SEC-C5 rename stay in the
-     * caller. */
-    private fun copyWithProgress(
-        input: FileInputStream,
-        output: FileOutputStream,
-        cipher: Cipher,
-        total: Long,
-        onProgress: ((Float) -> Unit)?
-    ) {
-        val buffer = ByteArray(BUFFER_SIZE_BYTES)
-        var processed = 0L
-        var lastReported = 0L
-        var bytesRead: Int
-        while (input.read(buffer).also { bytesRead = it } != -1) {
-            val encrypted = cipher.update(buffer, 0, bytesRead)
-            if (encrypted != null) {
-                output.write(encrypted)
-            }
-            processed += bytesRead
-            if (processed - lastReported >= PROGRESS_REPORT_INTERVAL_BYTES) {
-                lastReported = processed
-                onProgress?.invoke((processed.toFloat() / total).coerceIn(0f, 1f))
-            }
-        }
-        val finalBytes = cipher.doFinal()
-        if (finalBytes != null) {
-            output.write(finalBytes)
-        }
-    }
-
     // ReturnCount suppressed deliberately (audit fix-loop, 21 Nov
     // 2026): the guard clauses ARE the safety pattern of this
     // function — each early `return false` is a distinct refuse-to-
@@ -123,7 +91,7 @@ object ContentEncryption {
     // branches for a style counter would make the crypto flow
     // harder to audit, not safer.
     @Suppress("ReturnCount")
-    fun decryptFile(context: Context, encryptedFile: File, outputFile: File): Boolean {
+    fun decryptFile(encryptedFile: File, outputFile: File): Boolean {
         // Audit fix (21 Nov 2026, SEC-C5): GCM verifies the tag only
         // at doFinal(), but the old code streamed plaintext straight
         // into outputFile as it went — a tampered/corrupt ciphertext
@@ -160,37 +128,6 @@ object ContentEncryption {
         } catch (e: Exception) {
             deleteQuietly(tmpFile)
             false
-        }
-    }
-
-    /** Best-effort delete that never throws (audit fix-loop,
-     * 21 Nov 2026 — also keeps decryptFile's nesting flat). */
-    private fun deleteQuietly(file: File) {
-        try {
-            file.delete()
-        } catch (_: Exception) {
-        }
-    }
-
-    /** Streams [input] through [cipher] into [tmpFile]; the GCM tag
-     * is verified by doFinal() before this returns, so a tampered
-     * ciphertext throws here and the caller deletes the temp.
-     * Extracted from decryptFile (audit fix-loop, 21 Nov 2026) so
-     * the decrypt flow itself stays flat and auditable. */
-    private fun streamDecryptToFile(input: FileInputStream, tmpFile: File, cipher: Cipher) {
-        FileOutputStream(tmpFile).use { output ->
-            val buffer = ByteArray(BUFFER_SIZE_BYTES)
-            var bytesRead: Int
-            while (input.read(buffer).also { bytesRead = it } != -1) {
-                val decrypted = cipher.update(buffer, 0, bytesRead)
-                if (decrypted != null) {
-                    output.write(decrypted)
-                }
-            }
-            val finalBytes = cipher.doFinal()
-            if (finalBytes != null) {
-                output.write(finalBytes)
-            }
         }
     }
 
@@ -232,20 +169,27 @@ object ContentEncryption {
      * whose bytes fail the GCM tag check; callers use that signal for
      * one-time plaintext migration (see SectionCacheCrypto). */
     fun decryptFileToBytes(encryptedFile: File): ByteArray? {
-        return try {
-            if (!encryptedFile.exists() || encryptedFile.length() <= IV_SIZE) return null
-            val key = getOrCreateKey()
-            FileInputStream(encryptedFile).use { input ->
-                val iv = ByteArray(IV_SIZE)
-                if (input.read(iv) != IV_SIZE) return null
-                val cipher = Cipher.getInstance(TRANSFORMATION)
-                cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH, iv))
-                val rest = input.readBytes()
-                cipher.doFinal(rest)
+        val result = try {
+            if (!encryptedFile.exists() || encryptedFile.length() <= IV_SIZE) {
+                null
+            } else {
+                val key = getOrCreateKey()
+                FileInputStream(encryptedFile).use { input ->
+                    val iv = ByteArray(IV_SIZE)
+                    if (input.read(iv) != IV_SIZE) {
+                        null
+                    } else {
+                        val cipher = Cipher.getInstance(TRANSFORMATION)
+                        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH, iv))
+                        val rest = input.readBytes()
+                        cipher.doFinal(rest)
+                    }
+                }
             }
         } catch (e: Exception) {
             null
         }
+        return result
     }
 
     fun encryptTextToFile(text: String, out: File): Boolean =
@@ -262,3 +206,66 @@ object ContentEncryption {
         return dir
     }
 }
+/** N3: the chunk-copy + progress loop of [encryptFile], extracted
+ * verbatim (same buffer, same 1 MB progress cadence, same doFinal
+ * tail). Temp-file management and the SEC-C5 rename stay in the
+ * caller. */
+private fun copyWithProgress(
+    input: FileInputStream,
+    output: FileOutputStream,
+    cipher: Cipher,
+    total: Long,
+    onProgress: ((Float) -> Unit)?
+) {
+    val buffer = ByteArray(BUFFER_SIZE_BYTES)
+    var processed = 0L
+    var lastReported = 0L
+    var bytesRead: Int
+    while (input.read(buffer).also { bytesRead = it } != -1) {
+        val encrypted = cipher.update(buffer, 0, bytesRead)
+        if (encrypted != null) {
+            output.write(encrypted)
+        }
+        processed += bytesRead
+        if (processed - lastReported >= PROGRESS_REPORT_INTERVAL_BYTES) {
+            lastReported = processed
+            onProgress?.invoke((processed.toFloat() / total).coerceIn(0f, 1f))
+        }
+    }
+    val finalBytes = cipher.doFinal()
+    if (finalBytes != null) {
+        output.write(finalBytes)
+    }
+}
+
+/** Best-effort delete that never throws (audit fix-loop,
+ * 21 Nov 2026 — also keeps decryptFile's nesting flat). */
+private fun deleteQuietly(file: File) {
+    try {
+        file.delete()
+    } catch (_: Exception) {
+    }
+}
+
+/** Streams [input] through [cipher] into [tmpFile]; the GCM tag
+ * is verified by doFinal() before this returns, so a tampered
+ * ciphertext throws here and the caller deletes the temp.
+ * Extracted from decryptFile (audit fix-loop, 21 Nov 2026) so
+ * the decrypt flow itself stays flat and auditable. */
+private fun streamDecryptToFile(input: FileInputStream, tmpFile: File, cipher: Cipher) {
+    FileOutputStream(tmpFile).use { output ->
+        val buffer = ByteArray(BUFFER_SIZE_BYTES)
+        var bytesRead: Int
+        while (input.read(buffer).also { bytesRead = it } != -1) {
+            val decrypted = cipher.update(buffer, 0, bytesRead)
+            if (decrypted != null) {
+                output.write(decrypted)
+            }
+        }
+        val finalBytes = cipher.doFinal()
+        if (finalBytes != null) {
+            output.write(finalBytes)
+        }
+    }
+}
+

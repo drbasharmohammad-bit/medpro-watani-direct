@@ -101,11 +101,7 @@ object RestrictedInventory {
         val sectionsDir = File(context.filesDir, "sections_cache")
         sectionsDir.listFiles()?.forEach { file ->
             if (file.isFile && isRestrictedSectionFile(file.name)) {
-                try {
-                    if (!file.delete()) Log.w("RestrictedInventory", "could not delete ${file.name}")
-                } catch (e: Exception) {
-                    Log.w("RestrictedInventory", "delete failed for ${file.name}", e)
-                }
+                deleteRestrictedSectionFile(file)
             }
         }
     }
@@ -195,64 +191,80 @@ object RestrictedInventory {
         deleteDirContents(File(context.filesDir, "auscultation_clips"))
     }
 
-    /**
-     * Like [deleteDirContents] but keeps files whose NAME satisfies
-     * [keep] (top level only — the explanation cache is flat; any
-     * unexpected subdirectory is still swept in full).
-     */
-    private fun deleteDirContentsExcept(dir: File, keep: (String) -> Boolean) {
-        val children = try {
-            dir.listFiles()
-        } catch (e: Exception) {
-            Log.w("RestrictedInventory", "sweep failed for ${dir.name}", e)
-            null
-        } ?: return
-        children.forEach { file -> deleteOneExcept(file, keep) }
-    }
+}
 
-    private fun deleteOneExcept(file: File, keep: (String) -> Boolean) {
-        try {
-            when {
-                file.isDirectory -> {
-                    deleteDirContents(file)
-                    if (!file.delete()) Log.w("RestrictedInventory", "could not delete dir ${file.name}")
-                }
-                // Free content — survives the wipe by design.
-                keep(file.name) -> Unit
-                !file.delete() -> Log.w("RestrictedInventory", "could not delete ${file.name}")
-            }
-        } catch (e: Exception) {
-            Log.w("RestrictedInventory", "delete failed for ${file.name}", e)
-        }
+/** Deletes one restricted sections_cache file; failures are logged,
+ * never silent (extracted from the wipe's per-file block). */
+@Suppress("TooGenericExceptionCaught") // T21 re-established: moved out of the object scope in batch 5.6; same log-and-continue sweep semantics.
+private fun deleteRestrictedSectionFile(file: File) {
+    try {
+        if (!file.delete()) Log.w("RestrictedInventory", "could not delete ${file.name}")
+    } catch (e: Exception) {
+        Log.w("RestrictedInventory", "delete failed for ${file.name}", e)
     }
+}
 
-    /**
-     * Deletes a directory's contents recursively (files AND
-     * subdirectories — a flat-only sweep would leave restricted files
-     * behind if a future layout nests them). Failures are logged, never
-     * silent: a leftover restricted file after a wipe must be visible.
-     */
-    private fun deleteDirContents(dir: File) {
-        try {
-            dir.listFiles()?.forEach { file -> deleteOne(file) }
-        } catch (e: Exception) {
-            Log.w("RestrictedInventory", "sweep failed for ${dir.name}", e)
-        }
-    }
+/**
+ * Like [deleteDirContents] but keeps files whose NAME satisfies
+ * [keep] (top level only — the explanation cache is flat; any
+ * unexpected subdirectory is still swept in full).
+ */
+@Suppress("TooGenericExceptionCaught") // T21 re-established: moved out of the object scope in batch 5.6; same log-and-continue sweep semantics.
+private fun deleteDirContentsExcept(dir: File, keep: (String) -> Boolean) {
+    val children = try {
+        dir.listFiles()
+    } catch (e: Exception) {
+        Log.w("RestrictedInventory", "sweep failed for ${dir.name}", e)
+        null
+    } ?: return
+    children.forEach { file -> deleteOneExcept(file, keep) }
+}
 
-    /** N13: deletes one sweep entry (recursing into directories);
-     * failures are logged per entry so one locked file never stops
-     * the sweep — the same isolation [deleteOneExcept] applies. */
-    private fun deleteOne(file: File) {
-        try {
-            if (file.isDirectory) {
+@Suppress("TooGenericExceptionCaught") // T21 re-established: moved out of the object scope in batch 5.6; same log-and-continue sweep semantics.
+private fun deleteOneExcept(file: File, keep: (String) -> Boolean) {
+    try {
+        when {
+            file.isDirectory -> {
                 deleteDirContents(file)
                 if (!file.delete()) Log.w("RestrictedInventory", "could not delete dir ${file.name}")
-            } else if (!file.delete()) {
-                Log.w("RestrictedInventory", "could not delete ${file.name}")
             }
-        } catch (e: Exception) {
-            Log.w("RestrictedInventory", "delete failed for ${file.name}", e)
+            // Free content — survives the wipe by design.
+            keep(file.name) -> Unit
+            !file.delete() -> Log.w("RestrictedInventory", "could not delete ${file.name}")
         }
+    } catch (e: Exception) {
+        Log.w("RestrictedInventory", "delete failed for ${file.name}", e)
+    }
+}
+
+/**
+ * Deletes a directory's contents recursively (files AND
+ * subdirectories — a flat-only sweep would leave restricted files
+ * behind if a future layout nests them). Failures are logged, never
+ * silent: a leftover restricted file after a wipe must be visible.
+ */
+@Suppress("TooGenericExceptionCaught") // T21 re-established: moved out of the object scope in batch 5.6; same log-and-continue sweep semantics.
+private fun deleteDirContents(dir: File) {
+    try {
+        dir.listFiles()?.forEach { file -> deleteOne(file) }
+    } catch (e: Exception) {
+        Log.w("RestrictedInventory", "sweep failed for ${dir.name}", e)
+    }
+}
+
+/** N13: deletes one sweep entry (recursing into directories);
+ * failures are logged per entry so one locked file never stops
+ * the sweep — the same isolation [deleteOneExcept] applies. */
+@Suppress("TooGenericExceptionCaught") // T21 re-established: moved out of the object scope in batch 5.6; same log-and-continue sweep semantics.
+private fun deleteOne(file: File) {
+    try {
+        if (file.isDirectory) {
+            deleteDirContents(file)
+            if (!file.delete()) Log.w("RestrictedInventory", "could not delete dir ${file.name}")
+        } else if (!file.delete()) {
+            Log.w("RestrictedInventory", "could not delete ${file.name}")
+        }
+    } catch (e: Exception) {
+        Log.w("RestrictedInventory", "delete failed for ${file.name}", e)
     }
 }

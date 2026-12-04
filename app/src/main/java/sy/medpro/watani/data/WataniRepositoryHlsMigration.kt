@@ -17,7 +17,7 @@ internal fun WataniRepository.migratePlainHlsTreeFiles(
         val target = File(tmpDir, plainFile.name)
         if (result == null &&
             !sy.medpro.watani.security.ContentEncryption
-                .encryptFile(context, plainFile, target)
+                .encryptFile(plainFile, target)
         ) {
             result = failMigration()
         } else if (result == null) {
@@ -42,7 +42,7 @@ internal fun WataniRepository.migratePlainHlsTreeFinish(
     if (result == null && plainSrt.exists()) {
         val srtTarget = File(tmpDir, plainSrt.name)
         if (!sy.medpro.watani.security.ContentEncryption
-                .encryptFile(context, plainSrt, srtTarget)
+                .encryptFile(plainSrt, srtTarget)
         ) result = failMigration()
     }
     if (result == null && !writeHlsMeta(tmpDir, meta)) result = failMigration()

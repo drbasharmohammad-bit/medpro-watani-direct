@@ -96,14 +96,24 @@ private fun DrawScope.drawEcgGrid(pxPerMm: Float, offsetX: Float) {
 }
 
 /** Draws [samples] starting at [startSample] for [count] samples. */
-private fun DrawScope.drawEcgTrace(
-    samples: List<Int>,
-    startSample: Int,
-    count: Int,
-    pxPerMm: Float,
-    offsetX: Float,
-    fs: Int
-) {
+/** Geometry of one trace draw (bundled: the flat list hit the
+ * parameter-list threshold and every call site builds all six). */
+private data class EcgTraceSpec(
+    val samples: List<Int>,
+    val startSample: Int,
+    val count: Int,
+    val pxPerMm: Float,
+    val offsetX: Float,
+    val fs: Int
+)
+
+private fun DrawScope.drawEcgTrace(spec: EcgTraceSpec) {
+    val samples = spec.samples
+    val startSample = spec.startSample
+    val count = spec.count
+    val pxPerMm = spec.pxPerMm
+    val offsetX = spec.offsetX
+    val fs = spec.fs
     if (samples.isEmpty() || count <= 0) return
     val stepPx = (pxPerMm * EcgMath.mmPerSample(fs)).toFloat()
     val centerY = size.height / 2f
@@ -131,15 +141,25 @@ private fun DrawScope.drawEcgTrace(
  * One lead of a strip on standard grid, with pinch-zoom and horizontal
  * pan. [seconds] of samples are shown from the start of the recording.
  */
+/** Display spec of one strip view (bundled for the same reason). */
+data class EcgStripSpec(
+    val samples: List<Int>,
+    val fs: Int,
+    val label: String?,
+    val seconds: Double = DEFAULT_STRIP_SECONDS,
+    val interactive: Boolean = true
+)
+
 @Composable
 fun EcgStripView(
-    samples: List<Int>,
-    fs: Int,
-    label: String?,
-    modifier: Modifier = Modifier,
-    seconds: Double = DEFAULT_STRIP_SECONDS,
-    interactive: Boolean = true
+    spec: EcgStripSpec,
+    modifier: Modifier = Modifier
 ) {
+    val samples = spec.samples
+    val fs = spec.fs
+    val label = spec.label
+    val seconds = spec.seconds
+    val interactive = spec.interactive
     var zoom by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
     val basePxPerMm = BASE_PX_PER_MM
@@ -168,7 +188,7 @@ fun EcgStripView(
         ) {
             val pxPerMm = basePxPerMm * zoom
             drawEcgGrid(pxPerMm, offsetX)
-            drawEcgTrace(samples, 0, totalSamples, pxPerMm, offsetX, fs)
+            drawEcgTrace(EcgTraceSpec(samples, 0, totalSamples, pxPerMm, offsetX, fs))
         }
         if (!label.isNullOrBlank()) {
             Text(
@@ -192,12 +212,14 @@ fun EcgRhythmView(
     interactive: Boolean = true
 ) {
     EcgStripView(
-        samples = strip.leadSamples(lead),
-        fs = strip.sampleRate(),
-        label = lead,
-        modifier = modifier,
-        seconds = seconds,
-        interactive = interactive
+        spec = EcgStripSpec(
+            samples = strip.leadSamples(lead),
+            fs = strip.sampleRate(),
+            label = lead,
+            seconds = seconds,
+            interactive = interactive
+        ),
+        modifier = modifier
     )
 }
 
@@ -215,7 +237,7 @@ private fun DrawScope.drawStaticLead(
         BASE_PX_PER_MM
     }
     drawEcgGrid(pxPerMm, 0f)
-    drawEcgTrace(samples, startSample, count, pxPerMm, 0f, fs)
+    drawEcgTrace(EcgTraceSpec(samples, startSample, count, pxPerMm, 0f, fs))
 }
 
 @Composable
@@ -301,64 +323,16 @@ fun EcgCalipersView(
     var markerB by remember(strip.id, lead) {
         mutableIntStateOf((samples.size * MARKER_INITIAL_FRACTION).toInt() + (fs * MARKER_B_OFFSET_SECONDS).toInt())
     }
-    var canvasWidth by remember { mutableFloatStateOf(1f) }
-    var activeMarker by remember { mutableStateOf(0) } // 0 = A, 1 = B
-
     val deltaMs = EcgMath.deltaMs(markerA, markerB, fs)
     val hr = EcgMath.heartRateFromRrMs(deltaMs)
     LaunchedEffect(deltaMs) { onMeasurement(deltaMs, hr) }
 
     Box(modifier = modifier.background(sy.medpro.watani.ui.theme.EcgPaper)) {
-        Canvas(
-            modifier = Modifier
-                .matchParentSize()
-                .pointerInput(strip.id, lead, samples.size) {
-                    canvasWidth = size.width.toFloat()
-                    detectDragGestures(
-                        onDragStart = { offset ->
-                            if (samples.isNotEmpty()) {
-                                val stepPx = size.width.toFloat() / samples.size
-                                val touched = (offset.x / stepPx).toInt()
-                                val distA = kotlin.math.abs(touched - markerA)
-                                val distB = kotlin.math.abs(touched - markerB)
-                                activeMarker = if (distA <= distB) 0 else 1
-                            }
-                        },
-                        onDrag = { change, _ ->
-                            if (samples.isNotEmpty()) {
-                                val stepPx = size.width.toFloat() / samples.size
-                                val idx = (change.position.x / stepPx).toInt()
-                                    .coerceIn(0, samples.lastIndex)
-                                if (activeMarker == 0) markerA = idx else markerB = idx
-                            }
-                        },
-                        onDragEnd = {
-                            if (samples.isNotEmpty()) {
-                                if (activeMarker == 0) {
-                                    markerA = EcgMath.snapToPeak(samples, markerA)
-                                } else {
-                                    markerB = EcgMath.snapToPeak(samples, markerB)
-                                }
-                            }
-                        }
-                    )
-                }
-        ) {
-            canvasWidth = size.width
-            val secondsShown = if (fs > 0) samples.size.toDouble() / fs else DEFAULT_STRIP_SECONDS
-            val pxPerMm = (size.width / (secondsShown * EcgMath.PAPER_SPEED_MM_PER_S)).toFloat()
-            drawEcgGrid(pxPerMm, 0f)
-            drawEcgTrace(samples, 0, samples.size, pxPerMm, 0f, fs)
-            if (samples.isNotEmpty()) {
-                val stepPx = size.width / samples.size
-                val xA = markerA * stepPx
-                val xB = markerB * stepPx
-                drawLine(CaliperA, Offset(xA, 0f), Offset(xA, size.height), strokeWidth = 2.5f)
-                drawLine(CaliperB, Offset(xB, 0f), Offset(xB, size.height), strokeWidth = 2.5f)
-                drawCircle(CaliperA, radius = 7f, center = Offset(xA, CALIPER_HANDLE_Y_PX))
-                drawCircle(CaliperB, radius = 7f, center = Offset(xB, CALIPER_HANDLE_Y_PX))
-            }
-        }
+        EcgCaliperCanvas(
+            spec = CaliperCanvasSpec(strip.id, lead, samples, fs, markerA, markerB),
+            onMarkerA = { markerA = it },
+            onMarkerB = { markerB = it }
+        )
         Text(
             text = "$lead — اسحب الفرجارين إلى قمّتين متتاليتين",
             fontSize = 11.sp,
@@ -366,5 +340,85 @@ fun EcgCalipersView(
             color = MaroonPrimary,
             modifier = Modifier.padding(6.dp)
         )
+    }
+}
+
+/** Inputs of the calipers canvas (bundled). */
+private data class CaliperCanvasSpec(
+    val stripId: String,
+    val lead: String,
+    val samples: List<Int>,
+    val fs: Int,
+    val markerA: Int,
+    val markerB: Int
+)
+
+/** The calipers Canvas: drag gestures pick/move/snap the nearest
+ * marker; the draw delegates to drawCaliperStrip. Gesture state
+ * (active marker, canvas width) lives here, as it did inline. */
+@Composable
+private fun EcgCaliperCanvas(
+    spec: CaliperCanvasSpec,
+    onMarkerA: (Int) -> Unit,
+    onMarkerB: (Int) -> Unit
+) {
+    val samples = spec.samples
+    var canvasWidth by remember { mutableFloatStateOf(1f) }
+    var activeMarker by remember { mutableStateOf(0) } // 0 = A, 1 = B
+    Canvas(
+        modifier = Modifier
+            .matchParentSize()
+            .pointerInput(spec.stripId, spec.lead, samples.size) {
+                canvasWidth = size.width.toFloat()
+                detectDragGestures(
+                    onDragStart = { offset ->
+                        if (samples.isNotEmpty()) {
+                            val stepPx = size.width.toFloat() / samples.size
+                            val touched = (offset.x / stepPx).toInt()
+                            val distA = kotlin.math.abs(touched - spec.markerA)
+                            val distB = kotlin.math.abs(touched - spec.markerB)
+                            activeMarker = if (distA <= distB) 0 else 1
+                        }
+                    },
+                    onDrag = { change, _ ->
+                        if (samples.isNotEmpty()) {
+                            val stepPx = size.width.toFloat() / samples.size
+                            val idx = (change.position.x / stepPx).toInt()
+                                .coerceIn(0, samples.lastIndex)
+                            if (activeMarker == 0) onMarkerA(idx) else onMarkerB(idx)
+                        }
+                    },
+                    onDragEnd = {
+                        if (samples.isNotEmpty()) {
+                            if (activeMarker == 0) {
+                                onMarkerA(EcgMath.snapToPeak(samples, spec.markerA))
+                            } else {
+                                onMarkerB(EcgMath.snapToPeak(samples, spec.markerB))
+                            }
+                        }
+                    }
+                )
+            }
+    ) {
+        canvasWidth = size.width
+        drawCaliperStrip(samples, spec.fs, spec.markerA, spec.markerB)
+    }
+}
+
+/** The calipers canvas content: grid + trace + the two marker
+ * lines/handles (extracted from EcgCalipersView verbatim). */
+private fun DrawScope.drawCaliperStrip(samples: List<Int>, fs: Int, markerA: Int, markerB: Int) {
+    val secondsShown = if (fs > 0) samples.size.toDouble() / fs else DEFAULT_STRIP_SECONDS
+    val pxPerMm = (size.width / (secondsShown * EcgMath.PAPER_SPEED_MM_PER_S)).toFloat()
+    drawEcgGrid(pxPerMm, 0f)
+    drawEcgTrace(EcgTraceSpec(samples, 0, samples.size, pxPerMm, 0f, fs))
+    if (samples.isNotEmpty()) {
+        val stepPx = size.width / samples.size
+        val xA = markerA * stepPx
+        val xB = markerB * stepPx
+        drawLine(CaliperA, Offset(xA, 0f), Offset(xA, size.height), strokeWidth = 2.5f)
+        drawLine(CaliperB, Offset(xB, 0f), Offset(xB, size.height), strokeWidth = 2.5f)
+        drawCircle(CaliperA, radius = 7f, center = Offset(xA, CALIPER_HANDLE_Y_PX))
+        drawCircle(CaliperB, radius = 7f, center = Offset(xB, CALIPER_HANDLE_Y_PX))
     }
 }

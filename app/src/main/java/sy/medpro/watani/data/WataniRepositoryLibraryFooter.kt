@@ -58,7 +58,7 @@ internal fun WataniRepository.downloadLibraryItemFooterEncrypt(
 ): LibraryDownloadResult {
     onProgress(WataniRepository.PROGRESS_TAIL_START)
     val encFile = getLibraryEncryptedFile(item)
-    return if (!sy.medpro.watani.security.ContentEncryption.encryptFile(context, plainTarget, encFile) { p ->
+    return if (!sy.medpro.watani.security.ContentEncryption.encryptFile(plainTarget, encFile) { p ->
             onProgress(WataniRepository.PROGRESS_TAIL_START + p * WataniRepository.PROGRESS_TAIL_SPAN)
         }) {
         plainTarget.delete()

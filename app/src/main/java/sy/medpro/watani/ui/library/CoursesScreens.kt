@@ -334,7 +334,7 @@ private fun OpenLessonView(
         )
     } else {
         VideoPlayerScreen(
-            opened.file, opened.title,
+            VideoPlayerRequest(videoFile = opened.file, title = opened.title),
             onBack = {
                 viewModel.closeItem(opened.item)
                 onClose()

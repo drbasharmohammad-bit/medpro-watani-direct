@@ -69,75 +69,69 @@ object TamperCheck {
 
     /** Pure comparison hook for the pinned signature. Null = unconfigured. */
     fun pinStatusFor(actualSha256Hex: String?): PinStatus {
-        if (PINNED_SIGNATURE_SHA256.isBlank()) return PinStatus.UNCONFIGURED
-        if (actualSha256Hex.isNullOrBlank()) return PinStatus.ABSENT
-        return if (actualSha256Hex.lowercase() == PINNED_SIGNATURE_SHA256.lowercase()) {
-            PinStatus.MATCH
-        } else {
-            PinStatus.MISMATCH
+        return when {
+            PINNED_SIGNATURE_SHA256.isBlank() -> PinStatus.UNCONFIGURED
+            actualSha256Hex.isNullOrBlank() -> PinStatus.ABSENT
+            actualSha256Hex.lowercase() == PINNED_SIGNATURE_SHA256.lowercase() -> PinStatus.MATCH
+            else -> PinStatus.MISMATCH
         }
     }
 
-    /** Pure decision over injectable inputs. */
-    fun evaluate(
-        expectedPackage: String,
-        actualPackage: String,
-        installerPackage: String?,
-        isDebuggable: Boolean,
-        signatureSha256Hex: String?,
-        treatDebuggableAsBlock: Boolean = false,
-    ): Verdict {
-        val warnings = mutableListOf<String>()
-        val pinStatus = pinStatusFor(signatureSha256Hex)
+    /** Injectable inputs for [evaluate] (bundled so the pure decision
+     * stays one-parameter-list-clean as checks are added). */
+    data class Inputs(
+        val expectedPackage: String,
+        val actualPackage: String,
+        val installerPackage: String?,
+        val isDebuggable: Boolean,
+        val signatureSha256Hex: String?,
+        val treatDebuggableAsBlock: Boolean = false,
+    )
 
-        if (actualPackage != expectedPackage) {
-            return Verdict(
-                blocked = true,
-                blockReason = "package_mismatch",
-                warnings = warnings,
-                pinStatus = pinStatus,
-            )
+    /** Pure decision over injectable inputs. */
+    fun evaluate(inputs: Inputs): Verdict {
+        val pinStatus = pinStatusFor(inputs.signatureSha256Hex)
+        val blockReason = when {
+            inputs.actualPackage != inputs.expectedPackage -> "package_mismatch"
+            inputs.signatureSha256Hex.isNullOrBlank() -> "signature_absent"
+            pinStatus == PinStatus.MISMATCH -> "signature_pin_mismatch"
+            inputs.isDebuggable && inputs.treatDebuggableAsBlock -> "debuggable_build"
+            else -> null
         }
-        if (signatureSha256Hex.isNullOrBlank()) {
-            return Verdict(
-                blocked = true,
-                blockReason = "signature_absent",
-                warnings = warnings,
-                pinStatus = PinStatus.ABSENT,
-            )
+        // The original guard order returns before any warning is
+        // collected for the first three blocks; warnings exist only
+        // on the debuggable-block and pass paths.
+        val warnings = if (blockReason == null || blockReason == "debuggable_build") {
+            tamperWarnings(inputs, pinStatus)
+        } else {
+            emptyList()
         }
-        if (pinStatus == PinStatus.MISMATCH) {
-            return Verdict(
-                blocked = true,
-                blockReason = "signature_pin_mismatch",
-                warnings = warnings,
-                pinStatus = pinStatus,
-            )
-        }
+        val effectivePinStatus =
+            if (blockReason == "signature_absent") PinStatus.ABSENT else pinStatus
+        return Verdict(
+            blocked = blockReason != null,
+            blockReason = blockReason,
+            warnings = warnings,
+            pinStatus = effectivePinStatus,
+        )
+    }
+
+    /** Warning list for [evaluate], in the original order: pin
+     * unconfigured, unknown installer, debuggable (when not blocking). */
+    private fun tamperWarnings(inputs: Inputs, pinStatus: PinStatus): List<String> {
+        val warnings = mutableListOf<String>()
         if (pinStatus == PinStatus.UNCONFIGURED) {
             warnings += "signature_pin_unconfigured"
         }
-        if (installerPackage == null) {
+        if (inputs.installerPackage == null) {
             warnings += "installer_unknown_sideload"
         }
-        if (isDebuggable) {
-            if (treatDebuggableAsBlock) {
-                return Verdict(
-                    blocked = true,
-                    blockReason = "debuggable_build",
-                    warnings = warnings,
-                    pinStatus = pinStatus,
-                )
-            }
+        if (inputs.isDebuggable && !inputs.treatDebuggableAsBlock) {
             warnings += "debuggable_build"
         }
-        return Verdict(
-            blocked = false,
-            blockReason = null,
-            warnings = warnings,
-            pinStatus = pinStatus,
-        )
+        return warnings
     }
+
 }
 
 /** Thin Android adapter: reads PackageManager state, contains no decisions. */
@@ -159,12 +153,14 @@ object TamperCheckAndroid {
             (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         val signatureHex = readFirstSignatureSha256(context, pm)
         return TamperCheck.evaluate(
-            expectedPackage = expected,
-            actualPackage = context.packageName,
-            installerPackage = installer,
-            isDebuggable = isDebuggable,
-            signatureSha256Hex = signatureHex,
-            treatDebuggableAsBlock = treatDebuggableAsBlock,
+            TamperCheck.Inputs(
+                expectedPackage = expected,
+                actualPackage = context.packageName,
+                installerPackage = installer,
+                isDebuggable = isDebuggable,
+                signatureSha256Hex = signatureHex,
+                treatDebuggableAsBlock = treatDebuggableAsBlock,
+            )
         )
     }
 
