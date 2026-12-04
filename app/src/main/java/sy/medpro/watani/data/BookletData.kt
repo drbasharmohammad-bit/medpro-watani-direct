@@ -216,7 +216,9 @@ object BookletProgress {
         (value as? String)?.split(":")?.takeIf { it.size == 2 }?.let { parts ->
             val page = parts[0].toIntOrNull()
             val total = parts[1].toIntOrNull()
-            if ((page ?: 0) >= 1 && (total ?: 0) > 0) {
+            if (page == null || total == null) {
+                null
+            } else if (page >= 1 && total > 0) {
                 page to total
             } else {
                 null
