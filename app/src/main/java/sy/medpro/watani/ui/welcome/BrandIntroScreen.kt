@@ -328,8 +328,6 @@ private fun BrandIntroDefaultColumn(
 }
 
 @Composable
-// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S3/T5: entry logo decode, same pattern as S1. (Re-established from BrandIntroScreen for the extracted logo block, wave-5 batch 5.8 repair.)
-@Suppress("SwallowedException", "TooGenericExceptionCaught")
 private fun BrandIntroLogoBlock(
     context: android.content.Context,
     shown: Boolean,
@@ -343,20 +341,7 @@ private fun BrandIntroLogoBlock(
         // adaptive-icon resources render correctly;
         // painterResource on a mipmap can resolve to the
         // anydpi XML. (Same technique as SignInGate.)
-        val appIconBitmap = remember(context) {
-            try {
-                val drawable = context.packageManager.getApplicationIcon(context.packageName)
-                val bmp = android.graphics.Bitmap.createBitmap(
-                    ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
-                )
-                val canvas = android.graphics.Canvas(bmp)
-                drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
-                drawable.draw(canvas)
-                bmp.asImageBitmap()
-            } catch (e: Exception) {
-                null
-            }
-        }
+        val appIconBitmap = rememberBrandIntroAppIcon(context)
         Box(contentAlignment = Alignment.Center) {
             // Muted-copper halo behind the logo (brand
             // accent only — never a yellow UI surface).
@@ -410,6 +395,29 @@ private fun BrandIntroLogoBlock(
                 }
             }
         }
+    }
+}
+
+@Composable
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep —
+// see CLUSTER2 disposition plan. S3/T5: entry logo decode, same
+// pattern as S1. (Re-established from BrandIntroScreen, wave-5
+// batch 5.8 repair.)
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
+private fun rememberBrandIntroAppIcon(
+    context: android.content.Context
+): androidx.compose.ui.graphics.ImageBitmap? = remember(context) {
+    try {
+        val drawable = context.packageManager.getApplicationIcon(context.packageName)
+        val bmp = android.graphics.Bitmap.createBitmap(
+            ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
+        )
+        val canvas = android.graphics.Canvas(bmp)
+        drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
+        drawable.draw(canvas)
+        bmp.asImageBitmap()
+    } catch (e: Exception) {
+        null
     }
 }
 
