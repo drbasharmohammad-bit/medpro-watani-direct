@@ -10,14 +10,6 @@ import sy.medpro.watani.data.WorkerActivationApi
  * [applyPulledItem] — all verbatim from LogbookSync.kt, so
  * [pullDelta] itself stays a flat loop. */
 
-/** One pull page's verdict for the pull loop: [finished] stops
- * the paging, [aborted] reports the mid-flight account change. */
-internal data class PullPageResult(
-    val authFailed: Boolean,
-    val finished: Boolean,
-    val aborted: Boolean
-)
-
 /** One page of the pull loop, verbatim from [pullDelta]: the
  * account re-check, the GET, and the code dispatch. */
 internal suspend fun LogbookRepository.pullOnePage(
@@ -91,19 +83,31 @@ internal fun LogbookRepository.applyPulledItem(item: JSONObject) {
                     id = id, data = data, updatedAt = remoteUpdated,
                     deleted = false, syncedUpdatedAt = remoteUpdated
                 )
-                when {
-                    local == null -> entries.add(remote)
-                    local.deleted -> {
-                        // قبرنا المحلي أقدم من نسخة الخادم: الحذف خسر، تُستعاد النسخة.
-                        if (local.updatedAt < remoteUpdated) {
-                            replacePulledEntry(id, remote)
-                        }
-                    }
-                    remoteUpdated > local.updatedAt -> replacePulledEntry(id, remote)
-                    // المحلي أحدث أو مساوٍ: يبقى، ودفعه (إن كان معلّقًا) يحسمه.
-                }
+                mergePulledEntry(local, remote, remoteUpdated)
             }
         }
+    }
+}
+
+/** The local-vs-remote decision of [applyPulledItem]'s data
+ * branch, verbatim: add when absent, restore over an older local
+ * tombstone, replace when the remote is newer, else keep the
+ * local entry (its pending push, if any, settles it). */
+private fun LogbookRepository.mergePulledEntry(
+    local: LogbookEntry?,
+    remote: LogbookEntry,
+    remoteUpdated: Long
+) {
+    when {
+        local == null -> entries.add(remote)
+        local.deleted -> {
+            // قبرنا المحلي أقدم من نسخة الخادم: الحذف خسر، تُستعاد النسخة.
+            if (local.updatedAt < remoteUpdated) {
+                replacePulledEntry(remote.id, remote)
+            }
+        }
+        remoteUpdated > local.updatedAt -> replacePulledEntry(remote.id, remote)
+        // المحلي أحدث أو مساوٍ: يبقى، ودفعه (إن كان معلّقًا) يحسمه.
     }
 }
 

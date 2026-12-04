@@ -5,11 +5,6 @@ import sy.medpro.watani.data.WorkerActivationApi
 import java.io.File
 import java.io.FileOutputStream
 
-/** One shard-download attempt's verdict (detekt cure, batch 5.3
- * follow-up): [result] is the finished outcome, or null when the
- * attempt must be retried inside the caller's loop. */
-internal data class ShardAttemptResult(val result: Result<String>?)
-
 /** One attempt of [ExplanationRepository.downloadShard], verbatim:
  * the resume Range header, the revocation and stale-range paths,
  * and the body copy whose failure keeps the partial for resume. */
