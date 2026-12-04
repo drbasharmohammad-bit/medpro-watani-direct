@@ -28,7 +28,7 @@ import kotlin.text.Charsets
  * resumable-fetch core (fetchToTempResumable / installTempFile)
  * live on as same-package extension functions in the sibling
  * WataniSectionDownloadRepository*.kt files (TooManyFunctions
- * discipline, D16-A/B pattern); this class keeps exactly the 11
+ * discipline, D16-A/B pattern); this class keeps exactly the 10
  * download-core members below plus the nested
  * [StagedSectionDownload] type, which moved WITH the core from
  * WataniRepository (its only outside consumer,
@@ -70,14 +70,6 @@ class WataniSectionDownloadRepository internal constructor(
         if (!dir.exists()) dir.mkdirs()
         val sanitized = path.replace('/', '_').replace('\\', '_')
         return File(dir, "$sanitized.json")
-    }
-
-    /** 1.2.70 M8: on-disk size of a downloaded section file (0 when
-     * absent) — the downloads surfaces show it so a student can see
-     * what each section costs on the device. A stat call only. */
-    fun sectionFileSizeBytes(path: String): Long {
-        val file = getSectionFile(path)
-        return if (file.exists()) file.length() else 0L
     }
 
     /**
