@@ -1,5 +1,15 @@
 # 1.2.70 C1: frozen line counts for the file-length gate
 # (see the verifyFileLength task in app/build.gradle.kts).
+# Re-frozen 2026-12-04 #5 (Wave-5 cluster 5 batch 5.3, D-31.4 named
+# reason): 2 frozen giants grew +4 lines each by the batch's own
+# 3.1(P) call-site bundling boilerplate — MainActivity (the
+# UniversitySubjectsState + nested HomeDownloadState construction
+# replacing 7 flat arguments) and FirstAidSectionScreen (the
+# FaUnitPlayerState/FaUnitPlayerCallbacks constructions) — verified
+# line-for-line from the batch diff (86e6443..8f064c2); zero content
+# lines added. Both files are D-16 split targets later in this wave
+# (FirstAidSectionScreen is batch 5.4 scope; MainActivity has named
+# 4.3 seams), where they shrink far below the cap.
 # Re-frozen 2026-12-03 #4 (Wave-5 cluster 3, D-31.4 named reason):
 # 13 frozen giants grew by the MaxLineLength cure itself — wrapping
 # 281 over-long lines into <=120-char lines adds lines by
@@ -98,13 +108,13 @@
 3395  app/src/main/java/sy/medpro/watani/data/WataniRepository.kt
 3074  app/src/main/java/sy/medpro/watani/ui/features/waveC.kt
 2722  app/src/main/java/sy/medpro/watani/ui/library/PdfViewerScreen.kt
-2761  app/src/main/java/sy/medpro/watani/MainActivity.kt
+2765  app/src/main/java/sy/medpro/watani/MainActivity.kt
 1897  app/src/main/java/sy/medpro/watani/ui/library/LibraryScreen.kt
 1571  app/src/main/java/sy/medpro/watani/ui/features/waveA.kt
 1541  app/src/main/java/sy/medpro/watani/ui/reference/MedicalReferenceSuite.kt
 1691  app/src/main/java/sy/medpro/watani/ui/features/NewClinicalFeaturesScreens.kt
 1461  app/src/main/java/sy/medpro/watani/ui/features/waveB.kt
-1423  app/src/main/java/sy/medpro/watani/ui/firstaid/FirstAidSectionScreen.kt
+1427  app/src/main/java/sy/medpro/watani/ui/firstaid/FirstAidSectionScreen.kt
 1391  app/src/main/java/sy/medpro/watani/data/WorkerActivationApi.kt
 1613  app/src/main/java/sy/medpro/watani/ui/quiz/QuizScreen.kt
 1299  app/src/main/java/sy/medpro/watani/ui/features/waveD.kt
