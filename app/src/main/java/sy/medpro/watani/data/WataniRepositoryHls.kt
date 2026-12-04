@@ -187,7 +187,7 @@ internal suspend fun WataniRepository.findQuestionsByIdsHeader(
     qids: Collection<String>
 ): Pair<List<String>, Map<String, String>>? {
     val wanted = qids.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-    return if (wanted.isEmpty()) null else wanted to questionIndex()
+    return if (wanted.isEmpty()) null else wanted to pack.questionIndex()
 }
 
 /** Batch 5.1 extraction child of findQuestionsByIds: the envelope
