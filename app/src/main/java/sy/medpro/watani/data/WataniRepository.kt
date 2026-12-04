@@ -8,14 +8,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Response
-import retrofit2.Retrofit
-import retrofit2.converter.moshi.MoshiConverterFactory
 import java.io.File
 import kotlin.text.Charsets
 
@@ -69,6 +65,15 @@ class WataniRepository(context: Context) {
         WataniLibraryRepository(context, moshi, this)
     }
 
+    // D16-C (wave 5, §4.3 seam (e)): the section-refresh /
+    // manifest-cache family lives in WataniManifestStore; its
+    // public getters below are one-line delegates so every
+    // existing caller is untouched. Lazy for the same
+    // construction-order reason as [firstAid].
+    val manifestStore: WataniManifestStore by lazy {
+        WataniManifestStore(context, moshi, this)
+    }
+
     // D12/C7: clients come from the one NetworkFactory — split by
     // path (CI 46831231686 reconciliation, F2 vs D9b):
     //  - [client] is the GENERAL profile (30 s connect / 60 s read
@@ -92,34 +97,15 @@ class WataniRepository(context: Context) {
         sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
     )
 
-    private val retrofit = Retrofit.Builder()
-        .baseUrl(WataniApi.BASE_URL)
-        // D12: Retrofit's API calls are interactive traffic — the
-        // INTERACTIVE profile keeps a whole-call cap (45 s, the
-        // gateway client's long-standing discipline) as the F2
-        // hang protection for caller-waiting requests.
-        .client(
-            sy.medpro.watani.security.NetworkFactory.client(
-                sy.medpro.watani.security.NetworkFactory.Profile.INTERACTIVE
-            )
-        )
-        .addConverterFactory(MoshiConverterFactory.create(moshi))
-        .build()
+    // D16-C (wave 5, §4.3 seam (e)): the downloaded-sections
+    // registry state lives in WataniManifestStore (see
+    // [manifestStore]); these delegate properties keep every
+    // existing reader untouched.
+    internal val downloadedSectionsState get() = manifestStore.downloadedSectionsState
 
-    private val api = retrofit.create(WataniApi::class.java)
+    val downloadedSectionsFlow: Flow<List<DownloadedSectionEntity>>
+        get() = manifestStore.downloadedSectionsFlow
 
-    internal val prefs = context.getSharedPreferences("watani_downloaded_sections", Context.MODE_PRIVATE)
-
-    // 1.2.70 M2: the registry is NOT read synchronously in the
-    // constructor any more. Repositories are built on the main thread
-    // (MainViewModel init, remember{} in screens), and the old
-    // constructor ran SharedPreferences.all + a full parse before the
-    // first frame. The flow now starts empty and is populated from
-    // Dispatchers.IO by [init] below; every later mutation still
-    // reloads synchronously on its own (background) call path, as
-    // before.
-    internal val downloadedSectionsState = MutableStateFlow<List<DownloadedSectionEntity>>(emptyList())
-    val downloadedSectionsFlow: Flow<List<DownloadedSectionEntity>> = downloadedSectionsState.asStateFlow()
 
     private val registryScope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
@@ -167,57 +153,14 @@ class WataniRepository(context: Context) {
     // ONCE per process and served from memory everywhere after.
     internal val conceptsEnvelopeCache get() = sharedConceptsEnvelopeCache
 
-    internal fun loadDownloadedSections(): List<DownloadedSectionEntity> {
-        val allEntries = prefs.all
-        val list = mutableListOf<DownloadedSectionEntity>()
-        for ((path, value) in allEntries) {
-            if (value is String) {
-                val parts = value.split("|")
-                if (parts.size >= MIN_PARTS_FOR_BUNDLE) {
-                    list.add(
-                        DownloadedSectionEntity(
-                            sectionPath = path,
-                            version = parts[0],
-                            hash = parts[1],
-                            count = parts[2].toIntOrNull() ?: 0,
-                            downloadedAt = parts[3].toLongOrNull() ?: 0L
-                        )
-                    )
-                }
-            }
-        }
-        return list
-    }
+    internal fun loadDownloadedSections(): List<DownloadedSectionEntity> =
+        manifestStore.loadDownloadedSections()
 
-    internal fun saveDownloadedSection(entity: DownloadedSectionEntity) {
-        val value = "${entity.version}|${entity.hash}|${entity.count}|${entity.downloadedAt}"
-        prefs.edit().putString(entity.sectionPath, value).apply()
-        downloadedSectionsState.value = loadDownloadedSections()
-        // Fresh bytes on disk: any envelope parsed from the previous
-        // download of this section is stale (1.2.27 cache).
-        subjectEnvelopeCache.evict(entity.sectionPath)
-        yearsEnvelopeCache.evict(entity.sectionPath)
-        pack.dawraRecordsCache.evict(entity.sectionPath)
-        conceptsEnvelopeCache.evict(entity.sectionPath)
-        // The registry fingerprint guard would catch this anyway;
-        // dropping eagerly keeps a stale id->path map from ever
-        // being served between the save and the next lookup.
-        pack.questionIdIndex = null
-        pack.questionIdIndexFingerprint = null
-    }
 
-    /** Reloads the downloaded-sections flow from prefs (after an
-     * external wipe, e.g. sign-out or deactivation from another screen). */
-    fun refreshDownloadedSections() {
-        downloadedSectionsState.value = loadDownloadedSections()
-        // An external wipe may have removed section files behind
-        // the registry's back — never serve a parsed envelope for
-        // content whose on-disk state was just reset (1.2.27).
-        subjectEnvelopeCache.clear()
-        conceptsEnvelopeCache.clear()
-        pack.questionIdIndex = null
-        pack.questionIdIndexFingerprint = null
-    }
+    internal fun saveDownloadedSection(entity: DownloadedSectionEntity) =
+        manifestStore.saveDownloadedSection(entity)
+
+    fun refreshDownloadedSections() = manifestStore.refreshDownloadedSections()
 
     /**
      * Gateway 401/403 handler (M3/M4): clears the activation, wipes
@@ -231,21 +174,6 @@ class WataniRepository(context: Context) {
         return ActivationRevokedException("انتهى التفعيل على هذا الجهاز — أعد إدخال كود التفعيل.")
     }
 
-    /**
-     * Offline-activation fix (Nov 2026, doctor's order): the manifest is
-     * a FREE path (fetched directly from Pages, never through the
-     * gateway), so a copy is cached on disk. An activated account must
-     * keep seeing its sections offline — without a cache, every cold
-     * start offline failed the fetch and HomeScreen showed only a
-     * "connection error" wall even though the sections were downloaded.
-     * On any fetch failure the cached manifest is served instead; only
-     * when there is no cache at all does the failure reach the UI (and
-     * MainViewModel then falls back to the downloaded-sections registry).
-     * The cache never grants access by itself: restricted tabs and quiz
-     * entry still re-check the local activation, and restricted fetches
-     * still go through the gateway.
-     */
-    private fun manifestCacheFile(): File = File(context.filesDir, MANIFEST_CACHE_FILENAME)
 
     companion object {
         // Wave5-C4: named constants (values byte-identical; the 28L site
@@ -260,7 +188,6 @@ class WataniRepository(context: Context) {
         internal const val COPY_BUFFER_BYTES = 16 * 1024
         internal const val ENCRYPTED_OVERHEAD_BYTES = 28
         internal const val RETRY_BACKOFF_BASE_MS = 700L
-        private const val MIN_PARTS_FOR_BUNDLE = 4
         private const val SESSION_INDEX_MIN_FIELDS = 4
         internal const val PDF_HEADER_LENGTH = 5
         internal const val FILE_EXTENSION_MAX_LENGTH = 5
@@ -327,19 +254,6 @@ class WataniRepository(context: Context) {
         // introduce moved with their domain to FirstAidRepository
         // (1.2.70 C2); the block itself travels with them.
 
-        /** Manifest snapshot reused by refresh checks for 60 s
-         * (1.2.43): collapses the burst of manifest fetches that
-         * every section open used to fire (one per getter) into at
-         * most one per minute. Refresh checks are best-effort and
-         * hash-compare against this snapshot; explicit downloads keep
-         * using [fetchManifest] directly. */
-        @Volatile
-        private var refreshManifestCache: ManifestResponse? = null
-
-        @Volatile
-        private var refreshManifestCacheAt: Long = 0L
-
-        private const val REFRESH_MANIFEST_TTL_MS = 60_000L
 
         // ── Concepts pack summary (audit item Z, 21 Nov 2026) ──
         // The doctor's mechanism for «ادرس مع ميد برو»: the pack is a
@@ -446,129 +360,14 @@ class WataniRepository(context: Context) {
         }
     }
 
-    /** 1.2.70 M2: the miniature manifest seed — version + section
-     * PATHS ONLY (no hashes/counts/content), one per line, in a tiny
-     * raw file. Reading it synchronously costs microseconds, so the
-     * home lists can render section NAMES at the first frame while
-     * the full encrypted manifest decrypts/parses on IO. Written
-     * alongside every full-cache save; wiped with it on revocation
-     * (RestrictedInventory deletes both files). */
-    private fun manifestSeedFile(): File = File(context.filesDir, MANIFEST_SEED_FILENAME)
+    fun cachedManifestSeed(): ManifestResponse? = manifestStore.cachedManifestSeed()
 
-    private fun saveManifestSeed(manifest: ManifestResponse) {
-        try {
-            val text = buildString {
-                append(manifest.version ?: "").append('\n')
-                manifest.files?.keys?.forEach { append(it).append('\n') }
-            }
-            manifestSeedFile().writeText(text, Charsets.UTF_8)
-        } catch (_: Exception) {
-            // Best-effort like the full cache write.
-        }
-    }
+    suspend fun loadCachedManifestAsync(): ManifestResponse? = manifestStore.loadCachedManifestAsync()
 
-    /** The miniature seed, synchronously (see [saveManifestSeed]):
-     * a ManifestResponse whose file entries carry names only. Null
-     * when no seed was ever written. Pure parse of the line format
-     * lives in [parseManifestSeed] so it is unit-testable.
-     *
-     * Legacy fallback (CI 46831231686, F1 regression): an install
-     * whose disk holds ONLY the full manifest cache — written
-     * before M2 existed, so no miniature seed file was ever saved
-     * — used to seed NOTHING synchronously (manifestVersion null
-     * at the first frame, the F1 spinner back). When the seed file
-     * is absent, the seed is derived ONCE from the full disk
-     * manifest (its stored version + entries are exactly what F1
-     * seeded) and the miniature seed is persisted alongside, so
-     * every later cold start takes the miniature path alone and
-     * the full decrypt+parse stays on IO in
-     * [loadCachedManifestAsync]. The M2 design stands for every
-     * install that has the seed file. */
-    fun cachedManifestSeed(): ManifestResponse? {
-        return try {
-            val file = manifestSeedFile()
-            if (file.exists()) {
-                parseManifestSeed(file.readText(Charsets.UTF_8))
-            } else {
-                val full = loadManifestCache() ?: return null
-                saveManifestSeed(full)
-                full
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
+    fun cachedManifest(): ManifestResponse? = manifestStore.cachedManifest()
 
-    /** The FULL cached manifest, loaded/decrypted/parsed on
-     * Dispatchers.IO (1.2.70 M2) — the async replacement for the old
-     * synchronous main-thread [cachedManifest] seed in
-     * MainViewModel.init. */
-    suspend fun loadCachedManifestAsync(): ManifestResponse? =
-        withContext(Dispatchers.IO) { loadManifestCache() }
+    suspend fun fetchManifest(): Result<ManifestResponse> = manifestStore.fetchManifest()
 
-    private fun saveManifestCache(manifest: ManifestResponse) {
-        saveManifestSeed(manifest)
-        try {
-            // Phase-2b hardening: the disk copy lists restricted
-            // sections and is already wiped on revocation
-            // (RestrictedInventory) — it is now also stored ENCRYPTED
-            // through the central point, after serialization of the
-            // already-fetched (verified) manifest above.
-            SectionCacheCrypto.writeText(
-                manifestCacheFile(),
-                moshi.adapter(ManifestResponse::class.java).toJson(manifest)
-            )
-        } catch (_: Exception) {
-            // Best-effort: a failed cache write must never fail the fetch.
-        }
-    }
-
-    private fun loadManifestCache(): ManifestResponse? {
-        var result: ManifestResponse? = null
-        try {
-            val file = manifestCacheFile()
-            if (file.exists()) {
-                // Phase-2b: central decrypting read — a legacy plaintext
-                // manifest_cache.json is migrated to encrypted form here.
-                val text = SectionCacheCrypto.readText(context, file)
-                if (text != null) {
-                    result = moshi.adapter(ManifestResponse::class.java).fromJson(text)
-                }
-            }
-        } catch (_: Exception) {
-            result = null
-        }
-        return result
-    }
-
-    /**
-     * The on-disk manifest cache, synchronously (cache audit fix
-     * F1, 1.2.45): MainViewModel seeds its section lists from this
-     * at construction, so a cold start renders the sections from
-     * the complete signed manifest already on the device instead
-     * of sitting behind the «جاري جلب الفهرس» spinner until the
-     * network answers — the fetch then runs as a background
-     * refresh whose success replaces the seed and whose failure
-     * leaves it standing. Null when no cache was ever written.
-     */
-    fun cachedManifest(): ManifestResponse? = loadManifestCache()
-
-    suspend fun fetchManifest(): Result<ManifestResponse> = withContext(Dispatchers.IO) {
-        try {
-            val response = api.getManifest()
-            if (response.isSuccessful && response.body() != null) {
-                val manifest = response.body()!!
-                saveManifestCache(manifest)
-                Result.success(manifest)
-            } else {
-                loadManifestCache()?.let { return@withContext Result.success(it) }
-                Result.failure(Exception("تعذر جلب الفهرس — تحقق من الاتصال وحاول مجددًا."))
-            }
-        } catch (e: Exception) {
-            loadManifestCache()?.let { return@withContext Result.success(it) }
-            Result.failure(Exception("تعذر الاتصال بخادم الفهرس — تحقق من الشبكة وحاول مجددًا.", e))
-        }
-    }
 
     internal fun getSectionFile(path: String): File {
         val dir = File(context.filesDir, "sections_cache")
@@ -599,24 +398,9 @@ class WataniRepository(context: Context) {
      * so callers can invoke it inside their existing load flow with
      * no error surfacing and no UI flicker.
      */
-    /** The manifest for refresh checks: a process-wide snapshot is
-     * reused for [REFRESH_MANIFEST_TTL_MS] before a fresh fetch
-     * (1.2.43 — see the companion note). Failure serves the snapshot
-     * when one exists, else null. */
-    internal suspend fun fetchManifestForRefresh(): ManifestResponse? {
-        val now = System.currentTimeMillis()
-        val snapshot = refreshManifestCache
-        val fresh = if (snapshot != null && now - refreshManifestCacheAt < REFRESH_MANIFEST_TTL_MS) {
-            null
-        } else {
-            fetchManifest().getOrNull()
-        }
-        if (fresh != null) {
-            refreshManifestCache = fresh
-            refreshManifestCacheAt = now
-        }
-        return fresh ?: snapshot
-    }
+    internal suspend fun fetchManifestForRefresh(): ManifestResponse? =
+        manifestStore.fetchManifestForRefresh()
+
 
     suspend fun refreshSectionIfStale(path: String): Boolean {
         var result = false

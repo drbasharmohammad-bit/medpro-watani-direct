@@ -106,28 +106,12 @@
 # FullDawraScreens). Counts measured from the files themselves
 # on the release branch.
 3395  app/src/main/java/sy/medpro/watani/data/WataniRepository.kt
-3074  app/src/main/java/sy/medpro/watani/ui/features/waveC.kt
 2722  app/src/main/java/sy/medpro/watani/ui/library/PdfViewerScreen.kt
 2765  app/src/main/java/sy/medpro/watani/MainActivity.kt
-1897  app/src/main/java/sy/medpro/watani/ui/library/LibraryScreen.kt
-1571  app/src/main/java/sy/medpro/watani/ui/features/waveA.kt
 1541  app/src/main/java/sy/medpro/watani/ui/reference/MedicalReferenceSuite.kt
-1691  app/src/main/java/sy/medpro/watani/ui/features/NewClinicalFeaturesScreens.kt
-1461  app/src/main/java/sy/medpro/watani/ui/features/waveB.kt
 1427  app/src/main/java/sy/medpro/watani/ui/firstaid/FirstAidSectionScreen.kt
 1391  app/src/main/java/sy/medpro/watani/data/WorkerActivationApi.kt
-1613  app/src/main/java/sy/medpro/watani/ui/quiz/QuizScreen.kt
-1299  app/src/main/java/sy/medpro/watani/ui/features/waveD.kt
 1572  app/src/main/java/sy/medpro/watani/ui/concepts/ConceptsScreens.kt
-1262  app/src/main/java/sy/medpro/watani/ui/ddx/DdxTrainerScreen.kt
-1373  app/src/main/java/sy/medpro/watani/ui/drawer/AllDrawerScreens.kt
-1261  app/src/main/java/sy/medpro/watani/ui/offline/OfflineMedicalEncyclopediaScreens.kt
-1156  app/src/main/java/sy/medpro/watani/ui/home/HomeDashboardScreen.kt
 1192  app/src/main/java/sy/medpro/watani/ui/viewmodel/MainViewModel.kt
 974  app/src/main/java/sy/medpro/watani/data/WataniContentModels.kt
-1310  app/src/main/java/sy/medpro/watani/ui/cases/CasesScreen.kt
-991  app/src/main/java/sy/medpro/watani/ui/features/EmergencyRoomScreen.kt
-993  app/src/main/java/sy/medpro/watani/ui/home/HomeScreen.kt
-898  app/src/main/java/sy/medpro/watani/ui/clinical/BedsideDosingAndIcuSuiteScreen.kt
 832  app/src/main/java/sy/medpro/watani/ui/tips/TipsScreens.kt
-832  app/src/main/java/sy/medpro/watani/ui/firstaid/FirstAidUnitPlayer.kt
