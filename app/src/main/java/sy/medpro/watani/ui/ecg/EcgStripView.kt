@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -345,7 +346,7 @@ fun EcgCalipersView(
 
 /** Inputs of the calipers canvas (bundled). */
 private data class CaliperCanvasSpec(
-    val stripId: String,
+    val stripId: String?,
     val lead: String,
     val samples: List<Int>,
     val fs: Int,
@@ -357,7 +358,7 @@ private data class CaliperCanvasSpec(
  * marker; the draw delegates to drawCaliperStrip. Gesture state
  * (active marker, canvas width) lives here, as it did inline. */
 @Composable
-private fun EcgCaliperCanvas(
+private fun BoxScope.EcgCaliperCanvas(
     spec: CaliperCanvasSpec,
     onMarkerA: (Int) -> Unit,
     onMarkerB: (Int) -> Unit

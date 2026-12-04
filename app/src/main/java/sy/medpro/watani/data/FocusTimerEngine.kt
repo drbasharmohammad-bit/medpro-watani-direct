@@ -19,7 +19,7 @@ private const val CLASSIC_FOCUS_MINUTES = 25
 private const val CLASSIC_BREAK_MINUTES = 5
 private const val DEEP_FOCUS_MINUTES = 50
 private const val DEEP_BREAK_MINUTES = 10
-private const val FOCUS_FOCUS_SECONDS_PER_MINUTE = 60
+private const val FOCUS_SECONDS_PER_MINUTE = 60
 
 /** أنماط جلسة التركيز (بناء 1.2.23): كلاسيك 25/5، عميق 50/10، ومخصص. */
 enum class FocusMode(val focusMin: Int, val breakMin: Int) {

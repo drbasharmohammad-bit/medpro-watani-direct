@@ -136,8 +136,8 @@ internal fun LazyListScope.methodSectionItems(lesson: EcgMethodLessonDto) {
 /** The lesson's practice strips (only ids the pack actually has). */
 internal fun LazyListScope.methodStripItems(
     lesson: EcgMethodLessonDto,
-    stripsById: Map<String, EcgStripDto>,
-    patternsById: Map<String, EcgPatternDto>,
+    stripsById: Map<String?, EcgStripDto>,
+    patternsById: Map<String?, EcgPatternDto>,
     onOpenStrip: (String) -> Unit
 ) {
     val stripIds = (lesson.stripIds ?: emptyList()).filter { stripsById.containsKey(it) }

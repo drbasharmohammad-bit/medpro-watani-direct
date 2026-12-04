@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.BookletDlState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import sy.medpro.watani.data.BookletCatalog
 import sy.medpro.watani.data.BookletDownloadManager
 import sy.medpro.watani.data.BookletMeta

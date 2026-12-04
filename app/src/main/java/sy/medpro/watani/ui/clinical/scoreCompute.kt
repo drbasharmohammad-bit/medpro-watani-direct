@@ -667,7 +667,7 @@ fun evaluateScoreSpec(specId: String, selections: Map<String, Int>): CalcOutcome
 
 private object ScoreEvaluation {
 
-    private fun evaluateScoreWithDef(def: ClinicalScoreDef, selections: Map<String, Int>): CalcOutcome {
+    fun evaluateScoreWithDef(def: ClinicalScoreDef, selections: Map<String, Int>): CalcOutcome {
         val itemsByKey = def.items.associateBy { it.key }
         val validationError = scoreValidationError(def, selections, itemsByKey)
         val stagedOutcome = if (validationError == null && def.stages.isNotEmpty()) {

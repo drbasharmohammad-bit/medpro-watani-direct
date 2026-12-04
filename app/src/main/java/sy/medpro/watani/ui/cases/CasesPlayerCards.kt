@@ -185,7 +185,7 @@ internal fun CaseHistoryQuestionCard(
 @Composable
 internal fun CaseLegacyHistoryCard(state: CasePlayerState, idx: Int) {
     with(state) {
-        val item = caseItem.history[idx]
+        val item = caseItem.history.orEmpty()[idx]
         val isRevealed = revealedHistory.contains(idx)
 Card(
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -233,7 +233,7 @@ Card(
 @Composable
 internal fun CaseExaminationCard(state: CasePlayerState, idx: Int) {
     with(state) {
-        val item = caseItem.examinations[idx]
+        val item = caseItem.examinations.orEmpty()[idx]
         val isRevealed = revealedExams.contains(idx)
 Card(
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -285,7 +285,7 @@ Card(
 @Composable
 internal fun CaseTestCard(state: CasePlayerState, idx: Int) {
     with(state) {
-        val item = caseItem.tests[idx]
+        val item = caseItem.tests.orEmpty()[idx]
         val isRevealed = revealedTests.contains(idx)
 Card(
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),

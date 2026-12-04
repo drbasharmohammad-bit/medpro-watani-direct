@@ -176,7 +176,7 @@ private fun FaOrderingExercise(exercise: FirstAidOrderingDto) {
 }
 
 @Composable
-private fun Box2StepOption(text: String, onClick: () -> Unit) {
+internal fun Box2StepOption(text: String, onClick: () -> Unit) {
     Text(
         text,
         fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp, lineHeight = 21.sp,

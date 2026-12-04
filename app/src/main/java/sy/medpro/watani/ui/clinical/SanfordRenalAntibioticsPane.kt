@@ -42,6 +42,15 @@ import java.util.Locale
 
 /** Batch 5.6: moved verbatim out of BedsideDosingAndIcuSuiteScreen.kt
  * (frozen host) into its own file; logic unchanged. */
+/** CrCl inputs + derived value (batch 5.6 bundle). */
+internal data class CrClInputs(
+    val ageYears: Float,
+    val weightKg: Float,
+    val serumCreatinine: Float,
+    val isFemale: Boolean,
+    val crCl: Float
+)
+
 @Composable
 internal fun SanfordRenalAntibioticsPane() {
     var ageYears by remember { mutableFloatStateOf(DEFAULT_AGE_YEARS) }
@@ -55,14 +64,6 @@ internal fun SanfordRenalAntibioticsPane() {
         if (isFemale) base * COCKCROFT_FEMALE_FACTOR else base
     }
 
-/** CrCl inputs + derived value (batch 5.6 bundle). */
-internal data class CrClInputs(
-    val ageYears: Float,
-    val weightKg: Float,
-    val serumCreatinine: Float,
-    val isFemale: Boolean,
-    val crCl: Float
-)
 
     LazyColumn(
         modifier = Modifier

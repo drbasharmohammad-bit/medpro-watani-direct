@@ -92,7 +92,7 @@ internal class MistakesBankScreenState {
         sessionAnswers = emptyMap()
     }
 
-    fun answer(context: android.content.Context, entry: MistakeEntry, optIdx: Int, correctIndices: Set<Int>) {
+    fun answer(context: android.content.Context, entry: MistakeEntry, optIdx: Int, correctIndices: List<Int>) {
         if (sessionAnswers[entry.key] == null && correctIndices.isNotEmpty()) {
             sessionAnswers = sessionAnswers + (entry.key to optIdx)
             MistakesBank.recordReviewResult(

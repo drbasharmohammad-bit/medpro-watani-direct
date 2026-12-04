@@ -137,7 +137,7 @@ internal class AuscultationQuizState(
                         setDataSource(file.absolutePath)
                         prepare()
                         start()
-                        setOnCompletionListener { isPlaying = false }
+                        setOnCompletionListener { this@AuscultationQuizState.isPlaying = false }
                     }
                     mediaPlayer = mp
                     isPlaying = true

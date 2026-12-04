@@ -157,8 +157,8 @@ object WataniGatewaySync {
      * gate. Extracted verbatim from ensureAndSyncUser (batch 5.6). */
     /** The local favorites/notes state the restore step merges. */
     private data class GatewayLocalState(
-        val favs: Set<String>,
-        val notesJson: String?,
+        val favs: List<String>,
+        val notesJson: String,
         val favsPrefs: android.content.SharedPreferences,
         val notesPrefs: android.content.SharedPreferences
     )
