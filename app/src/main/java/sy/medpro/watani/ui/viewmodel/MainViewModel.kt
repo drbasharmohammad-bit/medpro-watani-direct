@@ -427,28 +427,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     // numeric qid prefetches exactly like an id question.
                     .mapNotNull { sy.medpro.watani.ui.explanation.explanationKeyOf(it.id, it.qid) }
                 if (ids.isNotEmpty()) {
-                    // Shared process-lifetime repository (not a fresh instance):
-                    // its in-memory index + shard cache are the same ones the
-                    // question screens read, so a background prefetch on section
-                    // open warms them and repeat opens do not re-download the
-                    // layer index network-first every time.
-                    val repo = sy.medpro.watani.ui.explanation.explanationRepository(
-                        getApplication<Application>().applicationContext
-                    )
-                    // 1.2.72 D1: the bundle phase publishes its counter
-                    // while it runs, tolerates failed shards (they are
-                    // collected, the rest completes), and its incomplete
-                    // message names exactly how many shards remain.
-                    val report = repo.prefetchForQuestionIdsWithProgress(ids) { done, total ->
-                        publishBundleProgress(
-                            path, sy.medpro.watani.data.BUNDLE_LABEL_EXPLANATIONS, done, total
-                        )
-                    }
-                    if (!report.complete) {
-                        result = sy.medpro.watani.data.explanationsIncompleteMessage(
-                            report.remaining, report.totalShards
-                        )
-                    }
+                    result = prefetchExplanationLayer(path, ids)
                 }
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -463,6 +442,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             clearBundleProgress(path)
         }
         return result
+    }
+
+    /** The layer-prefetch body of [prefetchExplanations] for a
+     * non-empty id set, verbatim: warms the shared process-lifetime
+     * explanation repository and returns the incomplete message
+     * when shards remain, else null. */
+    private suspend fun prefetchExplanationLayer(path: String, ids: List<String>): String? {
+        // Shared process-lifetime repository (not a fresh instance):
+        // its in-memory index + shard cache are the same ones the
+        // question screens read, so a background prefetch on section
+        // open warms them and repeat opens do not re-download the
+        // layer index network-first every time.
+        val repo = sy.medpro.watani.ui.explanation.explanationRepository(
+            getApplication<Application>().applicationContext
+        )
+        // 1.2.72 D1: the bundle phase publishes its counter
+        // while it runs, tolerates failed shards (they are
+        // collected, the rest completes), and its incomplete
+        // message names exactly how many shards remain.
+        val report = repo.prefetchForQuestionIdsWithProgress(ids) { done, total ->
+            publishBundleProgress(
+                path, sy.medpro.watani.data.BUNDLE_LABEL_EXPLANATIONS, done, total
+            )
+        }
+        return if (!report.complete) {
+            sy.medpro.watani.data.explanationsIncompleteMessage(
+                report.remaining, report.totalShards
+            )
+        } else {
+            null
+        }
     }
 
     /**
@@ -489,27 +499,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     .mapNotNull { it.file?.takeIf { f -> f.isNotBlank() } }
                     .distinct()
                 if (files.isNotEmpty()) {
-                    // 1.2.72 D1: was a sequential loop that aborted the
-                    // whole bundle on the FIRST failed figure, silently.
-                    // Now the resilient gather: failures are collected,
-                    // the rest completes, the counter is published while
-                    // the phase runs, and the incomplete message names
-                    // the remainder (the retry fetches only the missing —
-                    // downloadUworldMedia is a no-op success when present).
-                    val outcome = sy.medpro.watani.data.prefetchConceptImagesResilient(
-                        paths = files,
-                        fetch = { file -> repository.downloadUworldMedia(file).isSuccess },
-                        onProgress = { done, total ->
-                            publishBundleProgress(
-                                path, sy.medpro.watani.data.BUNDLE_LABEL_UWORLD_MEDIA, done, total
-                            )
-                        }
-                    )
-                    if (!outcome.complete) {
-                        result = sy.medpro.watani.data.uworldMediaIncompleteMessage(
-                            outcome.remaining, outcome.total
-                        )
-                    }
+                    result = prefetchUworldFiles(path, files)
                 }
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -521,6 +511,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             clearBundleProgress(path)
         }
         return result
+    }
+
+    /** The figure-gather body of [prefetchUworldMedia] for a
+     * non-empty file set, verbatim: returns the incomplete message
+     * when figures remain, else null. */
+    private suspend fun prefetchUworldFiles(path: String, files: List<String>): String? {
+        // 1.2.72 D1: was a sequential loop that aborted the
+        // whole bundle on the FIRST failed figure, silently.
+        // Now the resilient gather: failures are collected,
+        // the rest completes, the counter is published while
+        // the phase runs, and the incomplete message names
+        // the remainder (the retry fetches only the missing —
+        // downloadUworldMedia is a no-op success when present).
+        val outcome = sy.medpro.watani.data.prefetchConceptImagesResilient(
+            paths = files,
+            fetch = { file -> repository.downloadUworldMedia(file).isSuccess },
+            onProgress = { done, total ->
+                publishBundleProgress(
+                    path, sy.medpro.watani.data.BUNDLE_LABEL_UWORLD_MEDIA, done, total
+                )
+            }
+        )
+        return if (!outcome.complete) {
+            sy.medpro.watani.data.uworldMediaIncompleteMessage(
+                outcome.remaining, outcome.total
+            )
+        } else {
+            null
+        }
     }
 
     /** Retries only the figure prefetch for the failed uworld

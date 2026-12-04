@@ -56,7 +56,7 @@
     <ID>ImplicitDefaultLocale:HomeDashboardScreen.kt$String.format("%02d:%02d", focusState.timeLeftSec / SECONDS_PER_MINUTE, focusState.timeLeftSec % SECONDS_PER_MINUTE)</ID>
     <ID>ImplicitDefaultLocale:LockScreenMath.kt$FocusBarMath$String.format("%02d:%02d", safe / SECONDS_PER_MINUTE, safe % SECONDS_PER_MINUTE)</ID>
     <ID>ImplicitDefaultLocale:NotificationSettingsScreen.kt$String.format("%02d:%02d", hour, minute)</ID>
-    <ID>ImplicitDefaultLocale:OfflineMedicalEncyclopediaScreens.kt$String.format("%.1f", anionGap)</ID>
+    <ID>ImplicitDefaultLocale:OfflineCalculatorParts.kt$String.format("%.1f", anionGap)</ID>
     <ID>LargeClass:MainActivity.kt$MainActivity : ComponentActivity</ID>
     <ID>LargeClass:MainViewModel.kt$MainViewModel : AndroidViewModel</ID>
     <ID>LargeClass:MedicalReferenceSuite.kt$AccreditedMedicalData</ID>

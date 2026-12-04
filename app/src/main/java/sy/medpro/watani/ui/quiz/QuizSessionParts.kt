@@ -280,7 +280,7 @@ internal fun rememberQuizDerived(
     meta: QuizSourceMeta
 ): Pair<QuizDerivedKeys, QuizDerivedStats> {
     val keys = rememberQuizKeys(questions, answers, meta)
-    val stats = rememberQuizStats(questions, answers, ui, keys.score)
+    val stats = rememberQuizStats(answers, ui, keys.score)
     return keys to stats
 }
 
@@ -343,7 +343,6 @@ internal fun rememberQuizKeys(
 
 @Composable
 internal fun rememberQuizStats(
-    questions: List<QuestionDto>,
     answers: QuizAnswerStates,
     ui: QuizUiStates,
     score: Int

@@ -154,7 +154,10 @@ internal fun FaSystemBlock(
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         FaSystemHeader(system, systemUnits.size, doneInSystem, booklet != null)
         if (booklet != null) {
-            BookletRow(step = step, booklet = booklet, title = bookletDisplayTitle(booklet, context.index.systems.orEmpty())) { callbacks.onOpenBooklet(booklet) }
+            BookletRow(
+                step = step, booklet = booklet,
+                title = bookletDisplayTitle(booklet, context.index.systems.orEmpty())
+            ) { callbacks.onOpenBooklet(booklet) }
         }
         systemUnits.forEachIndexed { positionInSystem, unitId ->
             val summary = context.byId[unitId]

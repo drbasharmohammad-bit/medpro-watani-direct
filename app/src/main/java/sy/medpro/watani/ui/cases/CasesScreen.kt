@@ -367,13 +367,6 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
 
     LaunchedEffect(showExplanation) {
         if (showExplanation) {
-            // Upgraded cases earn the score-based share of the reward;
-            // legacy cases keep the full-reward grant exactly as before.
-            val xpToGrant = if (isV2) {
-                v2Score?.xpEarned ?: (caseItem.xpReward ?: DEFAULT_XP_REWARD)
-            } else {
-                caseItem.xpReward ?: DEFAULT_XP_REWARD
-            }
             OfflineStudyVault.recordCaseCompletion(context)
             // بوابة الأدوات (1.2.54): الحالات الألمانية أداة بقسم
             // الأدوات — إنهاء حالة (كشف التشخيص والشرح) = استخدام
