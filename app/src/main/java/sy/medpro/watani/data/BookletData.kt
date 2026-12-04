@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -402,8 +403,10 @@ object BookletDownloadManager {
         setState(path, BookletDlState.Downloading(0f))
         try {
             target.parentFile?.mkdirs()
-            downloadBookletWithRetries(client, calls, path, expectedSize, target, temp) { fraction ->
-                setState(path, BookletDlState.Downloading(fraction))
+            coroutineScope {
+                downloadBookletWithRetries(client, calls, path, expectedSize, target, temp) { fraction ->
+                    setState(path, BookletDlState.Downloading(fraction))
+                }
             }
             setState(path, BookletDlState.Downloaded)
         } catch (e: kotlinx.coroutines.CancellationException) {

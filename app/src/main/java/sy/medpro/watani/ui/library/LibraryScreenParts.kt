@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.BookletCatalog
 import sy.medpro.watani.data.BookletDownloadManager
 import sy.medpro.watani.data.BookletProgress
-import sy.medpro.watani.data.ConceptsDownloadState
+import sy.medpro.watani.data.ConceptsPackDownloadState
 import sy.medpro.watani.data.CourseCatalog
 import sy.medpro.watani.data.CoursesRepository
 import sy.medpro.watani.data.WataniRepository
@@ -91,7 +91,7 @@ internal class ConceptsPanelState(
 )
 
 internal fun conceptsPanelOf(
-    state: ConceptsDownloadState,
+    state: ConceptsPackDownloadState,
     context: Context
 ): ConceptsPanelState = ConceptsPanelState(
     downloading = state.downloading,
@@ -108,7 +108,7 @@ internal fun LibraryScreenEffects(
     holder: LibraryScreenState,
     conceptState: ConceptUnitsState,
     vmState: LibraryUiState,
-    conceptsDownloadState: ConceptsDownloadState
+    conceptsDownloadState: ConceptsPackDownloadState
 ) {
     // «ادرس مع ميد برو» pack check (1.2.14 fix): the refresh key
     // bumps on every lifecycle resume while this screen is

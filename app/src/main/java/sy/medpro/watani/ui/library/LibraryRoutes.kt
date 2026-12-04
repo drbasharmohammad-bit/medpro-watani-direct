@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -141,7 +142,7 @@ internal fun LibraryCoursesRoute(
 internal fun LibraryErrorContent(
     error: String?,
     conceptState: ConceptUnitsState,
-    conceptsDownloadState: sy.medpro.watani.data.ConceptsDownloadState,
+    conceptsDownloadState: sy.medpro.watani.data.ConceptsPackDownloadState,
     holder: LibraryScreenState,
     onNavigate: (LibraryRoute) -> Unit,
     onRetry: () -> Unit
@@ -266,12 +267,13 @@ internal fun LibraryVideoReader(
 // every state — entry (pack installed), download (no pack, the
 // server check succeeded), or «تعذّر التحقق» (no pack, the
 // check itself failed) — decided by conceptsCardKind.
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LibraryEntriesContent(
     holder: LibraryScreenState,
     subjectsWithVideos: List<LibrarySubject>,
     conceptState: ConceptUnitsState,
-    conceptsDownloadState: sy.medpro.watani.data.ConceptsDownloadState,
+    conceptsDownloadState: sy.medpro.watani.data.ConceptsPackDownloadState,
     callbacks: LibraryScreenCallbacks,
     onNavigate: (LibraryRoute) -> Unit
 ) {
@@ -298,6 +300,7 @@ internal fun LibraryEntriesContent(
 // Video routes: reachable only from the «الفيديوهات» entry
 // (which renders only when videos exist); if a refresh emptied
 // the library underneath, fall back to the empty state.
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LibraryVideosContent(
     holder: LibraryScreenState,
@@ -353,6 +356,7 @@ internal fun LibraryVideosContent(
     LibrarySubjectPage(holder, vmState, activeSubject, onNavigate, openVideoReader)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LibrarySubjectPage(
     holder: LibraryScreenState,

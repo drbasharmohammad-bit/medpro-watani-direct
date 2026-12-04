@@ -53,7 +53,7 @@ import sy.medpro.watani.ui.theme.brandInk
 // belongs to PackDownloadManager, so it survives leaving the
 // screen (and cannot loop on the manager's completion signal).
 // The body of both screens' reloadGuide, verbatim.
-internal fun loadGuideEnvelopeFromDisk(context: Context): GuideEnvelope? {
+internal suspend fun loadGuideEnvelopeFromDisk(context: Context): GuideEnvelope? {
     val repo = WataniRepository(context)
     var env = repo.getGuideEnvelope()
     // 1.2.6: silently refresh a stale local pack (see

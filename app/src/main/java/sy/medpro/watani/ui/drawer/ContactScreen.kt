@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
 import sy.medpro.watani.data.ContactLinks
 import sy.medpro.watani.data.ContactLinksStore
 import sy.medpro.watani.data.GuideEnvelope
-import sy.medpro.watani.data.GuideInfo
+import sy.medpro.watani.data.GuideInfoDto
 import sy.medpro.watani.data.PackDownloadManager
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.ui.theme.MaroonPrimary
@@ -258,7 +258,7 @@ internal fun ContactSocialLinks(links: ContactLinks, onOpenLink: (String) -> Uni
 }
 
 @Composable
-internal fun ContactSupportCard(info: GuideInfo, onEmailClick: () -> Unit) {
+internal fun ContactSupportCard(info: GuideInfoDto, onEmailClick: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text("قنوات الدعم الرسمي", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 16.sp)
