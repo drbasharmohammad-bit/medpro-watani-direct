@@ -1,7 +1,6 @@
 package sy.medpro.watani.data
 
 import android.content.Context
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -27,6 +26,12 @@ import kotlinx.coroutines.withContext
  * concepts cache are companion state on WataniRepository and
  * are read through [host], so the sharing semantics are
  * unchanged.
+ *
+ * TMF cure (CI run 47375187208): the section-pack, bundled,
+ * bank-getter, concepts-status and question-lookup families
+ * live on as same-package extension functions in the sibling
+ * WataniPackRepository*.kt files; this class keeps only its
+ * state and the core envelope/cache/index members.
  */
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S14/T24:
 // cache-read family returns null = «unavailable» (callers render that state); other sites convert to Result.failure
@@ -35,7 +40,7 @@ import kotlinx.coroutines.withContext
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 class WataniPackRepository internal constructor(
     internal val context: Context,
-    private val moshi: com.squareup.moshi.Moshi,
+    internal val moshi: com.squareup.moshi.Moshi,
     internal val host: WataniRepository
 ) {
 
@@ -56,9 +61,11 @@ class WataniPackRepository internal constructor(
     // question on the unit screen and again on the open click:
     // the «اذهب إلى مصدر السؤال يطول» freeze.
     @Volatile
+
     internal var questionIdIndex: Map<String, String>? = null
 
     @Volatile
+
     internal var questionIdIndexFingerprint: String? = null
 
     suspend fun getSubjectEnvelope(path: String): SubjectEnvelope? = withContext(Dispatchers.IO) {
@@ -257,163 +264,6 @@ class WataniPackRepository internal constructor(
             }
         }
 
-    suspend fun getCasesEnvelope(): CasesEnvelope? =
-        getCachedPack("cases.json") { moshi.adapter(CasesEnvelope::class.java).fromJson(it) }
-
-    // الحالات الألمانية (نقل 9 نوفمبر): نفس غلاف الحالات تمامًا، ملف مستقل.
-    suspend fun getCasesDeEnvelope(): CasesEnvelope? =
-        getCachedPack("cases_de.json") { moshi.adapter(CasesEnvelope::class.java).fromJson(it) }
-
-    suspend fun getGuideEnvelope(): GuideEnvelope? =
-        getCachedPack("guide.json") { moshi.adapter(GuideEnvelope::class.java).fromJson(it) }
-
-    suspend fun getOsceEnvelope(): OsceEnvelope? =
-        getCachedPack("osce.json") { moshi.adapter(OsceEnvelope::class.java).fromJson(it) }
-
-    suspend fun getAuscultationEnvelope(): AuscultationEnvelope? = getCachedPack("auscultation.json") {
-        moshi.adapter(AuscultationEnvelope::class.java).fromJson(it)
-    }
-
-    /**
-     * ECG mini-course pack (1.2.4) — mirrors [getAuscultationEnvelope]
-     * exactly: the downloaded "ecg.json" section file from
-     * sections_cache, parsed leniently; null when the pack has not been
-     * downloaded yet (the course screen then pulls it through the
-     * manifest + downloadSection path, like the auscultation trainer).
-     */
-    suspend fun getEcgEnvelope(): EcgEnvelope? =
-        // Encrypted sections_cache (phase-2 hardening): the cached
-        // path still reads through the central crypto point.
-        getCachedPack("ecg.json") { moshi.adapter(EcgEnvelope::class.java).fromJson(it) }
-
-    /**
-     * UWorld enrichment for one subject (build 1.2.63): responder
-     * statistics + original explanation/attached figures, keyed by the
-     * published question id. Dormant files — requested only by the
-     * UWorld quiz and the First Aid bank layer.
-     */
-    suspend fun getUworldEnrichment(subjectName: String): UworldEnrichFileDto? =
-        host.firstAid.getFirstAidSection("uwenrich/$subjectName.json", UworldEnrichFileDto::class.java)
-
-    /**
-     * UWorld English originals for one subject (build 1.2.65): the
-     * proven English stem/options/explanation per published
-     * question id, from the uworlden sidecar files. Requested only
-     * by the UWorld quiz, like the enrichment beside it.
-     */
-    suspend fun getUworldEnglish(subjectName: String): UworldEnglishFileDto? =
-        host.firstAid.getFirstAidSection("uworlden/$subjectName.json", UworldEnglishFileDto::class.java)
-
-    /** First Aid Step 1 practice bank: index, per-subject files, links. */
-    suspend fun getStep1BankIndex(): Step1BankIndexDto? =
-        host.firstAid.getFirstAidSection("firstaid/step1bank/index.json", Step1BankIndexDto::class.java)
-
-    suspend fun getStep1BankSubject(code: String): Step1BankSubjectDto? =
-        host.firstAid.getFirstAidSection("firstaid/step1bank/$code.json", Step1BankSubjectDto::class.java)
-
-    suspend fun getStep1BankLinks(): Step1BankLinksDto? =
-        host.firstAid.getFirstAidSection("firstaid/step1bank/links.json", Step1BankLinksDto::class.java)
-
-    /** Step 2 unit/section links into the published UWorld bank. */
-    suspend fun getStep2BankLinks(): Step2BankLinksDto? =
-        host.firstAid.getFirstAidSection("firstaid/step2bank_links.json", Step2BankLinksDto::class.java)
-
-    /**
-     * Bundled fallback (assets/ecg_sample.json): a small sample pack so
-     * the ECG course opens and teaches even before the pipeline's real
-     * ecg.json is published to the manifest. Used ONLY when neither the
-     * downloaded pack nor a manifest download is available — the server
-     * pack always wins when present.
-     */
-    suspend fun getBundledEcgEnvelope(): EcgEnvelope? = withContext(Dispatchers.IO) {
-        try {
-            val jsonString = context.assets.open("ecg_sample.json")
-                .bufferedReader(Charsets.UTF_8).use { it.readText() }
-            moshi.adapter(EcgEnvelope::class.java).fromJson(jsonString)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    suspend fun getDdxEnvelope(): DdxEnvelope? =
-        getCachedPack("ddx.json") { moshi.adapter(DdxEnvelope::class.java).fromJson(it) }
-
-    suspend fun getReverseEnvelope(): ReverseEnvelope? =
-        getCachedPack("reverse.json") { moshi.adapter(ReverseEnvelope::class.java).fromJson(it) }
-
-    /**
-     * OSCE procedures pack (build 1.2.6): the downloaded
-     * "osce_procedures.json" section file from sections_cache — a BARE
-     * ARRAY of procedures (see SkillsModels), parsed leniently; null
-     * when the pack has not been downloaded yet (the procedures wing
-     * then pulls it through the manifest + downloadSection path, like
-     * the OSCE stations screen).
-     */
-    suspend fun getOsceProcedures(): List<ProcedureDto>? =
-        // Encrypted sections_cache (phase-2 hardening): the cached
-        // path still reads through the central crypto point.
-        getCachedPack("osce_procedures.json") {
-            val listType = com.squareup.moshi.Types.newParameterizedType(
-                List::class.java, ProcedureDto::class.java
-            )
-            moshi.adapter<List<ProcedureDto>>(listType).fromJson(it)
-        }
-
-    /**
-     * Bundled fallback (assets/osce_procedures_sample.json): one full
-     * sample procedure so the procedures wing opens and teaches even
-     * before the pipeline's real pack is published to the manifest.
-     * Used ONLY when neither the downloaded pack nor a manifest
-     * download is available — the server pack always wins when present.
-     */
-    suspend fun getBundledOsceProcedures(): List<ProcedureDto>? = withContext(Dispatchers.IO) {
-        try {
-            val jsonString = context.assets.open("osce_procedures_sample.json")
-                .bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val listType = com.squareup.moshi.Types.newParameterizedType(
-                List::class.java, ProcedureDto::class.java
-            )
-            moshi.adapter<List<ProcedureDto>>(listType).fromJson(jsonString)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    /**
-     * Dosing drills pack (build 1.2.6): the downloaded
-     * "dosing_drills.json" section file from sections_cache — a BARE
-     * ARRAY of drills (see SkillsModels); null when not downloaded yet
-     * (the drills screen then pulls it through the manifest +
-     * downloadSection path).
-     */
-    suspend fun getDosingDrills(): List<DosingDrillDto>? =
-        // Encrypted sections_cache (phase-2 hardening): the cached
-        // path still reads through the central crypto point.
-        getCachedPack("dosing_drills.json") {
-            val listType = com.squareup.moshi.Types.newParameterizedType(
-                List::class.java, DosingDrillDto::class.java
-            )
-            moshi.adapter<List<DosingDrillDto>>(listType).fromJson(it)
-        }
-
-    /**
-     * Bundled fallback (assets/dosing_drills_sample.json): two sample
-     * drills (adult + pediatric) used ONLY when neither the downloaded
-     * pack nor a manifest download is available.
-     */
-    suspend fun getBundledDosingDrills(): List<DosingDrillDto>? = withContext(Dispatchers.IO) {
-        try {
-            val jsonString = context.assets.open("dosing_drills_sample.json")
-                .bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val listType = com.squareup.moshi.Types.newParameterizedType(
-                List::class.java, DosingDrillDto::class.java
-            )
-            moshi.adapter<List<DosingDrillDto>>(listType).fromJson(jsonString)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
     /**
      * «ادرس مع ميد برو» concepts pack (build 1.2.13): the downloaded
      * "concepts.json" section file from sections_cache — an envelope
@@ -462,122 +312,6 @@ class WataniPackRepository internal constructor(
         }
     }
 
-    /**
-     * «ادرس مع ميد برو» server status (build 1.2.17, doctor's order):
-     * what the manifest currently offers for concepts.json vs what is
-     * on the device — (server unit count, updateAvailable). Downloads
-     * NOTHING; the Library uses it to show the explicit download card
-     * (pack absent) and the «new topics» badge (pack stale) so content
-     * additions stay a server-only publish the student pulls on
-     * demand, never a new APK. Any failure (offline, no manifest
-     * entry) returns (null, false) and the UI falls back to the
-     * on-device pack alone.
-     */
-    suspend fun conceptsServerStatus(): Pair<Int?, Boolean> =
-        conceptsServerStatusDetailed().let { it.serverCount to it.updateAvailable }
-
-    /**
-     * Detailed variant of [conceptsServerStatus] (concepts fix,
-     * build 1.2.21): the old Pair could not distinguish «the server
-     * was checked and offers a pack» from «the check itself failed»
-     * (offline with no cached manifest, fetch error) — both came
-     * back (null, false), and the Library hid the whole section in
-     * the second case. [ConceptsServerStatus.known] is true ONLY
-     * when a manifest (live or the cached fallback inside
-     * [fetchManifest]) was actually read AND carries a concepts.json
-     * entry; the UI shows the explicit «تعذّر التحقق» card whenever
-     * it is false, so the section never disappears silently again.
-     */
-    suspend fun conceptsServerStatusDetailed(): ConceptsServerStatus =
-        withContext(Dispatchers.IO) {
-            try {
-                val manifest = host.fetchManifest().getOrNull()
-                    ?: return@withContext ConceptsServerStatus(known = false)
-                val entry = manifest.files?.get("concepts.json")
-                    ?: return@withContext ConceptsServerStatus(known = false)
-                val entity = host.downloadedSectionsState.value
-                    .firstOrNull { it.sectionPath == "concepts.json" }
-                ConceptsServerStatus(
-                    known = true,
-                    serverCount = entry.count,
-                    updateAvailable = sectionNeedsRefresh(entity, entry)
-                )
-            } catch (e: Exception) {
-                ConceptsServerStatus(known = false)
-            }
-        }
-
-    /**
-     * Explicit concepts-pack download/update for the Library card
-     * button (build 1.2.17): resolves the current manifest entry and
-     * runs the standard section download (verification included).
-     * Complete only when the new pack is installed with its images.
-     *
-     * 1.2.70 IMG — the O3 bundle rule applied to this pack: the
-     * download is NOT complete until the clinical images the pack's
-     * units reference are on the device too (see
-     * [prefetchConceptImages]). An image failure therefore ends
-     * the result incomplete, which ConceptsPackManager publishes
-     * as its decided end state and the Library card answers with
-     * its retry — never silence. The section half is skipped when
-     * the installed pack already matches the manifest entry
-     * ([sectionNeedsRefresh]), so that retry fetches only the
-     * missing images, exactly like O3's «إعادة محاولة الأشكال»
-     * fetches only missing figures.
-     * Progress: the section transfer owns 0..0.9, the image bundle
-     * the remaining stretch.
-     *
-     * 1.2.72: the result is a [ConceptsPackDownloadResult], not a
-     * Boolean — a partially-landed image bundle reports its exact
-     * remaining count instead of collapsing into the same «false»
-     * as a dead manifest. The image phase also reports (done,
-     * total) per image through [onImagesProgress] and drives the
-     * bar through [conceptsPackProgress], so neither the bar nor
-     * the counter ever freezes for the length of the phase.
-     * Cancellation propagates: the manager's cancel is real, and
-     * this function never converts it into a failure result.
-     */
-    suspend fun downloadConceptsPack(
-        onProgress: (Float) -> Unit = {},
-        onImagesProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
-    ): ConceptsPackDownloadResult =
-        withContext(Dispatchers.IO) {
-            try {
-                val manifest = host.fetchManifest().getOrNull()
-                    ?: return@withContext ConceptsPackDownloadResult(false, 0)
-                val entry = manifest.files?.get("concepts.json")
-                    ?: return@withContext ConceptsPackDownloadResult(false, 0)
-                val installed = host.downloadedSectionsState.value
-                    .firstOrNull { it.sectionPath == "concepts.json" }
-                val sectionOk = if (installed != null && !sectionNeedsRefresh(installed, entry)) {
-                    onProgress(WataniRepository.CONCEPTS_SECTION_PROGRESS_SHARE)
-                    true
-                } else {
-                    host.downloadSection("concepts.json", entry) { p ->
-                        onProgress(p * WataniRepository.CONCEPTS_SECTION_PROGRESS_SHARE)
-                    }.isSuccess
-                }
-                if (!sectionOk) return@withContext ConceptsPackDownloadResult(false, 0)
-                // Item Z: warm the process-wide parse cache and
-                // persist the renderable summary NOW, so the card
-                // the student returns to is already instant.
-                val envelope = try { getConcepts() } catch (_: Exception) { null }
-                    ?: return@withContext ConceptsPackDownloadResult(false, 0)
-                val outcome = host.mediaDownloads.prefetchConceptImages(envelope.units.orEmpty()) { done, total ->
-                    onImagesProgress(done, total)
-                    onProgress(
-                        conceptsPackProgress(WataniRepository.CONCEPTS_SECTION_PROGRESS_SHARE, done, total)
-                    )
-                }
-                if (outcome.complete) onProgress(1f)
-                ConceptsPackDownloadResult(outcome.complete, outcome.remaining)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ConceptsPackDownloadResult(false, 0)
-            }
-        }
-
     /** The question-id index for the CURRENT downloaded set,
      * rebuilt only when the registry fingerprint moved (1.2.31).
      * Ids are collected topics-first then sessions, per envelope in
@@ -616,32 +350,4 @@ class WataniPackRepository internal constructor(
         return (fromTopics + fromSessions)
             .mapNotNull { q -> q.id?.trim()?.takeIf { it.isNotEmpty() } }
     }
-
-    /**
-     * Finds bank questions by their ids across the DOWNLOADED
-     * subject envelopes (topics and sessions), for the concepts
-     * self-test «افتح السؤال في البنك» button. Returns, per found
-     * id, the question plus a display title (its topic/session
-     * name, else the envelope's subject name); ids not on the
-     * device are simply absent — the caller then hides the button
-     * entirely. Restricted-envelope lease rules apply through
-     * [getSubjectEnvelope] itself.
-     *
-     * Build 1.2.31: resolution goes through the question-id index —
-     * after its one build, a lookup loads only the envelope(s)
-     * actually holding the wanted ids (normally already cached),
-     * instead of rescanning every shard per question.
-     */
-    suspend fun findQuestionsByIds(
-        qids: Collection<String>
-    ): Map<String, Pair<QuestionDto, String>> = withContext(Dispatchers.IO) {
-        val head = host.findQuestionsByIdsHeader(qids) ?: return@withContext emptyMap()
-        host.findQuestionsByIdsBody(head)
-    }
-
-    /** Single-id convenience over [findQuestionsByIds] — same
-     * record, same title, same null-when-absent contract as the
-     * pre-1.2.31 linear scan. */
-    suspend fun findQuestionById(qid: String): Pair<QuestionDto, String>? =
-        findQuestionsByIds(listOf(qid))[qid.trim()]
 }

@@ -20,6 +20,12 @@ import java.io.File
  * them. All public entry points keep their names and
  * signatures as one-line delegates on WataniRepository, so no
  * caller changed.
+ *
+ * TMF cure (CI run 47375187208): the fetch-attempt chain and
+ * the auscultation family live on as same-package extension
+ * functions in the sibling WataniMediaDownloadRepository*.kt
+ * files; this class keeps only the booklet/media/concept-image
+ * download members and the file-local PDF-header helpers.
  */
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S14/T24:
 // cache-read family returns null = «unavailable» (callers render that state); other sites convert to Result.failure
@@ -28,7 +34,7 @@ import java.io.File
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 class WataniMediaDownloadRepository internal constructor(
     internal val context: Context,
-    private val moshi: com.squareup.moshi.Moshi,
+    internal val moshi: com.squareup.moshi.Moshi,
     internal val host: WataniRepository
 ) {
 
@@ -178,150 +184,6 @@ class WataniMediaDownloadRepository internal constructor(
             }
             Result.success(targetFile)
         }
-
-    /** N17: one fetch attempt of [fetchToTempResumable] — request,
-     * Range negotiation, streaming write and verification — extracted
-     * verbatim; the caller keeps only the bounded retry loop and its
-     * policy. Returns the attempt's [FetchOutcome]. */
-    internal fun attemptFetch(
-        base: okhttp3.Request,
-        tempFile: File,
-        expectedSize: Long,
-        onProgress: (Float) -> Unit
-    ): FetchOutcome {
-        val (done, offset) = attemptFetchIOException(tempFile, expectedSize)
-        return done ?: attemptFetchException(base, tempFile, expectedSize, offset, onProgress)
-    }
-
-    /** Batch 5.1 extraction child of attemptFetch: the resume-offset
-     * head. Returns the finished outcome when the temp already holds
-     * the whole file, else null plus the offset to resume from. */
-    private fun attemptFetchIOException(
-        tempFile: File,
-        expectedSize: Long
-    ): Pair<FetchOutcome?, Long> {
-        var offset = if (tempFile.exists()) tempFile.length() else 0L
-        if (expectedSize > 0 && offset > expectedSize) {
-            tempFile.delete()
-            offset = 0L
-        }
-        // A previous attempt completed the temp and died
-        // before installing it: it is already whole.
-        val done = if (expectedSize > 0 && offset == expectedSize && offset > 0L) FetchOutcome.Done else null
-        return done to offset
-    }
-
-    /** Batch 5.1 extraction child of attemptFetch: builds the (ranged)
-     * request, executes it and classifies the response head. */
-    private fun attemptFetchException(
-        base: okhttp3.Request,
-        tempFile: File,
-        expectedSize: Long,
-        offset: Long,
-        onProgress: (Float) -> Unit
-    ): FetchOutcome {
-        val builder = base.newBuilder()
-        if (offset > 0L) builder.header("Range", "bytes=$offset-")
-        return host.client.newCall(builder.build()).execute().use { resp ->
-            when {
-                resp.code == WataniRepository.HTTP_RANGE_NOT_SATISFIABLE -> FetchOutcome.StalePartial
-                !resp.isSuccessful -> throw java.io.IOException("HTTP ${resp.code}")
-                else -> {
-                    val body = resp.body
-                        ?: throw java.io.IOException("empty body")
-                    val decision = RangeResumePolicy.decideAppend(
-                        resp.code,
-                        RangeResumePolicy.parseContentRangeStart(
-                            resp.header("Content-Range")
-                        ),
-                        offset
-                    )
-                    attemptFetchFileOutputStream(
-                        AttemptFetchCopyRequest(resp, body, decision, tempFile, expectedSize, offset),
-                        onProgress
-                    )
-                }
-            }
-        }
-    }
-
-    /** Batch 5.1 extraction child of attemptFetch: the append/discard
-     * decision, the total-size computation and the short-read check. */
-    private fun attemptFetchFileOutputStream(
-        request: AttemptFetchCopyRequest,
-        onProgress: (Float) -> Unit
-    ): FetchOutcome {
-        val resp = request.resp
-        val body = request.body
-        val decision = request.decision
-        val tempFile = request.tempFile
-        val expectedSize = request.expectedSize
-        val offset = request.offset
-        return when (decision) {
-            RangeResumePolicy.AppendDecision.DISCARD_AND_RETRY,
-            RangeResumePolicy.AppendDecision.REJECT_AND_RETRY ->
-                FetchOutcome.StalePartial
-            else -> {
-                val append =
-                    decision == RangeResumePolicy.AppendDecision.APPEND
-                val startOffset = if (append) offset else 0L
-                val total = when {
-                    expectedSize > 0L -> expectedSize
-                    append -> RangeResumePolicy
-                        .parseContentRangeTotal(resp.header("Content-Range"))
-                        .takeIf { it > 0L } ?: -1L
-                    else -> body.contentLength()
-                }
-                val downloaded = attemptFetchRange(request, append, startOffset, total, onProgress)
-                if (total > 0L && downloaded != total) {
-                    throw java.io.IOException(
-                        "short read: $downloaded of $total"
-                    )
-                }
-                FetchOutcome.Done
-            }
-        }
-    }
-
-    /** Batch 5.1 extraction child of attemptFetch: opens the body and
-     * the temp streams and runs the byte copy. */
-    private fun attemptFetchRange(
-        request: AttemptFetchCopyRequest,
-        append: Boolean,
-        startOffset: Long,
-        total: Long,
-        onProgress: (Float) -> Unit
-    ): Long = request.body.byteStream().use { input ->
-        java.io.FileOutputStream(request.tempFile, append).use { out ->
-            attemptFetchCopy(input, out, startOffset, total, onProgress)
-        }
-    }
-
-    /** Batch 5.1 extraction child of attemptFetch: the chunk copy loop
-     * itself (kept apart so its nesting stays within limits). */
-    private fun attemptFetchCopy(
-        input: java.io.InputStream,
-        out: java.io.FileOutputStream,
-        startOffset: Long,
-        total: Long,
-        onProgress: (Float) -> Unit
-    ): Long {
-        val buffer = ByteArray(WataniRepository.COPY_BUFFER_BYTES)
-        var downloaded = startOffset
-        while (true) {
-            val n = input.read(buffer)
-            if (n < 0) break
-            out.write(buffer, 0, n)
-            downloaded += n
-            if (total > 0L) {
-                onProgress(
-                    (downloaded.toFloat() / total.toFloat())
-                        .coerceIn(0f, 1f)
-                )
-            }
-        }
-        return downloaded
-    }
 
     /** Local file of one UWorld enrichment figure (build 1.2.63):
      * figures live in one flat cache dir, downloaded on demand from
@@ -498,71 +360,6 @@ class WataniMediaDownloadRepository internal constructor(
         fetch = { path -> downloadConceptImage(path).isSuccess },
         onProgress = onImagesProgress
     )
-
-    suspend fun getAuscultationArEnvelope(): AuscultationArEnvelope? = host.pack.getCachedPack("auscultation_ar.json") {
-        moshi.adapter(AuscultationArEnvelope::class.java).fromJson(it)
-    }
-
-    suspend fun downloadAuscultationAr(): Result<AuscultationArEnvelope> = withContext(Dispatchers.IO) {
-        val file = host.getSectionFile("auscultation_ar.json")
-        val tempFile = File(file.parentFile, "${file.name}.tmp")
-        // D4: resumable fetch under the unified policy — the partial
-        // survives network failures and resumes by Range; it is
-        // deleted only when the downloaded content fails validation
-        // below. The overlay's absence stays fully silent exactly as
-        // before (any failure is the internal "no overlay" signal).
-        val fetched = host.fetchToTempResumable(
-            requestFor = {
-                okhttp3.Request.Builder()
-                    .url("${WataniApi.BASE_URL}auscultation_ar.json")
-                    .build()
-            },
-            tempFile = tempFile
-        )
-        if (fetched.isFailure) {
-            return@withContext Result.failure(
-                fetched.exceptionOrNull()
-                    ?: Exception("auscultation_ar unavailable")
-            )
-        }
-        val parsed = try {
-            val jsonString = tempFile.readText(Charsets.UTF_8)
-            moshi.adapter(AuscultationArEnvelope::class.java).fromJson(jsonString)
-        } catch (e: Exception) {
-            null
-        }
-        val clips = parsed?.clips
-        if (parsed == null || clips.isNullOrEmpty() || parsed.count != clips.size) {
-            // Verification failure: the partial can never become
-            // valid — this is the one case that deletes it.
-            if (tempFile.exists()) tempFile.delete()
-            return@withContext Result.failure(Exception("محتوى ملف الوصف العربي غير مطابق"))
-        }
-        // Phase-2 hardening: validated plaintext is stored
-        // encrypted through the central section write point.
-        val jsonString = tempFile.readText(Charsets.UTF_8)
-        if (!host.writeSectionText("auscultation_ar.json", jsonString)) {
-            if (tempFile.exists()) tempFile.delete()
-            return@withContext Result.failure(Exception("تعذر حفظ ملف الوصف العربي"))
-        }
-        if (tempFile.exists()) tempFile.delete()
-        Result.success(parsed)
-    }
-
-    fun getAuscultationClipFile(fileName: String): File {
-        val dir = File(context.filesDir, "auscultation_clips")
-        if (!dir.exists()) dir.mkdirs()
-        return File(dir, fileName.replace('/', '_'))
-    }
-
-    suspend fun downloadAuscultationClip(
-        fileName: String,
-        expectedSize: Long = 0L,
-        onProgress: (Float) -> Unit = {}
-    ): Result<File> = withContext(Dispatchers.IO) {
-        val fetch = host.downloadAuscultationClipFile(fileName, expectedSize, onProgress)
-        fetch.finished ?: host.downloadAuscultationClipException(fetch)
-    }
 }
 
 private fun firstAidBookletHasPdfHeader(f: File): Boolean = try {
