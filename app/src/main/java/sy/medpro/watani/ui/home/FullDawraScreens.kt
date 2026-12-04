@@ -257,8 +257,10 @@ fun FullDawraDetailScreen(
                 downloads = downloads,
                 files = state.files,
                 dawraName = state.dawraName,
-                onDownloadSection = onDownloadSection,
-                onStart = onStart
+                callbacks = DawraDetailCallbacks(
+                    onDownloadSection = onDownloadSection,
+                    onStart = onStart
+                )
             )
         }
     }

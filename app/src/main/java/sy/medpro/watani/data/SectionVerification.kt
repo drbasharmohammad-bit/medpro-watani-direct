@@ -215,7 +215,7 @@ object SectionVerification {
      * all eighteen branches. */
     fun verifySectionCount(path: String, jsonString: String, moshi: Moshi): Int {
         val family = familyOf(path)
-        return rootPackCountA(family, path, jsonString, moshi)
+        return rootPackCountA(family, jsonString, moshi)
             ?: rootPackCountB(family, path, jsonString, moshi)
             ?: bankFamilyCount(family, path, jsonString, moshi)
     }
@@ -242,7 +242,6 @@ private fun isYearsFilePath(path: String): Boolean {
  * the first root-pack families. Null when [family] is not one. */
 private fun rootPackCountA(
     family: SectionFamily,
-    path: String,
     jsonString: String,
     moshi: Moshi
 ): Int? = when (family) {

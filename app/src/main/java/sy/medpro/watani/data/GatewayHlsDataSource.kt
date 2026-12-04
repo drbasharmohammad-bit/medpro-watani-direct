@@ -8,6 +8,7 @@ import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
 import java.io.InputStream
@@ -93,20 +94,41 @@ class GatewayHlsDataSource(
      * resuming), executes it and applies the revocation / failure
      * handling; the caller owns the successful response. */
     private fun executeGatewayRequest(dataSpec: DataSpec, uri: Uri): Response {
+        val builder = gatewayBaseRequest(uri).newBuilder()
+        if (dataSpec.position > 0) {
+            builder.header("Range", "bytes=${dataSpec.position}-")
+        }
+        val resp = executeGatewayCall(builder)
+        checkGatewayResponse(resp)
+        return resp
+    }
+
+    /** The activation-gated base request for [uri]: an invalid
+     * URL and a missing activation both fail as [IOException]
+     * here, exactly as [executeGatewayRequest] failed inline. */
+    private fun gatewayBaseRequest(uri: Uri): Request {
         val baseRequest = try {
             WorkerActivationApi.contentRequestForUrl(context, uri.toString())
         } catch (e: IllegalArgumentException) {
             throw IOException("Invalid content URL", e)
-        } ?: throw IOException("المكتبة تحتاج كود تفعيل — فعّل حسابك أولاً.")
-        val builder = baseRequest.newBuilder()
-        if (dataSpec.position > 0) {
-            builder.header("Range", "bytes=${dataSpec.position}-")
         }
-        val resp = try {
+        return baseRequest
+            ?: throw IOException("المكتبة تحتاج كود تفعيل — فعّل حسابك أولاً.")
+    }
+
+    /** Executes the built gateway call; any transport failure
+     * surfaces as [IOException]. */
+    private fun executeGatewayCall(builder: Request.Builder): Response {
+        return try {
             client.newCall(builder.build()).execute()
         } catch (e: Exception) {
             throw IOException("Gateway request failed", e)
         }
+    }
+
+    /** The revocation / failure handling of a gateway response,
+     * in [executeGatewayRequest]'s original evaluation order. */
+    private fun checkGatewayResponse(resp: Response) {
         if (resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN) {
             // M3, same as the download paths: proven revocation clears
             // the activation, wipes restricted downloads and prompts.
@@ -119,7 +141,6 @@ class GatewayHlsDataSource(
             resp.close()
             throw IOException("Gateway answered HTTP $code")
         }
-        return resp
     }
 
     /** When the server ignored the Range header (HTTP 200 on a

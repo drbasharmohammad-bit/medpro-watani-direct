@@ -35,6 +35,13 @@ import sy.medpro.watani.ui.library.libGoldTint
 import sy.medpro.watani.ui.library.libHeading
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 
+/** The callbacks of [dawraDetailItems], bundled so the items
+ * builder keeps its data inputs separate. */
+internal class DawraDetailCallbacks(
+    val onDownloadSection: (String, ManifestFileEntry) -> Unit,
+    val onStart: () -> Unit
+)
+
 /** The detail screen's whole lazy column: header, start button,
  * the standalone-file block, the missing-subjects machinery and
  * the per-subject counts. */
@@ -43,15 +50,14 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.dawraDetailItems(
     downloads: DawraDownloadMaps,
     files: Map<String, ManifestFileEntry>,
     dawraName: String,
-    onDownloadSection: (String, ManifestFileEntry) -> Unit,
-    onStart: () -> Unit
+    callbacks: DawraDetailCallbacks
 ) {
     item {
         DawraDetailHeader(coverage = coverage, dawraName = dawraName)
     }
 
     item {
-        DawraStartButton(totalForDawra = coverage.totalForDawra, onStart = onStart)
+        DawraStartButton(totalForDawra = coverage.totalForDawra, onStart = callbacks.onStart)
     }
 
     // 1.2.32: the standalone dawra file — one download makes
@@ -60,7 +66,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.dawraDetailItems(
         item {
             DawraStandaloneNote()
         }
-    } else if (coverage.sessionEntry != null && !coverage.sessionDownloaded) {
+    } else if (coverage.session.sessionEntry != null && !coverage.session.sessionDownloaded) {
         item {
             DawraSessionTeaserCard()
         }
@@ -69,12 +75,12 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.dawraDetailItems(
                 coverage = coverage,
                 downloads = downloads,
                 dawraName = dawraName,
-                onDownloadSection = onDownloadSection
+                onDownloadSection = callbacks.onDownloadSection
             )
         }
     }
 
-    if (!coverage.fromStandaloneFile && coverage.missingPaths.isNotEmpty()) {
+    if (!coverage.fromStandaloneFile && coverage.paths.missingPaths.isNotEmpty()) {
         item {
             DawraMissingHeader(totalForDawra = coverage.totalForDawra)
         }
@@ -82,7 +88,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.dawraDetailItems(
             coverage = coverage,
             files = files,
             downloads = downloads,
-            onDownloadSection = onDownloadSection
+            onDownloadSection = callbacks.onDownloadSection
         )
     } else if (!coverage.fromStandaloneFile) {
         item {
@@ -95,7 +101,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.dawraDetailItems(
             DawraSubjectsHeader()
         }
         dawraSubjectItems(coverage.perSubject)
-    } else if (coverage.missingPaths.isEmpty()) {
+    } else if (coverage.paths.missingPaths.isEmpty()) {
         item {
             DawraNoQuestionsNote()
         }
@@ -186,22 +192,22 @@ internal fun DawraSessionDownloadCard(
     dawraName: String,
     onDownloadSection: (String, ManifestFileEntry) -> Unit
 ) {
-    val sessionEntry = coverage.sessionEntry ?: return
+    val sessionEntry = coverage.session.sessionEntry ?: return
     SectionCardContent(
         state = SectionCardState(
-            path = coverage.sessionPath,
+            path = coverage.session.sessionPath,
             displayName = "ملف دورة $dawraName الكامل",
             entry = sessionEntry,
             download = SectionDownloadState(
                 isDownloaded = false,
-                isDownloading = downloads.downloadingPaths.contains(coverage.sessionPath),
-                downloadProgress = downloads.downloadingProgress[coverage.sessionPath],
-                bundleProgressText = downloads.bundleProgressByPath[coverage.sessionPath]?.let {
+                isDownloading = downloads.downloadingPaths.contains(coverage.session.sessionPath),
+                downloadProgress = downloads.downloadingProgress[coverage.session.sessionPath],
+                bundleProgressText = downloads.bundleProgressByPath[coverage.session.sessionPath]?.let {
                     sy.medpro.watani.data.bundlePhaseText(it)
                 }
             )
         ),
-        onDownloadClick = { onDownloadSection(coverage.sessionPath, sessionEntry) },
+        onDownloadClick = { onDownloadSection(coverage.session.sessionPath, sessionEntry) },
         onOpenClick = {}
     )
 }
@@ -232,7 +238,7 @@ internal fun LazyListScope.dawraMissingItems(
     downloads: DawraDownloadMaps,
     onDownloadSection: (String, ManifestFileEntry) -> Unit
 ) {
-    items(coverage.missingPaths) { path ->
+    items(coverage.paths.missingPaths) { path ->
         val entry = files[path]
         if (entry != null) {
             SectionCardContent(

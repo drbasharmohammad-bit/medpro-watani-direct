@@ -1,7 +1,5 @@
 package sy.medpro.watani.ui.osce
 
-import android.content.Context
-import sy.medpro.watani.ui.skills.SkillsProgress
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -32,9 +30,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -59,53 +54,6 @@ import sy.medpro.watani.ui.theme.successInk
 // Catch convention: T20 documented keep — same visible-error reload pattern as T9
 // (carried from ProceduresWingScreen: its @Suppress scoped this catch while the
 // reload lived inside that composable).
-/**
- * The ordering trainer's state: the shuffled pool, the student's
- * placement and the scored result, with the reset + scoring
- * operations (the trainer composable's old local state, held in
- * one remembered object).
- */
-internal class ProcedureTrainerState(val procedure: ProcedureDto) {
-    val ordered: List<ProcedureStepDto> = procedure.orderedSteps()
-    val total: Int = ordered.size
-
-    var pool by mutableStateOf<List<ProcedureStepDto>>(emptyList())
-    var placed by mutableStateOf<List<ProcedureStepDto>>(emptyList())
-    var result by mutableStateOf<OrderingScore?>(null)
-
-    fun resetTrainer() {
-        var shuffled = ordered.shuffled()
-        if (total > 2) {
-            var guard = 0
-            while (shuffled == ordered && guard < SHUFFLE_GUARD_MAX) {
-                shuffled = ordered.shuffled()
-                guard++
-            }
-        }
-        pool = shuffled
-        placed = emptyList()
-        result = null
-    }
-
-    fun unplace(step: ProcedureStepDto) {
-        placed = placed - step
-        pool = pool + step
-    }
-
-    fun place(step: ProcedureStepDto) {
-        pool = pool - step
-        placed = placed + step
-    }
-
-    fun check(context: Context) {
-        val correctOrders = ordered.map { it.order ?: 0 }
-        val studentOrders = placed.map { it.order ?: 0 }
-        val critical = ordered.filter { it.critical == true }.map { it.order ?: 0 }.toSet()
-        val sc = ProcedureScoring.score(correctOrders, studentOrders, critical)
-        result = sc
-        procedure.id?.let { SkillsProgress.recordProcedureAttempt(context, it, sc.percent) }
-    }
-}
 
 @Composable
 internal fun TrainerHeader(procedure: ProcedureDto, hasResult: Boolean) {

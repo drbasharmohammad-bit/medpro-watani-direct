@@ -64,31 +64,46 @@ internal class AnkiSessionState(
     var newlyMasteredThisSession by mutableStateOf(0)
     var finished by mutableStateOf(false)
 
-    fun buildQueueFor(subject: String, topic: String, wrong: Boolean, due: Boolean = false): List<AnkiCard> {
+    fun buildQueueFor(subject: String, topic: String, wrong: Boolean, due: Boolean = false): List<AnkiCard> =
+        when {
+            due -> dueQueueFor(subject, topic)
+            wrong -> wrongQueue()
+            else -> generalQueueFor(subject, topic)
+        }
+
+    /** The due-only queue of [buildQueueFor]: the FSRS-due cards
+     * in scope, earliest due first. */
+    private fun dueQueueFor(subject: String, topic: String): List<AnkiCard> {
+        val dueNow = FsrsStore.dueKeys(context, allCards.map { it.id.toString() }).toSet()
+        return allCards.filter { card ->
+            card.id.toString() in dueNow &&
+                (subject == ANKI_ALL || card.subject == subject) &&
+                (topic == ANKI_ALL || card.topic == topic)
+        }.sortedBy { FsrsStore.state(context, it.id.toString())?.dueAtMillis ?: Long.MAX_VALUE }
+    }
+
+    /** The wrong-only queue of [buildQueueFor]: the wrong cards
+     * that are not mastered yet. */
+    private fun wrongQueue(): List<AnkiCard> {
         val masteredIds = OfflineStudyVault.statsFlow.value.masteredFlashcardIds
         val wrongIds = OfflineStudyVault.statsFlow.value.wrongFlashcardIds
-        if (due) {
-            val dueNow = FsrsStore.dueKeys(context, allCards.map { it.id.toString() }).toSet()
-            return allCards.filter { card ->
-                card.id.toString() in dueNow &&
-                    (subject == ANKI_ALL || card.subject == subject) &&
-                    (topic == ANKI_ALL || card.topic == topic)
-            }.sortedBy { FsrsStore.state(context, it.id.toString())?.dueAtMillis ?: Long.MAX_VALUE }
-        }
-        return if (wrong) {
-            allCards.filter { it.id in wrongIds && it.id !in masteredIds }
-        } else {
-            // FSRS scheduling: a reviewed card leaves the general queue
-            // until its due date arrives (vault mastery still removes
-            // it outright, exactly as before).
-            val srsStates = FsrsStore.states(context, allCards.map { it.id.toString() })
-            val now = System.currentTimeMillis()
-            allCards.filter { card ->
-                (subject == ANKI_ALL || card.subject == subject) &&
-                    (topic == ANKI_ALL || card.topic == topic) &&
-                    card.id !in masteredIds &&
-                    (srsStates[card.id.toString()] == null || srsStates[card.id.toString()]!!.dueAtMillis <= now)
-            }
+        return allCards.filter { it.id in wrongIds && it.id !in masteredIds }
+    }
+
+    /** The general queue of [buildQueueFor]: the in-scope,
+     * unmastered cards whose FSRS due date has arrived. */
+    private fun generalQueueFor(subject: String, topic: String): List<AnkiCard> {
+        val masteredIds = OfflineStudyVault.statsFlow.value.masteredFlashcardIds
+        // FSRS scheduling: a reviewed card leaves the general queue
+        // until its due date arrives (vault mastery still removes
+        // it outright, exactly as before).
+        val srsStates = FsrsStore.states(context, allCards.map { it.id.toString() })
+        val now = System.currentTimeMillis()
+        return allCards.filter { card ->
+            (subject == ANKI_ALL || card.subject == subject) &&
+                (topic == ANKI_ALL || card.topic == topic) &&
+                card.id !in masteredIds &&
+                (srsStates[card.id.toString()] == null || srsStates[card.id.toString()]!!.dueAtMillis <= now)
         }
     }
 
@@ -156,18 +171,30 @@ internal class AnkiSessionState(
     }
 }
 
+/** The filter projections of [AnkiDeckFacts]: the selected
+ * subject's topics and the cards passing the subject/topic
+ * filter. */
+internal class AnkiFilterFacts(
+    val topicsForSubject: List<AnkiTopic>,
+    val filteredCards: List<AnkiCard>
+)
+
+/** The mastery split of [AnkiDeckFacts]: the mastered card ids
+ * and the filtered cards not yet mastered. */
+internal class AnkiMasteryFacts(
+    val mastered: Set<Int>,
+    val unmastered: List<AnkiCard>
+)
+
 /** The deck facts [AnkiFlashcardScreen] renders from, computed by
  * [rememberAnkiDeckFacts] in one pass. */
 internal class AnkiDeckFacts(
     val loadedSet: AnkiSet?,
     val subjects: List<AnkiSubject>,
     val allCards: List<AnkiCard>,
-    val dueIds: List<String>,
-    val dueCountBySubject: Map<String, Int>,
-    val topicsForSubject: List<AnkiTopic>,
-    val filteredCards: List<AnkiCard>,
-    val mastered: Set<Int>,
-    val unmastered: List<AnkiCard>
+    val due: AnkiDueFacts,
+    val filter: AnkiFilterFacts,
+    val mastery: AnkiMasteryFacts
 )
 
 /** Holds the loaded deck so the refresh adoption survives
@@ -265,12 +292,15 @@ internal fun rememberAnkiDeckFacts(
         loadedSet = loadedSet,
         subjects = subjects,
         allCards = allCards,
-        dueIds = due.dueIds,
-        dueCountBySubject = due.dueCountBySubject,
-        topicsForSubject = topicsForSubject,
-        filteredCards = filteredCards,
-        mastered = mastered,
-        unmastered = unmastered
+        due = due,
+        filter = AnkiFilterFacts(
+            topicsForSubject = topicsForSubject,
+            filteredCards = filteredCards
+        ),
+        mastery = AnkiMasteryFacts(
+            mastered = mastered,
+            unmastered = unmastered
+        )
     )
 }
 
@@ -335,15 +365,17 @@ internal fun ColumnScope.AnkiScreenContent(
             pickerState = AnkiPickerState(
                 subjects = deck.subjects,
                 allCards = deck.allCards,
-                mastered = deck.mastered,
+                mastered = deck.mastery.mastered,
                 wrongCount = stats.wrongFlashcardIds.size,
-                dueCount = deck.dueIds.size,
-                dueCountBySubject = deck.dueCountBySubject
+                dueCount = deck.due.dueIds.size,
+                dueCountBySubject = deck.due.dueCountBySubject
             ),
-            onSubjectSelected = { name -> session.startSession(name, ANKI_ALL, false) },
-            onMixedSelected = { session.startSession(ANKI_ALL, ANKI_ALL, false) },
-            onWrongSelected = { session.startSession(ANKI_ALL, ANKI_ALL, true) },
-            onDueSelected = { session.startSession(ANKI_ALL, ANKI_ALL, false, due = true) }
+            callbacks = AnkiPickerCallbacks(
+                onSubjectSelected = { name -> session.startSession(name, ANKI_ALL, false) },
+                onMixedSelected = { session.startSession(ANKI_ALL, ANKI_ALL, false) },
+                onWrongSelected = { session.startSession(ANKI_ALL, ANKI_ALL, true) },
+                onDueSelected = { session.startSession(ANKI_ALL, ANKI_ALL, false, due = true) }
+            )
         )
     } else {
         AnkiSessionBody(session = session, deck = deck, onBack = onBack)
@@ -357,16 +389,22 @@ internal fun AnkiLoadingBox() {
     }
 }
 
+/** The selection callbacks of [AnkiPickerBody], bundled so the
+ * picker keeps its session and deck state separate. */
+internal class AnkiPickerCallbacks(
+    val onSubjectSelected: (String) -> Unit,
+    val onMixedSelected: () -> Unit,
+    val onWrongSelected: () -> Unit,
+    val onDueSelected: () -> Unit
+)
+
 /** The picker branch of the screen body: deck switcher + the
  * ready deck's subject picker (or the student's own cards). */
 @Composable
 internal fun ColumnScope.AnkiPickerBody(
     session: AnkiSessionState,
     pickerState: AnkiPickerState,
-    onSubjectSelected: (String) -> Unit,
-    onMixedSelected: () -> Unit,
-    onWrongSelected: () -> Unit,
-    onDueSelected: () -> Unit
+    callbacks: AnkiPickerCallbacks
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         DeckSwitcherRow(session.myCardsMode) { session.myCardsMode = it }
@@ -377,10 +415,10 @@ internal fun ColumnScope.AnkiPickerBody(
             } else {
                 AnkiSubjectPicker(
                     state = pickerState,
-                    onSubjectSelected = onSubjectSelected,
-                    onMixedSelected = onMixedSelected,
-                    onWrongSelected = onWrongSelected,
-                    onDueSelected = onDueSelected
+                    onSubjectSelected = callbacks.onSubjectSelected,
+                    onMixedSelected = callbacks.onMixedSelected,
+                    onWrongSelected = callbacks.onWrongSelected,
+                    onDueSelected = callbacks.onDueSelected
                 )
             }
         }
@@ -416,7 +454,7 @@ internal fun AnkiModeHeader(session: AnkiSessionState, deck: AnkiDeckFacts) {
         AnkiFilterBar(
             state = AnkiFilterState(
                 subjects = deck.subjects.map { it.name },
-                topics = deck.topicsForSubject.map { it.name },
+                topics = deck.filter.topicsForSubject.map { it.name },
                 selectedSubject = session.selectedSubject,
                 selectedTopic = session.selectedTopic
             ),
@@ -443,7 +481,7 @@ internal fun ColumnScope.AnkiSessionBody(
             title = "لا توجد بطاقات متاحة.",
             message = "لم يتم تحميل مجموعة البطاقات بعد. تحقق من الاتصال بالإنترنت، أو ستظهر البطاقات المحفوظة عند توفرها."
         )
-    } else if (deck.unmastered.isEmpty() && !session.finished) {
+    } else if (deck.mastery.unmastered.isEmpty() && !session.finished) {
         AnkiAllMasteredBox(onBack = onBack)
     } else if (session.queue.isEmpty()) {
         // SRS: everything in scope is scheduled for later —

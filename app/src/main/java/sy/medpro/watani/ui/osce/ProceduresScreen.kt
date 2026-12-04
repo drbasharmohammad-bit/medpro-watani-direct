@@ -91,27 +91,60 @@ fun ProceduresWingScreen(onBack: () -> Unit) {
                 .background(MaterialTheme.colorScheme.background)
                 .padding(padding)
         ) {
-            when {
-                loadState.isLoading -> ProceduresLoadingState()
-                loadState.procedures.isEmpty() -> ProceduresErrorState(
-                    errorMessage = loadState.errorMessage,
-                    onRetry = { coroutineScope.launch { loadState.load() } }
-                )
-                mode == ProcedureMode.LIST -> ProceduresList(
-                    procedures = loadState.procedures,
-                    onOpen = { selected = it; mode = ProcedureMode.DETAIL }
-                )
-                mode == ProcedureMode.DETAIL && selected != null -> ProcedureDetail(
-                    procedure = selected!!,
+            ProceduresWingBody(
+                loadState = loadState,
+                mode = mode,
+                selected = selected,
+                callbacks = ProceduresWingCallbacks(
+                    onRetry = { coroutineScope.launch { loadState.load() } },
+                    onOpen = { selected = it; mode = ProcedureMode.DETAIL },
                     onStartTrain = { mode = ProcedureMode.TRAIN },
-                    onBackToList = { mode = ProcedureMode.LIST; selected = null }
-                )
-                mode == ProcedureMode.TRAIN && selected != null -> ProcedureOrderingTrainer(
-                    procedure = selected!!,
+                    onBackToList = { mode = ProcedureMode.LIST; selected = null },
                     onDone = { mode = ProcedureMode.DETAIL }
                 )
-            }
+            )
         }
+    }
+}
+
+/** The navigation callbacks of [ProceduresWingBody], bundled
+ * so the body keeps its load state and mode separate. */
+internal class ProceduresWingCallbacks(
+    val onRetry: () -> Unit,
+    val onOpen: (ProcedureDto) -> Unit,
+    val onStartTrain: () -> Unit,
+    val onBackToList: () -> Unit,
+    val onDone: () -> Unit
+)
+
+/** The mode dispatch of [ProceduresWingScreen]: loading / error /
+ * list / detail / trainer inside the scaffold's box. */
+@Composable
+private fun ProceduresWingBody(
+    loadState: ProceduresLoadState,
+    mode: ProcedureMode,
+    selected: ProcedureDto?,
+    callbacks: ProceduresWingCallbacks
+) {
+    when {
+        loadState.isLoading -> ProceduresLoadingState()
+        loadState.procedures.isEmpty() -> ProceduresErrorState(
+            errorMessage = loadState.errorMessage,
+            onRetry = callbacks.onRetry
+        )
+        mode == ProcedureMode.LIST -> ProceduresList(
+            procedures = loadState.procedures,
+            onOpen = callbacks.onOpen
+        )
+        mode == ProcedureMode.DETAIL && selected != null -> ProcedureDetail(
+            procedure = selected!!,
+            onStartTrain = callbacks.onStartTrain,
+            onBackToList = callbacks.onBackToList
+        )
+        mode == ProcedureMode.TRAIN && selected != null -> ProcedureOrderingTrainer(
+            procedure = selected!!,
+            onDone = callbacks.onDone
+        )
     }
 }
 

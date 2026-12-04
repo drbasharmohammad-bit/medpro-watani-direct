@@ -108,40 +108,49 @@ internal fun ExamCountdownCard() {
         CountdownCardBody(
             target = target,
             now = now,
-            girl = girl,
-            dark = dark,
-            countdownInk = countdownInk,
+            theme = CountdownThemeFacts(
+                girl = girl,
+                dark = dark,
+                countdownInk = countdownInk
+            ),
             onPick = { showPicker = true }
         )
     }
 }
 
+/** The theme facts [CountdownCardBody] renders with, bundled:
+ * the Girl-mode flag, the dark-mode flag and the ink the maroon
+ * texts/digits take in the active theme. */
+internal class CountdownThemeFacts(
+    val girl: Boolean,
+    val dark: Boolean,
+    val countdownInk: Color
+)
+
 @Composable
 internal fun CountdownCardBody(
     target: Long?,
     now: Long,
-    girl: Boolean,
-    dark: Boolean,
-    countdownInk: Color,
+    theme: CountdownThemeFacts,
     onPick: () -> Unit
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
-        CountdownHeader(target = target, dark = dark, girl = girl, countdownInk = countdownInk)
+        CountdownHeader(target = target, dark = theme.dark, girl = theme.girl, countdownInk = theme.countdownInk)
         Spacer(modifier = Modifier.height(14.dp))
         when {
             target == null -> CountdownNoTarget(
-                girl = girl,
+                girl = theme.girl,
                 onPick = onPick
             )
             target - now <= 0L -> CountdownReached(
-                girl = girl,
-                countdownInk = countdownInk,
+                girl = theme.girl,
+                countdownInk = theme.countdownInk,
                 onPick = onPick
             )
             else -> CountdownRunning(
                 target = target,
                 now = now,
-                countdownInk = countdownInk,
+                countdownInk = theme.countdownInk,
                 onPick = onPick
             )
         }

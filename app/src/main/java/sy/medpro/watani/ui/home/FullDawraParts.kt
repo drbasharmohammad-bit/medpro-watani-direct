@@ -86,17 +86,31 @@ internal class DawraDownloadMaps(
     val bundleProgressByPath: Map<String, BundleCounter>
 )
 
+/** The path facts of [DawraCoverage]: every question shard in
+ * the manifest, which of them are on the device, and which are
+ * missing. */
+internal class DawraPathFacts(
+    val allPaths: List<String>,
+    val downloadedPathSet: Set<String>,
+    val missingPaths: List<String>
+)
+
+/** The standalone-session facts of [DawraCoverage]: the dawra's
+ * own session file path, its manifest entry and whether it is
+ * on the device. */
+internal class DawraSessionFacts(
+    val sessionPath: String,
+    val sessionEntry: ManifestFileEntry?,
+    val sessionDownloaded: Boolean
+)
+
 /** The coverage facts of [FullDawraDetailScreen], computed by
  * [rememberDawraCoverage] in one pass. */
 internal class DawraCoverage(
-    val allPaths: List<String>,
-    val downloadedPathSet: Set<String>,
-    val missingPaths: List<String>,
+    val paths: DawraPathFacts,
     val effectiveInputs: List<DawraSubjectSessions>,
     val fromStandaloneFile: Boolean,
-    val sessionPath: String,
-    val sessionEntry: ManifestFileEntry?,
-    val sessionDownloaded: Boolean,
+    val session: DawraSessionFacts,
     val totalForDawra: Int,
     val perSubject: List<Pair<String, Int>>
 )
@@ -139,14 +153,18 @@ internal fun rememberDawraCoverage(state: FullDawraDetailState): DawraCoverage {
         }
     }
     return DawraCoverage(
-        allPaths = allPaths,
-        downloadedPathSet = downloadedPathSet,
-        missingPaths = missingPaths,
+        paths = DawraPathFacts(
+            allPaths = allPaths,
+            downloadedPathSet = downloadedPathSet,
+            missingPaths = missingPaths
+        ),
         effectiveInputs = effectiveInputs,
         fromStandaloneFile = fromStandaloneFile,
-        sessionPath = sessionPath,
-        sessionEntry = sessionEntry,
-        sessionDownloaded = sessionDownloaded,
+        session = DawraSessionFacts(
+            sessionPath = sessionPath,
+            sessionEntry = sessionEntry,
+            sessionDownloaded = sessionDownloaded
+        ),
         totalForDawra = totalForDawra,
         perSubject = perSubject
     )
