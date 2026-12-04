@@ -46,7 +46,10 @@ object StudyNotifications {
     internal const val REQ_ALARM = 8103
 
     fun postStudyReminder(context: Context, goal: Int, doneToday: Int, hasBank: Boolean) {
-        StudyNotificationPlumbing.post(context, CHANNEL_REMINDERS, ID_STUDY, "تذكير الدراسة اليومي", StudyNotificationPlumbing.studyReminderBody(goal, doneToday, hasBank))
+        StudyNotificationPlumbing.post(
+            context, CHANNEL_REMINDERS, ID_STUDY, "تذكير الدراسة اليومي",
+            StudyNotificationPlumbing.studyReminderBody(goal, doneToday, hasBank)
+        )
     }
 
     /**

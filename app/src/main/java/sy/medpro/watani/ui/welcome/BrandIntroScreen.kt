@@ -281,82 +281,7 @@ private fun BrandIntroDefaultColumn(
     entrance: (Int, Float) -> androidx.compose.animation.EnterTransition
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        // ---------- Logo with its copper halo ----------
-        AnimatedVisibility(visible = shown, enter = entrance(0, ENTRANCE_INITIAL_SCALE)) {
-            // The official app logo (the launcher icon itself —
-            // the fixed white M + gold plus on maroon).
-            // Rasterized from the installed application icon so
-            // adaptive-icon resources render correctly;
-            // painterResource on a mipmap can resolve to the
-            // anydpi XML. (Same technique as SignInGate.)
-            val appIconBitmap = remember(context) {
-                try {
-                    val drawable = context.packageManager.getApplicationIcon(context.packageName)
-                    val bmp = android.graphics.Bitmap.createBitmap(
-                        ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
-                    )
-                    val canvas = android.graphics.Canvas(bmp)
-                    drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
-                    drawable.draw(canvas)
-                    bmp.asImageBitmap()
-                } catch (e: Exception) {
-                    null
-                }
-            }
-            Box(contentAlignment = Alignment.Center) {
-                // Muted-copper halo behind the logo (brand
-                // accent only — never a yellow UI surface).
-                Box(
-                    modifier = Modifier
-                        .size(300.dp)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(
-                                    GoldAccent.copy(alpha = 0.20f),
-                                    Color.Transparent
-                                )
-                            ),
-                            CircleShape
-                        )
-                )
-                if (appIconBitmap != null) {
-                    Image(
-                        bitmap = appIconBitmap,
-                        contentDescription = "شعار Med Pro",
-                        modifier = Modifier
-                            .size(112.dp)
-                            .shadow(18.dp, RoundedCornerShape(28.dp))
-                            .clip(RoundedCornerShape(28.dp))
-                            .border(
-                                1.dp,
-                                GoldAccent.copy(alpha = 0.55f),
-                                RoundedCornerShape(28.dp)
-                            )
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(112.dp)
-                            .shadow(18.dp, RoundedCornerShape(28.dp))
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(MaroonInk)
-                            .border(
-                                1.dp,
-                                GoldAccent.copy(alpha = 0.55f),
-                                RoundedCornerShape(28.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "M",
-                            color = Color.White,
-                            fontSize = 52.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-        }
+        BrandIntroLogoBlock(context, shown, entrance)
         // ---------- Wordmark ----------
         AnimatedVisibility(visible = shown, enter = entrance(ENTRANCE_DELAY_1_MS, ENTRANCE_INITIAL_SCALE)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -395,6 +320,92 @@ private fun BrandIntroDefaultColumn(
                             .size(7.dp)
                             .rotate(ROTATE_DIAMOND_DEGREES)
                             .background(GoldAccent)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S3/T5: entry logo decode, same pattern as S1. (Re-established from BrandIntroScreen for the extracted logo block, wave-5 batch 5.8 repair.)
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
+private fun BrandIntroLogoBlock(
+    context: android.content.Context,
+    shown: Boolean,
+    entrance: (Int, Float) -> androidx.compose.animation.EnterTransition
+) {
+    // ---------- Logo with its copper halo ----------
+    AnimatedVisibility(visible = shown, enter = entrance(0, ENTRANCE_INITIAL_SCALE)) {
+        // The official app logo (the launcher icon itself —
+        // the fixed white M + gold plus on maroon).
+        // Rasterized from the installed application icon so
+        // adaptive-icon resources render correctly;
+        // painterResource on a mipmap can resolve to the
+        // anydpi XML. (Same technique as SignInGate.)
+        val appIconBitmap = remember(context) {
+            try {
+                val drawable = context.packageManager.getApplicationIcon(context.packageName)
+                val bmp = android.graphics.Bitmap.createBitmap(
+                    ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
+                )
+                val canvas = android.graphics.Canvas(bmp)
+                drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
+                drawable.draw(canvas)
+                bmp.asImageBitmap()
+            } catch (e: Exception) {
+                null
+            }
+        }
+        Box(contentAlignment = Alignment.Center) {
+            // Muted-copper halo behind the logo (brand
+            // accent only — never a yellow UI surface).
+            Box(
+                modifier = Modifier
+                    .size(300.dp)
+                    .background(
+                        Brush.radialGradient(
+                            listOf(
+                                GoldAccent.copy(alpha = 0.20f),
+                                Color.Transparent
+                            )
+                        ),
+                        CircleShape
+                    )
+            )
+            if (appIconBitmap != null) {
+                Image(
+                    bitmap = appIconBitmap,
+                    contentDescription = "شعار Med Pro",
+                    modifier = Modifier
+                        .size(112.dp)
+                        .shadow(18.dp, RoundedCornerShape(28.dp))
+                        .clip(RoundedCornerShape(28.dp))
+                        .border(
+                            1.dp,
+                            GoldAccent.copy(alpha = 0.55f),
+                            RoundedCornerShape(28.dp)
+                        )
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(112.dp)
+                        .shadow(18.dp, RoundedCornerShape(28.dp))
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(MaroonInk)
+                        .border(
+                            1.dp,
+                            GoldAccent.copy(alpha = 0.55f),
+                            RoundedCornerShape(28.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "M",
+                        color = Color.White,
+                        fontSize = 52.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
