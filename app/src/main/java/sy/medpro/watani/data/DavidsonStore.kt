@@ -645,18 +645,21 @@ class DavidsonStore(context: Context) {
                     tmp.delete()
                     Pair(false, true)
                 } else {
-                    val unchanged = target.length() == written && sha256File16(target) == sha16
-                    val replaced = if (unchanged) {
-                        tmp.delete()
-                        false
-                    } else {
-                        val renamed = tmp.renameTo(target)
-                        if (!renamed) tmp.delete()
-                        renamed
-                    }
-                    Pair(replaced, true)
+                    Pair(replaceVerifiedTemp(tmp, target, written, sha16), true)
                 }
             }
+        }
+    }
+
+    private fun replaceVerifiedTemp(tmp: File, target: File, written: Long, sha16: String): Boolean {
+        val unchanged = target.length() == written && sha256File16(target) == sha16
+        return if (unchanged) {
+            tmp.delete()
+            false
+        } else {
+            val renamed = tmp.renameTo(target)
+            if (!renamed) tmp.delete()
+            renamed
         }
     }
 
