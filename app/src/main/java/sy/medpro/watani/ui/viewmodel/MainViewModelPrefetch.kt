@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.update
 
 /** Publishes one section's live bundle counter (1.2.72 D1). */
 private fun MainViewModel.publishBundleProgress(path: String, label: String, done: Int, total: Int) {
-    _uiState.update { st ->
+    uiStateFlow.update { st ->
         st.copy(
             bundleProgressByPath = st.bundleProgressByPath +
                 (path to sy.medpro.watani.data.BundleCounter(label, done, total))
@@ -15,8 +15,8 @@ private fun MainViewModel.publishBundleProgress(path: String, label: String, don
 
 /** Drops a section's bundle counter when its phase ends. */
 private fun MainViewModel.clearBundleProgress(path: String) {
-    if (!_uiState.value.bundleProgressByPath.containsKey(path)) return
-    _uiState.update { st ->
+    if (!uiStateFlow.value.bundleProgressByPath.containsKey(path)) return
+    uiStateFlow.update { st ->
         st.copy(bundleProgressByPath = st.bundleProgressByPath - path)
     }
 }

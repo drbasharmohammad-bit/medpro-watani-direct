@@ -18,7 +18,7 @@ import sy.medpro.watani.data.yearsPathFor
  */
 private fun MainViewModel.yearsTwinOf(path: String): Pair<String, ManifestFileEntry>? {
     val twinPath = yearsPathFor(path)
-    val twinEntry = twinPath?.let { _uiState.value.files[it] }
+    val twinEntry = twinPath?.let { uiStateFlow.value.files[it] }
     return if (twinPath != null && twinEntry != null) twinPath to twinEntry else null
 }
 
@@ -39,7 +39,7 @@ private suspend fun MainViewModel.runSectionDownload(
 ): Result<Int> {
     return if (twin != null) {
         repository.downloadSectionPair(path, entry, twin.first, twin.second) { p ->
-            _uiState.update { st ->
+            uiStateFlow.update { st ->
                 st.copy(
                     downloadingProgress = st.downloadingProgress +
                         (path to (p * 2f).coerceAtMost(1f)) +
@@ -49,7 +49,7 @@ private suspend fun MainViewModel.runSectionDownload(
         }
     } else {
         repository.downloadSection(path, entry) { p ->
-            _uiState.update { st -> st.copy(downloadingProgress = st.downloadingProgress + (path to p)) }
+            uiStateFlow.update { st -> st.copy(downloadingProgress = st.downloadingProgress + (path to p)) }
         }
     }
 }
@@ -83,8 +83,8 @@ private fun MainViewModel.downloadGateBlocks(path: String): Boolean {
         WorkerActivationApi.requiresActivation(path) &&
         !WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)
     when {
-        dawraLocked -> _uiState.update { it.copy(downloadError = FullDawraLock.LOCK_MESSAGE) }
-        needsActivation -> _activationPromptRequests.tryEmit(Unit)
+        dawraLocked -> uiStateFlow.update { it.copy(downloadError = FullDawraLock.LOCK_MESSAGE) }
+        needsActivation -> activationPromptRequestsFlow.tryEmit(Unit)
     }
     return dawraLocked || needsActivation
 }
@@ -103,7 +103,7 @@ internal fun MainViewModel.downloadSectionBody(path: String, entry: ManifestFile
     val twin = yearsTwinOf(path)
     val activePaths: Set<String> = setOfNotNull(path, twin?.first)
     viewModelScope.launch {
-        _uiState.update {
+        uiStateFlow.update {
             it.copy(
                 downloadingPaths = it.downloadingPaths + activePaths,
                 downloadingProgress = it.downloadingProgress +
@@ -140,7 +140,7 @@ private fun MainViewModel.applyDownloadSuccess(
     prefetchError: String?,
     mediaError: String?
 ) {
-    _uiState.update { st ->
+    uiStateFlow.update { st ->
         st.copy(
             downloadingPaths = st.downloadingPaths - activePaths,
             downloadingProgress = st.downloadingProgress - activePaths,
@@ -160,7 +160,7 @@ private fun MainViewModel.applyDownloadSuccess(
  * verbatim in batch 5.4): clears the active paths and maps the
  * error to its banner text. */
 private fun MainViewModel.applyDownloadFailure(activePaths: Set<String>, error: Throwable) {
-    _uiState.update {
+    uiStateFlow.update {
         it.copy(
             downloadingPaths = it.downloadingPaths - activePaths,
             downloadingProgress = it.downloadingProgress - activePaths,
@@ -205,7 +205,7 @@ private fun MainViewModel.applyDownloadFailure(activePaths: Set<String>, error: 
  * download surface behind it).
  */
 internal fun MainViewModel.redownloadSectionBody(path: String) {
-    val entry = _uiState.value.files[path] ?: return
+    val entry = uiStateFlow.value.files[path] ?: return
     downloadSection(path, entry)
 }
 
@@ -225,7 +225,7 @@ internal fun MainViewModel.refreshInstalledBanksInBackgroundBody() {
     viewModelScope.launch {
         try {
             repository.refreshInstalledBankSections(
-                excludePaths = _uiState.value.downloadingPaths
+                excludePaths = uiStateFlow.value.downloadingPaths
             )
         } catch (_: Exception) {
             // Silent by contract: a failed sweep keeps every
@@ -239,10 +239,10 @@ internal fun MainViewModel.refreshInstalledBanksInBackgroundBody() {
 /** Retries only the figure prefetch for the failed uworld
  * path — questions and enrichment are never re-downloaded. */
 internal fun MainViewModel.retryUworldMediaPrefetchBody() {
-    val path = _uiState.value.uworldMediaFailedPath ?: return
+    val path = uiStateFlow.value.uworldMediaFailedPath ?: return
     viewModelScope.launch {
         val error = prefetchUworldMedia(path)
-        _uiState.update { st ->
+        uiStateFlow.update { st ->
             st.copy(
                 downloadError = if (error != null) error
                     else if (st.uworldMediaFailedPath == path) null else st.downloadError,
@@ -256,10 +256,10 @@ internal fun MainViewModel.retryUworldMediaPrefetchBody() {
 /** Retries only the explanation prefetch for the failed path — the
  * questions are already on disk and are never re-downloaded. */
 internal fun MainViewModel.retryExplanationPrefetchBody() {
-    val path = _uiState.value.explanationFailedPath ?: return
+    val path = uiStateFlow.value.explanationFailedPath ?: return
     viewModelScope.launch {
         val error = prefetchExplanations(path)
-        _uiState.update { st ->
+        uiStateFlow.update { st ->
             st.copy(
                 downloadError = if (error != null) error
                     else if (st.explanationFailedPath == path) null else st.downloadError,

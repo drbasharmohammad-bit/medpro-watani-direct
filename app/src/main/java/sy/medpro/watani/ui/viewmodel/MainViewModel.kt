@@ -45,8 +45,8 @@ import sy.medpro.watani.ui.quiz.withUworldEnglish
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     internal val repository = WataniRepository(application)
 
-    internal val _uiState = MutableStateFlow(UiState())
-    val uiState: StateFlow<UiState> = _uiState.asStateFlow()
+    internal val uiStateFlow = MutableStateFlow(UiState())
+    val uiState: StateFlow<UiState> = uiStateFlow.asStateFlow()
 
     val downloadedSections: StateFlow<List<DownloadedSectionEntity>> = repository.downloadedSectionsFlow
         .stateIn(
@@ -73,7 +73,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // seed when it lands. Before M2, init decrypted and parsed
         // the entire manifest synchronously on the main thread.
         repository.cachedManifestSeed()?.let { seed ->
-            _uiState.update {
+            uiStateFlow.update {
                 it.copy(
                     manifestVersion = seed.version,
                     files = seed.files ?: emptyMap()
@@ -82,7 +82,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             repository.loadCachedManifestAsync()?.let { cached ->
-                _uiState.update {
+                uiStateFlow.update {
                     it.copy(
                         manifestVersion = cached.version,
                         files = cached.files ?: emptyMap()
@@ -95,11 +95,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun fetchManifest() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingManifest = true, manifestError = null) }
+            uiStateFlow.update { it.copy(isLoadingManifest = true, manifestError = null) }
             val result = repository.fetchManifest()
             result.fold(
                 onSuccess = { manifest ->
-                    _uiState.update {
+                    uiStateFlow.update {
                         it.copy(
                             isLoadingManifest = false,
                             manifestVersion = manifest.version,
@@ -116,7 +116,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     // the "connection error" wall. The error is still
                     // reported (banner), and a previously loaded manifest
                     // is never replaced by the registry.
-                    val fallbackFiles = if (_uiState.value.files.isEmpty()) {
+                    val fallbackFiles = if (uiStateFlow.value.files.isEmpty()) {
                         downloadedSections.value.associate { entity ->
                             entity.sectionPath to ManifestFileEntry(
                                 hash = entity.hash,
@@ -126,9 +126,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             )
                         }
                     } else {
-                        _uiState.value.files
+                        uiStateFlow.value.files
                     }
-                    _uiState.update {
+                    uiStateFlow.update {
                         it.copy(
                             isLoadingManifest = false,
                             manifestError = error.localizedMessage ?: "تعذر جلب الفهرس",
@@ -141,7 +141,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setTab(tab: AppTab) {
-        _uiState.update {
+        uiStateFlow.update {
             it.copy(
                 currentTab = tab,
                 backStack = emptyList(),
@@ -172,7 +172,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Step-by-step back navigation: every detail screen pushes the screen
      * it came from, so back restores it instead of jumping to Home. */
     private fun navigateTo(state: ScreenState) {
-        _uiState.update { current ->
+        uiStateFlow.update { current ->
             if (current.screenState == state) current
             else current.copy(
                 backStack = (current.backStack + current.screenState).takeLast(BACK_STACK_MAX_ENTRIES),
@@ -182,7 +182,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun goBack() {
-        _uiState.update { current ->
+        uiStateFlow.update { current ->
             val previous = current.backStack.lastOrNull()
             if (previous != null) current.copy(
                 backStack = current.backStack.dropLast(1),
@@ -193,11 +193,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearGateMessage() {
-        _uiState.update { it.copy(gateMessage = null) }
+        uiStateFlow.update { it.copy(gateMessage = null) }
     }
 
     fun navigateToHome() {
-        _uiState.update {
+        uiStateFlow.update {
             it.copy(backStack = emptyList(), screenState = ScreenState.Home, subjectYearsPath = null)
         }
     }
@@ -206,8 +206,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // «حسب السنوات»: مسار ملف سنوات المادة يُحسب من مسار
         // شاردتها ويُعرَض بالحالة فقط إن وُجد بالمانيفست — لغير
         // عائلة الجامعات يرجع yearsPathFor بـnull فلا أثر إطلاقًا.
-        val yearsPath = yearsPathFor(path)?.takeIf { _uiState.value.files.containsKey(it) }
-        _uiState.update { it.copy(subjectYearsPath = yearsPath) }
+        val yearsPath = yearsPathFor(path)?.takeIf { uiStateFlow.value.files.containsKey(it) }
+        uiStateFlow.update { it.copy(subjectYearsPath = yearsPath) }
         viewModelScope.launch {
             navigateTo(ScreenState.TopicSelection(path, subjectName))
         }
@@ -232,8 +232,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * tapped without a live activation must prompt, never open from
      * downloaded files that outlived the activation.
      */
-    internal val _activationPromptRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val activationPromptRequests: SharedFlow<Unit> = _activationPromptRequests.asSharedFlow()
+    internal val activationPromptRequestsFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val activationPromptRequests: SharedFlow<Unit> = activationPromptRequestsFlow.asSharedFlow()
 
     fun openTopicQuiz(path: String, topicName: String) {
         viewModelScope.launch {
@@ -246,14 +246,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     getApplication<Application>().applicationContext
                 )
                 if (!gate.allowed) {
-                    _uiState.update { it.copy(gateMessage = gate.userMessage) }
+                    uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
                     return@launch
                 }
                 // M4: re-check activation too — an expired token with no
                 // network fetch yet must not keep opening quizzes offline
                 // from files downloaded under the old activation.
                 if (!WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)) {
-                    _activationPromptRequests.tryEmit(Unit)
+                    activationPromptRequestsFlow.tryEmit(Unit)
                     return@launch
                 }
             }
@@ -312,7 +312,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 q.copy(questions = rendered, uwLangAr = ar)
             } ?: screen
         }
-        _uiState.update { current ->
+        uiStateFlow.update { current ->
             current.copy(
                 screenState = remap(current.screenState),
                 backStack = current.backStack.map { remap(it) }
@@ -332,11 +332,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     getApplication<Application>().applicationContext
                 )
                 if (!gate.allowed) {
-                    _uiState.update { it.copy(gateMessage = gate.userMessage) }
+                    uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
                     return@launch
                 }
                 if (!WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)) {
-                    _activationPromptRequests.tryEmit(Unit)
+                    activationPromptRequestsFlow.tryEmit(Unit)
                     return@launch
                 }
             }
@@ -376,11 +376,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     getApplication<Application>().applicationContext
                 )
                 if (!gate.allowed) {
-                    _uiState.update { it.copy(gateMessage = gate.userMessage) }
+                    uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
                     return@launch
                 }
                 if (!WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)) {
-                    _activationPromptRequests.tryEmit(Unit)
+                    activationPromptRequestsFlow.tryEmit(Unit)
                     return@launch
                 }
             }
@@ -407,7 +407,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // (FullDawraLock) — the entry tap shows the lock message
         // only and never navigates, whatever the activation state.
         if (FullDawraLock.isLocked) {
-            _uiState.update { it.copy(gateMessage = FullDawraLock.LOCK_MESSAGE) }
+            uiStateFlow.update { it.copy(gateMessage = FullDawraLock.LOCK_MESSAGE) }
             return
         }
         navigateTo(ScreenState.FullDawraList)
@@ -418,7 +418,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // 1.2.49 HARD LOCK: see openFullDawraList — no route into
         // the detail screen exists while the feature is locked.
         if (FullDawraLock.isLocked) {
-            _uiState.update { it.copy(gateMessage = FullDawraLock.LOCK_MESSAGE) }
+            uiStateFlow.update { it.copy(gateMessage = FullDawraLock.LOCK_MESSAGE) }
             return
         }
         navigateTo(ScreenState.FullDawraDetail(dawraName))
@@ -505,13 +505,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             .associate { it.sectionPath to it.hash }
         if (signature == fullDawraInputsSignature &&
-            (_uiState.value.fullDawraInputs.isNotEmpty() || _uiState.value.fullDawraFileInputs.isNotEmpty())
+            (uiStateFlow.value.fullDawraInputs.isNotEmpty() || uiStateFlow.value.fullDawraFileInputs.isNotEmpty())
         ) {
             return
         }
         fullDawraLoadRunning = true
         viewModelScope.launch {
-            _uiState.update { it.copy(fullDawraLoading = true) }
+            uiStateFlow.update { it.copy(fullDawraLoading = true) }
             try {
                 val shardPaths = signature.keys.filter { it.startsWith("questions/") }
                 // Light session-count index first (1.2.48, performance
@@ -551,12 +551,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     compareBy({ officialSubjectRank(it.subjectName) }, { it.subjectName })
                 )
                 fullDawraInputsSignature = signature
-                _uiState.update {
+                uiStateFlow.update {
                     it.copy(fullDawraInputs = inputs, fullDawraFileInputs = fileInputs)
                 }
             } finally {
                 fullDawraLoadRunning = false
-                _uiState.update { it.copy(fullDawraLoading = false) }
+                uiStateFlow.update { it.copy(fullDawraLoading = false) }
             }
         }
     }
@@ -575,7 +575,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // feature is locked, not even from a restored screen state
         // or a file already sitting in a student's cache.
         if (FullDawraLock.isLocked) {
-            _uiState.update { it.copy(gateMessage = FullDawraLock.LOCK_MESSAGE) }
+            uiStateFlow.update { it.copy(gateMessage = FullDawraLock.LOCK_MESSAGE) }
             return
         }
         viewModelScope.launch {
@@ -630,10 +630,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (representativePath != null && WorkerActivationApi.isRestrictedPath(representativePath)) {
             val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(context)
             if (!gate.allowed) {
-                _uiState.update { it.copy(gateMessage = gate.userMessage) }
+                uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
                 blocked = true
             } else if (!WorkerActivationApi.isActivated(context)) {
-                _activationPromptRequests.tryEmit(Unit)
+                activationPromptRequestsFlow.tryEmit(Unit)
                 blocked = true
             }
         }
