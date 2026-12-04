@@ -3,17 +3,14 @@ package sy.medpro.watani.data
 import android.content.Context
 import com.squareup.moshi.Moshi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import okhttp3.Response
 import java.io.File
-import kotlin.text.Charsets
 
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S14/T24:
 // cache-read family returns null = «unavailable» (callers render that state); other sites convert to Result.failure
@@ -72,6 +69,15 @@ class WataniRepository(context: Context) {
     // construction-order reason as [firstAid].
     val manifestStore: WataniManifestStore by lazy {
         WataniManifestStore(context, moshi, this)
+    }
+
+    // D16-C2 (wave 5, §4.3 seam (e)): the section-download core
+    // lives in WataniSectionDownloadRepository; its public
+    // getters below are one-line delegates so every existing
+    // caller is untouched. Lazy for the same construction-order
+    // reason as [firstAid].
+    val sectionDownloads: WataniSectionDownloadRepository by lazy {
+        WataniSectionDownloadRepository(context, moshi, this)
     }
 
     // D12/C7: clients come from the one NetworkFactory — split by
@@ -320,15 +326,6 @@ class WataniRepository(context: Context) {
             }
         }
 
-        /** The question-bank families swept by
-         * [refreshInstalledBankSections] (build 1.2.21; dawrat_sessions/
-         * added 1.2.32 so an installed standalone dawra file receives
-         * content corrections silently like every other bank file).
-         * Single-file packs (concepts.json and friends) are NOT bank
-         * sections and keep their own refresh paths. */
-        private val BANK_SECTION_PREFIXES =
-            listOf("questions/", "questions_en/", "dawrat_jami3at/", "uworld/", "dawrat_sessions/")
-
         /**
          * Total questions across the downloaded question-bank sections
          * (build 1.2.23, smart daily goal + widget). Reads the same
@@ -376,20 +373,13 @@ class WataniRepository(context: Context) {
     suspend fun fetchManifest(): Result<ManifestResponse> = manifestStore.fetchManifest()
 
 
-    internal fun getSectionFile(path: String): File {
-        val dir = File(context.filesDir, "sections_cache")
-        if (!dir.exists()) dir.mkdirs()
-        val sanitized = path.replace('/', '_').replace('\\', '_')
-        return File(dir, "$sanitized.json")
-    }
+    // D16-C2 (wave 5, §4.3 seam (e)): the section-download core
+    // lives in WataniSectionDownloadRepository (see
+    // [sectionDownloads]); these delegates keep every existing
+    // caller untouched.
+    internal fun getSectionFile(path: String): File = sectionDownloads.getSectionFile(path)
 
-    /** 1.2.70 M8: on-disk size of a downloaded section file (0 when
-     * absent) — the downloads surfaces show it so a student can see
-     * what each section costs on the device. A stat call only. */
-    fun sectionFileSizeBytes(path: String): Long {
-        val file = getSectionFile(path)
-        return if (file.exists()) file.length() else 0L
-    }
+    fun sectionFileSizeBytes(path: String): Long = sectionDownloads.sectionFileSizeBytes(path)
 
     /**
      * Silent best-effort refresh of an already-downloaded section
@@ -408,398 +398,57 @@ class WataniRepository(context: Context) {
     internal suspend fun fetchManifestForRefresh(): ManifestResponse? =
         manifestStore.fetchManifestForRefresh()
 
+    suspend fun refreshSectionIfStale(path: String): Boolean =
+        sectionDownloads.refreshSectionIfStale(path)
 
-    suspend fun refreshSectionIfStale(path: String): Boolean {
-        var result = false
-        try {
-            val manifest = fetchManifestForRefresh()
-            val entry = manifest?.files?.get(path)
-            val entity = downloadedSectionsState.value
-                .firstOrNull { it.sectionPath == path }
-            if (manifest != null && entry != null && sectionNeedsRefresh(entity, entry)) {
-                result = downloadSection(path, entry).isSuccess
-            }
-        } catch (e: Exception) {
-            result = false
-        }
-        return result
-    }
-
-    /**
-     * Bank auto-update (build 1.2.21): the self-loading packs refresh
-     * themselves on open via [refreshSectionIfStale], but the question
-     * banks never called it from any screen — an installed bank only
-     * updated when the student noticed the «تحميل» button return in
-     * the section list and pressed it. This applies the SAME stale
-     * check ([sectionNeedsRefresh] against a freshly fetched manifest)
-     * to every ALREADY-INSTALLED section of the bank families
-     * (questions/, questions_en/, dawrat_jami3at/, uworld/,
-     * dawrat_sessions/) and
-     * re-downloads the stale ones through the standard [downloadSection]
-     * path — atomic as always: size + family hash + real count are
-     * verified before install, and any failure keeps the working copy.
-     *
-     * Contract mirrors [refreshSectionIfStale]: best-effort and silent.
-     * Sections that were never installed are NEVER downloaded here
-     * (no entity -> skipped), the concepts pack is deliberately not
-     * part of this sweep (it has its own explicit Library download
-     * card), paths in [excludePaths] (a manual download in flight on
-     * the same file) are skipped, and any failure leaves the local
-     * copies untouched. Returns true when at least one section was
-     * actually updated.
-     */
-    suspend fun refreshInstalledBankSections(excludePaths: Set<String> = emptySet()): Boolean {
-        var result = false
-        try {
-            val manifest = fetchManifest().getOrNull()
-            val files = manifest?.files
-            if (files != null) {
-                // registry as each section lands.
-                val installed = downloadedSectionsState.value.filter { entity ->
-                    entity.sectionPath !in excludePaths &&
-                        BANK_SECTION_PREFIXES.any { entity.sectionPath.startsWith(it) }
-                }
-                val toRefresh = installed.mapNotNull { entity ->
-                    val entry = files[entity.sectionPath] ?: return@mapNotNull null
-                    if (sectionNeedsRefresh(entity, entry)) entity to entry else null
-                }
-                // Bounded parallelism (1.2.48, performance item 9): the
-                // per-section downloads are independent; the registry
-                // save reloads the full prefs state after each section
-                // lands, so concurrent saves stay consistent.
-                val results = ParallelFetch.mapBounded(
-                    toRefresh, ParallelFetch.DOWNLOAD_CONCURRENCY
-                ) { (entity, entry) ->
-                    downloadSection(entity.sectionPath, entry).isSuccess
-                }
-                results.any { it }
-                result = results.any { it }
-            }
-        } catch (e: Exception) {
-            result = false
-        }
-        return result
-    }
+    suspend fun refreshInstalledBankSections(excludePaths: Set<String> = emptySet()): Boolean =
+        sectionDownloads.refreshInstalledBankSections(excludePaths)
 
     // ------------------------------------------------------------------
     // Phase-2 hardening (Nov 2026): encrypted sections_cache.
-    // THE central read/write point for section files — every getter
-    // below reads through [readSectionText] and every save goes
-    // through [writeSectionText]/[writeSectionFile], which store
-    // AES-GCM ciphertext (see SectionCacheCrypto). Legacy plaintext
-    // files are migrated to encrypted form on first read there.
-    // (The ByteArray save variant was removed in 1.2.70: D5 made
-    // every section save stream from a verified file instead.)
+    // THE central read/write point for section files lives in
+    // WataniSectionDownloadRepository since D16-C2 (see
+    // [sectionDownloads]); these delegates keep every existing
+    // caller untouched.
     // ------------------------------------------------------------------
 
-    internal fun readSectionText(path: String): String? =
-        SectionCacheCrypto.readText(context, getSectionFile(path))
+    internal fun readSectionText(path: String): String? = sectionDownloads.readSectionText(path)
 
     internal fun writeSectionText(path: String, text: String): Boolean =
-        SectionCacheCrypto.writeText(getSectionFile(path), text)
+        sectionDownloads.writeSectionText(path, text)
 
-    /** D5: streaming install — encrypts a verified plaintext FILE
-     * into the section store without loading it into memory. */
     internal fun writeSectionFile(path: String, plainFile: File): Boolean =
-        SectionCacheCrypto.writeFile(getSectionFile(path), plainFile)
+        sectionDownloads.writeSectionFile(path, plainFile)
 
     suspend fun downloadSection(
         path: String,
         entry: ManifestFileEntry,
         onProgress: (Float) -> Unit = {}
-    ): Result<Int> = withContext(Dispatchers.IO) {
-        // 1.2.70 M8: refuse BEFORE the first byte when the device
-        // cannot hold the section plus the reserve — the old path
-        // died mid-download with a generic error on a full phone.
-        if (!DiskSpace.hasRoomFor(context.filesDir, entry.size ?: 0L)) {
-            return@withContext Result.failure(Exception(DiskSpace.INSUFFICIENT_MESSAGE))
-        }
-        val staged = stageSectionDownload(path, entry, onProgress)
-            .getOrElse { return@withContext Result.failure(it) }
-        installStagedSectionDownload(staged)
-    }
+    ): Result<Int> = sectionDownloads.downloadSection(path, entry, onProgress)
 
-    /**
-     * Pair-atomic download of a university subject and its «حسب
-     * السنوات» twin (cache audit fix F4, 1.2.45). Before this, the
-     * pair was downloaded as two sequential single downloads from
-     * the view model: a twin failure left the NEW subject file
-     * installed beside the OLD years file (version skew inside the
-     * pair), and a first download that died between the two left a
-     * subject file installed that no surface may present (the
-     * pair-up-to-date verdict hides it — no data loss, but the
-     * atomicity of بند 4 was incomplete).
-     *
-     * Both files are now STAGED first — fetched to their temp
-     * files and fully verified (size + family hash + real count
-     * via [SectionVerification]) — and only when BOTH verifications
-     * pass is either file written and registered. Any failure
-     * before the writes deletes both temps and leaves the working
-     * pair exactly as it was. Progress is reported across the pair
-     * (subject half, then twin half).
-     */
     suspend fun downloadSectionPair(
         path: String,
         entry: ManifestFileEntry,
         twinPath: String,
         twinEntry: ManifestFileEntry,
         onProgress: (Float) -> Unit = {}
-    ): Result<Int> = withContext(Dispatchers.IO) {
-        val staged = downloadSectionPairException(path, entry, twinPath, twinEntry, onProgress)
-            .getOrElse { return@withContext Result.failure(it) }
-        val (failure, backup) = downloadSectionPairFile(staged.first, staged.second, path)
-        if (failure != null) return@withContext failure
-        downloadSectionPairContent(staged.second, path, backup!!)
-    }
+    ): Result<Int> = sectionDownloads.downloadSectionPair(path, entry, twinPath, twinEntry, onProgress)
 
-    /** One fully downloaded + verified section file, staged in its
-     * temp file and ready to install (see [stageSectionDownload]).
-     * [computedHash] and [actualCount] are derived from the staged
-     * plaintext during verification — the registry never stores a
-     * verbatim copy of the manifest's declared values (F-01). */
-    internal class StagedSectionDownload(
-        val path: String,
-        val entry: ManifestFileEntry,
-        val tempFile: File,
-        val computedHash: String,
-        val actualCount: Int
-    )
-
-    /**
-     * The fetch + verify half of a section download: device gate,
-     * gateway/Pages fetch into the temp file (Range-resumed), then
-     * F-01/F-02 verification of the staged plaintext (manifest size
-     * + family hash, then the real parsed count via
-     * [SectionVerification]). NOTHING is written to the section
-     * cache and nothing is registered here — that is
-     * [installStagedSectionDownload], so [downloadSectionPair] can
-     * stage two files and install them only when both verify.
-     *
-     * Temp-file discipline matches the historical single download:
-     * a verification failure deletes the temp (its bytes are proven
-     * wrong); a network/auth failure KEEPS it, so a later attempt
-     * resumes via Range instead of restarting.
-     */
     internal suspend fun stageSectionDownload(
         path: String,
         entry: ManifestFileEntry,
         onProgress: (Float) -> Unit = {}
-    ): Result<StagedSectionDownload> = withContext(Dispatchers.IO) {
-        try {
-            val file = getSectionFile(path)
-            val tempFile = File(file.parentFile, "${file.name}.tmp")
+    ): Result<WataniSectionDownloadRepository.StagedSectionDownload> =
+        sectionDownloads.stageSectionDownload(path, entry, onProgress)
 
-            // 1.2.67 weak-connection fix: the fetch runs under
-            // SectionDownloadRetry — a mid-body drop on a flaky
-            // connection no longer kills the attempt; it backs off
-            // (2s/5s/12s, 3 retries) and resumes by Range from the
-            // temp bytes already on disk. Terminal decisions (gate,
-            // activation) surface immediately, unchanged.
-            SectionDownloadRetry.run {
-                fetchSectionToTemp(path, entry, tempFile, onProgress)
-            }.getOrElse { return@withContext Result.failure(it) }
-
-            // Phase-2 hardening (Nov 2026) — verification order is
-            // UNCHANGED, only the final persisted form changed:
-            // F-01/F-02 verification still runs on the PLAINTEXT bytes
-            // (the downloaded temp file), BEFORE anything is saved;
-            // the section is then stored ENCRYPTED (SectionCacheCrypto)
-            // and the plaintext temp is deleted, so no plaintext
-            // question JSON ever persists in sections_cache. The old
-            // working copy is replaced only by the checked encrypted
-            // write (F-07 spirit): a failed verification or a failed
-            // encryption leaves the previously installed copy untouched.
-            // D5: verification streams the staged file — size from
-            // its length, family hash computed in 64 KB chunks
-            // (incremental Blake2b / SHA-256); the file is never
-            // read whole into a ByteArray. The count parse below is
-            // the one remaining text read (a single String).
-            val mismatch = SectionVerification.manifestMismatch(
-                path, tempFile, entry.size, entry.hash
-            )
-            if (mismatch != null) {
-                tempFile.delete()
-                return@withContext Result.failure(Exception(mismatch))
-            }
-            val computedHash = SectionVerification.manifestHashHex(path, tempFile)
-
-            // F-02/F-03/F-04: content verification (pure core in
-            // SectionVerification): real parse + honest declared-count
-            // comparison, no coerced counts anywhere.
-            val jsonString = tempFile.readText(Charsets.UTF_8)
-            val actualCount = try {
-                SectionVerification.verifySectionCount(path, jsonString, moshi)
-            } catch (e: IllegalStateException) {
-                tempFile.delete()
-                return@withContext Result.failure(Exception(e.message))
-            }
-
-            Result.success(
-                StagedSectionDownload(
-                    path = path,
-                    entry = entry,
-                    tempFile = tempFile,
-                    computedHash = computedHash,
-                    actualCount = actualCount
-                )
-            )
-        } catch (e: ActivationRevokedException) {
-            // Typed revocation passes through unwrapped (M3): callers
-            // distinguish it from ordinary download failures.
-            Result.failure(e)
-        } catch (e: Exception) {
-            Result.failure(Exception("تعذر التحميل — تحقق من اتصال الإنترنت وحاول مجددًا.", e))
-        }
-    }
-
-    /**
-     * The fetch half of staging: device gate, gateway/Pages request
-     * (Range-resumed against the temp file), auth/status checks and
-     * the body copy into [tempFile]. Failures are the historical
-     * download failures, unchanged; exceptions propagate to the
-     * caller's catch (which wraps them, M3).
-     */
-    private fun fetchSectionToTemp(
-        path: String,
-        entry: ManifestFileEntry,
-        tempFile: File,
-        onProgress: (Float) -> Unit
-    ): Result<Unit> {
-        // M8: device-integrity gate at the restricted-download entry.
-        // Blocked devices never reach the gateway (and never get a
-        // partial file to keep). 1.2.47: the gate guards content that
-        // requires activation — the free-bank subjects are free
-        // content and download without it, like any free section.
-        val gateFailure = if (WorkerActivationApi.requiresActivation(path)) {
-            val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(context)
-            // 1.2.67: a gate refusal is a decision, not network
-            // weather — marked terminal so SectionDownloadRetry
-            // never retries it (message text unchanged).
-            if (gate.allowed) null else TerminalSectionFetchException(
-                gate.userMessage ?: "المحتوى المحمي غير متاح على هذا الجهاز."
-            )
-        } else {
-            null
-        }
-        // THE fetch-layer switch point (Team 1): restricted paths
-        // (questions/, dawrat/, dawrat_jami3at/, uworld/,
-        // explanations/, books/, library.json) are fetched via the
-        // Worker gateway with the activation token; free paths keep
-        // fetching directly from Pages, unchanged. Null = restricted
-        // but no usable token -> activation prompt, never a direct fetch.
-        val baseRequest = if (gateFailure == null) {
-            WorkerActivationApi.contentRequest(context, path)
-        } else {
-            null
-        }
-        return when {
-            gateFailure != null -> Result.failure(gateFailure)
-            baseRequest == null -> Result.failure(
-                // 1.2.67: terminal for the retry policy (no token
-                // can appear by retrying) — message unchanged.
-                TerminalSectionFetchException("هذا القسم يحتاج كود تفعيل — فعّل حسابك من نافذة التفعيل أولاً.")
-            )
-            else -> executeSectionFetch(path, entry, tempFile, baseRequest, onProgress)
-        }
-    }
-
-    /** Executes the built section request into [tempFile]:
-     * Range resume, the 416 stale-range restart (detector fix b5:
-     * a temp longer than a shrunk origin file restarts from zero
-     * instead of looping on the same bad Range — the gateway now
-     * passes 416 through instead of masking it as 502), then the
-     * auth/status checks and the body copy. F-13: the response is
-     * closed on EVERY exit path (use{}), including the early
-     * 401/403 and HTTP-failure branches — an interrupted download
-     * on a weak network must not leak connections or leave the
-     * resume temp file unflushed. */
-    private fun executeSectionFetch(
-        path: String,
-        entry: ManifestFileEntry,
-        tempFile: File,
-        baseRequest: okhttp3.Request,
-        onProgress: (Float) -> Unit
-    ): Result<Unit> {
-        val (resp, existingBytes) = executeSectionFetchHeader(path, tempFile, baseRequest)
-        val state = CopySectionBodyToTempState(resp, path, tempFile, existingBytes, entry)
-        return executeSectionFetchException(resp, path, state, onProgress)
-    }
-
-    /** Streams a section response body into [tempFile], resuming
-     * from [existingBytes] when the server answered 206 (A1: a 200
-     * answer discards the partial temp and restarts from zero). */
     internal fun copySectionBodyToTemp(
         state: CopySectionBodyToTempState,
         onProgress: (Float) -> Unit
-    ): Result<Unit> {
-        val (failure, ready) = copySectionBodyToTempException(state)
-        return failure ?: copySectionBodyToTempFileOutputStream(state, ready!!, onProgress)
-    }
+    ): Result<Unit> = sectionDownloads.copySectionBodyToTemp(state, onProgress)
 
-    /**
-     * The install half of a section download: the staged, verified
-     * plaintext is stored ENCRYPTED through the central write point,
-     * the temp is deleted, and the section is registered with the
-     * hash/count computed during verification. A failed write
-     * deletes the temp and leaves the previously installed copy
-     * untouched.
-     */
-    internal fun installStagedSectionDownload(staged: StagedSectionDownload): Result<Int> {
-        // D5: the GCM encryption streams from the staged temp file
-        // directly (ContentEncryption.encryptFile) — no in-memory
-        // copy of the section exists at install time.
-        if (!writeSectionFile(staged.path, staged.tempFile)) {
-            staged.tempFile.delete()
-            return Result.failure(Exception("تعذر حفظ ملف القسم على الجهاز — أعد المحاولة."))
-        }
-        staged.tempFile.delete()
-
-        // F-01: the registry stores the hash COMPUTED from the
-        // verified plaintext (never a verbatim copy of entry.hash),
-        // so isSectionUpToDate compares two independently derived
-        // values and a swapped/corrupt file cannot look current.
-        val entity = DownloadedSectionEntity(
-            sectionPath = staged.path,
-            version = staged.entry.version ?: "1.0",
-            hash = staged.computedHash,
-            count = staged.actualCount,
-            downloadedAt = System.currentTimeMillis()
-        )
-        saveDownloadedSection(entity)
-        // Gentle lease: a successful restricted download is a
-        // successful server verification.
-        if (WorkerActivationApi.requiresActivation(staged.path)) {
-            WorkerActivationApi.noteServerVerified(context)
-        }
-        // «زوادة الطالب» (1.2.51): a full national-bank subject
-        // download brings the subject's tips pack with it — the
-        // pack entry comes from the same manifest snapshot family
-        // (fetchManifestForRefresh), and the hook is fire-and-forget:
-        // a tips failure can never fail or delay the bank download.
-        if (staged.path.startsWith("questions/")) {
-            val tipsSubject = staged.path.removePrefix("questions/")
-                .removeSuffix(".json")
-            if (TipsContract.isTipsSubject(tipsSubject)) {
-                                // FIRE-AND-FORGET (1.2.70 M11, unified wording): this launch is
-                        // deliberately ownerless — a short, self-contained, fully
-                        // try/caught side effect whose result nobody awaits and whose
-                        // loss on process death is acceptable (the durable state lives
-                        // on disk / is re-driven by the next trigger). Do NOT convert
-                        // it into a stored Job unless a caller needs its result or its
-                        // cancellation; if it ever grows a result, it moves to a
-                        // lifecycle-owned scope instead.
-                kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-                    try {
-                        val tipsEntry = fetchManifestForRefresh()?.files
-                            ?.get(TipsContract.packPath(tipsSubject))
-                        TipsRepository.ensurePack(context, tipsSubject, tipsEntry)
-                    } catch (_: Exception) {
-                    }
-                }
-            }
-        }
-        return Result.success(staged.actualCount)
-    }
+    internal fun installStagedSectionDownload(
+        staged: WataniSectionDownloadRepository.StagedSectionDownload
+    ): Result<Int> = sectionDownloads.installStagedSectionDownload(staged)
 
     suspend fun getSubjectEnvelope(path: String): SubjectEnvelope? = pack.getSubjectEnvelope(path)
 
@@ -893,52 +542,10 @@ class WataniRepository(context: Context) {
         tempFile: File,
         expectedSize: Long = 0L,
         onProgress: (Float) -> Unit = {}
-    ): Result<File> {
-        var lastError: Exception? = null
-        var attempt = 0
-        var result: Result<File>? = null
-        while (result == null) {
-            try {
-                result = fetchToTempAttemptOutcome(requestFor(), tempFile) { base ->
-                    mediaDownloads.attemptFetch(base, tempFile, expectedSize, onProgress)
-                }
-            } catch (e: java.io.IOException) {
-                // Network failure: the partial is KEPT for resume.
-                lastError = e
-            } catch (e: Exception) {
-                // Non-transport failure: not retried blindly, and the
-                // partial is still kept (only verification deletes).
-                result = Result.failure(e)
-            }
-            if (result == null) {
-                attempt++
-                if (attempt > SectionDownloadRetryPolicy.MAX_RETRIES) {
-                    result = Result.failure(lastError ?: Exception("تعذر إكمال التحميل"))
-                } else {
-                    delay(SectionDownloadRetryPolicy.backoffMs(attempt))
-                }
-            }
-        }
-        return result!!
-    }
+    ): Result<File> = sectionDownloads.fetchToTempResumable(requestFor, tempFile, expectedSize, onProgress)
 
-    /** Installs a completed temp over its target (rename, copy
-     * fallback — the BookletDownloadManager discipline). */
     internal fun installTempFile(tempFile: File, targetFile: File): Boolean =
-        tempFile.exists() && run {
-            if (targetFile.exists()) targetFile.delete()
-            if (tempFile.renameTo(targetFile)) {
-                true
-            } else {
-                try {
-                    tempFile.copyTo(targetFile, overwrite = true)
-                    tempFile.delete()
-                    targetFile.exists() && targetFile.length() > 0L
-                } catch (_: Exception) {
-                    false
-                }
-            }
-        }
+        sectionDownloads.installTempFile(tempFile, targetFile)
 
     fun getUworldMediaFile(fileName: String): File = mediaDownloads.getUworldMediaFile(fileName)
 

@@ -3,7 +3,7 @@ package sy.medpro.watani.data
 import java.io.File
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import sy.medpro.watani.data.WataniRepository.StagedSectionDownload
+import sy.medpro.watani.data.WataniSectionDownloadRepository.StagedSectionDownload
 
 /** §3.1 state bundle for the section body copy (batch 5.1): the six
  * copySectionBodyToTemp parameters above the LongParameterList
