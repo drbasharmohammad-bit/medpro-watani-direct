@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.FirstAidBookletDto
 import sy.medpro.watani.data.FirstAidIndexDto
 import sy.medpro.watani.data.WataniRepository
+import sy.medpro.watani.ui.library.PdfViewerArgs
 import sy.medpro.watani.ui.library.PdfViewerScreen
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
@@ -113,6 +114,7 @@ internal fun FaPdfDestination(
             // width-governed reading column). Recents from
             // inside the reader open as new Pdf destinations.
             PdfViewerScreen(
+                PdfViewerArgs(
                 pdfFile = state.file,
                 title = state.title,
                 onBack = callbacks.onBack,
@@ -122,6 +124,7 @@ internal fun FaPdfDestination(
                 // hides its bars during reading here too.
                 onFullscreenChange = onReaderFullscreenChange,
                 onOpenRecent = { f, t -> callbacks.onOpenRecent(f, t) }
+                )
             )
         }
         2 -> FaPdfFailedBox(pdfGateError, callbacks.onBack)

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonStore
+import sy.medpro.watani.ui.library.PdfViewerArgs
 import sy.medpro.watani.ui.library.PdfViewerScreen
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.brandInk
@@ -131,10 +132,12 @@ private fun DavDestHost(
         is DavDest.Exit -> DavidsonExitScreen(store, d.lang, d.unitId, onPop)
         is DavDest.Cumulative -> DavidsonCumulativeScreen(store, d.lang, onPop)
         is DavDest.Pdf -> PdfViewerScreen(
+            PdfViewerArgs(
             pdfFile = d.file,
             title = d.title,
             onBack = onPop,
             onFullscreenChange = onReaderFullscreenChange
+            )
         )
     }
 }

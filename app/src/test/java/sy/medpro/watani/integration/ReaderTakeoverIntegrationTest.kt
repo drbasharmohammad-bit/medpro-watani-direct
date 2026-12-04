@@ -15,6 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import sy.medpro.watani.ui.library.PdfViewerArgs
 import sy.medpro.watani.ui.library.PdfViewerScreen
 import sy.medpro.watani.ui.theme.WataniTheme
 import java.io.File
@@ -57,10 +58,12 @@ class ReaderTakeoverIntegrationTest {
             WataniTheme(darkTheme = false) {
                 if (showReader) {
                     PdfViewerScreen(
+                        PdfViewerArgs(
                         pdfFile = missing,
                         title = "كتيّب اختبار التكامل",
                         onBack = {},
                         onFullscreenChange = { fullscreenEvents.add(it) }
+                        )
                     )
                 }
             }
@@ -105,9 +108,11 @@ class ReaderTakeoverIntegrationTest {
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
                 PdfViewerScreen(
+                    PdfViewerArgs(
                     pdfFile = corrupt,
                     title = "كتيّب تالف للاختبار",
                     onBack = {}
+                    )
                 )
             }
         }
@@ -146,9 +151,11 @@ class ReaderTakeoverIntegrationTest {
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
                 PdfViewerScreen(
+                    PdfViewerArgs(
                     pdfFile = book,
                     title = "كتيّب حدود المحرك",
                     onBack = {}
+                    )
                 )
             }
         }

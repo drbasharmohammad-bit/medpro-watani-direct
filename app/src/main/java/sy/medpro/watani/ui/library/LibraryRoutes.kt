@@ -204,6 +204,7 @@ internal fun LibraryBookletReader(
 ) {
     val context = holder.context
     PdfViewerScreen(
+        PdfViewerArgs(
         pdfFile = booklet.file,
         title = booklet.title,
         onBack = {
@@ -231,6 +232,7 @@ internal fun LibraryBookletReader(
                 holder.currentBooklet = BookletReaderState(file, title, file.absolutePath)
             }
         }
+        )
     )
 }
 

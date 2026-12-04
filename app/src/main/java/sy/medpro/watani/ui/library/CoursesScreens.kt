@@ -318,6 +318,7 @@ private fun OpenLessonView(
 ) {
     if (opened.isPdf) {
         PdfViewerScreen(
+            PdfViewerArgs(
             pdfFile = opened.file,
             title = opened.title,
             onBack = {
@@ -331,6 +332,7 @@ private fun OpenLessonView(
                 onReaderFullscreenChange?.invoke(false)
             },
             onFullscreenChange = onReaderFullscreenChange
+            )
         )
     } else {
         VideoPlayerScreen(

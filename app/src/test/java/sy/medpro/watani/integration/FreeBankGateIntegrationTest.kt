@@ -28,6 +28,7 @@ import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.ui.firstaid.BookletRow
 import sy.medpro.watani.ui.firstaid.FirstAidBookletOpener
 import sy.medpro.watani.ui.firstaid.bookletDisplayTitle
+import sy.medpro.watani.ui.library.PdfViewerArgs
 import sy.medpro.watani.ui.library.PdfViewerScreen
 import sy.medpro.watani.ui.theme.WataniTheme
 import java.io.File
@@ -202,9 +203,11 @@ class FreeBankGateIntegrationTest {
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
                 PdfViewerScreen(
+                    PdfViewerArgs(
                     pdfFile = corrupt,
                     title = "كتيّب اختبار",
                     onBack = {}
+                    )
                 )
             }
         }
