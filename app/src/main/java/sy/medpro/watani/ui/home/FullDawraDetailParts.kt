@@ -35,13 +35,6 @@ import sy.medpro.watani.ui.library.libGoldTint
 import sy.medpro.watani.ui.library.libHeading
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 
-/** The callbacks of [dawraDetailItems], bundled so the items
- * builder keeps its data inputs separate. */
-internal class DawraDetailCallbacks(
-    val onDownloadSection: (String, ManifestFileEntry) -> Unit,
-    val onStart: () -> Unit
-)
-
 /** The detail screen's whole lazy column: header, start button,
  * the standalone-file block, the missing-subjects machinery and
  * the per-subject counts. */

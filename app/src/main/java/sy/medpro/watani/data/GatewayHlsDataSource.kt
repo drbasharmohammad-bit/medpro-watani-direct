@@ -94,26 +94,13 @@ class GatewayHlsDataSource(
      * resuming), executes it and applies the revocation / failure
      * handling; the caller owns the successful response. */
     private fun executeGatewayRequest(dataSpec: DataSpec, uri: Uri): Response {
-        val builder = gatewayBaseRequest(uri).newBuilder()
+        val builder = gatewayBaseRequest(context, uri).newBuilder()
         if (dataSpec.position > 0) {
             builder.header("Range", "bytes=${dataSpec.position}-")
         }
         val resp = executeGatewayCall(builder)
-        checkGatewayResponse(resp)
+        checkGatewayResponse(context, resp)
         return resp
-    }
-
-    /** The activation-gated base request for [uri]: an invalid
-     * URL and a missing activation both fail as [IOException]
-     * here, exactly as [executeGatewayRequest] failed inline. */
-    private fun gatewayBaseRequest(uri: Uri): Request {
-        val baseRequest = try {
-            WorkerActivationApi.contentRequestForUrl(context, uri.toString())
-        } catch (e: IllegalArgumentException) {
-            throw IOException("Invalid content URL", e)
-        }
-        return baseRequest
-            ?: throw IOException("المكتبة تحتاج كود تفعيل — فعّل حسابك أولاً.")
     }
 
     /** Executes the built gateway call; any transport failure
@@ -123,23 +110,6 @@ class GatewayHlsDataSource(
             client.newCall(builder.build()).execute()
         } catch (e: Exception) {
             throw IOException("Gateway request failed", e)
-        }
-    }
-
-    /** The revocation / failure handling of a gateway response,
-     * in [executeGatewayRequest]'s original evaluation order. */
-    private fun checkGatewayResponse(resp: Response) {
-        if (resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN) {
-            // M3, same as the download paths: proven revocation clears
-            // the activation, wipes restricted downloads and prompts.
-            resp.close()
-            WorkerActivationApi.notifyActivationLost(context)
-            throw IOException("انتهى التفعيل على هذا الجهاز — أعد إدخال كود التفعيل.")
-        }
-        if (!resp.isSuccessful && resp.code != HTTP_PARTIAL_CONTENT) {
-            val code = resp.code
-            resp.close()
-            throw IOException("Gateway answered HTTP $code")
         }
     }
 
@@ -248,10 +218,13 @@ class GatewayHlsDataSource(
 
     companion object {
         // Wave5-C4: named constants (values byte-identical).
+        // The three response codes are internal (not private) so
+        // the top-level checkGatewayResponse in this file can name
+        // them through the companion.
         private const val HTTP_OK = 200
-        private const val HTTP_PARTIAL_CONTENT = 206
-        private const val HTTP_UNAUTHORIZED = 401
-        private const val HTTP_FORBIDDEN = 403
+        internal const val HTTP_PARTIAL_CONTENT = 206
+        internal const val HTTP_UNAUTHORIZED = 401
+        internal const val HTTP_FORBIDDEN = 403
 
         // Same pinning + generous timeouts shape as the repository's
         // client: segment fetches on weak networks must not be cut by
@@ -261,5 +234,42 @@ class GatewayHlsDataSource(
             sy.medpro.watani.security.NetworkFactory.client(
                 sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
             )
+    }
+}
+
+/** The activation-gated base request for [uri]: an invalid
+ * URL and a missing activation both fail as [IOException]
+ * here, exactly as [GatewayHlsDataSource.executeGatewayRequest]
+ * failed inline. Top-level (the class is at its function-count
+ * gate): the context arrives as a parameter. */
+private fun gatewayBaseRequest(context: Context, uri: Uri): Request {
+    val baseRequest = try {
+        WorkerActivationApi.contentRequestForUrl(context, uri.toString())
+    } catch (e: IllegalArgumentException) {
+        throw IOException("Invalid content URL", e)
+    }
+    return baseRequest
+        ?: throw IOException("المكتبة تحتاج كود تفعيل — فعّل حسابك أولاً.")
+}
+
+/** The revocation / failure handling of a gateway response,
+ * in [GatewayHlsDataSource.executeGatewayRequest]'s original
+ * evaluation order. Top-level for the same reason as
+ * [gatewayBaseRequest]. */
+private fun checkGatewayResponse(context: Context, resp: Response) {
+    if (
+        resp.code == GatewayHlsDataSource.HTTP_UNAUTHORIZED ||
+        resp.code == GatewayHlsDataSource.HTTP_FORBIDDEN
+    ) {
+        // M3, same as the download paths: proven revocation clears
+        // the activation, wipes restricted downloads and prompts.
+        resp.close()
+        WorkerActivationApi.notifyActivationLost(context)
+        throw IOException("انتهى التفعيل على هذا الجهاز — أعد إدخال كود التفعيل.")
+    }
+    if (!resp.isSuccessful && resp.code != GatewayHlsDataSource.HTTP_PARTIAL_CONTENT) {
+        val code = resp.code
+        resp.close()
+        throw IOException("Gateway answered HTTP $code")
     }
 }
