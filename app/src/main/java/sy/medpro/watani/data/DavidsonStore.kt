@@ -582,26 +582,28 @@ class DavidsonStore(context: Context) {
         var finished = false
         for (attempt in 0 until MAX_FETCH_ATTEMPTS) {
             if (finished) break
-            val streamed = streamToTemp(url, tmp)
-            if (streamed != null) {
-                val (written, sha16, contentLength) = streamed
-                val verified = DavidsonAccess.downloadMatchesManifest(
-                    written, sha16, entry?.size, entry?.hash, contentLength
-                )
-                if (verified && tmp.renameTo(target)) {
-                    outcome = true
-                    finished = true
-                } else {
-                    // Verification failure is not retried against the same
-                    // bytes' source more than the bounded loop allows;
-                    // the temp is discarded either way.
-                    tmp.delete()
-                    if (verified) finished = true // rename failed: keep any old target
-                }
-            }
+            val (won, done) = downloadAttempt(url, tmp, target, entry)
+            if (won) outcome = true
+            finished = done
             if (!finished) backoffBeforeRetry(attempt)
         }
         return outcome
+    }
+
+    /** One [downloadBinary] attempt: stream + verify + rename; returns (outcome, finished) for the bounded loop, verbatim. */
+    private fun downloadAttempt(url: String, tmp: File, target: File, entry: DavidsonManifestEntryDto?): Pair<Boolean, Boolean> {
+        val streamed = streamToTemp(url, tmp) ?: return Pair(false, false)
+        val (written, sha16, contentLength) = streamed
+        val verified = DavidsonAccess.downloadMatchesManifest(written, sha16, entry?.size, entry?.hash, contentLength)
+        return if (verified && tmp.renameTo(target)) {
+            Pair(true, true)
+        } else {
+            // Verification failure is not retried against the same
+            // bytes' source more than the bounded loop allows;
+            // the temp is discarded either way.
+            tmp.delete()
+            Pair(false, verified) // rename failed: keep any old target
+        }
     }
 
     /**
@@ -622,30 +624,40 @@ class DavidsonStore(context: Context) {
         var finished = false
         for (attempt in 0 until MAX_FETCH_ATTEMPTS) {
             if (finished) break
-            val streamed = streamToTemp(url, tmp)
-            if (streamed != null) {
-                val (written, sha16, contentLength) = streamed
-                val verified = DavidsonAccess.downloadMatchesManifest(
-                    written, sha16, entry?.size, entry?.hash, contentLength
-                )
-                if (!verified) {
-                    tmp.delete()
-                    finished = true
-                } else {
-                    val unchanged = target.length() == written && sha256File16(target) == sha16
-                    if (unchanged) {
-                        tmp.delete()
-                    } else {
-                        val replaced = tmp.renameTo(target)
-                        if (!replaced) tmp.delete()
-                        outcome = replaced
-                    }
-                    finished = true
-                }
+            replaceAttempt(url, tmp, target, entry)?.let { result ->
+                if (result.first) outcome = true
+                finished = result.second
             }
             if (!finished) backoffBeforeRetry(attempt)
         }
         return outcome
+    }
+
+    /** One [replaceFromDownload] attempt: stream + verify + replace only when the cached copy differs;
+     * (outcome, finished), or null when the stream failed and the loop should retry. */
+    private fun replaceAttempt(url: String, tmp: File, target: File, entry: DavidsonManifestEntryDto?): Pair<Boolean, Boolean>? {
+        return when (val streamed = streamToTemp(url, tmp)) {
+            null -> null
+            else -> {
+                val (written, sha16, contentLength) = streamed
+                val verified = DavidsonAccess.downloadMatchesManifest(written, sha16, entry?.size, entry?.hash, contentLength)
+                if (!verified) {
+                    tmp.delete()
+                    Pair(false, true)
+                } else {
+                    val unchanged = target.length() == written && sha256File16(target) == sha16
+                    val replaced = if (unchanged) {
+                        tmp.delete()
+                        false
+                    } else {
+                        val renamed = tmp.renameTo(target)
+                        if (!renamed) tmp.delete()
+                        renamed
+                    }
+                    Pair(replaced, true)
+                }
+            }
+        }
     }
 
     private fun backoffBeforeRetry(attempt: Int) {

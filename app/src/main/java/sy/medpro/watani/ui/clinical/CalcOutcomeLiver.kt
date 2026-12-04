@@ -103,11 +103,10 @@ internal object CalcLiverCardioSpecs {
         val pcr = inputs["pcr"]
         val pna = inputs["pna"]
         val ucr = inputs["ucr"]
+        val rejection = fenaRejection(pcr, pna, ucr)
         return when {
             una == null || pcr == null || pna == null || ucr == null -> missingInputs()
-            pcr != null && pcr <= 0.0 -> CalcOutcome.Rejected("كرياتينين المصل يجب أن يكون أكبر من صفر")
-            pna != null && pna <= 0.0 -> CalcOutcome.Rejected("صوديوم المصل يجب أن يكون أكبر من صفر")
-            ucr != null && ucr <= 0.0 -> CalcOutcome.Rejected("كرياتينين البول يجب أن يكون أكبر من صفر")
+            rejection != null -> rejection
             else -> {
                 val v = (una * pcr) / (pna * ucr) * PERCENT_FACTOR
                 val rv = roundTo(v, 2)
@@ -126,11 +125,10 @@ internal object CalcLiverCardioSpecs {
         val pcr = inputs["pcr"]
         val purea = inputs["purea"]
         val ucr = inputs["ucr"]
+        val rejection = feureaRejection(pcr, purea, ucr)
         return when {
             uurea == null || pcr == null || purea == null || ucr == null -> missingInputs()
-            pcr != null && pcr <= 0.0 -> CalcOutcome.Rejected("كرياتينين المصل يجب أن يكون أكبر من صفر")
-            purea != null && purea <= 0.0 -> CalcOutcome.Rejected("يوريا المصل يجب أن تكون أكبر من صفر")
-            ucr != null && ucr <= 0.0 -> CalcOutcome.Rejected("كرياتينين البول يجب أن يكون أكبر من صفر")
+            rejection != null -> rejection
             else -> {
                 val v = (uurea * pcr) / (purea * ucr) * PERCENT_FACTOR
                 val rv = roundTo(v, 0)
@@ -149,11 +147,10 @@ internal object CalcLiverCardioSpecs {
         val inr = inputs["inr"]
         val creat = inputs["creatinine"]
         val dialysisRaw = inputs["dialysis"]
+        val rejection = meldRejection(bili, inr, creat)
         return when {
             bili == null || inr == null || creat == null || dialysisRaw == null -> missingInputs()
-            bili != null && bili <= 0.0 -> CalcOutcome.Rejected("البيليروبين يجب أن يكون أكبر من صفر (تُستخدم قيمته في لوغاريتم)")
-            inr != null && inr <= 0.0 -> CalcOutcome.Rejected("INR يجب أن يكون أكبر من صفر (تُستخدم قيمته في لوغاريتم)")
-            creat != null && creat <= 0.0 -> CalcOutcome.Rejected("الكرياتينين يجب أن يكون أكبر من صفر (تُستخدم قيمته في لوغاريتم)")
+            rejection != null -> rejection
             else -> {
                 val dialysis = dialysisRaw >= FLAG_TRUE_THRESHOLD
                 // On dialysis the effective creatinine is set to 4.0 by definition.
@@ -163,14 +160,7 @@ internal object CalcLiverCardioSpecs {
                 val c = minOf(maxOf(effCreat, 1.0), MELD_CREATININE_CLAMP_MAX)
                 val raw = MELD_COEF_BILIRUBIN * ln(b) + MELD_COEF_INR * ln(i) + MELD_COEF_CREATININE * ln(c) + MELD_INTERCEPT
                 val v = minOf(maxOf(raw.roundToInt(), MELD_SCORE_MIN), MELD_SCORE_MAX)
-                val band = when {
-                    v < MELD_BAND_1_MAX -> "وفيات 3 أشهر نحو 2%"
-                    v <= MELD_BAND_2_MAX -> "وفيات 3 أشهر نحو 6%"
-                    v <= MELD_BAND_3_MAX -> "وفيات 3 أشهر نحو 20%"
-                    v <= MELD_BAND_4_MAX -> "وفيات 3 أشهر نحو 53%"
-                    else -> "وفيات 3 أشهر نحو 71%"
-                }
-                CalcOutcome.Value("MELD = $v — $band")
+                CalcOutcome.Value("MELD = $v — ${meldBand(v)}")
             }
         }
     }
@@ -187,27 +177,13 @@ internal object CalcLiverCardioSpecs {
                 // without this branch a low-MELD hyponatremic patient was
                 // inflated absurdly (MELD 8 / Na 125 computed 21, not 8).
                 val vFloor = minOf(maxOf(meld.roundToInt(), MELD_SCORE_MIN), MELD_SCORE_MAX)
-                val floorBand = when {
-                    vFloor < MELD_BAND_1_MAX -> "وفيات 3 أشهر نحو 2% (بمقياس MELD)"
-                    vFloor <= MELD_BAND_2_MAX -> "وفيات 3 أشهر نحو 6% (بمقياس MELD)"
-                    vFloor <= MELD_BAND_3_MAX -> "وفيات 3 أشهر نحو 20% (بمقياس MELD)"
-                    vFloor <= MELD_BAND_4_MAX -> "وفيات 3 أشهر نحو 53% (بمقياس MELD)"
-                    else -> "وفيات 3 أشهر نحو 71% (بمقياس MELD)"
-                }
-                CalcOutcome.Value("MELD-Na = $vFloor — $floorBand")
+                CalcOutcome.Value("MELD-Na = $vFloor — ${meldNaBand(vFloor)}")
             } else {
                 val naC = minOf(maxOf(na, MELD_NA_NA_CLAMP_MIN), MELD_NA_NA_CLAMP_MAX)
                 val diff = MELD_NA_NA_CLAMP_MAX - naC
                 val raw = meld + MELD_NA_COEF_NA_GAP * diff - MELD_NA_INTERACTION_COEF * meld * diff
                 val v = minOf(maxOf(raw, MELD_SCORE_MIN_D), MELD_SCORE_MAX_D).roundToInt()
-                val band = when {
-                    v < MELD_BAND_1_MAX -> "وفيات 3 أشهر نحو 2% (بمقياس MELD)"
-                    v <= MELD_BAND_2_MAX -> "وفيات 3 أشهر نحو 6% (بمقياس MELD)"
-                    v <= MELD_BAND_3_MAX -> "وفيات 3 أشهر نحو 20% (بمقياس MELD)"
-                    v <= MELD_BAND_4_MAX -> "وفيات 3 أشهر نحو 53% (بمقياس MELD)"
-                    else -> "وفيات 3 أشهر نحو 71% (بمقياس MELD)"
-                }
-                CalcOutcome.Value("MELD-Na = $v — $band")
+                CalcOutcome.Value("MELD-Na = $v — ${meldNaBand(v)}")
             }
         }
     }
@@ -389,7 +365,10 @@ internal object CalcBodySpecs {
             ibw == null || actual == null -> missingInputs()
             else -> {
                 if (actual <= ibw) {
-                    CalcOutcome.Value("الوزن الفعلي (${fmt(actual, 1)} kg) لا يتجاوز المثالي — يُستخدم الوزن الفعلي عادة للجرعات بدل الوزن المعدل في هذه الحالة")
+                    CalcOutcome.Value(
+                        "الوزن الفعلي (${fmt(actual, 1)} kg) لا يتجاوز المثالي — يُستخدم الوزن الفعلي عادة " +
+                            "للجرعات بدل الوزن المعدل في هذه الحالة"
+                    )
                 } else {
                     val v = ibw + ADJUSTED_BW_FACTOR * (actual - ibw)
                     CalcOutcome.Value("الوزن المعدل = ${fmt(v, 1)} kg")
@@ -597,4 +576,51 @@ internal object CalcMetabolicSpecs {
         }
     }
 
+}
+
+/** FENa positivity guards (extracted verbatim from calcFena — same
+ * order, same strings); null when every input is usable. */
+private fun fenaRejection(pcr: Double?, pna: Double?, ucr: Double?): CalcOutcome.Rejected? = when {
+    pcr != null && pcr <= 0.0 -> CalcOutcome.Rejected("كرياتينين المصل يجب أن يكون أكبر من صفر")
+    pna != null && pna <= 0.0 -> CalcOutcome.Rejected("صوديوم المصل يجب أن يكون أكبر من صفر")
+    ucr != null && ucr <= 0.0 -> CalcOutcome.Rejected("كرياتينين البول يجب أن يكون أكبر من صفر")
+    else -> null
+}
+
+/** FEUrea positivity guards (extracted verbatim from calcFeurea —
+ * same order, same strings); null when every input is usable. */
+private fun feureaRejection(pcr: Double?, purea: Double?, ucr: Double?): CalcOutcome.Rejected? = when {
+    pcr != null && pcr <= 0.0 -> CalcOutcome.Rejected("كرياتينين المصل يجب أن يكون أكبر من صفر")
+    purea != null && purea <= 0.0 -> CalcOutcome.Rejected("يوريا المصل يجب أن تكون أكبر من صفر")
+    ucr != null && ucr <= 0.0 -> CalcOutcome.Rejected("كرياتينين البول يجب أن يكون أكبر من صفر")
+    else -> null
+}
+
+/** MELD positivity guards (extracted verbatim from calcMeld — same
+ * order, same strings); null when every input is usable. */
+private fun meldRejection(bili: Double?, inr: Double?, creat: Double?): CalcOutcome.Rejected? = when {
+    bili != null && bili <= 0.0 -> CalcOutcome.Rejected("البيليروبين يجب أن يكون أكبر من صفر (تُستخدم قيمته في لوغاريتم)")
+    inr != null && inr <= 0.0 -> CalcOutcome.Rejected("INR يجب أن يكون أكبر من صفر (تُستخدم قيمته في لوغاريتم)")
+    creat != null && creat <= 0.0 -> CalcOutcome.Rejected("الكرياتينين يجب أن يكون أكبر من صفر (تُستخدم قيمته في لوغاريتم)")
+    else -> null
+}
+
+/** MELD mortality band (extracted verbatim from calcMeld — same
+ * thresholds, same strings). */
+private fun meldBand(v: Int): String = when {
+    v < MELD_BAND_1_MAX -> "وفيات 3 أشهر نحو 2%"
+    v <= MELD_BAND_2_MAX -> "وفيات 3 أشهر نحو 6%"
+    v <= MELD_BAND_3_MAX -> "وفيات 3 أشهر نحو 20%"
+    v <= MELD_BAND_4_MAX -> "وفيات 3 أشهر نحو 53%"
+    else -> "وفيات 3 أشهر نحو 71%"
+}
+
+/** MELD-Na mortality band (extracted verbatim from calcMeldNa —
+ * same thresholds, same strings, used by both its branches). */
+private fun meldNaBand(v: Int): String = when {
+    v < MELD_BAND_1_MAX -> "وفيات 3 أشهر نحو 2% (بمقياس MELD)"
+    v <= MELD_BAND_2_MAX -> "وفيات 3 أشهر نحو 6% (بمقياس MELD)"
+    v <= MELD_BAND_3_MAX -> "وفيات 3 أشهر نحو 20% (بمقياس MELD)"
+    v <= MELD_BAND_4_MAX -> "وفيات 3 أشهر نحو 53% (بمقياس MELD)"
+    else -> "وفيات 3 أشهر نحو 71% (بمقياس MELD)"
 }

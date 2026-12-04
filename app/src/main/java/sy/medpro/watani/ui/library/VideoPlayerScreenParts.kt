@@ -203,7 +203,7 @@ internal fun VideoPlayerEngine(
     // within seconds of where playback actually stopped.
     androidx.compose.runtime.LaunchedEffect(player) {
         while (true) {
-            kotlinx.coroutines.delay(POSITION_SNAPSHOT_INTERVAL_MS_PARTS)
+            kotlinx.coroutines.delay(POSITION_SNAPSHOT_INTERVAL_MS)
             val pos = if (player.playbackState != androidx.media3.common.Player.STATE_ENDED) {
                 player.currentPosition
             } else {
@@ -261,7 +261,7 @@ internal fun VideoPlayerLifecycleEffect(
 }
 
 
-private const val POSITION_SNAPSHOT_INTERVAL_MS_PARTS = 2_000L
+private const val POSITION_SNAPSHOT_INTERVAL_MS = 2_000L
 
 /** The screen's UI state holder (batch 5.6): every piece of
  * player chrome state, with the fullscreen/retry actions. */

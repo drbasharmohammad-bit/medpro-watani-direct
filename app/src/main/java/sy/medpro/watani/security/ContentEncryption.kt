@@ -173,18 +173,7 @@ object ContentEncryption {
             if (!encryptedFile.exists() || encryptedFile.length() <= IV_SIZE) {
                 null
             } else {
-                val key = getOrCreateKey()
-                FileInputStream(encryptedFile).use { input ->
-                    val iv = ByteArray(IV_SIZE)
-                    if (input.read(iv) != IV_SIZE) {
-                        null
-                    } else {
-                        val cipher = Cipher.getInstance(TRANSFORMATION)
-                        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH, iv))
-                        val rest = input.readBytes()
-                        cipher.doFinal(rest)
-                    }
-                }
+                decryptBytesFromFile(encryptedFile)
             }
         } catch (e: Exception) {
             null
@@ -244,6 +233,26 @@ private fun deleteQuietly(file: File) {
     try {
         file.delete()
     } catch (_: Exception) {
+    }
+}
+
+/** Reads [encryptedFile] (12-byte IV header + GCM ciphertext)
+ * and decrypts it in memory — the body of decryptFileToBytes,
+ * extracted verbatim (same key, same IV read, same doFinal) so
+ * the caller's nesting stays flat. Any failure throws to the
+ * caller's catch, which maps it to null. */
+private fun decryptBytesFromFile(encryptedFile: File): ByteArray? {
+    val key = getOrCreateKey()
+    return FileInputStream(encryptedFile).use { input ->
+        val iv = ByteArray(IV_SIZE)
+        if (input.read(iv) != IV_SIZE) {
+            null
+        } else {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH, iv))
+            val rest = input.readBytes()
+            cipher.doFinal(rest)
+        }
     }
 }
 

@@ -27,7 +27,6 @@ import androidx.media3.ui.PlayerView
 import sy.medpro.watani.data.EncryptedHlsDataSource
 import sy.medpro.watani.data.GatewayHlsDataSource
 
-private const val POSITION_SNAPSHOT_INTERVAL_MS = 2_000L
 private const val LOAD_ERROR_MIN_RETRIES = 5
 
 /**

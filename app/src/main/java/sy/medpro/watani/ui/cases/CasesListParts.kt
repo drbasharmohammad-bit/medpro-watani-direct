@@ -57,63 +57,9 @@ Card(
         .clickable { onClick() }
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                color = brandInk().copy(alpha = 0.1f),
-                shape = MaterialTheme.shapes.small
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (subjectIconRes(caseItem.specialty) != null) {
-                        SubjectIcon(caseItem.specialty, Modifier.size(13.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
-                    Text(
-                        text = caseItem.specialty ?: "طب عام وباطنة",
-                        color = brandInk(),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
-                    )
-                }
-            }
-            Surface(
-                color = goldInk().copy(alpha = 0.2f),
-                shape = MaterialTheme.shapes.small
-            ) {
-                Text(
-                    text = "+${caseItem.xpReward ?: DEFAULT_COMPLETION_XP} XP",
-                    color = goldInk(),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-            }
-        }
+        CaseListCardHeaderRow(caseItem)
         Spacer(modifier = Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = caseItem.title ?: "حالة سريرية إسعافية",
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                color = brandInk(),
-                modifier = Modifier.weight(1f)
-            )
-            if (locked) {
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = "حالة للمفعّلين",
-                    tint = GoldAccent,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
+        CaseListCardTitleRow(caseItem, locked)
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = caseItem.listPreviewText(),
@@ -123,6 +69,74 @@ Card(
         )
     }
 }
+}
+
+/** The list card's header row: specialty chip + XP chip
+ * (extracted verbatim from CaseListCard). */
+@Composable
+private fun CaseListCardHeaderRow(caseItem: ClinicalCaseDto) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            color = brandInk().copy(alpha = 0.1f),
+            shape = MaterialTheme.shapes.small
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (subjectIconRes(caseItem.specialty) != null) {
+                    SubjectIcon(caseItem.specialty, Modifier.size(13.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
+                Text(
+                    text = caseItem.specialty ?: "طب عام وباطنة",
+                    color = brandInk(),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp
+                )
+            }
+        }
+        Surface(
+            color = goldInk().copy(alpha = 0.2f),
+            shape = MaterialTheme.shapes.small
+        ) {
+            Text(
+                text = "+${caseItem.xpReward ?: DEFAULT_COMPLETION_XP} XP",
+                color = goldInk(),
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+/** The list card's title row: title + lock icon when locked
+ * (extracted verbatim from CaseListCard). */
+@Composable
+private fun CaseListCardTitleRow(caseItem: ClinicalCaseDto, locked: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = caseItem.title ?: "حالة سريرية إسعافية",
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            color = brandInk(),
+            modifier = Modifier.weight(1f)
+        )
+        if (locked) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.Default.Lock,
+                contentDescription = "حالة للمفعّلين",
+                tint = GoldAccent,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
 }
 
 @Composable

@@ -368,17 +368,6 @@ internal fun rememberBookletSheetState(
     return state
 }
 
-@Composable
-internal fun BookletSheetDragHandle() {
-    Box(
-        modifier = Modifier
-            .padding(top = 10.dp, bottom = 4.dp)
-            .size(width = 44.dp, height = 5.dp)
-            .clip(RoundedCornerShape(99.dp))
-            .background(libLine())
-    )
-}
-
 /** The sheet's actions, wired to the download manager (verbatim). */
 internal fun bookletSheetActions(
     context: android.content.Context,

@@ -95,10 +95,9 @@ object FocusStatsMath {
         val out = mutableMapOf<String, Int>()
         try {
             val root = JSONObject(json ?: "")
-            if (root.optString("date", "") == today) {
-                root.optJSONObject("subjects")?.let { map ->
-                    map.keys().forEach { k -> out[k] = map.optInt(k, 0) }
-                }
+            val map = if (root.optString("date", "") == today) root.optJSONObject("subjects") else null
+            if (map != null) {
+                map.keys().forEach { k -> out[k] = map.optInt(k, 0) }
             }
         } catch (_: Exception) {
         }
@@ -195,29 +194,6 @@ object FocusTimerEngine {
                 _state.value = current.copy(mode = mode, keepScreenOn = keepOn)
             }
         }
-    }
-
-    /** تسجيل دقائق تركيز منجزة: لليوم، ولأسبوعه، ولمادة الجلسة. */
-    @Synchronized
-    private fun recordFocusMinutes(minutes: Int, subject: String?) {
-        if (minutes <= 0) return
-        val today = todayString()
-        if (loadedDate != today) {
-            // عبرنا منتصف الليل أثناء الجلسة: ابدأ يومًا جديدًا نظيفًا.
-            minutesByDate = FocusStatsMath.pruned(minutesByDate, LocalDate.now()).toMutableMap()
-            subjectMinutesToday = mutableMapOf()
-            loadedDate = today
-            _state.value = _state.value.copy(sessionsToday = 0)
-        }
-        minutesByDate[today] = (minutesByDate[today] ?: 0) + minutes
-        val label = subject?.takeIf { it.isNotBlank() } ?: "دراسة عامة"
-        subjectMinutesToday[label] = (subjectMinutesToday[label] ?: 0) + minutes
-        _state.value = _state.value.copy(
-            minutesToday = minutesByDate[today] ?: 0,
-            minutesWeek = FocusStatsMath.weekTotal(minutesByDate, LocalDate.now()),
-            subjectMinutesToday = subjectMinutesToday.toMap()
-        )
-        appContext?.let { ctx -> minutesByDate = persistFocusStats(ctx, minutesByDate, subjectMinutesToday, _state.value.sessionsToday) }
     }
 
     // -----------------------------------------------------------------
@@ -323,7 +299,18 @@ object FocusTimerEngine {
         ticker.cancel()
         if (current.phase == FocusPhase.FOCUS) {
             val elapsedSec = current.phaseTotalSec - current.timeLeftSec
-            if (elapsedSec >= FOCUS_SECONDS_PER_MINUTE) recordFocusMinutes(elapsedSec / FOCUS_SECONDS_PER_MINUTE, current.subject)
+            if (elapsedSec >= FOCUS_SECONDS_PER_MINUTE) {
+                val outcome = recordedFocusMinutes(
+                    FocusRecordBundle(
+                        elapsedSec / FOCUS_SECONDS_PER_MINUTE, current.subject,
+                        loadedDate, minutesByDate, subjectMinutesToday, _state.value, appContext
+                    )
+                )
+                minutesByDate = outcome.minutesByDate
+                subjectMinutesToday = outcome.subjectMinutesToday
+                loadedDate = outcome.loadedDate
+                _state.value = outcome.state
+            }
         }
         val total = focusSec(current.mode, current.customFocusMin)
         _state.value = _state.value.copy(
@@ -375,7 +362,16 @@ object FocusTimerEngine {
         when (current.phase) {
             FocusPhase.FOCUS -> {
                 val focusMinutes = current.phaseTotalSec / FOCUS_SECONDS_PER_MINUTE
-                recordFocusMinutes(focusMinutes, current.subject)
+                val outcome = recordedFocusMinutes(
+                    FocusRecordBundle(
+                        focusMinutes, current.subject,
+                        loadedDate, minutesByDate, subjectMinutesToday, _state.value, appContext
+                    )
+                )
+                minutesByDate = outcome.minutesByDate
+                subjectMinutesToday = outcome.subjectMinutesToday
+                loadedDate = outcome.loadedDate
+                _state.value = outcome.state
                 val nextSessions = _state.value.sessionsToday + 1
                 val breakTotal = breakSec(current.mode, current.customBreakMin)
                 _state.value = _state.value.copy(
@@ -421,6 +417,58 @@ private fun focusSec(mode: FocusMode, customFocusMin: Int): Int =
 
 private fun breakSec(mode: FocusMode, customBreakMin: Int): Int =
     (if (mode == FocusMode.CUSTOM) customBreakMin else mode.breakMin) * FOCUS_SECONDS_PER_MINUTE
+
+/** ما يحمله تسجيل دقائق التركيز من حالة المحرك (حزمة واحدة). */
+internal data class FocusRecordBundle(
+    val minutes: Int,
+    val subject: String?,
+    val loadedDate: String?,
+    val minutesByDate: MutableMap<String, Int>,
+    val subjectMinutesToday: MutableMap<String, Int>,
+    val state: FocusTimerState,
+    val context: Context?
+)
+
+/** نتيجة تسجيل الدقائق: الخرائط والتاريخ والحالة بعد التسجيل. */
+internal data class FocusRecordOutcome(
+    val minutesByDate: MutableMap<String, Int>,
+    val subjectMinutesToday: MutableMap<String, Int>,
+    val loadedDate: String?,
+    val state: FocusTimerState
+)
+
+/** تسجيل دقائق تركيز منجزة: لليوم، ولأسبوعه، ولمادة الجلسة
+ * (نُقلت من المحرك بنفس الترتيب والمنطق؛ صفر أو أقل = لا شيء). */
+private fun recordedFocusMinutes(input: FocusRecordBundle): FocusRecordOutcome {
+    if (input.minutes <= 0) {
+        return FocusRecordOutcome(input.minutesByDate, input.subjectMinutesToday, input.loadedDate, input.state)
+    }
+    var minutesByDate = input.minutesByDate
+    var subjectMinutesToday = input.subjectMinutesToday
+    var loadedDate = input.loadedDate
+    var state = input.state
+    val today = todayString()
+    if (loadedDate != today) {
+        // عبرنا منتصف الليل أثناء الجلسة: ابدأ يومًا جديدًا نظيفًا.
+        minutesByDate = FocusStatsMath.pruned(minutesByDate, LocalDate.now()).toMutableMap()
+        subjectMinutesToday = mutableMapOf()
+        loadedDate = today
+        state = state.copy(sessionsToday = 0)
+    }
+    minutesByDate[today] = (minutesByDate[today] ?: 0) + input.minutes
+    val label = input.subject?.takeIf { it.isNotBlank() } ?: "دراسة عامة"
+    subjectMinutesToday[label] = (subjectMinutesToday[label] ?: 0) + input.minutes
+    state = state.copy(
+        minutesToday = minutesByDate[today] ?: 0,
+        minutesWeek = FocusStatsMath.weekTotal(minutesByDate, LocalDate.now()),
+        subjectMinutesToday = subjectMinutesToday.toMap()
+    )
+    val ctx = input.context
+    if (ctx != null) {
+        minutesByDate = persistFocusStats(ctx, minutesByDate, subjectMinutesToday, state.sessionsToday)
+    }
+    return FocusRecordOutcome(minutesByDate, subjectMinutesToday, loadedDate, state)
+}
 
 /** الإعدادات المحفوظة كما تُقرأ عند init (حزمة واحدة لدالة اليوم الجديد). */
 internal data class FocusInitSettings(

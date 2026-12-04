@@ -206,17 +206,17 @@ object WataniGatewaySync {
         )
         val syncJson = buildSyncJson(context, snapshot)
 
-        if (!put(user, syncJson)) return
+        if (put(user, syncJson)) {
+            // Build 1.2.15: record the gate state ONLY here, after
+            // the push actually landed, for exactly the pushed values.
+            recordSyncGate(gate, user.uid, snapshot)
 
-        // Build 1.2.15: record the gate state ONLY here, after
-        // the push actually landed, for exactly the pushed values.
-        recordSyncGate(gate, user.uid, snapshot)
-
-        // تثبيت النقاط على الـWorker (بذر الصدارة الجديدة؛ فشلها صامت ولا يمس المزامنة)
-        try {
-            val xp = stats.totalCorrect * XP_PER_CORRECT_ANSWER
-            WorkerActivationApi.postToWorker(user, "/v1/score/set", JSONObject().put("points", xp))
-        } catch (_: Exception) {
+            // تثبيت النقاط على الـWorker (بذر الصدارة الجديدة؛ فشلها صامت ولا يمس المزامنة)
+            try {
+                val xp = stats.totalCorrect * XP_PER_CORRECT_ANSWER
+                WorkerActivationApi.postToWorker(user, "/v1/score/set", JSONObject().put("points", xp))
+            } catch (_: Exception) {
+            }
         }
     }
 

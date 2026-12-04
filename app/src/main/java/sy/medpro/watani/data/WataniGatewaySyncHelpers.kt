@@ -141,34 +141,45 @@ internal fun restoreSubjectStats(context: Context, remoteData: JSONObject) {
     var adoptCor: Map<String, Int>? = null
     var adoptDaily: Map<String, Int>? = null
     if (fresh.subjectAnswered.isEmpty() && fresh.subjectCorrect.isEmpty()) {
-        val perf = remoteData.optJSONObject("subjectPerformance")
-        if (perf != null) {
-            val ansMap = mutableMapOf<String, Int>()
-            val corMap = mutableMapOf<String, Int>()
-            perf.optJSONObject("answered")?.let { o ->
-                o.keys().forEach { k -> ansMap[k] = o.optInt(k, 0) }
-            }
-            perf.optJSONObject("correct")?.let { o ->
-                o.keys().forEach { k -> corMap[k] = o.optInt(k, 0) }
-            }
-            if (ansMap.isNotEmpty() || corMap.isNotEmpty()) {
-                adoptAns = ansMap
-                adoptCor = corMap
-            }
+        val parsed = parseSubjectPerformance(remoteData.optJSONObject("subjectPerformance"))
+        if (parsed != null) {
+            adoptAns = parsed.first
+            adoptCor = parsed.second
         }
     }
     if (fresh.dailyActivity.isEmpty()) {
-        remoteData.optJSONObject("dailyActivity")?.let { dailyObj ->
-            if (dailyObj.length() > 0) {
-                val dailyMap = mutableMapOf<String, Int>()
-                dailyObj.keys().forEach { k -> dailyMap[k] = dailyObj.optInt(k, 0) }
-                if (dailyMap.isNotEmpty()) adoptDaily = dailyMap
-            }
-        }
+        adoptDaily = parseDailyActivity(remoteData.optJSONObject("dailyActivity"))
     }
     if (adoptAns != null || adoptCor != null || adoptDaily != null) {
         OfflineStudyVault.adoptRemoteSubjectStats(context, adoptAns, adoptCor, adoptDaily)
     }
+}
+
+/** The remote subjectPerformance maps (answered + correct), or
+ * null when absent or both empty — verbatim from
+ * restoreSubjectStats. */
+private fun parseSubjectPerformance(perf: JSONObject?): Pair<Map<String, Int>, Map<String, Int>>? {
+    if (perf == null) return null
+    val ansMap = mutableMapOf<String, Int>()
+    val corMap = mutableMapOf<String, Int>()
+    val answered = perf.optJSONObject("answered")
+    if (answered != null) {
+        answered.keys().forEach { k -> ansMap[k] = answered.optInt(k, 0) }
+    }
+    val correct = perf.optJSONObject("correct")
+    if (correct != null) {
+        correct.keys().forEach { k -> corMap[k] = correct.optInt(k, 0) }
+    }
+    return if (ansMap.isNotEmpty() || corMap.isNotEmpty()) Pair(ansMap, corMap) else null
+}
+
+/** The remote dailyActivity map, or null when absent/empty —
+ * verbatim from restoreSubjectStats. */
+private fun parseDailyActivity(dailyObj: JSONObject?): Map<String, Int>? {
+    if (dailyObj == null || dailyObj.length() == 0) return null
+    val dailyMap = mutableMapOf<String, Int>()
+    dailyObj.keys().forEach { k -> dailyMap[k] = dailyObj.optInt(k, 0) }
+    return if (dailyMap.isNotEmpty()) dailyMap else null
 }
 
 /** The values one sync round pushes (captured fresh from the flow

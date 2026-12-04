@@ -335,17 +335,8 @@ internal fun CaseDiagnosisOption(state: CasePlayerState, option: String) {
         val isSelected = selectedDiagnosis == option
         val correctDiag = caseItem.correctDiagnosis?.toString() ?: ""
         val isCorrect = option.trim().equals(correctDiag.trim(), ignoreCase = true)
-        val borderColor = when {
-            showExplanation && isCorrect -> successInk()
-            showExplanation && isSelected && !isCorrect -> errorInk()
-            isSelected -> brandInk()
-            else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-        }
-        val bg = when {
-            showExplanation && isCorrect -> successInk().copy(alpha = 0.1f)
-            showExplanation && isSelected && !isCorrect -> errorInk().copy(alpha = 0.1f)
-            else -> MaterialTheme.colorScheme.surface
-        }
+        val borderColor = diagnosisBorderColor(showExplanation, isCorrect, isSelected)
+        val bg = diagnosisBgColor(showExplanation, isCorrect, isSelected)
 Surface(
     shape = MaterialTheme.shapes.small,
     color = bg,
@@ -383,4 +374,23 @@ Surface(
     }
 }
     }
+}
+
+/** Diagnosis-option border color (extracted verbatim from
+ * CaseDiagnosisOption — same branches, same colors). */
+@Composable
+private fun diagnosisBorderColor(showExplanation: Boolean, isCorrect: Boolean, isSelected: Boolean): Color = when {
+    showExplanation && isCorrect -> successInk()
+    showExplanation && isSelected && !isCorrect -> errorInk()
+    isSelected -> brandInk()
+    else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+}
+
+/** Diagnosis-option background color (extracted verbatim from
+ * CaseDiagnosisOption — same branches, same colors). */
+@Composable
+private fun diagnosisBgColor(showExplanation: Boolean, isCorrect: Boolean, isSelected: Boolean): Color = when {
+    showExplanation && isCorrect -> successInk().copy(alpha = 0.1f)
+    showExplanation && isSelected && !isCorrect -> errorInk().copy(alpha = 0.1f)
+    else -> MaterialTheme.colorScheme.surface
 }

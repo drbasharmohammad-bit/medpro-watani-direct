@@ -88,15 +88,7 @@ internal object CalcRenalSpecs {
                     0.9938.pow(age)
                 if (female) v *= CKD_EPI_FEMALE_FACTOR
                 val rv = roundTo(v, 1)
-                val band = when {
-                    rv >= EGFR_G1_MIN -> "G1 (طبيعي أو مرتفع)"
-                    rv >= EGFR_G2_MIN -> "G2 (انخفاض خفيف)"
-                    rv >= EGFR_G3A_MIN -> "G3a (انخفاض خفيف إلى متوسط)"
-                    rv >= EGFR_G3B_MIN -> "G3b (انخفاض متوسط إلى شديد)"
-                    rv >= EGFR_G4_MIN -> "G4 (انخفاض شديد)"
-                    else -> "G5 (فشل كلوي)"
-                }
-                CalcOutcome.Value("eGFR = ${fmt(rv, 1)} mL/min/1.73 m² — $band")
+                CalcOutcome.Value("eGFR = ${fmt(rv, 1)} mL/min/1.73 m² — ${egfrBand(rv)}")
             }
         }
     }
@@ -349,4 +341,15 @@ internal object CalcCriticalSpecs {
         }
     }
 
+}
+
+/** CKD-EPI 2021 stage band for a rounded eGFR value (extracted
+ * verbatim from calcEgfrCkdEpi2021 — same thresholds, same strings). */
+private fun egfrBand(rv: Double): String = when {
+    rv >= EGFR_G1_MIN -> "G1 (طبيعي أو مرتفع)"
+    rv >= EGFR_G2_MIN -> "G2 (انخفاض خفيف)"
+    rv >= EGFR_G3A_MIN -> "G3a (انخفاض خفيف إلى متوسط)"
+    rv >= EGFR_G3B_MIN -> "G3b (انخفاض متوسط إلى شديد)"
+    rv >= EGFR_G4_MIN -> "G4 (انخفاض شديد)"
+    else -> "G5 (فشل كلوي)"
 }
