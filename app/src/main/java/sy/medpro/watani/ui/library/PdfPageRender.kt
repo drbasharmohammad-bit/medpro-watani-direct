@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import io.legere.pdfiumandroid.PdfDocument
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -34,7 +35,7 @@ internal suspend fun PdfRenderScope.renderPageBitmap(
     targetWidthPx: Int = 0,
     maxPixels: Int = 0
 ): Bitmap? {
-    val doc = pdfiumDoc ?: return null
+    val doc = pdfiumDoc as? PdfDocument ?: return null
     // بوابة PDFium العالمية (1.2.54): الرسم متسلسل
     // أصلًا على خيط الرسم + renderLock، لكن محرّك
     // النص يمشي على الوثيقة نفسها من خيوط أخرى —

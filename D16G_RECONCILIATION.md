@@ -1,5 +1,105 @@
 # D16-G Reconciliation
 
+## Fix 2: 4 unit-test failures — UnsupportedClassVersionError at composable entry (CI run 47444321679, on head 6c0ca95)
+
+CI run 47444321679 was green everywhere except the build job's unit
+tests: 783 tests, 4 failures, identical on all 3 attempts —
+`ReaderTakeoverIntegrationTest` (corruptBookResolvesToOpenErrorNeverPagePreparing,
+readerReportsTakeoverOnOpenErrorStateOnMissingFileAndRestoresOnExit,
+validBookWithUnavailableEngineResolvesToOpenErrorNeverCrash) and
+`FreeBankGateIntegrationTest`
+(readerLandsOnAnExplicitErrorStateForAnUnreadableBook), all with
+`java.lang.UnsupportedClassVersionError: io/legere/pdfiumandroid/PdfDocument
+has been compiled by a more recent version of the Java Runtime
+(class file version 65.0), this version of the Java Runtime only
+recognizes class file versions up to 61.0`, first in-repo frame
+`PdfViewerScreenKt.PdfViewerScreen`. Diagnosis: the split (e70da0f,
+plus fix 6c0ca95) put PdfDocument into the field/property/lambda
+signatures of scope classes that PdfViewerScreen constructs the
+moment the composable is entered, so merely entering the composable
+loaded PdfDocument (Java 21 bytecode) on the unit-test runtime
+(Java 17) — before the book-open effect's armored first touch could
+turn engine failure into the reader's visible error state, which is
+the exact behaviour the 4 tests pin. At the parent (d4b2544) the
+same tests were green: the document was a local
+`var pdfiumDoc by remember { mutableStateOf<PdfDocument?>(null) }`
+of the single PdfViewerScreen file (parent line 303), no type
+built at entry carried it, and its first engine touch was inside
+the guarded open code (parent lines ~750-790). No test was edited;
+no UnsupportedClassVersionError is swallowed anywhere (the parent
+never reached it, and neither does this fix).
+
+### References moved (9 PdfDocument references + 1 type)
+
+All in `PdfViewerBundles.kt` — every scope signature that carried
+PdfDocument now carries Any? instead; the document is cast back
+only inside the engine files, behind the parent's guarded
+first-touch boundary:
+
+1. `PdfOpenScope.setPdfiumDoc: (PdfDocument?) -> Unit` → `(Any?) -> Unit`
+   and `PdfOpenScope.pdfiumDoc: PdfDocument?` → `Any?` (Bundles,
+   was lines 96-97). Parent position: no such type existed — the
+   open effect wrote the parent's local pdfiumDoc directly.
+2. `PdfTextFxScope.getPdfiumDoc: () -> PdfDocument?` →
+   `() -> Any?` and `PdfTextFxScope.pdfiumDoc: PdfDocument?` →
+   `Any?` (was lines 127-128). Parent position: the text-layer
+   code read the same local inside the reader body.
+3. `PdfRenderScope.getPdfiumDoc: () -> PdfDocument?` →
+   `() -> Any?` and `PdfRenderScope.pdfiumDoc: PdfDocument?` →
+   `Any?` (was lines 149-150).
+4. `PdfReaderScope.getPdfiumDoc: () -> PdfDocument?` →
+   `() -> Any?` and `PdfReaderScope.pdfiumDoc: PdfDocument?` →
+   `Any?` (was lines 214-215).
+5. The Bundles `import io.legere.pdfiumandroid.PdfDocument` is
+   deleted; the file now names PdfDocument in a KDoc note only.
+
+Cast-back sites (the only places the real type reappears, all
+behind the first-touch boundary or inside a wiring lambda):
+
+6. `PdfViewerEffects.kt` (text-layer effect):
+   `val doc = pdfiumDoc` → `val doc = pdfiumDoc as? PdfDocument`,
+   + the PdfDocument import — this file already held the engine's
+   first touch (PdfiumCore, the open effect).
+7. `PdfPageRender.kt` (render pipeline, runs only after a
+   successful open): `val doc = pdfiumDoc ?: return null` →
+   `val doc = pdfiumDoc as? PdfDocument ?: return null`,
+   + the PdfDocument import.
+8. `PdfViewerScreen.kt` (open-scope wiring lambda):
+   `this.setPdfiumDoc = { pdfiumDoc = it }` →
+   `{ pdfiumDoc = it as? PdfDocument }` — behind a lambda whose
+   signature names no PdfDocument, per the cure's terms. The
+   host's own state declaration (line 142) is byte-identical to
+   the parent's line 303 and stays.
+
+Type moved home:
+
+9. `OpenedBook` (carrying `val document: PdfDocument`): moved
+   verbatim (KDoc + declaration) from `PdfViewerModels.kt` to
+   `PdfViewerEffects.kt`, beside PdfBookOpenEffect — its only
+   constructor. Parent position: `private data class OpenedBook`
+   at PdfViewerScreen.kt lines 210-215 of d4b2544, in the reader's
+   own file next to the open code that produced it. The now-unused
+   PdfDocument / ParcelFileDescriptor / PdfPagePoints imports
+   left PdfViewerModels.kt with it.
+
+Unchanged by design: PdfReaderScope's renderPageBitmapFn delegate
+(added by fix 6c0ca95) — its signature `(Int, Float, Int, Int) ->
+Bitmap?` names no PdfDocument, and with item 4 above the class it
+lives on no longer carries the class either. All bodies, values
+and ordering otherwise verbatim; zero behaviour change on a real
+device (the casts succeed by construction: the only writer of the
+document is the open effect, storing book.document).
+
+### Bounds check (fix 2)
+
+- File lengths: PdfViewerScreen 739 (unchanged, ≤ 780),
+  PdfViewerBundles 398, PdfViewerEffects 436, PdfPageRender 178,
+  PdfViewerModels 86 — all ≤ 780; no file gains a function
+  (OpenedBook is a data class), so every scope stays ≤ 10
+  functions by detekt's count.
+- `config/detekt/baseline.xml` untouched: 147 entries, same keys;
+  no detekt.yml change; no new @Suppress; no test edits.
+
 ## Fix: 21 compile errors in ui/library (CI run 47442676266, on head e70da0f)
 
 CI run 47442676266 failed at the build job's compile step with zero test

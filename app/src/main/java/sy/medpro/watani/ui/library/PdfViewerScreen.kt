@@ -422,7 +422,7 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
         this.getTextHighlights = { textHighlights }
         this.setTextHighlights = { textHighlights = it }
         this.setParcelFd = { parcelFd = it }
-        this.setPdfiumDoc = { pdfiumDoc = it }
+        this.setPdfiumDoc = { pdfiumDoc = it as? PdfDocument }
         this.setPageSizesPt = { pageSizesPt = it }
         this.getTotalPages = { totalPages }
         this.setTotalPages = { totalPages = it }

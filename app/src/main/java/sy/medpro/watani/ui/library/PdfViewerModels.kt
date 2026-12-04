@@ -1,9 +1,6 @@
 package sy.medpro.watani.ui.library
 
-import android.os.ParcelFileDescriptor
 import com.squareup.moshi.JsonClass
-import io.legere.pdfiumandroid.PdfDocument
-import sy.medpro.watani.data.PdfPagePoints
 import sy.medpro.watani.data.WordBox
 import java.io.File
 
@@ -70,21 +67,6 @@ data class ReaderRecentDto(
     val page: Int,
     val totalPages: Int,
     val timestamp: Long
-)
-
-/**
- * One successfully opened book (build 1.2.52): the descriptor
- * the PDFium document reads through (kept open for the
- * document's whole lifetime, closed after it on dispose), the
- * document itself, its page count and its page sizes in
- * points. Produced by the open effect's armored PDFium open —
- * see the call site for why the armor catches Throwable.
- */
-internal data class OpenedBook(
-    val fd: ParcelFileDescriptor,
-    val document: PdfDocument,
-    val pageCount: Int,
-    val sizes: List<PdfPagePoints>
 )
 
 /**

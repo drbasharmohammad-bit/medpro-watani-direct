@@ -15,6 +15,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import io.legere.pdfiumandroid.PdfDocument
 import io.legere.pdfiumandroid.PdfiumCore
 import sy.medpro.watani.data.PdfPagePoints
 import sy.medpro.watani.data.PdfTextEngine
@@ -23,6 +24,27 @@ import kotlin.math.abs
 
 // D16-G: reader effects moved verbatim from PdfViewerScreen
 // (Wave 5 / D-16); see PdfViewerBundles.kt.
+
+/**
+ * One successfully opened book (build 1.2.52): the descriptor
+ * the PDFium document reads through (kept open for the
+ * document's whole lifetime, closed after it on dispose), the
+ * document itself, its page count and its page sizes in
+ * points. Produced by the open effect's armored PDFium open —
+ * see the call site for why the armor catches Throwable.
+ * (D16-G fix 2: this declaration lives here, with the open
+ * effect that produces it — its only constructor — instead of
+ * PdfViewerModels.kt, so the PdfDocument it carries is first
+ * touched behind the open effect's guarded boundary, exactly
+ * as at the parent d4b2544, where it was a private declaration
+ * of the reader's own file next to that same open code.)
+ */
+internal data class OpenedBook(
+    val fd: ParcelFileDescriptor,
+    val document: PdfDocument,
+    val pageCount: Int,
+    val sizes: List<PdfPagePoints>
+)
 
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S9/T18: uid read
 // fails to the same "" as signed-out (reading-progress prefs only); the open failure sets a visible error state.
@@ -201,7 +223,7 @@ internal fun PdfTextFxScope.PdfTextLayerEffect() {
             // result wins whenever it has words; a wordless
             // PDFium index (outline only) still survives a
             // failed fallback.
-            val doc = pdfiumDoc
+            val doc = pdfiumDoc as? PdfDocument
             val fromPdfium = if (doc != null) {
                 runCatching {
                     PdfiumTextEngine.load(context, pdfFile, doc, pageSizesPt)

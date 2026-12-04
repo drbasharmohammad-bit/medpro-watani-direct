@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.IntSize
 import com.squareup.moshi.JsonAdapter
-import io.legere.pdfiumandroid.PdfDocument
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import sy.medpro.watani.data.BookTextIndex
@@ -27,6 +26,19 @@ import java.io.File
  * parent wires to its own delegated state, so an unqualified name
  * inside an extracted body reads and writes the parent's variable —
  * the moved bodies stay verbatim.
+ *
+ * Lazy PdfDocument geography (D16-G fix 2, CI run 47444321679):
+ * no scope in this file names io.legere.pdfiumandroid.PdfDocument
+ * in any field, property or lambda signature — the document
+ * travels as Any? through these bundles and is cast back only
+ * inside the engine files (PdfViewerEffects.kt / PdfPageRender.kt),
+ * behind the parent's guarded first-touch (the book-open effect).
+ * At the parent (d4b2544) the document was a local of the single
+ * PdfViewerScreen file and no type built at composable entry
+ * carried it; a PdfDocument-typed member here loads the class
+ * (compiled for Java 21) on the unit-test runtime (Java 17) the
+ * moment the composable is entered, before the open effect's
+ * armor can turn the failure into the reader's error state.
  */
 internal class PdfOuterScope {
     lateinit var prefs: SharedPreferences
@@ -93,8 +105,8 @@ internal class PdfOpenScope {
     var parcelFd: ParcelFileDescriptor?
         get() = null
         set(value) { setParcelFd(value) }
-    lateinit var setPdfiumDoc: (PdfDocument?) -> Unit
-    var pdfiumDoc: PdfDocument?
+    lateinit var setPdfiumDoc: (Any?) -> Unit
+    var pdfiumDoc: Any?
         get() = null
         set(value) { setPdfiumDoc(value) }
     lateinit var setPageSizesPt: (List<PdfPagePoints>) -> Unit
@@ -124,8 +136,8 @@ internal class PdfOpenScope {
 internal class PdfTextFxScope {
     lateinit var context: Context
     lateinit var pdfFile: File
-    lateinit var getPdfiumDoc: () -> PdfDocument?
-    val pdfiumDoc: PdfDocument?
+    lateinit var getPdfiumDoc: () -> Any?
+    val pdfiumDoc: Any?
         get() = getPdfiumDoc()
     lateinit var getPageSizesPt: () -> List<PdfPagePoints>
     val pageSizesPt: List<PdfPagePoints>
@@ -146,8 +158,8 @@ internal class PdfTextFxScope {
 
 /** Scope for the page-render pipeline helpers (PdfPageRender.kt). */
 internal class PdfRenderScope {
-    lateinit var getPdfiumDoc: () -> PdfDocument?
-    val pdfiumDoc: PdfDocument?
+    lateinit var getPdfiumDoc: () -> Any?
+    val pdfiumDoc: Any?
         get() = getPdfiumDoc()
     lateinit var renderDispatcher: CoroutineDispatcher
     lateinit var renderLock: Any
@@ -211,8 +223,8 @@ internal class PdfReaderScope {
     lateinit var getTotalPages: () -> Int
     val totalPages: Int
         get() = getTotalPages()
-    lateinit var getPdfiumDoc: () -> PdfDocument?
-    val pdfiumDoc: PdfDocument?
+    lateinit var getPdfiumDoc: () -> Any?
+    val pdfiumDoc: Any?
         get() = getPdfiumDoc()
     lateinit var getPageSizesPt: () -> List<PdfPagePoints>
     val pageSizesPt: List<PdfPagePoints>
