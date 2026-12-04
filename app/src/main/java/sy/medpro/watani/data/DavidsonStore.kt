@@ -651,7 +651,7 @@ class DavidsonStore(context: Context) {
         }
     }
 
-    private fun replaceVerifiedTemp(tmp: File, target: File, written: Long, sha16: String): Boolean {
+    private fun replaceVerifiedTemp(tmp: File, target: File, written: Long, sha16: String?): Boolean {
         val unchanged = target.length() == written && sha256File16(target) == sha16
         return if (unchanged) {
             tmp.delete()
