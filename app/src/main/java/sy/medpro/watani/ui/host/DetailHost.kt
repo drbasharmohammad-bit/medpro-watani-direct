@@ -1,0 +1,188 @@
+package sy.medpro.watani.ui.host
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import sy.medpro.watani.ui.cases.CasePlayerScreen
+import sy.medpro.watani.ui.quiz.QuizScreen
+import sy.medpro.watani.ui.quiz.UworldLangToggle
+import sy.medpro.watani.ui.viewmodel.MainViewModel
+import sy.medpro.watani.ui.viewmodel.ScreenState
+import sy.medpro.watani.ui.home.UniversitySubjectsScreen
+
+/** Detail-screen dispatch host (the non-Home ScreenState
+ * branches of the MainActivity screen transition). */
+@Composable
+internal fun DetailScreensHost(
+    screen: ScreenState,
+    viewModel: MainViewModel,
+    state: DetailHostState,
+    actions: DetailHostActions
+) {
+    when (screen) {
+        is ScreenState.Home -> Unit
+        is ScreenState.TopicSelection -> {
+            TopicSelectionEffects(screen, viewModel, state, actions)
+            TopicSelectionContent(screen, viewModel, state, actions)
+        }
+        is ScreenState.UniversitySubjects -> UniSubjectsHost(screen, viewModel, state, actions)
+        is ScreenState.FullDawraList -> FullDawraListHost(screen, viewModel, state)
+        is ScreenState.FullDawraDetail -> FullDawraDetailHost(screen, viewModel, state)
+        is ScreenState.Quiz -> QuizHost(screen, viewModel)
+        is ScreenState.ConceptUnit -> {
+        sy.medpro.watani.ui.concepts.ConceptUnitScreen(
+            unitId = screen.unitId,
+            onBack = { viewModel.goBack() },
+            onOpenQuestionById = { qid ->
+                viewModel.openQuestionById(qid)
+            }
+        )
+        }
+        is ScreenState.CasePlayer -> {
+        CasePlayerScreen(
+            caseItem = screen.caseItem,
+            onBack = { viewModel.goBack() }
+        )
+        }
+    }
+}
+
+@Composable
+private fun UniSubjectsHost(
+    screen: ScreenState.UniversitySubjects,
+    viewModel: MainViewModel,
+    state: DetailHostState,
+    actions: DetailHostActions
+) {
+UniversitySubjectsScreen(
+    state = sy.medpro.watani.ui.home.UniversitySubjectsState(
+        universityName = screen.universityName,
+        universityKey = screen.universityKey,
+        files = state.uiState.files,
+        downloads = sy.medpro.watani.ui.home.HomeDownloadState(
+            state.downloadedSections = state.downloadedSections,
+            downloadingPaths = state.uiState.downloadingPaths,
+            downloadingProgress = state.uiState.downloadingProgress,
+            bundleProgressByPath = state.uiState.bundleProgressByPath
+        )
+    ),
+    onDownloadSection = { path, entry -> viewModel.downloadSection(path, entry) },
+    onOpenSubject = { path, name ->
+        state.coroutineScope.launch {
+            actions.onSubjectEnvelope(viewModel.getSubjectEnvelope(path))
+            // «حسب السنوات»: warm the years
+            // envelope of the same subject
+            // alongside its subject envelope.
+            val twin = sy.medpro.watani.data.yearsPathFor(path)
+                ?.takeIf { state.uiState.files.containsKey(it) }
+            actions.onYearsEnvelope(twin?.let { viewModel.getYearsEnvelope(it) })
+            actions.onYearsPath(twin)
+            viewModel.openSubject(path, name)
+        }
+    },
+    onBack = { viewModel.goBack() },
+    onBankSectionsShown = { viewModel.refreshInstalledBanksInBackground() }
+)
+}
+
+@Composable
+private fun FullDawraListHost(
+    screen: ScreenState.FullDawraList,
+    viewModel: MainViewModel,
+    state: DetailHostState
+) {
+// «دورة كاملة» (1.2.26): keep the
+// light session tables in step
+// with the downloaded set while
+// the screen is shown.
+LaunchedEffect(state.downloadedSections) {
+    viewModel.loadFullDawraData()
+}
+sy.medpro.watani.ui.home.FullDawraListScreen(
+    state = sy.medpro.watani.ui.home.FullDawraListState(
+        inputs = state.uiState.fullDawraInputs,
+        loading = state.uiState.fullDawraLoading,
+        fileInputs = state.uiState.fullDawraFileInputs,
+        files = state.uiState.files
+    ),
+    onDawraClick = { name -> viewModel.openFullDawraDetail(name) },
+    onBack = { viewModel.goBack() }
+)
+}
+
+@Composable
+private fun FullDawraDetailHost(
+    screen: ScreenState.FullDawraDetail,
+    viewModel: MainViewModel,
+    state: DetailHostState
+) {
+LaunchedEffect(state.downloadedSections) {
+    viewModel.loadFullDawraData()
+}
+sy.medpro.watani.ui.home.FullDawraDetailScreen(
+    state = sy.medpro.watani.ui.home.FullDawraDetailState(
+        dawraName = screen.dawraName,
+        inputs = state.uiState.fullDawraInputs,
+        files = state.uiState.files,
+        state.downloadedSections = state.downloadedSections,
+        downloadingPaths = state.uiState.downloadingPaths,
+        downloadingProgress = state.uiState.downloadingProgress,
+        bundleProgressByPath = state.uiState.bundleProgressByPath,
+        fileInputs = state.uiState.fullDawraFileInputs
+    ),
+    onDownloadSection = { path, entry -> viewModel.downloadSection(path, entry) },
+    onStart = { viewModel.openFullDawra(screen.dawraName) },
+    onBack = { viewModel.goBack() }
+)
+}
+
+@Composable
+private fun QuizHost(screen: ScreenState.Quiz, viewModel: MainViewModel) {
+// UWorld bilingual (1.2.65): the
+// language chips float over the
+// quiz (below its top bar) only
+// when the English sidecar
+// loaded for this quiz.
+Box(modifier = Modifier.fillMaxSize()) {
+    QuizScreen(
+        title = screen.title,
+        questions = screen.questions,
+        onBack = { viewModel.goBack() },
+        sourcePath = screen.sourcePath,
+        subjectName = screen.subjectName,
+        ltr = screen.ltr ||
+            (screen.english.isNotEmpty() && !screen.uwLangAr),
+        sections = screen.sections,
+        enrichment = screen.enrichment,
+        // 1.2.70 O5: an empty bank quiz can
+        // re-download its own section and
+        // step back to the subject screen,
+        // where the download progress shows.
+        onRetrySection = screen.sourcePath?.let { p ->
+            {
+                viewModel.redownloadSection(p)
+                viewModel.goBack()
+            }
+        },
+        onOpenConceptUnit = { unitId ->
+            viewModel.openConceptUnit(unitId)
+        }
+    )
+    if (screen.english.isNotEmpty()) {
+        UworldLangToggle(
+            langAr = screen.uwLangAr,
+            onToggleLang = { ar ->
+                viewModel.setUworldQuizLanguage(ar)
+            },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 64.dp, end = 16.dp)
+        )
+    }
+}
+}

@@ -1,0 +1,161 @@
+package sy.medpro.watani.ui.host
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import sy.medpro.watani.ui.home.TopicSelectionScreen
+import sy.medpro.watani.ui.viewmodel.MainViewModel
+import sy.medpro.watani.ui.viewmodel.ScreenState
+
+/** The topic-selection host family: derived flags, envelope
+ * warming effects, callbacks and the screen call itself. */
+internal fun topicSelectionFlags(
+    screen: ScreenState.TopicSelection,
+    state: DetailHostState
+): TopicFlags {
+// Hash-aware verdict when a manifest entry is
+// available (see isSectionUpToDate in
+// WataniContentModels.kt): a stale-hash section
+// falls back to the download prompt below instead
+// of opening outdated content. Without an entry,
+// keep the previous presence-only verdict.
+// Unified pair verdict (doctor's spec
+// 23 Nov 2026, all-or-nothing): a
+// university subject with a years twin
+// in the manifest is "downloaded" only
+// when BOTH files are present and
+// current (isSectionPairUpToDate
+// mirrors the old single-file verdict
+// exactly for twin-less paths).
+val isDownloaded = sy.medpro.watani.data.isSectionPairUpToDate(
+    screen.path, state.uiState.files, state.downloadedSections
+)
+// «حسب السنوات»: the years twin the
+// ViewModel resolved for this subject
+// (null for every other family and
+// for subjects without a years file).
+val yearsPath = state.uiState.subjectYearsPath
+    ?.takeIf { it == sy.medpro.watani.data.yearsPathFor(screen.path) }
+    return TopicFlags(isDownloaded, yearsPath)
+}
+
+@Composable
+internal fun TopicSelectionEffects(
+    screen: ScreenState.TopicSelection,
+    viewModel: MainViewModel,
+    state: DetailHostState,
+    actions: DetailHostActions
+) {
+    val flags = topicSelectionFlags(screen, state)
+    val isDownloaded = flags.isDownloaded
+    val yearsPath = flags.yearsPath
+LaunchedEffect(yearsPath, isDownloaded) {
+    if (isDownloaded && yearsPath != null && state.activeYearsPath != yearsPath) {
+        actions.onYearsEnvelope(viewModel.getYearsEnvelope(yearsPath))
+        actions.onYearsPath(yearsPath)
+    }
+}
+// Fix 1.2.1: a section downloaded from INSIDE
+// this screen (the English twin is the main
+// case) left activeSubjectEnvelope null, so
+// the screen kept showing the download prompt
+// forever and the download looked broken.
+LaunchedEffect(screen.path, isDownloaded) {
+    if (isDownloaded && state.activeSubjectEnvelope == null) {
+        actions.onSubjectEnvelope(viewModel.getSubjectEnvelope(screen.path))
+    }
+}
+}
+
+private fun topicTipsCallback(
+    screen: ScreenState.TopicSelection,
+    actions: DetailHostActions
+): ((String) -> Unit)? {
+    return if (
+        screen.path.startsWith("questions/") &&
+        sy.medpro.watani.data.TipsContract.isTipsSubject(screen.subjectName)
+    ) {
+        { subjectName: String ->
+            actions.onOpenTips(subjectName)
+        }
+    } else {
+        null
+    }
+}
+
+private fun topicCallbacks(
+    screen: ScreenState.TopicSelection,
+    viewModel: MainViewModel,
+    state: DetailHostState,
+    actions: DetailHostActions,
+    yearsPath: String?
+): TopicCallbacks {
+    return TopicCallbacks(
+        onYearClick = { year, yearName ->
+            if (yearsPath != null) {
+                viewModel.openYearQuiz(
+                    yearsPath, year, yearName
+                )
+            }
+        },
+        onOpenEnglish = { enPath ->
+            state.coroutineScope.launch {
+                actions.onSubjectEnvelope(viewModel.getSubjectEnvelope(enPath))
+                viewModel.openSubject(enPath, screen.subjectName)
+            }
+        },
+        onOpenTips = topicTipsCallback(screen, actions)
+    )
+}
+
+@Composable
+internal fun TopicSelectionContent(
+    screen: ScreenState.TopicSelection,
+    viewModel: MainViewModel,
+    state: DetailHostState,
+    actions: DetailHostActions
+) {
+    val flags = topicSelectionFlags(screen, state)
+    val isDownloaded = flags.isDownloaded
+    val yearsPath = flags.yearsPath
+    val callbacks = topicCallbacks(screen, viewModel, state, actions, yearsPath)
+    val englishPath = if (screen.path.startsWith("questions/")) {
+        val twin = "questions_en/" + screen.path.removePrefix("questions/")
+        twin.takeIf { state.uiState.files.containsKey(it) }
+    } else null
+TopicSelectionScreen(
+    subjectName = screen.subjectName,
+    subjectEnvelope = state.activeSubjectEnvelope,
+    downloaded = isDownloaded,
+    isDownloading = state.uiState.downloadingPaths.contains(screen.path),
+    downloadProgress = state.uiState.downloadingProgress[screen.path] ?: 0f,
+    onDownloadClick = {
+        state.uiState.files[screen.path]?.let { entry ->
+            viewModel.downloadSection(screen.path, entry)
+        }
+    },
+    onTopicClick = { topicName ->
+        viewModel.openTopicQuiz(screen.path, topicName)
+    },
+    onSessionClick = { sessionKey, sessionName ->
+        viewModel.openSessionQuiz(screen.path, sessionKey, sessionName, screen.subjectName)
+    },
+    // وضع «حسب السنوات» من ملف السنوات
+    // المستقل: صفّ السنة يفتح كويز
+    // أسئلة السنة المسطّح مباشرة
+    // (بلا مواضيع — تصحيح الدكتور
+    // 23 Nov 2026).
+    yearsEnvelope = state.activeYearsEnvelope.takeIf { yearsPath != null && state.activeYearsPath == yearsPath },
+    onYearClick = callbacks.onYearClick,
+    onBack = { viewModel.goBack() },
+    // المدخل الثالث «باللغة الإنجليزية»: توأم
+    // الشاردة الإنجليزي إن وُجد بالفهرس فقط —
+    // يفتح بنفس شاشة المواضيع (ومسار الأسئلة
+    // نفسه يضبط اتجاه LTR من البادئة).
+    englishPath = englishPath,
+    onOpenEnglish = callbacks.onOpenEnglish,
+    // «زوادة الطالب» (1.2.51): the strip
+    // shows on national-bank subjects
+    // only (the tips contract's 27).
+    onOpenTips = callbacks.onOpenTips
+)
+}

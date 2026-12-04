@@ -1,0 +1,494 @@
+package sy.medpro.watani.ui.host
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.LocalFlorist
+import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.NoteAlt
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Policy
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.VpnKey
+import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import android.content.Context
+import androidx.compose.animation.core.animateFloatAsState
+import sy.medpro.watani.ICON_RASTER_SIZE_PX
+import sy.medpro.watani.Z_INDEX_LAYER_PANEL
+import sy.medpro.watani.ui.theme.GirlAccent
+import sy.medpro.watani.ui.theme.GoldAccent
+import sy.medpro.watani.ui.theme.MaroonDeep
+import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.SmallRose
+import sy.medpro.watani.ui.theme.ThemeMode
+import sy.medpro.watani.ui.theme.brandInk
+
+/** The drawer sheet host: the sheet is composed only while
+ * open (structural absence at cold start — see MainActivity). */
+@Composable
+internal fun DrawerHost(
+    drawerOpen: Boolean,
+    themeMode: ThemeMode,
+    girlMode: Boolean,
+    onCloseDrawer: () -> Unit,
+    onDrawerAction: (String) -> Unit
+) {
+    val context = LocalContext.current
+    // ورقة الدرج: لا تُركَّب أصلًا ما دامت مغلقة؛
+    // تنزلق من حافة البداية عند فتحها بفعل مستخدم،
+    // وسحبها نحو حافتها يغلقها.
+    AnimatedVisibility(
+        visible = drawerOpen,
+        modifier = Modifier
+            .zIndex(Z_INDEX_LAYER_PANEL)
+            .align(Alignment.CenterStart),
+        enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
+        exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut()
+    ) {
+        Box(
+            modifier = Modifier
+                .width(300.dp)
+                .fillMaxHeight()
+                .shadow(12.dp)
+                .background(MaterialTheme.colorScheme.surface)
+                .pointerInput(Unit) {
+                    var sheetDrag = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { sheetDrag = 0f },
+                        onDragEnd = {
+                            if (sheetDrag > 96.dp.toPx()) onCloseDrawer()
+                        },
+                        onDragCancel = { sheetDrag = 0f },
+                        onHorizontalDrag = { _, dragAmount -> sheetDrag += dragAmount }
+                    )
+                }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(16.dp)
+            ) {
+                DrawerSheetHeader(context)
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                DrawerSheetList(themeMode, girlMode, onDrawerAction)
+            }
+        }
+    }
+}
+
+@Composable
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — the
+// logo raster catch is the MainActivity class family cover (S1 pattern:
+// the drawer logo is decorative), lost when this body left the class; a
+// failure settles on the drawn fallback mark — no state is written.
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
+private fun DrawerLogo(context: Context) {
+    val drawerLogoBitmap = remember(context) {
+        try {
+            val drawable = context.packageManager.getApplicationIcon(context.packageName)
+            val bmp = android.graphics.Bitmap.createBitmap(
+                ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
+            )
+            val canvas = android.graphics.Canvas(bmp)
+            drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
+            drawable.draw(canvas)
+            bmp.asImageBitmap()
+        } catch (e: Exception) {
+            null
+        }
+    }
+    if (drawerLogoBitmap != null) {
+        Image(
+            bitmap = drawerLogoBitmap,
+            contentDescription = "شعار Med Pro",
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(10.dp))
+        )
+    } else {
+        Icon(
+            Icons.Default.MedicalServices,
+            contentDescription = null,
+            tint = GoldAccent,
+            modifier = Modifier.size(36.dp)
+        )
+    }
+}
+
+@Composable
+private fun DrawerSheetHeader(context: Context) {
+    // Premium drawer header: a maroon
+    // gradient band (primary -> deep)
+    // carrying the logo + slogan as
+    // before — same content, new skin.
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(MaroonPrimary, MaroonDeep)
+                )
+            )
+            .padding(horizontal = 12.dp, vertical = 12.dp)
+    ) {
+        // شعار المنصة الرسمي مكان أيقونة الشنطة
+        // (أمر الدكتور، بناء 1.2.17): أيقونة
+        // التطبيق نفسها (M أبيض وذهبي على
+        // عنابي) مرسّمة بنفس نمط SignInGate
+        // المثبت — بلا رسم بديل.
+        DrawerLogo(context)
+        Spacer(modifier = Modifier.width(12.dp))
+        Column {
+            Text(
+                "Med Pro",
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = Color.White
+            )
+        }
+    }
+}
+
+// تجميع 28 أكتوبر 2026 (بأمر الدكتور): كل فكرة واحدة تحت
+// تبويب واحد — القلب والإصغاء، المختبرات وغازات الدم،
+// المراجعة الذكية، والتواصل — بلا حذف أي محتوى.
+// Premium grouping: the SAME 24
+// items with the SAME titles and
+// destinations, presented under
+// small gold group headers
+// (study / tools / account &
+// support) instead of one flat
+// list. No item added, removed,
+// renamed or re-routed.
+internal val drawerGroups = listOf(
+    "الدراسة" to listOf(
+        "المراجعة الذكية Anki",
+        "دليل الدراسة",
+        "سجل أخطائي والاختبارات",
+        "المريض الافتراضي",
+        "نقاط الضعف",
+        "مؤقت التركيز",
+        "الإنجازات والأوسمة",
+        "المفضلة",
+        "ملاحظاتي",
+        "سجلّ حالاتي",
+        "زوادة الطالب",
+        "محطات OSCE",
+        "القلب والإصغاء",
+        "غرفة الطوارئ",
+        "المختبرات وغازات الدم"
+    ),
+    "الأدوات" to listOf(
+        "مركز الإعلانات",
+        "الإشعارات والتذكير",
+        "إعدادات الويدجت",
+        "الوضع الليلي",
+        "Girl"
+    ),
+    "الحساب والدعم" to listOf(
+        "الملف الشخصي",
+        "ربط التليجرام",
+        "الاشتراك وتفعيل الحساب",
+        "ادعُ أصدقاءك",
+        "التواصل",
+        "سياسة الخصوصية والشروط",
+        "تسجيل الخروج"
+    )
+)
+
+@Composable
+private fun DrawerSheetList(
+    themeMode: ThemeMode,
+    girlMode: Boolean,
+    onDrawerAction: (String) -> Unit
+) {
+    var drawerQuery by remember { mutableStateOf("") }
+    var expandedGroup by remember { mutableStateOf<String?>("الدراسة") }
+    OutlinedTextField(
+        value = drawerQuery,
+        onValueChange = { drawerQuery = it },
+        singleLine = true,
+        placeholder = { Text("ابحث في الأقسام…", fontSize = 13.sp) },
+        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = brandInk()) },
+        trailingIcon = if (drawerQuery.isNotEmpty()) {
+            { IconButton(onClick = { drawerQuery = "" }) { Icon(Icons.Default.Close, contentDescription = "مسح البحث") } }
+        } else null,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+    )
+    DrawerSheetItems(
+        query = drawerQuery,
+        expandedGroup = expandedGroup,
+        onToggleGroup = { groupTitle -> expandedGroup = if (expandedGroup == groupTitle) null else groupTitle },
+        destination = { title -> DrawerDestinationItem(title, themeMode, girlMode, onDrawerAction) }
+    )
+}
+
+@Composable
+private fun DrawerSheetItems(
+    query: String,
+    expandedGroup: String?,
+    onToggleGroup: (String) -> Unit,
+    destination: @Composable (String) -> Unit
+) {
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.weight(1f)
+    ) {
+            if (query.isNotEmpty()) {
+                val matches = drawerGroups.flatMap { it.second }
+                    .filter { it.contains(query.trim()) }
+                if (matches.isEmpty()) {
+                    item {
+                        Text(
+                            "لا توجد وجهة مطابقة لبحثك",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                } else {
+                    items(matches) { title -> destination(title) }
+                }
+            } else {
+        } else {
+            drawerGroups.forEach { (groupTitle, groupItems) ->
+                item {
+                    DrawerGroupHeader(
+                        title = groupTitle,
+                        count = groupItems.size,
+                        expanded = expandedGroup == groupTitle,
+                        onToggle = { onToggleGroup(groupTitle) }
+                    )
+                }
+                if (expandedGroup == groupTitle) {
+                    items(groupItems) { title -> destination(title) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerGroupHeader(
+    title: String,
+    count: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit
+) {
+            val chevronRotation by animateFloatAsState(
+                targetValue = if (expanded) 180f else 0f,
+                label = "drawerGroupChevron"
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable {
+                        onToggle()
+                    }
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    title,
+                    color = GoldAccent,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.5.sp
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    "($count)",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 11.sp
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Icon(
+                    Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    modifier = Modifier.rotate(chevronRotation)
+                )
+            }
+}
+
+internal fun drawerItemIcon(title: String): ImageVector {
+    val icon = when (title) {
+        "الملف الشخصي" -> Icons.Default.Person
+        "ربط التليجرام" -> Icons.Default.Send
+        "ادعُ أصدقاءك" -> Icons.Default.GroupAdd
+        "الاشتراك وتفعيل الحساب" -> Icons.Default.VpnKey
+        "المراجعة الذكية Anki" -> Icons.Default.Style
+        "دليل الدراسة" -> Icons.Default.Book
+        "سجل أخطائي والاختبارات" -> Icons.Default.History
+        "المريض الافتراضي" -> Icons.Default.LocalHospital
+        "نقاط الضعف" -> Icons.Default.Assessment
+        "مؤقت التركيز" -> Icons.Default.Timer
+        "الإنجازات والأوسمة" -> Icons.Default.WorkspacePremium
+        "المفضلة" -> Icons.Default.Favorite
+        "ملاحظاتي" -> Icons.Default.NoteAlt
+        "سجلّ حالاتي" -> Icons.Default.Assignment
+        "زوادة الطالب" -> Icons.Default.Lightbulb
+        "مركز الإعلانات" -> Icons.Default.Campaign
+        "الإشعارات والتذكير" -> Icons.Default.Notifications
+        "إعدادات الويدجت" -> Icons.Default.Widgets
+        "الوضع الليلي" -> Icons.Default.DarkMode
+        "Girl" -> Icons.Default.LocalFlorist
+        "التواصل" -> Icons.Default.SupportAgent
+        "محطات OSCE" -> Icons.Default.MedicalServices
+        "القلب والإصغاء" -> Icons.Default.MonitorHeart
+        "غرفة الطوارئ" -> Icons.Default.LocalHospital
+        "المختبرات وغازات الدم" -> Icons.Default.Science
+        "سياسة الخصوصية والشروط" -> Icons.Default.Policy
+        else -> Icons.Default.Logout
+    }
+    return icon
+}
+
+/** The badge slot of a drawer item: the night-mode and Girl
+ * switches ride two titles; every other title has no badge. */
+@Composable
+internal fun DrawerItemBadge(
+    title: String,
+    themeMode: ThemeMode,
+    girlMode: Boolean,
+    onDrawerAction: (String) -> Unit
+): (@Composable () -> Unit)? {
+    return when (title) {
+        "الوضع الليلي" -> {
+            {
+                Switch(
+                    checked = themeMode == ThemeMode.DARK,
+                    onCheckedChange = { onDrawerAction("الوضع الليلي") },
+                    colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
+                )
+            }
+        }
+        "Girl" -> {
+            {
+                Switch(
+                    checked = girlMode,
+                    onCheckedChange = { onDrawerAction("Girl") },
+                    colors = SwitchDefaults.colors(checkedThumbColor = GirlAccent)
+                )
+            }
+        }
+        else -> null
+    }
+}
+
+@Composable
+private fun DrawerDestinationItem(
+    title: String,
+    themeMode: ThemeMode,
+    girlMode: Boolean,
+    onDrawerAction: (String) -> Unit
+) {
+    // Direction-2 drawer icons (Nov 2026):
+    // every drawer title has a custom
+    // drawing; the vector below remains
+    // only as a fallback for unmapped titles.
+    val drawerIconRes = sy.medpro.watani.ui.DrawerIcons.forTitle(title)
+    val icon = drawerItemIcon(title)
+    NavigationDrawerItem(
+        icon = {
+            if (title == "Girl") {
+                // The mode's symbol
+                // (doctor's order): a
+                // drawn pink rose —
+                // never a stock icon.
+                SmallRose(Modifier.size(26.dp))
+            } else if (drawerIconRes != null) {
+                Image(
+                    painter = painterResource(drawerIconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(26.dp)
+                )
+            } else {
+                Icon(icon, contentDescription = null, tint = brandInk())
+            }
+        },
+        label = { Text(title, fontWeight = FontWeight.Medium, fontSize = 13.sp) },
+        selected = false,
+        badge = DrawerItemBadge(title, themeMode, girlMode, onDrawerAction),
+        onClick = { onDrawerAction(title) }
+    )
+}
+
+/** The drawer title action chain (the drawer item onClick body
+ * of MainActivity, verbatim): theme toggles first, then the
+ * routed titles. All state writes go through [deps]. */

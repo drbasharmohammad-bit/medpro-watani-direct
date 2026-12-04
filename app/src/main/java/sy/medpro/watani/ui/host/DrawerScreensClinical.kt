@@ -1,0 +1,171 @@
+package sy.medpro.watani.ui.host
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import sy.medpro.watani.ui.clinical.BedsideClinicalTab
+import sy.medpro.watani.ui.ddx.DdxTrainerScreen
+import sy.medpro.watani.ui.dosing.DosingDrillsScreen
+import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
+import sy.medpro.watani.ui.drawer.HeartAuscultationScreen
+import sy.medpro.watani.ui.drawer.LabsAndAbgScreen
+import sy.medpro.watani.ui.drawer.MedicalCalculatorsScreen
+import sy.medpro.watani.ui.ecg.EcgCourseScreen
+import sy.medpro.watani.ui.features.EmergencyRoomScreen
+import sy.medpro.watani.ui.features.NightShiftSimulatorScreen
+import sy.medpro.watani.ui.offline.EponymsAtlasScreen
+import sy.medpro.watani.ui.offline.SmartStudyPlannerScreen
+import sy.medpro.watani.ui.osce.OsceStationsScreen
+import sy.medpro.watani.ui.reference.ClinicalAlgorithmsScreen
+import sy.medpro.watani.ui.reference.FirstLineDrugsScreen
+import sy.medpro.watani.ui.reverse.ReverseTrainerScreen
+import sy.medpro.watani.ui.cases.GermanCasesScreen
+import sy.medpro.watani.ui.drawer.ContactScreen
+import sy.medpro.watani.ui.drawer.ExamSimulationScreen
+import sy.medpro.watani.ui.drawer.PrivacyPolicyScreen
+import sy.medpro.watani.ui.home.SupportScreen
+import sy.medpro.watani.ui.tips.TipsRootScreen
+
+@Composable
+internal fun TipsScreensHost(
+    title: String,
+    state: DrawerScreensState,
+    actions: DrawerScreensActions
+): Boolean {
+    val context = LocalContext.current
+    when (title) {
+            "زوادة الطالب" -> {
+                // Build 1.2.53: the tips section
+                // switch gates the drawer screen
+                // itself, so every entry point
+                // (drawer, home card, subject
+                // strip, widget) is covered by
+                // this one render-point check.
+                val tipsDecision = sy.medpro.watani.data.SectionSwitchStore.decision(
+                    context,
+                    sy.medpro.watani.data.SectionKey.TIPS,
+                    sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
+                )
+                when (tipsDecision) {
+                    sy.medpro.watani.data.SectionSwitches.EntryDecision.ALLOW ->
+                        TipsRootScreen(
+                            onBack = { actions.onDrawerScreenChange(null); actions.onTipsSubjectChange(null) },
+                            initialSubject = state.tipsInitialSubject
+                        )
+                    else -> sy.medpro.watani.ui.tips.TipsLockedScreen(
+                        needsActivation = tipsDecision ==
+                            sy.medpro.watani.data.SectionSwitches.EntryDecision.NEEDS_ACTIVATION,
+                        onBack = { actions.onDrawerScreenChange(null); actions.onTipsSubjectChange(null) },
+                        onActivate = {
+                            actions.onDrawerScreenChange(null)
+                            actions.onShowActivationPrompt()
+                        }
+                    )
+                }
+            }
+            // مركز الإعلانات (1.2.70، A2): مدخله من
+            // الدرج الجانبي (مجموعة «الأدوات») حصرًا —
+            // الدرج قائمة تنقّل قائمة بذاتها، فلا
+            // تتكرر بطاقة على الرئيسية ولا بتبويب
+            // الأدوات، وتبقى «الإشعارات والتذكير»
+            // (إعدادات تنبيهات الجهاز) وجهة منفصلة.
+            "مركز الإعلانات" -> sy.medpro.watani.ui.announce.AnnouncementCenterScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "الإشعارات والتذكير" -> sy.medpro.watani.ui.notify.NotificationSettingsScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "إعدادات الويدجت" -> sy.medpro.watani.ui.widget.WidgetSettingsScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "الحالات الألمانية" -> GermanCasesScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "الدعم النفسي" -> SupportScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "سياسة الخصوصية والشروط" -> PrivacyPolicyScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "التواصل" -> ContactScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "التواصل مع الإدارة" -> ContactScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "روابط التواصل" -> ContactScreen(onBack = { actions.onDrawerScreenChange(null) })
+        else -> return false
+    }
+    return true
+}
+
+@Composable
+internal fun ClinicalScreensHost(title: String, actions: DrawerScreensActions): Boolean {
+    when (title) {
+            "خوارزميات التدبير" -> ClinicalAlgorithmsScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "الخطوط العلاجية الأولى" -> FirstLineDrugsScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "موسوعة المتلازمات" -> EponymsAtlasScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "مخطط جدول الدراسة" -> SmartStudyPlannerScreen(onBack = { actions.onDrawerScreenChange(null) })
+            // مجموعات 28 أكتوبر: الأسماء القديمة أسماء مستعارة تفتح
+            // المجموعة على التبويب المقابل، فلا تنكسر روابط الرئيسية.
+            // بناء 1.2.4: مدخل «القلب والإصغاء» صار كورس
+            // القلب المصغّر التفاعلي (ECG + إصغاء). الأسماء
+            // المستعارة القديمة تحتها تبقى على شاشة التبويبات.
+            "القلب والإصغاء" -> EcgCourseScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "مدرب تخطيط القلب" -> HeartAuscultationScreen(initialTab = 0, onBack = { actions.onDrawerScreenChange(null) })
+            "أطلس تخطيط القلب" -> HeartAuscultationScreen(initialTab = 1, onBack = { actions.onDrawerScreenChange(null) })
+            "مدرب الإصغاء" -> HeartAuscultationScreen(initialTab = 2, onBack = { actions.onDrawerScreenChange(null) })
+            // إعادة تنظيم لوحة الأدوات (نوفمبر 2026): مجموعتان
+            // منفصلتان — «المختبرات وغازات الدم» (غازات + قيم
+            // مرجعية) و«الحاسبات الطبية» الموحّدة (موسّعة +
+            // سريرية + عناية وجرعات). الأسماء القديمة أسماء
+            // مستعارة تفتح المجموعة على التبويب المقابل.
+            "المختبرات وغازات الدم" -> LabsAndAbgScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "المختبرات والحاسبات" -> LabsAndAbgScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "مختبر غازات الدم" -> LabsAndAbgScreen(initialTab = 0, onBack = { actions.onDrawerScreenChange(null) })
+            "مختبر القيم المخبرية" -> LabsAndAbgScreen(initialTab = 1, onBack = { actions.onDrawerScreenChange(null) })
+        else -> return false
+    }
+    return true
+}
+
+@Composable
+internal fun CalculatorsScreensHost(title: String, actions: DrawerScreensActions): Boolean {
+    when (title) {
+            "الحاسبات الطبية" -> MedicalCalculatorsScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "الحاسبات السريرية الموسعة" -> MedicalCalculatorsScreen(initialTab = 0, onBack = { actions.onDrawerScreenChange(null) })
+            "الحاسبات السريرية" -> MedicalCalculatorsScreen(initialTab = 1, onBack = { actions.onDrawerScreenChange(null) })
+            "حاسبات العناية والسوائل" -> MedicalCalculatorsScreen(
+                initialTab = 2,
+                initialBedsideTab = BedsideClinicalTab.ICU_INFUSIONS,
+                onBack = { actions.onDrawerScreenChange(null) }
+            )
+            "الصادات والكلية والأطفال" -> MedicalCalculatorsScreen(
+                initialTab = 2,
+                initialBedsideTab = BedsideClinicalTab.RENAL_ANTIBIOTICS,
+                onBack = { actions.onDrawerScreenChange(null) }
+            )
+            "محطات OSCE" -> OsceStationsScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "مدرب الجرعات" -> DosingDrillsScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "مدرّب التشخيص التفريقي" -> DdxTrainerScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "اقلبها" -> ReverseTrainerScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "غرفة الطوارئ" -> EmergencyRoomScreen(
+                onBack = { actions.onDrawerScreenChange(null) },
+                onOpenNightShift = { drawerScreen = "محاكاة المناوبة الليلية" }
+            )
+            "محاكاة المناوبة الليلية" -> NightShiftSimulatorScreen(onBack = { actions.onDrawerScreenChange("غرفة الطوارئ") })
+            "محاكاة الامتحان" -> ExamSimulationScreen(onBack = { actions.onDrawerScreenChange(null) })
+        else -> return false
+    }
+    return true
+}
+
+/** The unknown-drawer-title fallback (sweep fix M-2). */
+@Composable
+internal fun UnknownDrawerScreen(title: String, actions: DrawerScreensActions) {
+            // Sweep fix M-2: an unknown drawer title
+            // used to fall through to the Profile
+            // screen, silently masking any mistyped
+            // or stale route from a tile, shortcut,
+            // widget or notification. Now it logs
+            // the offending title and shows an
+            // explicit unavailable screen instead.
+            android.util.Log.w("WataniDrawer", "Unknown drawer route title: $title")
+            DrawerScreenScaffold(title = title, onBack = { actions.onDrawerScreenChange(null) }) { scaffoldPadding ->
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(scaffoldPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("هذه الصفحة غير متاحة حاليًا")
+                }
+            }
+}
