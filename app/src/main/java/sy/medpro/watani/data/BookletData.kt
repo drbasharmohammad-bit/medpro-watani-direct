@@ -9,14 +9,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.Call
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
-import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -110,48 +107,51 @@ object BookletCatalog {
 
     private fun parsed(context: Context): Parsed {
         cache?.let { return it }
-        synchronized(this) {
-            cache?.let { return it }
-            val result = try {
-                val raw = context.applicationContext.assets.open(ASSET_NAME)
-                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val root = JSONObject(raw)
-                val booklets = mutableMapOf<String, BookletMeta>()
-                val bookletsJson = root.optJSONObject("booklets")
-                if (bookletsJson != null) {
-                    val keys = bookletsJson.keys()
-                    while (keys.hasNext()) {
-                        val path = keys.next()
-                        val entry = bookletsJson.optJSONObject(path) ?: continue
-                        booklets[path] = BookletMeta(
-                            title = entry.optString("title").takeIf { it.isNotBlank() },
-                            pages = if (entry.has("pages")) entry.optInt("pages") else null,
-                            size = if (entry.has("size")) entry.optLong("size") else null,
-                            chapter = if (entry.has("chapter")) entry.optInt("chapter") else null
-                        )
-                    }
-                }
-                val videoChapters = mutableMapOf<String, Int>()
-                val videosJson = root.optJSONObject("videos")
-                if (videosJson != null) {
-                    val keys = videosJson.keys()
-                    while (keys.hasNext()) {
-                        val videoId = keys.next()
-                        val entry = videosJson.optJSONObject(videoId) ?: continue
-                        if (entry.has("chapter")) {
-                            videoChapters[videoId] = entry.optInt("chapter")
-                        }
-                    }
-                }
-                Parsed(booklets, videoChapters)
-            } catch (_: Exception) {
-                // A missing/corrupt asset degrades to "no metadata":
-                // strips still render from the DTO link alone.
-                Parsed(emptyMap(), emptyMap())
-            }
-            cache = result
-            return result
+        return synchronized(this) {
+            cache ?: parseCatalogAsset(context).also { cache = it }
         }
+    }
+
+    private fun parseCatalogAsset(context: Context): Parsed = try {
+        val raw = context.applicationContext.assets.open(ASSET_NAME)
+            .bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val root = JSONObject(raw)
+        Parsed(parseBookletsJson(root), parseVideoChaptersJson(root))
+    } catch (_: Exception) {
+        // A missing/corrupt asset degrades to "no metadata":
+        // strips still render from the DTO link alone.
+        Parsed(emptyMap(), emptyMap())
+    }
+
+    private fun parseBookletsJson(root: JSONObject): Map<String, BookletMeta> {
+        val booklets = mutableMapOf<String, BookletMeta>()
+        val bookletsJson = root.optJSONObject("booklets") ?: return booklets
+        val keys = bookletsJson.keys()
+        while (keys.hasNext()) {
+            val path = keys.next()
+            val entry = bookletsJson.optJSONObject(path) ?: continue
+            booklets[path] = BookletMeta(
+                title = entry.optString("title").takeIf { it.isNotBlank() },
+                pages = if (entry.has("pages")) entry.optInt("pages") else null,
+                size = if (entry.has("size")) entry.optLong("size") else null,
+                chapter = if (entry.has("chapter")) entry.optInt("chapter") else null
+            )
+        }
+        return booklets
+    }
+
+    private fun parseVideoChaptersJson(root: JSONObject): Map<String, Int> {
+        val videoChapters = mutableMapOf<String, Int>()
+        val videosJson = root.optJSONObject("videos") ?: return videoChapters
+        val keys = videosJson.keys()
+        while (keys.hasNext()) {
+            val videoId = keys.next()
+            val entry = videosJson.optJSONObject(videoId) ?: continue
+            if (entry.has("chapter")) {
+                videoChapters[videoId] = entry.optInt("chapter")
+            }
+        }
+        return videoChapters
     }
 
     /** Metadata of the booklet at [path] (a [LibraryItem.booklet] value). */
@@ -198,11 +198,8 @@ object BookletProgress {
             try {
                 val all = prefs(context).all
                 for ((path, value) in all) {
-                    val parts = (value as? String)?.split(":") ?: continue
-                    if (parts.size != 2) continue
-                    val page = parts[0].toIntOrNull() ?: continue
-                    val total = parts[1].toIntOrNull() ?: continue
-                    if (total > 0 && page >= 1) snapshots[path] = page to total
+                    val snapshot = seedEntrySnapshot(value) ?: continue
+                    snapshots[path] = snapshot
                 }
                 publishFractions()
             } catch (_: Exception) {
@@ -211,6 +208,19 @@ object BookletProgress {
             seeded = true
         }
     }
+
+    /** One persisted "page:total" entry -> (page, total), or null
+     * when the stored value is not a usable snapshot. */
+    private fun seedEntrySnapshot(value: Any?): Pair<Int, Int>? =
+        (value as? String)?.split(":")?.takeIf { it.size == 2 }?.let { parts ->
+            val page = parts[0].toIntOrNull()
+            val total = parts[1].toIntOrNull()
+            if (page != null && total != null && total > 0 && page >= 1) {
+                page to total
+            } else {
+                null
+            }
+        }
 
     private fun ensureSeeded(context: Context) {
         if (!seeded) seed(context)
@@ -264,12 +274,6 @@ object BookletProgress {
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): T4 documented keep — download failure settles a visible Failed state with the exception message.
 @Suppress("TooGenericExceptionCaught")
 object BookletDownloadManager {
-    // Wave5-C4: named constants (values byte-identical).
-    private const val HTTP_RANGE_NOT_SATISFIABLE = 416
-    private const val DOWNLOAD_BUFFER_BYTES = 16 * 1024
-    private const val PDF_HEADER_LENGTH = 5
-
-
     /** Public origin path prefix of the booklet family. */
     private const val BOOKLETS_PREFIX = "booklets/"
 
@@ -372,183 +376,53 @@ object BookletDownloadManager {
         val temp = tempFileFor(target)
         tempFiles[path] = temp
         val job = scope.launch {
-            // 1.2.70 M8: free-space gate (see DiskSpace) — fail with
-            // the clear message before the first byte.
-            if (!DiskSpace.hasRoomFor(appContext.filesDir, expectedSize)) {
-                setState(path, BookletDlState.Failed(DiskSpace.INSUFFICIENT_MESSAGE))
-                return@launch
-            }
-            setState(path, BookletDlState.Downloading(0f))
-            try {
-                target.parentFile?.mkdirs()
-                // 1.2.70 D4: unified retry + Range-resume policy —
-                // bounded attempts under SectionDownloadRetryPolicy,
-                // the partial KEPT on every network failure and
-                // resumed by Range, deleted ONLY on verification
-                // failure (size / PDF header) or explicit delete().
-                var attempt = 0
-                var lastError: Exception? = null
-                var installed = false
-                while (!installed) {
-                    try {
-                        var offset = if (temp.exists()) temp.length() else 0L
-                        if (expectedSize > 0 && offset > expectedSize) {
-                            temp.delete()
-                            offset = 0L
-                        }
-                        if (expectedSize > 0 && offset == expectedSize && offset > 0L) {
-                            // A previous attempt completed the temp
-                            // and died before installing: fall through
-                            // to verification with no network at all.
-                            verifyAndInstall(temp, target, expectedSize)
-                            installed = true
-                            break
-                        }
-                        val requestBuilder = Request.Builder()
-                            .url(WataniApi.BASE_URL + path)
-                        if (offset > 0L) {
-                            requestBuilder.header("Range", "bytes=$offset-")
-                        }
-                        val call = client.newCall(requestBuilder.build())
-                        calls[path] = call
-                        val stalePartial = call.execute().use { response ->
-                            if (response.code == HTTP_RANGE_NOT_SATISFIABLE) {
-                                true
-                            } else if (!response.isSuccessful) {
-                                throw IOException("HTTP ${response.code}")
-                            } else {
-                                val body = response.body
-                                    ?: throw IOException("استجابة فارغة من الخادم")
-                                val decision = RangeResumePolicy.decideAppend(
-                                    response.code,
-                                    RangeResumePolicy.parseContentRangeStart(
-                                        response.header("Content-Range")
-                                    ),
-                                    offset
-                                )
-                                when (decision) {
-                                    RangeResumePolicy.AppendDecision.DISCARD_AND_RETRY,
-                                    RangeResumePolicy.AppendDecision.REJECT_AND_RETRY -> true
-                                    else -> {
-                                        val append = decision ==
-                                            RangeResumePolicy.AppendDecision.APPEND
-                                        if (!append) offset = 0L
-                                        val totalBytes = when {
-                                            expectedSize > 0 -> expectedSize
-                                            append -> RangeResumePolicy.parseContentRangeTotal(
-                                                response.header("Content-Range")
-                                            ).takeIf { it > 0 } ?: -1L
-                                            body.contentLength() > 0 -> body.contentLength()
-                                            else -> -1L
-                                        }
-                                        body.byteStream().use { input ->
-                                            java.io.FileOutputStream(temp, append).use { output ->
-                                                val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
-                                                var readSoFar = offset
-                                                while (true) {
-                                                    if (!isActive) {
-                                                        throw kotlinx.coroutines.CancellationException(
-                                                            "cancelled"
-                                                        )
-                                                    }
-                                                    val n = input.read(buffer)
-                                                    if (n < 0) break
-                                                    output.write(buffer, 0, n)
-                                                    readSoFar += n
-                                                    if (totalBytes > 0) {
-                                                        setState(
-                                                            path,
-                                                            BookletDlState.Downloading(
-                                                                (readSoFar.toFloat() / totalBytes.toFloat())
-                                                                    .coerceIn(0f, 1f)
-                                                            )
-                                                        )
-                                                    }
-                                                }
-                                                if (totalBytes > 0 && readSoFar != totalBytes) {
-                                                    throw IOException(
-                                                        "short read: $readSoFar of $totalBytes"
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        false
-                                    }
-                                }
-                            }
-                        }
-                        calls.remove(path)
-                        if (stalePartial) {
-                            temp.delete()
-                            attempt++
-                            if (attempt > SectionDownloadRetryPolicy.MAX_RETRIES) {
-                                throw lastError ?: IOException("تعذر إكمال تنزيل الكتيّب")
-                            }
-                            kotlinx.coroutines.delay(
-                                SectionDownloadRetryPolicy.backoffMs(attempt)
-                            )
-                            continue
-                        }
-                        verifyAndInstall(temp, target, expectedSize)
-                        installed = true
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (e: IOException) {
-                        // Network failure: partial KEPT for resume.
-                        lastError = e
-                        attempt++
-                        if (attempt > SectionDownloadRetryPolicy.MAX_RETRIES) throw e
-                        kotlinx.coroutines.delay(
-                            SectionDownloadRetryPolicy.backoffMs(attempt)
-                        )
-                    }
-                }
-                setState(path, BookletDlState.Downloaded)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                // D4: cancellation keeps the partial too — the next
-                // start resumes from it. (Explicit delete() still
-                // removes it.)
-                setState(path, BookletDlState.NotDownloaded)
-                throw e
-            } catch (e: Exception) {
-                setState(
-                    path,
-                    BookletDlState.Failed(e.message ?: "فشل تنزيل الكتيّب — تحقق من الاتصال وحاول مجددًا.")
-                )
-            } finally {
-                calls.remove(path)
-                tempFiles.remove(path)
-                jobs.remove(path)
-            }
+            runBookletDownload(appContext, path, expectedSize, target, temp)
         }
         jobs[path] = job
     }
 
-    /** A booklet VERIFICATION failure (size / PDF header): kept
-     * deliberately distinct from IOException so the D4 retry loop
-     * never treats it as network weather and re-downloads — it is
-     * terminal for the attempt and deletes the partial. */
-    private class BookletVerificationException(message: String) : Exception(message)
-
-    /** Verification + install for one completed booklet temp
-     * (D4): a size or PDF-header mismatch is a VERIFICATION
-     * failure — the only failure kind that deletes the partial. */
-    private fun verifyAndInstall(temp: File, target: File, expectedSize: Long) {
-        if (expectedSize > 0 && temp.length() != expectedSize) {
-            val actual = temp.length()
-            temp.delete()
-            throw BookletVerificationException(
-                "حجم الكتيّب غير مطابق: المتوقع $expectedSize بايت والواصل فعليًا $actual بايت — حُذفت النسخة الناقصة."
+    /** The launched download body of [startDownload]: free-space
+     * gate, the retry loop (in BookletDownload.kt), and the
+     * terminal state mapping. Cancellation keeps the partial —
+     * the next start resumes from it (explicit [delete] still
+     * removes it). */
+    private suspend fun runBookletDownload(
+        appContext: Context,
+        path: String,
+        expectedSize: Long,
+        target: File,
+        temp: File
+    ) {
+        // 1.2.70 M8: free-space gate (see DiskSpace) — fail with
+        // the clear message before the first byte.
+        if (!DiskSpace.hasRoomFor(appContext.filesDir, expectedSize)) {
+            setState(path, BookletDlState.Failed(DiskSpace.INSUFFICIENT_MESSAGE))
+            return
+        }
+        setState(path, BookletDlState.Downloading(0f))
+        try {
+            target.parentFile?.mkdirs()
+            downloadBookletWithRetries(client, calls, path, expectedSize, target, temp) { fraction ->
+                setState(path, BookletDlState.Downloading(fraction))
+            }
+            setState(path, BookletDlState.Downloaded)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // D4: cancellation keeps the partial too — the next
+            // start resumes from it. (Explicit delete() still
+            // removes it.)
+            setState(path, BookletDlState.NotDownloaded)
+            throw e
+        } catch (e: Exception) {
+            setState(
+                path,
+                BookletDlState.Failed(
+                    e.message ?: "فشل تنزيل الكتيّب — تحقق من الاتصال وحاول مجددًا."
+                )
             )
-        }
-        if (!hasPdfHeader(temp)) {
-            temp.delete()
-            throw BookletVerificationException("الملف الواصل ليس PDF صالحًا — حُذف ولن يُفتح.")
-        }
-        if (target.exists()) target.delete()
-        if (!temp.renameTo(target)) {
-            temp.copyTo(target, overwrite = true)
-            temp.delete()
+        } finally {
+            calls.remove(path)
+            tempFiles.remove(path)
+            jobs.remove(path)
         }
     }
 
@@ -572,27 +446,4 @@ object BookletDownloadManager {
         BookletProgress.forget(appContext, path)
     }
 
-    /** A real booklet starts with the five bytes "%PDF-". */
-    private fun hasPdfHeader(f: File): Boolean {
-        // N2: guard clauses + extracted read loop keep the depth flat.
-        if (!f.exists() || f.length() < PDF_HEADER_LENGTH) return false
-        val head = readHeaderBytes(f) ?: return false
-        return String(head, Charsets.US_ASCII) == "%PDF-"
-    }
-
-    /** Reads exactly the first five bytes of [f], or null on any failure/short read. */
-    private fun readHeaderBytes(f: File): ByteArray? = try {
-        f.inputStream().use { input ->
-            val head = ByteArray(PDF_HEADER_LENGTH)
-            var off = 0
-            while (off < head.size) {
-                val r = input.read(head, off, head.size - off)
-                if (r < 0) break
-                off += r
-            }
-            if (off == head.size) head else null
-        }
-    } catch (_: Exception) {
-        null
-    }
 }
