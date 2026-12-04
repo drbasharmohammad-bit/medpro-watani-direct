@@ -1,0 +1,271 @@
+package sy.medpro.watani.ui.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import sy.medpro.watani.data.ActivationRevokedException
+import sy.medpro.watani.data.DAWRA_SESSIONS_PREFIX
+import sy.medpro.watani.data.FullDawraLock
+import sy.medpro.watani.data.ManifestFileEntry
+import sy.medpro.watani.data.WorkerActivationApi
+import sy.medpro.watani.data.yearsPathFor
+
+/**
+ * توأم السنوات لقسم جامعي كما يظهر بالمانيفست الحي (مسار +
+ * مدخل)، أو null: لا توأم للعائلات الأخرى ولا لملف السنوات
+ * نفسه، ولا توأم ما دام مدخله غائبًا عن المانيفست.
+ */
+private fun MainViewModel.yearsTwinOf(path: String): Pair<String, ManifestFileEntry>? {
+    val twinPath = yearsPathFor(path)
+    val twinEntry = twinPath?.let { _uiState.value.files[it] }
+    return if (twinPath != null && twinEntry != null) twinPath to twinEntry else null
+}
+
+/**
+ * The repository call behind [downloadSection]: with a years
+ * twin, the pair downloads ATOMICALLY via downloadSectionPair
+ * (cache audit fix F4, 1.2.45) — both files are staged and
+ * fully verified before either is installed, so a twin failure
+ * no longer leaves a NEW subject file beside an OLD years file;
+ * the working pair on disk stays exactly as it was. The pair
+ * progress (subject half, then twin half) is split back onto
+ * the two per-path progress slots.
+ */
+private suspend fun MainViewModel.runSectionDownload(
+    path: String,
+    entry: ManifestFileEntry,
+    twin: Pair<String, ManifestFileEntry>?
+): Result<Int> {
+    return if (twin != null) {
+        repository.downloadSectionPair(path, entry, twin.first, twin.second) { p ->
+            _uiState.update { st ->
+                st.copy(
+                    downloadingProgress = st.downloadingProgress +
+                        (path to (p * 2f).coerceAtMost(1f)) +
+                        (twin.first to ((p - 0.5f) * 2f).coerceIn(0f, 1f))
+                )
+            }
+        }
+    } else {
+        repository.downloadSection(path, entry) { p ->
+            _uiState.update { st -> st.copy(downloadingProgress = st.downloadingProgress + (path to p)) }
+        }
+    }
+}
+
+/**
+ * The two synchronous refusals ahead of any download work
+ * (extracted from [downloadSection] in the 1.2.71 detekt
+ * pass — the gates accreted past its complexity ceiling).
+ * True = the tap is fully handled here and no download may
+ * start:
+ *  - 1.2.49 HARD LOCK: the standalone dawra files
+ *    (dawrat_sessions/) belong to the locked «دورة كاملة»
+ *    feature — while it is locked they are not downloadable
+ *    through any surface; the tap shows the lock message.
+ *  - 1.2.71 paywall package (the doctor's order 2 Dec 2026):
+ *    a locked subject's DOWNLOAD tap must open the
+ *    activation/payment page — the Library model — not start
+ *    a download whose only possible outcome was the banner
+ *    text «هذا القسم يحتاج كود تفعيل» with no way forward.
+ *    The quiz entries already request the prompt through
+ *    this same flow; downloads join them here, at the one
+ *    choke point every download surface funnels through
+ *    (subject cards, the subject screen, the empty-quiz
+ *    retry via redownloadSection). Free subjects
+ *    (requiresActivation = false) are untouched, and an
+ *    activated student downloads exactly as before.
+ */
+private fun MainViewModel.downloadGateBlocks(path: String): Boolean {
+    val dawraLocked = FullDawraLock.isLocked && path.startsWith(DAWRA_SESSIONS_PREFIX)
+    val needsActivation = !dawraLocked &&
+        WorkerActivationApi.requiresActivation(path) &&
+        !WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)
+    when {
+        dawraLocked -> _uiState.update { it.copy(downloadError = FullDawraLock.LOCK_MESSAGE) }
+        needsActivation -> _activationPromptRequests.tryEmit(Unit)
+    }
+    return dawraLocked || needsActivation
+}
+
+internal fun MainViewModel.downloadSectionBody(path: String, entry: ManifestFileEntry) {
+    if (downloadGateBlocks(path)) return
+    // Unified pair download (doctor's spec 23 Nov 2026,
+    // all-or-nothing): a university subject whose years twin
+    // exists in the manifest downloads BOTH files as ONE
+    // operation — the twin is pulled automatically in the same
+    // call, and any twin failure fails the whole download, so
+    // no surface can ever present a half-downloaded subject
+    // (see isSectionPairUpToDate). Every other path keeps the
+    // exact single-file behaviour (yearsPathFor is null outside
+    // the university family, and null for the years file itself).
+    val twin = yearsTwinOf(path)
+    val activePaths: Set<String> = setOfNotNull(path, twin?.first)
+    viewModelScope.launch {
+        _uiState.update {
+            it.copy(
+                downloadingPaths = it.downloadingPaths + activePaths,
+                downloadingProgress = it.downloadingProgress +
+                    activePaths.associateWith { 0f },
+                downloadError = null
+            )
+        }
+        val result = runSectionDownload(path, entry, twin)
+        result.fold(
+            onSuccess = { _ ->
+                // Bundle rule: a section download is not complete until
+                // its explanations are on the device too.
+                val prefetchError = prefetchExplanations(path)
+                // 1.2.70 O3: for uworld sections the bundle also
+                // includes the enrichment FIGURES — the section
+                // is not complete until every uwenrich_media
+                // file its enrichment payload lists is on disk.
+                val mediaError = if (prefetchError == null) {
+                    prefetchUworldMedia(path)
+                } else null
+                applyDownloadSuccess(path, activePaths, prefetchError, mediaError)
+            },
+            onFailure = { error -> applyDownloadFailure(activePaths, error) }
+        )
+    }
+}
+
+/** The success half of [downloadSection]'s state update (extracted
+ * verbatim in batch 5.4): clears the active paths and folds the two
+ * bundle-prefetch outcomes into the banner/failure-path fields. */
+private fun MainViewModel.applyDownloadSuccess(
+    path: String,
+    activePaths: Set<String>,
+    prefetchError: String?,
+    mediaError: String?
+) {
+    _uiState.update { st ->
+        st.copy(
+            downloadingPaths = st.downloadingPaths - activePaths,
+            downloadingProgress = st.downloadingProgress - activePaths,
+            downloadError = mediaError ?: prefetchError
+                ?: if (st.explanationFailedPath == path || st.uworldMediaFailedPath == path) {
+                    null
+                } else st.downloadError,
+            explanationFailedPath = if (prefetchError != null) path
+                else if (st.explanationFailedPath == path) null else st.explanationFailedPath,
+            uworldMediaFailedPath = if (mediaError != null) path
+                else if (st.uworldMediaFailedPath == path) null else st.uworldMediaFailedPath
+        )
+    }
+}
+
+/** The failure half of [downloadSection]'s state update (extracted
+ * verbatim in batch 5.4): clears the active paths and maps the
+ * error to its banner text. */
+private fun MainViewModel.applyDownloadFailure(activePaths: Set<String>, error: Throwable) {
+    _uiState.update {
+        it.copy(
+            downloadingPaths = it.downloadingPaths - activePaths,
+            downloadingProgress = it.downloadingProgress - activePaths,
+            // M3: revocation text stands alone (Arabic,
+            // no "download failed" prefix); the prompt
+            // itself fires from the repository event.
+            downloadError = if (error is ActivationRevokedException) {
+                error.localizedMessage
+            } else {
+                // M14 stays for RAW technical text (English
+                // exception strings never reach the UI), but
+                // our own Arabic user-facing reasons (the
+                // SectionVerification / repository messages)
+                // are shown as-is — Fix 1.2.1: masking them
+                // made real defects undiagnosable on device
+                // (the 1.2 download failures, 10 Nov 2026).
+                val reason = error.localizedMessage?.takeIf { m ->
+                    m.any { it.code in ARABIC_BLOCK_START..ARABIC_BLOCK_END }
+                }
+                // Sweep fix M-3: the raw section path
+                // (e.g. questions/<subject>.json) is an
+                // internal identifier and must never be
+                // shown to the student; the banner names
+                // the section generically and keeps the
+                // Arabic reason when there is one.
+                if (reason != null) {
+                    "فشل تحميل القسم — $reason"
+                } else {
+                    "فشل تحميل القسم — تحقق من الاتصال وحاول مجددًا."
+                }
+            }
+        )
+    }
+}
+
+/**
+ * 1.2.70 O5: re-downloads a section by path for the empty-quiz
+ * retry — the manifest entry is looked up from the current
+ * state (the same entry every download surface uses); a path
+ * the manifest no longer carries is a no-op (the empty state
+ * then stays a decided dead end, with the subject screen's own
+ * download surface behind it).
+ */
+internal fun MainViewModel.redownloadSectionBody(path: String) {
+    val entry = _uiState.value.files[path] ?: return
+    downloadSection(path, entry)
+}
+
+/**
+ * Bank auto-update trigger (build 1.2.21): the bank section/subject
+ * screens call this when they are shown, and the installed question
+ * banks then refresh silently in the background through
+ * [WataniRepository.refreshInstalledBankSections] — the same
+ * stale-check the self-loading packs use — without blocking the
+ * screen. Sections being downloaded manually right now are
+ * excluded so the sweep never races a manual download on the same
+ * file; a second trigger while a sweep is running is a no-op.
+ */
+internal fun MainViewModel.refreshInstalledBanksInBackgroundBody() {
+    if (bankRefreshRunning) return
+    bankRefreshRunning = true
+    viewModelScope.launch {
+        try {
+            repository.refreshInstalledBankSections(
+                excludePaths = _uiState.value.downloadingPaths
+            )
+        } catch (_: Exception) {
+            // Silent by contract: a failed sweep keeps every
+            // working copy and surfaces nothing.
+        } finally {
+            bankRefreshRunning = false
+        }
+    }
+}
+
+/** Retries only the figure prefetch for the failed uworld
+ * path — questions and enrichment are never re-downloaded. */
+internal fun MainViewModel.retryUworldMediaPrefetchBody() {
+    val path = _uiState.value.uworldMediaFailedPath ?: return
+    viewModelScope.launch {
+        val error = prefetchUworldMedia(path)
+        _uiState.update { st ->
+            st.copy(
+                downloadError = if (error != null) error
+                    else if (st.uworldMediaFailedPath == path) null else st.downloadError,
+                uworldMediaFailedPath = if (error != null) path
+                    else if (st.uworldMediaFailedPath == path) null else st.uworldMediaFailedPath
+            )
+        }
+    }
+}
+
+/** Retries only the explanation prefetch for the failed path — the
+ * questions are already on disk and are never re-downloaded. */
+internal fun MainViewModel.retryExplanationPrefetchBody() {
+    val path = _uiState.value.explanationFailedPath ?: return
+    viewModelScope.launch {
+        val error = prefetchExplanations(path)
+        _uiState.update { st ->
+            st.copy(
+                downloadError = if (error != null) error
+                    else if (st.explanationFailedPath == path) null else st.downloadError,
+                explanationFailedPath = if (error != null) path
+                    else if (st.explanationFailedPath == path) null else st.explanationFailedPath
+            )
+        }
+    }
+}
