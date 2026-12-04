@@ -1,0 +1,266 @@
+package sy.medpro.watani.data
+
+import android.content.Context
+import androidx.annotation.WorkerThread
+import okhttp3.Request
+import java.net.URLDecoder
+import java.net.URLEncoder
+
+/**
+ * D-16 (wave 5) split of [WorkerActivationApi]: the content-gate family —
+ * restricted-path classification and the single gateway switch point
+ * ([contentRequest] / [contentRequestForUrl]). Bodies moved verbatim from
+ * WorkerActivationApi; the public surface is unchanged because
+ * WorkerActivationApi keeps one-line delegates for every member that had
+ * external callers. Activation state stays on WorkerActivationApi and is
+ * reached through its qualified members (WORKER_BASE, client,
+ * validTokenOrRefresh).
+ */
+object WorkerContentGate {
+
+    /**
+     * THE gateway set: restricted prefixes under v1/ (contract) + the
+     * exact library.json file. ONE set, shared by every classification
+     * in this file (downloads, streaming, wipe inventory) — phase-3
+     * hardening (Nov 2026) added "library/" so HLS playlists, segments
+     * and SRT side-cars are fetched through the gateway with the
+     * activation token like every other restricted path, in downloads
+     * (WataniRepository) and in streaming (GatewayHlsDataSource) alike.
+     * The gateway (watani-api) carries the mirror-image prefix in its
+     * own RESTRICTED_PREFIXES; the two lists are one contract and must
+     * change together.
+     */
+    private val RESTRICTED_PREFIXES = listOf(
+        "questions/",
+        "questions_en/",
+        "dawrat/",
+        "dawrat_jami3at/",
+        "uworld/",
+        "explanations/",
+        "books/",
+        "library/",
+        // Standalone per-dawra files (1.2.32): the same R2-mirrored
+        // restricted class as questions/ — the gateway's
+        // RESTRICTED_PREFIXES gained the same entry in the same round.
+        "dawrat_sessions/",
+        // UWorld enrichment figures (1.2.63): R2-mirrored and
+        // gateway-served like the banks — the figure files alone
+        // (~4.8k) would push the Pages deployment past its 20,000-file
+        // ceiling, so only the media/ subtree is restricted; the
+        // uwenrich/*.json indexes stay on the public manifest path.
+        // The gateway's RESTRICTED_PREFIXES gained the same entry in
+        // the same round.
+        "uwenrich/media/"
+    )
+
+    // ------------------------------------------------------------------
+    // THE switch point: restricted paths -> Worker gateway, free -> Pages.
+    // ------------------------------------------------------------------
+
+    /** Relative path under v1/ (leading "v1/" or "/" stripped). */
+    fun normalizeRelativePath(path: String): String {
+        var p = path.trim().trimStart('/')
+        if (p.startsWith("v1/")) p = p.removePrefix("v1/")
+        return p
+    }
+
+    fun isRestrictedPath(path: String): Boolean {
+        val rel = normalizeRelativePath(path)
+        var result = rel == "library.json"
+        // The dawrat_sessions index file (1.2.32): restricted exact
+        // file on the gateway side too (RESTRICTED_EXACT there).
+        if (!result) result = rel == "dawrat_sessions.json"
+        if (!result) result = RESTRICTED_PREFIXES.any { rel.startsWith(it) }
+        return result
+    }
+
+    /**
+     * True when opening/fetching [path] requires an ACTIVATION
+     * (build 1.2.47, the doctor's free-subjects policy): restricted
+     * paths are activation-gated EXCEPT the free-bank subjects
+     * ([FreeBankSubjects] — القلبية / التوليد / الكلية والشوارد in
+     * every bank plus their explanation shards), which any
+     * SIGNED-IN student may open and download with no activation.
+     * Every consumer that used to ask [isRestrictedPath] to decide
+     * "must this student be activated?" asks this instead; the
+     * places that classify content for STORAGE (encryption at rest)
+     * keep [isRestrictedPath] — free files stay encrypted on the
+     * device exactly like the rest of the bank.
+     */
+    fun requiresActivation(path: String): Boolean {
+        val rel = normalizeRelativePath(path)
+        return isRestrictedPath(rel) && !FreeBankSubjects.isFreeBankPath(rel)
+    }
+
+    private fun encodeRelativePath(rel: String): String =
+        rel.split("/").joinToString("/") { seg ->
+            URLEncoder.encode(seg, "UTF-8").replace("+", "%20")
+        }
+
+    /**
+     * Pure gateway URL builder (M1, unit-tested).
+     *
+     * The gateway REJECTS %2F before decoding (encoded-slash smuggling
+     * guard), so the `path` query value MUST carry literal '/' separators
+     * with only each SEGMENT percent-encoded. OkHttp's
+     * `addQueryParameter("path", rel)` encodes '/' as %2F and is therefore
+     * unusable here — every restricted path (all contain '/') would be
+     * rejected 400. This builder concatenates the encoded segments
+     * manually; see WorkerActivationApiUrlTest for the pinned behaviour.
+     */
+    fun buildGatewayUrl(rel: String): String {
+        return "${WorkerActivationApi.WORKER_BASE}/v1/content?path=${encodeRelativePath(rel)}"
+    }
+
+    /**
+     * Pure double-encoding guard (M9): after one decode, no segment may
+     * still carry '%'. A remaining '%' means the input was double-encoded
+     * (%252F -> %2F) or smuggles an encoded byte — reject, never fetch.
+     */
+    fun validateDecodedPath(decoded: String): Boolean {
+        return decoded.split("/").none { it.contains('%') }
+    }
+
+    /**
+     * Builds the request for a content file given its RAW relative path
+     * under v1/ (e.g. "questions/foo.json", "books/x.pdf", "library.json").
+     * Restricted paths go to GET {WORKER_BASE}/v1/content?path=... with
+     * `Authorization: Bearer <token>`; free paths go directly to Pages.
+     * Returns null ONLY when the path is restricted and no usable token
+     * exists (expired + refresh failed, or never activated) — callers
+     * must then show the activation prompt instead of fetching.
+     * Exception (1.2.47): the free-bank subjects ([FreeBankSubjects])
+     * fall back to the signed-in student's Firebase ID token when no
+     * activation token exists, and return null only when signed out.
+     *
+     * Call only from a background thread: a restricted fetch with an
+     * expired token performs one blocking refresh here.
+     *
+     * 1.2.70 M5 — DECISION (after reading every caller): the chain
+     * stays SYNCHRONOUS and is now fenced with @WorkerThread instead
+     * of being converted to suspend. Reason: the call graph is not
+     * coroutine-shaped at its edges — GatewayHlsDataSource.open()
+     * is a Media3 DataSource callback on a loader thread (it cannot
+     * suspend), and WataniRepository's HLS fetchers
+     * (hlsFetchText/hlsFetchBytes) are plain blocking functions on
+     * IO threads by design. A suspend conversion would still need
+     * exactly one runBlocking bridge at the HLS edge, i.e. the same
+     * blocking call with extra machinery around it. So:
+     * [firebaseIdTokenBlocking] is THE one documented synchronous
+     * bridge in the app (time-bounded like googleIdToken), and
+     * @WorkerThread on this function, [contentRequestForUrl] and
+     * the bridge makes any future main-thread caller a lint error
+     * instead of a silent freeze. Verified callers, all background:
+     * WataniRepository (inside withContext(Dispatchers.IO) download
+     * paths + the blocking HLS fetchers), ExplanationRepository
+     * (IO fetch paths), GatewayHlsDataSource (Media3 loader thread).
+     */
+    @WorkerThread
+    fun contentRequest(context: Context, rawRelativePath: String): Request? {
+        val rel = normalizeRelativePath(rawRelativePath)
+        var result: Request? = null
+        var resolved = false
+        if (!isRestrictedPath(rel)) {
+            result = Request.Builder().url("${WataniApi.BASE_URL}${encodeRelativePath(rel)}").build()
+            resolved = true
+        }
+        if (!resolved) {
+            val token = WorkerActivationApi.validTokenOrRefresh(context)
+            if (token != null) {
+                result = Request.Builder()
+                    .url(buildGatewayUrl(rel))
+                    .header("Authorization", "Bearer $token")
+                    .build()
+                resolved = true
+            }
+        }
+        // Free-bank subjects (1.2.47): no activation token — a
+        // signed-in student's Firebase ID token is the credential
+        // instead. The gateway's /v1/content accepts it ONLY for
+        // the FreeBankSubjects paths (its own mirror list); for
+        // every other restricted path a missing activation token
+        // still returns null here and the caller prompts. A
+        // signed-OUT student gets null on free paths too: the free
+        // subjects are for registered students, per the order.
+        if (!resolved && FreeBankSubjects.isFreeBankPath(rel)) {
+            val idToken = firebaseIdTokenBlocking()
+            if (idToken != null) {
+                result = Request.Builder()
+                    .url(buildGatewayUrl(rel))
+                    .header("Authorization", "Bearer $idToken")
+                    .build()
+            }
+        }
+        return result
+    }
+
+    /**
+     * Blocking Firebase ID-token read for [contentRequest]'s
+     * free-bank branch — 1.2.70 M5: THE single documented
+     * synchronous bridge of the request-building path (see the
+     * decision note on [contentRequest]); do not add another
+     * runBlocking to this path. (contentRequest is a
+     * background-thread API; its restricted branch already blocks
+     * on a token refresh.)
+     * Time-bounded exactly like the suspending [googleIdToken]
+     * (hotfix 1.2.34): a stalled refresh returns null and the
+     * caller degrades to the sign-in/activation prompt at once.
+     */
+    @WorkerThread
+    // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep —
+    // carried from the host object’s T25 cover when this function left
+    // WorkerActivationApi; a token-read failure returns null and the caller
+    // degrades to the sign-in/activation prompt (fail-closed read, fallback
+    // of the same failure kind).
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    internal fun firebaseIdTokenBlocking(): String? {
+        return try {
+            val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                ?: return null
+            kotlinx.coroutines.runBlocking { WorkerGatewayTransport.googleIdToken(user) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Same switch point for absolute content URLs (e.g. LibraryItem.fileUrl
+     * values such as https://<content-host>/v1/books/...).
+     * Pages /v1/ URLs are mapped to their relative path and routed above;
+     * any other host is fetched directly, unchanged.
+     *
+     * @throws IllegalArgumentException with an Arabic message when the
+     * URL is malformed: encoded slashes/backslashes in any RAW segment
+     * (detector b7 — decoding first would turn %2F into a real
+     * separator and build a gateway URL for a DIFFERENT file), or when
+     * the decoded path still carries '%' in any segment (M9
+     * double-encoding guard). Callers must NOT turn this into an
+     * activation prompt: it is a malformed URL, not a missing token.
+     */
+    @WorkerThread
+    // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep —
+    // carried from the host object’s T25 cover when this function left
+    // WorkerActivationApi; a decode failure falls back to the raw remainder
+    // and the M9 double-encoding guard still rejects it (fail-closed).
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    fun contentRequestForUrl(context: Context, absoluteUrl: String): Request? {
+        if (!absoluteUrl.startsWith(WataniApi.BASE_URL)) {
+            return Request.Builder().url(absoluteUrl).build()
+        }
+        val remainder = absoluteUrl.removePrefix(WataniApi.BASE_URL)
+        // Detector fix (b7): reject encoded separators BEFORE decoding.
+        require(
+            remainder.split("/").none {
+                it.contains("%2F", ignoreCase = true) || it.contains("%5C", ignoreCase = true)
+            }
+        ) { "رابط المحتوى غير صالح" }
+        val decoded = try {
+            URLDecoder.decode(remainder.replace("+", "%2B"), "UTF-8")
+        } catch (_: Exception) {
+            remainder
+        }
+        require(validateDecodedPath(decoded)) { "رابط المحتوى غير صالح" }
+        return contentRequest(context, decoded)
+    }
+
+}

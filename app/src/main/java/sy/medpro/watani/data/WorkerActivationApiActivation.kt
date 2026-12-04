@@ -1,6 +1,8 @@
 package sy.medpro.watani.data
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.Log
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.tasks.await
@@ -136,3 +138,80 @@ internal fun WorkerActivationApi.revocationCheckDue(
     isActivated(context) && isOnline(context) &&
         now - lastRevocationCheckMs.get() >= REVOCATION_CHECK_INTERVAL_MS &&
         revocationCheckInFlight.compareAndSet(false, true)
+
+/** D-16 (wave 5): expiry-parsing children of [WorkerActivationApi],
+ * moved verbatim from the object as extensions in this sibling file
+ * (the batch-5.1 pattern of this file). Call sites are unchanged. */
+internal fun WorkerActivationApi.parseExpiresAt(json: JSONObject): Long {
+    // expiresAt may be epoch millis, epoch seconds, or an ISO string.
+    if (!parseExpiresAtHeader(json)) return 0L
+    return parseExpiresAtBody(json)
+}
+
+/** N21: epoch branch — same rule as RestoreResponse.parseEpoch
+ * (documented twin: the two files live in different call paths and
+ * their ISO fallbacks differ — Instant here, SimpleDateFormat
+ * there for minSdk reasons — so the pair stays duplicated by
+ * decision, plan §4 N21). */
+internal fun WorkerActivationApi.parseEpoch(v: Long): Long = when {
+    v > EPOCH_MILLIS_THRESHOLD -> v
+    v > EPOCH_SECONDS_THRESHOLD -> v * MILLIS_PER_SECOND_L
+    else -> v
+}
+
+/** N21: string branch — numeric strings reuse the epoch rule, the
+ * rest is parsed as an ISO-8601 instant. */
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep —
+// carried from the host object’s T25 cover when this function left the
+// object; an unparseable string yields 0 (no expiry learned), the same
+// fallback the member had (fail-closed read, no state written).
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
+internal fun WorkerActivationApi.parseIso(raw: String): Long {
+    val s = raw.trim()
+    return s.toLongOrNull()?.let { parseEpoch(it) } ?: try {
+        java.time.Instant.parse(s).toEpochMilli()
+    } catch (_: Exception) {
+        0L
+    }
+}
+
+/** D-16 (wave 5): connectivity probe of [WorkerActivationApi], moved
+ * verbatim from the object as an extension in this sibling file; its
+ * only caller is [revocationCheckDue] below. Call sites are unchanged. */
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep —
+// carried from the host object’s T25 cover when this function left the
+// object; a connectivity-read failure yields false, so the revocation
+// check is skipped and activation is kept (fail-closed read).
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
+fun WorkerActivationApi.isOnline(context: Context): Boolean = try {
+    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    when {
+        cm == null -> false
+        else -> {
+            val network = cm.activeNetwork
+            val caps = if (network != null) cm.getNetworkCapabilities(network) else null
+            caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        }
+    }
+} catch (_: Exception) {
+    false
+}
+
+/** D-16 (wave 5): pure upload decision of [WorkerActivationApi], moved
+ * verbatim from the object as an extension in this sibling file. Call
+ * sites (uploadFcmToken and the unit tests) are unchanged. */
+/**
+ * Pure upload decision for POST /v1/devices/register (unit-tested):
+ * upload when the FCM token changed OR the app version changed
+ * since the last successful upload; skip only when both are
+ * unchanged. The version arm is what lets subscribers whose
+ * devices were registered before 1.2.62 — and whose FCM token may
+ * never rotate — deliver their device info exactly once after
+ * updating, after which the dedup is back to its old behaviour.
+ */
+fun WorkerActivationApi.shouldUploadDeviceRegister(
+    lastUploadedToken: String?,
+    lastUploadedAppVersion: String?,
+    currentToken: String,
+    currentAppVersion: String
+): Boolean = lastUploadedToken != currentToken || lastUploadedAppVersion != currentAppVersion

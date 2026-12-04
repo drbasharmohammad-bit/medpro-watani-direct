@@ -3,8 +3,6 @@ package sy.medpro.watani.data
 import android.content.Context
 import androidx.annotation.WorkerThread
 import android.content.SharedPreferences
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.provider.Settings
 import android.util.Log
 import com.google.firebase.auth.FirebaseUser
@@ -14,13 +12,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
-import java.net.URLDecoder
-import java.net.URLEncoder
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import sy.medpro.watani.BuildConfig
@@ -105,11 +100,11 @@ object WorkerActivationApi {
     // Phase-2 hardening (Nov 2026): gentle lease + min-version state,
     // stored in the same (now encrypted) prefs files. The lease stamp
     // is per-account; the known min-version is device-level (global file).
-    private const val KEY_LAST_VERIFIED_AT = "last_server_verified_at"
-    private const val KEY_KNOWN_MIN_VERSION = "known_min_version"
-    private const val KEY_KNOWN_APK_URL = "known_apk_url"
-    private const val KEY_KNOWN_ACTIVATION_PRICE = "known_activation_price"
-    private const val KEY_KNOWN_ACTIVATION_MONTHS = "known_activation_months"
+    internal const val KEY_LAST_VERIFIED_AT = "last_server_verified_at"
+    internal const val KEY_KNOWN_MIN_VERSION = "known_min_version"
+    internal const val KEY_KNOWN_APK_URL = "known_apk_url"
+    internal const val KEY_KNOWN_ACTIVATION_PRICE = "known_activation_price"
+    internal const val KEY_KNOWN_ACTIVATION_MONTHS = "known_activation_months"
 
     /** 1.2.70 (B1, doctor's DECISIONS item 1): the 30-day activation
      * lease is REMOVED. An activated install stays activated offline
@@ -120,41 +115,6 @@ object WorkerActivationApi {
      * even a year offline, ever expires access. */
     @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
     fun isLeaseExpired(lastVerifiedAtMs: Long, nowMs: Long): Boolean = false
-
-    /**
-     * THE gateway set: restricted prefixes under v1/ (contract) + the
-     * exact library.json file. ONE set, shared by every classification
-     * in this file (downloads, streaming, wipe inventory) — phase-3
-     * hardening (Nov 2026) added "library/" so HLS playlists, segments
-     * and SRT side-cars are fetched through the gateway with the
-     * activation token like every other restricted path, in downloads
-     * (WataniRepository) and in streaming (GatewayHlsDataSource) alike.
-     * The gateway (watani-api) carries the mirror-image prefix in its
-     * own RESTRICTED_PREFIXES; the two lists are one contract and must
-     * change together.
-     */
-    private val RESTRICTED_PREFIXES = listOf(
-        "questions/",
-        "questions_en/",
-        "dawrat/",
-        "dawrat_jami3at/",
-        "uworld/",
-        "explanations/",
-        "books/",
-        "library/",
-        // Standalone per-dawra files (1.2.32): the same R2-mirrored
-        // restricted class as questions/ — the gateway's
-        // RESTRICTED_PREFIXES gained the same entry in the same round.
-        "dawrat_sessions/",
-        // UWorld enrichment figures (1.2.63): R2-mirrored and
-        // gateway-served like the banks — the figure files alone
-        // (~4.8k) would push the Pages deployment past its 20,000-file
-        // ceiling, so only the media/ subtree is restricted; the
-        // uwenrich/*.json indexes stay on the public manifest path.
-        // The gateway's RESTRICTED_PREFIXES gained the same entry in
-        // the same round.
-        "uwenrich/media/"
-    )
 
     internal val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
@@ -220,7 +180,7 @@ object WorkerActivationApi {
      * so migration runs once per process. */
     private val encryptedPrefsCache = mutableMapOf<String, SharedPreferences>()
 
-    private fun activationPrefs(context: Context, uid: String?): SharedPreferences {
+    internal fun activationPrefs(context: Context, uid: String?): SharedPreferences {
         val name = if (uid.isNullOrBlank()) PREFS_NAME else PREFS_NAME + "_" + uid
         // The whole check-and-migrate runs under one lock: two threads
         // migrating the same file concurrently would snapshot each
@@ -313,7 +273,7 @@ object WorkerActivationApi {
         return encrypted
     }
 
-    private fun currentUid(): String? =
+    internal fun currentUid(): String? =
         com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
 
     /** Uid carried by a server token's payload (decoded, never trusted
@@ -481,107 +441,6 @@ object WorkerActivationApi {
     }
 
     // ------------------------------------------------------------------
-    // Gentle lease + min-version state (phase-2 hardening).
-    // ------------------------------------------------------------------
-
-    /** Records a successful server verification (a restricted fetch
-     * that the gateway accepted). Called by the repository on download
-     * success; activation paths stamp via [storeActivation]. */
-    fun noteServerVerified(context: Context) {
-        try {
-            activationPrefs(context, currentUid()).edit()
-                .putLong(KEY_LAST_VERIFIED_AT, System.currentTimeMillis())
-                .apply()
-        } catch (_: Exception) {
-        }
-    }
-
-    /** Last minVersion learned from GET /v1/config; 0 = never learned
-     * (an offline user who never learned a value is never blocked). */
-    fun knownMinVersion(context: Context): Int =
-        activationPrefs(context, null).getInt(KEY_KNOWN_MIN_VERSION, 0)
-
-    fun saveKnownMinVersion(context: Context, minVersion: Int) {
-        if (minVersion <= 0) return
-        activationPrefs(context, null).edit()
-            .putInt(KEY_KNOWN_MIN_VERSION, minVersion)
-            .apply()
-    }
-
-    /** Last update-APK URL learned from GET /v1/config (`apkUrl`,
-     * build 1.2.28), resolved through [AppUpdate]'s host allow-list:
-     * anything untrustworthy — and the never-learned case — resolves
-     * to the one fixed content-site URL. */
-    fun knownApkUrl(context: Context): String =
-        AppUpdate.resolveApkUrl(
-            activationPrefs(context, null).getString(KEY_KNOWN_APK_URL, null)
-        )
-
-    /** Ordered update-APK candidates (build 1.2.32): the learned
-     * config URL first when trustworthy, then the built-in mirror
-     * addresses — the update screen tries them in order until one
-     * completes, so a network that throttles one host can still
-     * update through another. */
-    fun knownApkUrls(context: Context): List<String> =
-        AppUpdate.candidateUrls(
-            activationPrefs(context, null).getString(KEY_KNOWN_APK_URL, null)
-        )
-
-    fun saveKnownApkUrl(context: Context, apkUrl: String) {
-        if (!AppUpdate.isApkUrlAllowed(apkUrl)) return
-        activationPrefs(context, null).edit()
-            .putString(KEY_KNOWN_APK_URL, apkUrl.trim())
-            .apply()
-    }
-
-    /** Last activation price learned from GET /v1/config
-     * (`activationPrice`, build 1.2.61) — the admin panel's single
-     * source of truth for the subscription card. The built-in
-     * defaults (the card's long-standing 1500 / 18 display) when
-     * nothing valid was ever learned, so an offline first run shows
-     * exactly what the card always showed. */
-    fun knownActivationPrice(context: Context): ActivationPrice {
-        val prefs = activationPrefs(context, null)
-        val price = prefs.getInt(KEY_KNOWN_ACTIVATION_PRICE, 0)
-        val months = prefs.getInt(KEY_KNOWN_ACTIVATION_MONTHS, 0)
-        return if (ActivationPrices.isValid(price, months)) {
-            ActivationPrice(price, months)
-        } else {
-            ActivationPrices.DEFAULT
-        }
-    }
-
-    fun saveKnownActivationPrice(context: Context, value: ActivationPrice) {
-        if (!ActivationPrices.isValid(value.price, value.months)) return
-        activationPrefs(context, null).edit()
-            .putInt(KEY_KNOWN_ACTIVATION_PRICE, value.price)
-            .putInt(KEY_KNOWN_ACTIVATION_MONTHS, value.months)
-            .apply()
-    }
-
-    /** GET /v1/config (public): returns the parsed body or null on any
-     * failure — callers keep their last known values offline. */
-    suspend fun fetchAppConfig(): JSONObject? = withContext(Dispatchers.IO) {
-        try {
-            val request = Request.Builder()
-                .url("$WORKER_BASE/v1/config")
-                .get()
-                .build()
-            client.newCall(request).execute().use { resp ->
-                if (!resp.isSuccessful) return@withContext null
-                val text = resp.body?.string() ?: return@withContext null
-                try {
-                    JSONObject(text)
-                } catch (_: Exception) {
-                    null
-                }
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    // ------------------------------------------------------------------
     // POST /v1/activate and /v1/activate/refresh (contract).
     // ------------------------------------------------------------------
 
@@ -649,22 +508,6 @@ object WorkerActivationApi {
                 false
             }
         }
-
-    /**
-     * Pure upload decision for POST /v1/devices/register (unit-tested):
-     * upload when the FCM token changed OR the app version changed
-     * since the last successful upload; skip only when both are
-     * unchanged. The version arm is what lets subscribers whose
-     * devices were registered before 1.2.62 — and whose FCM token may
-     * never rotate — deliver their device info exactly once after
-     * updating, after which the dedup is back to its old behaviour.
-     */
-    fun shouldUploadDeviceRegister(
-        lastUploadedToken: String?,
-        lastUploadedAppVersion: String?,
-        currentToken: String,
-        currentAppVersion: String
-    ): Boolean = lastUploadedToken != currentToken || lastUploadedAppVersion != currentAppVersion
 
     /**
      * Uploads the current FCM token to POST /v1/devices/register so the
@@ -771,20 +614,6 @@ object WorkerActivationApi {
     private val lastRevocationCheckMs = java.util.concurrent.atomic.AtomicLong(0L)
     private val revocationCheckInFlight = AtomicBoolean(false)
 
-    fun isOnline(context: Context): Boolean = try {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-        when {
-            cm == null -> false
-            else -> {
-                val network = cm.activeNetwork
-                val caps = if (network != null) cm.getNetworkCapabilities(network) else null
-                caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-            }
-        }
-    } catch (_: Exception) {
-        false
-    }
-
     suspend fun checkRevocationIfOnline(context: Context): RefreshOutcome {
         var result: RefreshOutcome? = null
         val now = System.currentTimeMillis()
@@ -826,7 +655,7 @@ object WorkerActivationApi {
             if (oldToken != null) {
                 val verdict = try {
                     RefreshResponse.driveRefresh(
-                        fetchIdToken = { firebaseIdTokenBlocking() },
+                        fetchIdToken = { WorkerContentGate.firebaseIdTokenBlocking() },
                         attempt = { executeRefreshOnce(context, uid, oldToken, it) },
                         store = { s -> storeActivation(context, uid, prefs.getString(KEY_CODE, null) ?: "", s.token, s.expiresAtMillis) }
                     )
@@ -888,232 +717,6 @@ object WorkerActivationApi {
             }
         }
 
-    internal fun parseExpiresAt(json: JSONObject): Long {
-        // expiresAt may be epoch millis, epoch seconds, or an ISO string.
-        if (!parseExpiresAtHeader(json)) return 0L
-        return parseExpiresAtBody(json)
-    }
-
-    /** N21: epoch branch — same rule as RestoreResponse.parseEpoch
-     * (documented twin: the two files live in different call paths and
-     * their ISO fallbacks differ — Instant here, SimpleDateFormat
-     * there for minSdk reasons — so the pair stays duplicated by
-     * decision, plan §4 N21). */
-    internal fun parseEpoch(v: Long): Long = when {
-        v > EPOCH_MILLIS_THRESHOLD -> v
-        v > EPOCH_SECONDS_THRESHOLD -> v * MILLIS_PER_SECOND_L
-        else -> v
-    }
-
-    /** N21: string branch — numeric strings reuse the epoch rule, the
-     * rest is parsed as an ISO-8601 instant. */
-    internal fun parseIso(raw: String): Long {
-        val s = raw.trim()
-        return s.toLongOrNull()?.let { parseEpoch(it) } ?: try {
-            java.time.Instant.parse(s).toEpochMilli()
-        } catch (_: Exception) {
-            0L
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // THE switch point: restricted paths -> Worker gateway, free -> Pages.
-    // ------------------------------------------------------------------
-
-    /** Relative path under v1/ (leading "v1/" or "/" stripped). */
-    fun normalizeRelativePath(path: String): String {
-        var p = path.trim().trimStart('/')
-        if (p.startsWith("v1/")) p = p.removePrefix("v1/")
-        return p
-    }
-
-    fun isRestrictedPath(path: String): Boolean {
-        val rel = normalizeRelativePath(path)
-        var result = rel == "library.json"
-        // The dawrat_sessions index file (1.2.32): restricted exact
-        // file on the gateway side too (RESTRICTED_EXACT there).
-        if (!result) result = rel == "dawrat_sessions.json"
-        if (!result) result = RESTRICTED_PREFIXES.any { rel.startsWith(it) }
-        return result
-    }
-
-    /**
-     * True when opening/fetching [path] requires an ACTIVATION
-     * (build 1.2.47, the doctor's free-subjects policy): restricted
-     * paths are activation-gated EXCEPT the free-bank subjects
-     * ([FreeBankSubjects] — القلبية / التوليد / الكلية والشوارد in
-     * every bank plus their explanation shards), which any
-     * SIGNED-IN student may open and download with no activation.
-     * Every consumer that used to ask [isRestrictedPath] to decide
-     * "must this student be activated?" asks this instead; the
-     * places that classify content for STORAGE (encryption at rest)
-     * keep [isRestrictedPath] — free files stay encrypted on the
-     * device exactly like the rest of the bank.
-     */
-    fun requiresActivation(path: String): Boolean {
-        val rel = normalizeRelativePath(path)
-        return isRestrictedPath(rel) && !FreeBankSubjects.isFreeBankPath(rel)
-    }
-
-    private fun encodeRelativePath(rel: String): String =
-        rel.split("/").joinToString("/") { seg ->
-            URLEncoder.encode(seg, "UTF-8").replace("+", "%20")
-        }
-
-    /**
-     * Pure gateway URL builder (M1, unit-tested).
-     *
-     * The gateway REJECTS %2F before decoding (encoded-slash smuggling
-     * guard), so the `path` query value MUST carry literal '/' separators
-     * with only each SEGMENT percent-encoded. OkHttp's
-     * `addQueryParameter("path", rel)` encodes '/' as %2F and is therefore
-     * unusable here — every restricted path (all contain '/') would be
-     * rejected 400. This builder concatenates the encoded segments
-     * manually; see WorkerActivationApiUrlTest for the pinned behaviour.
-     */
-    fun buildGatewayUrl(rel: String): String {
-        return "$WORKER_BASE/v1/content?path=${encodeRelativePath(rel)}"
-    }
-
-    /**
-     * Pure double-encoding guard (M9): after one decode, no segment may
-     * still carry '%'. A remaining '%' means the input was double-encoded
-     * (%252F -> %2F) or smuggles an encoded byte — reject, never fetch.
-     */
-    fun validateDecodedPath(decoded: String): Boolean {
-        return decoded.split("/").none { it.contains('%') }
-    }
-
-    /**
-     * Builds the request for a content file given its RAW relative path
-     * under v1/ (e.g. "questions/foo.json", "books/x.pdf", "library.json").
-     * Restricted paths go to GET {WORKER_BASE}/v1/content?path=... with
-     * `Authorization: Bearer <token>`; free paths go directly to Pages.
-     * Returns null ONLY when the path is restricted and no usable token
-     * exists (expired + refresh failed, or never activated) — callers
-     * must then show the activation prompt instead of fetching.
-     * Exception (1.2.47): the free-bank subjects ([FreeBankSubjects])
-     * fall back to the signed-in student's Firebase ID token when no
-     * activation token exists, and return null only when signed out.
-     *
-     * Call only from a background thread: a restricted fetch with an
-     * expired token performs one blocking refresh here.
-     *
-     * 1.2.70 M5 — DECISION (after reading every caller): the chain
-     * stays SYNCHRONOUS and is now fenced with @WorkerThread instead
-     * of being converted to suspend. Reason: the call graph is not
-     * coroutine-shaped at its edges — GatewayHlsDataSource.open()
-     * is a Media3 DataSource callback on a loader thread (it cannot
-     * suspend), and WataniRepository's HLS fetchers
-     * (hlsFetchText/hlsFetchBytes) are plain blocking functions on
-     * IO threads by design. A suspend conversion would still need
-     * exactly one runBlocking bridge at the HLS edge, i.e. the same
-     * blocking call with extra machinery around it. So:
-     * [firebaseIdTokenBlocking] is THE one documented synchronous
-     * bridge in the app (time-bounded like googleIdToken), and
-     * @WorkerThread on this function, [contentRequestForUrl] and
-     * the bridge makes any future main-thread caller a lint error
-     * instead of a silent freeze. Verified callers, all background:
-     * WataniRepository (inside withContext(Dispatchers.IO) download
-     * paths + the blocking HLS fetchers), ExplanationRepository
-     * (IO fetch paths), GatewayHlsDataSource (Media3 loader thread).
-     */
-    @WorkerThread
-    fun contentRequest(context: Context, rawRelativePath: String): Request? {
-        val rel = normalizeRelativePath(rawRelativePath)
-        var result: Request? = null
-        var resolved = false
-        if (!isRestrictedPath(rel)) {
-            result = Request.Builder().url("${WataniApi.BASE_URL}${encodeRelativePath(rel)}").build()
-            resolved = true
-        }
-        if (!resolved) {
-            val token = validTokenOrRefresh(context)
-            if (token != null) {
-                result = Request.Builder()
-                    .url(buildGatewayUrl(rel))
-                    .header("Authorization", "Bearer $token")
-                    .build()
-                resolved = true
-            }
-        }
-        // Free-bank subjects (1.2.47): no activation token — a
-        // signed-in student's Firebase ID token is the credential
-        // instead. The gateway's /v1/content accepts it ONLY for
-        // the FreeBankSubjects paths (its own mirror list); for
-        // every other restricted path a missing activation token
-        // still returns null here and the caller prompts. A
-        // signed-OUT student gets null on free paths too: the free
-        // subjects are for registered students, per the order.
-        if (!resolved && FreeBankSubjects.isFreeBankPath(rel)) {
-            val idToken = firebaseIdTokenBlocking()
-            if (idToken != null) {
-                result = Request.Builder()
-                    .url(buildGatewayUrl(rel))
-                    .header("Authorization", "Bearer $idToken")
-                    .build()
-            }
-        }
-        return result
-    }
-
-    /**
-     * Blocking Firebase ID-token read for [contentRequest]'s
-     * free-bank branch — 1.2.70 M5: THE single documented
-     * synchronous bridge of the request-building path (see the
-     * decision note on [contentRequest]); do not add another
-     * runBlocking to this path. (contentRequest is a
-     * background-thread API; its restricted branch already blocks
-     * on a token refresh.)
-     * Time-bounded exactly like the suspending [googleIdToken]
-     * (hotfix 1.2.34): a stalled refresh returns null and the
-     * caller degrades to the sign-in/activation prompt at once.
-     */
-    @WorkerThread
-    private fun firebaseIdTokenBlocking(): String? {
-        return try {
-            val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-                ?: return null
-            kotlinx.coroutines.runBlocking { googleIdToken(user) }
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    /**
-     * Same switch point for absolute content URLs (e.g. LibraryItem.fileUrl
-     * values such as https://<content-host>/v1/books/...).
-     * Pages /v1/ URLs are mapped to their relative path and routed above;
-     * any other host is fetched directly, unchanged.
-     *
-     * @throws IllegalArgumentException with an Arabic message when the
-     * URL is malformed: encoded slashes/backslashes in any RAW segment
-     * (detector b7 — decoding first would turn %2F into a real
-     * separator and build a gateway URL for a DIFFERENT file), or when
-     * the decoded path still carries '%' in any segment (M9
-     * double-encoding guard). Callers must NOT turn this into an
-     * activation prompt: it is a malformed URL, not a missing token.
-     */
-    @WorkerThread
-    fun contentRequestForUrl(context: Context, absoluteUrl: String): Request? {
-        if (!absoluteUrl.startsWith(WataniApi.BASE_URL)) {
-            return Request.Builder().url(absoluteUrl).build()
-        }
-        val remainder = absoluteUrl.removePrefix(WataniApi.BASE_URL)
-        // Detector fix (b7): reject encoded separators BEFORE decoding.
-        require(
-            remainder.split("/").none {
-                it.contains("%2F", ignoreCase = true) || it.contains("%5C", ignoreCase = true)
-            }
-        ) { "رابط المحتوى غير صالح" }
-        val decoded = try {
-            URLDecoder.decode(remainder.replace("+", "%2B"), "UTF-8")
-        } catch (_: Exception) {
-            remainder
-        }
-        require(validateDecodedPath(decoded)) { "رابط المحتوى غير صالح" }
-        return contentRequest(context, decoded)
-    }
 
     /**
      * نتيجة نداء Worker برمز Google ID (للمسارات غير المقيدة بالتفعيل:
@@ -1123,215 +726,36 @@ object WorkerActivationApi {
      */
     data class WorkerIdResult(val code: Int, val body: String?)
 
-    // Hotfix 1.2.34: the token fetch is time-bounded. An expired cached
-    // token forces a network refresh inside getIdToken(); on throttled
-    // routes that refresh can stall for minutes, and the unbounded
-    // await() froze a caller forever (incident 2026-11-20).
-    // A timeout returns null and the caller degrades immediately.
-    private suspend fun googleIdToken(user: FirebaseUser): String? =
-        withTimeoutOrNull(REQUEST_TIMEOUT_MS) {
-            try {
-                user.getIdToken(false).await().token
-            } catch (_: Exception) {
-                null
-            }
-        }
+    // D-16 (wave 5): the content-gate, Worker-transport and app-config
+    // families live in the sibling objects WorkerContentGate,
+    // WorkerGatewayTransport and WorkerAppConfig (+ WorkerAppConfigFetch);
+    // these one-line delegates keep the public surface unchanged.
+    fun noteServerVerified(context: Context) = WorkerAppConfig.noteServerVerified(context)
+    fun knownMinVersion(context: Context): Int = WorkerAppConfig.knownMinVersion(context)
+    fun saveKnownMinVersion(context: Context, minVersion: Int) = WorkerAppConfig.saveKnownMinVersion(context, minVersion)
+    fun knownApkUrl(context: Context): String = WorkerAppConfig.knownApkUrl(context)
+    fun knownApkUrls(context: Context): List<String> = WorkerAppConfig.knownApkUrls(context)
+    fun saveKnownApkUrl(context: Context, apkUrl: String) = WorkerAppConfig.saveKnownApkUrl(context, apkUrl)
+    fun knownActivationPrice(context: Context): ActivationPrice = WorkerAppConfig.knownActivationPrice(context)
+    fun saveKnownActivationPrice(context: Context, value: ActivationPrice) = WorkerAppConfig.saveKnownActivationPrice(context, value)
+    suspend fun fetchAppConfig(): JSONObject? = WorkerAppConfig.fetchAppConfig()
+    fun fetchExamDateAsync(onResult: (String?) -> Unit) = WorkerAppConfig.fetchExamDateAsync(onResult)
+    fun fetchContactLinksAsync(onResult: (Map<String, String>?) -> Unit) = WorkerAppConfig.fetchContactLinksAsync(onResult)
+    fun isRestrictedPath(path: String): Boolean = WorkerContentGate.isRestrictedPath(path)
+    fun requiresActivation(path: String): Boolean = WorkerContentGate.requiresActivation(path)
+    fun buildGatewayUrl(rel: String): String = WorkerContentGate.buildGatewayUrl(rel)
+    fun validateDecodedPath(decoded: String): Boolean = WorkerContentGate.validateDecodedPath(decoded)
 
-    suspend fun getFromWorker(user: FirebaseUser, path: String): WorkerIdResult = withContext(Dispatchers.IO) {
-        val token = googleIdToken(user) ?: return@withContext WorkerIdResult(-1, null)
-        try {
-            val request = Request.Builder()
-                .url("$WORKER_BASE$path")
-                .header("Authorization", "Bearer $token")
-                .get()
-                .build()
-            client.newCall(request).execute().use { response ->
-                WorkerIdResult(response.code, response.body?.string())
-            }
-        } catch (_: Exception) {
-            WorkerIdResult(WORKER_RESULT_NETWORK_ERROR, null)
-        }
-    }
+    @WorkerThread
+    fun contentRequest(context: Context, rawRelativePath: String): Request? =
+        WorkerContentGate.contentRequest(context, rawRelativePath)
 
-    suspend fun putToWorker(user: FirebaseUser, path: String, json: JSONObject): WorkerIdResult = withContext(Dispatchers.IO) {
-        val token = googleIdToken(user) ?: return@withContext WorkerIdResult(-1, null)
-        try {
-            val request = Request.Builder()
-                .url("$WORKER_BASE$path")
-                .header("Authorization", "Bearer $token")
-                .put(json.toString().toRequestBody("application/json".toMediaType()))
-                .build()
-            client.newCall(request).execute().use { response ->
-                WorkerIdResult(response.code, response.body?.string())
-            }
-        } catch (_: Exception) {
-            WorkerIdResult(WORKER_RESULT_NETWORK_ERROR, null)
-        }
-    }
+    @WorkerThread
+    fun contentRequestForUrl(context: Context, absoluteUrl: String): Request? =
+        WorkerContentGate.contentRequestForUrl(context, absoluteUrl)
+    suspend fun getFromWorker(user: FirebaseUser, path: String): WorkerIdResult = WorkerGatewayTransport.getFromWorker(user, path)
+    suspend fun putToWorker(user: FirebaseUser, path: String, json: JSONObject): WorkerIdResult = WorkerGatewayTransport.putToWorker(user, path, json)
+    suspend fun deleteFromWorker(user: FirebaseUser, path: String): WorkerIdResult = WorkerGatewayTransport.deleteFromWorker(user, path)
+    suspend fun postToWorker(user: FirebaseUser, path: String, json: JSONObject): WorkerIdResult = WorkerGatewayTransport.postToWorker(user, path, json)
 
-    suspend fun deleteFromWorker(user: FirebaseUser, path: String): WorkerIdResult = withContext(Dispatchers.IO) {
-        val token = googleIdToken(user) ?: return@withContext WorkerIdResult(-1, null)
-        try {
-            val request = Request.Builder()
-                .url("$WORKER_BASE$path")
-                .header("Authorization", "Bearer $token")
-                .delete()
-                .build()
-            client.newCall(request).execute().use { response ->
-                WorkerIdResult(response.code, response.body?.string())
-            }
-        } catch (_: Exception) {
-            WorkerIdResult(WORKER_RESULT_NETWORK_ERROR, null)
-        }
-    }
-
-    /**
-     * Public exam date (migration phase 3): GET /v1/config/exam-date
-     * needs no token (the Firestore doc it replaces was read with no
-     * activation context either). Fire-and-forget via enqueue, exactly
-     * like the old Firestore listener: the callback receives the
-     * "yyyy-MM-dd" string, or null on any failure/absence — offline or
-     * a missing date is silently ignored by the caller.
-     */
-    fun fetchExamDateAsync(onResult: (String?) -> Unit) {
-        try {
-            val request = Request.Builder()
-                .url("$WORKER_BASE/v1/config/exam-date")
-                .get()
-                .build()
-            client.newCall(request).enqueue(object : okhttp3.Callback {
-                override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
-                    onResult(null)
-                }
-
-                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
-                    val date = try {
-                        response.use { resp ->
-                            if (!resp.isSuccessful) null
-                            else {
-                                val bodyText = resp.body?.string() ?: ""
-                                val raw = JSONObject(bodyText).optString("examDate", "")
-                                raw.takeIf { it.isNotBlank() }
-                            }
-                        }
-                    } catch (_: Exception) {
-                        null
-                    }
-                    onResult(date)
-                }
-            })
-        } catch (_: Exception) {
-            onResult(null)
-        }
-    }
-
-    /**
-     * Public contact links (home-package contract): GET
-     * /v1/config/contact-links needs no token, exactly like the exam
-     * date. Fire-and-forget via enqueue: the callback receives a map
-     * with the four contract keys (supportBot / wataniChannel /
-     * medproChannel / instagram — full URLs or empty strings), or null
-     * on any failure / non-ok response, so callers keep their last
-     * good cached values offline.
-     */
-    fun fetchContactLinksAsync(onResult: (Map<String, String>?) -> Unit) {
-        try {
-            val request = Request.Builder()
-                .url("$WORKER_BASE/v1/config/contact-links")
-                .get()
-                .build()
-            client.newCall(request).enqueue(object : okhttp3.Callback {
-                override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
-                    onResult(null)
-                }
-
-                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
-                    val links = try {
-                        response.use { resp ->
-                            if (!resp.isSuccessful) null
-                            else {
-                                val bodyText = resp.body?.string() ?: ""
-                                val json = JSONObject(bodyText)
-                                if (!json.optBoolean("ok", false)) null
-                                else mapOf(
-                                    "supportBot" to json.optString("supportBot", ""),
-                                    "wataniChannel" to json.optString("wataniChannel", ""),
-                                    "medproChannel" to json.optString("medproChannel", ""),
-                                    "instagram" to json.optString("instagram", "")
-                                )
-                            }
-                        }
-                    } catch (_: Exception) {
-                        null
-                    }
-                    onResult(links)
-                }
-            })
-        } catch (_: Exception) {
-            onResult(null)
-        }
-    }
-
-    /**
-     * min_version floor (build 1.2.3, protection phase 2): GET
-     * /v1/config is the gateway's public config channel — the same one
-     * the exam date and contact links already ride on. Its payload
-     * carries `minVersion` (the DO's app_config.min_version). The
-     * callback receives the floor, or null on ANY failure/absence —
-     * offline, a missing field, or a malformed body all mean "no
-     * floor", and the caller must treat null as no restriction at all.
-     * Nothing here changes any server value: the app only READS the
-     * floor; raising it stays an admin-side act for a later phase.
-     */
-    fun fetchMinVersionAsync(onResult: (Int?) -> Unit) {
-        try {
-            val request = Request.Builder()
-                .url("$WORKER_BASE/v1/config")
-                .get()
-                .build()
-            client.newCall(request).enqueue(object : okhttp3.Callback {
-                override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
-                    onResult(null)
-                }
-
-                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
-                    val floor = try {
-                        response.use { resp ->
-                            if (!resp.isSuccessful) null
-                            else {
-                                val json = JSONObject(resp.body?.string() ?: "")
-                                val raw = if (json.has("minVersion")) {
-                                    json.optInt("minVersion", 0)
-                                } else {
-                                    json.optInt("min_version", 0)
-                                }
-                                raw.takeIf { it > 0 }
-                            }
-                        }
-                    } catch (_: Exception) {
-                        null
-                    }
-                    onResult(floor)
-                }
-            })
-        } catch (_: Exception) {
-            onResult(null)
-        }
-    }
-
-    suspend fun postToWorker(user: FirebaseUser, path: String, json: JSONObject): WorkerIdResult = withContext(Dispatchers.IO) {
-        val token = googleIdToken(user) ?: return@withContext WorkerIdResult(-1, null)
-        try {
-            val request = Request.Builder()
-                .url("$WORKER_BASE$path")
-                .header("Authorization", "Bearer $token")
-                .post(json.toString().toRequestBody("application/json".toMediaType()))
-                .build()
-            client.newCall(request).execute().use { response ->
-                WorkerIdResult(response.code, response.body?.string())
-            }
-        } catch (_: Exception) {
-            WorkerIdResult(WORKER_RESULT_NETWORK_ERROR, null)
-        }
-    }
 }
