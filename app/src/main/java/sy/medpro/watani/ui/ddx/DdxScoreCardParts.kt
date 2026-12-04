@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sy.medpro.watani.data.DdxScoreBreakdown
 import sy.medpro.watani.ui.theme.brandInk
 
 /** Score-card text groups of [DdxScoreCard] (detekt cure, batch
