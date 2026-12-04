@@ -313,7 +313,7 @@ internal fun HomeCasesContent(
             contentAlignment = Alignment.TopCenter
         ) {
             if (casesEntry != null) {
-                SectionCard(
+                SectionCardContent(
                     state = SectionCardState(
                         path = "cases.json",
                         displayName = "الحالات السريرية التفاعلية",
@@ -399,7 +399,7 @@ internal fun LazyListScope.homeSectionItems(
     val isDownloading = downloads.downloadingPaths.contains(path)
     val subjectDisplayName = path.substringAfterLast("/").substringBeforeLast(".json")
 
-    SectionCard(
+    SectionCardContent(
         state = SectionCardState(
             path = path,
             displayName = subjectDisplayName,

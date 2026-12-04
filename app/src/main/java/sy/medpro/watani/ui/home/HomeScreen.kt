@@ -89,6 +89,8 @@ enum class BankSection(val title: String) {
 // single wiring point instead of scattering the contract.
 @Suppress("LongParameterList")
 fun HomeScreen(
+    currentTab: AppTab,
+    manifestVersion: String?,
     files: Map<String, ManifestFileEntry>,
     isLoadingManifest: Boolean,
     manifestError: String?,
@@ -169,6 +171,35 @@ fun HomeScreen(
 }
 @Composable
 fun SectionCard(
+    path: String,
+    displayName: String,
+    entry: ManifestFileEntry,
+    isDownloaded: Boolean,
+    isDownloading: Boolean,
+    downloadProgress: Float? = null,
+    bundleProgressText: String? = null,
+    onDownloadClick: () -> Unit,
+    onOpenClick: () -> Unit
+) {
+    SectionCardContent(
+        state = SectionCardState(
+            path = path,
+            displayName = displayName,
+            entry = entry,
+            download = SectionDownloadState(
+                isDownloaded = isDownloaded,
+                isDownloading = isDownloading,
+                downloadProgress = downloadProgress,
+                bundleProgressText = bundleProgressText
+            )
+        ),
+        onDownloadClick = onDownloadClick,
+        onOpenClick = onOpenClick
+    )
+}
+
+@Composable
+internal fun SectionCardContent(
     state: SectionCardState,
     onDownloadClick: () -> Unit,
     onOpenClick: () -> Unit
@@ -715,7 +746,7 @@ fun UniversitySubjectsScreen(
                 val isDownloading = downloadingPaths.contains(path)
                 val subjectName = path.substringAfterLast("/").substringBeforeLast(".json")
 
-                SectionCard(
+                SectionCardContent(
                     state = SectionCardState(
                         path = path,
                         displayName = subjectName,

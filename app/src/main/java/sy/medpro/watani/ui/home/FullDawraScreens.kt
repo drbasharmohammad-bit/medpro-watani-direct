@@ -532,7 +532,7 @@ fun FullDawraDetailScreen(
                     }
                 }
                 item {
-                    SectionCard(
+                    SectionCardContent(
                         state = SectionCardState(
                             path = sessionPath,
                             displayName = "ملف دورة $dawraName الكامل",
@@ -573,7 +573,7 @@ fun FullDawraDetailScreen(
                 items(missingPaths) { path ->
                     val entry = files[path]
                     if (entry != null) {
-                        SectionCard(
+                        SectionCardContent(
                             state = SectionCardState(
                                 path = path,
                                 displayName = path.removePrefix("questions/").removeSuffix(".json"),

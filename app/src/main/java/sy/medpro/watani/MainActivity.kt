@@ -2165,6 +2165,8 @@ class MainActivity : ComponentActivity() {
                                                                 )
                                                             } else {
                                                                 HomeScreen(
+                                                                    currentTab = uiState.currentTab,
+                                                                    manifestVersion = uiState.manifestVersion,
                                                                     files = uiState.files,
                                                                     isLoadingManifest = uiState.isLoadingManifest,
                                                                     manifestError = uiState.manifestError,
