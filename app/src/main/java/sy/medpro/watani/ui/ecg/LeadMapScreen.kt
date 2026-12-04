@@ -58,64 +58,29 @@ fun LeadMapScreen(envelope: EcgEnvelope, store: EcgProgressStore, onBack: () -> 
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            val entryCard: @Composable (Int, sy.medpro.watani.data.EcgLeadMapDto) -> Unit = { index, entry ->
-                val isSelected = selected == index
-                // Sweep fix L-1: one selection action shared by the card
-                // and its lead chips — the chips used to carry an empty
-                // onClick and only looked interactive.
-                val selectEntry = {
-                    selected = index
-                    viewed = viewed + index
-                    if (viewed.size + 1 >= entries.size && entries.isNotEmpty()) {
-                        store.markLeadMapDone()
-                    }
-                }
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable { selectEntry() },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isSelected) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            (entry.leads ?: emptyList()).forEach { lead ->
-                                SuggestionChip(
-                                    onClick = { selectEntry() },
-                                    label = { Text(lead, fontWeight = FontWeight.Bold) },
-                                    colors = SuggestionChipDefaults.suggestionChipColors(
-                                        containerColor = MaterialTheme.colorScheme.surface
-                                    )
-                                )
-                            }
-                            @Suppress("UNUSED_EXPRESSION") Unit
-                        }
-                        if (isSelected) {
-                            Spacer(Modifier.height(8.dp))
-                            entry.wallAr?.let {
-                                Text("الجدار: $it", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = brandInk())
-                            }
-                            entry.arteryAr?.let {
-                                Text("الشريان: $it", fontSize = 14.sp)
-                            }
-                        } else if (viewed.contains(index)) {
-                            Text(
-                                "✓ ${entry.wallAr ?: ""}",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
             // Tablet pass (1.2.5): two governed columns at >=600 dp
             // window width; one column below it (all phones).
             if (isMediumWidth()) {
                 entries.withIndex().chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         pair.forEach { (index, entry) ->
-                            Box(modifier = Modifier.weight(1f)) { entryCard(index, entry) }
+                            Box(modifier = Modifier.weight(1f)) {
+                                LeadMapEntryCard(
+                                    entry = entry,
+                                    isSelected = selected == index,
+                                    wasViewed = viewed.contains(index),
+                                    onSelect = {
+                                        // Sweep fix L-1: one selection action shared by the card
+                                        // and its lead chips — the chips used to carry an empty
+                                        // onClick and only looked interactive.
+                                        selected = index
+                                        viewed = viewed + index
+                                        if (viewed.size + 1 >= entries.size && entries.isNotEmpty()) {
+                                            store.markLeadMapDone()
+                                        }
+                                    }
+                                )
+                            }
                         }
                         if (pair.size == 1) {
                             Spacer(modifier = Modifier.weight(1f))
@@ -123,7 +88,20 @@ fun LeadMapScreen(envelope: EcgEnvelope, store: EcgProgressStore, onBack: () -> 
                     }
                 }
             } else {
-                entries.forEachIndexed { index, entry -> entryCard(index, entry) }
+                entries.forEachIndexed { index, entry ->
+                    LeadMapEntryCard(
+                        entry = entry,
+                        isSelected = selected == index,
+                        wasViewed = viewed.contains(index),
+                        onSelect = {
+                            selected = index
+                            viewed = viewed + index
+                            if (viewed.size + 1 >= entries.size && entries.isNotEmpty()) {
+                                store.markLeadMapDone()
+                            }
+                        }
+                    )
+                }
             }
             if (entries.isNotEmpty() && viewed.size >= entries.size) {
                 Text(
@@ -131,6 +109,56 @@ fun LeadMapScreen(envelope: EcgEnvelope, store: EcgProgressStore, onBack: () -> 
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = brandInk()
+                )
+            }
+        }
+    }
+}
+
+/** One lead-group card (batch 5.7 extraction of [LeadMapScreen]'s
+ * entry-card block, verbatim). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LeadMapEntryCard(
+    entry: sy.medpro.watani.data.EcgLeadMapDto,
+    isSelected: Boolean,
+    wasViewed: Boolean,
+    onSelect: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable { onSelect() },
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (entry.leads ?: emptyList()).forEach { lead ->
+                    SuggestionChip(
+                        onClick = { onSelect() },
+                        label = { Text(lead, fontWeight = FontWeight.Bold) },
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        )
+                    )
+                }
+                @Suppress("UNUSED_EXPRESSION") Unit
+            }
+            if (isSelected) {
+                Spacer(Modifier.height(8.dp))
+                entry.wallAr?.let {
+                    Text("الجدار: $it", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = brandInk())
+                }
+                entry.arteryAr?.let {
+                    Text("الشريان: $it", fontSize = 14.sp)
+                }
+            } else if (wasViewed) {
+                Text(
+                    "✓ ${entry.wallAr ?: ""}",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

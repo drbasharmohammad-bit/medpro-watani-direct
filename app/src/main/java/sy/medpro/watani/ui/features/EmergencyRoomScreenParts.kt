@@ -1,0 +1,324 @@
+package sy.medpro.watani.ui.features
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import sy.medpro.watani.ui.theme.GoldAccent
+import sy.medpro.watani.ui.theme.MaroonDeep
+import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
+
+/** The emergency-room screen's snapshot state (batch 5.7
+ * extraction: the screen's remembered shift state, grouped so the
+ * branch children stay within the parameter budget; initial values
+ * and mutation sites are the screen's own, verbatim). */
+internal class ErScreenState {
+    var caseIndex by mutableIntStateOf(-1)
+    var nodeId by mutableStateOf<String?>(null)
+    var totalScore by mutableIntStateOf(0)
+    var caseScore by mutableIntStateOf(0)
+    var pendingFeedback by mutableStateOf<ErAction?>(null)
+    var pendingNextNode by mutableStateOf<String?>(null)
+    var pendingOutcome by mutableStateOf<String?>(null)
+    var caseEnded by mutableStateOf(false)
+    var shiftDone by mutableStateOf(false)
+    var mistakes by mutableStateOf<List<ErMistake>>(emptyList())
+    var caseScores by mutableStateOf<List<Pair<String, Int>>>(emptyList())
+    var selectedSpecialty by mutableStateOf("الكل")
+}
+
+internal fun erStartCase(state: ErScreenState, visibleCases: List<ErCase>, index: Int) {
+    state.caseIndex = index
+    state.nodeId = visibleCases[index].startNodeId
+    state.caseScore = 0
+    state.pendingFeedback = null
+    state.pendingNextNode = null
+    state.pendingOutcome = null
+    state.caseEnded = false
+}
+
+// Back-navigation fix (1.2.22): back steps ONE level — shift
+// report / open case → case list → exit — for both the system
+// button and the scaffold's top-bar back; previously both left
+// the whole section mid-case or mid-report.
+internal fun erGoBack(state: ErScreenState, onBack: () -> Unit) {
+    when {
+        state.shiftDone -> {
+            state.shiftDone = false
+            state.caseIndex = -1
+            state.nodeId = null
+            state.caseEnded = false
+        }
+        state.caseIndex >= 0 -> {
+            state.caseIndex = -1
+            state.nodeId = null
+            state.pendingFeedback = null
+            state.pendingNextNode = null
+            state.pendingOutcome = null
+            state.caseEnded = false
+        }
+        else -> onBack()
+    }
+}
+
+/** The shift-report branch's lazy items (batch 5.7 extraction,
+ * verbatim). */
+internal fun LazyListScope.erShiftReportItems(state: ErScreenState, visibleCount: Int) {
+    item {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaroonDeep),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("تقرير المناوبة", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("مجموع نقاط المناوبة: ${state.totalScore}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("الحالات المنجزة: ${state.caseScores.size} من $visibleCount", color = Color.White, fontSize = 13.sp)
+            }
+        }
+    }
+    item { Text("نتائج الحالات:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()) }
+    items(state.caseScores) { (title, score) ->
+        Card(shape = RoundedCornerShape(12.dp)) {
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(title, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text("$score نقطة", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+        }
+    }
+    if (state.mistakes.isNotEmpty()) {
+        item { Text("مراجعة الأخطاء:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()) }
+        items(state.mistakes) { m ->
+            Card(
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer
+                )
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(m.caseTitle, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("اخترت: ${m.actionLabel}", fontSize = 12.sp)
+                    Text(m.feedback, fontSize = 12.sp)
+                }
+            }
+        }
+    } else {
+        item { Text("بلا أخطاء — مناوبة نظيفة تمامًا.", fontSize = 13.sp, color = brandInk(), fontWeight = FontWeight.Bold) }
+    }
+    item {
+        Button(shape = MaterialTheme.shapes.medium,
+            onClick = {
+                state.caseIndex = -1; state.totalScore = 0; state.caseScores = emptyList()
+                state.mistakes = emptyList(); state.shiftDone = false
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("إعادة المناوبة") }
+    }
+}
+
+/** The case-list branch's lazy items (batch 5.7 extraction,
+ * verbatim). */
+internal fun LazyListScope.erCaseListItems(
+    state: ErScreenState,
+    erCases: List<ErCase>,
+    visibleCases: List<ErCase>,
+    specialtyOrder: List<String>,
+    onOpenNightShift: () -> Unit
+) {
+    item {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaroonDeep),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("غرفة الطوارئ — مناوبة فردية أوفلاين", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(
+                    "189 حالة طارئة مقسمة حسب الاختصاص. كل حالة: عرض وعلامات حيوية، ثم اختر إجراءً من " +
+                        "3-4 إجراءات. العلامات تتغير فقط مع قرارك، والتغذية الراجعة تشرح لماذا الصح " +
+                        "صحيح ولماذا الخطأ خطأ، مع مرجع إرشادي. بلا اتصال أثناء اللعب.",
+                    color = Color.White,
+                    fontSize = 13.sp
+                )
+            }
+        }
+    }
+    item {
+        OutlinedButton(
+            onClick = onOpenNightShift,
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("محاكاة المناوبة الليلية الإسعافية", fontWeight = FontWeight.Bold) }
+    }
+    item {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(specialtyOrder) { spec ->
+                val count = if (spec == "الكل") erCases.size else erCases.count { it.specialty == spec }
+                FilterChip(
+                    selected = state.selectedSpecialty == spec,
+                    onClick = { state.selectedSpecialty = spec },
+                    label = { Text("$spec ($count)", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaroonPrimary,
+                        selectedLabelColor = Color.White
+                    )
+                )
+            }
+        }
+    }
+    itemsIndexed(visibleCases) { index, c ->
+        Card(shape = RoundedCornerShape(12.dp)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${index + 1}. ${c.title}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+                Text("الاختصاص: ${c.specialty}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                Text(c.presentation, fontSize = 12.sp)
+                Button(shape = MaterialTheme.shapes.medium,
+                    onClick = { erStartCase(state, visibleCases, index) },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
+                ) { Text("ابدأ هذه الحالة") }
+            }
+        }
+    }
+    item {
+        Button(shape = MaterialTheme.shapes.medium,
+            onClick = { erStartCase(state, visibleCases, 0) },
+            colors = ButtonDefaults.buttonColors(containerColor = GoldAccent),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("ابدأ المناوبة كاملة (${visibleCases.size} حالة)", color = Color.Black, fontWeight = FontWeight.Bold) }
+    }
+}
+
+/** The active-case branch's single lazy item (batch 5.7
+ * extraction, verbatim). */
+internal fun LazyListScope.erActiveCaseItem(state: ErScreenState, visibleCases: List<ErCase>) {
+    item { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        val c = visibleCases[state.caseIndex]
+        val node = c.node(state.nodeId ?: c.startNodeId)
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f))
+        ) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    "الحالة ${state.caseIndex + 1} من ${visibleCases.size}: ${c.title}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = brandInk()
+                )
+                Text(c.presentation, fontSize = 13.sp)
+                Text("المرجع: ${c.guidelineRef}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+            }
+        }
+        VitalsCard(node.vitals)
+        Text("نقاط هذه الحالة: ${state.caseScore} | مجموع المناوبة: ${state.totalScore}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
+
+        if (state.caseEnded) {
+            ErCaseEndedBlock(state, visibleCases, c)
+        } else if (state.pendingFeedback != null) {
+            ErFeedbackBlock(state)
+        } else {
+            Text(node.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            node.actions.forEach { action ->
+                Button(shape = MaterialTheme.shapes.medium,
+                    onClick = {
+                        state.caseScore += action.points
+                        state.totalScore += action.points
+                        if (action.points < 0) {
+                            state.mistakes = state.mistakes + ErMistake(c.title, action.label, action.feedback)
+                        }
+                        state.pendingFeedback = action
+                        state.pendingNextNode = action.nextNodeId
+                        state.pendingOutcome = action.endOutcome
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(action.label, fontSize = 13.sp) }
+            }
+        }
+    } }
+}
+
+/** The ended-case card + next button (batch 5.7 extraction,
+ * verbatim). */
+@Composable
+private fun ErCaseEndedBlock(state: ErScreenState, visibleCases: List<ErCase>, c: ErCase) {
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaroonDeep)
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(state.pendingOutcome ?: c.endSummary, color = Color.White, fontSize = 13.sp)
+            Text(c.endSummary, color = GoldAccent, fontSize = 12.sp)
+            Text("نقاط هذه الحالة: ${state.caseScore}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        }
+    }
+    Button(shape = MaterialTheme.shapes.medium,
+        onClick = {
+            state.caseScores = state.caseScores + (c.title to state.caseScore)
+            if (state.caseIndex + 1 < visibleCases.size) erStartCase(state, visibleCases, state.caseIndex + 1) else state.shiftDone = true
+        },
+        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(if (state.caseIndex + 1 < visibleCases.size) "الحالة التالية" else "تقرير المناوبة") }
+}
+
+/** The action-feedback card + continue button (batch 5.7
+ * extraction, verbatim). */
+@Composable
+private fun ErFeedbackBlock(state: ErScreenState) {
+    val fb = state.pendingFeedback!!
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (fb.points >= 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
+        )
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                if (fb.points >= 0) "إجراء صحيح (+${fb.points})" else "إجراء خاطئ (${fb.points})",
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp
+            )
+            Text(fb.feedback, fontSize = 13.sp)
+        }
+    }
+    Button(shape = MaterialTheme.shapes.medium,
+        onClick = {
+            if (state.pendingNextNode == null) {
+                state.caseEnded = true
+            } else {
+                state.nodeId = state.pendingNextNode
+                state.pendingFeedback = null
+                state.pendingNextNode = null
+                state.pendingOutcome = null
+            }
+        },
+        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(if (state.pendingNextNode == null) "إنهاء الحالة" else "متابعة") }
+}

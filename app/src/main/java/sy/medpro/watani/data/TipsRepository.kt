@@ -165,18 +165,7 @@ object TipsRepository {
                                 // while the old file stayed in place,
                                 // so the stale pack posed as current
                                 // until the manifest changed again.
-                                var installedOk = tmp.renameTo(file)
-                                if (!installedOk) {
-                                    // BookletDownloadManager fallback:
-                                    // copy over, then confirm by size.
-                                    installedOk = try {
-                                        tmp.copyTo(file, overwrite = true)
-                                        tmp.delete()
-                                        file.exists() && file.length() == written
-                                    } catch (_: Exception) {
-                                        false
-                                    }
-                                }
+                                val installedOk = installStreamedTmp(tmp, file, written)
                                 if (installedOk) {
                                     val hash = entry?.hash?.trim()?.takeIf { it.isNotEmpty() }
                                         ?: streamedHash
@@ -195,6 +184,23 @@ object TipsRepository {
             }
         }
         cachedPack(context, subject)
+    }
+
+    /** Installs a landed pack temp over its target: rename first,
+     * with the BookletDownloadManager fallback (copy over, then
+     * confirm by size) when the rename refuses. */
+    private fun installStreamedTmp(tmp: File, file: File, written: Long): Boolean {
+        var installedOk = tmp.renameTo(file)
+        if (!installedOk) {
+            installedOk = try {
+                tmp.copyTo(file, overwrite = true)
+                tmp.delete()
+                file.exists() && file.length() == written
+            } catch (_: Exception) {
+                false
+            }
+        }
+        return installedOk
     }
 
     /** Streaming form (D5): the verdict over a landed temp file's
@@ -331,27 +337,32 @@ object TipsRepository {
 
     fun onAppStartScheduled(context: Context) {
         val now = System.currentTimeMillis()
-        synchronized(this) {
-            if (onAppStartInFlight) return
-            if (now - lastOnAppStartRunMs < ON_APP_START_MIN_INTERVAL_MS) return
-            onAppStartInFlight = true
-            lastOnAppStartRunMs = now
+        val claimed = synchronized(this) {
+            if (onAppStartInFlight || now - lastOnAppStartRunMs < ON_APP_START_MIN_INTERVAL_MS) {
+                false
+            } else {
+                onAppStartInFlight = true
+                lastOnAppStartRunMs = now
+                true
+            }
         }
-        val eng = engine(context)
+        val eng = if (claimed) engine(context) else null
         if (eng == null) {
-            synchronized(this) { onAppStartInFlight = false }
-            return
-        }
-        // FIRE-AND-FORGET (1.2.70 M11, unified wording): deliberately
-        // ownerless — short, self-contained, fully try/caught; its
-        // result is awaited by nobody and the outbox re-drives any
-        // loss at the next trigger.
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                eng.syncNow()
-            } catch (_: Exception) {
-            } finally {
-                synchronized(this@TipsRepository) { onAppStartInFlight = false }
+            if (claimed) {
+                synchronized(this) { onAppStartInFlight = false }
+            }
+        } else {
+            // FIRE-AND-FORGET (1.2.70 M11, unified wording): deliberately
+            // ownerless — short, self-contained, fully try/caught; its
+            // result is awaited by nobody and the outbox re-drives any
+            // loss at the next trigger.
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    eng.syncNow()
+                } catch (_: Exception) {
+                } finally {
+                    synchronized(this@TipsRepository) { onAppStartInFlight = false }
+                }
             }
         }
     }

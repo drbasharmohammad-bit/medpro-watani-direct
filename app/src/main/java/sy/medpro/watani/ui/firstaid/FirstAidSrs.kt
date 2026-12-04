@@ -49,13 +49,12 @@ object FirstAidSrsScheduler {
     /** The ladder stage whose interval is the lapse reset (1 day). */
     val LAPSE_STAGE: Int = LADDER_DAYS.indexOf(LAPSE_RESET_DAYS)
 
-    fun intervalDaysForStage(stage: Int): Long {
-        if (stage < 0) return LADDER_DAYS.first()
-        if (stage < LADDER_DAYS.size) return LADDER_DAYS[stage]
-        val beyond = stage - (LADDER_DAYS.size - 1)
-        return minOf(
+    fun intervalDaysForStage(stage: Int): Long = when {
+        stage < 0 -> LADDER_DAYS.first()
+        stage < LADDER_DAYS.size -> LADDER_DAYS[stage]
+        else -> minOf(
             LONG_TERM_MAX_DAYS,
-            LONG_TERM_MIN_DAYS + (beyond - 1) * LONG_TERM_STEP_DAYS
+            LONG_TERM_MIN_DAYS + (stage - (LADDER_DAYS.size - 1) - 1) * LONG_TERM_STEP_DAYS
         )
     }
 
@@ -101,7 +100,7 @@ object FirstAidSrs {
     private val _changes = MutableStateFlow(0L)
     val changes: StateFlow<Long> = _changes.asStateFlow()
 
-    private fun prefs(context: Context): SharedPreferences {
+    internal fun prefs(context: Context): SharedPreferences {
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         val name = if (uid.isNullOrBlank()) "firstaid_srs" else "firstaid_srs_$uid"
         return context.getSharedPreferences(name, Context.MODE_PRIVATE)
@@ -109,15 +108,19 @@ object FirstAidSrs {
 
     fun cardKey(unitId: String, cardIndex: Int): String = "$unitId#$cardIndex"
 
-    private fun parse(raw: String?): FirstAidCardState? {
-        if (raw.isNullOrBlank()) return null
-        val parts = raw.split("|")
-        if (parts.size < RECORD_FIELD_COUNT) return null
-        return FirstAidCardState(
-            stage = parts[0].toIntOrNull() ?: return null,
-            dueAtMillis = parts[1].toLongOrNull() ?: return null,
-            lapses = parts[2].toIntOrNull() ?: 0
-        )
+    internal fun parse(raw: String?): FirstAidCardState? {
+        val parts = raw?.takeIf { it.isNotBlank() }?.split("|")
+        val stage = parts?.getOrNull(0)?.toIntOrNull()
+        val dueAtMillis = parts?.getOrNull(1)?.toLongOrNull()
+        return if (parts == null || parts.size < RECORD_FIELD_COUNT || stage == null || dueAtMillis == null) {
+            null
+        } else {
+            FirstAidCardState(
+                stage = stage,
+                dueAtMillis = dueAtMillis,
+                lapses = parts[2].toIntOrNull() ?: 0
+            )
+        }
     }
 
     private fun save(context: Context, key: String, state: FirstAidCardState) {
@@ -176,11 +179,6 @@ object FirstAidSrs {
         }
     }
 
-    fun dueCount(
-        context: Context,
-        keys: Collection<String>,
-        now: Long = System.currentTimeMillis()
-    ): Int = dueKeys(context, keys, now).size
 
     /** Every enrolled card key that is due now, across all units —
      * the section home's «مراجعة المستحق اليوم» player groups these
@@ -196,16 +194,4 @@ object FirstAidSrs {
         }
     }
 
-    /** Due counter over EVERY enrolled card (the section card's
-     * «مستحق اليوم» badge): scans the account's whole SRS file. */
-    fun dueCountAll(
-        context: Context,
-        now: Long = System.currentTimeMillis()
-    ): Int {
-        val p = prefs(context)
-        return p.all.values.count { value ->
-            (value as? String)?.let { parse(it) }
-                ?.let { FirstAidSrsScheduler.isDue(it, now) } == true
-        }
-    }
 }

@@ -72,10 +72,10 @@ import java.util.Date
 import java.util.Locale
 
 private const val WEEK_MILLIS = 7L * 24 * 60 * 60 * 1000
-private const val DAY_MILLIS = 86400000L
+internal const val DAY_MILLIS = 86400000L
 private const val MAX_DRAFT_BYTES = 20480
 
-private fun formatDay(millis: Long): String =
+internal fun formatDay(millis: Long): String =
     SimpleDateFormat("yyyy/MM/dd", Locale("ar")).format(Date(millis))
 
 /**
@@ -152,28 +152,23 @@ private fun LogbookMain(context: Context, user: FirebaseUser) {
     val scope = rememberCoroutineScope()
     val entries by LogbookRepository.entriesFlow.collectAsStateWithLifecycle()
     val syncInfo by LogbookRepository.syncInfo.collectAsStateWithLifecycle()
-
-    var query by remember { mutableStateOf("") }
-    var specialtyFilter by remember { mutableStateOf<String?>(null) }
-    var showTemplates by remember { mutableStateOf(false) }
-    var editingId by remember { mutableStateOf<String?>(null) }
-    var readyUid by remember { mutableStateOf<String?>(null) }
+    val state = remember { LogbookMainState() }
 
     LaunchedEffect(user.uid) {
         LogbookRepository.switchAccount(context, user.uid)
         // بوابة جاهزية: لا تُعرض القائمة قبل تبديل المخزن فعليًا — بلا هذا
         // قد يلمح إطارٌ أول إدخالات الحساب السابق (مراجعة مستقلة).
-        readyUid = user.uid
+        state.readyUid = user.uid
         LogbookRepository.syncNow(context)
     }
 
-    val filtered = remember(entries, query, specialtyFilter) {
+    val filtered = remember(entries, state.query, state.specialtyFilter) {
         entries.filter { e ->
-            (specialtyFilter == null || e.specialty == specialtyFilter) &&
-                (query.isBlank() || listOf(
+            (state.specialtyFilter == null || e.specialty == state.specialtyFilter) &&
+                (state.query.isBlank() || listOf(
                     e.chiefComplaint, e.diagnosis, e.keyFindings, e.investigations,
                     e.management, e.lessons, e.ward, e.specialty
-                ).any { it.contains(query, ignoreCase = true) } || e.tags.any { it.contains(query, ignoreCase = true) })
+                ).any { it.contains(state.query, ignoreCase = true) } || e.tags.any { it.contains(state.query, ignoreCase = true) })
         }
     }
     val weekCount = remember(entries) {
@@ -184,13 +179,13 @@ private fun LogbookMain(context: Context, user: FirebaseUser) {
 
     // فرع المحرّر بعد كل نداءات remember أعلاه عمدًا: عودة مبكرة قبلها كانت
     // ستغيّر ترتيب الخطافات بين إعادة تركيب وأخرى (خطر فساد حالة Compose).
-    val editing = editingId?.let { id -> entries.firstOrNull { it.id == id } }
+    val editing = state.editingId?.let { id -> entries.firstOrNull { it.id == id } }
     // خطّاف غير مشروط (نُقل خارج الفرع بمراجعة مستقلة): إدخال مفتوح حُذف أو
     // استُبدل من مزامنة/تبديل حساب — عودة هادئة للقائمة.
-    LaunchedEffect(editingId, editing) {
-        if (editingId != null && editing == null) editingId = null
+    LaunchedEffect(state.editingId, editing) {
+        if (state.editingId != null && editing == null) state.editingId = null
     }
-    if (readyUid != user.uid) {
+    if (state.readyUid != user.uid) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("جارٍ تحميل سجلّك…", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -202,13 +197,50 @@ private fun LogbookMain(context: Context, user: FirebaseUser) {
             uid = user.uid,
             entry = editing,
             onClose = {
-                editingId = null
+                state.editingId = null
                 scope.launch { LogbookRepository.syncNow(context) }
             }
         )
         return
     }
 
+    LogbookListColumn(state, LogbookListData(entries, filtered, presentSpecialties, weekCount), syncInfo)
+
+    if (state.showTemplates) {
+        TemplatePickerDialog(
+            onDismiss = { state.showTemplates = false },
+            onPick = { specialty ->
+                state.showTemplates = false
+                val created = LogbookRepository.createEntry(context, user.uid, specialty)
+                state.editingId = created.id
+            }
+        )
+    }
+}
+
+/** The logbook list screen's snapshot state (batch 5.7 extraction:
+ * the screen's remembered values, grouped so the list child stays
+ * within the parameter budget; initial values are the screen's
+ * own, verbatim). */
+private class LogbookMainState {
+    var query by mutableStateOf("")
+    var specialtyFilter by mutableStateOf<String?>(null)
+    var showTemplates by mutableStateOf(false)
+    var editingId by mutableStateOf<String?>(null)
+    var readyUid by mutableStateOf<String?>(null)
+}
+
+/** The logbook list's derived data bundle (batch 5.7 extraction). */
+private data class LogbookListData(
+    val entries: List<LogbookEntry>,
+    val filtered: List<LogbookEntry>,
+    val presentSpecialties: List<String>,
+    val weekCount: Int
+)
+
+/** The logbook list column (batch 5.7 extraction, verbatim). */
+@Composable
+private fun LogbookListColumn(state: LogbookMainState, data: LogbookListData, syncInfo: LogbookSyncInfo) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         // ترويسة العدّادات + حالة المزامنة
         Card(
@@ -222,8 +254,8 @@ private fun LogbookMain(context: Context, user: FirebaseUser) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("${entries.size} حالة موثّقة", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("$weekCount هذا الأسبوع", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${data.entries.size} حالة موثّقة", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("${data.weekCount} هذا الأسبوع", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 SyncStatusBadge(syncInfo)
             }
@@ -231,7 +263,7 @@ private fun LogbookMain(context: Context, user: FirebaseUser) {
 
         Spacer(Modifier.height(10.dp))
         Button(
-            onClick = { showTemplates = true },
+            onClick = { state.showTemplates = true },
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().height(50.dp)
@@ -242,61 +274,51 @@ private fun LogbookMain(context: Context, user: FirebaseUser) {
 
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
+            value = state.query,
+            onValueChange = { state.query = it },
             label = { Text("ابحث بشكاية أو تشخيص أو وسم…") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
 
-        if (presentSpecialties.size > 1) {
+        if (data.presentSpecialties.size > 1) {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(vertical = 8.dp)
             ) {
                 item {
                     FilterChip(
-                        selected = specialtyFilter == null,
-                        onClick = { specialtyFilter = null },
+                        selected = state.specialtyFilter == null,
+                        onClick = { state.specialtyFilter = null },
                         label = { Text("الكل") }
                     )
                 }
-                items(presentSpecialties) { sp ->
+                items(data.presentSpecialties) { sp ->
                     FilterChip(
-                        selected = specialtyFilter == sp,
-                        onClick = { specialtyFilter = if (specialtyFilter == sp) null else sp },
+                        selected = state.specialtyFilter == sp,
+                        onClick = { state.specialtyFilter = if (state.specialtyFilter == sp) null else sp },
                         label = { Text(sp) }
                     )
                 }
             }
         }
 
-        if (filtered.isEmpty()) {
-            LogbookEmptyState(hasEntries = entries.isNotEmpty(), onAdd = { showTemplates = true })
+        if (data.filtered.isEmpty()) {
+            LogbookEmptyState(hasEntries = data.entries.isNotEmpty(), onAdd = { state.showTemplates = true })
         } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.padding(top = 10.dp, bottom = 16.dp)
             ) {
-                items(filtered, key = { it.id }) { entry ->
-                    LogbookEntryCard(entry = entry, onClick = { editingId = entry.id })
+                items(data.filtered, key = { it.id }) { entry ->
+                    LogbookEntryCard(entry = entry, onClick = { state.editingId = entry.id })
                 }
             }
         }
     }
-
-    if (showTemplates) {
-        TemplatePickerDialog(
-            onDismiss = { showTemplates = false },
-            onPick = { specialty ->
-                showTemplates = false
-                val created = LogbookRepository.createEntry(context, user.uid, specialty)
-                editingId = created.id
-            }
-        )
-    }
 }
+
 
 @Composable
 private fun SyncStatusBadge(info: LogbookSyncInfo) {
@@ -441,62 +463,24 @@ private fun TemplatePickerDialog(onDismiss: () -> Unit, onPick: (String) -> Unit
  */
 @Composable
 private fun LogbookEditor(context: Context, uid: String, entry: LogbookEntry, onClose: () -> Unit) {
-    var draft by remember(entry.id) { mutableStateOf(entry) }
-    var expanded by remember(entry.id) { mutableStateOf(false) }
+    val state = remember(entry.id) { LogbookEditorState(entry) }
     var confirmDelete by remember { mutableStateOf(false) }
-    var tagInput by remember(entry.id) { mutableStateOf("") }
-    // قذارة حقيقية: هل حرّر المستخدم فعلًا بجلسة المحرّر هذه؟ التفريغ
-    // الأخير مشروط بها — إغلاق بلا تحرير يجب أن يُبقي أي نسخة أحدث
-    // استبدلها جلبٌ أثناء العرض (مراجعة مستقلة N2).
-    var dirty by remember(entry.id) { mutableStateOf(false) }
-
-    fun update(transform: (LogbookEntry) -> LogbookEntry) {
-        val next = transform(draft).copy(
-            updatedAt = maxOf(System.currentTimeMillis(), draft.updatedAt + 1),
-            syncBlocked = false
-        )
-        draft = next
-        dirty = true
-        LogbookRepository.saveEntry(context, uid, next)
-    }
-
-    fun close() {
-        // تفريغ أخير عند وجود تحرير فعلي فقط: يضمن أن محتوى المسودة
-        // المحرَّر هو المخزَّن حتى لو استبدل جلبٌ نسخةَ المستودع أثناءه.
-        if (dirty) LogbookRepository.flushDraft(context, uid, draft)
-        // إدخال أُنشئ من قالب ثم تُرك فارغًا تمامًا ولم يُزامَن قط: يُرمى
-        // محليًا بلا قبر (لا وجود له بأي مكان آخر أصلًا).
-        if (!draft.hasContent() && draft.syncedUpdatedAt == 0L) {
-            LogbookRepository.discardLocal(context, uid, draft.id)
-        }
-        onClose()
-    }
 
     // زر الرجوع النظامي يمر بـclose() نفسها (رمي المسودة الفارغة والتفريغ
     // الأخير) بدل تجاوزها لإغلاق الشاشة كلها.
-    BackHandler { close() }
+    BackHandler { logbookEditorClose(state, context, uid, onClose) }
 
     // تنبيه حجم حي: حدّ المزامنة السحابية 20KB بايتات — فوقه يبقى الإدخال
     // محفوظًا محليًا فقط، فيُقال للمستخدم هنا لا يُترك معلّقًا بصمت.
-    val draftOversized = remember(draft) {
-        draft.toDataJson().toString().toByteArray(Charsets.UTF_8).size > MAX_DRAFT_BYTES
+    val draftOversized = remember(state.draft) {
+        state.draft.toDataJson().toString().toByteArray(Charsets.UTF_8).size > MAX_DRAFT_BYTES
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = { close() }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
-            }
-            Text("توثيق حالة", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Spacer(Modifier.weight(1f))
-            Text("يُحفظ تلقائيًا", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            IconButton(onClick = { confirmDelete = true }) {
-                Icon(Icons.Default.Delete, contentDescription = "حذف", tint = MaterialTheme.colorScheme.error)
-            }
-        }
+        LogbookEditorHeader(
+            onBack = { logbookEditorClose(state, context, uid, onClose) },
+            onDeleteClick = { confirmDelete = true }
+        )
 
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -517,135 +501,11 @@ private fun LogbookEditor(context: Context, uid: String, entry: LogbookEntry, on
         Spacer(Modifier.height(10.dp))
 
         LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item {
-                Text("الاختصاص", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                    items(LOGBOOK_SPECIALTIES) { sp ->
-                        FilterChip(
-                            selected = draft.specialty == sp,
-                            onClick = { update { it.copy(specialty = sp) } },
-                            label = { Text(sp) }
-                        )
-                    }
-                }
+            logbookEditorMainItems(state) { t -> logbookEditorUpdate(state, context, uid, t) }
+            if (state.expanded) {
+                logbookEditorDetailItems(state) { t -> logbookEditorUpdate(state, context, uid, t) }
             }
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("تاريخ المشاهدة: ${formatDay(draft.seenDate)}", fontSize = 12.sp)
-                    FilterChip(
-                        selected = formatDay(draft.seenDate) == formatDay(System.currentTimeMillis()),
-                        onClick = { update { it.copy(seenDate = System.currentTimeMillis()) } },
-                        label = { Text("اليوم") }
-                    )
-                    FilterChip(
-                        selected = formatDay(draft.seenDate) == formatDay(System.currentTimeMillis() - DAY_MILLIS),
-                        onClick = { update { it.copy(seenDate = System.currentTimeMillis() - DAY_MILLIS) } },
-                        label = { Text("أمس") }
-                    )
-                }
-            }
-            item {
-                OutlinedTextField(
-                    value = draft.chiefComplaint,
-                    onValueChange = { v -> update { it.copy(chiefComplaint = v) } },
-                    label = { Text("الشكاية الرئيسية") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            item {
-                OutlinedTextField(
-                    value = draft.diagnosis,
-                    onValueChange = { v -> update { it.copy(diagnosis = v) } },
-                    label = { Text("التشخيص") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            item {
-                TextButton(onClick = { expanded = !expanded }) {
-                    Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
-                    Text(if (expanded) "إخفاء التفاصيل الإضافية" else "تفاصيل إضافية: القسم، الفحص، التحاليل، التدبير، الدروس")
-                }
-            }
-            if (expanded) {
-                item {
-                    OutlinedTextField(
-                        value = draft.ward,
-                        onValueChange = { v -> update { it.copy(ward = v) } },
-                        label = { Text("القسم / مكان المشاهدة") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = draft.keyFindings,
-                        onValueChange = { v -> update { it.copy(keyFindings = v) } },
-                        label = { Text("أهم موجودات الفحص") },
-                        minLines = 2, modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = draft.investigations,
-                        onValueChange = { v -> update { it.copy(investigations = v) } },
-                        label = { Text("التحاليل والاستقصاءات") },
-                        minLines = 2, modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = draft.management,
-                        onValueChange = { v -> update { it.copy(management = v) } },
-                        label = { Text("التدبير") },
-                        minLines = 2, modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = draft.lessons,
-                        onValueChange = { v -> update { it.copy(lessons = v) } },
-                        label = { Text("الدروس المستفادة") },
-                        minLines = 2, modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-            item {
-                Text("الوسوم", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                if (draft.tags.isNotEmpty()) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                        items(draft.tags) { tag ->
-                            FilterChip(
-                                selected = false,
-                                onClick = { update { e -> e.copy(tags = e.tags - tag) } },
-                                label = { Text("#$tag ✕") }
-                            )
-                        }
-                    }
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(top = 6.dp)
-                ) {
-                    OutlinedTextField(
-                        value = tagInput,
-                        onValueChange = { tagInput = it },
-                        label = { Text("وسم جديد") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            val t = tagInput.trim()
-                            if (t.isNotEmpty() && t !in draft.tags) {
-                                update { e -> e.copy(tags = e.tags + t) }
-                            }
-                            tagInput = ""
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-                    ) { Text("إضافة") }
-                }
-                Spacer(Modifier.height(24.dp))
-            }
+            logbookEditorTagsItem(state) { t -> logbookEditorUpdate(state, context, uid, t) }
         }
     }
 
@@ -657,7 +517,7 @@ private fun LogbookEditor(context: Context, uid: String, entry: LogbookEntry, on
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    LogbookRepository.deleteEntry(context, uid, draft.id)
+                    LogbookRepository.deleteEntry(context, uid, state.draft.id)
                     onClose()
                 }) { Text("حذف", color = MaterialTheme.colorScheme.error) }
             },
@@ -667,3 +527,9 @@ private fun LogbookEditor(context: Context, uid: String, entry: LogbookEntry, on
         )
     }
 }
+
+
+
+
+
+

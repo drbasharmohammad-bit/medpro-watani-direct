@@ -60,15 +60,12 @@ data class SessionCountsIndexEntry(
  *   the repository from the installed file itself (never copied from
  *   the manifest), so this comparison is a real integrity check.
  */
-fun isSectionUpToDate(downloaded: DownloadedSectionEntity?, entry: ManifestFileEntry): Boolean {
-    if (downloaded == null) return false
-    if (downloaded.count < (entry.count ?: 0)) return false
-    val manifestHash = entry.hash?.trim().orEmpty()
-    if (manifestHash.isEmpty()) return true
-    val storedHash = downloaded.hash.trim()
-    if (storedHash.isEmpty()) return false
-    return storedHash.equals(manifestHash, ignoreCase = true)
-}
+fun isSectionUpToDate(downloaded: DownloadedSectionEntity?, entry: ManifestFileEntry): Boolean =
+    downloaded != null && downloaded.count >= (entry.count ?: 0) && run {
+        val manifestHash = entry.hash?.trim().orEmpty()
+        manifestHash.isEmpty() ||
+            downloaded.hash.trim().let { it.isNotEmpty() && it.equals(manifestHash, ignoreCase = true) }
+    }
 
 /**
  * Refresh decision for the self-loading pack screens (build 1.2.6,
@@ -91,11 +88,8 @@ fun isSectionUpToDate(downloaded: DownloadedSectionEntity?, entry: ManifestFileE
  *   refresh records the computed hash, so the next open is a no-op —
  *   no repeated-download loop).
  */
-fun sectionNeedsRefresh(downloaded: DownloadedSectionEntity?, entry: ManifestFileEntry?): Boolean {
-    if (entry == null) return false
-    if (downloaded == null) return false
-    return !isSectionUpToDate(downloaded, entry)
-}
+fun sectionNeedsRefresh(downloaded: DownloadedSectionEntity?, entry: ManifestFileEntry?): Boolean =
+    entry != null && downloaded != null && !isSectionUpToDate(downloaded, entry)
 
 @JsonClass(generateAdapter = true)
 data class SubjectEnvelope(
@@ -342,7 +336,7 @@ fun normalizeCorrectIndex(
  * corrupt list rejects the question instead of silently dropping the
  * bad entries and grading on the rest.
  */
-fun resolveCorrectIndices(dto: QuestionDto, options: List<String>?): List<Int>? {
+fun resolveCorrectIndices(dto: QuestionDto, options: List<String>?): List<Int>? =
     if (!dto.correctIndices.isNullOrEmpty()) {
         val parsed = dto.correctIndices.map { raw ->
             when (raw) {
@@ -350,13 +344,15 @@ fun resolveCorrectIndices(dto: QuestionDto, options: List<String>?): List<Int>? 
                 else -> raw.toString().toIntOrNull()
             }
         }
-        if (parsed.any { it == null }) return null
         val indices = parsed.filterNotNull()
-        if (options != null && indices.any { it !in options.indices }) return null
-        return indices
+        when {
+            parsed.any { it == null } -> null
+            options != null && indices.any { it !in options.indices } -> null
+            else -> indices
+        }
+    } else {
+        parseCorrectIndexOrNull(dto.correct, options, dto.optionLabels)?.let { listOf(it) }
     }
-    return parseCorrectIndexOrNull(dto.correct, options, dto.optionLabels)?.let { listOf(it) }
-}
 
 /** Countable trace of questions rejected for an invalid key (F-08). */
 val invalidCorrectKeyCount = java.util.concurrent.atomic.AtomicInteger(0)

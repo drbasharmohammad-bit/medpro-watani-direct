@@ -80,8 +80,10 @@ internal fun LogbookRepository.applyPulledItem(item: JSONObject) {
             }
             data != null -> {
                 val remote = LogbookEntry.fromDataJson(
-                    id = id, data = data, updatedAt = remoteUpdated,
-                    deleted = false, syncedUpdatedAt = remoteUpdated
+                    LogbookEntryDraft(
+                        id = id, data = data, updatedAt = remoteUpdated,
+                        deleted = false, syncedUpdatedAt = remoteUpdated
+                    )
                 )
                 mergePulledEntry(local, remote, remoteUpdated)
             }

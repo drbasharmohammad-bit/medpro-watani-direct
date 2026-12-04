@@ -69,93 +69,101 @@ private sealed interface TelegramLinkUiState {
  * إليها (ON_RESUME) — فبعد ضغط «ابدأ» في البوت والعودة تظهر الحالة
  * الجديدة بلا أي خطوة إضافية.
  */
+/** The link screen's snapshot state (batch 5.7 extraction: the
+ * screen's remembered status/action state, grouped so the content
+ * children stay within the parameter budget; initial values and
+ * mutation sites are the screen's own, verbatim). */
+private class TelegramLinkState {
+    var uiState by mutableStateOf<TelegramLinkUiState>(TelegramLinkUiState.Loading)
+    var isLinking by mutableStateOf(false)
+    var isUnlinking by mutableStateOf(false)
+    var showUnlinkConfirm by mutableStateOf(false)
+    var actionMessage by mutableStateOf<String?>(null)
+}
+
+private fun loadTelegramStatus(state: TelegramLinkState, scope: kotlinx.coroutines.CoroutineScope) {
+    scope.launch {
+        val user = FirebaseAuth.getInstance().currentUser
+        if (user == null) {
+            state.uiState = TelegramLinkUiState.Error
+            return@launch
+        }
+        val status = TelegramLinkApi.fetchLinkStatus(user)
+        state.uiState = when {
+            status == null -> TelegramLinkUiState.Error
+            status.linked -> TelegramLinkUiState.Linked(status.username)
+            else -> TelegramLinkUiState.NotLinked
+        }
+    }
+}
+
+private fun startTelegramLinking(state: TelegramLinkState, scope: kotlinx.coroutines.CoroutineScope, context: android.content.Context) {
+    val user = FirebaseAuth.getInstance().currentUser
+    if (user == null) {
+        state.uiState = TelegramLinkUiState.Error
+        return
+    }
+    state.isLinking = true
+    state.actionMessage = null
+    scope.launch {
+        val created = TelegramLinkApi.createLinkCode(user)
+        state.isLinking = false
+        if (created == null) {
+            state.actionMessage = "تعذر إنشاء رمز الربط — تحقق من الاتصال وحاول مجددًا."
+            return@launch
+        }
+        // Audit fix (21 Nov 2026, SEC-P2): the deep link comes
+        // from a gateway response — it is opened only if it
+        // passes the ExternalLinkPolicy allowlist (https +
+        // Telegram hosts).
+        if (!sy.medpro.watani.data.ExternalLinkPolicy.isAllowed(created.deepLink)) {
+            state.actionMessage = "تعذر فتح تليجرام — رابط غير صالح من الخادم، حاول مجددًا لاحقًا."
+            return@launch
+        }
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(created.deepLink)))
+            state.actionMessage = "اضغط «ابدأ» (Start) في البوت ثم عُد إلى هنا — ستتحدث الحالة تلقائيًا عند عودتك."
+        } catch (_: Exception) {
+            state.actionMessage = "تعذر فتح تليجرام — ثبّت تطبيق تليجرام أو حدّثه ثم أعد المحاولة."
+        }
+    }
+}
+
+private fun doTelegramUnlink(state: TelegramLinkState, scope: kotlinx.coroutines.CoroutineScope) {
+    val user = FirebaseAuth.getInstance().currentUser
+    if (user == null) {
+        state.uiState = TelegramLinkUiState.Error
+        return
+    }
+    state.isUnlinking = true
+    state.actionMessage = null
+    scope.launch {
+        val ok = TelegramLinkApi.unlink(user)
+        state.isUnlinking = false
+        state.showUnlinkConfirm = false
+        if (ok) {
+            state.uiState = TelegramLinkUiState.NotLinked
+        } else {
+            state.actionMessage = "تعذر إلغاء الربط — تحقق من الاتصال وحاول مجددًا."
+        }
+    }
+}
+
 @Composable
 fun TelegramLinkScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var uiState by remember { mutableStateOf<TelegramLinkUiState>(TelegramLinkUiState.Loading) }
-    var isLinking by remember { mutableStateOf(false) }
-    var isUnlinking by remember { mutableStateOf(false) }
-    var showUnlinkConfirm by remember { mutableStateOf(false) }
-    var actionMessage by remember { mutableStateOf<String?>(null) }
-
-    fun loadStatus() {
-        scope.launch {
-            val user = FirebaseAuth.getInstance().currentUser
-            if (user == null) {
-                uiState = TelegramLinkUiState.Error
-                return@launch
-            }
-            val status = TelegramLinkApi.fetchLinkStatus(user)
-            uiState = when {
-                status == null -> TelegramLinkUiState.Error
-                status.linked -> TelegramLinkUiState.Linked(status.username)
-                else -> TelegramLinkUiState.NotLinked
-            }
-        }
-    }
+    val state = remember { TelegramLinkState() }
 
     // قراءة عند الفتح + إعادة قراءة عند كل عودة للشاشة (ON_RESUME).
-    LaunchedEffect(Unit) { loadStatus() }
+    LaunchedEffect(Unit) { loadTelegramStatus(state, scope) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) loadStatus()
+            if (event == Lifecycle.Event.ON_RESUME) loadTelegramStatus(state, scope)
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    fun startLinking() {
-        val user = FirebaseAuth.getInstance().currentUser
-        if (user == null) {
-            uiState = TelegramLinkUiState.Error
-            return
-        }
-        isLinking = true
-        actionMessage = null
-        scope.launch {
-            val created = TelegramLinkApi.createLinkCode(user)
-            isLinking = false
-            if (created == null) {
-                actionMessage = "تعذر إنشاء رمز الربط — تحقق من الاتصال وحاول مجددًا."
-                return@launch
-            }
-            // Audit fix (21 Nov 2026, SEC-P2): the deep link comes
-            // from a gateway response — it is opened only if it
-            // passes the ExternalLinkPolicy allowlist (https +
-            // Telegram hosts).
-            if (!sy.medpro.watani.data.ExternalLinkPolicy.isAllowed(created.deepLink)) {
-                actionMessage = "تعذر فتح تليجرام — رابط غير صالح من الخادم، حاول مجددًا لاحقًا."
-                return@launch
-            }
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(created.deepLink)))
-                actionMessage = "اضغط «ابدأ» (Start) في البوت ثم عُد إلى هنا — ستتحدث الحالة تلقائيًا عند عودتك."
-            } catch (_: Exception) {
-                actionMessage = "تعذر فتح تليجرام — ثبّت تطبيق تليجرام أو حدّثه ثم أعد المحاولة."
-            }
-        }
-    }
-
-    fun doUnlink() {
-        val user = FirebaseAuth.getInstance().currentUser
-        if (user == null) {
-            uiState = TelegramLinkUiState.Error
-            return
-        }
-        isUnlinking = true
-        actionMessage = null
-        scope.launch {
-            val ok = TelegramLinkApi.unlink(user)
-            isUnlinking = false
-            showUnlinkConfirm = false
-            if (ok) {
-                uiState = TelegramLinkUiState.NotLinked
-            } else {
-                actionMessage = "تعذر إلغاء الربط — تحقق من الاتصال وحاول مجددًا."
-            }
-        }
     }
 
     DrawerScreenScaffold(title = "ربط التليجرام", onBack = onBack) { padding ->
@@ -166,195 +174,235 @@ fun TelegramLinkScreen(onBack: () -> Unit) {
                 .padding(padding)
                 .padding(16.dp)
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Send, contentDescription = null, tint = brandInk(), modifier = Modifier.size(28.dp))
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text("لماذا تربط تليجرامك؟", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        "بربط حسابك هنا ببوت «Med Pro» على تليجرام تصلك تقارير دورية عن دراستك: " +
-                            "أخطاؤك، ومواضيع ضعفك، وتقدّمك ونشاطك — إضافة إلى معلومات ونصائح دراسية مفيدة، كلها على تليجرامك مباشرة.",
-                        fontSize = 14.sp,
-                        lineHeight = 22.sp
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        "الربط اختياري تمامًا، وبإمكانك إلغاؤه متى شئت من هذه الشاشة. وبدونه يعمل التطبيق كالمعتاد بكل أقسامه.",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        lineHeight = 20.sp
-                    )
-                }
-            }
+            TelegramLinkIntroCard()
             Spacer(modifier = Modifier.height(16.dp))
 
-            when (val state = uiState) {
-                TelegramLinkUiState.Loading -> {
-                    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator(color = brandInk())
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text("جارٍ التحقق من حالة الربط…", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
-                        }
+            when (val ui = state.uiState) {
+                TelegramLinkUiState.Loading -> TelegramLinkLoadingState()
+                TelegramLinkUiState.Error -> TelegramLinkErrorState(
+                    onRetry = {
+                        state.uiState = TelegramLinkUiState.Loading
+                        loadTelegramStatus(state, scope)
                     }
+                )
+                TelegramLinkUiState.NotLinked -> TelegramLinkNotLinkedState(
+                    state = state,
+                    onStartLinking = { startTelegramLinking(state, scope, context) }
+                )
+                is TelegramLinkUiState.Linked -> TelegramLinkLinkedState(
+                    state = state,
+                    username = ui.username,
+                    onDoUnlink = { doTelegramUnlink(state, scope) }
+                )
+            }
+        }
+    }
+}
+
+/** The «why link» intro card (batch 5.7 extraction, verbatim). */
+@Composable
+private fun TelegramLinkIntroCard() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Send, contentDescription = null, tint = brandInk(), modifier = Modifier.size(28.dp))
+                Spacer(modifier = Modifier.width(10.dp))
+                Text("لماذا تربط تليجرامك؟", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                "بربط حسابك هنا ببوت «Med Pro» على تليجرام تصلك تقارير دورية عن دراستك: " +
+                    "أخطاؤك، ومواضيع ضعفك، وتقدّمك ونشاطك — إضافة إلى معلومات ونصائح دراسية مفيدة، كلها على تليجرامك مباشرة.",
+                fontSize = 14.sp,
+                lineHeight = 22.sp
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                "الربط اختياري تمامًا، وبإمكانك إلغاؤه متى شئت من هذه الشاشة. وبدونه يعمل التطبيق كالمعتاد بكل أقسامه.",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                lineHeight = 20.sp
+            )
+        }
+    }
+}
+
+/** The loading branch (batch 5.7 extraction, verbatim). */
+@Composable
+private fun TelegramLinkLoadingState() {
+    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(color = brandInk())
+            Spacer(modifier = Modifier.height(12.dp))
+            Text("جارٍ التحقق من حالة الربط…", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+        }
+    }
+}
+
+/** The error branch (batch 5.7 extraction, verbatim). */
+@Composable
+private fun TelegramLinkErrorState(onRetry: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "تعذر التحقق من حالة الربط — يبدو أن الاتصال غير متاح الآن.",
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = onRetry,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Text("إعادة المحاولة", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** The not-linked branch (batch 5.7 extraction, verbatim). */
+@Composable
+private fun TelegramLinkNotLinkedState(state: TelegramLinkState, onStartLinking: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("الحالة: غير مربوط بعد", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Spacer(modifier = Modifier.height(4.dp))
+            Text("حسابك هنا غير مرتبط بأي حساب تليجرام حاليًا.", fontSize = 13.sp)
+        }
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+    Button(
+        onClick = onStartLinking,
+        enabled = !state.isLinking,
+        modifier = Modifier.fillMaxWidth().height(50.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+        shape = MaterialTheme.shapes.medium
+    ) {
+        if (state.isLinking) {
+            CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
+        } else {
+            Icon(Icons.Default.Send, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("ربط الآن", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+    Spacer(modifier = Modifier.height(10.dp))
+    Text(
+        "سيفتح زر الربط بوت «Med Pro» على تليجرام: اضغط «ابدأ» (Start) في البوت ثم عُد إلى هنا.",
+        fontSize = 13.sp,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+        lineHeight = 20.sp
+    )
+    if (state.actionMessage != null) {
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(state.actionMessage!!, fontSize = 13.sp, color = brandInk(), lineHeight = 20.sp)
+    }
+}
+
+/** The linked branch (batch 5.7 extraction, verbatim). */
+@Composable
+private fun TelegramLinkLinkedState(
+    state: TelegramLinkState,
+    username: String?,
+    onDoUnlink: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = brandInk(), modifier = Modifier.size(26.dp))
+                Spacer(modifier = Modifier.width(10.dp))
+                Text("حسابك مربوط ✓", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+            }
+            if (!username.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                val shown = if (username.startsWith("@")) username else "@$username"
+                Text("حساب التليجرام المرتبط: $shown", fontSize = 14.sp)
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                "ستصلك تقارير دراستك والنصائح على هذا الحساب. يمكنك إلغاء الربط متى شئت.",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                lineHeight = 20.sp
+            )
+        }
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+    if (!state.showUnlinkConfirm) {
+        OutlinedButton(
+            onClick = { state.showUnlinkConfirm = true },
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            border = BorderStroke(1.dp, brandInk()),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk()),
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Text("إلغاء الربط", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+    } else {
+        TelegramLinkUnlinkConfirm(state, onDoUnlink)
+    }
+    if (state.actionMessage != null) {
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(state.actionMessage!!, fontSize = 13.sp, color = MaterialTheme.colorScheme.error, lineHeight = 20.sp)
+    }
+}
+
+/** The unlink confirmation card (batch 5.7 extraction, verbatim). */
+@Composable
+private fun TelegramLinkUnlinkConfirm(state: TelegramLinkState, onDoUnlink: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("إلغاء الربط؟", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                "لن تصلك تقارير الدراسة على تليجرام بعد الإلغاء، ويمكنك إعادة الربط في أي وقت.",
+                fontSize = 13.sp,
+                lineHeight = 20.sp
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = onDoUnlink,
+                enabled = !state.isUnlinking,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                if (state.isUnlinking) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
+                } else {
+                    Text("تأكيد الإلغاء", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
-                TelegramLinkUiState.Error -> {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                "تعذر التحقق من حالة الربط — يبدو أن الاتصال غير متاح الآن.",
-                                fontSize = 14.sp,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Button(
-                                onClick = {
-                                    uiState = TelegramLinkUiState.Loading
-                                    loadStatus()
-                                },
-                                modifier = Modifier.fillMaxWidth().height(48.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                                shape = MaterialTheme.shapes.medium
-                            ) {
-                                Text("إعادة المحاولة", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-                TelegramLinkUiState.NotLinked -> {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text("الحالة: غير مربوط بعد", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text("حسابك هنا غير مرتبط بأي حساب تليجرام حاليًا.", fontSize = 13.sp)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = { startLinking() },
-                        enabled = !isLinking,
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
-                        if (isLinking) {
-                            CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
-                        } else {
-                            Icon(Icons.Default.Send, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("ربط الآن", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        "سيفتح زر الربط بوت «Med Pro» على تليجرام: اضغط «ابدأ» (Start) في البوت ثم عُد إلى هنا.",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        lineHeight = 20.sp
-                    )
-                    if (actionMessage != null) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(actionMessage!!, fontSize = 13.sp, color = brandInk(), lineHeight = 20.sp)
-                    }
-                }
-                is TelegramLinkUiState.Linked -> {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = brandInk(), modifier = Modifier.size(26.dp))
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text("حسابك مربوط ✓", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
-                            }
-                            val linkedUsername = state.username
-                            if (!linkedUsername.isNullOrBlank()) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                                val shown = if (linkedUsername.startsWith("@")) linkedUsername else "@$linkedUsername"
-                                Text("حساب التليجرام المرتبط: $shown", fontSize = 14.sp)
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                "ستصلك تقارير دراستك والنصائح على هذا الحساب. يمكنك إلغاء الربط متى شئت.",
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                                lineHeight = 20.sp
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    if (!showUnlinkConfirm) {
-                        OutlinedButton(
-                            onClick = { showUnlinkConfirm = true },
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
-                            border = BorderStroke(1.dp, brandInk()),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk()),
-                            shape = MaterialTheme.shapes.medium
-                        ) {
-                            Text("إلغاء الربط", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        }
-                    } else {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text("إلغاء الربط؟", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    "لن تصلك تقارير الدراسة على تليجرام بعد الإلغاء، ويمكنك إعادة الربط في أي وقت.",
-                                    fontSize = 13.sp,
-                                    lineHeight = 20.sp
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Button(
-                                    onClick = { doUnlink() },
-                                    enabled = !isUnlinking,
-                                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                                    shape = MaterialTheme.shapes.medium
-                                ) {
-                                    if (isUnlinking) {
-                                        CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
-                                    } else {
-                                        Text("تأكيد الإلغاء", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(8.dp))
-                                OutlinedButton(
-                                    onClick = { showUnlinkConfirm = false },
-                                    enabled = !isUnlinking,
-                                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                                    border = BorderStroke(1.dp, brandInk()),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk()),
-                                    shape = MaterialTheme.shapes.medium
-                                ) {
-                                    Text("تراجع", fontSize = 15.sp)
-                                }
-                            }
-                        }
-                    }
-                    if (actionMessage != null) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(actionMessage!!, fontSize = 13.sp, color = MaterialTheme.colorScheme.error, lineHeight = 20.sp)
-                    }
-                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { state.showUnlinkConfirm = false },
+                enabled = !state.isUnlinking,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                border = BorderStroke(1.dp, brandInk()),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk()),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Text("تراجع", fontSize = 15.sp)
             }
         }
     }

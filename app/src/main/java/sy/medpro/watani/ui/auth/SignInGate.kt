@@ -96,7 +96,6 @@ private const val DIMMED_ALPHA = 0.55f
 private const val ROTATE_DIAMOND_DEGREES = 45f
 
 
-
 /**
  * Entry gate (gate logic from build 1.2.3, presentation + name
  * capture from build 1.2.5, doctor's orders): MainActivity shows
@@ -144,9 +143,62 @@ private const val ROTATE_DIAMOND_DEGREES = 45f
  * consent line: its user already holds a session, and a saved
  * session is never gated or touched.
  */
+/** The sign-in gate's snapshot state (batch 5.7 extraction: the
+ * gate's remembered form/consent state, grouped so the section
+ * children stay within the parameter budget; initial values and
+ * mutation sites are the gate's own, verbatim). */
+internal class SignInGateState(
+    nameInput: String,
+    consentChecked: Boolean
+) {
+    var isLoading by mutableStateOf(false)
+    var errorMessage by mutableStateOf<String?>(null)
+    var nameInput by mutableStateOf(nameInput)
+    var consentChecked by mutableStateOf(consentChecked)
+    var policyAnchor by mutableStateOf<Int?>(null)
+    var shown by mutableStateOf(false)
+}
+
+/** The gate's environment: context, scope and the signed-in
+ * callback the section children act through (batch 5.7 holder). */
+internal class SignInEnv(
+    val context: android.content.Context,
+    val scope: kotlinx.coroutines.CoroutineScope,
+    val onSignedIn: () -> Unit
+)
+
+internal fun finishSignIn(state: SignInGateState, env: SignInEnv, user: FirebaseUser?) {
+    val resolved = ProfileNameStore.resolveName(state.nameInput, user?.displayName)
+    if (user != null) {
+        if (resolved != null) {
+            ProfileNameStore.saveName(env.context, user.uid, resolved)
+        }
+        ProfileNameStore.markNamePromptDone(env.context, user.uid)
+    }
+    env.onSignedIn()
+}
+
+internal fun launchGoogleSignIn(state: SignInGateState, env: SignInEnv) {
+    env.scope.launch {
+        state.isLoading = true
+        state.errorMessage = null
+        val result = GoogleSignInHelper.signInWithGoogle(env.context)
+        state.isLoading = false
+        result.fold(
+            onSuccess = { finishSignIn(state, env, FirebaseAuth.getInstance().currentUser) },
+            onFailure = { state.errorMessage = it.localizedMessage }
+        )
+    }
+}
+
+// Entrance choreography: one trigger, staggered fades/rises.
+private fun signInEntrance(delayMs: Int, riseFraction: Float) = fadeIn(
+    animationSpec = tween(durationMillis = 550, delayMillis = delayMs)
+) + slideInVertically(
+    animationSpec = tween(durationMillis = 550, delayMillis = delayMs)
+) { (it * riseFraction).toInt() }
+
 @Composable
-// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S11/T22: sign-in logo decode, same pattern as S1.
-@Suppress("SwallowedException", "TooGenericExceptionCaught")
 fun SignInGate(
     onSignedIn: () -> Unit,
     existingUser: FirebaseUser? = null
@@ -154,65 +206,30 @@ fun SignInGate(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val dark = sy.medpro.watani.ui.theme.wataniDarkTheme()
+    val env = SignInEnv(context, scope, onSignedIn)
     // Privacy/terms screen (build 1.2.19): opened from the consent
     // links under the sign-in button, scrolled to the tapped part
     // (0 privacy / 1 terms / 2 medical disclaimer); a local swap
     // because the gate lives outside the main navigation, and back
     // returns here.
-    var policyAnchor by remember { mutableStateOf<Int?>(null) }
-    policyAnchor?.let { anchor ->
-        PrivacyPolicyScreen(onBack = { policyAnchor = null }, anchorPart = anchor)
-        return
-    }
-    var isLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var nameInput by remember(existingUser?.uid) {
-        mutableStateOf(
-            existingUser?.let {
-                ProfileNameStore.savedName(context, it.uid) ?: (it.displayName ?: "")
-            } ?: ""
-        )
-    }
     // Consent checkbox (build 1.2.29): starts ticked when this
     // device already accepted the current policy version, unticked
     // otherwise; ticking records the acceptance immediately, keyed
     // by the document version (data/PrivacyConsent).
-    var consentChecked by remember {
-        mutableStateOf(PrivacyConsent.initialCheckboxChecked(PrivacyConsent.acceptedVersion(context)))
+    val state = remember(existingUser?.uid) {
+        SignInGateState(
+            nameInput = existingUser?.let {
+                ProfileNameStore.savedName(context, it.uid) ?: (it.displayName ?: "")
+            } ?: "",
+            consentChecked = PrivacyConsent.initialCheckboxChecked(PrivacyConsent.acceptedVersion(context))
+        )
+    }
+    state.policyAnchor?.let { anchor ->
+        PrivacyPolicyScreen(onBack = { state.policyAnchor = null }, anchorPart = anchor)
+        return
     }
 
-    fun finishWithUser(user: FirebaseUser?) {
-        val resolved = ProfileNameStore.resolveName(nameInput, user?.displayName)
-        if (user != null) {
-            if (resolved != null) {
-                ProfileNameStore.saveName(context, user.uid, resolved)
-            }
-            ProfileNameStore.markNamePromptDone(context, user.uid)
-        }
-        onSignedIn()
-    }
-
-    fun signInWithGoogle() {
-        scope.launch {
-            isLoading = true
-            errorMessage = null
-            val result = GoogleSignInHelper.signInWithGoogle(context)
-            isLoading = false
-            result.fold(
-                onSuccess = { finishWithUser(FirebaseAuth.getInstance().currentUser) },
-                onFailure = { errorMessage = it.localizedMessage }
-            )
-        }
-    }
-
-    // Entrance choreography: one trigger, staggered fades/rises.
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
-    fun entrance(delayMs: Int, riseFraction: Float) = fadeIn(
-        animationSpec = tween(durationMillis = 550, delayMillis = delayMs)
-    ) + slideInVertically(
-        animationSpec = tween(durationMillis = 550, delayMillis = delayMs)
-    ) { (it * riseFraction).toInt() }
+    LaunchedEffect(Unit) { state.shown = true }
 
     Box(
         modifier = Modifier
@@ -231,356 +248,202 @@ fun SignInGate(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // ---------- Hero: logo, wordmark, slogan ----------
-            AnimatedVisibility(visible = shown, enter = entrance(0, ENTRANCE_INITIAL_SCALE)) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Spacer(modifier = Modifier.height(48.dp))
-                    // The official app logo (the launcher icon itself —
-                    // the fixed white M + gold plus on maroon).
-                    // Rasterized from the installed application icon so
-                    // adaptive-icon resources render correctly;
-                    // painterResource on a mipmap can resolve to the
-                    // anydpi XML.
-                    val appIconBitmap = remember(context) {
-                        try {
-                            val drawable = context.packageManager.getApplicationIcon(context.packageName)
-                            val bmp = android.graphics.Bitmap.createBitmap(
-                                ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
-                            )
-                            val canvas = android.graphics.Canvas(bmp)
-                            drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
-                            drawable.draw(canvas)
-                            bmp.asImageBitmap()
-                        } catch (e: Exception) {
-                            null
-                        }
-                    }
-                    Box(contentAlignment = Alignment.Center) {
-                        // Premium-gold halo behind the logo (brand
-                        // accent only — never a yellow UI surface).
-                        Box(
-                            modifier = Modifier
-                                .size(300.dp)
-                                .background(
-                                    Brush.radialGradient(
-                                        listOf(
-                                            GoldAccent.copy(alpha = 0.20f),
-                                            Color.Transparent
-                                        )
-                                    ),
-                                    CircleShape
-                                )
-                        )
-                        if (appIconBitmap != null) {
-                            Image(
-                                bitmap = appIconBitmap,
-                                contentDescription = "شعار Med Pro",
-                                modifier = Modifier
-                                    .size(112.dp)
-                                    .shadow(18.dp, RoundedCornerShape(28.dp))
-                                    .clip(RoundedCornerShape(28.dp))
-                                    .border(
-                                        1.dp,
-                                        GoldAccent.copy(alpha = DIMMED_ALPHA),
-                                        RoundedCornerShape(28.dp)
-                                    )
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(112.dp)
-                                    .shadow(18.dp, RoundedCornerShape(28.dp))
-                                    .clip(RoundedCornerShape(28.dp))
-                                    .background(MaroonInk)
-                                    .border(
-                                        1.dp,
-                                        GoldAccent.copy(alpha = DIMMED_ALPHA),
-                                        RoundedCornerShape(28.dp)
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    "M",
-                                    color = Color.White,
-                                    fontSize = 52.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(20.dp))
-                    Text(
-                        "Med Pro",
-                        fontFamily = ThmanyahFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 40.sp, lineHeight = 60.sp,
-                        color = TextOnDark
-                    )
-                }
-            }
-            AnimatedVisibility(visible = shown, enter = entrance(ENTRANCE_DELAY_1_MS, ENTRANCE_INITIAL_SCALE)) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Spacer(modifier = Modifier.height(18.dp))
-                    // Hairline divider with a centre diamond.
-                    Box(contentAlignment = Alignment.Center) {
-                        Box(
-                            modifier = Modifier
-                                .width(74.dp)
-                                .height(1.5.dp)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            Color.Transparent,
-                                            GoldAccent,
-                                            Color.Transparent
-                                        )
-                                    )
-                                )
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .rotate(ROTATE_DIAMOND_DEGREES)
-                                .background(GoldAccent)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(26.dp))
-                }
-            }
+            SignInHero(state.shown, context)
+            SignInDivider(state.shown)
+            SignInSheet(state, env, existingUser, dark)
+        }
+    }
+}
 
-            // ---------- Sheet: the form ----------
-            AnimatedVisibility(visible = shown, enter = entrance(ENTRANCE_DELAY_2_MS, ENTRANCE_INITIAL_SCALE_SMALL)) {
-                Surface(
+/** The hero: logo, wordmark, slogan (batch 5.7 extraction,
+ * verbatim). */
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S11/T22: sign-in logo decode, same pattern as S1.
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
+@Composable
+private fun SignInHero(shown: Boolean, context: android.content.Context) {
+    AnimatedVisibility(visible = shown, enter = signInEntrance(0, ENTRANCE_INITIAL_SCALE)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(modifier = Modifier.height(48.dp))
+            // The official app logo (the launcher icon itself —
+            // the fixed white M + gold plus on maroon).
+            // Rasterized from the installed application icon so
+            // adaptive-icon resources render correctly;
+            // painterResource on a mipmap can resolve to the
+            // anydpi XML.
+            val appIconBitmap = remember(context) {
+                try {
+                    val drawable = context.packageManager.getApplicationIcon(context.packageName)
+                    val bmp = android.graphics.Bitmap.createBitmap(
+                        ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
+                    )
+                    val canvas = android.graphics.Canvas(bmp)
+                    drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
+                    drawable.draw(canvas)
+                    bmp.asImageBitmap()
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            Box(contentAlignment = Alignment.Center) {
+                // Premium-gold halo behind the logo (brand
+                // accent only — never a yellow UI surface).
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 452.dp),
-                    shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 16.dp
-                ) {
+                        .size(300.dp)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(
+                                    GoldAccent.copy(alpha = 0.20f),
+                                    Color.Transparent
+                                )
+                            ),
+                            CircleShape
+                        )
+                )
+                if (appIconBitmap != null) {
+                    Image(
+                        bitmap = appIconBitmap,
+                        contentDescription = "شعار Med Pro",
+                        modifier = Modifier
+                            .size(112.dp)
+                            .shadow(18.dp, RoundedCornerShape(28.dp))
+                            .clip(RoundedCornerShape(28.dp))
+                            .border(
+                                1.dp,
+                                GoldAccent.copy(alpha = DIMMED_ALPHA),
+                                RoundedCornerShape(28.dp)
+                            )
+                    )
+                } else {
                     Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.TopCenter
+                        modifier = Modifier
+                            .size(112.dp)
+                            .shadow(18.dp, RoundedCornerShape(28.dp))
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(MaroonInk)
+                            .border(
+                                1.dp,
+                                GoldAccent.copy(alpha = DIMMED_ALPHA),
+                                RoundedCornerShape(28.dp)
+                            ),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .widthIn(max = 560.dp)
-                                .fillMaxWidth()
-                                .padding(horizontal = 28.dp, vertical = 26.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                "أهلاً بك",
-                                fontFamily = NotoKufiFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp, lineHeight = 33.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Start
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                "سجّل دخولك بحساب Google لفتح التطبيق ومتابعة دراستك",
-                                fontFamily = TajawalFontFamily,
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Start
-                            )
-                            Spacer(modifier = Modifier.height(22.dp))
-                            Text(
-                                "اسمك يا دكتور/ة",
-                                fontFamily = NotoKufiFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
-                                color = brandInk(),
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Start
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            OutlinedTextField(
-                                value = nameInput,
-                                onValueChange = { if (it.length <= 80) nameInput = it },
-                                placeholder = { Text("الاسم الكامل") },
-                                supportingText = {
-                                    Text("هيك رح نناديك جوّا التطبيق — وفيك تعدّله بأي وقت من ملفك الشخصي.")
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = RoundedCornerShape(16.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                    unfocusedBorderColor = lineColor(),
-                                    focusedContainerColor = if (dark) {
-                                        MaterialTheme.colorScheme.surfaceVariant
-                                    } else {
-                                        MaterialTheme.colorScheme.background
-                                    },
-                                    unfocusedContainerColor = if (dark) {
-                                        MaterialTheme.colorScheme.surfaceVariant
-                                    } else {
-                                        MaterialTheme.colorScheme.background
-                                    }
-                                )
-                            )
-                            if (existingUser != null) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    "مسجّل الدخول: ${existingUser.email ?: ""}",
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            AnimatedVisibility(visible = errorMessage != null) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(ErrorRed.copy(alpha = 0.08f))
-                                        .border(
-                                            1.dp,
-                                            ErrorRed.copy(alpha = 0.28f),
-                                            RoundedCornerShape(14.dp)
-                                        )
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Default.ErrorOutline,
-                                        contentDescription = null,
-                                        tint = errorInk(),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        errorMessage
-                                            ?: "تعذّر تسجيل الدخول — تحقق من الاتصال وحاول مجددًا.",
-                                        color = errorInk(),
-                                        fontSize = 13.sp
-                                    )
-                                }
-                            }
-                            if (errorMessage != null) {
-                                Spacer(modifier = Modifier.height(12.dp))
-                            }
-                            if (existingUser != null) {
-                                Button(
-                                    onClick = { finishWithUser(existingUser) },
-                                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaroonPrimary
-                                    ),
-                                    shape = RoundedCornerShape(percent = 50)
-                                ) {
-                                    Text(
-                                        "متابعة",
-                                        fontFamily = NotoKufiFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp,
-                                        color = Color.White
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(10.dp))
-                                PrivacyConsentLine(onOpenPolicy = { policyAnchor = it })
-                            } else {
-                                // Google's branding guidelines, literally:
-                                // white surface, neutral border, official
-                                // multicolour "G" at the start side, label
-                                // centred. The button owns the loading
-                                // state so its shell never changes shape.
-                                Button(
-                                    onClick = { signInWithGoogle() },
-                                    // Consent gate (1.2.29): the button
-                                    // cannot start sign-in until the
-                                    // policy checkbox under it is ticked;
-                                    // it dims while unticked and works
-                                    // the moment the box is checked.
-                                    enabled = PrivacyConsent.isSignInEnabled(consentChecked, isLoading),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(56.dp)
-                                        .alpha(if (consentChecked) 1f else DIMMED_ALPHA),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color.White,
-                                        contentColor = sy.medpro.watani.ui.theme.DarkMaroonSurface,
-                                        disabledContainerColor = Color.White,
-                                        disabledContentColor = sy.medpro.watani.ui.theme.DarkMaroonSurface
-                                    ),
-                                    border = BorderStroke(1.dp, sy.medpro.watani.ui.theme.GoogleButtonBorder),
-                                    elevation = ButtonDefaults.buttonElevation(
-                                        defaultElevation = 0.dp,
-                                        pressedElevation = 0.dp,
-                                        disabledElevation = 0.dp
-                                    ),
-                                    shape = RoundedCornerShape(percent = 50),
-                                    contentPadding = PaddingValues(0.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (isLoading) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                CircularProgressIndicator(
-                                                    modifier = Modifier.size(20.dp),
-                                                    color = MaroonPrimary,
-                                                    strokeWidth = 2.5.dp
-                                                )
-                                                Spacer(modifier = Modifier.width(10.dp))
-                                                Text(
-                                                    "جاري تسجيل الدخول...",
-                                                    fontFamily = TajawalFontFamily,
-                                                    fontWeight = FontWeight.Medium,
-                                                    fontSize = 14.sp,
-                                                    color = sy.medpro.watani.ui.theme.DarkMaroonSurface
-                                                )
-                                            }
-                                        } else {
-                                            Text(
-                                                "تسجيل الدخول عبر Google",
-                                                fontFamily = TajawalFontFamily,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 16.sp,
-                                                color = sy.medpro.watani.ui.theme.DarkMaroonSurface
-                                            )
-                                            Icon(
-                                                painter = painterResource(R.drawable.ic_google_g),
-                                                contentDescription = null,
-                                                tint = Color.Unspecified,
-                                                modifier = Modifier
-                                                    .align(Alignment.CenterStart)
-                                                    .padding(start = 18.dp)
-                                                    .size(21.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(12.dp))
-                                ConsentCheckboxRow(
-                                    checked = consentChecked,
-                                    onCheckedChange = { ticked ->
-                                        consentChecked = ticked
-                                        if (ticked) PrivacyConsent.recordConsent(context)
-                                    },
-                                    onOpenPolicy = { policyAnchor = 0 }
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    "الدخول بحساب Google مطلوب لفتح التطبيق — وجلستك المحفوظة بتضل تدخّلك أوفلاين كل يوم بلا ما تنقفل.",
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
+                        Text(
+                            "M",
+                            color = Color.White,
+                            fontSize = 52.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
+                }
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+            Text(
+                "Med Pro",
+                fontFamily = ThmanyahFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 40.sp, lineHeight = 60.sp,
+                color = TextOnDark
+            )
+        }
+    }
+}
+
+/** The hairline divider with a centre diamond (batch 5.7
+ * extraction, verbatim). */
+@Composable
+private fun SignInDivider(shown: Boolean) {
+    AnimatedVisibility(visible = shown, enter = signInEntrance(ENTRANCE_DELAY_1_MS, ENTRANCE_INITIAL_SCALE)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(modifier = Modifier.height(18.dp))
+            // Hairline divider with a centre diamond.
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .width(74.dp)
+                        .height(1.5.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    GoldAccent,
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .rotate(ROTATE_DIAMOND_DEGREES)
+                        .background(GoldAccent)
+                )
+            }
+            Spacer(modifier = Modifier.height(26.dp))
+        }
+    }
+}
+
+/** The form sheet (batch 5.7 extraction, verbatim). */
+@Composable
+private fun SignInSheet(
+    state: SignInGateState,
+    env: SignInEnv,
+    existingUser: FirebaseUser?,
+    dark: Boolean
+) {
+    AnimatedVisibility(visible = state.shown, enter = signInEntrance(ENTRANCE_DELAY_2_MS, ENTRANCE_INITIAL_SCALE_SMALL)) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 452.dp),
+            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 16.dp
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 560.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 28.dp, vertical = 26.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "أهلاً بك",
+                        fontFamily = NotoKufiFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp, lineHeight = 33.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Start
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        "سجّل دخولك بحساب Google لفتح التطبيق ومتابعة دراستك",
+                        fontFamily = TajawalFontFamily,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Start
+                    )
+                    Spacer(modifier = Modifier.height(22.dp))
+                    SignInNameField(state, existingUser, dark)
+                    SignInErrorBanner(state.errorMessage)
+                    SignInActions(state, env, existingUser)
                 }
             }
         }
     }
 }
+
+
+
+
+
 /**
  * سطر الموافقة بمربّع الصحّ تحت زرّ Google (بناء 1.2.29، تصحيح
  * الدكتور — نمط التطبيقات العالمية): مربّع صحّ + «أوافق على» +

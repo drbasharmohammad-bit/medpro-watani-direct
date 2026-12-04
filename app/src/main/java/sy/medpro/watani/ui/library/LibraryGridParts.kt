@@ -212,7 +212,6 @@ internal fun LazyListScope.subjectsSectionTitleItem() {
 internal fun LazyListScope.subjectsGridItems(
     subjects: List<LibrarySubject>,
     subjectColumns: Int,
-    viewModel: LibraryViewModel,
     onOpenSubject: (String) -> Unit
 ) {
     items(subjects.chunked(subjectColumns)) { pair ->
@@ -220,7 +219,6 @@ internal fun LazyListScope.subjectsGridItems(
             pair.forEach { subject ->
                 SubjectGridCard(
                     subject = subject,
-                    viewModel = viewModel,
                     modifier = Modifier.weight(1f),
                     onClick = { onOpenSubject(subject.routeKey()) }
                 )
@@ -235,17 +233,15 @@ internal fun LazyListScope.subjectsGridItems(
 @Composable
 internal fun SubjectGridCard(
     subject: LibrarySubject,
-    viewModel: LibraryViewModel,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val videos = subject.videos.orEmpty()
     val bookletCount = videos.bookletPaths().size
-    val fraction = viewModel.subjectWatchFraction(videos)
     LibCard(modifier = modifier, radius = 20.dp, onClick = onClick) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             SubjectGridCardHeader(subject = subject)
-            SubjectGridCardMeta(videosCount = videos.size, bookletCount = bookletCount, fraction = fraction)
+            SubjectGridCardMeta(videosCount = videos.size, bookletCount = bookletCount)
         }
     }
 }
@@ -287,7 +283,7 @@ internal fun SubjectGridCardHeader(subject: LibrarySubject) {
 }
 
 @Composable
-internal fun SubjectGridCardMeta(videosCount: Int, bookletCount: Int, fraction: Float) {
+internal fun SubjectGridCardMeta(videosCount: Int, bookletCount: Int) {
     val metaAccent = libAccentText()
     val metaText = buildAnnotatedString {
         withStyle(SpanStyle(color = metaAccent, fontWeight = FontWeight.Bold)) {
@@ -310,13 +306,6 @@ internal fun SubjectGridCardMeta(videosCount: Int, bookletCount: Int, fraction: 
         fontFamily = NotoSansArabicFontFamily,
         fontSize = 12.sp, color = libMuted(),
         modifier = Modifier.padding(top = 8.dp)
-    )
-    LibGoldBar(fraction, modifier = Modifier.padding(top = 8.dp))
-    Text(
-        if (fraction <= 0f) "لم تبدأ بعد" else "تقدّم المشاهدة",
-        fontFamily = NotoSansArabicFontFamily,
-        fontSize = 10.5.sp, color = libBarLabel(),
-        modifier = Modifier.padding(top = 4.dp)
     )
 }
 
@@ -349,7 +338,6 @@ internal class SubjectsGridCallbacks(
 @Composable
 internal fun SubjectsGridList(
     subjects: List<LibrarySubject>,
-    viewModel: LibraryViewModel,
     data: SubjectsGridData,
     callbacks: SubjectsGridCallbacks
 ) {
@@ -382,7 +370,7 @@ internal fun SubjectsGridList(
                 totalBooklets = data.totalBooklets
             )
             subjectsSectionTitleItem()
-            subjectsGridItems(subjects, data.subjectColumns, viewModel, callbacks.onOpenSubject)
+            subjectsGridItems(subjects, data.subjectColumns, callbacks.onOpenSubject)
             item { Spacer(Modifier.height(4.dp)) }
         }
     }

@@ -282,7 +282,6 @@ internal fun SubjectsGridScreen(
 
     SubjectsGridList(
         subjects = subjects,
-        viewModel = viewModel,
         data = SubjectsGridData(
             search = SubjectsGridSearchState(
                 searchOpen = searchOpen,

@@ -75,19 +75,73 @@ import sy.medpro.watani.ui.theme.lineColor
  * are separate. Case text is German, so titles/presentations render
  * LTR inside the RTL app chrome.
  */
-@Composable
+/** The German-cases screen's snapshot state (batch 5.7 extraction:
+ * the screen's remembered list/load/selection state, grouped so the
+ * content children stay within the parameter budget; initial values
+ * and mutation sites are the screen's own, verbatim). */
+private class GermanCasesState {
+    var cases by mutableStateOf<List<ClinicalCaseDto>>(emptyList())
+    var isLoading by mutableStateOf(true)
+    var errorMessage by mutableStateOf<String?>(null)
+    var selectedCase by mutableStateOf<ClinicalCaseDto?>(null)
+    var searchQuery by mutableStateOf("")
+    var activated by mutableStateOf(false)
+    var showActivation by mutableStateOf(false)
+}
+
+// Disk-only reload (F6): reads the installed pack, silently
+// refreshes it if stale, and settles the screen state. NEVER
+// starts a download — a reload that did would loop on the
+// manager's completion signal.
 // Catch convention: T13 documented keep — same visible-error reload pattern as T9.
 @Suppress("TooGenericExceptionCaught")
+private suspend fun reloadGermanCases(state: GermanCasesState, context: android.content.Context) {
+    state.isLoading = true
+    state.errorMessage = null
+    try {
+        val repo = WataniRepository(context)
+        var env = repo.getCasesDeEnvelope()
+        // 1.2.6: silently refresh a stale local pack (see
+        // WataniRepository.refreshSectionIfStale).
+        if (env != null && repo.refreshSectionIfStale("cases_de.json")) {
+            env = repo.getCasesDeEnvelope() ?: env
+        }
+        if (env != null && !env.cases.isNullOrEmpty()) {
+            state.cases = env.cases!!
+        } else {
+            state.errorMessage = "تعذر تحميل الحالات الألمانية. تحقق من الاتصال وحاول مجددًا."
+        }
+    } catch (e: Exception) {
+        state.errorMessage = "خطأ في الاتصال: ${e.localizedMessage ?: "تأكد من اتصالك بالإنترنت"}"
+    } finally {
+        state.isLoading = false
+    }
+}
+
+// Entry point (cache audit fix F6, 1.2.45): with no pack on
+// disk, the first download is handed to the process-level
+// PackDownloadManager and the screen stays in its loading
+// state — leaving the screen no longer kills the transfer,
+// and the observers below reload from disk when it lands.
+private suspend fun loadGermanCases(state: GermanCasesState, context: android.content.Context) {
+    val repo = WataniRepository(context)
+    if (repo.getCasesDeEnvelope() == null) {
+        state.isLoading = true
+        state.errorMessage = null
+        PackDownloadManager.startDownload(context, "cases_de.json")
+    } else {
+        reloadGermanCases(state, context)
+    }
+}
+
+@Composable
 fun GermanCasesScreen(onBack: () -> Unit) {
     BackHandler { onBack() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-
-    var cases by remember { mutableStateOf<List<ClinicalCaseDto>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var selectedCase by remember { mutableStateOf<ClinicalCaseDto?>(null) }
-    var searchQuery by remember { mutableStateOf("") }
+    val state = remember {
+        GermanCasesState().also { it.activated = WorkerActivationApi.isActivated(context) }
+    }
 
     // ---- Unified activation gate (same pattern as FirstAidSectionScreen) ----
     // The ONLY entitlement check is WorkerActivationApi.isActivated —
@@ -96,88 +150,43 @@ fun GermanCasesScreen(onBack: () -> Unit) {
     // The German list is ONE family: the first 10 cases in display
     // order are free, from the 11th on activation is required
     // (CaseAccessRules in CasesScreen.kt).
-    var activated by remember { mutableStateOf(WorkerActivationApi.isActivated(context)) }
-    var showActivation by remember { mutableStateOf(false) }
-    LaunchedEffect(selectedCase) {
+    LaunchedEffect(state.selectedCase) {
         // Re-read on entry and on return from the player.
-        if (selectedCase == null) {
-            activated = WorkerActivationApi.isActivated(context)
+        if (state.selectedCase == null) {
+            state.activated = WorkerActivationApi.isActivated(context)
         }
     }
-    if (showActivation) {
+    if (state.showActivation) {
         ActivationPromptDialog(
-            onDismiss = { showActivation = false },
+            onDismiss = { state.showActivation = false },
             onActivated = {
-                activated = true
-                showActivation = false
+                state.activated = true
+                state.showActivation = false
             }
         )
     }
 
-    // Disk-only reload (F6): reads the installed pack, silently
-    // refreshes it if stale, and settles the screen state. NEVER
-    // starts a download — a reload that did would loop on the
-    // manager's completion signal.
-    suspend fun reloadGermanCases() {
-        isLoading = true
-        errorMessage = null
-        try {
-            val repo = WataniRepository(context)
-            var env = repo.getCasesDeEnvelope()
-            // 1.2.6: silently refresh a stale local pack (see
-            // WataniRepository.refreshSectionIfStale).
-            if (env != null && repo.refreshSectionIfStale("cases_de.json")) {
-                env = repo.getCasesDeEnvelope() ?: env
-            }
-            if (env != null && !env.cases.isNullOrEmpty()) {
-                cases = env.cases!!
-            } else {
-                errorMessage = "تعذر تحميل الحالات الألمانية. تحقق من الاتصال وحاول مجددًا."
-            }
-        } catch (e: Exception) {
-            errorMessage = "خطأ في الاتصال: ${e.localizedMessage ?: "تأكد من اتصالك بالإنترنت"}"
-        } finally {
-            isLoading = false
-        }
-    }
-
-    // Entry point (cache audit fix F6, 1.2.45): with no pack on
-    // disk, the first download is handed to the process-level
-    // PackDownloadManager and the screen stays in its loading
-    // state — leaving the screen no longer kills the transfer,
-    // and the observers below reload from disk when it lands.
-    suspend fun loadGermanCases() {
-        val repo = WataniRepository(context)
-        if (repo.getCasesDeEnvelope() == null) {
-            isLoading = true
-            errorMessage = null
-            PackDownloadManager.startDownload(context, "cases_de.json")
-        } else {
-            reloadGermanCases()
-        }
-    }
-
-    LaunchedEffect(Unit) { loadGermanCases() }
+    LaunchedEffect(Unit) { loadGermanCases(state, context) }
 
     // F6: the manager announces the pack's fate — completion
     // reloads from disk; failure also reloads, which settles the
     // screen with its error text (the retry calls loadGermanCases).
     val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["cases_de.json"]) {
-        if (cases.isEmpty() && (packState.completedRuns["cases_de.json"] ?: 0) > 0) {
-            reloadGermanCases()
+        if (state.cases.isEmpty() && (packState.completedRuns["cases_de.json"] ?: 0) > 0) {
+            reloadGermanCases(state, context)
         }
     }
     LaunchedEffect(packState.failed, packState.downloading) {
         if ("cases_de.json" in packState.failed &&
-            "cases_de.json" !in packState.downloading && cases.isEmpty()
+            "cases_de.json" !in packState.downloading && state.cases.isEmpty()
         ) {
-            reloadGermanCases()
+            reloadGermanCases(state, context)
         }
     }
 
-    if (selectedCase != null) {
-        CasePlayerScreen(caseItem = selectedCase!!, onBack = { selectedCase = null }, german = true)
+    if (state.selectedCase != null) {
+        CasePlayerScreen(caseItem = state.selectedCase!!, onBack = { state.selectedCase = null }, german = true)
         return
     }
 
@@ -189,156 +198,179 @@ fun GermanCasesScreen(onBack: () -> Unit) {
                 .padding(padding)
         ) {
             when {
-                isLoading -> PremiumListSkeleton(caption = "جاري تحميل الحالات الألمانية...")
-                errorMessage != null || cases.isEmpty() -> Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(Icons.Default.PendingActions, contentDescription = null, tint = goldInk(), modifier = Modifier.size(56.dp))
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text("تعذر تحميل الحالات الألمانية", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = errorMessage ?: "حدث خطأ أثناء التحميل.",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(20.dp))
-                    Button(
-                        onClick = { scope.launch { loadGermanCases() } },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
-                        Icon(Icons.Default.Refresh, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("إعادة المحاولة", fontWeight = FontWeight.Bold)
-                    }
-                }
-                else -> {
-                    // Ranks on the FULL list (single family: all flags
-                    // false), so search filtering never changes a rank.
-                    val familyRanks = CaseAccessRules.familyRanks(List(cases.size) { false })
-                    val filtered = cases.withIndex().filter { (_, caseItem) ->
-                        searchQuery.isBlank() ||
-                            caseItem.title?.contains(searchQuery, ignoreCase = true) == true ||
-                            caseItem.specialty?.contains(searchQuery, ignoreCase = true) == true ||
-                            caseItem.presentation?.contains(searchQuery, ignoreCase = true) == true
-                    }
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            label = { Text("بحث في الحالات الألمانية...") },
-                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = brandInk()) },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = MaterialTheme.shapes.medium
-                        )
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            contentPadding = PaddingValues(bottom = 24.dp)
-                        ) {
-                            items(filtered, key = { it.value.id ?: it.value.title ?: "" }) { indexed ->
-                                val caseItem = indexed.value
-                                val rankInFamily = familyRanks.getOrElse(indexed.index) { Int.MAX_VALUE }
-                                val locked = CaseAccessRules.isLockedRank(rankInFamily, activated)
-                                Card(
-                                    shape = MaterialTheme.shapes.large,
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                                    border = BorderStroke(1.dp, lineColor()),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            // Fresh read at the click (see CasesScreen).
-                                            val nowActivated = WorkerActivationApi.isActivated(context)
-                                            activated = nowActivated
-                                            if (CaseAccessRules.isFreeRank(rankInFamily, nowActivated)) {
-                                                selectedCase = caseItem
-                                            } else {
-                                                showActivation = true
-                                            }
-                                        }
-                                ) {
-                                    Column(modifier = Modifier.padding(16.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Surface(
-                                                color = brandInk().copy(alpha = 0.1f),
-                                                shape = MaterialTheme.shapes.small
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    if (subjectIconRes(caseItem.specialty) != null) {
-                                                        SubjectIcon(caseItem.specialty, Modifier.size(13.dp))
-                                                        Spacer(modifier = Modifier.width(4.dp))
-                                                    }
-                                                    Text(
-                                                        text = caseItem.specialty ?: "Allgemeinmedizin",
-                                                        color = brandInk(),
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 11.sp
-                                                    )
-                                                }
-                                            }
-                                            Surface(
-                                                color = goldInk().copy(alpha = 0.2f),
-                                                shape = MaterialTheme.shapes.small
-                                            ) {
-                                                Text(
-                                                    text = "+${caseItem.xpReward ?: 50} XP",
-                                                    color = goldInk(),
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 11.sp,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                                )
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                            Column(modifier = Modifier.fillMaxWidth()) {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Text(
-                                                        text = caseItem.title ?: "Klinischer Fall",
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 16.sp,
-                                                        color = brandInk(),
-                                                        modifier = Modifier.weight(1f)
-                                                    )
-                                                    if (locked) {
-                                                        Spacer(modifier = Modifier.width(6.dp))
-                                                        Icon(
-                                                            imageVector = Icons.Default.Lock,
-                                                            contentDescription = "Nur für aktivierte Konten",
-                                                            tint = GoldAccent,
-                                                            modifier = Modifier.size(18.dp)
-                                                        )
-                                                    }
-                                                }
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                                Text(
-                                                    text = caseItem.presentation ?: "",
-                                                    fontSize = 13.sp,
-                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                                                    maxLines = 2
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                state.isLoading -> PremiumListSkeleton(caption = "جاري تحميل الحالات الألمانية...")
+                state.errorMessage != null || state.cases.isEmpty() -> GermanCasesErrorState(
+                    errorMessage = state.errorMessage,
+                    onRetry = { scope.launch { loadGermanCases(state, context) } }
+                )
+                else -> GermanCasesList(state, context)
+            }
+        }
+    }
+}
+
+/** The load-failure branch (batch 5.7 extraction, verbatim). */
+@Composable
+private fun GermanCasesErrorState(errorMessage: String?, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(Icons.Default.PendingActions, contentDescription = null, tint = goldInk(), modifier = Modifier.size(56.dp))
+        Spacer(modifier = Modifier.height(14.dp))
+        Text("تعذر تحميل الحالات الألمانية", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = errorMessage ?: "حدث خطأ أثناء التحميل.",
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+        Button(
+            onClick = onRetry,
+            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Icon(Icons.Default.Refresh, contentDescription = null)
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("إعادة المحاولة", fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** The search field + case list (batch 5.7 extraction, verbatim). */
+@Composable
+private fun GermanCasesList(state: GermanCasesState, context: android.content.Context) {
+    // Ranks on the FULL list (single family: all flags
+    // false), so search filtering never changes a rank.
+    val familyRanks = CaseAccessRules.familyRanks(List(state.cases.size) { false })
+    val filtered = state.cases.withIndex().filter { (_, caseItem) ->
+        state.searchQuery.isBlank() ||
+            caseItem.title?.contains(state.searchQuery, ignoreCase = true) == true ||
+            caseItem.specialty?.contains(state.searchQuery, ignoreCase = true) == true ||
+            caseItem.presentation?.contains(state.searchQuery, ignoreCase = true) == true
+    }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        OutlinedTextField(
+            value = state.searchQuery,
+            onValueChange = { state.searchQuery = it },
+            label = { Text("بحث في الحالات الألمانية...") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = brandInk()) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 24.dp)
+        ) {
+            items(filtered, key = { it.value.id ?: it.value.title ?: "" }) { indexed ->
+                val caseItem = indexed.value
+                val rankInFamily = familyRanks.getOrElse(indexed.index) { Int.MAX_VALUE }
+                val locked = CaseAccessRules.isLockedRank(rankInFamily, state.activated)
+                GermanCaseCard(
+                    caseItem = caseItem,
+                    locked = locked,
+                    onClick = {
+                        // Fresh read at the click (see CasesScreen).
+                        val nowActivated = WorkerActivationApi.isActivated(context)
+                        state.activated = nowActivated
+                        if (CaseAccessRules.isFreeRank(rankInFamily, nowActivated)) {
+                            state.selectedCase = caseItem
+                        } else {
+                            state.showActivation = true
                         }
                     }
+                )
+            }
+        }
+    }
+}
+
+/** One case card (batch 5.7 extraction, verbatim). */
+@Composable
+private fun GermanCaseCard(caseItem: ClinicalCaseDto, locked: Boolean, onClick: () -> Unit) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = BorderStroke(1.dp, lineColor()),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    color = brandInk().copy(alpha = 0.1f),
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (subjectIconRes(caseItem.specialty) != null) {
+                            SubjectIcon(caseItem.specialty, Modifier.size(13.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                        }
+                        Text(
+                            text = caseItem.specialty ?: "Allgemeinmedizin",
+                            color = brandInk(),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+                Surface(
+                    color = goldInk().copy(alpha = 0.2f),
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(
+                        text = "+${caseItem.xpReward ?: 50} XP",
+                        color = goldInk(),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = caseItem.title ?: "Klinischer Fall",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = brandInk(),
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (locked) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.Default.Lock,
+                                contentDescription = "Nur für aktivierte Konten",
+                                tint = GoldAccent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = caseItem.presentation ?: "",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                        maxLines = 2
+                    )
                 }
             }
         }

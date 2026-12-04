@@ -85,9 +85,9 @@ object ProgressSyncGate {
         syncedFingerprint: String?,
         lastSyncAtMs: Long,
         nowMs: Long
-    ): Boolean {
-        if (localFingerprint == syncedFingerprint) return false
-        if (syncedFingerprint == null) return true
-        return nowMs - lastSyncAtMs >= MIN_SYNC_INTERVAL_MS
+    ): Boolean = when {
+        localFingerprint == syncedFingerprint -> false
+        syncedFingerprint == null -> true
+        else -> nowMs - lastSyncAtMs >= MIN_SYNC_INTERVAL_MS
     }
 }

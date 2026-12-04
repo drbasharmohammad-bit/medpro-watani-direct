@@ -156,14 +156,20 @@ object RestrictedFileStore {
 
     /** One-time migration of an existing plaintext download to encrypted. */
     fun migratePlainFile(context: Context, plainFile: File, path: String): Boolean {
-        if (!plainFile.exists()) return false
-        val encFile = encryptedFileFor(context, path)
-        if (encFile.exists()) {
-            // Already migrated; drop the plaintext leftover.
-            plainFile.delete()
-            return !plainFile.exists()
+        val result: Boolean
+        if (!plainFile.exists()) {
+            result = false
+        } else {
+            val encFile = encryptedFileFor(context, path)
+            if (encFile.exists()) {
+                // Already migrated; drop the plaintext leftover.
+                plainFile.delete()
+                result = !plainFile.exists()
+            } else {
+                result = storePlaintext(context, plainFile, path)
+            }
         }
-        return storePlaintext(context, plainFile, path)
+        return result
     }
 
     /** True when an encrypted copy exists and is non-trivially sized. */
@@ -181,18 +187,22 @@ object RestrictedFileStore {
      */
     fun readRestrictedText(context: Context, path: String): String? {
         val encFile = encryptedFileFor(context, path)
-        if (!encFile.exists()) return null
-        val temp = TempDecryptedFiles.newTempFile(context, path)
-        try {
-            if (temp.exists()) temp.delete()
-            val ok = ContentEncryption.decryptFile(encFile, temp)
-            if (!ok || !temp.exists()) return null
-            return temp.readText(Charsets.UTF_8)
-        } catch (_: Exception) {
-            return null
-        } finally {
-            TempDecryptedFiles.delete(temp)
+        var result: String? = null
+        if (encFile.exists()) {
+            val temp = TempDecryptedFiles.newTempFile(context, path)
+            try {
+                if (temp.exists()) temp.delete()
+                val ok = ContentEncryption.decryptFile(encFile, temp)
+                if (ok && temp.exists()) {
+                    result = temp.readText(Charsets.UTF_8)
+                }
+            } catch (_: Exception) {
+                result = null
+            } finally {
+                TempDecryptedFiles.delete(temp)
+            }
         }
+        return result
     }
 
     /**
@@ -204,14 +214,18 @@ object RestrictedFileStore {
      */
     fun decryptForReader(context: Context, path: String): File? {
         val encFile = encryptedFileFor(context, path)
-        if (!encFile.exists()) return null
-        val temp = TempDecryptedFiles.newTempFile(context, path)
-        if (temp.exists()) temp.delete()
-        val ok = ContentEncryption.decryptFile(encFile, temp)
-        if (!ok || !temp.exists()) {
-            TempDecryptedFiles.delete(temp)
-            return null
+        return if (!encFile.exists()) {
+            null
+        } else {
+            val temp = TempDecryptedFiles.newTempFile(context, path)
+            if (temp.exists()) temp.delete()
+            val ok = ContentEncryption.decryptFile(encFile, temp)
+            if (!ok || !temp.exists()) {
+                TempDecryptedFiles.delete(temp)
+                null
+            } else {
+                temp
+            }
         }
-        return temp
     }
 }

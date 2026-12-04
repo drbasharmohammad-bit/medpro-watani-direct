@@ -27,9 +27,11 @@ object ShareLinks {
     /** Subject label for the share card: envelope subject_name first,
      * then the section file name without extension, then the quiz title. */
     fun subjectLabel(envelopeSubjectName: String?, sourcePath: String?, quizTitle: String): String {
-        if (!envelopeSubjectName.isNullOrBlank()) return envelopeSubjectName.trim()
         val fileBase = sourcePath?.substringAfterLast('/')?.substringBeforeLast('.')?.trim()
-        if (!fileBase.isNullOrEmpty()) return fileBase
-        return quizTitle
+        return when {
+            !envelopeSubjectName.isNullOrBlank() -> envelopeSubjectName.trim()
+            !fileBase.isNullOrEmpty() -> fileBase
+            else -> quizTitle
+        }
     }
 }

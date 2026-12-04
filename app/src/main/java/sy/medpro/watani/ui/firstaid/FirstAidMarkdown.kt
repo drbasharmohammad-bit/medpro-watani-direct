@@ -203,28 +203,15 @@ object FirstAidMarkdownParser {
                 }
 
                 line.startsWith("|") -> {
-                    val tableLines = mutableListOf<String>()
-                    while (i < lines.size && lines[i].trim().startsWith("|")) {
-                        tableLines += lines[i].trim()
-                        i++
-                    }
-                    val allRows = tableLines.map { splitRow(it) }
-                    val bodyRows = allRows.drop(1).filterNot { isSeparatorRow(it) }
-                    blocks += FaMdBlock.Table(
-                        header = allRows.first().map { parseInline(it) },
-                        rows = bodyRows.map { row -> row.map { parseInline(it) } }
-                    )
+                    val (block, next) = consumeTable(lines, i)
+                    blocks += block
+                    i = next
                 }
 
                 line.startsWith(">") -> {
-                    val parts = mutableListOf<String>()
-                    while (i < lines.size && lines[i].trim().startsWith(">")) {
-                        parts += lines[i].trim().removePrefix(">").trim()
-                        i++
-                    }
-                    val merged = parts.joinToString(" ").trim()
-                    blocks += if (isSimpleBoxText(merged)) simpleBox(merged)
-                    else FaMdBlock.Quote(parseInline(merged))
+                    val (block, next) = consumeQuote(lines, i)
+                    blocks += block
+                    i = next
                 }
 
                 LIST_ITEM.matches(raw) || LIST_ITEM.matches(line) -> {
@@ -241,6 +228,41 @@ object FirstAidMarkdownParser {
             }
         }
         return blocks
+    }
+
+    /** Consumes one table block starting at [start]; returns the
+     * block and the first unconsumed line index (batch 5.7 extraction
+     * of [parse]'s table branch, verbatim). */
+    private fun consumeTable(lines: List<String>, start: Int): Pair<FaMdBlock, Int> {
+        val tableLines = mutableListOf<String>()
+        var i = start
+        while (i < lines.size && lines[i].trim().startsWith("|")) {
+            tableLines += lines[i].trim()
+            i++
+        }
+        val allRows = tableLines.map { splitRow(it) }
+        val bodyRows = allRows.drop(1).filterNot { isSeparatorRow(it) }
+        val block = FaMdBlock.Table(
+            header = allRows.first().map { parseInline(it) },
+            rows = bodyRows.map { row -> row.map { parseInline(it) } }
+        )
+        return block to i
+    }
+
+    /** Consumes one quote block starting at [start]; returns the
+     * block and the first unconsumed line index (batch 5.7 extraction
+     * of [parse]'s quote branch, verbatim). */
+    private fun consumeQuote(lines: List<String>, start: Int): Pair<FaMdBlock, Int> {
+        val parts = mutableListOf<String>()
+        var i = start
+        while (i < lines.size && lines[i].trim().startsWith(">")) {
+            parts += lines[i].trim().removePrefix(">").trim()
+            i++
+        }
+        val merged = parts.joinToString(" ").trim()
+        val block = if (isSimpleBoxText(merged)) simpleBox(merged)
+        else FaMdBlock.Quote(parseInline(merged))
+        return block to i
     }
 
     /** N6: consumes one list block starting at [start]; returns the

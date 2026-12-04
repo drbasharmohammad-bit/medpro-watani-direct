@@ -84,16 +84,27 @@ object DailyChallengeSource {
         val signature = poolSignature(
             files.map { Triple(it.name, it.length(), it.lastModified()) }
         )
+        val hit = cachedPoolHit(signature)
+        if (hit != null) return hit
+        val list = files.flatMap { file -> loadFilePool(context, file) }
+        storeCachedPool(signature, list)
+        return list
+    }
+
+    /** The cached pool when [signature] still matches the candidate
+     * files' stamps, else null (the caller rebuilds). */
+    private fun cachedPoolHit(signature: String): List<Pair<String, QuestionDto>>? =
         synchronized(poolLock) {
             val hit = cachedPool
-            if (hit != null && cachedPoolSignature == signature) return hit
+            if (hit != null && cachedPoolSignature == signature) hit else null
         }
-        val list = files.flatMap { file -> loadFilePool(context, file) }
+
+    /** Records a freshly built pool under its file-set signature. */
+    private fun storeCachedPool(signature: String, list: List<Pair<String, QuestionDto>>) {
         synchronized(poolLock) {
             cachedPool = list
             cachedPoolSignature = signature
         }
-        return list
     }
 
     /** N4: one candidate file's valid questions as (subject, question)
@@ -101,7 +112,7 @@ object DailyChallengeSource {
     private fun loadFilePool(context: Context, file: File): List<Pair<String, QuestionDto>> {
         return try {
             val text = SectionCacheCrypto.readText(context, file)
-                ?: throw IllegalStateException("section cache unreadable")
+                ?: error("section cache unreadable")
             val env = envelopeAdapter.fromJson(text)
             val subjName = env?.subjectName ?: file.name.substringBefore(".json")
             val groups = (env?.topics?.map { it.questions.orEmpty() }.orEmpty()) +

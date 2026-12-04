@@ -24,30 +24,38 @@ object RestoreResponse {
 
 
     fun parse(httpSuccessful: Boolean, bodyText: String): RestoredActivation? {
-        if (!httpSuccessful) return null
-        val json = try {
-            JSONObject(bodyText)
-        } catch (_: Exception) {
-            return null
+        val json = if (httpSuccessful) {
+            try {
+                JSONObject(bodyText)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
         }
-        if (!json.optBoolean("ok", false)) return null
-        val token = json.optString("token", "")
-        val code = json.optString("code", "")
-        if (token.isBlank() || code.isBlank()) return null
-        return RestoredActivation(token, code, parseExpiresAt(json))
+        val token = json?.optString("token", "") ?: ""
+        val code = json?.optString("code", "") ?: ""
+        return if (json != null && json.optBoolean("ok", false) && token.isNotBlank() && code.isNotBlank()) {
+            RestoredActivation(token, code, parseExpiresAt(json))
+        } else {
+            null
+        }
     }
 
     fun parseExpiresAt(json: JSONObject): Long {
         if (!json.has("expiresAt") || json.isNull("expiresAt")) return 0L
         return try {
-            when (val raw = json.opt("expiresAt")) {
-                is Number -> parseEpoch(raw.toLong())
-                is String -> parseIso(raw)
-                else -> 0L
-            }
+            parseRawExpiry(json.opt("expiresAt"))
         } catch (_: Exception) {
             0L
         }
+    }
+
+    /** N11 dispatch: numeric values take the epoch rule, strings the ISO rule. */
+    private fun parseRawExpiry(raw: Any?): Long = when (raw) {
+        is Number -> parseEpoch(raw.toLong())
+        is String -> parseIso(raw)
+        else -> 0L
     }
 
     /** N11: epoch branch — millis pass through, seconds are scaled, smaller values pass as-is. */

@@ -135,7 +135,72 @@ fun computeCaseScore(
     diagnosisCorrect: Boolean
 ): CaseScore {
     val bank = c.historyBank.orEmpty()
+    val history = caseHistoryScore(bank, asked)
+    val exam = caseExamScore(c.examinations.orEmpty(), c.tests.orEmpty(), revealedExams, revealedTests)
 
+    // ---- Diagnosis (40) ----
+    val diagnosisPoints = if (diagnosisCorrect) DIAGNOSIS_POINTS else 0.0
+
+    val total = history.historyTotal + exam.examTotal + diagnosisPoints
+
+    // ---- Critical facts ----
+    val missedFacts = missedCriticalFacts(c, asked + revealedExams + revealedTests)
+
+    // ---- XP from score ----
+    val xp = caseXp(c, total)
+    val xpBase = xp.xpBase
+    val xpFraction = xp.xpFraction
+    val xpEarned = xp.xpEarned
+
+    return CaseScore(
+        historyEssentialPoints = history.essentialPoints,
+        historyRedFlagPoints = history.redFlagPoints,
+        historyMerged = history.merged,
+        essentialAsked = history.essentialAsked,
+        essentialTotal = history.essentialTotal,
+        redFlagAsked = history.redFlagAsked,
+        redFlagTotal = history.redFlagTotal,
+        distractorsAsked = history.distractorsAsked,
+        freeDistractors = history.freeDistractors,
+        distractorPenalty = history.distractorPenalty,
+        historyTotal = history.historyTotal,
+        examKeyRevealed = exam.examKeyRevealed,
+        examKeyTotal = exam.examKeyTotal,
+        examCoveragePoints = exam.examCoveragePoints,
+        examDistractorsRequested = exam.examDistractorsRequested,
+        examEfficiencyPenalty = exam.examEfficiencyPenalty,
+        examEfficiencyPoints = exam.examEfficiencyPoints,
+        examTotal = exam.examTotal,
+        diagnosisPoints = diagnosisPoints,
+        diagnosisCorrect = diagnosisCorrect,
+        total = total,
+        xpBase = xpBase,
+        xpFraction = xpFraction,
+        xpEarned = xpEarned,
+        missedFacts = missedFacts
+    )
+}
+
+/** The history component's line items (batch 5.7 extraction of
+ * [computeCaseScore]'s history section, verbatim). */
+private data class CaseHistoryScore(
+    val essentialPoints: Double,
+    val redFlagPoints: Double,
+    val merged: Boolean,
+    val essentialAsked: Int,
+    val essentialTotal: Int,
+    val redFlagAsked: Int,
+    val redFlagTotal: Int,
+    val distractorsAsked: Int,
+    val freeDistractors: Int,
+    val distractorPenalty: Double,
+    val historyTotal: Double
+)
+
+private fun caseHistoryScore(
+    bank: List<sy.medpro.watani.data.HistoryQuestionDto>,
+    asked: Set<String>
+): CaseHistoryScore {
     // ---- History (40) ----
     val redFlags = bank.filter { it.isRedFlag == true }
     val essentialNonRed = bank.filter { it.tier == "essential" && it.isRedFlag != true }
@@ -160,10 +225,40 @@ fun computeCaseScore(
     val distractorsAsked = bank.count { it.tier == "distractor" && it.id != null && asked.contains(it.id) }
     val distractorPenalty = minOf(DISTRACTOR_PENALTY_CAP, maxOf(0, distractorsAsked - freeDistractors)).toDouble()
     val historyTotal = maxOf(0.0, historyBase - distractorPenalty)
+    return CaseHistoryScore(
+        essentialPoints = essentialPoints,
+        redFlagPoints = redFlagPoints,
+        merged = merged,
+        essentialAsked = essentialAsked,
+        essentialTotal = essentialNonRed.size,
+        redFlagAsked = redFlagAsked,
+        redFlagTotal = redFlags.size,
+        distractorsAsked = distractorsAsked,
+        freeDistractors = freeDistractors,
+        distractorPenalty = distractorPenalty,
+        historyTotal = historyTotal
+    )
+}
 
+/** The examinations/tests component's line items (batch 5.7
+ * extraction of [computeCaseScore]'s exam section, verbatim). */
+private data class CaseExamScore(
+    val examKeyRevealed: Int,
+    val examKeyTotal: Int,
+    val examCoveragePoints: Double,
+    val examDistractorsRequested: Int,
+    val examEfficiencyPenalty: Double,
+    val examEfficiencyPoints: Double,
+    val examTotal: Double
+)
+
+private fun caseExamScore(
+    exams: List<sy.medpro.watani.data.CaseItemDto>,
+    tests: List<sy.medpro.watani.data.CaseTestDto>,
+    revealedExams: Set<String>,
+    revealedTests: Set<String>
+): CaseExamScore {
     // ---- Examinations and tests (20) ----
-    val exams = c.examinations.orEmpty()
-    val tests = c.tests.orEmpty()
     val examKeyTotal = exams.count { effectiveExamTier(it.tier, it.isKey) == "key" } +
         tests.count { effectiveExamTier(it.tier, it.isKey) == "key" }
     val examKeyRevealed =
@@ -176,32 +271,48 @@ fun computeCaseScore(
     val examEfficiencyPenalty = minOf(EXAM_EFFICIENCY_PENALTY_CAP, maxOf(0, examDistractorsRequested - 1)).toDouble()
     val examEfficiencyPoints = EXAM_EFFICIENCY_POINTS - examEfficiencyPenalty
     val examTotal = examCoveragePoints + examEfficiencyPoints
+    return CaseExamScore(
+        examKeyRevealed = examKeyRevealed,
+        examKeyTotal = examKeyTotal,
+        examCoveragePoints = examCoveragePoints,
+        examDistractorsRequested = examDistractorsRequested,
+        examEfficiencyPenalty = examEfficiencyPenalty,
+        examEfficiencyPoints = examEfficiencyPoints,
+        examTotal = examTotal
+    )
+}
 
-    // ---- Diagnosis (40) ----
-    val diagnosisPoints = if (diagnosisCorrect) DIAGNOSIS_POINTS else 0.0
-
-    val total = historyTotal + examTotal + diagnosisPoints
-
-    // ---- Critical facts ----
-    val revealedIds = asked + revealedExams + revealedTests
-    val missedFacts = c.criticalFacts.orEmpty().filter { fact ->
-        val revealers = fact.revealedBy.orEmpty()
-        val revealed = if (fact.revealLogic == "all") {
-            revealers.isNotEmpty() && revealers.all { revealedIds.contains(it) }
-        } else {
-            revealers.any { revealedIds.contains(it) }
-        }
-        !revealed
-    }.map { fact ->
-        MissedCriticalFact(
-            factId = fact.factId,
-            label = fact.label,
-            whyCritical = fact.whyCritical,
-            revealerIds = fact.revealedBy.orEmpty()
-        )
+/** The case's unrevealed critical facts (batch 5.7 extraction of
+ * [computeCaseScore]'s critical-facts section, verbatim). */
+private fun missedCriticalFacts(
+    c: ClinicalCaseDto,
+    revealedIds: Set<String>
+): List<MissedCriticalFact> = c.criticalFacts.orEmpty().filter { fact ->
+    val revealers = fact.revealedBy.orEmpty()
+    val revealed = if (fact.revealLogic == "all") {
+        revealers.isNotEmpty() && revealers.all { revealedIds.contains(it) }
+    } else {
+        revealers.any { revealedIds.contains(it) }
     }
+    !revealed
+}.map { fact ->
+    MissedCriticalFact(
+        factId = fact.factId,
+        label = fact.label,
+        whyCritical = fact.whyCritical,
+        revealerIds = fact.revealedBy.orEmpty()
+    )
+}
 
-    // ---- XP from score ----
+/** The XP line items for a finished case (batch 5.7 extraction of
+ * [computeCaseScore]'s XP section, verbatim). */
+private data class CaseXp(
+    val xpBase: Int,
+    val xpFraction: Double,
+    val xpEarned: Int
+)
+
+private fun caseXp(c: ClinicalCaseDto, total: Double): CaseXp {
     val xpBase = c.xpReward ?: DEFAULT_XP_REWARD
     val xpFraction = when {
         total >= XP_TIER_1_MIN -> 1.0
@@ -210,32 +321,5 @@ fun computeCaseScore(
         else -> XP_TIER_4_SHARE
     }
     val xpEarned = round(xpBase * xpFraction).toInt()
-
-    return CaseScore(
-        historyEssentialPoints = essentialPoints,
-        historyRedFlagPoints = redFlagPoints,
-        historyMerged = merged,
-        essentialAsked = essentialAsked,
-        essentialTotal = essentialNonRed.size,
-        redFlagAsked = redFlagAsked,
-        redFlagTotal = redFlags.size,
-        distractorsAsked = distractorsAsked,
-        freeDistractors = freeDistractors,
-        distractorPenalty = distractorPenalty,
-        historyTotal = historyTotal,
-        examKeyRevealed = examKeyRevealed,
-        examKeyTotal = examKeyTotal,
-        examCoveragePoints = examCoveragePoints,
-        examDistractorsRequested = examDistractorsRequested,
-        examEfficiencyPenalty = examEfficiencyPenalty,
-        examEfficiencyPoints = examEfficiencyPoints,
-        examTotal = examTotal,
-        diagnosisPoints = diagnosisPoints,
-        diagnosisCorrect = diagnosisCorrect,
-        total = total,
-        xpBase = xpBase,
-        xpFraction = xpFraction,
-        xpEarned = xpEarned,
-        missedFacts = missedFacts
-    )
+    return CaseXp(xpBase = xpBase, xpFraction = xpFraction, xpEarned = xpEarned)
 }

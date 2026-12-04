@@ -103,7 +103,7 @@ private const val FOCUS_DIGITS_MAX_SP = 56f
 private const val FOCUS_RING_HEADER_RESERVE_DP = 76
 
 /** وزن لوحة التحكّم الأفقية مقابل لوحة الحلقة (أوسع قليلًا لأزرارها). */
-private const val FOCUS_CONTROLS_PANE_WEIGHT = 1.15f
+internal const val FOCUS_CONTROLS_PANE_WEIGHT = 1.15f
 
 /**
  * شاشة التركيز (ترقية 1.2.23 لمؤقت البومودورو القائم، وإعادة بناء
@@ -151,6 +151,20 @@ fun FocusScreen() {
     val isBreak = state.phase == FocusPhase.BREAK
     val motivationVisible = showMotivation && state.lastEvent == FocusEvent.FOCUS_DONE
 
+    val visuals = FocusVisuals(
+        isBreak = isBreak,
+        progress = phaseProgress,
+        motivationVisible = motivationVisible,
+        ringSize = FOCUS_RING_MAX_DP.dp
+    )
+    val callbacks = FocusScreenCallbacks(
+        onSubjectSelected = { selectedSubject = it },
+        onStart = {
+            showMotivation = false
+            FocusTimerEngine.startSession(context, selectedSubject)
+        }
+    )
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -164,91 +178,28 @@ fun FocusScreen() {
             // الصف لا يعود مستقبِل القيود الضمني متاحًا.)
             val ringSize = (maxHeight - FOCUS_RING_HEADER_RESERVE_DP.dp)
                 .coerceIn(FOCUS_RING_MIN_DP.dp, FOCUS_RING_MAX_DP.dp)
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    FocusTimerHero(state = state, isBreak = isBreak, progress = phaseProgress, ringSize = ringSize)
-                }
-                Spacer(modifier = Modifier.width(28.dp))
-                Column(
-                    modifier = Modifier
-                        .weight(FOCUS_CONTROLS_PANE_WEIGHT)
-                        .fillMaxHeight()
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    if (motivationVisible) {
-                        FocusMotivationBanner(state = state)
-                        Spacer(modifier = Modifier.height(14.dp))
-                    }
-                    if (state.isIdle) {
-                        FocusIdleSettings(
-                            state = state,
-                            selectedSubject = selectedSubject,
-                            onSubjectSelected = { selectedSubject = it },
-                            startEarly = true,
-                            onStart = {
-                                showMotivation = false
-                                FocusTimerEngine.startSession(context, selectedSubject)
-                            }
-                        )
-                    } else {
-                        FocusRunningControls(state = state, context = context)
-                    }
-                    Spacer(modifier = Modifier.height(18.dp))
-                    FocusStats(state = state)
-                    Spacer(modifier = Modifier.height(20.dp))
-                }
-            }
+            FocusLandscapePane(state, context, visuals.copy(ringSize = ringSize), callbacks, selectedSubject)
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                FocusTimerHero(
-                    state = state,
-                    isBreak = isBreak,
-                    progress = phaseProgress,
-                    ringSize = FOCUS_RING_MAX_DP.dp
-                )
-                if (motivationVisible) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    FocusMotivationBanner(state = state)
-                }
-                Spacer(modifier = Modifier.height(24.dp))
-                if (state.isIdle) {
-                    FocusIdleSettings(
-                        state = state,
-                        selectedSubject = selectedSubject,
-                        onSubjectSelected = { selectedSubject = it },
-                        startEarly = false,
-                        onStart = {
-                            showMotivation = false
-                            FocusTimerEngine.startSession(context, selectedSubject)
-                        }
-                    )
-                } else {
-                    FocusRunningControls(state = state, context = context)
-                }
-                Spacer(modifier = Modifier.height(28.dp))
-                FocusStats(state = state)
-                // حافة أمان سفلية: آخر بطاقة لا تلتصق بحافة منطقة
-                // الشريط السفلي العائم مهما كان الاستضافة.
-                Spacer(modifier = Modifier.height(24.dp))
-            }
+            FocusPortraitPane(state, context, visuals, callbacks, selectedSubject)
         }
     }
 }
+
+/** The focus screen's derived display values (batch 5.7 holder). */
+internal data class FocusVisuals(
+    val isBreak: Boolean,
+    val progress: Float,
+    val motivationVisible: Boolean,
+    val ringSize: Dp
+)
+
+/** The focus screen's two user actions (batch 5.7 holder). */
+internal class FocusScreenCallbacks(
+    val onSubjectSelected: (String?) -> Unit,
+    val onStart: () -> Unit
+)
+
+
 
 /**
  * ترويسة المرحلة + حلقة العدّ: العنوان عنابي (ذهبي بالوضع الليلي)،
@@ -257,7 +208,7 @@ fun FocusScreen() {
  * الحلقة الفعلي حتى تبقى متناسبة بالوضع الأفقي المصغّر.
  */
 @Composable
-private fun FocusTimerHero(state: FocusTimerState, isBreak: Boolean, progress: Float, ringSize: Dp) {
+internal fun FocusTimerHero(state: FocusTimerState, isBreak: Boolean, progress: Float, ringSize: Dp) {
     val titleColor = if (wataniDarkTheme()) GoldAccent else brandInk()
     val minutes = state.timeLeftSec / SECONDS_PER_MINUTE
     val seconds = state.timeLeftSec % SECONDS_PER_MINUTE
@@ -313,7 +264,7 @@ private fun FocusTimerHero(state: FocusTimerState, isBreak: Boolean, progress: F
 
 /** بطاقة بيضاء نظيفة بسطر التحفيز عند اكتمال جلسة. */
 @Composable
-private fun FocusMotivationBanner(state: FocusTimerState) {
+internal fun FocusMotivationBanner(state: FocusTimerState) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(12.dp),
@@ -333,7 +284,7 @@ private fun FocusMotivationBanner(state: FocusTimerState) {
 /** اختيار النمط + عدّادا المدد عند النمط المخصص. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FocusModePicker(state: FocusTimerState, context: Context) {
+internal fun FocusModePicker(state: FocusTimerState, context: Context) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
@@ -386,7 +337,7 @@ private fun FocusModePicker(state: FocusTimerState, context: Context) {
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun FocusIdleSettings(
+internal fun FocusIdleSettings(
     state: FocusTimerState,
     selectedSubject: String?,
     onSubjectSelected: (String?) -> Unit,
@@ -439,7 +390,7 @@ private fun FocusIdleSettings(
 /** مفتاح إبقاء الشاشة مضيئة + زر بدء الجلسة (عنابي، نص أبيض). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FocusStartBlock(state: FocusTimerState, context: Context, onStart: () -> Unit) {
+internal fun FocusStartBlock(state: FocusTimerState, context: Context, onStart: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -479,7 +430,7 @@ private fun FocusStartBlock(state: FocusTimerState, context: Context, onStart: (
 
 /** تحكّم أثناء الجلسة/الاستراحة: إيقاف/استئناف وتخطٍّ أو إنهاء، بلا أي إعداد. */
 @Composable
-private fun FocusRunningControls(state: FocusTimerState, context: Context) {
+internal fun FocusRunningControls(state: FocusTimerState, context: Context) {
     val isBreak = state.phase == FocusPhase.BREAK
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -530,7 +481,7 @@ private fun FocusRunningControls(state: FocusTimerState, context: Context) {
  * رمادية دافئة — بلا أي غمر لوني.
  */
 @Composable
-private fun FocusStats(state: FocusTimerState) {
+internal fun FocusStats(state: FocusTimerState) {
     val numberColor = if (wataniDarkTheme()) GoldAccent else goldInk()
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(

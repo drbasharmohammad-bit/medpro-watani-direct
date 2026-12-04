@@ -30,15 +30,6 @@ import sy.medpro.watani.data.FirstAidGlossaryDto
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
-/** One card in a review deck: its owning unit + index inside that
- * unit's flashcards (the FirstAidSrs key is "<unitId>#<index>"). */
-data class FaDeckCard(
-    val unitId: String,
-    val cardIndex: Int,
-    val front: String,
-    val back: String
-)
-
 /**
  * Flashcard player (merge phase 5): tap to flip, then self-grade —
  * «أعرفها» advances the card on the packs' own repetition ladder,
@@ -83,73 +74,95 @@ fun FirstAidFlashcardsPlayer(
                 fontFamily = NotoSansArabicFontFamily, fontSize = 13.5.sp,
                 color = faMuted(), modifier = Modifier.padding(top = 12.dp)
             )
-            finished -> {
-                FaCard(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            "انتهت مراجعة البطاقات",
-                            fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp, color = faHeading()
-                        )
-                        Text(
-                            "راجعت ${cards.size} بطاقة — جُدولت كل بطاقة على سلّم التكرار الخاص بالكورس.",
-                            fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp, color = faMuted()
-                        )
-                    }
-                }
-                FaPrimaryButton(
-                    text = "عودة",
-                    modifier = Modifier.padding(top = 12.dp),
-                    onClick = onClose
-                )
-            }
-            else -> {
-                val card = cards[index]
-                FaProgressBar(
-                    fraction = (index + 1).toFloat() / cards.size.toFloat(),
-                    gold = true,
-                    modifier = Modifier.padding(top = 6.dp)
-                )
-                FaCard(
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    onClick = { flipped = !flipped }
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        FaChip(
-                            if (flipped) "الإجابة" else "السؤال — انقر لقلب البطاقة",
-                            faGoldTint(), faGoldText()
-                        )
-                        Text(
-                            if (flipped) card.back else card.front,
-                            fontFamily = NotoSansArabicFontFamily,
-                            fontSize = 16.sp, lineHeight = 28.sp, color = faInk()
-                        )
-                    }
-                }
-                if (flipped) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        FaGradeButton(
-                            text = "لا أعرفها",
-                            container = faRedTint(), fg = faRedText(),
-                            modifier = Modifier.weight(1f)
-                        ) { grade(correct = false) }
-                        FaGradeButton(
-                            text = "أعرفها",
-                            container = faGreenTint(), fg = faGreenText(),
-                            modifier = Modifier.weight(1f)
-                        ) { grade(correct = true) }
-                    }
-                }
-            }
+            finished -> FaDeckFinishedBlock(count = cards.size, onClose = onClose)
+            else -> FaDeckCardBlock(
+                card = cards[index],
+                index = index,
+                total = cards.size,
+                flipped = flipped,
+                onFlip = { flipped = !flipped },
+                onGrade = { correct -> grade(correct) }
+            )
+        }
+    }
+}
+
+/** The deck-finished block (batch 5.7 extraction, verbatim). */
+@Composable
+private fun FaDeckFinishedBlock(count: Int, onClose: () -> Unit) {
+    FaCard(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                "انتهت مراجعة البطاقات",
+                fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
+                fontSize = 16.sp, color = faHeading()
+            )
+            Text(
+                "راجعت $count بطاقة — جُدولت كل بطاقة على سلّم التكرار الخاص بالكورس.",
+                fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp, color = faMuted()
+            )
+        }
+    }
+    FaPrimaryButton(
+        text = "عودة",
+        modifier = Modifier.padding(top = 12.dp),
+        onClick = onClose
+    )
+}
+
+/** The active-card block: progress, flip card and grade row
+ * (batch 5.7 extraction, verbatim). */
+@Composable
+private fun FaDeckCardBlock(
+    card: FaDeckCard,
+    index: Int,
+    total: Int,
+    flipped: Boolean,
+    onFlip: () -> Unit,
+    onGrade: (Boolean) -> Unit
+) {
+    FaProgressBar(
+        fraction = (index + 1).toFloat() / total.toFloat(),
+        gold = true,
+        modifier = Modifier.padding(top = 6.dp)
+    )
+    FaCard(
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        onClick = onFlip
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            FaChip(
+                if (flipped) "الإجابة" else "السؤال — انقر لقلب البطاقة",
+                faGoldTint(), faGoldText()
+            )
+            Text(
+                if (flipped) card.back else card.front,
+                fontFamily = NotoSansArabicFontFamily,
+                fontSize = 16.sp, lineHeight = 28.sp, color = faInk()
+            )
+        }
+    }
+    if (flipped) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            FaGradeButton(
+                text = "لا أعرفها",
+                container = faRedTint(), fg = faRedText(),
+                modifier = Modifier.weight(1f)
+            ) { onGrade(false) }
+            FaGradeButton(
+                text = "أعرفها",
+                container = faGreenTint(), fg = faGreenText(),
+                modifier = Modifier.weight(1f)
+            ) { onGrade(true) }
         }
     }
 }

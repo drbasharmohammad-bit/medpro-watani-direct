@@ -32,9 +32,9 @@ import java.io.File
 // seed/getter failures fall back to the network read / a visible unavailable state.
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 class FirstAidRepository internal constructor(
-    private val context: Context,
+    internal val context: Context,
     private val moshi: com.squareup.moshi.Moshi,
-    private val host: WataniRepository
+    internal val host: WataniRepository
 ) {
 
     // ---------------- First Aid - Med Pro (firstaid/, 1.2.36) ----------------
@@ -85,7 +85,7 @@ class FirstAidRepository internal constructor(
         return if (file.exists()) "${file.lastModified()}:${file.length()}" else null
     }
 
-    private suspend fun <T> getFirstAidSection(path: String, clazz: Class<T>): T? =
+    internal suspend fun <T> getFirstAidSection(path: String, clazz: Class<T>): T? =
         withContext(Dispatchers.IO) {
             try {
                 // 1.2.43 cache-first contract (doctor's order): a
@@ -145,251 +145,22 @@ class FirstAidRepository internal constructor(
         return fresh
     }
 
-    /** Step index (1 or 2): systems in book order + per-unit summaries
-     * + booklet catalog. Path: "firstaid/index_step<step>.json". */
-    suspend fun getFirstAidIndex(step: Int): FirstAidIndexDto? =
-        getFirstAidSection("firstaid/index_step$step.json", FirstAidIndexDto::class.java)
-
-    /** One unified unit package. Path: "firstaid/units<step>/<id>.json". */
-    suspend fun getFirstAidUnit(step: Int, id: String): FirstAidUnitPackageDto? =
-        getFirstAidSection("firstaid/units$step/$id.json", FirstAidUnitPackageDto::class.java)
-
-    /** True when the unit package already sits in the section cache —
-     * its getter then returns with no network wait at all. */
-    fun isFirstAidUnitCached(step: Int, id: String): Boolean =
-        host.getSectionFile("firstaid/units$step/$id.json").exists()
-
-    /** Background warm-up of a step's unit packages (1.2.45, the
-     * doctor's professional-cache standard): the moment the section's
-     * indexes resolve, every not-yet-cached package of the step is
-     * pulled silently on the refresh scope (bounded-parallel since
-     * 1.2.48), so the first open of a unit is a cache hit instead of
-     * a network fetch behind a spinner. Best-effort and silent by
-     * contract: a failed package is simply planned again on the next
-     * section entry, and the unit's own open remains the fallback fetch. */
-    fun prefetchFirstAidUnits(step: Int, ids: List<String>) {
-        val missing = FirstAidPrefetchRules.missing(ids) { isFirstAidUnitCached(step, it) }
-        if (missing.isEmpty()) return
-        firstAidRefreshScope.launch {
-            // Bounded parallelism (1.2.48, performance item 9): the
-            // packages are independent files, so the warm-up pulls a
-            // few at a time instead of one by one — the first open of
-            // a unit becomes a cache hit sooner on slow networks.
-            ParallelFetch.mapBounded(missing, ParallelFetch.DOWNLOAD_CONCURRENCY) { id ->
-                try {
-                    getFirstAidUnit(step, id)
-                } catch (_: Exception) {
-                    // Silent: the open-path fetch stays the fallback.
-                }
-            }
-        }
-    }
-
-    /** The integration layer: 157 topic links + integration sessions. */
-    suspend fun getFirstAidIntegration(): FirstAidIntegrationDto? =
-        getFirstAidSection("firstaid/integration.json", FirstAidIntegrationDto::class.java)
-
-    /** The five printed Step-2 practice tests (499 questions as printed). */
-    suspend fun getFirstAidBanks(): FirstAidBanksDto? =
-        getFirstAidSection("firstaid/banks_step2.json", FirstAidBanksDto::class.java)
-
-    /**
-     * UWorld enrichment for one subject (build 1.2.63): responder
-     * statistics + original explanation/attached figures, keyed by the
-     * published question id. Dormant files — requested only by the
-     * UWorld quiz and the First Aid bank layer.
-     */
-    suspend fun getUworldEnrichment(subjectName: String): UworldEnrichFileDto? =
-        getFirstAidSection("uwenrich/$subjectName.json", UworldEnrichFileDto::class.java)
-
-    /**
-     * UWorld English originals for one subject (build 1.2.65): the
-     * proven English stem/options/explanation per published
-     * question id, from the uworlden sidecar files. Requested only
-     * by the UWorld quiz, like the enrichment beside it.
-     */
-    suspend fun getUworldEnglish(subjectName: String): UworldEnglishFileDto? =
-        getFirstAidSection("uworlden/$subjectName.json", UworldEnglishFileDto::class.java)
-
-    /** First Aid Step 1 practice bank: index, per-subject files, links. */
-    suspend fun getStep1BankIndex(): Step1BankIndexDto? =
-        getFirstAidSection("firstaid/step1bank/index.json", Step1BankIndexDto::class.java)
-
-    suspend fun getStep1BankSubject(code: String): Step1BankSubjectDto? =
-        getFirstAidSection("firstaid/step1bank/$code.json", Step1BankSubjectDto::class.java)
-
-    suspend fun getStep1BankLinks(): Step1BankLinksDto? =
-        getFirstAidSection("firstaid/step1bank/links.json", Step1BankLinksDto::class.java)
-
-    /** Step 2 unit/section links into the published UWorld bank. */
-    suspend fun getStep2BankLinks(): Step2BankLinksDto? =
-        getFirstAidSection("firstaid/step2bank_links.json", Step2BankLinksDto::class.java)
-
-    /** Local file of a First Aid booklet PDF (library-download pattern:
-     * a plain filesDir asset, downloaded on first open, then read by
-     * the existing PdfViewerScreen). [relativePath] is the index's
-     * booklet "file" value prefixed with "firstaid/", e.g.
-     * "firstaid/booklets2/FirstAid-Step2-CARD-Booklet.pdf". */
-    fun getFirstAidBookletFile(relativePath: String): File {
-        val dir = File(context.filesDir, "firstaid_booklets")
-        if (!dir.exists()) dir.mkdirs()
-        return File(dir, relativePath.replace('/', '_'))
-    }
 
 
-    suspend fun downloadFirstAidBooklet(
-        relativePath: String,
-        expectedSize: Long = 0L,
-        onProgress: (Float) -> Unit = {}
-    ): Result<File> = withContext(Dispatchers.IO) {
-        val targetFile = getFirstAidBookletFile(relativePath)
-        val tempFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
-        // PDF magic check (1.2.37 hardening): a real booklet starts
-        // with the five bytes "%PDF-". Applied to the cached copy
-        // AND to every fresh download before it is installed — a
-        // right-size-but-wrong-content file (HTML error page, a
-        // truncated transfer) must never reach the reader.
-        fun hasPdfHeader(f: File): Boolean = try {
-            if (!f.exists() || f.length() < PDF_HEADER_LENGTH) {
-                false
-            } else {
-                f.inputStream().use { input ->
-                    val head = ByteArray(PDF_HEADER_LENGTH)
-                    var off = 0
-                    while (off < head.size) {
-                        val r = input.read(head, off, head.size - off)
-                        if (r < 0) break
-                        off += r
-                    }
-                    off == head.size && String(head, Charsets.US_ASCII) == "%PDF-"
-                }
-            }
-        } catch (_: Exception) {
-            false
-        }
-        if (isCompleteLocalFile(targetFile, expectedSize)) {
-            if (hasPdfHeader(targetFile)) {
-                return@withContext Result.success(targetFile)
-            }
-            // Cached copy has the right size but is not a PDF:
-            // drop it and fall through to a fresh download.
-            targetFile.delete()
-        }
-        // D4: resumable fetch — the partial survives network failures
-        // and resumes by Range on the next attempt; it is deleted
-        // only by the verification failures below.
-        val fetched = host.fetchToTempResumable(
-            requestFor = {
-                okhttp3.Request.Builder()
-                    .url("${WataniApi.BASE_URL}$relativePath")
-                    .build()
-            },
-            tempFile = tempFile,
-            expectedSize = expectedSize,
-            onProgress = onProgress
-        )
-        if (fetched.isFailure) {
-            return@withContext Result.failure(
-                fetched.exceptionOrNull()
-                    ?: Exception("تعذر تحميل الكتيّب — تحقق من الاتصال وحاول مجددًا.")
-            )
-        }
-        // Post-transfer verification (1.2.37, kept): expected size
-        // AND the PDF magic header. A mismatch is a VERIFICATION
-        // failure — the only kind that deletes the partial.
-        if (expectedSize > 0 && tempFile.length() != expectedSize) {
-            val actualSize = tempFile.length()
-            if (tempFile.exists()) tempFile.delete()
-            return@withContext Result.failure(
-                java.io.IOException(
-                    "حجم الكتيّب غير مطابق: المتوقع $expectedSize بايت والواصل فعليًا $actualSize بايت — حُذفت النسخة الناقصة."
-                )
-            )
-        }
-        if (!hasPdfHeader(tempFile)) {
-            if (tempFile.exists()) tempFile.delete()
-            return@withContext Result.failure(
-                java.io.IOException(
-                    "الملف المحمّل ليس كتيّب PDF صالحًا: ترويسة %PDF- مفقودة من أول الملف — حُذفت النسخة التالفة."
-                )
-            )
-        }
-        if (!host.installTempFile(tempFile, targetFile)) {
-            return@withContext Result.failure(
-                java.io.IOException("تعذر تثبيت الكتيّب على الجهاز.")
-            )
-        }
-        Result.success(targetFile)
-    }
 
-    /** Local file of one Step-1 First Aid media figure (disk asset on
-     * the public origin, auscultation-clip pattern). The pack's media
-     * [file] value is "media/<id>.png" relative to the unit; on the
-     * origin the figure lives at "firstaid/media/<UNIT>/<id>.png". */
-    fun getFirstAidMediaFile(unitId: String, mediaFile: String): File {
-        val dir = File(context.filesDir, "firstaid_media")
-        if (!dir.exists()) dir.mkdirs()
-        val base = mediaFile.substringAfterLast('/')
-        return File(dir, "${unitId}_$base")
-    }
 
-    /** Downloads one Step-1 media figure to its local file (no-op
-     * success when already present). Figures download WITH their unit:
-     * the unit player pulls every media entry of the open unit, then
-     * the reference renderer shows each figure at its in-text marker. */
-    suspend fun downloadFirstAidMedia(
-        unitId: String,
-        mediaFile: String,
-        expectedSize: Long = 0L
-    ): Result<File> =
-        withContext(Dispatchers.IO) {
-            val targetFile = getFirstAidMediaFile(unitId, mediaFile)
-            val tempFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
-            if (targetFile.exists() && targetFile.length() > 0) {
-                // D7: a cached figure is trusted only when its bytes
-                // carry a known image signature — a truncated or
-                // wrong-content file is dropped and re-downloaded
-                // instead of being served forever.
-                if (ImageHeaderCheck.fileMatchesKnownFormat(targetFile)) {
-                    return@withContext Result.success(targetFile)
-                }
-                targetFile.delete()
-            }
-            // D4: resumable fetch (partial kept on network failure).
-            // D7: the fetch enforces the Content-Length / expected
-            // size (when a caller has one) before returning, and the
-            // landed temp must pass the image-header check below.
-            val base = mediaFile.substringAfterLast('/')
-            val fetched = host.fetchToTempResumable(
-                requestFor = {
-                    okhttp3.Request.Builder()
-                        .url("${WataniApi.BASE_URL}firstaid/media/$unitId/$base")
-                        .build()
-                },
-                tempFile = tempFile,
-                expectedSize = expectedSize
-            )
-            if (fetched.isFailure) {
-                return@withContext Result.failure(
-                    fetched.exceptionOrNull()
-                        ?: Exception("تعذر تحميل الشكل — تحقق من الاتصال.")
-                )
-            }
-            if (!ImageHeaderCheck.fileMatchesKnownFormat(tempFile)) {
-                // Verification failure: the only kind that deletes
-                // the partial (D4 rule).
-                tempFile.delete()
-                return@withContext Result.failure(
-                    java.io.IOException("الملف المحمّل ليس صورة صالحة — حُذف ولن يُعرض.")
-                )
-            }
-            if (!host.installTempFile(tempFile, targetFile)) {
-                return@withContext Result.failure(
-                    java.io.IOException("تعذر تثبيت الشكل على الجهاز.")
-                )
-            }
-            Result.success(targetFile)
-        }
+
+
+
+
+
+
+
+
+
+
+
+
 
 
     companion object {
@@ -411,7 +182,7 @@ class FirstAidRepository internal constructor(
 
         private val sharedFirstAidCache = EnvelopeCache<Any>()
 
-        private val firstAidRefreshScope = kotlinx.coroutines.CoroutineScope(
+        internal val firstAidRefreshScope = kotlinx.coroutines.CoroutineScope(
             kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
         )
 
@@ -419,7 +190,7 @@ class FirstAidRepository internal constructor(
             java.util.concurrent.ConcurrentHashMap<String, Long>()
 
         private const val FIRST_AID_REFRESH_MIN_INTERVAL_MS = 5 * 60 * 1000L
-        private const val PDF_HEADER_LENGTH = 5
+        internal const val PDF_HEADER_LENGTH = 5
 
         /** Bundled seeds: ONLY the two step indexes — the section's
          * navigation skeleton (system names, unit titles, counts).

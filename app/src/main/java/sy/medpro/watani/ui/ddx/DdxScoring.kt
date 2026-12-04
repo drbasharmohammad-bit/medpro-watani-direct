@@ -253,85 +253,27 @@ fun scoreDdxCommit(
     val dSize = referenceKeys.count { it in dKeys } +
         dEntries.count { it.isEmpty() || it !in referenceKeys }
 
-    fun positionOf(diagnosisEn: String?): Int? {
-        val key = ddxMatchKey(diagnosisEn)
-        if (key.isEmpty()) return null
-        val idx = studentKeys.indexOf(key)
-        return if (idx >= 0) idx + 1 else null
-    }
-
     val top = ddxTopReference(case)
-    val topPosition = positionOf(top?.diagnosisEn)
+    val topPosition = DdxScoringParts.ddxPositionOf(studentKeys, top?.diagnosisEn)
 
     // ---- A1: position of the most likely diagnosis (documented table).
-    val a1Points = when {
-        topPosition == null -> 0
-        topPosition == 1 -> A1_POINTS_RANK_1
-        topPosition == 2 -> A1_POINTS_RANK_2
-        topPosition == A1_THIRD_POSITION -> A1_POINTS_RANK_3
-        topPosition in A1_RANK_4_POSITION..A1_RANK_5_POSITION -> A1_POINTS_RANK_4_TO_5
-        else -> 0
-    }
+    val a1Points = DdxScoringParts.ddxA1Points(topPosition)
 
     // ---- A2: proximity of the remaining reference order.
-    val m = n - 1
-    val a2: Frac = when {
-        n == 0 -> Frac.ZERO
-        m == 0 -> Frac.of(COMPONENT_A2_MAX_L)
-        else -> {
-            var r = 0
-            references.forEachIndexed { index, ref ->
-                val isTop = top != null &&
-                    ref.rank == top.rank && ddxMatchKey(ref.diagnosisEn) == ddxMatchKey(top.diagnosisEn)
-                if (isTop) return@forEachIndexed
-                val q = positionOf(ref.diagnosisEn) ?: return@forEachIndexed
-                val rank = ref.rank ?: (index + 1)
-                r += when (abs(q - rank)) {
-                    0 -> PROXIMITY_POINTS_DISTANCE_0
-                    1 -> PROXIMITY_POINTS_DISTANCE_1
-                    2 -> 2
-                    PROXIMITY_DISTANCE_3 -> 1
-                    else -> 0
-                }
-            }
-            Frac.of(COMPONENT_A2_MAX_L * r, PROXIMITY_NORMALIZER_PER_REF_L * m)
-        }
-    }
+    val a2: Frac = DdxScoringParts.ddxA2(references, top, studentKeys)
 
     // ---- B: independent danger dimension, recall x precision (v2).
     val mnmRefs = ddxReferenceMustNotMiss(case)
-    val k = mnmRefs.size
-    val covered = mnmRefs.count { ddxMatchKey(it.diagnosisEn) in dKeys }
-    val b: Frac = when {
-        k == 0 -> Frac.of(COMPONENT_B_MAX_L)
-        covered == 0 || dSize == 0 -> Frac.ZERO
-        else -> Frac.of(COMPONENT_B_MAX_L * covered * covered, k.toLong() * dSize)
-    }
+    val b: Frac = DdxScoringParts.ddxRiskPoints(mnmRefs, dKeys, dSize)
 
     // ---- C: breadth with the discipline factor over the extra limit.
-    val matched = references.count { positionOf(it.diagnosisEn) != null }
-    val extras = studentRankingEn.size - matched
-    val discipline: Frac = if (extras <= OVER_INCLUSION_FREE_EXTRAS) {
-        Frac.of(1)
-    } else {
-        val decayed = Frac.of(DISCIPLINE_DECAY_NUMERATOR_BASE - extras, DISCIPLINE_DECAY_DENOMINATOR)
-        if (decayed.atLeast(Frac.of(1, 2))) decayed else Frac.of(1, 2)
-    }
-    val c: Frac = if (n == 0) {
-        Frac.ZERO
-    } else {
-        Frac.of(COMPONENT_C_MAX_L * matched, n.toLong()) * discipline
-    }
+    val breadth = DdxScoringParts.ddxBreadth(references, studentKeys, studentRankingEn.size)
+    val c: Frac = breadth.points
+    val discipline: Frac = breadth.discipline
+    val extras = breadth.extras
 
     // ---- Penalty: completely missed lethal dangers (v2 shield rule).
-    val missed = mnmRefs.count { ref ->
-        if (positionOf(ref.diagnosisEn) != null) {
-            false // presence in P always shields
-        } else {
-            val shieldedByD = ddxMatchKey(ref.diagnosisEn) in dKeys && dSize <= k
-            !shieldedByD
-        }
-    }
+    val missed = DdxScoringParts.ddxMissedCount(mnmRefs, studentKeys, dKeys, dSize)
     val penaltyPoints = minOf(MISSED_DANGER_PENALTY_PER_ITEM * missed, MISSED_DANGER_PENALTY_CAP)
 
     // ---- Total: exact-fraction sum, half-up rounding, clamped [0, 100].
@@ -341,24 +283,7 @@ fun scoreDdxCommit(
 
     // Display placements keep the pre-existing behaviour: every
     // reference entry in rank order, scored or not.
-    val placements = case.differentialReference.orEmpty()
-        .sortedBy { it.rank ?: Int.MAX_VALUE }
-        .map { ref ->
-            DdxReferencePlacement(
-                rank = ref.rank,
-                diagnosisAr = ref.diagnosisAr,
-                diagnosisEn = ref.diagnosisEn,
-                studentPosition = positionOf(ref.diagnosisEn)
-            )
-        }
-    val mnmStatus = mnmRefs.map { ref ->
-        DdxMnmStatus(
-            rank = ref.rank,
-            diagnosisAr = ref.diagnosisAr,
-            diagnosisEn = ref.diagnosisEn,
-            markedByStudent = ddxMatchKey(ref.diagnosisEn) in dKeys
-        )
-    }
+    val (placements, mnmStatus) = DdxScoringParts.ddxDisplay(case, studentKeys, mnmRefs, dKeys)
 
     return DdxScoreBreakdown(
         a1Points = a1Points,
@@ -379,4 +304,152 @@ fun scoreDdxCommit(
         mustNotMissStatus = mnmStatus,
         extraStudentCount = extras
     )
+}
+
+private object DdxScoringParts {
+
+    /** 1-based position of a diagnosis in the student's list, or null
+     * (batch 5.7: [scoreDdxCommit]'s local helper, verbatim). */
+    private fun ddxPositionOf(studentKeys: List<String>, diagnosisEn: String?): Int? {
+        val key = ddxMatchKey(diagnosisEn)
+        if (key.isEmpty()) return null
+        val idx = studentKeys.indexOf(key)
+        return if (idx >= 0) idx + 1 else null
+    }
+
+    /** A1's documented position table (batch 5.7 extraction, verbatim). */
+    private fun ddxA1Points(topPosition: Int?): Int = when {
+        topPosition == null -> 0
+        topPosition == 1 -> A1_POINTS_RANK_1
+        topPosition == 2 -> A1_POINTS_RANK_2
+        topPosition == A1_THIRD_POSITION -> A1_POINTS_RANK_3
+        topPosition in A1_RANK_4_POSITION..A1_RANK_5_POSITION -> A1_POINTS_RANK_4_TO_5
+        else -> 0
+    }
+
+    /** A2's proximity sum over the remaining reference order
+     * (batch 5.7 extraction, verbatim). */
+    private fun ddxA2(
+        references: List<sy.medpro.watani.data.DdxReferenceDto>,
+        top: sy.medpro.watani.data.DdxReferenceDto?,
+        studentKeys: List<String>
+    ): Frac {
+        val n = references.size
+        val m = n - 1
+        return when {
+            n == 0 -> Frac.ZERO
+            m == 0 -> Frac.of(COMPONENT_A2_MAX_L)
+            else -> {
+                var r = 0
+                references.forEachIndexed { index, ref ->
+                    val isTop = top != null &&
+                        ref.rank == top.rank && ddxMatchKey(ref.diagnosisEn) == ddxMatchKey(top.diagnosisEn)
+                    if (isTop) return@forEachIndexed
+                    val q = ddxPositionOf(studentKeys, ref.diagnosisEn) ?: return@forEachIndexed
+                    val rank = ref.rank ?: (index + 1)
+                    r += when (abs(q - rank)) {
+                        0 -> PROXIMITY_POINTS_DISTANCE_0
+                        1 -> PROXIMITY_POINTS_DISTANCE_1
+                        2 -> 2
+                        PROXIMITY_DISTANCE_3 -> 1
+                        else -> 0
+                    }
+                }
+                Frac.of(COMPONENT_A2_MAX_L * r, PROXIMITY_NORMALIZER_PER_REF_L * m)
+            }
+        }
+    }
+
+    /** B's recall x precision danger points (batch 5.7 extraction,
+     * verbatim). */
+    private fun ddxRiskPoints(
+        mnmRefs: List<sy.medpro.watani.data.DdxReferenceDto>,
+        dKeys: Set<String>,
+        dSize: Int
+    ): Frac {
+        val k = mnmRefs.size
+        val covered = mnmRefs.count { ddxMatchKey(it.diagnosisEn) in dKeys }
+        return when {
+            k == 0 -> Frac.of(COMPONENT_B_MAX_L)
+            covered == 0 || dSize == 0 -> Frac.ZERO
+            else -> Frac.of(COMPONENT_B_MAX_L * covered * covered, k.toLong() * dSize)
+        }
+    }
+
+    /** C's line items: points, discipline factor and extra count
+     * (batch 5.7 extraction, verbatim). */
+    private data class DdxBreadth(
+        val points: Frac,
+        val discipline: Frac,
+        val extras: Int
+    )
+
+    private fun ddxBreadth(
+        references: List<sy.medpro.watani.data.DdxReferenceDto>,
+        studentKeys: List<String>,
+        studentSize: Int
+    ): DdxBreadth {
+        val n = references.size
+        val matched = references.count { ddxPositionOf(studentKeys, it.diagnosisEn) != null }
+        val extras = studentSize - matched
+        val discipline: Frac = if (extras <= OVER_INCLUSION_FREE_EXTRAS) {
+            Frac.of(1)
+        } else {
+            val decayed = Frac.of(DISCIPLINE_DECAY_NUMERATOR_BASE - extras, DISCIPLINE_DECAY_DENOMINATOR)
+            if (decayed.atLeast(Frac.of(1, 2))) decayed else Frac.of(1, 2)
+        }
+        val c: Frac = if (n == 0) {
+            Frac.ZERO
+        } else {
+            Frac.of(COMPONENT_C_MAX_L * matched, n.toLong()) * discipline
+        }
+        return DdxBreadth(points = c, discipline = discipline, extras = extras)
+    }
+
+    /** The completely-missed danger count (batch 5.7 extraction,
+     * verbatim). */
+    private fun ddxMissedCount(
+        mnmRefs: List<sy.medpro.watani.data.DdxReferenceDto>,
+        studentKeys: List<String>,
+        dKeys: Set<String>,
+        dSize: Int
+    ): Int {
+        val k = mnmRefs.size
+        return mnmRefs.count { ref ->
+            if (ddxPositionOf(studentKeys, ref.diagnosisEn) != null) {
+                false // presence in P always shields
+            } else {
+                val shieldedByD = ddxMatchKey(ref.diagnosisEn) in dKeys && dSize <= k
+                !shieldedByD
+            }
+        }
+    }
+
+    /** The report's display lists (batch 5.7 extraction, verbatim). */
+    private fun ddxDisplay(
+        case: DdxCaseDto,
+        studentKeys: List<String>,
+        mnmRefs: List<sy.medpro.watani.data.DdxReferenceDto>,
+        dKeys: Set<String>
+    ): Pair<List<DdxReferencePlacement>, List<DdxMnmStatus>> {
+        val placements = case.differentialReference.orEmpty()
+            .sortedBy { it.rank ?: Int.MAX_VALUE }
+            .map { ref ->
+                DdxReferencePlacement(
+                    rank = ref.rank,
+                    diagnosisAr = ref.diagnosisAr,
+                    diagnosisEn = ref.diagnosisEn,
+                    studentPosition = ddxPositionOf(studentKeys, ref.diagnosisEn)
+                )
+            }
+        val mnmStatus = mnmRefs.map { ref ->
+            DdxMnmStatus(
+                rank = ref.rank,
+                diagnosisAr = ref.diagnosisAr,
+                diagnosisEn = ref.diagnosisEn,
+                markedByStudent = ddxMatchKey(ref.diagnosisEn) in dKeys
+            )
+        }
+        return placements to mnmStatus
+    }
 }

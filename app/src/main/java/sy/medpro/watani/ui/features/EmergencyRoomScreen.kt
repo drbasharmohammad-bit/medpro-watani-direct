@@ -677,79 +677,35 @@ private val ErCase.specialty: String get() = erCaseSpecialty[id] ?: "عامة"
 // UI state: one case at a time, one node at a time.
 // ---------------------------------------------------------------------------
 
-private data class ErMistake(val caseTitle: String, val actionLabel: String, val feedback: String)
+internal data class ErMistake(val caseTitle: String, val actionLabel: String, val feedback: String)
 
 @Composable
 fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var caseIndex by remember { mutableIntStateOf(-1) }
+    val state = remember { ErScreenState() }
 
     // بوابة الأدوات (1.2.54): بدء كل حالة مناوبة = استخدام واحد
     // لغرفة الطوارئ (caseIndex يبدأ -1 قبل أي حالة).
-    LaunchedEffect(caseIndex) {
-        if (caseIndex >= 0) {
+    LaunchedEffect(state.caseIndex) {
+        if (state.caseIndex >= 0) {
             sy.medpro.watani.data.ToolUsageStore.recordUse(context, "emergency_room")
         }
     }
-    var nodeId by remember { mutableStateOf<String?>(null) }
-    var totalScore by remember { mutableIntStateOf(0) }
-    var caseScore by remember { mutableIntStateOf(0) }
-    var pendingFeedback by remember { mutableStateOf<ErAction?>(null) }
-    var pendingNextNode by remember { mutableStateOf<String?>(null) }
-    var pendingOutcome by remember { mutableStateOf<String?>(null) }
-    var caseEnded by remember { mutableStateOf(false) }
-    var shiftDone by remember { mutableStateOf(false) }
-    var mistakes by remember { mutableStateOf<List<ErMistake>>(emptyList()) }
-    var caseScores by remember { mutableStateOf<List<Pair<String, Int>>>(emptyList()) }
-    var selectedSpecialty by remember { mutableStateOf("الكل") }
     // C4: pilots (code) + waves (bundled JSON), composed once.
     val erCases = remember(context) { erCasesPilot + erWaveCases(context) }
     // Specialty grouping: the working list is the selected specialty (or
     // all 189); the shift, numbering and next-case all run inside it.
-    val visibleCases = remember(selectedSpecialty) {
-        if (selectedSpecialty == "الكل") erCases else erCases.filter { it.specialty == selectedSpecialty }
+    val visibleCases = remember(state.selectedSpecialty) {
+        if (state.selectedSpecialty == "الكل") erCases else erCases.filter { it.specialty == state.selectedSpecialty }
     }
     val specialtyOrder = remember {
         listOf("الكل") + erCases.groupingBy { it.specialty }.eachCount()
             .entries.sortedByDescending { it.value }.map { it.key }
     }
 
-    fun startCase(index: Int) {
-        caseIndex = index
-        nodeId = visibleCases[index].startNodeId
-        caseScore = 0
-        pendingFeedback = null
-        pendingNextNode = null
-        pendingOutcome = null
-        caseEnded = false
-    }
+    BackHandler { erGoBack(state, onBack) }
 
-    // Back-navigation fix (1.2.22): back steps ONE level — shift
-    // report / open case → case list → exit — for both the system
-    // button and the scaffold's top-bar back; previously both left
-    // the whole section mid-case or mid-report.
-    fun goBack() {
-        when {
-            shiftDone -> {
-                shiftDone = false
-                caseIndex = -1
-                nodeId = null
-                caseEnded = false
-            }
-            caseIndex >= 0 -> {
-                caseIndex = -1
-                nodeId = null
-                pendingFeedback = null
-                pendingNextNode = null
-                pendingOutcome = null
-                caseEnded = false
-            }
-            else -> onBack()
-        }
-    }
-    BackHandler { goBack() }
-
-    DrawerScreenScaffold(title = "غرفة الطوارئ (مناوبة فردية)", onBack = { goBack() }) { padding ->
+    DrawerScreenScaffold(title = "غرفة الطوارئ (مناوبة فردية)", onBack = { erGoBack(state, onBack) }) { padding ->
         // Lazy composition (1.2.48, performance list item 4 —
         // windowed lists): the case index holds 189 cards and the
         // pre-1.2.48 scrolling Column composed every one of them
@@ -761,222 +717,16 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             when {
-                shiftDone -> {
-                    item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaroonDeep),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("تقرير المناوبة", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            Text("مجموع نقاط المناوبة: $totalScore", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Text("الحالات المنجزة: ${caseScores.size} من ${visibleCases.size}", color = Color.White, fontSize = 13.sp)
-                        }
-                    }
-                    }
-                    item { Text("نتائج الحالات:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()) }
-                    items(caseScores) { (title, score) ->
-                        Card(shape = RoundedCornerShape(12.dp)) {
-                            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(title, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                Text("$score نقطة", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            }
-                        }
-                    }
-                    if (mistakes.isNotEmpty()) {
-                    item { Text("مراجعة الأخطاء:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()) }
-                    items(mistakes) { m ->
-                            Card(
-                                shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer
-                                )
-                            ) {
-                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(m.caseTitle, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text("اخترت: ${m.actionLabel}", fontSize = 12.sp)
-                                    Text(m.feedback, fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    } else {
-                    item { Text("بلا أخطاء — مناوبة نظيفة تمامًا.", fontSize = 13.sp, color = brandInk(), fontWeight = FontWeight.Bold) }
-                    }
-                    item {
-                    Button(shape = MaterialTheme.shapes.medium,
-                        onClick = {
-                            caseIndex = -1; totalScore = 0; caseScores = emptyList()
-                            mistakes = emptyList(); shiftDone = false
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("إعادة المناوبة") }
-                    }
-                }
-
-                caseIndex < 0 -> {
-                    item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaroonDeep),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("غرفة الطوارئ — مناوبة فردية أوفلاين", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text(
-                                "189 حالة طارئة مقسمة حسب الاختصاص. كل حالة: عرض وعلامات حيوية، ثم اختر إجراءً من " +
-                                    "3-4 إجراءات. العلامات تتغير فقط مع قرارك، والتغذية الراجعة تشرح لماذا الصح " +
-                                    "صحيح ولماذا الخطأ خطأ، مع مرجع إرشادي. بلا اتصال أثناء اللعب.",
-                                color = Color.White,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-                    }
-                    item {
-                    OutlinedButton(
-                        onClick = onOpenNightShift,
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("محاكاة المناوبة الليلية الإسعافية", fontWeight = FontWeight.Bold) }
-                    }
-                    item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(specialtyOrder) { spec ->
-                            val count = if (spec == "الكل") erCases.size else erCases.count { it.specialty == spec }
-                            FilterChip(
-                                selected = selectedSpecialty == spec,
-                                onClick = { selectedSpecialty = spec },
-                                label = { Text("$spec ($count)", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaroonPrimary,
-                                    selectedLabelColor = Color.White
-                                )
-                            )
-                        }
-                    }
-                    }
-                    itemsIndexed(visibleCases) { index, c ->
-                        Card(shape = RoundedCornerShape(12.dp)) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("${index + 1}. ${c.title}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
-                                Text("الاختصاص: ${c.specialty}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                                Text(c.presentation, fontSize = 12.sp)
-                                Button(shape = MaterialTheme.shapes.medium,
-                                    onClick = { startCase(index) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-                                ) { Text("ابدأ هذه الحالة") }
-                            }
-                        }
-                    }
-                    item {
-                    Button(shape = MaterialTheme.shapes.medium,
-                        onClick = { startCase(0) },
-                        colors = ButtonDefaults.buttonColors(containerColor = GoldAccent),
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("ابدأ المناوبة كاملة (${visibleCases.size} حالة)", color = Color.Black, fontWeight = FontWeight.Bold) }
-                    }
-                }
-
-                else -> {
-                    item { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    val c = visibleCases[caseIndex]
-                    val node = c.node(nodeId ?: c.startNodeId)
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f))
-                    ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                "الحالة ${caseIndex + 1} من ${visibleCases.size}: ${c.title}",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = brandInk()
-                            )
-                            Text(c.presentation, fontSize = 13.sp)
-                            Text("المرجع: ${c.guidelineRef}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                        }
-                    }
-                    VitalsCard(node.vitals)
-                    Text("نقاط هذه الحالة: $caseScore | مجموع المناوبة: $totalScore", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
-
-                    if (caseEnded) {
-                        Card(
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaroonDeep)
-                        ) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(pendingOutcome ?: c.endSummary, color = Color.White, fontSize = 13.sp)
-                                Text(c.endSummary, color = GoldAccent, fontSize = 12.sp)
-                                Text("نقاط هذه الحالة: $caseScore", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            }
-                        }
-                        Button(shape = MaterialTheme.shapes.medium,
-                            onClick = {
-                                caseScores = caseScores + (c.title to caseScore)
-                                if (caseIndex + 1 < visibleCases.size) startCase(caseIndex + 1) else shiftDone = true
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (caseIndex + 1 < visibleCases.size) "الحالة التالية" else "تقرير المناوبة") }
-                    } else if (pendingFeedback != null) {
-                        val fb = pendingFeedback!!
-                        Card(
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (fb.points >= 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
-                            )
-                        ) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    if (fb.points >= 0) "إجراء صحيح (+${fb.points})" else "إجراء خاطئ (${fb.points})",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp
-                                )
-                                Text(fb.feedback, fontSize = 13.sp)
-                            }
-                        }
-                        Button(shape = MaterialTheme.shapes.medium,
-                            onClick = {
-                                if (pendingNextNode == null) {
-                                    caseEnded = true
-                                } else {
-                                    nodeId = pendingNextNode
-                                    pendingFeedback = null
-                                    pendingNextNode = null
-                                    pendingOutcome = null
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (pendingNextNode == null) "إنهاء الحالة" else "متابعة") }
-                    } else {
-                        Text(node.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        node.actions.forEach { action ->
-                            Button(shape = MaterialTheme.shapes.medium,
-                                onClick = {
-                                    caseScore += action.points
-                                    totalScore += action.points
-                                    if (action.points < 0) {
-                                        mistakes = mistakes + ErMistake(c.title, action.label, action.feedback)
-                                    }
-                                    pendingFeedback = action
-                                    pendingNextNode = action.nextNodeId
-                                    pendingOutcome = action.endOutcome
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text(action.label, fontSize = 13.sp) }
-                        }
-                    }
-                    } }
-                }
+                state.shiftDone -> erShiftReportItems(state, visibleCases.size)
+                state.caseIndex < 0 -> erCaseListItems(state, erCases, visibleCases, specialtyOrder, onOpenNightShift)
+                else -> erActiveCaseItem(state, visibleCases)
             }
         }
     }
 }
 
 @Composable
-private fun VitalsCard(v: ErVitals) {
+internal fun VitalsCard(v: ErVitals) {
     fun fmt(value: Int?, suffix: String): String = if (value == null) "—" else "$value$suffix"
     Card(shape = RoundedCornerShape(12.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

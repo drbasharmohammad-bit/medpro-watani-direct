@@ -48,14 +48,16 @@ private val DAWRA_YEAR_SUFFIX = Regex("""^(.+?)\s+(20\d{2})$""")
  */
 fun isNamedDawra(sessionName: String?): Boolean {
     val name = sessionName?.trim().orEmpty()
-    if (name.isEmpty()) return false
-    if (name.startsWith("دورة") || name.startsWith("دورات") || name.startsWith("بنك")) return false
-    if (name.contains("قديمة")) return false
-    val match = DAWRA_YEAR_SUFFIX.matchEntire(name) ?: return false
-    val head = match.groupValues[1]
+    val match = DAWRA_YEAR_SUFFIX.matchEntire(name)
     // The head must be Arabic words/spaces only — no digits, dashes
     // or parentheses (those mark the archival/range buckets).
-    return head.all { it.isLetter() || it.isWhitespace() }
+    return when {
+        name.isEmpty() -> false
+        name.startsWith("دورة") || name.startsWith("دورات") || name.startsWith("بنك") -> false
+        name.contains("قديمة") -> false
+        match == null -> false
+        else -> match.groupValues[1].all { it.isLetter() || it.isWhitespace() }
+    }
 }
 
 /** The 4-digit year a named dawra carries, or null. */
@@ -101,10 +103,10 @@ fun listDawrat(inputs: List<DawraSubjectSessions>): List<DawraInfo> {
     val present = HashMap<String, Int>()
     for (input in inputs) {
         for ((sessionName, count) in input.sessionCounts) {
-            if (count <= 0) continue
-            if (!isNamedDawra(sessionName)) continue
-            totals[sessionName] = (totals[sessionName] ?: 0) + count
-            present[sessionName] = (present[sessionName] ?: 0) + 1
+            if (count > 0 && isNamedDawra(sessionName)) {
+                totals[sessionName] = (totals[sessionName] ?: 0) + count
+                present[sessionName] = (present[sessionName] ?: 0) + 1
+            }
         }
     }
     return totals.map { (name, total) ->

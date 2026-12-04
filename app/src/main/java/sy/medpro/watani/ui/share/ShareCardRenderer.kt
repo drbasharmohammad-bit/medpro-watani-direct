@@ -176,52 +176,7 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         canvas.drawColor(IVORY)
         drawDecoration(canvas)
 
-        // ---- header band ----
-        val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = MAROON }
-        canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEADER_H, headerPaint)
-        // gold plus (medical cross), left side of the band
-        val plusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD }
-        val plusCx = PLUS_CENTER_X_PX
-        val plusCy = PLUS_CENTER_Y_PX
-        canvas.drawRoundRect(
-            RectF(
-                plusCx - PLUS_ARM_HALF_WIDTH_PX, plusCy - PLUS_ARM_HALF_HEIGHT_PX,
-                plusCx + PLUS_ARM_HALF_WIDTH_PX, plusCy + PLUS_ARM_HALF_HEIGHT_PX
-            ),
-            PLUS_CORNER_RADIUS_PX, PLUS_CORNER_RADIUS_PX, plusPaint
-        )
-        canvas.drawRoundRect(
-            RectF(
-                plusCx - PLUS_ARM_HALF_HEIGHT_PX, plusCy - PLUS_ARM_HALF_WIDTH_PX,
-                plusCx + PLUS_ARM_HALF_HEIGHT_PX, plusCy + PLUS_ARM_HALF_WIDTH_PX
-            ),
-            PLUS_CORNER_RADIUS_PX, PLUS_CORNER_RADIUS_PX, plusPaint
-        )
-        // brand (right-aligned, RTL start)
-        val brandLayout = layout(
-            "Med Pro",
-            textPaint(bold, LOGO_TEXT_SIZE_PX, Color.WHITE, bold = true),
-            (WIDTH - LOGO_AREA_WIDTH_PX - PADDING.toInt()),
-            lineSpacing = 1.1f
-        )
-        canvas.save()
-        canvas.translate(LOGO_TRANSLATE_X_PX, LOGO_TRANSLATE_Y_PX)
-        brandLayout.draw(canvas)
-        canvas.restore()
-        // subject pill: gold capsule, maroon text, under the brand
-        val pillPaint = textPaint(bold, PILL_TEXT_SIZE_PX, MAROON_DARK, bold = true)
-        val pillText = subjectLabel.ifBlank { "بنك الأسئلة" }
-        val pillTextWidth = pillPaint.measureText(pillText)
-        val pillW = pillTextWidth + PILL_WIDTH_PADDING_PX
-        val pillTop = PILL_TOP_PX
-        val pillLeft = WIDTH - PADDING - pillW
-        val pillBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD }
-        canvas.drawRoundRect(RectF(pillLeft, pillTop, pillLeft + pillW, pillTop + PILL_HEIGHT_PX), PILL_CORNER_RADIUS_PX, PILL_CORNER_RADIUS_PX, pillBg)
-        val pillLayout = layout(pillText, pillPaint, pillW.toInt() - PILL_TEXT_INSET_PX, lineSpacing = 1.0f)
-        canvas.save()
-        canvas.translate(pillLeft + PILL_TEXT_START_INSET_PX, pillTop + PILL_TEXT_TOP_INSET_PX)
-        pillLayout.draw(canvas)
-        canvas.restore()
+        drawShareHeader(canvas, bold, subjectLabel)
 
         // ---- body: pick the largest size step that fits ----
         val options = question.options.orEmpty()
@@ -230,35 +185,8 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         val bodyBottom = HEIGHT - FOOTER_H - QUESTION_BOTTOM_GAP_PX
         val available = (bodyBottom - bodyTop).toInt()
 
-        val steps = listOf(
-            QUESTION_TEXT_SIZE_LARGE_PX to OPTION_TEXT_SIZE_LARGE_PX,
-            QUESTION_TEXT_SIZE_MEDIUM_PX to OPTION_TEXT_SIZE_MEDIUM_PX,
-            QUESTION_TEXT_SIZE_SMALL_PX to OPTION_TEXT_SIZE_SMALL_PX
-        )
         var questionText = question.text?.trim().orEmpty()
-        var chosen: Triple<StaticLayout, List<StaticLayout>, Pair<Float, Float>>? = null
-        for ((qSize, oSize) in steps) {
-            val qLayout = layout(questionText, textPaint(regular, qSize, TEXT_DARK), contentWidth)
-            val oLayouts = options.map { layout(it, textPaint(regular, oSize, TEXT_DARK), optionTextWidth(oSize)) }
-            if (totalBodyHeight(qLayout, oLayouts) <= available) {
-                chosen = Triple(qLayout, oLayouts, qSize to oSize)
-                break
-            }
-        }
-        if (chosen == null) {
-            // Still overflowing at the smallest step: truncate the
-            // question with "…" until it fits (documented behaviour).
-            val (qSize, oSize) = steps.last()
-            val oLayouts = options.map { layout(it, textPaint(regular, oSize, TEXT_DARK), optionTextWidth(oSize)) }
-            var truncated = questionText
-            var qLayout = layout(truncated, textPaint(regular, qSize, TEXT_DARK), contentWidth)
-            while (totalBodyHeight(qLayout, oLayouts) > available && truncated.length > MIN_TRUNCATED_LENGTH_CHARS) {
-                truncated = truncated.dropLast(TRUNCATION_STEP_CHARS).trimEnd() + "…"
-                qLayout = layout(truncated, textPaint(regular, qSize, TEXT_DARK), contentWidth)
-            }
-            chosen = Triple(qLayout, oLayouts, qSize to oSize)
-        }
-        val (qLayout, oLayouts, sizes) = chosen
+        val (qLayout, oLayouts, sizes) = chooseShareLayouts(regular, questionText, options, contentWidth, available)
         val (_, optionSize) = sizes
 
         var y = bodyTop
@@ -268,73 +196,186 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         canvas.restore()
         y += qLayout.height + QUESTION_BOTTOM_GAP_PX
 
-        // ---- option cards ----
-        val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = MAROON; alpha = BORDER_ALPHA; style = Paint.Style.STROKE; strokeWidth = BORDER_STROKE_PX
-        }
-        val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = MAROON }
-        options.forEachIndexed { i, _ ->
-            val oLayout = oLayouts[i]
-            val cardH = oLayout.height + CARD_VERTICAL_PADDING_PX
-            val rect = RectF(PADDING, y, WIDTH - PADDING, y + cardH)
-            canvas.drawRoundRect(rect, CARD_CORNER_RADIUS_PX, CARD_CORNER_RADIUS_PX, cardPaint)
-            canvas.drawRoundRect(rect, CARD_CORNER_RADIUS_PX, CARD_CORNER_RADIUS_PX, borderPaint)
-            // badge circle at the RTL start (right side)
-            val badgeCx = WIDTH - PADDING - BADGE_CENTER_INSET_PX
-            val badgeCy = y + cardH / 2f
-            canvas.drawCircle(badgeCx, badgeCy, BADGE_RADIUS_PX, badgePaint)
-            val badgeLayout = layout(
-                labels[i],
-                textPaint(bold, optionSize * OPTION_TEXT_SCALE, Color.WHITE, bold = true),
-                OPTION_LETTER_BOX_SIZE_PX,
-                lineSpacing = 1.0f
-            )
-            canvas.save()
-            canvas.translate(badgeCx - TEXT_BASELINE_OFFSET_PX, badgeCy - badgeLayout.height / 2f)
-            badgeLayout.draw(canvas)
-            canvas.restore()
-            // option text, right-aligned block left of the badge
-            canvas.save()
-            canvas.translate(PADDING + OPTION_TEXT_START_INSET_PX, y + OPTION_TEXT_TOP_INSET_PX)
-            oLayout.draw(canvas)
-            canvas.restore()
-            y += cardH + CARD_GAP_PX
-        }
+        drawShareOptions(canvas, bold, labels, oLayouts, optionSize, y)
 
-        // ---- footer band: gold gradient ----
-        val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                0f, HEIGHT - FOOTER_H, WIDTH.toFloat(), HEIGHT.toFloat(),
-                GOLD, GOLD_DARK, Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(0f, HEIGHT - FOOTER_H, WIDTH.toFloat(), HEIGHT.toFloat(), footerPaint)
-        val footerTitle = layout(
-            "الجواب والشرح الكامل بالتطبيق",
-            textPaint(bold, FOOTER_TITLE_SIZE_PX, MAROON_DARK, bold = true),
-            contentWidth,
-            lineSpacing = 1.05f
-        )
-        canvas.save()
-        canvas.translate(PADDING, HEIGHT - FOOTER_H + FOOTER_TOP_GAP_PX)
-        footerTitle.draw(canvas)
-        canvas.restore()
-        val footerHandle = layout(
-            "t.me/medprowatain",
-            textPaint(regular, FOOTER_TEXT_SIZE_PX, MAROON_DARK),
-            contentWidth,
-            lineSpacing = 1.0f
-        )
-        canvas.save()
-        canvas.translate(PADDING, HEIGHT - FOOTER_H + FOOTER_TOP_GAP_PX + footerTitle.height + FOOTER_TEXT_GAP_PX)
-        footerHandle.draw(canvas)
-        canvas.restore()
+        drawShareFooter(canvas, regular, bold, contentWidth)
 
         return bitmap
     }
 
-    private fun optionTextWidth(optionSize: Float): Int {
+    /** The header band: maroon band, gold plus, brand and subject
+     * pill (batch 5.7 extraction, verbatim). */
+    private fun drawShareHeader(canvas: Canvas, bold: Typeface, subjectLabel: String) {
+    // ---- header band ----
+    val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = MAROON }
+    canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEADER_H, headerPaint)
+    // gold plus (medical cross), left side of the band
+    val plusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD }
+    val plusCx = PLUS_CENTER_X_PX
+    val plusCy = PLUS_CENTER_Y_PX
+    canvas.drawRoundRect(
+        RectF(
+            plusCx - PLUS_ARM_HALF_WIDTH_PX, plusCy - PLUS_ARM_HALF_HEIGHT_PX,
+            plusCx + PLUS_ARM_HALF_WIDTH_PX, plusCy + PLUS_ARM_HALF_HEIGHT_PX
+        ),
+        PLUS_CORNER_RADIUS_PX, PLUS_CORNER_RADIUS_PX, plusPaint
+    )
+    canvas.drawRoundRect(
+        RectF(
+            plusCx - PLUS_ARM_HALF_HEIGHT_PX, plusCy - PLUS_ARM_HALF_WIDTH_PX,
+            plusCx + PLUS_ARM_HALF_HEIGHT_PX, plusCy + PLUS_ARM_HALF_WIDTH_PX
+        ),
+        PLUS_CORNER_RADIUS_PX, PLUS_CORNER_RADIUS_PX, plusPaint
+    )
+    // brand (right-aligned, RTL start)
+    val brandLayout = layout(
+        "Med Pro",
+        textPaint(bold, LOGO_TEXT_SIZE_PX, Color.WHITE, bold = true),
+        (WIDTH - LOGO_AREA_WIDTH_PX - PADDING.toInt()),
+        lineSpacing = 1.1f
+    )
+    canvas.save()
+    canvas.translate(LOGO_TRANSLATE_X_PX, LOGO_TRANSLATE_Y_PX)
+    brandLayout.draw(canvas)
+    canvas.restore()
+    // subject pill: gold capsule, maroon text, under the brand
+    val pillPaint = textPaint(bold, PILL_TEXT_SIZE_PX, MAROON_DARK, bold = true)
+    val pillText = subjectLabel.ifBlank { "بنك الأسئلة" }
+    val pillTextWidth = pillPaint.measureText(pillText)
+    val pillW = pillTextWidth + PILL_WIDTH_PADDING_PX
+    val pillTop = PILL_TOP_PX
+    val pillLeft = WIDTH - PADDING - pillW
+    val pillBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD }
+    canvas.drawRoundRect(RectF(pillLeft, pillTop, pillLeft + pillW, pillTop + PILL_HEIGHT_PX), PILL_CORNER_RADIUS_PX, PILL_CORNER_RADIUS_PX, pillBg)
+    val pillLayout = layout(pillText, pillPaint, pillW.toInt() - PILL_TEXT_INSET_PX, lineSpacing = 1.0f)
+    canvas.save()
+    canvas.translate(pillLeft + PILL_TEXT_START_INSET_PX, pillTop + PILL_TEXT_TOP_INSET_PX)
+    pillLayout.draw(canvas)
+    canvas.restore()
+    }
+
+    /** Picks the largest size step whose layouts fit the body,
+     * truncating the question at the smallest step when needed
+     * (batch 5.7 extraction, verbatim). */
+    private fun chooseShareLayouts(
+        regular: Typeface,
+        questionTextIn: String,
+        options: List<String>,
+        contentWidth: Int,
+        available: Int
+    ): Triple<StaticLayout, List<StaticLayout>, Pair<Float, Float>> {
+        var questionText = questionTextIn
+    val steps = listOf(
+        QUESTION_TEXT_SIZE_LARGE_PX to OPTION_TEXT_SIZE_LARGE_PX,
+        QUESTION_TEXT_SIZE_MEDIUM_PX to OPTION_TEXT_SIZE_MEDIUM_PX,
+        QUESTION_TEXT_SIZE_SMALL_PX to OPTION_TEXT_SIZE_SMALL_PX
+    )
+    var questionText = question.text?.trim().orEmpty()
+    var chosen: Triple<StaticLayout, List<StaticLayout>, Pair<Float, Float>>? = null
+    for ((qSize, oSize) in steps) {
+        val qLayout = layout(questionText, textPaint(regular, qSize, TEXT_DARK), contentWidth)
+        val oLayouts = options.map { layout(it, textPaint(regular, oSize, TEXT_DARK), optionTextWidth()) }
+        if (totalBodyHeight(qLayout, oLayouts) <= available) {
+            chosen = Triple(qLayout, oLayouts, qSize to oSize)
+            break
+        }
+    }
+    if (chosen == null) {
+        // Still overflowing at the smallest step: truncate the
+        // question with "…" until it fits (documented behaviour).
+        val (qSize, oSize) = steps.last()
+        val oLayouts = options.map { layout(it, textPaint(regular, oSize, TEXT_DARK), optionTextWidth()) }
+        var truncated = questionText
+        var qLayout = layout(truncated, textPaint(regular, qSize, TEXT_DARK), contentWidth)
+        while (totalBodyHeight(qLayout, oLayouts) > available && truncated.length > MIN_TRUNCATED_LENGTH_CHARS) {
+            truncated = truncated.dropLast(TRUNCATION_STEP_CHARS).trimEnd() + "…"
+            qLayout = layout(truncated, textPaint(regular, qSize, TEXT_DARK), contentWidth)
+        }
+        chosen = Triple(qLayout, oLayouts, qSize to oSize)
+    }
+        return chosen
+    }
+
+    /** The option cards (batch 5.7 extraction, verbatim). */
+    private fun drawShareOptions(
+        canvas: Canvas,
+        bold: Typeface,
+        labels: List<String>,
+        oLayouts: List<StaticLayout>,
+        optionSize: Float,
+        startY: Float
+    ) {
+        var y = startY
+    // ---- option cards ----
+    val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = MAROON; alpha = BORDER_ALPHA; style = Paint.Style.STROKE; strokeWidth = BORDER_STROKE_PX
+    }
+    val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = MAROON }
+    options.forEachIndexed { i, _ ->
+        val oLayout = oLayouts[i]
+        val cardH = oLayout.height + CARD_VERTICAL_PADDING_PX
+        val rect = RectF(PADDING, y, WIDTH - PADDING, y + cardH)
+        canvas.drawRoundRect(rect, CARD_CORNER_RADIUS_PX, CARD_CORNER_RADIUS_PX, cardPaint)
+        canvas.drawRoundRect(rect, CARD_CORNER_RADIUS_PX, CARD_CORNER_RADIUS_PX, borderPaint)
+        // badge circle at the RTL start (right side)
+        val badgeCx = WIDTH - PADDING - BADGE_CENTER_INSET_PX
+        val badgeCy = y + cardH / 2f
+        canvas.drawCircle(badgeCx, badgeCy, BADGE_RADIUS_PX, badgePaint)
+        val badgeLayout = layout(
+            labels[i],
+            textPaint(bold, optionSize * OPTION_TEXT_SCALE, Color.WHITE, bold = true),
+            OPTION_LETTER_BOX_SIZE_PX,
+            lineSpacing = 1.0f
+        )
+        canvas.save()
+        canvas.translate(badgeCx - TEXT_BASELINE_OFFSET_PX, badgeCy - badgeLayout.height / 2f)
+        badgeLayout.draw(canvas)
+        canvas.restore()
+        // option text, right-aligned block left of the badge
+        canvas.save()
+        canvas.translate(PADDING + OPTION_TEXT_START_INSET_PX, y + OPTION_TEXT_TOP_INSET_PX)
+        oLayout.draw(canvas)
+        canvas.restore()
+        y += cardH + CARD_GAP_PX
+    }
+    }
+
+    /** The footer band: gold gradient with title + handle (batch
+     * 5.7 extraction, verbatim). */
+    private fun drawShareFooter(canvas: Canvas, regular: Typeface, bold: Typeface, contentWidth: Int) {
+    // ---- footer band: gold gradient ----
+    val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = LinearGradient(
+            0f, HEIGHT - FOOTER_H, WIDTH.toFloat(), HEIGHT.toFloat(),
+            GOLD, GOLD_DARK, Shader.TileMode.CLAMP
+        )
+    }
+    canvas.drawRect(0f, HEIGHT - FOOTER_H, WIDTH.toFloat(), HEIGHT.toFloat(), footerPaint)
+    val footerTitle = layout(
+        "الجواب والشرح الكامل بالتطبيق",
+        textPaint(bold, FOOTER_TITLE_SIZE_PX, MAROON_DARK, bold = true),
+        contentWidth,
+        lineSpacing = 1.05f
+    )
+    canvas.save()
+    canvas.translate(PADDING, HEIGHT - FOOTER_H + FOOTER_TOP_GAP_PX)
+    footerTitle.draw(canvas)
+    canvas.restore()
+    val footerHandle = layout(
+        "t.me/medprowatain",
+        textPaint(regular, FOOTER_TEXT_SIZE_PX, MAROON_DARK),
+        contentWidth,
+        lineSpacing = 1.0f
+    )
+    canvas.save()
+    canvas.translate(PADDING, HEIGHT - FOOTER_H + FOOTER_TOP_GAP_PX + footerTitle.height + FOOTER_TEXT_GAP_PX)
+    footerHandle.draw(canvas)
+    canvas.restore()
+    }
+
+
+    private fun optionTextWidth(): Int {
         // card width minus: card side padding (28+28), badge zone (~118)
         return (WIDTH - (PADDING * 2) - TEXT_WIDTH_LOGO_RESERVE_PX - WIDGET_TEXT_RESERVE_PX).toInt()
     }

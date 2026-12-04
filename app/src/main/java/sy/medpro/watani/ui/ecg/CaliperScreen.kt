@@ -70,91 +70,11 @@ fun CaliperScreen(envelope: EcgEnvelope, onBack: () -> Unit) {
                 Text("لا شرائط متاحة للقياس بعد.", fontSize = 14.sp)
                 return@Column
             }
-            // Strip picker: a wrapping FlowRow at natural chip width.
-            // The previous plain Row squeezed every chip into the
-            // remaining row width on narrow screens — the labels were
-            // measured a few dp wide and stacked glyph-over-glyph in a
-            // tall narrow box (doctor's device screenshot, 1.2.4).
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                strips.take(STRIP_PICKER_MAX).forEach { candidate ->
-                    SuggestionChip(
-                        onClick = { selectedStripId = candidate.id },
-                        label = {
-                            Text(
-                                patternsById[candidate.patternId]?.ar ?: (candidate.id ?: "شريط"),
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    )
-                }
-            }
-            val stripBlock: @Composable () -> Unit = {
-            EcgCalipersView(
-                strip = strip,
-                modifier = Modifier.fillMaxWidth().height(150.dp),
-                onMeasurement = { ms, hr ->
-                    readout = "Δt بين الفرجارين: ${ms.toInt()} مللي ثانية" +
-                        if (hr > 0) "\nلو وُضعا على نبضتين متتاليتين: المعدّل ≈ ${hr.toInt()}/دقيقة" else ""
-                }
+            CaliperStripPicker(
+                strips = strips,
+                patternsById = patternsById,
+                onSelect = { selectedStripId = it }
             )
-            if (readout.isNotBlank()) {
-                Text(readout, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = brandInk())
-            }
-            Text(
-                "تلميح: الفرجار يلتصق بأقرب قمّة عند إفلاته. جرّب قياس PR (من بداية P إلى بداية QRS) وQT (من بداية QRS إلى نهاية T).",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            }
-            val qtcCard: @Composable () -> Unit = {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("حاسبة QTc (بازيت)", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(
-                            value = qtText,
-                            onValueChange = { qtText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                            label = { Text("QT (ms)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.weight(1f),
-                            singleLine = true
-                        )
-                        OutlinedTextField(
-                            value = rrText,
-                            onValueChange = { rrText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                            label = { Text("RR (ms)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.weight(1f),
-                            singleLine = true
-                        )
-                    }
-                    if (qtc != null && qtc > 0) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            "QTc ≈ ${qtc.toInt()}ms" + when {
-                                qtc > QTC_PROLONGED_THRESHOLD_MS -> " — مطوَّل، راجع الأسباب (شوارد/أدوية/خلقي)."
-                                qtc < QTC_SHORT_THRESHOLD_MS -> " — قصير، راجع الشوارد والسياق."
-                                else -> " — ضمن الحدود المعتادة."
-                            },
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            }
-            }
             // Tablet pass (1.2.5): at ≥840 dp window width the strip and
             // the QTc bench sit side by side; narrower windows keep the
             // stacked phone order. Width-keyed, never orientation-keyed.
@@ -163,12 +83,144 @@ fun CaliperScreen(envelope: EcgEnvelope, onBack: () -> Unit) {
                     Column(
                         modifier = Modifier.weight(STRIP_COLUMN_WEIGHT),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) { stripBlock() }
-                    Box(modifier = Modifier.weight(1f)) { qtcCard() }
+                    ) {
+                        CaliperStripBlock(strip = strip, readout = readout, onReadout = { readout = it })
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        CaliperQtcCard(
+                            qtText = qtText,
+                            rrText = rrText,
+                            onQtChange = { qtText = it },
+                            onRrChange = { rrText = it },
+                            qtc = qtc
+                        )
+                    }
                 }
             } else {
-                stripBlock()
-                qtcCard()
+                CaliperStripBlock(strip = strip, readout = readout, onReadout = { readout = it })
+                CaliperQtcCard(
+                    qtText = qtText,
+                    rrText = rrText,
+                    onQtChange = { qtText = it },
+                    onRrChange = { rrText = it },
+                    qtc = qtc
+                )
+            }
+        }
+    }
+}
+
+/** The strip picker chips (batch 5.7 extraction of [CaliperScreen]'s
+ * picker block, verbatim). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CaliperStripPicker(
+    strips: List<sy.medpro.watani.data.EcgStripDto>,
+    patternsById: Map<String?, sy.medpro.watani.data.EcgPatternDto>,
+    onSelect: (String?) -> Unit
+) {
+    // Strip picker: a wrapping FlowRow at natural chip width.
+    // The previous plain Row squeezed every chip into the
+    // remaining row width on narrow screens — the labels were
+    // measured a few dp wide and stacked glyph-over-glyph in a
+    // tall narrow box (doctor's device screenshot, 1.2.4).
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        strips.take(STRIP_PICKER_MAX).forEach { candidate ->
+            SuggestionChip(
+                onClick = { onSelect(candidate.id) },
+                label = {
+                    Text(
+                        patternsById[candidate.patternId]?.ar ?: (candidate.id ?: "شريط"),
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            )
+        }
+    }
+}
+
+/** The caliper strip + readout block (batch 5.7 extraction of
+ * [CaliperScreen]'s strip block, verbatim). */
+@Composable
+private fun CaliperStripBlock(
+    strip: sy.medpro.watani.data.EcgStripDto,
+    readout: String,
+    onReadout: (String) -> Unit
+) {
+    EcgCalipersView(
+        strip = strip,
+        modifier = Modifier.fillMaxWidth().height(150.dp),
+        onMeasurement = { ms, hr ->
+            onReadout(
+                "Δt بين الفرجارين: ${ms.toInt()} مللي ثانية" +
+                    if (hr > 0) "\nلو وُضعا على نبضتين متتاليتين: المعدّل ≈ ${hr.toInt()}/دقيقة" else ""
+            )
+        }
+    )
+    if (readout.isNotBlank()) {
+        Text(readout, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = brandInk())
+    }
+    Text(
+        "تلميح: الفرجار يلتصق بأقرب قمّة عند إفلاته. جرّب قياس PR (من بداية P إلى بداية QRS) وQT (من بداية QRS إلى نهاية T).",
+        fontSize = 12.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+/** The Bazett QTc calculator card (batch 5.7 extraction of
+ * [CaliperScreen]'s QTc block, verbatim). */
+@Composable
+private fun CaliperQtcCard(
+    qtText: String,
+    rrText: String,
+    onQtChange: (String) -> Unit,
+    onRrChange: (String) -> Unit,
+    qtc: Double?
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("حاسبة QTc (بازيت)", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = qtText,
+                    onValueChange = { onQtChange(it.filter { ch -> ch.isDigit() || ch == '.' }) },
+                    label = { Text("QT (ms)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = rrText,
+                    onValueChange = { onRrChange(it.filter { ch -> ch.isDigit() || ch == '.' }) },
+                    label = { Text("RR (ms)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f),
+                    singleLine = true
+                )
+            }
+            if (qtc != null && qtc > 0) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "QTc ≈ ${qtc.toInt()}ms" + when {
+                        qtc > QTC_PROLONGED_THRESHOLD_MS -> " — مطوَّل، راجع الأسباب (شوارد/أدوية/خلقي)."
+                        qtc < QTC_SHORT_THRESHOLD_MS -> " — قصير، راجع الشوارد والسياق."
+                        else -> " — ضمن الحدود المعتادة."
+                    },
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
     }

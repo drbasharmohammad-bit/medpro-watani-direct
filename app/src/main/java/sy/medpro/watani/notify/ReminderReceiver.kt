@@ -48,42 +48,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
                 ReminderScheduler.rescheduleAll(appContext)
             }
-            ReminderScheduler.ACTION_QUESTION -> {
-                // 1.2.31 crash hardening: pickToday sweeps, decrypts
-                // and parses the downloaded banks (DailyChallengeSource
-                // .loadPool) — seconds of IO on a big install. Running
-                // it synchronously here put that whole sweep on the
-                // broadcast MAIN thread (ANR / broadcast timeout, and
-                // the process could be killed mid-post). The work now
-                // runs async on IO under goAsync; rescheduling is in
-                // the finally so tomorrow's alarm is planted even if
-                // today's pick fails.
-                val pending = goAsync()
-                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                    try {
-                        val config = ReminderSettings.config(appContext)
-                        if (config.questionEnabled) {
-                            val pick = DailyChallengeSource.pickToday(appContext)
-                            if (pick != null) {
-                                val (subject, question) = pick
-                                val text = question.text?.takeIf { it.isNotBlank() }
-                                if (text != null) {
-                                    StudyNotifications.postDailyQuestion(appContext, subject, text)
-                                }
-                            }
-                        }
-                    } catch (_: Exception) {
-                        // A failed pick loses today's question only —
-                        // never the process, never tomorrow's alarm.
-                    } finally {
-                        try {
-                            ReminderScheduler.rescheduleAll(appContext)
-                        } catch (_: Exception) {
-                        }
-                        pending.finish()
-                    }
-                }
-            }
+            ReminderScheduler.ACTION_QUESTION -> handleQuestionAlarm(appContext)
             ReminderScheduler.ACTION_SNOOZE -> {
                 // تأجيل المنبّه القوي: إعادة نشر تذكير الدراسة مرة
                 // واحدة بنفس سطحه المختار، بلا مساس بالجدولة اليومية.
@@ -92,28 +57,69 @@ class ReminderReceiver : BroadcastReceiver() {
                     postStudyReminderNow(appContext)
                 }
             }
-            ReminderScheduler.ACTION_MIDNIGHT -> {
-                // 1.2.31: widget rendering decodes/draws the photo
-                // backgrounds per placed instance — real work that
-                // does not belong on the broadcast main thread
-                // either. Same goAsync + IO treatment.
-                val pending = goAsync()
-                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                    try {
-                        Widgets.updateAll(appContext)
-                        StudyNotifications.refreshCountdownCard(appContext)
-                    } catch (_: Exception) {
-                    } finally {
-                        try {
-                            ReminderScheduler.rescheduleAll(appContext)
-                        } catch (_: Exception) {
+            ReminderScheduler.ACTION_MIDNIGHT -> handleMidnightAlarm(appContext)
+        }
+    }
+
+    private fun handleQuestionAlarm(appContext: Context) {
+        // 1.2.31 crash hardening: pickToday sweeps, decrypts
+        // and parses the downloaded banks (DailyChallengeSource
+        // .loadPool) — seconds of IO on a big install. Running
+        // it synchronously here put that whole sweep on the
+        // broadcast MAIN thread (ANR / broadcast timeout, and
+        // the process could be killed mid-post). The work now
+        // runs async on IO under goAsync; rescheduling is in
+        // the finally so tomorrow's alarm is planted even if
+        // today's pick fails.
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                val config = ReminderSettings.config(appContext)
+                if (config.questionEnabled) {
+                    val pick = DailyChallengeSource.pickToday(appContext)
+                    if (pick != null) {
+                        val (subject, question) = pick
+                        val text = question.text?.takeIf { it.isNotBlank() }
+                        if (text != null) {
+                            StudyNotifications.postDailyQuestion(appContext, subject, text)
                         }
-                        pending.finish()
                     }
                 }
+            } catch (_: Exception) {
+                // A failed pick loses today's question only —
+                // never the process, never tomorrow's alarm.
+            } finally {
+                try {
+                    ReminderScheduler.rescheduleAll(appContext)
+                } catch (_: Exception) {
+                }
+                pending.finish()
             }
         }
     }
+
+
+    private fun handleMidnightAlarm(appContext: Context) {
+        // 1.2.31: widget rendering decodes/draws the photo
+        // backgrounds per placed instance — real work that
+        // does not belong on the broadcast main thread
+        // either. Same goAsync + IO treatment.
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                Widgets.updateAll(appContext)
+                StudyNotifications.refreshCountdownCard(appContext)
+            } catch (_: Exception) {
+            } finally {
+                try {
+                    ReminderScheduler.rescheduleAll(appContext)
+                } catch (_: Exception) {
+                }
+                pending.finish()
+            }
+        }
+    }
+
 
     private fun postStudyReminderNow(appContext: Context) {
         val snapshot = DailyGoalEngine.snapshot(appContext)
