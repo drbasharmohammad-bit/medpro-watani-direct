@@ -17,6 +17,12 @@ import kotlinx.coroutines.withContext
  * downloaded pack nor a manifest download is available — the server
  * pack always wins when present.
  */
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — the
+// bundled-read catch is the S14/T24 host-class family cover, lost when
+// this function left the class; the read is fail-closed — any failure
+// returns null = «unavailable», the fallback of the same failure kind,
+// and the caller falls back to the downloaded/server pack.
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
 suspend fun WataniPackRepository.getBundledEcgEnvelope(): EcgEnvelope? = withContext(Dispatchers.IO) {
     try {
         val jsonString = context.assets.open("ecg_sample.json")
@@ -52,6 +58,12 @@ suspend fun WataniPackRepository.getOsceProcedures(): List<ProcedureDto>? =
  * Used ONLY when neither the downloaded pack nor a manifest
  * download is available — the server pack always wins when present.
  */
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — the
+// bundled-read catch is the S14/T24 host-class family cover, lost when
+// this function left the class; the read is fail-closed — any failure
+// returns null = «unavailable», the fallback of the same failure kind,
+// and the caller falls back to the downloaded/server pack.
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
 suspend fun WataniPackRepository.getBundledOsceProcedures(): List<ProcedureDto>? = withContext(Dispatchers.IO) {
     try {
         val jsonString = context.assets.open("osce_procedures_sample.json")
@@ -87,6 +99,12 @@ suspend fun WataniPackRepository.getDosingDrills(): List<DosingDrillDto>? =
  * drills (adult + pediatric) used ONLY when neither the downloaded
  * pack nor a manifest download is available.
  */
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — the
+// bundled-read catch is the S14/T24 host-class family cover, lost when
+// this function left the class; the read is fail-closed — any failure
+// returns null = «unavailable», the fallback of the same failure kind,
+// and the caller falls back to the downloaded/server pack.
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
 suspend fun WataniPackRepository.getBundledDosingDrills(): List<DosingDrillDto>? = withContext(Dispatchers.IO) {
     try {
         val jsonString = context.assets.open("dosing_drills_sample.json")

@@ -36,6 +36,12 @@ suspend fun WataniPackRepository.conceptsServerStatus(): Pair<Int?, Boolean> =
  * entry; the UI shows the explicit «تعذّر التحقق» card whenever
  * it is false, so the section never disappears silently again.
  */
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — the
+// status-read catch is the S14/T24 host-class family cover, lost when
+// this function left the class; the read is fail-closed — any failure
+// returns ConceptsServerStatus(known = false), the fallback of the same
+// failure kind, which the UI renders as its «تعذّر التحقق» card.
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
 suspend fun WataniPackRepository.conceptsServerStatusDetailed(): ConceptsServerStatus =
     withContext(Dispatchers.IO) {
         try {
@@ -85,6 +91,13 @@ suspend fun WataniPackRepository.conceptsServerStatusDetailed(): ConceptsServerS
  * Cancellation propagates: the manager's cancel is real, and
  * this function never converts it into a failure result.
  */
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — the
+// download catch is the S14/T24 host-class family cover, lost when this
+// function left the class; the read/download is fail-closed — any
+// failure returns ConceptsPackDownloadResult(false, 0), the fallback of
+// the same failure kind, and CancellationException is rethrown by its
+// own catch before the generic one (§1.1-4), never swallowed.
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
 suspend fun WataniPackRepository.downloadConceptsPack(
     onProgress: (Float) -> Unit = {},
     onImagesProgress: (done: Int, total: Int) -> Unit = { _, _ -> }

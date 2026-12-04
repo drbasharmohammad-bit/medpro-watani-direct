@@ -14,6 +14,12 @@ suspend fun WataniMediaDownloadRepository.getAuscultationArEnvelope(): Auscultat
     moshi.adapter(AuscultationArEnvelope::class.java).fromJson(it)
 }
 
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — the
+// parse catch is the S14/T24 host-class family cover, lost when this
+// function left the class; the read is fail-closed — a parse failure
+// settles parsed = null, which the validation below converts to a
+// visible Result.failure (the fallback is of the same failure kind).
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
 suspend fun WataniMediaDownloadRepository.downloadAuscultationAr(): Result<AuscultationArEnvelope> = withContext(Dispatchers.IO) {
     val file = host.getSectionFile("auscultation_ar.json")
     val tempFile = File(file.parentFile, "${file.name}.tmp")
