@@ -1,5 +1,10 @@
 package sy.medpro.watani.ui.concepts
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,14 +21,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.ConceptUnitDto
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
+import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
+import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * Card/row children of the concepts list screens (Wave 5 cluster
@@ -79,7 +88,7 @@ internal fun ConceptsDownloadAction(
  * the topic title, counts and chevron), verbatim from the screen
  * (batch 5.3 LongMethod cure). */
 @Composable
-internal fun ConceptTopicRow(unit: ConceptUnitDto, onUnitClick: (String) -> Unit) {
+internal fun ConceptTopicRow(idx: Int, unit: ConceptUnitDto, onUnitClick: (String) -> Unit) {
     sy.medpro.watani.ui.library.LibCard(
         modifier = Modifier.fillMaxWidth(),
         radius = 20.dp,

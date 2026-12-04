@@ -128,7 +128,7 @@ class ExplanationRepository(
     @Volatile
     private var lastIndexRefreshMs: Long = 0L
 
-    private companion object {
+    internal companion object {
         // Wave5-C4: named constants (values byte-identical).
         internal const val HTTP_PARTIAL_CONTENT = 206
         internal const val HTTP_UNAUTHORIZED = 401
@@ -490,7 +490,7 @@ class ExplanationRepository(
         }
     }
 
-    private fun readIndexFromDisk(diskFile: File): Result<ExplanationIndex?>? {
+    internal fun readIndexFromDisk(diskFile: File): Result<ExplanationIndex?>? {
         // Phase-2b: central decrypting read — a legacy plaintext
         // index.json is migrated to encrypted form on this read.
         val text = if (diskFile.exists()) {

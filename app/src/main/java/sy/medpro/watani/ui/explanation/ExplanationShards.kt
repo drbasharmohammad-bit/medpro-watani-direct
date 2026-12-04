@@ -170,9 +170,6 @@ internal fun ExplanationRepository.memoryCachedShard(
 }
 
 /**
-
-
-/**
  * Resumable shard download: sends Range from the kept partial file
  * (the gateway serves 206 from its cache) and KEEPS the partial file
  * on failure, so the next attempt resumes instead of restarting an

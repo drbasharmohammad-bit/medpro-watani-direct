@@ -741,7 +741,7 @@ fun ConceptsTopicsScreen(
                 Spacer(modifier = Modifier.height(4.dp))
             }
             items(topics.size, key = { idx -> topics[idx].id ?: topics[idx].topic ?: idx }) { idx ->
-                ConceptTopicRow(unit = topics[idx], onUnitClick = onUnitClick)
+                ConceptTopicRow(idx = idx, unit = topics[idx], onUnitClick = onUnitClick)
             }
         }
     }

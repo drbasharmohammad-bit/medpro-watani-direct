@@ -396,6 +396,7 @@ internal fun DdxCaseList(
             items(filtered, key = { it.id ?: (it.titleAr ?: "") }) { c ->
                 DdxCaseCard(case = c, record = attemptRecords[c.id], onClick = { callbacks.onSelectCase(c.id) })
             }
+            }
         }
     }
 }
@@ -474,4 +475,3 @@ internal fun DdxCaseCard(case: DdxCaseDto, record: DdxAttemptRecord?, onClick: (
                 }
             }
         }
-}

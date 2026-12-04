@@ -40,7 +40,6 @@ import sy.medpro.watani.data.FirstAidIndexDto
 import sy.medpro.watani.data.FirstAidIntegrationDto
 import sy.medpro.watani.data.FirstAidUnitLinkDto
 import sy.medpro.watani.data.FirstAidUnitPackageDto
-import sy.medpro.watani.ui.theme.FaColors
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
@@ -76,7 +75,7 @@ data class FaUnitHomeNav(
 )
 
 /** Action callbacks of the unit home. */
-data class FaUnitHomeActions(
+internal data class FaUnitHomeActions(
     val onStage: (FaStage) -> Unit,
     val onOpenBooklet: (FirstAidBookletDto) -> Unit,
     val onBankAction: () -> Unit
@@ -489,6 +488,7 @@ if (topics.isNotEmpty()) {
 }
 }
 
+@Composable
 internal fun FaFlowStep(
     number: Int,
     r: FaStepRowData,
@@ -524,13 +524,6 @@ internal fun FaFlowStep(
                 }
             }
             FaFlowStepStateChip(r)
-                fg = when (r.state) {
-                    FaStepState.DONE -> faGreenText()
-                    FaStepState.NOW -> faCodeText()
-                    FaStepState.NEXT -> faCodeText()
-                },
-                modifier = Modifier.padding(top = 4.dp)
-            )
         }
         if (!last) {
             Box(

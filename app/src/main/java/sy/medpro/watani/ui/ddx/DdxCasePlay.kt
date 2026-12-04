@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -321,7 +322,7 @@ internal fun DdxPlaySection(
     val allRevealed = play.revealedCount >= play.stages.size
     val workingKeys = play.working.mapNotNull { it.keyEn?.let { en -> ddxMatchKey(en) } }.toSet()
     // Revealed stages stay visible; reveal is strictly in order.
-    stages.take(revealedCount).forEach { stage ->        DdxStageCard(stage)
+    play.stages.take(play.revealedCount).forEach { stage ->        DdxStageCard(stage)
     }
     if (!allRevealed && play.phase == 0) {
         val nextStage = play.stages.getOrNull(play.revealedCount)

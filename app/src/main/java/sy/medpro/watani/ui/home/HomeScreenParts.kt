@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.DownloadedSectionEntity
 import sy.medpro.watani.data.ManifestFileEntry
 import sy.medpro.watani.data.isSectionUpToDate
-import sy.medpro.watani.ui.AppTab
+import sy.medpro.watani.ui.viewmodel.AppTab
 import sy.medpro.watani.ui.cases.CasesScreen
 import sy.medpro.watani.ui.PremiumListSkeleton
 import sy.medpro.watani.ui.library.LibColors

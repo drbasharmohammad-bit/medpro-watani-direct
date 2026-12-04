@@ -102,7 +102,7 @@ internal fun readDdxAttemptRecords(context: Context): Map<String, DdxAttemptReco
     }
 }
 
-private fun saveDdxFirstAttempt(context: Context, record: DdxAttemptRecord) {
+internal fun saveDdxFirstAttempt(context: Context, record: DdxAttemptRecord) {
     try {
         val prefs = context.getSharedPreferences(DDX_PREFS_NAME, Context.MODE_PRIVATE)
         val existing = readDdxAttemptRecords(context)
@@ -135,13 +135,13 @@ private fun saveDdxFirstAttempt(context: Context, record: DdxAttemptRecord) {
     }
 }
 
-private fun ddxDifficultyLabel(difficulty: String?): String = when (difficulty) {
+internal fun ddxDifficultyLabel(difficulty: String?): String = when (difficulty) {
     "core" -> "أساسي"
     "advanced" -> "متقدّم"
     else -> difficulty ?: ""
 }
 
-private fun ddxSexLabel(sex: String?): String = when (sex) {
+internal fun ddxSexLabel(sex: String?): String = when (sex) {
     "male" -> "ذكر"
     "female" -> "أنثى"
     else -> sex ?: ""
@@ -222,6 +222,18 @@ internal fun isFreeTextDiagnosis(
     it.diagnosisAr.trim() == query.trim() ||
         ddxMatchKey(it.diagnosisEn) == ddxMatchKey(query)
 }
+
+/** Row-state bundle of [DdxWorkingRow] (batch 5.3 parameter
+ * bundle — the declaration the extraction referenced but never
+ * wrote; fields copy the original DdxWorkingRow parameters
+ * verbatim). */
+internal data class DdxRankRowState(
+    val index: Int,
+    val entry: DdxListEntry,
+    val isFirst: Boolean,
+    val isLast: Boolean,
+    val mnmChecked: Boolean?
+)
 
 @Composable
 internal fun DdxWorkingRow(
