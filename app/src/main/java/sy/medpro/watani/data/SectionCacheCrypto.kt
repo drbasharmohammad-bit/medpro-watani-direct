@@ -44,7 +44,7 @@ import java.io.File
 object SectionCacheCrypto {
 
     /** Encrypts verified plaintext [bytes] into [file] (atomic). */
-    fun writeBytes(context: Context, file: File, bytes: ByteArray): Boolean {
+    fun writeBytes(file: File, bytes: ByteArray): Boolean {
         file.parentFile?.mkdirs()
         return ContentEncryption.encryptBytesToFile(bytes, file)
     }
@@ -52,14 +52,14 @@ object SectionCacheCrypto {
     /** Encrypts a verified plaintext FILE into [file] with the
      * streaming GCM path (ContentEncryption.encryptFile) — the
      * plaintext is never loaded into memory (1.2.70 D5). */
-    fun writeFile(context: Context, file: File, plainFile: File): Boolean {
+    fun writeFile(file: File, plainFile: File): Boolean {
         file.parentFile?.mkdirs()
         return ContentEncryption.encryptFile(plainFile, file)
     }
 
     /** Encrypts verified plaintext [text] into [file] (atomic). */
-    fun writeText(context: Context, file: File, text: String): Boolean =
-        writeBytes(context, file, text.toByteArray(Charsets.UTF_8))
+    fun writeText(file: File, text: String): Boolean =
+        writeBytes(file, text.toByteArray(Charsets.UTF_8))
 
     private const val PREFS_NAME = "section_cache_crypto"
     private const val KEY_LEGACY_CUTOFF = "legacy_cutoff_ms"
@@ -96,28 +96,34 @@ object SectionCacheCrypto {
 
     fun readText(context: Context, file: File): String? {
         if (!file.exists()) return null
-        if (file.length() > STREAM_READ_THRESHOLD_BYTES) {
-            readTextStreaming(context, file)?.let { return it }
-            // Streaming failed: fall through to the in-memory path —
-            // it also owns the legacy-plaintext decision below, so a
-            // large LEGACY file still migrates exactly as before.
+        val decrypted = if (file.length() > STREAM_READ_THRESHOLD_BYTES) {
+            // Streaming first; on failure the in-memory path below
+            // also owns the legacy-plaintext decision, so a large
+            // LEGACY file still migrates exactly as before.
+            readTextStreaming(file) ?: ContentEncryption.decryptFileToText(file)
+        } else {
+            ContentEncryption.decryptFileToText(file)
         }
-        ContentEncryption.decryptFileToText(file)?.let { return it }
-        // Legacy plaintext (pre-hardening cache): accept only real JSON
-        // text that predates this install's encrypted store (SEC-S8
-        // bound), then immediately re-save it encrypted.
-        if (!isLegacyWindowOpen(file.lastModified(), legacyCutoffMs(context))) {
-            return null
+        return decrypted ?: readLegacyText(context, file)
+    }
+
+    // Legacy plaintext (pre-hardening cache): accept only real JSON
+    // text that predates this install's encrypted store (SEC-S8
+    // bound), then immediately re-save it encrypted.
+    private fun readLegacyText(context: Context, file: File): String? {
+        val plain = if (isLegacyWindowOpen(file.lastModified(), legacyCutoffMs(context))) {
+            try {
+                file.readText(Charsets.UTF_8)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
         }
-        val plain = try {
-            file.readText(Charsets.UTF_8)
-        } catch (_: Exception) {
-            return null
-        }
-        val trimmed = plain.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
-        if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return null
-        writeText(context, file, plain)
-        return plain
+        return plain?.takeIf { text ->
+            val trimmed = text.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
+            trimmed.startsWith("{") || trimmed.startsWith("[")
+        }?.also { writeText(file, it) }
     }
 
     /** 1.2.70 M4b streaming read: decrypts [file] to a temp plaintext
@@ -125,7 +131,7 @@ object SectionCacheCrypto {
      * (ContentEncryption.decryptFile — same key, same IV+tag format),
      * reads the text from that file, and always deletes the temp.
      * Returns null on any failure (caller falls back). */
-    private fun readTextStreaming(context: Context, file: File): String? {
+    private fun readTextStreaming(file: File): String? {
         val tmp = File(file.parentFile, file.name + ".stream.tmp")
         return try {
             if (!ContentEncryption.decryptFile(file, tmp)) return null

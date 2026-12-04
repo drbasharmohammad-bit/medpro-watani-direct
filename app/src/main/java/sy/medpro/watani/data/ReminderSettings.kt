@@ -43,23 +43,23 @@ object ReminderSettings {
 
     private const val DEFAULT_REMINDER_HOUR = 19
     private const val DEFAULT_QUESTION_HOUR = 8
-    private const val HOUR_OF_DAY_MAX = 23
-    private const val MINUTE_OF_HOUR_MAX = 59
+    internal const val HOUR_OF_DAY_MAX = 23
+    internal const val MINUTE_OF_HOUR_MAX = 59
     private const val PREFS_NAME = "watani_reminder_settings"
     private const val KEY_STUDY_ENABLED = "study_enabled"
     private const val KEY_MISTAKES_ENABLED = "mistakes_enabled"
-    private const val KEY_HOUR = "hour"
-    private const val KEY_MINUTE = "minute"
+    internal const val KEY_HOUR = "hour"
+    internal const val KEY_MINUTE = "minute"
     private const val KEY_COUNTDOWN_ENABLED = "countdown_card_enabled"
     private const val KEY_QUESTION_ENABLED = "question_enabled"
-    private const val KEY_QUESTION_HOUR = "question_hour"
-    private const val KEY_QUESTION_MINUTE = "question_minute"
-    private const val KEY_MISTAKES_HOUR = "mistakes_hour"
-    private const val KEY_MISTAKES_MINUTE = "mistakes_minute"
+    internal const val KEY_QUESTION_HOUR = "question_hour"
+    internal const val KEY_QUESTION_MINUTE = "question_minute"
+    internal const val KEY_MISTAKES_HOUR = "mistakes_hour"
+    internal const val KEY_MISTAKES_MINUTE = "mistakes_minute"
     private const val KEY_FOCUS_BAR_ENABLED = "focus_bar_enabled"
     private const val KEY_STRONG_ALARM_ENABLED = "strong_alarm_enabled"
 
-    private fun prefs(context: Context) = context.applicationContext
+    internal fun prefs(context: Context) = context.applicationContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun config(context: Context): ReminderConfig {
@@ -94,12 +94,7 @@ object ReminderSettings {
         prefs(context).edit().putBoolean(KEY_MISTAKES_ENABLED, enabled).apply()
     }
 
-    fun setTime(context: Context, hour: Int, minute: Int) {
-        prefs(context).edit()
-            .putInt(KEY_HOUR, hour.coerceIn(0, HOUR_OF_DAY_MAX))
-            .putInt(KEY_MINUTE, minute.coerceIn(0, MINUTE_OF_HOUR_MAX))
-            .apply()
-    }
+
 
     fun setCountdownCardEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_COUNTDOWN_ENABLED, enabled).apply()
@@ -109,19 +104,9 @@ object ReminderSettings {
         prefs(context).edit().putBoolean(KEY_QUESTION_ENABLED, enabled).apply()
     }
 
-    fun setQuestionTime(context: Context, hour: Int, minute: Int) {
-        prefs(context).edit()
-            .putInt(KEY_QUESTION_HOUR, hour.coerceIn(0, HOUR_OF_DAY_MAX))
-            .putInt(KEY_QUESTION_MINUTE, minute.coerceIn(0, MINUTE_OF_HOUR_MAX))
-            .apply()
-    }
 
-    fun setMistakesTime(context: Context, hour: Int, minute: Int) {
-        prefs(context).edit()
-            .putInt(KEY_MISTAKES_HOUR, hour.coerceIn(0, HOUR_OF_DAY_MAX))
-            .putInt(KEY_MISTAKES_MINUTE, minute.coerceIn(0, MINUTE_OF_HOUR_MAX))
-            .apply()
-    }
+
+
 
     fun setFocusBarEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_FOCUS_BAR_ENABLED, enabled).apply()

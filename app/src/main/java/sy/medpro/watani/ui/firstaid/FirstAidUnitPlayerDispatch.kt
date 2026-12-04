@@ -105,20 +105,20 @@ internal fun FaUnitPlayerStageContent(
                 )
             },
             onPrecheckDone = {
-                FirstAidProgress.markPrecheckDone(context, unitId)
+                FirstAidProgressStages.markPrecheckDone(context, unitId)
                 actions.onProgressTick()
             },
             onTrainingDone = {
-                FirstAidProgress.markTrainingDone(context, unitId)
+                FirstAidProgressStages.markTrainingDone(context, unitId)
                 actions.onProgressTick()
             },
             onExitRecorded = { correct, total ->
-                FirstAidProgress.recordExit(context, unitId, correct, total)
+                FirstAidProgressStages.recordExit(context, unitId, correct, total)
                 actions.onProgressTick()
             }
         ),
         onFlashcardsDone = {
-            FirstAidProgress.markFlashcardsDone(context, unitId)
+            FirstAidProgressStages.markFlashcardsDone(context, unitId)
             actions.onProgressTick()
         }
     )

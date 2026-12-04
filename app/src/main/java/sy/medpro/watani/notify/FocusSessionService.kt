@@ -62,7 +62,7 @@ class FocusSessionService : Service() {
     override fun onCreate() {
         super.onCreate()
         running = true
-        StudyNotifications.ensureChannels(this)
+        StudyNotificationPlumbing.ensureChannels(this)
         // 1.2.31 crash hardening: a service started via
         // startForegroundService MUST call startForeground — and on
         // Android 12+ failing to do so inside the system's window

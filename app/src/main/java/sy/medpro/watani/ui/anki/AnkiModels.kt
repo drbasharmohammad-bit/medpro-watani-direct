@@ -74,15 +74,15 @@ object AnkiValidation {
      */
     fun validatedParse(text: String, moshi: com.squareup.moshi.Moshi): AnkiSet? {
         val adapter = moshi.adapter(AnkiSetDto::class.java)
-        val parsed = parse(text, adapter) ?: return null
-        if (parsed.cards.isEmpty()) return null
+        val parsed = parse(text, adapter)
         val declaredTotal = try {
             adapter.fromJson(text)?.total
         } catch (_: Exception) {
             null
         }
-        if (declaredTotal != null && declaredTotal != parsed.cards.size) return null
-        return parsed
+        return parsed?.takeIf {
+            it.cards.isNotEmpty() && (declaredTotal == null || declaredTotal == it.cards.size)
+        }
     }
 
     /**

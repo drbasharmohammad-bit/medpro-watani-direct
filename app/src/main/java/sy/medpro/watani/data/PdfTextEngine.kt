@@ -152,7 +152,7 @@ object PdfTextEngine {
                 val extracted = extract(file) ?: return@withContext null
                 try {
                     cached.parentFile?.mkdirs()
-                    SectionCacheCrypto.writeText(context, cached, adapter.toJson(extracted))
+                    SectionCacheCrypto.writeText(cached, adapter.toJson(extracted))
                 } catch (_: Exception) {
                     // An unwritable cache must not lose the extraction.
                 }
@@ -200,10 +200,9 @@ object PdfTextEngine {
     private fun collectOutline(document: PDDocument): List<OutlineItem> {
         val out = ArrayList<OutlineItem>()
         try {
-            val root = document.documentCatalog.documentOutline ?: return emptyList()
-            collectOutlineInto(root, 0, out)
+            document.documentCatalog.documentOutline?.let { collectOutlineInto(it, 0, out) }
         } catch (_: Exception) {
-            return out
+            // A partial outline is kept — the collected items stand.
         }
         return out
     }

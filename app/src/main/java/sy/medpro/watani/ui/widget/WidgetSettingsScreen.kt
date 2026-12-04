@@ -65,7 +65,7 @@ import sy.medpro.watani.ui.theme.lineColor
 import java.time.LocalDate
 
 // Wave5-C4 named constant (value unchanged).
-private const val LANDMARK_GRID_COLUMNS = 3
+internal const val LANDMARK_GRID_COLUMNS = 3
 
 /**
  * شاشة «إعدادات الويدجت» (بناء 1.2.25 — كما بنموذج الإعدادات
@@ -109,207 +109,16 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
 
-            SettingsCard(title = "خلفية الويدجت") {
-                RadioRow(
-                    label = "تدوير المعالم تلقائيًا (صورة جديدة كل يوم)",
-                    selected = settings.bgMode == WidgetBgMode.ROTATE,
-                    onClick = { apply(settings.copy(bgMode = WidgetBgMode.ROTATE)) }
-                )
-                RadioRow(
-                    label = "معلم ثابت أختاره",
-                    selected = settings.bgMode == WidgetBgMode.FIXED,
-                    onClick = { apply(settings.copy(bgMode = WidgetBgMode.FIXED)) }
-                )
-                RadioRow(
-                    label = "عنابي سادة (بلا صورة)",
-                    selected = settings.bgMode == WidgetBgMode.PLAIN,
-                    onClick = { apply(settings.copy(bgMode = WidgetBgMode.PLAIN)) }
-                )
+            WidgetBackgroundCard(settings, currentIndex, dimDraft, { dimDraft = it }, { next -> apply(next) })
+            WidgetUnitsCard(settings, { next -> apply(next) })
+            WidgetCountdownStyleCard(settings, { next -> apply(next) })
+            WidgetQuickActionsCard(settings, { next -> apply(next) })
 
-                if (settings.bgMode == WidgetBgMode.FIXED) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(LANDMARK_GRID_COLUMNS),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(300.dp)
-                    ) {
-                        itemsIndexed(LandmarkLibrary.all) { index, landmark ->
-                            val chosen = settings.fixedLandmarkIndex == index
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.clickable {
-                                    apply(settings.copy(fixedLandmarkIndex = index))
-                                }
-                            ) {
-                                Box {
-                                    Image(
-                                        painter = painterResource(landmark.drawableRes),
-                                        contentDescription = landmark.name,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .aspectRatio(1f)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .then(
-                                                if (chosen) {
-                                                    Modifier.border(
-                                                        2.dp, WidgetGoldAccent,
-                                                        RoundedCornerShape(10.dp)
-                                                    )
-                                                } else {
-                                                    Modifier
-                                                }
-                                            )
-                                    )
-                                    if (chosen) {
-                                        Icon(
-                                            Icons.Default.CheckCircle,
-                                            contentDescription = null,
-                                            tint = WidgetGoldAccent,
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .padding(4.dp)
-                                                .size(18.dp)
-                                        )
-                                    }
-                                }
-                                Text(
-                                    landmark.name,
-                                    fontSize = 9.sp,
-                                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    if (currentIndex != null) {
-                        "المعلم المعروض حاليًا: ${LandmarkLibrary.all[currentIndex].name}"
-                    } else {
-                        "المعلم المعروض حاليًا: عنابي سادة"
-                    },
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("تعتيم الخلفية", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(
-                        "${dimDraft.toInt()}%",
-                        fontSize = 13.sp,
-                        color = brandInk(),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Slider(
-                    value = dimDraft,
-                    onValueChange = { dimDraft = it },
-                    onValueChangeFinished = {
-                        apply(settings.copy(dimPercent = dimDraft.toInt()))
-                    },
-                    valueRange = 0f..100f,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    "تعتيم أعلى = نص أوضح فوق الصورة، وتعتيم أخف = صورة أبرز.",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-            }
-
-            SettingsCard(title = "الوحدات الظاهرة") {
-                SwitchRow("العدّ التنازلي", settings.showCountdown) {
-                    apply(settings.copy(showCountdown = it))
-                }
-                SwitchRow("تقدم الأسئلة", settings.showQuestions) {
-                    apply(settings.copy(showQuestions = it))
-                }
-                SwitchRow("أهداف اليوم", settings.showGoals) {
-                    apply(settings.copy(showGoals = it))
-                }
-                SwitchRow("دقائق التركيز", settings.showFocus) {
-                    apply(settings.copy(showFocus = it))
-                }
-                SwitchRow("الأزرار السريعة", settings.showButtons) {
-                    apply(settings.copy(showButtons = it))
-                }
-            }
-
-            SettingsCard(title = "نمط العدّاد") {
-                RadioRow(
-                    label = "أيام وساعة (أيام + باقي اليوم بالساعة والدقيقة والثانية)",
-                    selected = settings.countdownStyle == WidgetCountdownStyle.DAYS_AND_TIME,
-                    onClick = { apply(settings.copy(countdownStyle = WidgetCountdownStyle.DAYS_AND_TIME)) }
-                )
-                RadioRow(
-                    label = "أيام فقط",
-                    selected = settings.countdownStyle == WidgetCountdownStyle.DAYS_ONLY,
-                    onClick = { apply(settings.copy(countdownStyle = WidgetCountdownStyle.DAYS_ONLY)) }
-                )
-                RadioRow(
-                    label = "رقمي كامل (إجمالي الساعات المتبقية بعدّاد واحد)",
-                    selected = settings.countdownStyle == WidgetCountdownStyle.FULL_DIGITAL,
-                    onClick = { apply(settings.copy(countdownStyle = WidgetCountdownStyle.FULL_DIGITAL)) }
-                )
-            }
-
-            SettingsCard(title = "الأزرار السريعة") {
-                Text(
-                    "اختر حتى 4 أزرار تظهر على الويدجت — كل زر يفتح شاشته داخل التطبيق مباشرة. ترتيب الظهور هو ترتيب اختيارك.",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    WidgetQuickAction.entries.forEach { action ->
-                        val selected = action in settings.quickActions
-                        FilterChip(
-                            selected = selected,
-                            onClick = {
-                                apply(
-                                    settings.copy(
-                                        quickActions = WidgetSettingsMath.toggleQuickAction(
-                                            settings.quickActions, action
-                                        )
-                                    )
-                                )
-                            },
-                            label = { Text(shortLabel(action), fontSize = 12.sp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaroonPrimary,
-                                selectedLabelColor = Color.White
-                            )
-                        )
-                    }
-                }
-                if (settings.quickActions.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        "الترتيب الحالي: " + settings.quickActions.joinToString(" ← ") { shortLabel(it) },
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                    )
-                }
-            }
         }
     }
 }
 
-private fun shortLabel(action: WidgetQuickAction): String = when (action) {
+internal fun shortLabel(action: WidgetQuickAction): String = when (action) {
     WidgetQuickAction.FOCUS -> "تركيز"
     WidgetQuickAction.MISTAKES -> "أخطائي"
     WidgetQuickAction.QUESTIONS -> "أسئلة"
@@ -317,7 +126,7 @@ private fun shortLabel(action: WidgetQuickAction): String = when (action) {
 }
 
 @Composable
-private fun SettingsCard(title: String, content: @Composable () -> Unit) {
+internal fun SettingsCard(title: String, content: @Composable () -> Unit) {
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -334,7 +143,7 @@ private fun SettingsCard(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -348,7 +157,7 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

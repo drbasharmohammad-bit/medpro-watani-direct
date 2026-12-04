@@ -35,12 +35,9 @@ class EnvelopeCache<V>(
      * drops the stale entry and returns null. */
     @Synchronized
     fun get(path: String, hash: String): V? {
-        val entry = entries[path] ?: return null
-        if (entry.hash != hash) {
-            removeLocked(path)
-            return null
-        }
-        return entry.value
+        val entry = entries[path]
+        if (entry != null && entry.hash != hash) removeLocked(path)
+        return entry?.takeIf { it.hash == hash }?.value
     }
 
     /** Stores [value] for [path] under [hash]; evicts LRU entries

@@ -516,7 +516,7 @@ class WataniRepository(context: Context) {
             // through the central point, after serialization of the
             // already-fetched (verified) manifest above.
             SectionCacheCrypto.writeText(
-                context, manifestCacheFile(),
+                manifestCacheFile(),
                 moshi.adapter(ManifestResponse::class.java).toJson(manifest)
             )
         } catch (_: Exception) {
@@ -706,12 +706,12 @@ class WataniRepository(context: Context) {
         SectionCacheCrypto.readText(context, getSectionFile(path))
 
     internal fun writeSectionText(path: String, text: String): Boolean =
-        SectionCacheCrypto.writeText(context, getSectionFile(path), text)
+        SectionCacheCrypto.writeText(getSectionFile(path), text)
 
     /** D5: streaming install — encrypts a verified plaintext FILE
      * into the section store without loading it into memory. */
     internal fun writeSectionFile(path: String, plainFile: File): Boolean =
-        SectionCacheCrypto.writeFile(context, getSectionFile(path), plainFile)
+        SectionCacheCrypto.writeFile(getSectionFile(path), plainFile)
 
     suspend fun downloadSection(
         path: String,

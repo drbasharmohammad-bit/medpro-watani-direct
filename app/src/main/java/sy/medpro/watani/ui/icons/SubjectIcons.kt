@@ -197,15 +197,11 @@ private val LIBRARY_ICON_RES: Map<String, Int> = mapOf(
  * أول مقطع قابل للمطابقة.
  */
 fun subjectIconRes(rawName: String?): Int? {
-    if (rawName.isNullOrBlank()) return null
-    val name = normalizeSubjectName(rawName)
-    SUBJECT_ICON_RES[name]?.let { return it }
-    if (name.contains('/')) {
-        name.split('/').forEach { segment ->
-            SUBJECT_ICON_RES[normalizeSubjectName(segment)]?.let { return it }
-        }
-    }
-    return null
+    val name = rawName?.takeIf { it.isNotBlank() }?.let { normalizeSubjectName(it) }
+    val direct = name?.let { SUBJECT_ICON_RES[it] }
+    val segmented = name?.takeIf { it.contains('/') }?.split('/')
+        ?.firstNotNullOfOrNull { segment -> SUBJECT_ICON_RES[normalizeSubjectName(segment)] }
+    return direct ?: segmented
 }
 
 /** حلّ أيقونة قسم مكتبة: بالمعرّف أولًا ثم بالاسم (عربي/إنجليزي). */

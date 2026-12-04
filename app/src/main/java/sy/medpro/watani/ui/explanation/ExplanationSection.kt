@@ -96,19 +96,7 @@ fun ExplanationSection(content: ExplanationContent?, modifier: Modifier = Modifi
     ) {
         // Medium-confidence badge - visible, never silent.
         if (content.isMediumConfidence) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.Info, contentDescription = null, tint = brandInk(), modifier = Modifier.size(16.dp))
-                Text(
-                    text = "ثقة متوسطة",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = brandInk()
-                )
-            }
-            Spacer(modifier = Modifier.height(10.dp))
+            ExplanationBadge()
         }
 
         // Long summary block.
@@ -125,76 +113,18 @@ fun ExplanationSection(content: ExplanationContent?, modifier: Modifier = Modifi
         // Why the correct answer is correct.
         val whyCorrect = content.whyCorrect
         if (!whyCorrect.isNullOrBlank()) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = "لماذا الإجابة الصحيحة صحيحة:",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = brandInk()
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = whyCorrect,
-                fontSize = 14.sp,
-                lineHeight = 22.sp,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            ExplanationWhyCorrect(whyCorrect)
         }
 
         // Why each wrong option is wrong - the letters and their texts come entirely
         // from the layer data (any count, any letters).
         if (content.whyWrong.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = "لماذا الخيارات الأخرى غير صحيحة:",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = brandInk()
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                content.whyWrong.forEach { pair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "${pair.first}.",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = brandInk()
-                        )
-                        Text(
-                            text = pair.second,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
+            ExplanationWhyWrong(content.whyWrong)
         }
 
         // Sources list, shown exactly as given.
         if (content.sources.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = "المصادر:",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = brandInk()
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            content.sources.forEach { source ->
-                Text(
-                    text = source,
-                    fontSize = 12.sp,
-                    lineHeight = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
-                )
-            }
+            ExplanationSources(content.sources)
         }
 
         // Flags, when the layer provides them.
@@ -207,5 +137,95 @@ fun ExplanationSection(content: ExplanationContent?, modifier: Modifier = Modifi
                 color = goldInk()
             )
         }
+    }
+}
+
+@Composable
+private fun ExplanationBadge() {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Filled.Info, contentDescription = null, tint = brandInk(), modifier = Modifier.size(16.dp))
+        Text(
+            text = "ثقة متوسطة",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = brandInk()
+        )
+    }
+    Spacer(modifier = Modifier.height(10.dp))
+}
+
+@Composable
+private fun ExplanationWhyCorrect(whyCorrect: String) {
+    Spacer(modifier = Modifier.height(10.dp))
+    Text(
+        text = "لماذا الإجابة الصحيحة صحيحة:",
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
+        color = brandInk()
+    )
+    Spacer(modifier = Modifier.height(4.dp))
+    Text(
+        text = whyCorrect,
+        fontSize = 14.sp,
+        lineHeight = 22.sp,
+        color = MaterialTheme.colorScheme.onSurface
+    )
+}
+
+@Composable
+private fun ExplanationWhyWrong(whyWrong: List<Pair<String, String>>) {
+    Spacer(modifier = Modifier.height(10.dp))
+    Text(
+        text = "لماذا الخيارات الأخرى غير صحيحة:",
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
+        color = brandInk()
+    )
+    Spacer(modifier = Modifier.height(4.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        whyWrong.forEach { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "${pair.first}.",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = brandInk()
+                )
+                Text(
+                    text = pair.second,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExplanationSources(sources: List<String>) {
+    Spacer(modifier = Modifier.height(10.dp))
+    Text(
+        text = "المصادر:",
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
+        color = brandInk()
+    )
+    Spacer(modifier = Modifier.height(4.dp))
+    sources.forEach { source ->
+        Text(
+            text = source,
+            fontSize = 12.sp,
+            lineHeight = 18.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+        )
     }
 }

@@ -63,6 +63,90 @@ class StudyAlarmActivity : ComponentActivity() {
         // same screenshot/recents protection (window-only install —
         // no temp sweep from here).
         sy.medpro.watani.ui.security.SecurityChecks.install(window)
+        applyLockScreenFlags()
+        val goalLine = computeGoalLine()
+        setContent {
+            WataniTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    StudyAlarmContent(
+                        goalLine = goalLine,
+                        onStart = { startStudy() },
+                        onSnooze = { snooze() },
+                        onDismiss = { dismissOnly() }
+                    )
+                }
+            }
+        }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun StudyAlarmContent(
+        goalLine: String,
+        onStart: () -> Unit,
+        onSnooze: () -> Unit,
+        onDismiss: () -> Unit
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(listOf(MaroonDeep, MaroonPrimary))
+                )
+                .padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                Icons.Default.Alarm,
+                contentDescription = null,
+                tint = GoldAccent,
+                modifier = Modifier.size(72.dp)
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+            Text(
+                "حان وقت الدراسة",
+                color = Color.White,
+                fontSize = 28.sp, lineHeight = 42.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                goalLine,
+                color = Color.White.copy(alpha = 0.85f),
+                fontSize = 16.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(36.dp))
+            Button(
+                onClick = onStart,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = GoldAccent,
+                    contentColor = MaroonDeep
+                ),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) {
+                Text("ابدأ الدراسة الآن", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = onSnooze,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                Text("تأجيل ١٠ دقائق", color = Color.White, fontSize = 15.sp)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(onClick = onDismiss) {
+                Text("إغلاق", color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp)
+            }
+        }
+    }
+
+    /** Shows this activity over the lock screen and wakes the
+     * screen for it (the pre-O_MR1 flag path for old devices). */
+    private fun applyLockScreenFlags() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -73,12 +157,17 @@ class StudyAlarmActivity : ComponentActivity() {
                     WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
             )
         }
+    }
+
+    /** Today's goal line from the same [DailyGoalEngine] snapshot
+     * the countdown card reads; a fixed invitation when no bank. */
+    private fun computeGoalLine(): String {
         val snapshot = try {
             DailyGoalEngine.snapshot(applicationContext)
         } catch (_: Exception) {
             null
         }
-        val goalLine = if (snapshot == null || !snapshot.hasBank) {
+        return if (snapshot == null || !snapshot.hasBank) {
             "افتح التطبيق وتابع تحضيرك للامتحان الوطني."
         } else if (snapshot.goal <= 0) {
             "واصل مراجعتك اليوم وحافظ على إيقاعك."
@@ -86,68 +175,6 @@ class StudyAlarmActivity : ComponentActivity() {
             "أنجزت هدف اليوم كاملًا (${snapshot.goal} سؤالًا) — جلسة إضافية تثبّت تقدمك."
         } else {
             "هدف اليوم: ${snapshot.goal} سؤالًا — أنجزت ${snapshot.doneToday} حتى الآن."
-        }
-        setContent {
-            WataniTheme(darkTheme = false) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(listOf(MaroonDeep, MaroonPrimary))
-                            )
-                            .padding(28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Alarm,
-                            contentDescription = null,
-                            tint = GoldAccent,
-                            modifier = Modifier.size(72.dp)
-                        )
-                        Spacer(modifier = Modifier.height(20.dp))
-                        Text(
-                            "حان وقت الدراسة",
-                            color = Color.White,
-                            fontSize = 28.sp, lineHeight = 42.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            goalLine,
-                            color = Color.White.copy(alpha = 0.85f),
-                            fontSize = 16.sp,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(36.dp))
-                        Button(
-                            onClick = { startStudy() },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = GoldAccent,
-                                contentColor = MaroonDeep
-                            ),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth().height(56.dp)
-                        ) {
-                            Text("ابدأ الدراسة الآن", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        OutlinedButton(
-                            onClick = { snooze() },
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth().height(52.dp)
-                        ) {
-                            Text("تأجيل ١٠ دقائق", color = Color.White, fontSize = 15.sp)
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        TextButton(onClick = { dismissOnly() }) {
-                            Text("إغلاق", color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp)
-                        }
-                    }
-                }
-            }
         }
     }
 

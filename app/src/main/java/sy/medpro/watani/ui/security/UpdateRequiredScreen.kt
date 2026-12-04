@@ -119,6 +119,152 @@ fun UpdateRequiredScreen() {
         }
     }
 
+    UpdateRequiredBody(
+        phase = phase,
+        progress = progress,
+        needsPermission = needsPermission,
+        onRetry = { startDownload() },
+        onInstall = { downloadedFile?.let { launchInstall(it) } }
+    )
+
+}
+
+@Composable
+private fun UpdateRequiredHeader() {
+    Icon(
+        Icons.Default.SystemUpdate,
+        contentDescription = null,
+        tint = brandInk(),
+        modifier = Modifier.size(72.dp)
+    )
+    Spacer(modifier = Modifier.height(24.dp))
+    Text(
+        "يلزم تحديث التطبيق",
+        fontWeight = FontWeight.Bold,
+        fontSize = 24.sp, lineHeight = 36.sp,
+        color = brandInk(),
+        textAlign = TextAlign.Center
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+    Text(
+        "هذه النسخة من التطبيق قديمة ولم تعد مدعومة. حمّل النسخة الجديدة من هنا وستُثبّت فوق نسختك الحالية " +
+            "مباشرة — دون أن تفقد أيًّا من بياناتك أو تقدّمك.",
+        fontSize = 15.sp,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+        textAlign = TextAlign.Center
+    )
+}
+
+@Composable
+private fun UpdatePhaseContent(
+    phase: UpdatePhase,
+    progress: Float,
+    needsPermission: Boolean,
+    onRetry: () -> Unit,
+    onInstall: () -> Unit
+) {
+    when (phase) {
+        UpdatePhase.Downloading -> UpdateDownloadingContent(progress)
+        UpdatePhase.Error -> UpdateErrorContent(onRetry)
+        UpdatePhase.Downloaded -> UpdateDownloadedContent(needsPermission, onInstall)
+        UpdatePhase.Idle -> UpdateIdleContent(onRetry)
+    }
+}
+
+@Composable
+private fun UpdateDownloadingContent(progress: Float) {
+    LinearProgressIndicator(
+        progress = { progress },
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.primary
+    )
+    Spacer(modifier = Modifier.height(10.dp))
+    Text(
+        "جاري تحميل التحديث... ${(progress * PERCENT_FACTOR).toInt()}٪",
+        fontSize = 13.5.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center
+    )
+}
+
+@Composable
+private fun UpdateErrorContent(onRetry: () -> Unit) {
+    Text(
+        "تعذّر تحميل التحديث — تحقق من اتصالك بالإنترنت وحاول مجددًا.",
+        fontSize = 13.5.sp,
+        color = MaterialTheme.colorScheme.error,
+        textAlign = TextAlign.Center
+    )
+    Spacer(modifier = Modifier.height(14.dp))
+    Button(
+        onClick = onRetry,
+        modifier = Modifier.fillMaxWidth().height(54.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+        shape = RoundedCornerShape(percent = 50)
+    ) {
+        Text(
+            "إعادة المحاولة",
+            fontFamily = NotoKufiFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            color = Color.White
+        )
+    }
+}
+
+@Composable
+private fun UpdateDownloadedContent(needsPermission: Boolean, onInstall: () -> Unit) {
+    if (needsPermission) {
+        Text(
+            "فعّل خيار «تثبيت التطبيقات» لتطبيق Med Pro من صفحة الإعدادات التي فُتحت لك، ثم ارجع واضغط الزرّ من جديد ليبدأ التثبيت.",
+            fontSize = 13.5.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+    }
+    Button(
+        onClick = onInstall,
+        modifier = Modifier.fillMaxWidth().height(54.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+        shape = RoundedCornerShape(percent = 50)
+    ) {
+        Text(
+            "تثبيت التحديث الآن",
+            fontFamily = NotoKufiFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            color = Color.White
+        )
+    }
+}
+
+@Composable
+private fun UpdateIdleContent(onStart: () -> Unit) {
+    Button(
+        onClick = onStart,
+        modifier = Modifier.fillMaxWidth().height(54.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+        shape = RoundedCornerShape(percent = 50)
+    ) {
+        Text(
+            "تحميل التحديث وتثبيته",
+            fontFamily = NotoKufiFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            color = Color.White
+        )
+    }
+}
+
+@Composable
+private fun UpdateRequiredBody(
+    phase: UpdatePhase,
+    progress: Float,
+    needsPermission: Boolean,
+    onRetry: () -> Unit,
+    onInstall: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -127,110 +273,16 @@ fun UpdateRequiredScreen() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            Icons.Default.SystemUpdate,
-            contentDescription = null,
-            tint = brandInk(),
-            modifier = Modifier.size(72.dp)
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            "يلزم تحديث التطبيق",
-            fontWeight = FontWeight.Bold,
-            fontSize = 24.sp, lineHeight = 36.sp,
-            color = brandInk(),
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            "هذه النسخة من التطبيق قديمة ولم تعد مدعومة. حمّل النسخة الجديدة من هنا وستُثبّت فوق نسختك الحالية " +
-                "مباشرة — دون أن تفقد أيًّا من بياناتك أو تقدّمك.",
-            fontSize = 15.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-            textAlign = TextAlign.Center
-        )
+        UpdateRequiredHeader()
         Spacer(modifier = Modifier.height(28.dp))
 
-        when (phase) {
-            UpdatePhase.Downloading -> {
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    "جاري تحميل التحديث... ${(progress * PERCENT_FACTOR).toInt()}٪",
-                    fontSize = 13.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-            UpdatePhase.Error -> {
-                Text(
-                    "تعذّر تحميل التحديث — تحقق من اتصالك بالإنترنت وحاول مجددًا.",
-                    fontSize = 13.5.sp,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Button(
-                    onClick = { startDownload() },
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                    shape = RoundedCornerShape(percent = 50)
-                ) {
-                    Text(
-                        "إعادة المحاولة",
-                        fontFamily = NotoKufiFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = Color.White
-                    )
-                }
-            }
-            UpdatePhase.Downloaded -> {
-                if (needsPermission) {
-                    Text(
-                        "فعّل خيار «تثبيت التطبيقات» لتطبيق Med Pro من صفحة الإعدادات التي فُتحت لك، ثم ارجع واضغط الزرّ من جديد ليبدأ التثبيت.",
-                        fontSize = 13.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                }
-                Button(
-                    onClick = { downloadedFile?.let { launchInstall(it) } },
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                    shape = RoundedCornerShape(percent = 50)
-                ) {
-                    Text(
-                        "تثبيت التحديث الآن",
-                        fontFamily = NotoKufiFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = Color.White
-                    )
-                }
-            }
-            UpdatePhase.Idle -> {
-                Button(
-                    onClick = { startDownload() },
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                    shape = RoundedCornerShape(percent = 50)
-                ) {
-                    Text(
-                        "تحميل التحديث وتثبيته",
-                        fontFamily = NotoKufiFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = Color.White
-                    )
-                }
-            }
-        }
+        UpdatePhaseContent(
+            phase = phase,
+            progress = progress,
+            needsPermission = needsPermission,
+            onRetry = onRetry,
+            onInstall = onInstall
+        )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             "أو حمّل أحدث نسخة من قناة Med Pro الرسمية على تيليجرام.",

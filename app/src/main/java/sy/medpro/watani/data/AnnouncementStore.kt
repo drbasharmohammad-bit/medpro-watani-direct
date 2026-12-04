@@ -83,12 +83,11 @@ object AnnouncementStore {
             FirebaseAuth.getInstance().currentUser
         } catch (_: Exception) {
             null
-        } ?: return null
-        val result = WorkerActivationApi.getFromWorker(user, "/v1/notifications")
-        if (result.code != HTTP_OK) return null
-        val body = result.body ?: return null
+        }
+        val result = user?.let { WorkerActivationApi.getFromWorker(it, "/v1/notifications") }
+        val body = if (result != null && result.code == HTTP_OK) result.body else null
         return try {
-            Announcements.parseList(JSONObject(body))
+            body?.let { Announcements.parseList(JSONObject(it)) }
         } catch (_: Exception) {
             null
         }

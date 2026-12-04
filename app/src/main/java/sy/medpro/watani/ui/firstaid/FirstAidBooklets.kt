@@ -46,15 +46,17 @@ fun bookletForSystem(index: FirstAidIndexDto, systemCode: String?, sectionEn: St
     val booklets = index.booklets.orEmpty()
     fun norm(s: String) = s.lowercase().replace(" ", "").replace("-", "").replace("_", "")
     val code = systemCode?.takeIf { it.isNotBlank() }
-    if (code != null) {
+    val byCode = code?.let { c ->
         booklets.firstOrNull { b ->
             val f = b.file.orEmpty().substringAfterLast('/')
-            f.contains("-$code-", ignoreCase = true) || f.contains("_$code.", ignoreCase = true)
-        }?.let { return it }
+            f.contains("-$c-", ignoreCase = true) || f.contains("_$c.", ignoreCase = true)
+        }
     }
-    val en = sectionEn?.takeIf { it.isNotBlank() } ?: return null
-    val enNorm = norm(en)
-    return booklets.firstOrNull { b -> norm(b.file.orEmpty()).contains(enNorm) }
+    val en = sectionEn?.takeIf { it.isNotBlank() }
+    return byCode ?: en?.let { e ->
+        val enNorm = norm(e)
+        booklets.firstOrNull { b -> norm(b.file.orEmpty()).contains(enNorm) }
+    }
 }
 
 /**

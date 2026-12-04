@@ -80,20 +80,25 @@ object ReminderScheduler {
         )
     }
 
+    /** One daily alarm's own settings (bundled — batch 5.8). */
+    private data class DailyAlarm(
+        val action: String,
+        val requestCode: Int,
+        val enabled: Boolean,
+        val hour: Int,
+        val minute: Int
+    )
+
     private fun scheduleDaily(
         alarmManager: AlarmManager,
         context: Context,
-        action: String,
-        requestCode: Int,
-        enabled: Boolean,
-        hour: Int,
-        minute: Int,
+        alarm: DailyAlarm,
         now: Long,
         zone: ZoneId
     ) {
-        val pending = fireIntent(context, action, requestCode)
-        if (enabled) {
-            val trigger = ReminderTimeMath.nextOccurrenceMillis(now, hour, minute, zone)
+        val pending = fireIntent(context, alarm.action, alarm.requestCode)
+        if (alarm.enabled) {
+            val trigger = ReminderTimeMath.nextOccurrenceMillis(now, alarm.hour, alarm.minute, zone)
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
         } else {
             alarmManager.cancel(pending)
@@ -109,19 +114,31 @@ object ReminderScheduler {
         val now = System.currentTimeMillis()
 
         scheduleDaily(
-            alarmManager, appContext, ACTION_FIRE, REQUEST_FIRE,
-            enabled = config.studyEnabled,
-            hour = config.hour, minute = config.minute, now = now, zone = zone
+            alarmManager, appContext,
+            DailyAlarm(
+                ACTION_FIRE, REQUEST_FIRE,
+                enabled = config.studyEnabled,
+                hour = config.hour, minute = config.minute
+            ),
+            now = now, zone = zone
         )
         scheduleDaily(
-            alarmManager, appContext, ACTION_MISTAKES, REQUEST_MISTAKES,
-            enabled = config.mistakesEnabled,
-            hour = config.mistakesHour, minute = config.mistakesMinute, now = now, zone = zone
+            alarmManager, appContext,
+            DailyAlarm(
+                ACTION_MISTAKES, REQUEST_MISTAKES,
+                enabled = config.mistakesEnabled,
+                hour = config.mistakesHour, minute = config.mistakesMinute
+            ),
+            now = now, zone = zone
         )
         scheduleDaily(
-            alarmManager, appContext, ACTION_QUESTION, REQUEST_QUESTION,
-            enabled = config.questionEnabled,
-            hour = config.questionHour, minute = config.questionMinute, now = now, zone = zone
+            alarmManager, appContext,
+            DailyAlarm(
+                ACTION_QUESTION, REQUEST_QUESTION,
+                enabled = config.questionEnabled,
+                hour = config.questionHour, minute = config.questionMinute
+            ),
+            now = now, zone = zone
         )
 
         val midnightPending = fireIntent(appContext, ACTION_MIDNIGHT, REQUEST_MIDNIGHT)

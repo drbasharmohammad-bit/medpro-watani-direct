@@ -172,8 +172,8 @@ internal fun FaSystemBlock(
                     status = status
                 ),
                 flags = FaLevelRowFlags(
-                    exitFraction = if (step == 2) FirstAidProgress.exitBestFraction(appContext, unitId) else null,
-                    trainDone = FirstAidProgress.isTrainingDone(appContext, unitId),
+                    exitFraction = if (step == 2) FirstAidProgressStages.exitBestFraction(appContext, unitId) else null,
+                    trainDone = FirstAidProgressStages.isTrainingDone(appContext, unitId),
                     isSuggestedNext = unitId == flags.suggestedNextId,
                     needsActivation = !flags.activated && unitId !in flags.freeUnitIds
                 ),

@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.EcgEnvelope
+import sy.medpro.watani.data.EcgStripDto
 import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.data.EcgPatternDto
 import sy.medpro.watani.ui.theme.brandInk
@@ -53,47 +54,62 @@ fun CompareScreen(envelope: EcgEnvelope, pattern: EcgPatternDto, onBack: () -> U
                 Text("لا تتوفر شرائط مقارنة لهذا النمط بعد.", fontSize = 14.sp)
                 return@Column
             }
-            val normBlock: @Composable () -> Unit = {
-            Text("الطبيعي", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-            EcgRhythmView(
-                strip = normStrip,
-                lead = lead,
-                modifier = Modifier.fillMaxWidth().height(110.dp),
-                interactive = false
-            )
-            }
-            val patternBlock: @Composable () -> Unit = {
-            Text(pattern.ar ?: "النمط", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-            EcgRhythmView(
-                strip = patternStrip,
-                lead = lead,
-                modifier = Modifier.fillMaxWidth().height(110.dp),
-                interactive = false
-            )
-            }
-            // Tablet pass (1.2.5): at >=600 dp window width the two
-            // strips sit side by side at the same scale; narrower
-            // windows keep the stacked phone order.
-            if (isMediumWidth()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { normBlock() }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { patternBlock() }
-                }
-            } else {
-                normBlock()
-                patternBlock()
-            }
+            CompareStrips(normStrip, patternStrip, pattern, lead)
             Text(
                 "نفس الاتجاه ($lead) وبنفس المقياس — قارن شكل المركّب وقطعة ST وموجة T بين الشريطين.",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            val hooks = pattern.hooks ?: emptyList()
-            if (hooks.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                Text("ما الذي يختلف؟ علامات اللمحة:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                hooks.forEach { hook -> Text("• $hook", fontSize = 14.sp) }
-            }
+            CompareHooks(pattern)
         }
+    }
+}
+
+@Composable
+private fun CompareStrips(
+    normStrip: EcgStripDto,
+    patternStrip: EcgStripDto,
+    pattern: EcgPatternDto,
+    lead: String
+) {
+    val normBlock: @Composable () -> Unit = {
+        Text("الطبيعي", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+        EcgRhythmView(
+            strip = normStrip,
+            lead = lead,
+            modifier = Modifier.fillMaxWidth().height(110.dp),
+            interactive = false
+        )
+    }
+    val patternBlock: @Composable () -> Unit = {
+        Text(pattern.ar ?: "النمط", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+        EcgRhythmView(
+            strip = patternStrip,
+            lead = lead,
+            modifier = Modifier.fillMaxWidth().height(110.dp),
+            interactive = false
+        )
+    }
+    // Tablet pass (1.2.5): at >=600 dp window width the two
+    // strips sit side by side at the same scale; narrower
+    // windows keep the stacked phone order.
+    if (isMediumWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { normBlock() }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { patternBlock() }
+        }
+    } else {
+        normBlock()
+        patternBlock()
+    }
+}
+
+@Composable
+private fun CompareHooks(pattern: EcgPatternDto) {
+    val hooks = pattern.hooks ?: emptyList()
+    if (hooks.isNotEmpty()) {
+        Spacer(Modifier.height(4.dp))
+        Text("ما الذي يختلف؟ علامات اللمحة:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+        hooks.forEach { hook -> Text("• $hook", fontSize = 14.sp) }
     }
 }

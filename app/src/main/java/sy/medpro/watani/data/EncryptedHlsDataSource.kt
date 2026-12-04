@@ -93,16 +93,22 @@ class EncryptedHlsDataSource(
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-        fallback?.let { return it.read(buffer, offset, length) }
-        if (length == 0) return 0
-        if (bytesRemaining == 0L) return C.RESULT_END_OF_INPUT
-        val plain = plainBytes ?: throw IOException("DataSource not opened")
-        val toRead = minOf(length.toLong(), bytesRemaining).toInt()
-        System.arraycopy(plain, readPosition.toInt(), buffer, offset, toRead)
-        readPosition += toRead
-        bytesRemaining -= toRead
-        bytesTransferred(toRead)
-        return toRead
+        val fb = fallback
+        return if (fb != null) {
+            fb.read(buffer, offset, length)
+        } else if (length == 0) {
+            0
+        } else if (bytesRemaining == 0L) {
+            C.RESULT_END_OF_INPUT
+        } else {
+            val plain = plainBytes ?: throw IOException("DataSource not opened")
+            val toRead = minOf(length.toLong(), bytesRemaining).toInt()
+            System.arraycopy(plain, readPosition.toInt(), buffer, offset, toRead)
+            readPosition += toRead
+            bytesRemaining -= toRead
+            bytesTransferred(toRead)
+            toRead
+        }
     }
 
     override fun getUri(): Uri? = fallback?.getUri() ?: dataSpec?.uri

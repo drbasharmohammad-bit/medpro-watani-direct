@@ -264,9 +264,9 @@ private fun rootPackCountB(
 ): Int? = when (family) {
     SectionFamily.OSCE_PROCEDURES -> SectionCountChecks.verifyProceduresCount(jsonString, moshi)
     SectionFamily.DOSING_DRILLS -> SectionCountChecks.verifyDosingDrillsCount(jsonString, moshi)
-    SectionFamily.CONCEPTS -> SectionCountChecks.verifyConceptsCount(jsonString, moshi)
-    SectionFamily.REVERSE -> SectionCountChecks.verifyReverseCount(jsonString, moshi)
-    SectionFamily.EXPLANATIONS -> SectionCountChecks.verifyExplanationsCount(path, jsonString, moshi)
+    SectionFamily.CONCEPTS -> SectionCountExtraChecks.verifyConceptsCount(jsonString, moshi)
+    SectionFamily.REVERSE -> SectionCountExtraChecks.verifyReverseCount(jsonString, moshi)
+    SectionFamily.EXPLANATIONS -> SectionCountExtraChecks.verifyExplanationsCount(path, jsonString, moshi)
     else -> null
 }
 

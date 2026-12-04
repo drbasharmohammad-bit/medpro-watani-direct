@@ -58,10 +58,10 @@ object DiskSpace {
     }
 
     /** Total size of a file or directory tree (0 when missing). */
-    fun sizeOf(file: File): Long {
-        if (!file.exists()) return 0L
-        if (file.isFile) return file.length()
-        return file.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    fun sizeOf(file: File): Long = when {
+        !file.exists() -> 0L
+        file.isFile -> file.length()
+        else -> file.walkTopDown().filter { it.isFile }.sumOf { it.length() }
     }
 
     /**
@@ -71,11 +71,13 @@ object DiskSpace {
      * re-fetch on demand) — never for downloaded sections/books.
      */
     fun pruneToCap(dir: File, capBytes: Long): Int {
-        if (!dir.exists()) return 0
+        val files = if (dir.exists()) {
+            dir.walkTopDown().filter { it.isFile }
+                .sortedBy { it.lastModified() }.toList()
+        } else {
+            emptyList()
+        }
         var total = sizeOf(dir)
-        if (total <= capBytes) return 0
-        val files = dir.walkTopDown().filter { it.isFile }
-            .sortedBy { it.lastModified() }.toList()
         var deleted = 0
         for (file in files) {
             if (total <= capBytes) break

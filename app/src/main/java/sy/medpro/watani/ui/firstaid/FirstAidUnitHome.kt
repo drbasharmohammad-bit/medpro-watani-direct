@@ -108,9 +108,9 @@ internal fun FaUnitHome(
     }
 
     // Stage states from the account-bound progress store.
-    val preDone = remember(state.progressTick) { FirstAidProgress.isPrecheckDone(context, unitId) }
-    val trainDone = remember(state.progressTick) { FirstAidProgress.isTrainingDone(context, unitId) }
-    val exitFraction = remember(state.progressTick) { FirstAidProgress.exitBestFraction(context, unitId) }
+    val preDone = remember(state.progressTick) { FirstAidProgressStages.isPrecheckDone(context, unitId) }
+    val trainDone = remember(state.progressTick) { FirstAidProgressStages.isTrainingDone(context, unitId) }
+    val exitFraction = remember(state.progressTick) { FirstAidProgressStages.exitBestFraction(context, unitId) }
     val exitDone = exitFraction != null && exitFraction >= FirstAidProgressRules.EXIT_PASS_THRESHOLD
 
     val steps = faUnitSteps(

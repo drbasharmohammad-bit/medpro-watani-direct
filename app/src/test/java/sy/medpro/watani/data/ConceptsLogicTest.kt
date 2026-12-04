@@ -18,16 +18,19 @@ import org.junit.Test
  */
 class ConceptsLogicTest {
 
+    /** Bank question counts of one fixture unit (bundled — the
+     * helper's parameter list is the detekt-flagged structure). */
+    private data class BankCounts(val watani: Int?, val damascus: Int?)
+
     private fun unit(
         id: String,
         subject: String?,
         topic: String?,
         weight: Int?,
-        watani: Int? = null,
-        damascus: Int? = null
+        counts: BankCounts? = null
     ) = ConceptUnitDto(
         id = id, subject = subject, topic = topic, weight = weight,
-        watani = watani, damascus = damascus, explanation = null, traps = null,
+        watani = counts?.watani, damascus = counts?.damascus, explanation = null, traps = null,
         selfTest = null, diffTable = null, crossLinks = null, mnemonic = null
     )
 
@@ -54,12 +57,12 @@ class ConceptsLogicTest {
         val units = listOf(
             // Cardiology: the heavier unit is damascus-driven; the
             // watani-heavier topic must still lead the subject.
-            unit("a1", "القلبية", "موضوع دمشق", 500, watani = 10, damascus = 490),
-            unit("a2", "القلبية", "موضوع وطني", 40, watani = 30, damascus = 10),
+            unit("a1", "القلبية", "موضوع دمشق", 500, BankCounts(10, 490)),
+            unit("a2", "القلبية", "موضوع وطني", 40, BankCounts(30, 10)),
             // Nephrology: small pack weight, biggest watani total.
-            unit("b1", "الكلية والشوارد", "موضوع كلوي", 100, watani = 50, damascus = 5),
+            unit("b1", "الكلية والشوارد", "موضوع كلوي", 100, BankCounts(50, 5)),
             // Endocrine: ties nephrology on watani, wins on damascus.
-            unit("c1", "الغدية", "موضوع غدي", 250, watani = 50, damascus = 200)
+            unit("c1", "الغدية", "موضوع غدي", 250, BankCounts(50, 200))
         )
         val groups = groupConceptsBySubject(units)
         assertEquals(3, groups.size)

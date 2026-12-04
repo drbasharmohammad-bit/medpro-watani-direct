@@ -17,33 +17,17 @@
     <ID>LargeClass:MedicalReferenceSuite.kt$AccreditedMedicalData</ID>
     <ID>LargeClass:WataniRepository.kt$WataniRepository</ID>
     <ID>LargeClass:WorkerActivationApi.kt$WorkerActivationApi</ID>
-    <ID>LongMethod:BrandIntroScreen.kt$@Composable // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S3/T5: entry logo decode, same pattern as S1. @Suppress("SwallowedException", "TooGenericExceptionCaught") fun BrandIntroScreen(onDone: () -&gt; Unit)</ID>
-    <ID>LongMethod:CompareScreen.kt$@Composable fun CompareScreen(envelope: EcgEnvelope, pattern: EcgPatternDto, onBack: () -&gt; Unit)</ID>
-    <ID>LongMethod:DavidsonEmergency.kt$@Composable private fun DavEmergencyRoom(model: DavEmergencyModel)</ID>
-    <ID>LongMethod:ExplanationSection.kt$@Composable fun ExplanationSection(content: ExplanationContent?, modifier: Modifier = Modifier)</ID>
     <ID>LongMethod:FirstAidSectionScreen.kt$@Composable fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -&gt; Unit)? = null)</ID>
     <ID>LongMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:MedicalReferenceSuite.kt$@Composable fun ClinicalAlgorithmsScreen(onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:PdfViewerScreen.kt$@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class) @Composable // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S9/T18: uid read // fails to the same "" as signed-out (reading-progress prefs only); the open failure sets a visible error state. @Suppress("SwallowedException", "TooGenericExceptionCaught") fun PdfViewerScreen(pdfFile: File, title: String, onBack: () -&gt; Unit, onDeleteCorrupt: (() -&gt; Unit)? = null, onFullscreenChange: ((Boolean) -&gt; Unit)? = null, onProgress: ((page: Int, totalPages: Int) -&gt; Unit)? = null, onOpenRecent: ((java.io.File, String) -&gt; Unit)? = null)</ID>
-    <ID>LongMethod:StudyAlarmActivity.kt$StudyAlarmActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>LongMethod:SupportScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SupportScreen(onBack: () -&gt; Unit)</ID>
-    <ID>LongMethod:TipCardRenderer.kt$TipCardRenderer$fun render(context: Context, message: SupportMessage): Bitmap</ID>
-    <ID>LongMethod:UpdateRequiredScreen.kt$@Composable fun UpdateRequiredScreen()</ID>
-    <ID>LongMethod:WidgetSettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun WidgetSettingsScreen(onBack: () -&gt; Unit)</ID>
-    <ID>LongParameterList:ConceptsLogicTest.kt$ConceptsLogicTest$( id: String, subject: String?, topic: String?, weight: Int?, watani: Int? = null, damascus: Int? = null )</ID>
-    <ID>LongParameterList:DawraSessionFileLogicTest.kt$DawraSessionFileLogicTest$( id: String = "NAT-TST-0001", subject: String = "الأذنية", session: String = "كانون 2025", question: String = "نص السؤال", options: List&lt;String&gt; = listOf("خ1", "خ2", "خ3"), correctIndex: Int? = 1, correctLabel: String? = "ب", explanation: DawraSessionExplanationDto? = null, sources: List&lt;String&gt;? = null, confidence: String? = null )</ID>
     <ID>LongParameterList:EcgCourseScreen.kt$( envelope: EcgEnvelope?, pattern: EcgPatternDto, store: EcgProgressStore, onCompare: () -&gt; Unit, onGuidedStrip: (String) -&gt; Unit, onBack: () -&gt; Unit )</ID>
     <ID>LongParameterList:FirstAidQuizPlayer.kt$( title: String, subtitle: String, items: List&lt;FaQuizItem&gt;, timedSeconds: Int? = null, onWrong: (FaQuizItem) -&gt; Unit = {}, onFinish: (correct: Int, keyedTotal: Int) -&gt; Unit = { _, _ -&gt; }, onClose: () -&gt; Unit )</ID>
     <ID>LongParameterList:HomeScreen.kt$( path: String, displayName: String, entry: ManifestFileEntry, isDownloaded: Boolean, isDownloading: Boolean, downloadProgress: Float? = null, bundleProgressText: String? = null, onDownloadClick: () -&gt; Unit, onOpenClick: () -&gt; Unit )</ID>
     <ID>LongParameterList:PdfViewerScreen.kt$(pdfFile: File, title: String, onBack: () -&gt; Unit, onDeleteCorrupt: (() -&gt; Unit)? = null, onFullscreenChange: ((Boolean) -&gt; Unit)? = null, onProgress: ((page: Int, totalPages: Int) -&gt; Unit)? = null, onOpenRecent: ((java.io.File, String) -&gt; Unit)? = null)</ID>
     <ID>LongParameterList:ProgressSyncGate.kt$ProgressSyncGate$( totalAnswered: Int, totalCorrect: Int, mistakes: List&lt;SavedMistakeItem&gt;, favorites: List&lt;String&gt;, notesJson: String, subjectAnswered: Map&lt;String, Int&gt;, subjectCorrect: Map&lt;String, Int&gt;, dailyActivity: Map&lt;String, Int&gt; )</ID>
-    <ID>LongParameterList:ProgressSyncGateTest.kt$ProgressSyncGateTest$( totalAnswered: Int = 10, totalCorrect: Int = 7, mistakes: List&lt;SavedMistakeItem&gt; = listOf(mistake("m1", 100L)), favorites: List&lt;String&gt; = listOf("q1", "q2"), notesJson: String = "[]", subjectAnswered: Map&lt;String, Int&gt; = mapOf("الباطنة" to 10), subjectCorrect: Map&lt;String, Int&gt; = mapOf("الباطنة" to 7), dailyActivity: Map&lt;String, Int&gt; = mapOf("2026-11-14" to 10) )</ID>
     <ID>LongParameterList:QuizScreen.kt$( questionNumber: Int, question: QuestionDto, options: List&lt;String&gt;, selectedOption: Int?, correctIndices: List&lt;Int&gt;, isAnswered: Boolean, ruledOutIndices: Set&lt;Int&gt; = emptySet(), highlightKeywords: Boolean = true, ltr: Boolean = false, timeSpentSeconds: Int? = null, subjectLabel: String = "", enrichment: UworldEnrichDto? = null, conceptUnitId: String? = null, onOpenConceptUnit: (String) -&gt; Unit = {}, onToggleRuleOut: (Int) -&gt; Unit = {}, onOptionSelected: (Int) -&gt; Unit )</ID>
     <ID>LongParameterList:QuizScreen.kt$( title: String, questions: List&lt;QuestionDto&gt;, onBack: () -&gt; Unit, sourcePath: String? = null, subjectName: String? = null, ltr: Boolean = false, // «دورة كاملة» (1.2.26): per-subject spans of an assembled // full-dawra quiz. Empty (the default) for every ordinary quiz — // the screen then renders and records exactly as before. sections: List&lt;QuizSectionSpan&gt; = emptyList(), onOpenConceptUnit: (String) -&gt; Unit = {}, // UWorld enrichment (1.2.63): responder statistics + original // figures per question id. Empty (the default) for every other // bank — those quizzes render exactly as before. enrichment: Map&lt;String, UworldEnrichDto&gt; = emptyMap(), // 1.2.70 O5: retry for the EMPTY-quiz state (a topic/session // missing from the downloaded envelope). Null (the default) // keeps the plain message for quizzes with no section behind // them; bank quizzes pass a re-download of their section. onRetrySection: (() -&gt; Unit)? = null )</ID>
-    <ID>LongParameterList:ReminderScheduler.kt$ReminderScheduler$( alarmManager: AlarmManager, context: Context, action: String, requestCode: Int, enabled: Boolean, hour: Int, minute: Int, now: Long, zone: ZoneId )</ID>
-    <ID>MatchingDeclarationName:ExplanationState.kt$ExplanationUiState</ID>
-    <ID>MatchingDeclarationName:WideLayout.kt$WidthBreakpoints</ID>
-    <ID>MatchingDeclarationName:calcCatalog.kt$CalcCatalogEntry</ID>
     <ID>MaxLineLength:MedicalReferenceSuite.kt$AccreditedMedicalData$"1. أدرينالين عضلي فوراً في منتصف الفخذ الوحشي بجرعة 0.01 mg/kg بحد أقصى 0.5 mg للبالغ، ويكرر كل 5-15 دقيقة عند استمرار الأعراض — وهو العلاج الأول والوحيد المنقذ للحياة."</ID>
     <ID>MaxLineLength:MedicalReferenceSuite.kt$AccreditedMedicalData$"1. استبعاد فرط البوتاسيوم الكاذب (عينة منحلة) بإعادة العينة عند الشك، وإيقاف الأدوية الرافعة للبوتاسيوم (مثبطات ACE/ARBs، مدرات حافظة للبوتاسيوم، تريميثوبريم)."</ID>
     <ID>MaxLineLength:MedicalReferenceSuite.kt$AccreditedMedicalData$"1. الأعراض الشديدة (اعتلال دماغي): محلول ملحي مفرط التوتر بجرعات دافعة (bolus) بهدف رفع أولي صغير 4–6 mmol/L لتخفيف الوذمة الدماغية، لا التطبيع الفوري."</ID>
@@ -156,43 +140,17 @@
     <ID>MaxLineLength:SupportMessages.kt$SupportMessages$const</ID>
     <ID>MaxLineLength:WataniRepository.kt$WataniRepository$suspend</ID>
     <ID>MemberNameEqualsClassName:Blake2b.kt$Blake2b.Digest$fun digest(): ByteArray</ID>
-    <ID>NestedBlockDepth:FirstAidMarkdownParserTest.kt$FirstAidMarkdownParserTest$private fun assertAllLinesRepresented(md: String, rendered: String)</ID>
-    <ID>ReturnCount:AnkiModels.kt$AnkiValidation$fun validatedParse(text: String, moshi: com.squareup.moshi.Moshi): AnkiSet?</ID>
-    <ID>ReturnCount:AnnouncementStore.kt$AnnouncementStore$suspend fun fetchRemote(): List&lt;Announcement&gt;?</ID>
-    <ID>ReturnCount:DailyGoal.kt$DailyGoalMath$fun autoGoal(remaining: Int, daysLeft: Int): Int</ID>
-    <ID>ReturnCount:DayGoals.kt$DayGoalsMath$fun addItem(items: List&lt;DayGoalItem&gt;, rawText: String?, newId: Int): List&lt;DayGoalItem&gt;</ID>
-    <ID>ReturnCount:DeviceIntegrityCheck.kt$DeviceIntegrityCheck$fun checkDeviceIntegrity(context: Context): IntegrityResult</ID>
-    <ID>ReturnCount:DiskSpace.kt$DiskSpace$fun pruneToCap(dir: File, capBytes: Long): Int</ID>
-    <ID>ReturnCount:DiskSpace.kt$DiskSpace$fun sizeOf(file: File): Long</ID>
-    <ID>ReturnCount:EncryptedHlsDataSource.kt$EncryptedHlsDataSource$override fun read(buffer: ByteArray, offset: Int, length: Int): Int</ID>
-    <ID>ReturnCount:EnvelopeCache.kt$EnvelopeCache$@Synchronized fun get(path: String, hash: String): V?</ID>
-    <ID>ReturnCount:FirstAidBooklets.kt$fun bookletForSystem(index: FirstAidIndexDto, systemCode: String?, sectionEn: String?): FirstAidBookletDto?</ID>
-    <ID>ReturnCount:HlsPlaylistRewrite.kt$HlsPlaylistRewrite$private fun rewriteTagUri(line: String, rewrite: (String) -&gt; String): String</ID>
-    <ID>ReturnCount:PdfTextEngine.kt$PdfTextEngine$private fun collectOutline(document: PDDocument): List&lt;OutlineItem&gt;</ID>
-    <ID>ReturnCount:SectionCacheCrypto.kt$SectionCacheCrypto$fun readText(context: Context, file: File): String?</ID>
-    <ID>ReturnCount:StudyNotifications.kt$StudyNotifications$private fun canPostNow(context: Context): Boolean</ID>
-    <ID>ReturnCount:SubjectIcons.kt$fun subjectIconRes(rawName: String?): Int?</ID>
-    <ID>ReturnCount:TelegramLinkApi.kt$TelegramLinkApi$suspend fun createLinkCode(user: FirebaseUser): LinkCode?</ID>
-    <ID>ReturnCount:TelegramLinkApi.kt$TelegramLinkApi$suspend fun fetchLinkStatus(user: FirebaseUser): LinkStatus?</ID>
-    <ID>ReturnCount:Widgets.kt$WidgetPhotos$@Synchronized fun rounded( context: Context, resId: Int, widthPx: Int, heightPx: Int, radiusPx: Float ): Bitmap?</ID>
     <ID>TooGenericExceptionThrown:MainActivity.kt$MainActivity$throw RuntimeException("Watani Crashlytics test crash (debug builds only)")</ID>
     <ID>TooManyFunctions:DavidsonModels.kt$DavidsonAccess</ID>
     <ID>TooManyFunctions:DavidsonStore.kt$DavidsonStore</ID>
-    <ID>TooManyFunctions:FirstAidProgress.kt$FirstAidProgress</ID>
     <ID>TooManyFunctions:MainViewModel.kt$MainViewModel : AndroidViewModel</ID>
     <ID>TooManyFunctions:OfflineStudyVault.kt$OfflineStudyVault</ID>
-    <ID>TooManyFunctions:ReminderSettings.kt$ReminderSettings</ID>
-    <ID>TooManyFunctions:ReverseScoring.kt$sy.medpro.watani.ui.reverse.ReverseScoring.kt</ID>
-    <ID>TooManyFunctions:SectionCountChecks.kt$SectionCountChecks</ID>
-    <ID>TooManyFunctions:StudyNotifications.kt$StudyNotifications</ID>
     <ID>TooManyFunctions:WataniRepository.kt$WataniRepository</ID>
-    <ID>TooManyFunctions:Widgets.kt$Widgets</ID>
     <ID>TooManyFunctions:WorkerActivationApi.kt$WorkerActivationApi</ID>
     <ID>UnusedParameter:HomeDashboardScreen.kt$manifestVersion: String?</ID>
     <ID>UnusedParameter:HomeScreen.kt$currentTab: AppTab</ID>
     <ID>UnusedParameter:HomeScreen.kt$manifestVersion: String?</ID>
     <ID>UnusedParameter:MistakesBank.kt$MistakesSrs$state: MistakeSrsState</ID>
     <ID>UnusedParameter:OsceStationsScreen.kt$onFinish: () -&gt; Unit</ID>
-    <ID>UnusedParameter:SectionCacheCrypto.kt$SectionCacheCrypto$context: Context</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -145,6 +145,16 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         canvas.drawColor(IVORY)
         drawDecoration(canvas)
 
+        drawHeader(canvas, bold, message)
+        drawBody(canvas, bold, message, contentWidth)
+        drawFooter(canvas, regular, bold, contentWidth)
+
+        return bitmap
+    }
+
+    /** Header band (identical to the question card): maroon band,
+     * gold plus, brand, and the category pill under the brand. */
+    private fun drawHeader(canvas: Canvas, bold: Typeface, message: SupportMessage) {
         // ---- header band (identical to the question card) ----
         val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = MAROON }
         canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEADER_H, headerPaint)
@@ -189,7 +199,11 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         canvas.translate(pillLeft + PILL_TEXT_START_INSET_PX, pillTop + PILL_TEXT_TOP_INSET_PX)
         pillLayout.draw(canvas)
         canvas.restore()
+    }
 
+    /** Body: the largest size step that fits, vertically centred,
+     * with the gold divider above the text. */
+    private fun drawBody(canvas: Canvas, bold: Typeface, message: SupportMessage, contentWidth: Int) {
         // ---- body: largest size step that fits, vertically centred ----
         val bodyTop = HEADER_H + HEADER_BOTTOM_GAP_PX
         val bodyBottom = HEIGHT - FOOTER_H - BODY_BOTTOM_GAP_PX
@@ -226,7 +240,10 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         canvas.translate(PADDING, y)
         textLayout.draw(canvas)
         canvas.restore()
+    }
 
+    /** Footer band: gold gradient (same as the question card). */
+    private fun drawFooter(canvas: Canvas, regular: Typeface, bold: Typeface, contentWidth: Int) {
         // ---- footer band: gold gradient (same as the question card) ----
         val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
@@ -255,29 +272,27 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         canvas.translate(PADDING, HEIGHT - FOOTER_H + FOOTER_TOP_GAP_PX + footerTitle.height + FOOTER_TEXT_GAP_PX)
         footerHandle.draw(canvas)
         canvas.restore()
-
-        return bitmap
     }
 
     /** Very faint gold geometry: identical to the question card. */
     private fun drawDecoration(canvas: Canvas) {
-        val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = GOLD; alpha = ARC_ALPHA; style = Paint.Style.STROKE; strokeWidth = ARC_STROKE_PX
-        }
-        for (r in listOf(ARC_RADIUS_SMALL_PX, FOOTER_H, ARC_RADIUS_LARGE_PX)) {
-            canvas.drawArc(RectF(-r, HEIGHT - FOOTER_H - r, r, HEIGHT - FOOTER_H + r), ARC_START_ANGLE_DEGREES, ARC_SWEEP_ANGLE_DEGREES, false, arcPaint)
-            canvas.drawArc(RectF(WIDTH - r, -r, WIDTH + r, r), ARC_START_ANGLE_2_DEGREES, ARC_SWEEP_ANGLE_DEGREES, false, arcPaint)
-        }
-        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD; alpha = DOT_ALPHA }
-        for (row in 0 until DOT_ROWS) {
-            for (col in 0 until DOT_COLS) {
-                canvas.drawCircle(DOT_GRID_ORIGIN_X_PX + col * DOT_GRID_STEP_PX, DOT_GRID_ORIGIN_Y_PX + row * DOT_GRID_STEP_PX, DOT_RADIUS_PX, dotPaint)
-                canvas.drawCircle(
-                WIDTH - DOT_GRID_ORIGIN_X_PX - col * DOT_GRID_STEP_PX,
-                HEIGHT - FOOTER_H - FOOTER_DOT_OFFSET_PX + row * DOT_GRID_STEP_PX, DOT_RADIUS_PX, dotPaint
-            )
+            val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = GOLD; alpha = ARC_ALPHA; style = Paint.Style.STROKE; strokeWidth = ARC_STROKE_PX
             }
-        }
+            for (r in listOf(ARC_RADIUS_SMALL_PX, FOOTER_H, ARC_RADIUS_LARGE_PX)) {
+                canvas.drawArc(RectF(-r, HEIGHT - FOOTER_H - r, r, HEIGHT - FOOTER_H + r), ARC_START_ANGLE_DEGREES, ARC_SWEEP_ANGLE_DEGREES, false, arcPaint)
+                canvas.drawArc(RectF(WIDTH - r, -r, WIDTH + r, r), ARC_START_ANGLE_2_DEGREES, ARC_SWEEP_ANGLE_DEGREES, false, arcPaint)
+            }
+            val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD; alpha = DOT_ALPHA }
+            for (row in 0 until DOT_ROWS) {
+                for (col in 0 until DOT_COLS) {
+                    canvas.drawCircle(DOT_GRID_ORIGIN_X_PX + col * DOT_GRID_STEP_PX, DOT_GRID_ORIGIN_Y_PX + row * DOT_GRID_STEP_PX, DOT_RADIUS_PX, dotPaint)
+                    canvas.drawCircle(
+                    WIDTH - DOT_GRID_ORIGIN_X_PX - col * DOT_GRID_STEP_PX,
+                    HEIGHT - FOOTER_H - FOOTER_DOT_OFFSET_PX + row * DOT_GRID_STEP_PX, DOT_RADIUS_PX, dotPaint
+                )
+                }
+            }
     }
 
     /**

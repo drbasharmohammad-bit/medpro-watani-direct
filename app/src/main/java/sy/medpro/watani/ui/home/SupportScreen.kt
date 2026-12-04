@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.home
 
+import android.content.Context
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sy.medpro.watani.ui.library.libGoldTint
 
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.SupportFavorites
+import sy.medpro.watani.data.SupportMessage
 import sy.medpro.watani.data.SupportMessages
 import sy.medpro.watani.ui.share.shareTipAsImage
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
@@ -83,19 +85,7 @@ fun SupportScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(vertical = 16.dp)
         ) {
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(filterOptions) { option ->
-                        FilterChip(
-                            selected = selectedFilter == option,
-                            onClick = { selectedFilter = option },
-                            label = { Text(option, fontSize = 12.sp, fontWeight = FontWeight.Bold) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = LibColors.Maroon,
-                                selectedLabelColor = Color.White
-                            )
-                        )
-                    }
-                }
+                SupportFilterRow(filterOptions, selectedFilter) { selectedFilter = it }
             }
             if (visibleMessages.isEmpty()) {
                 item {
@@ -109,70 +99,114 @@ fun SupportScreen(onBack: () -> Unit) {
                 }
             } else {
                 items(visibleMessages, key = { it.id }) { message ->
-                    val isFavorite = favorites.contains(message.id)
-                    LibCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    color = libGoldTint(),
-                                    shape = MaterialTheme.shapes.extraSmall
-                                ) {
-                                    Text(
-                                        text = SupportMessages.categoryTitle(message.categoryId),
-                                        color = brandInk(),
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
-                                Row {
-                                    IconButton(onClick = { shareTipAsImage(context, message) }) {
-                                        Icon(
-                                            imageVector = Icons.Default.Share,
-                                            contentDescription = "مشاركة الرسالة كصورة",
-                                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-                                        )
-                                    }
-                                    IconButton(onClick = { SupportFavorites.toggle(context, message.id) }) {
-                                        Icon(
-                                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                            contentDescription = if (isFavorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
-                                            tint = if (isFavorite) brandInk() else
-                                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-                                        )
-                                    }
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = message.text,
-                                fontFamily = ThmanyahFontFamily,
-                                fontSize = 18.sp,
-                                lineHeight = 27.sp
-                            )
-                        }
-                    }
+                    SupportMessageCard(context, message, favorites.contains(message.id))
                 }
             }
         }
         // تذييل التنويه الثابت: خارج قائمة الرسائل، مرئي دائمًا أسفل
         // الشاشة أثناء التصفّح (لا يُكتشف إلا بنهاية التمرير).
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = SupportMessages.DISCLAIMER,
-                fontSize = 12.sp,
-                lineHeight = 19.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+        SupportDisclaimerFooter()
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SupportFilterRow(
+    filterOptions: List<String>,
+    selectedFilter: String,
+    onSelect: (String) -> Unit
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(filterOptions) { option ->
+            FilterChip(
+                selected = selectedFilter == option,
+                onClick = { onSelect(option) },
+                label = { Text(option, fontSize = 12.sp, fontWeight = FontWeight.Bold) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = LibColors.Maroon,
+                    selectedLabelColor = Color.White
+                )
             )
         }
+    }
+}
+
+@Composable
+private fun SupportMessageCard(
+    context: Context,
+    message: SupportMessage,
+    isFavorite: Boolean
+) {
+    LibCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            SupportMessageCardHeader(context, message, isFavorite)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = message.text,
+                fontFamily = ThmanyahFontFamily,
+                fontSize = 18.sp,
+                lineHeight = 27.sp
+            )
         }
+    }
+}
+
+@Composable
+private fun SupportMessageCardHeader(
+    context: Context,
+    message: SupportMessage,
+    isFavorite: Boolean
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            color = libGoldTint(),
+            shape = MaterialTheme.shapes.extraSmall
+        ) {
+            Text(
+                text = SupportMessages.categoryTitle(message.categoryId),
+                color = brandInk(),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+        }
+        Row {
+            IconButton(onClick = { shareTipAsImage(context, message) }) {
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = "مشاركة الرسالة كصورة",
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                )
+            }
+            IconButton(onClick = { SupportFavorites.toggle(context, message.id) }) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                    contentDescription = if (isFavorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
+                    tint = if (isFavorite) brandInk() else
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SupportDisclaimerFooter() {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = SupportMessages.DISCLAIMER,
+            fontSize = 12.sp,
+            lineHeight = 19.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+        )
     }
 }

@@ -22,22 +22,30 @@ class DawraSessionFileLogicTest {
 
     private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
 
-    private fun record(
-        id: String = "NAT-TST-0001",
-        subject: String = "الأذنية",
-        session: String = "كانون 2025",
-        question: String = "نص السؤال",
-        options: List<String> = listOf("خ1", "خ2", "خ3"),
-        correctIndex: Int? = 1,
-        correctLabel: String? = "ب",
-        explanation: DawraSessionExplanationDto? = null,
-        sources: List<String>? = null,
-        confidence: String? = null
-    ) = DawraSessionQuestionDto(
-        id = id, subject = subject, session = session, question = question,
-        options = options, correctIndex = correctIndex, correctLabel = correctLabel,
-        explanation = explanation, sources = sources, confidence = confidence
-    )
+    /** Fixture record fields with the production-shaped defaults
+     * (bundled — the helper's parameter list is the detekt-flagged
+     * structure; every default value is byte-identical). */
+    private class RecordSpec {
+        var id: String = "NAT-TST-0001"
+        var subject: String = "الأذنية"
+        var session: String = "كانون 2025"
+        var question: String = "نص السؤال"
+        var options: List<String> = listOf("خ1", "خ2", "خ3")
+        var correctIndex: Int? = 1
+        var correctLabel: String? = "ب"
+        var explanation: DawraSessionExplanationDto? = null
+        var sources: List<String>? = null
+        var confidence: String? = null
+    }
+
+    private fun record(configure: RecordSpec.() -> Unit = {}): DawraSessionQuestionDto {
+        val spec = RecordSpec().apply(configure)
+        return DawraSessionQuestionDto(
+            id = spec.id, subject = spec.subject, session = spec.session, question = spec.question,
+            options = spec.options, correctIndex = spec.correctIndex, correctLabel = spec.correctLabel,
+            explanation = spec.explanation, sources = spec.sources, confidence = spec.confidence
+        )
+    }
 
     // ---------------- paths ----------------
 
@@ -74,15 +82,15 @@ class DawraSessionFileLogicTest {
 
     @Test
     fun mergedExplanationMatchesThePipelineRendering() {
-        val rec = record(
+        val rec = record {
             explanation = DawraSessionExplanationDto(
                 whyCorrect = "لأن السبب قائم.",
                 whyWrong = linkedMapOf("ج" to "خطأ ج.", "أ" to "خطأ أ."),
                 summary = "ملخص الفكرة."
-            ),
-            sources = listOf("مصدر أول", "مصدر ثانٍ"),
+            )
+            sources = listOf("مصدر أول", "مصدر ثانٍ")
             confidence = "high"
-        )
+        }
         val expected = "الإجابة الصحيحة (ب): لأن السبب قائم.\n" +
             "لماذا الخيارات الأخرى خاطئة:\nأ: خطأ أ.\nج: خطأ ج.\n" +
             "المصادر: مصدر أول؛ مصدر ثانٍ\n" +
@@ -96,12 +104,12 @@ class DawraSessionFileLogicTest {
 
     @Test
     fun recordWithoutExplanationYieldsNoCardAndNoZubda() {
-        val rec = record(explanation = DawraSessionExplanationDto(null, null, null))
+        val rec = record { explanation = DawraSessionExplanationDto(null, null, null) }
         assertEquals("", mergedDawraExplanation(rec))
         assertNull(dawraZubda(rec))
         assertEquals("", rec.toQuestionDto().explanation)
         assertNull(rec.toQuestionDto().zubda)
-        val bare = record(explanation = null)
+        val bare = record { explanation = null }
         assertEquals("", mergedDawraExplanation(bare))
     }
 
@@ -110,10 +118,10 @@ class DawraSessionFileLogicTest {
     @Test
     fun assemblyGroupsBySubjectInOfficialOrder() {
         val records = listOf(
-            record(id = "1", subject = "القلبية"),
-            record(id = "2", subject = "الأذنية"),
-            record(id = "3", subject = "القلبية"),
-            record(id = "4", subject = "الأذنية")
+            record { id = "1"; subject = "القلبية" },
+            record { id = "2"; subject = "الأذنية" },
+            record { id = "3"; subject = "القلبية" },
+            record { id = "4"; subject = "الأذنية" }
         )
         val quiz = buildDawraQuizFromRecords(records)
         assertEquals(4, quiz.questions.size)
@@ -129,8 +137,8 @@ class DawraSessionFileLogicTest {
         val path = "dawrat_sessions/كانون 2025.json"
         val inputs = dawraSessionInputs(
             listOf(
-                record(subject = "الأذنية"), record(subject = "الأذنية"),
-                record(subject = "القلبية")
+                record { subject = "الأذنية" }, record { subject = "الأذنية" },
+                record { subject = "القلبية" }
             ),
             path
         )

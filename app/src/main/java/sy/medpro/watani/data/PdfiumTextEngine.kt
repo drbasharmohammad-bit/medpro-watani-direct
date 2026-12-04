@@ -114,7 +114,7 @@ object PdfiumTextEngine {
                 val extracted = PdfiumGate.run { extract(document, pageSizes) }
                 try {
                     cached.parentFile?.mkdirs()
-                    SectionCacheCrypto.writeText(context, cached, adapter.toJson(extracted))
+                    SectionCacheCrypto.writeText(cached, adapter.toJson(extracted))
                 } catch (_: Exception) {
                     // An unwritable cache must not lose the extraction.
                 }

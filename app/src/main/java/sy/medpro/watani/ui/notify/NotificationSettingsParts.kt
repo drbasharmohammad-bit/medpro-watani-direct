@@ -40,8 +40,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import sy.medpro.watani.data.ReminderConfig
 import sy.medpro.watani.data.ReminderSettings
+import sy.medpro.watani.data.ReminderSettingsTimes
 import sy.medpro.watani.notify.FocusSessionService
 import sy.medpro.watani.notify.ReminderScheduler
+import sy.medpro.watani.notify.StudyNotificationPlumbing
 import sy.medpro.watani.notify.StudyNotifications
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.lineColor
@@ -62,7 +64,7 @@ internal class NotificationSettingsState {
     var pickerTarget by mutableStateOf<String?>(null)
 
     fun notificationsGranted(context: android.content.Context): Boolean {
-        if (!StudyNotifications.canPost(context)) return false
+        if (!StudyNotificationPlumbing.canPost(context)) return false
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(
                 context, Manifest.permission.POST_NOTIFICATIONS
@@ -180,9 +182,9 @@ internal fun NotificationTimePickerDialog(state: NotificationSettingsState) {
         confirmButton = {
             TextButton(onClick = {
                 when (target) {
-                    "mistakes" -> ReminderSettings.setMistakesTime(context, pickerState.hour, pickerState.minute)
-                    "question" -> ReminderSettings.setQuestionTime(context, pickerState.hour, pickerState.minute)
-                    else -> ReminderSettings.setTime(context, pickerState.hour, pickerState.minute)
+                    "mistakes" -> ReminderSettingsTimes.setMistakesTime(context, pickerState.hour, pickerState.minute)
+                    "question" -> ReminderSettingsTimes.setQuestionTime(context, pickerState.hour, pickerState.minute)
+                    else -> ReminderSettingsTimes.setTime(context, pickerState.hour, pickerState.minute)
                 }
                 state.config = ReminderSettings.config(context)
                 ReminderScheduler.rescheduleAll(context)
@@ -329,7 +331,7 @@ internal fun TimedToggleCard(
 internal fun FullScreenIntentGuidance(config: ReminderConfig, context: android.content.Context) {
         if (config.strongAlarmEnabled &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-            !StudyNotifications.canUseFullScreenIntent(context)
+            !StudyNotificationPlumbing.canUseFullScreenIntent(context)
         ) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(

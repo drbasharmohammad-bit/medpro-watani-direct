@@ -35,12 +35,14 @@ object HlsPlaylistRewrite {
     private fun rewriteTagUri(line: String, rewrite: (String) -> String): String {
         val marker = "URI=\""
         val start = line.indexOf(marker)
-        if (start < 0) return line
         val valueStart = start + marker.length
-        val valueEnd = line.indexOf('"', valueStart)
-        if (valueEnd < 0) return line
-        val uri = line.substring(valueStart, valueEnd)
-        return line.substring(0, valueStart) + rewrite(uri) + line.substring(valueEnd)
+        val valueEnd = if (start < 0) -1 else line.indexOf('"', valueStart)
+        return if (start < 0 || valueEnd < 0) {
+            line
+        } else {
+            val uri = line.substring(valueStart, valueEnd)
+            line.substring(0, valueStart) + rewrite(uri) + line.substring(valueEnd)
+        }
     }
 
     private fun rewrite(

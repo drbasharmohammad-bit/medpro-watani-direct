@@ -61,13 +61,13 @@ import sy.medpro.watani.ui.theme.featuredCardBackground
 import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.errorInk
 
-private const val TICK_MS = 1000L
+internal const val TICK_MS = 1000L
 private const val SECONDS_PER_MINUTE = 60
 private const val ALPHA_TEXT = 0.75f
 private const val ALPHA_FOOTER = 0.6f
 private const val ALPHA_KNOWN_BG = 0.15f
 
-private class DavEmergencyModel(
+internal class DavEmergencyModel(
     val store: DavidsonStore,
     val lang: String,
     val chapter: Int?,
@@ -101,7 +101,7 @@ private class DavEmergencyModel(
  * chapter-filtered drill list; assessments are recorded by
  * GLOBAL item index, and [knownCount]/[reviewCount] count
  * only this chapter's drills. */
-private data class DavDrillState(
+internal data class DavDrillState(
     val layer: DavidsonLayerDto?,
     val failed: Boolean,
     val pos: Int,
@@ -113,7 +113,7 @@ private data class DavDrillState(
     val reviewCount: Int
 )
 
-private class DavDrillActions(
+internal class DavDrillActions(
     val onReveal: () -> Unit,
     val onAssess: (Boolean) -> Unit,
     val onNext: () -> Unit,
@@ -121,7 +121,7 @@ private class DavDrillActions(
     val onRetry: () -> Unit
 )
 
-private data class DavEmergencyLoad(
+internal data class DavEmergencyLoad(
     val layer: DavidsonLayerDto,
     val items: List<IndexedValue<DavidsonLayerItemDto>>,
     val known: Set<Int>,
@@ -133,7 +133,7 @@ private data class DavEmergencyLoad(
  * filtered to [chapter]'s drills (build 1.2.60 — the file
  * accumulates every chapter's items); the room opens at the
  * first of them not yet assessed. */
-private suspend fun davLoadEmergency(
+internal suspend fun davLoadEmergency(
     store: DavidsonStore,
     lang: String,
     chapter: Int?
@@ -179,19 +179,15 @@ private fun DavEmergencyRoom(model: DavEmergencyModel) {
     var seconds by remember(lang) { mutableStateOf(0) }
     var known by remember(lang) { mutableStateOf<Set<Int>>(emptySet()) }
     var review by remember(lang) { mutableStateOf<Set<Int>>(emptySet()) }
-    LaunchedEffect(lang, model.chapter, reloadTick) {
-        failed = false; load = null
-        val loaded = withContext(Dispatchers.IO) { davLoadEmergency(store, lang, model.chapter) }
-        when (loaded) {
-            null -> failed = true
-            else -> {
-                load = loaded; known = loaded.known; review = loaded.review; pos = loaded.startPos
-            }
-        }
-    }
-    LaunchedEffect(Unit) {
-        while (true) { delay(TICK_MS); seconds++ }
-    }
+    DavEmergencyLoader(
+        model, reloadTick,
+        onStart = { failed = false; load = null },
+        onLoaded = { loaded ->
+            load = loaded; known = loaded.known; review = loaded.review; pos = loaded.startPos
+        },
+        onFailed = { failed = true }
+    )
+    DavEmergencyTicker { seconds++ }
     val items = load?.items.orEmpty()
     val assessedGlobals = known + review
     val actions = DavDrillActions(
@@ -222,17 +218,17 @@ private fun DavEmergencyRoom(model: DavEmergencyModel) {
         items.count { it.index in known },
         items.count { it.index in review }
     )
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MaroonDeep, DarkMaroonBackground)))
-    ) {
-        DavEmergencyColumn(model = model, state = state, item = items.getOrNull(pos)?.value, actions = actions)
-    }
+    DavEmergencyStage(model, state, items.getOrNull(pos)?.value, actions)
 }
 
+
+
+
+
+
+
 @Composable
-private fun DavEmergencyColumn(
+internal fun DavEmergencyColumn(
     model: DavEmergencyModel,
     state: DavDrillState,
     item: DavidsonLayerItemDto?,

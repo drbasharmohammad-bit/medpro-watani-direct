@@ -123,6 +123,52 @@ fun BrandIntroScreen(onDone: () -> Unit) {
         }
     }
 
+    val (seasonal, stayMs) = rememberSeasonalIntro(context)
+
+    SeasonalStatusBarEffects(seasonal)
+
+    // Entrance choreography (same helper shape as SignInGate): one
+    // trigger, staggered fades/rises; the same effect owns the
+    // timed finish so the total stay stays in the 1.6–2.2s budget
+    // (or the seasonal extension above, when an entry is in force).
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        shown = true
+        delay(stayMs)
+        finish()
+    }
+    fun entrance(delayMs: Int, riseFraction: Float) = fadeIn(
+        animationSpec = tween(durationMillis = 550, delayMillis = delayMs)
+    ) + slideInVertically(
+        animationSpec = tween(durationMillis = 550, delayMillis = delayMs)
+    ) { (it * riseFraction).toInt() }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(brandIntroBackdrop(seasonal))
+            .clickable { finish() },
+        contentAlignment = Alignment.Center
+    ) {
+        // 1.2.71 item C (the doctor's device finding): while a
+        // seasonal entry is in force, the entry owns the screen
+        // from the FIRST frame — the default brand column is not
+        // composed underneath the animation at all. The Lottie
+        // composition lands a few frames after the first frame;
+        // whatever sits underneath IS the flash the student saw
+        // (the maroon icon tile and the light wordmark on cream —
+        // «the red interface» flipping into the entry). With no
+        // entry in force the default column renders exactly as
+        // before, pixel for pixel.
+        if (seasonal !is SeasonalAppearance.Active) {
+            BrandIntroDefaultColumn(context, shown) { d, f -> entrance(d, f) }
+        }
+        BrandIntroSeasonalLayer(seasonal)
+    }
+}
+
+@Composable
+private fun rememberSeasonalIntro(context: android.content.Context): Pair<SeasonalAppearance, Long> {
     // Seasonal appearance (1.2.68): the look in force right now,
     // resolved from the stored pack + on-disk cache only (no
     // network, no waiting — see the render block below). It is
@@ -155,7 +201,11 @@ fun BrandIntroScreen(onDone: () -> Unit) {
             (seasonal as? SeasonalAppearance.Active)?.animationDurationMs
         )
     }
+    return seasonal to stayMs
+}
 
+@Composable
+private fun SeasonalStatusBarEffects(seasonal: SeasonalAppearance) {
     // Seasonal immersion (1.2.69, the doctor's real-device
     // finding during the live trial): the phone's STATUS BAR is
     // coloured maroon by the app, so over the cream seasonal
@@ -204,204 +254,181 @@ fun BrandIntroScreen(onDone: () -> Unit) {
             onDispose { }
         }
     }
+}
 
-    // Entrance choreography (same helper shape as SignInGate): one
-    // trigger, staggered fades/rises; the same effect owns the
-    // timed finish so the total stay stays in the 1.6–2.2s budget
-    // (or the seasonal extension above, when an entry is in force).
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        shown = true
-        delay(stayMs)
-        finish()
-    }
-    fun entrance(delayMs: Int, riseFraction: Float) = fadeIn(
-        animationSpec = tween(durationMillis = 550, delayMillis = delayMs)
-    ) + slideInVertically(
-        animationSpec = tween(durationMillis = 550, delayMillis = delayMs)
-    ) { (it * riseFraction).toInt() }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(
-                // Seasonal immersion: while an entry is in force
-                // the backdrop IS the pack cream, so any pixel the
-                // animation does not cover (a taller/narrower
-                // screen than the animation's canvas) is cream —
-                // never the default intro's maroon.
-                if (seasonal is SeasonalAppearance.Active) {
-                    Modifier.background(SeasonalCream)
-                } else {
-                    Modifier.background(
-                        Brush.verticalGradient(
-                            0.0f to MaroonInk,
-                            GRADIENT_STOP_MID to MaroonDark,
-                            1.0f to MaroonPrimary
-                        )
-                    )
-                }
+private fun brandIntroBackdrop(seasonal: SeasonalAppearance): Modifier =
+    // Seasonal immersion: while an entry is in force
+    // the backdrop IS the pack cream, so any pixel the
+    // animation does not cover (a taller/narrower
+    // screen than the animation's canvas) is cream —
+    // never the default intro's maroon.
+    if (seasonal is SeasonalAppearance.Active) {
+        Modifier.background(SeasonalCream)
+    } else {
+        Modifier.background(
+            Brush.verticalGradient(
+                0.0f to MaroonInk,
+                GRADIENT_STOP_MID to MaroonDark,
+                1.0f to MaroonPrimary
             )
-            .clickable { finish() },
-        contentAlignment = Alignment.Center
-    ) {
-        // 1.2.71 item C (the doctor's device finding): while a
-        // seasonal entry is in force, the entry owns the screen
-        // from the FIRST frame — the default brand column is not
-        // composed underneath the animation at all. The Lottie
-        // composition lands a few frames after the first frame;
-        // whatever sits underneath IS the flash the student saw
-        // (the maroon icon tile and the light wordmark on cream —
-        // «the red interface» flipping into the entry). With no
-        // entry in force the default column renders exactly as
-        // before, pixel for pixel.
-        if (seasonal !is SeasonalAppearance.Active) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // ---------- Logo with its copper halo ----------
-            AnimatedVisibility(visible = shown, enter = entrance(0, ENTRANCE_INITIAL_SCALE)) {
-                // The official app logo (the launcher icon itself —
-                // the fixed white M + gold plus on maroon).
-                // Rasterized from the installed application icon so
-                // adaptive-icon resources render correctly;
-                // painterResource on a mipmap can resolve to the
-                // anydpi XML. (Same technique as SignInGate.)
-                val appIconBitmap = remember(context) {
-                    try {
-                        val drawable = context.packageManager.getApplicationIcon(context.packageName)
-                        val bmp = android.graphics.Bitmap.createBitmap(
-                            ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
-                        )
-                        val canvas = android.graphics.Canvas(bmp)
-                        drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
-                        drawable.draw(canvas)
-                        bmp.asImageBitmap()
-                    } catch (e: Exception) {
-                        null
-                    }
+        )
+    }
+
+@Composable
+private fun BrandIntroDefaultColumn(
+    context: android.content.Context,
+    shown: Boolean,
+    entrance: (Int, Float) -> androidx.compose.animation.EnterTransition
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // ---------- Logo with its copper halo ----------
+        AnimatedVisibility(visible = shown, enter = entrance(0, ENTRANCE_INITIAL_SCALE)) {
+            // The official app logo (the launcher icon itself —
+            // the fixed white M + gold plus on maroon).
+            // Rasterized from the installed application icon so
+            // adaptive-icon resources render correctly;
+            // painterResource on a mipmap can resolve to the
+            // anydpi XML. (Same technique as SignInGate.)
+            val appIconBitmap = remember(context) {
+                try {
+                    val drawable = context.packageManager.getApplicationIcon(context.packageName)
+                    val bmp = android.graphics.Bitmap.createBitmap(
+                        ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
+                    )
+                    val canvas = android.graphics.Canvas(bmp)
+                    drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
+                    drawable.draw(canvas)
+                    bmp.asImageBitmap()
+                } catch (e: Exception) {
+                    null
                 }
-                Box(contentAlignment = Alignment.Center) {
-                    // Muted-copper halo behind the logo (brand
-                    // accent only — never a yellow UI surface).
+            }
+            Box(contentAlignment = Alignment.Center) {
+                // Muted-copper halo behind the logo (brand
+                // accent only — never a yellow UI surface).
+                Box(
+                    modifier = Modifier
+                        .size(300.dp)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(
+                                    GoldAccent.copy(alpha = 0.20f),
+                                    Color.Transparent
+                                )
+                            ),
+                            CircleShape
+                        )
+                )
+                if (appIconBitmap != null) {
+                    Image(
+                        bitmap = appIconBitmap,
+                        contentDescription = "شعار Med Pro",
+                        modifier = Modifier
+                            .size(112.dp)
+                            .shadow(18.dp, RoundedCornerShape(28.dp))
+                            .clip(RoundedCornerShape(28.dp))
+                            .border(
+                                1.dp,
+                                GoldAccent.copy(alpha = 0.55f),
+                                RoundedCornerShape(28.dp)
+                            )
+                    )
+                } else {
                     Box(
                         modifier = Modifier
-                            .size(300.dp)
+                            .size(112.dp)
+                            .shadow(18.dp, RoundedCornerShape(28.dp))
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(MaroonInk)
+                            .border(
+                                1.dp,
+                                GoldAccent.copy(alpha = 0.55f),
+                                RoundedCornerShape(28.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "M",
+                            color = Color.White,
+                            fontSize = 52.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+        // ---------- Wordmark ----------
+        AnimatedVisibility(visible = shown, enter = entrance(ENTRANCE_DELAY_1_MS, ENTRANCE_INITIAL_SCALE)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(modifier = Modifier.height(20.dp))
+                Text(
+                    "Med Pro",
+                    fontFamily = ThmanyahFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 40.sp, lineHeight = 60.sp,
+                    color = TextOnDark
+                )
+            }
+        }
+        // ---------- Diamond divider ----------
+        AnimatedVisibility(visible = shown, enter = entrance(ENTRANCE_DELAY_2_MS, ENTRANCE_INITIAL_SCALE)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(modifier = Modifier.height(18.dp))
+                // Hairline divider with a centre diamond.
+                Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .width(74.dp)
+                            .height(1.5.dp)
                             .background(
-                                Brush.radialGradient(
+                                Brush.horizontalGradient(
                                     listOf(
-                                        GoldAccent.copy(alpha = 0.20f),
+                                        Color.Transparent,
+                                        GoldAccent,
                                         Color.Transparent
                                     )
-                                ),
-                                CircleShape
+                                )
                             )
                     )
-                    if (appIconBitmap != null) {
-                        Image(
-                            bitmap = appIconBitmap,
-                            contentDescription = "شعار Med Pro",
-                            modifier = Modifier
-                                .size(112.dp)
-                                .shadow(18.dp, RoundedCornerShape(28.dp))
-                                .clip(RoundedCornerShape(28.dp))
-                                .border(
-                                    1.dp,
-                                    GoldAccent.copy(alpha = 0.55f),
-                                    RoundedCornerShape(28.dp)
-                                )
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(112.dp)
-                                .shadow(18.dp, RoundedCornerShape(28.dp))
-                                .clip(RoundedCornerShape(28.dp))
-                                .background(MaroonInk)
-                                .border(
-                                    1.dp,
-                                    GoldAccent.copy(alpha = 0.55f),
-                                    RoundedCornerShape(28.dp)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "M",
-                                color = Color.White,
-                                fontSize = 52.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
-            // ---------- Wordmark ----------
-            AnimatedVisibility(visible = shown, enter = entrance(ENTRANCE_DELAY_1_MS, ENTRANCE_INITIAL_SCALE)) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Spacer(modifier = Modifier.height(20.dp))
-                    Text(
-                        "Med Pro",
-                        fontFamily = ThmanyahFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 40.sp, lineHeight = 60.sp,
-                        color = TextOnDark
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .rotate(ROTATE_DIAMOND_DEGREES)
+                            .background(GoldAccent)
                     )
                 }
             }
-            // ---------- Diamond divider ----------
-            AnimatedVisibility(visible = shown, enter = entrance(ENTRANCE_DELAY_2_MS, ENTRANCE_INITIAL_SCALE)) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Spacer(modifier = Modifier.height(18.dp))
-                    // Hairline divider with a centre diamond.
-                    Box(contentAlignment = Alignment.Center) {
-                        Box(
-                            modifier = Modifier
-                                .width(74.dp)
-                                .height(1.5.dp)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            Color.Transparent,
-                                            GoldAccent,
-                                            Color.Transparent
-                                        )
-                                    )
-                                )
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .rotate(ROTATE_DIAMOND_DEGREES)
-                                .background(GoldAccent)
-                        )
-                    }
-                }
-            }
         }
-        }
-        // Seasonal appearance (1.2.68): when the gateway's pack is
-        // inside its window AND its Lottie file is already cached
-        // on disk, the animation plays over the default intro —
-        // a pure visual layer: tap-to-skip and the single-finish
-        // contract above are untouched, a missing or unparseable
-        // file draws nothing, and entry never waits for any
-        // download (assets are prefetched in the background by
-        // SeasonalPackStore.refreshAssets). The one timing
-        // change (1.2.69): the stay follows the entry's
-        // configured durationMs / measured animation duration
-        // (BrandIntroTiming, resolved above).
-        if (seasonal is SeasonalAppearance.Active) {
-            val composition by rememberLottieComposition(
-                LottieCompositionSpec.File(seasonal.animationFile.absolutePath)
-            )
-            LottieAnimation(
-                composition = composition,
-                iterations = 1,
-                // Fill/crop edge to edge (1.2.69): the animation
-                // covers the whole display at ANY aspect ratio —
-                // fit-inside letterboxed it on taller phones and
-                // let the maroon backdrop show as bands.
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
+    }
+}
+
+@Composable
+@Composable
+private fun BrandIntroSeasonalLayer(seasonal: SeasonalAppearance) {
+    // Seasonal appearance (1.2.68): when the gateway's pack is
+    // inside its window AND its Lottie file is already cached
+    // on disk, the animation plays over the default intro —
+    // a pure visual layer: tap-to-skip and the single-finish
+    // contract above are untouched, a missing or unparseable
+    // file draws nothing, and entry never waits for any
+    // download (assets are prefetched in the background by
+    // SeasonalPackStore.refreshAssets). The one timing
+    // change (1.2.69): the stay follows the entry's
+    // configured durationMs / measured animation duration
+    // (BrandIntroTiming, resolved above).
+    if (seasonal is SeasonalAppearance.Active) {
+        val composition by rememberLottieComposition(
+            LottieCompositionSpec.File(seasonal.animationFile.absolutePath)
+        )
+        LottieAnimation(
+            composition = composition,
+            iterations = 1,
+            // Fill/crop edge to edge (1.2.69): the animation
+            // covers the whole display at ANY aspect ratio —
+            // fit-inside letterboxed it on taller phones and
+            // let the maroon backdrop show as bands.
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }

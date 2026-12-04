@@ -16,13 +16,12 @@ object DeviceIntegrityCheck {
         data class Compromised(val reason: String) : IntegrityResult()
     }
 
-    fun checkDeviceIntegrity(context: Context): IntegrityResult {
-        if (isEmulator()) return IntegrityResult.Compromised("جهاز افتراضي")
-        if (isRooted()) return IntegrityResult.Compromised("جهاز مجذور")
-        if (hasAttachedDebugger()) return IntegrityResult.Compromised("معالج معلق")
-        if (!isSignatureValid(context)) return IntegrityResult.Compromised("توقيع غير صحيح")
-
-        return IntegrityResult.Safe
+    fun checkDeviceIntegrity(context: Context): IntegrityResult = when {
+        isEmulator() -> IntegrityResult.Compromised("جهاز افتراضي")
+        isRooted() -> IntegrityResult.Compromised("جهاز مجذور")
+        hasAttachedDebugger() -> IntegrityResult.Compromised("معالج معلق")
+        !isSignatureValid(context) -> IntegrityResult.Compromised("توقيع غير صحيح")
+        else -> IntegrityResult.Safe
     }
 
     private fun isEmulator(): Boolean {

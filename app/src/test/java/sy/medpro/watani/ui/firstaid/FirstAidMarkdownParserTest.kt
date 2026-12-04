@@ -156,12 +156,18 @@ class FirstAidMarkdownParserTest {
                 .replace("`", "")
                 .trim()
             if (line.startsWith("|")) {
-                for (cell in line.trim('|').split('|').map { it.trim() }) {
-                    if (cell.isNotEmpty()) assertTrue("missing cell: $cell", rendered.contains(cell))
-                }
+                assertTableCellsRepresented(line, rendered)
             } else if (probe.isNotEmpty()) {
                 assertTrue("missing line: $line", rendered.contains(probe.take(12)))
             }
+        }
+    }
+
+    /** N7: every cell of a table [line] must appear in [rendered]
+     * (extracted verbatim from [assertAllLinesRepresented]). */
+    private fun assertTableCellsRepresented(line: String, rendered: String) {
+        for (cell in line.trim('|').split('|').map { it.trim() }) {
+            if (cell.isNotEmpty()) assertTrue("missing cell: $cell", rendered.contains(cell))
         }
     }
 }

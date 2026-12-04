@@ -1,10 +1,8 @@
 package sy.medpro.watani.ui.widget
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -88,9 +86,9 @@ internal data class WidgetData(
 
 object Widgets {
 
-    private const val PROGRESS_MAX = 100
-    private const val REQUEST_CODE_BASE = 100
-    private const val REQUEST_CODE_KIND_STEP = 10
+    internal const val PROGRESS_MAX = 100
+    internal const val REQUEST_CODE_BASE = 100
+    internal const val REQUEST_CODE_KIND_STEP = 10
 
     private val PROVIDERS: List<Class<*>> = listOf(
         CountdownWidgetProvider::class.java,
@@ -224,16 +222,16 @@ object Widgets {
         sizeDp: Pair<Int, Int> = WidgetShapeMath.fallbackSizeDp(KIND_COUNTDOWN)
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_countdown)
-        bindBackground(views, context, data, sizeDp)
+        WidgetBindings.bindBackground(views, context, data, sizeDp)
         if (data.settings.showCountdown) {
             views.setViewVisibility(R.id.widget_days_row, View.VISIBLE)
-            bindChronometer(views, data)
+            WidgetBindings.bindChronometer(views, data)
         } else {
             views.setViewVisibility(R.id.widget_days_row, View.GONE)
             views.setViewVisibility(R.id.widget_chip, View.GONE)
             views.setViewVisibility(R.id.widget_expired, View.GONE)
         }
-        bindOpenApp(context, views, R.id.widget_root)
+        WidgetBindings.bindOpenApp(context, views, R.id.widget_root)
         return views
     }
 
@@ -243,23 +241,23 @@ object Widgets {
         sizeDp: Pair<Int, Int> = WidgetShapeMath.fallbackSizeDp(KIND_DAY)
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_day)
-        bindBackground(views, context, data, sizeDp)
+        WidgetBindings.bindBackground(views, context, data, sizeDp)
         if (data.settings.showCountdown) {
             views.setViewVisibility(R.id.widget_countdown_block, View.VISIBLE)
-            bindChronometer(views, data)
+            WidgetBindings.bindChronometer(views, data)
             views.setTextViewText(R.id.widget_date, data.examDateText)
         } else {
             views.setViewVisibility(R.id.widget_countdown_block, View.GONE)
         }
-        bindQuestionProgress(views, data)
-        bindButtons(
+        WidgetBindings.bindQuestionProgress(views, data)
+        WidgetBindings.bindButtons(
             context, views, data, KIND_DAY,
             listOf(
                 Triple(R.id.widget_btn_1, R.id.widget_btn_1_icon, R.id.widget_btn_1_text),
                 Triple(R.id.widget_btn_2, R.id.widget_btn_2_icon, R.id.widget_btn_2_text)
             )
         )
-        bindOpenApp(context, views, R.id.widget_root)
+        WidgetBindings.bindOpenApp(context, views, R.id.widget_root)
         return views
     }
 
@@ -269,17 +267,17 @@ object Widgets {
         sizeDp: Pair<Int, Int> = WidgetShapeMath.fallbackSizeDp(KIND_LARGE)
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_day_large)
-        bindBackground(views, context, data, sizeDp)
+        WidgetBindings.bindBackground(views, context, data, sizeDp)
         if (data.settings.showCountdown) {
             views.setViewVisibility(R.id.widget_countdown_block, View.VISIBLE)
-            bindChronometer(views, data)
+            WidgetBindings.bindChronometer(views, data)
             views.setTextViewText(R.id.widget_date, data.examDateText)
         } else {
             views.setViewVisibility(R.id.widget_countdown_block, View.GONE)
             views.setViewVisibility(R.id.widget_expired, View.GONE)
         }
-        bindQuestionProgress(views, data)
-        bindGoalLines(
+        WidgetBindings.bindQuestionProgress(views, data)
+        WidgetBindings.bindGoalLines(
             views, data.items,
             listOf(R.id.widget_goal_line_1, R.id.widget_goal_line_2, R.id.widget_goal_line_3)
         )
@@ -295,7 +293,7 @@ object Widgets {
             R.id.widget_focus_row,
             if (data.settings.showFocus) View.VISIBLE else View.GONE
         )
-        bindButtons(
+        WidgetBindings.bindButtons(
             context, views, data, KIND_LARGE,
             listOf(
                 Triple(R.id.widget_btn_1, R.id.widget_btn_1_icon, R.id.widget_btn_1_text),
@@ -304,241 +302,8 @@ object Widgets {
                 Triple(R.id.widget_btn_4, R.id.widget_btn_4_icon, R.id.widget_btn_4_text)
             )
         )
-        bindOpenApp(context, views, R.id.widget_root)
+        WidgetBindings.bindOpenApp(context, views, R.id.widget_root)
         return views
-    }
-
-    // ------------------------- bindings -------------------------
-
-    /** Photo plus the generated blend overlay. Plain mode hides
-     * both and the root's burgundy gradient drawable shows instead.
-     *
-     * 1.2.27 (doctor's device report — photo corner outside the
-     * corner arc): BOTH layers are now sent as bitmaps
-     * pre-clipped in code to the widget's own round-rect path
-     * (radius [WidgetShapeMath.CORNER_RADIUS_DP] at the instance's
-     * real size), so no pixel can land outside the arc on any
-     * launcher. Before, the photo relied on clipToOutline in the
-     * host process (not applied to the ImageView content on the
-     * doctor's launcher) and the overlay had no clipping at all.
-     * Any bitmap failure falls back to the pre-1.2.27 resource
-     * path rather than breaking the widget. */
-    private fun bindBackground(
-        views: RemoteViews,
-        context: Context,
-        data: WidgetData,
-        sizeDp: Pair<Int, Int>
-    ) {
-        val index = data.landmarkIndex
-        if (index == null) {
-            views.setViewVisibility(R.id.widget_photo, View.GONE)
-            views.setViewVisibility(R.id.widget_overlay, View.GONE)
-            return
-        }
-        val density = context.resources.displayMetrics.density
-        val (widthPx, heightPx) = WidgetShapeMath.bitmapSizePx(sizeDp.first, sizeDp.second, density)
-        val radiusPx = WidgetShapeMath.radiusPx(sizeDp.first, sizeDp.second, density)
-        val photo = WidgetPhotos.rounded(
-            context, LandmarkLibrary.all[index].drawableRes, widthPx, heightPx, radiusPx
-        )
-        if (photo != null) {
-            views.setImageViewBitmap(R.id.widget_photo, photo)
-        } else {
-            views.setImageViewResource(
-                R.id.widget_photo, LandmarkLibrary.all[index].drawableRes
-            )
-        }
-        views.setViewVisibility(R.id.widget_photo, View.VISIBLE)
-        views.setImageViewBitmap(
-            R.id.widget_overlay,
-            WidgetOverlay.bitmap(data.settings.dimPercent, widthPx, heightPx, radiusPx)
-        )
-        views.setViewVisibility(R.id.widget_overlay, View.VISIBLE)
-    }
-
-    /**
-     * The live countdown chip. Styles (student's choice):
-     * - DAYS_AND_TIME: within-day remainder on a count-down
-     *   Chronometer (bare HH:MM:SS — no unit labels, by the
-     *   doctor's device ruling 16 Nov 14:43).
-     * - FULL_DIGITAL: one Chronometer over the TOTAL remaining
-     *   time; the days row hides (its value is inside the total).
-     * - DAYS_ONLY: no chip at all.
-     * Past the exam moment the chip hides and the arrival line
-     * shows instead (a count-down Chronometer past its base
-     * would render negative garbage).
-     */
-    private fun bindChronometer(views: RemoteViews, data: WidgetData) {
-        if (data.remainingMillis <= 0L) {
-            views.setViewVisibility(R.id.widget_days_row, View.GONE)
-            views.setViewVisibility(R.id.widget_chip, View.GONE)
-            views.setViewVisibility(R.id.widget_expired, View.VISIBLE)
-            return
-        }
-        views.setViewVisibility(R.id.widget_expired, View.GONE)
-        views.setTextViewText(R.id.widget_days, data.days.toString())
-        when (data.settings.countdownStyle) {
-            WidgetCountdownStyle.DAYS_ONLY -> {
-                views.setViewVisibility(R.id.widget_days_row, View.VISIBLE)
-                views.setViewVisibility(R.id.widget_chip, View.GONE)
-            }
-            WidgetCountdownStyle.FULL_DIGITAL -> {
-                views.setViewVisibility(R.id.widget_days_row, View.GONE)
-                views.setViewVisibility(R.id.widget_chip, View.VISIBLE)
-                seedChrono(views, SystemClock.elapsedRealtime() + data.remainingMillis)
-            }
-            WidgetCountdownStyle.DAYS_AND_TIME -> {
-                views.setViewVisibility(R.id.widget_days_row, View.VISIBLE)
-                views.setViewVisibility(R.id.widget_chip, View.VISIBLE)
-                seedChrono(
-                    views,
-                    CountdownMath.chronometerBase(
-                        SystemClock.elapsedRealtime(), data.withinDayMillis
-                    )
-                )
-            }
-        }
-    }
-
-    private fun seedChrono(views: RemoteViews, base: Long) {
-        views.setChronometer(R.id.widget_chrono, base, "%s", true)
-        views.setChronometerCountDown(R.id.widget_chrono, true)
-        views.setViewVisibility(R.id.widget_chrono, View.VISIBLE)
-    }
-
-    /** Today's question progress against the student's OWN target.
-     * No target set → an invitation to set one, never an imposed
-     * auto number (doctor's standing ruling). */
-    private fun bindQuestionProgress(views: RemoteViews, data: WidgetData) {
-        views.setViewVisibility(
-            R.id.widget_questions_block,
-            if (data.settings.showQuestions) View.VISIBLE else View.GONE
-        )
-        if (!data.settings.showQuestions) return
-        val target = data.questionTarget
-        if (target == null) {
-            views.setTextViewText(R.id.widget_goal_text, data.doneToday.toString())
-            views.setTextViewText(R.id.widget_goal_caption, "اضبط هدفك اليومي من التطبيق")
-            views.setProgressBar(R.id.widget_goal_progress, PROGRESS_MAX, 0, false)
-        } else {
-            views.setTextViewText(
-                R.id.widget_goal_text, "${data.doneToday} من $target"
-            )
-            views.setTextViewText(R.id.widget_goal_caption, "هدف اليوم: $target سؤالًا")
-            views.setProgressBar(
-                R.id.widget_goal_progress, PROGRESS_MAX,
-                CountdownMath.progressPercent(data.doneToday, target), false
-            )
-        }
-    }
-
-    /** Free-text goals on the large widget's dark panel: done
-     * items get a gold check, pending ones a hollow circle;
-     * unused lines hide. An empty day shows one invitation line. */
-    private fun bindGoalLines(views: RemoteViews, items: List<DayGoalItem>, lineIds: List<Int>) {
-        if (items.isEmpty()) {
-            views.setTextViewText(R.id.widget_goal_line_1, "لا أهداف مكتوبة لليوم — أضفها من التطبيق")
-            views.setViewVisibility(R.id.widget_goal_line_1, View.VISIBLE)
-            lineIds.drop(1).forEach { views.setViewVisibility(it, View.GONE) }
-            return
-        }
-        lineIds.forEachIndexed { index, viewId ->
-            val item = items.getOrNull(index)
-            if (item == null) {
-                views.setViewVisibility(viewId, View.GONE)
-            } else {
-                views.setTextViewText(viewId, (if (item.done) "✓ " else "○ ") + item.text)
-                views.setTextColor(viewId, if (item.done) 0xFFE9C767.toInt() else 0xFFFAF4E6.toInt())
-                views.setViewVisibility(viewId, View.VISIBLE)
-            }
-        }
-    }
-
-    /**
-     * Quick-action buttons: each visible slot binds the student's
-     * chosen action (in his order) with its OWN PendingIntent —
-     * a unique intent action string and request code per
-     * (action × widget kind), so intents can never merge and a
-     * tap always lands on that button's intended screen.
-     */
-    private fun bindButtons(
-        context: Context,
-        views: RemoteViews,
-        data: WidgetData,
-        kind: Int,
-        slots: List<Triple<Int, Int, Int>>
-    ) {
-        val actions = if (data.settings.showButtons) data.settings.quickActions else emptyList()
-        views.setViewVisibility(
-            R.id.widget_buttons_row,
-            if (actions.isEmpty()) View.GONE else View.VISIBLE
-        )
-        if (actions.isEmpty()) return
-        slots.forEachIndexed { index, (boxId, iconId, textId) ->
-            val action = actions.getOrNull(index)
-            if (action == null) {
-                views.setViewVisibility(boxId, View.GONE)
-            } else {
-                views.setViewVisibility(boxId, View.VISIBLE)
-                views.setImageViewResource(iconId, iconFor(action, kind))
-                views.setTextViewText(textId, labelFor(action))
-                views.setOnClickPendingIntent(boxId, routePendingIntent(context, action, kind))
-            }
-        }
-    }
-
-    private fun iconFor(action: WidgetQuickAction, kind: Int): Int = when (action) {
-        WidgetQuickAction.FOCUS -> if (kind == KIND_LARGE) R.drawable.ic_w_play else R.drawable.ic_w_clock
-        WidgetQuickAction.MISTAKES -> R.drawable.ic_w_alert
-        WidgetQuickAction.QUESTIONS -> R.drawable.ic_w_question
-        WidgetQuickAction.LIBRARY -> R.drawable.ic_w_book
-    }
-
-    /**
-     * Short labels on every size — the long large-widget forms
-     * («بنك أخطائي», «أسئلة اليوم», «ابدأ تركيز») clipped on the
-     * doctor's real device (MIUI squeezed the buttons until the
-     * text cut off, 16 Nov 14:43). Short forms + singleLine in
-     * the layouts guarantee no button text can ever clip; the
-     * routing destination is unchanged.
-     */
-    private fun labelFor(action: WidgetQuickAction): String = when (action) {
-        WidgetQuickAction.FOCUS -> "تركيز"
-        WidgetQuickAction.MISTAKES -> "أخطائي"
-        WidgetQuickAction.QUESTIONS -> "أسئلة"
-        WidgetQuickAction.LIBRARY -> "المكتبة"
-    }
-
-    /** One independent PendingIntent per (action × kind): the
-     * unique action string is what keeps Android from merging
-     * intents that differ only by extras. */
-    private fun routePendingIntent(
-        context: Context,
-        action: WidgetQuickAction,
-        kind: Int
-    ): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            this.action = "sy.medpro.watani.widget.OPEN_${action.name}_K$kind"
-            putExtra(WidgetRouter.EXTRA_ROUTE, action.route)
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        WidgetRouter.stampRoute(intent, context)
-        val requestCode = REQUEST_CODE_BASE + kind * REQUEST_CODE_KIND_STEP + action.ordinal
-        return PendingIntent.getActivity(
-            context, requestCode, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
-
-    private fun bindOpenApp(context: Context, views: RemoteViews, rootId: Int) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        val pending = PendingIntent.getActivity(
-            context, 0, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        views.setOnClickPendingIntent(rootId, pending)
     }
 
     private fun sessionsText(count: Int): String = when (count) {
@@ -585,26 +350,7 @@ internal object WidgetPhotos {
         val key = Key(resId, widthPx, heightPx)
         cached?.let { if (cachedKey == key) return it }
         val result = try {
-            // Decode at display size (1.2.48, item 6): the background
-            // is drawn at widget size, so the decode subsamples
-            // toward it instead of the full source bitmap; the
-            // center-crop below works on whatever was decoded.
-            val source = sy.medpro.watani.ui.ImageDecode.decodeResourceDownsampled(
-                context.resources, resId, widthPx, heightPx
-            ) ?: return null
-            val crop = WidgetShapeMath.centerCropRect(
-                source.width, source.height, widthPx.toFloat() / heightPx.toFloat()
-            )
-            val out = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(out)
-            canvas.clipPath(widgetClipPath(widthPx, heightPx, radiusPx))
-            val srcRect = android.graphics.Rect(
-                crop[0].toInt(), crop[1].toInt(),
-                (crop[0] + crop[2]).toInt(), (crop[1] + crop[CROP_HEIGHT_INDEX]).toInt()
-            )
-            val dstRect = RectF(0f, 0f, widthPx.toFloat(), heightPx.toFloat())
-            canvas.drawBitmap(source, srcRect, dstRect, Paint(Paint.FILTER_BITMAP_FLAG))
-            out
+            renderRounded(context, resId, widthPx, heightPx, radiusPx)
         } catch (_: Exception) {
             null
         } catch (_: OutOfMemoryError) {
@@ -615,6 +361,37 @@ internal object WidgetPhotos {
             cachedKey = key
         }
         return result
+    }
+
+    /** Decodes + center-crops + corner-clips one landmark photo;
+     * null when the decode itself comes back empty. */
+    private fun renderRounded(
+        context: Context,
+        resId: Int,
+        widthPx: Int,
+        heightPx: Int,
+        radiusPx: Float
+    ): Bitmap? {
+        // Decode at display size (1.2.48, item 6): the background
+        // is drawn at widget size, so the decode subsamples
+        // toward it instead of the full source bitmap; the
+        // center-crop below works on whatever was decoded.
+        val source = sy.medpro.watani.ui.ImageDecode.decodeResourceDownsampled(
+            context.resources, resId, widthPx, heightPx
+        ) ?: return null
+        val crop = WidgetShapeMath.centerCropRect(
+            source.width, source.height, widthPx.toFloat() / heightPx.toFloat()
+        )
+        val out = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        canvas.clipPath(widgetClipPath(widthPx, heightPx, radiusPx))
+        val srcRect = android.graphics.Rect(
+            crop[0].toInt(), crop[1].toInt(),
+            (crop[0] + crop[2]).toInt(), (crop[1] + crop[CROP_HEIGHT_INDEX]).toInt()
+        )
+        val dstRect = RectF(0f, 0f, widthPx.toFloat(), heightPx.toFloat())
+        canvas.drawBitmap(source, srcRect, dstRect, Paint(Paint.FILTER_BITMAP_FLAG))
+        return out
     }
 }
 

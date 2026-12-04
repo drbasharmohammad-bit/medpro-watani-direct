@@ -63,9 +63,8 @@ object DayGoalsMath {
     /** Adds a goal; returns the list unchanged when the text is
      * unusable or the day already holds [MAX_ITEMS] goals. */
     fun addItem(items: List<DayGoalItem>, rawText: String?, newId: Int): List<DayGoalItem> {
-        if (items.size >= MAX_ITEMS) return items
-        val text = sanitizeText(rawText) ?: return items
-        return items + DayGoalItem(id = newId, text = text, done = false)
+        val text = if (items.size < MAX_ITEMS) sanitizeText(rawText) else null
+        return if (text == null) items else items + DayGoalItem(id = newId, text = text, done = false)
     }
 
     fun toggleItem(items: List<DayGoalItem>, id: Int): List<DayGoalItem> =

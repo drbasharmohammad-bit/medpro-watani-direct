@@ -26,19 +26,27 @@ class ProgressSyncGateTest {
         timestamp = ts
     )
 
-    private fun fp(
-        totalAnswered: Int = 10,
-        totalCorrect: Int = 7,
-        mistakes: List<SavedMistakeItem> = listOf(mistake("m1", 100L)),
-        favorites: List<String> = listOf("q1", "q2"),
-        notesJson: String = "[]",
-        subjectAnswered: Map<String, Int> = mapOf("الباطنة" to 10),
-        subjectCorrect: Map<String, Int> = mapOf("الباطنة" to 7),
-        dailyActivity: Map<String, Int> = mapOf("2026-11-14" to 10)
-    ): String = ProgressSyncGate.fingerprint(
-        totalAnswered, totalCorrect, mistakes, favorites, notesJson,
-        subjectAnswered, subjectCorrect, dailyActivity
-    )
+    /** Fingerprint inputs with the shared fixture defaults
+     * (bundled — the helper's parameter list is the detekt-flagged
+     * structure; every default value is byte-identical). */
+    private class FpSpec {
+        var totalAnswered: Int = 10
+        var totalCorrect: Int = 7
+        var mistakes: List<SavedMistakeItem> = listOf(mistake("m1", 100L))
+        var favorites: List<String> = listOf("q1", "q2")
+        var notesJson: String = "[]"
+        var subjectAnswered: Map<String, Int> = mapOf("الباطنة" to 10)
+        var subjectCorrect: Map<String, Int> = mapOf("الباطنة" to 7)
+        var dailyActivity: Map<String, Int> = mapOf("2026-11-14" to 10)
+    }
+
+    private fun fp(configure: FpSpec.() -> Unit = {}): String {
+        val spec = FpSpec().apply(configure)
+        return ProgressSyncGate.fingerprint(
+            spec.totalAnswered, spec.totalCorrect, spec.mistakes, spec.favorites, spec.notesJson,
+            spec.subjectAnswered, spec.subjectCorrect, spec.dailyActivity
+        )
+    }
 
     @Test
     fun fingerprintIsDeterministic() {
@@ -48,23 +56,23 @@ class ProgressSyncGateTest {
     @Test
     fun fingerprintIgnoresFavoriteAndMapOrder() {
         assertEquals(
-            fp(favorites = listOf("q2", "q1")),
-            fp(favorites = listOf("q1", "q2"))
+            fp { favorites = listOf("q2", "q1") },
+            fp { favorites = listOf("q1", "q2") }
         )
     }
 
     @Test
     fun fingerprintChangesWithAnyPayloadPart() {
         val base = fp()
-        assertNotEquals(base, fp(totalAnswered = 11))
-        assertNotEquals(base, fp(totalCorrect = 8))
-        assertNotEquals(base, fp(mistakes = listOf(mistake("m1", 100L), mistake("m2", 200L))))
-        assertNotEquals(base, fp(mistakes = listOf(mistake("m1", 101L))))
-        assertNotEquals(base, fp(favorites = listOf("q1")))
-        assertNotEquals(base, fp(notesJson = "[{\"x\":1}]"))
-        assertNotEquals(base, fp(subjectAnswered = mapOf("الباطنة" to 11)))
-        assertNotEquals(base, fp(subjectCorrect = mapOf("الباطنة" to 8)))
-        assertNotEquals(base, fp(dailyActivity = mapOf("2026-11-14" to 11)))
+        assertNotEquals(base, fp { totalAnswered = 11 })
+        assertNotEquals(base, fp { totalCorrect = 8 })
+        assertNotEquals(base, fp { mistakes = listOf(mistake("m1", 100L), mistake("m2", 200L)) })
+        assertNotEquals(base, fp { mistakes = listOf(mistake("m1", 101L)) })
+        assertNotEquals(base, fp { favorites = listOf("q1") })
+        assertNotEquals(base, fp { notesJson = "[{\"x\":1}]" })
+        assertNotEquals(base, fp { subjectAnswered = mapOf("الباطنة" to 11) })
+        assertNotEquals(base, fp { subjectCorrect = mapOf("الباطنة" to 8) })
+        assertNotEquals(base, fp { dailyActivity = mapOf("2026-11-14" to 11) })
     }
 
     @Test
@@ -87,7 +95,7 @@ class ProgressSyncGateTest {
         val now = 10_000_000L
         assertFalse(
             ProgressSyncGate.shouldSync(
-                fp(totalAnswered = 11), fp(),
+                fp { totalAnswered = 11 }, fp(),
                 lastSyncAtMs = now - ProgressSyncGate.MIN_SYNC_INTERVAL_MS + 1,
                 nowMs = now
             )
@@ -99,7 +107,7 @@ class ProgressSyncGateTest {
         val now = 10_000_000L
         assertTrue(
             ProgressSyncGate.shouldSync(
-                fp(totalAnswered = 11), fp(),
+                fp { totalAnswered = 11 }, fp(),
                 lastSyncAtMs = now - ProgressSyncGate.MIN_SYNC_INTERVAL_MS,
                 nowMs = now
             )
@@ -110,7 +118,7 @@ class ProgressSyncGateTest {
     fun dirtyLongAfterLastSyncSyncs() {
         assertTrue(
             ProgressSyncGate.shouldSync(
-                fp(totalAnswered = 11), fp(),
+                fp { totalAnswered = 11 }, fp(),
                 lastSyncAtMs = 0L, nowMs = 999_999_999L
             )
         )

@@ -33,10 +33,10 @@ object DailyGoalMath {
      * (daysLeft == 0) everything left is today's goal. Nothing left
      * means no goal.
      */
-    fun autoGoal(remaining: Int, daysLeft: Int): Int {
-        if (remaining <= 0) return 0
-        if (daysLeft <= 0) return remaining
-        return ceil(remaining.toDouble() / (daysLeft + 1).toDouble()).toInt().coerceAtLeast(1)
+    fun autoGoal(remaining: Int, daysLeft: Int): Int = when {
+        remaining <= 0 -> 0
+        daysLeft <= 0 -> remaining
+        else -> ceil(remaining.toDouble() / (daysLeft + 1).toDouble()).toInt().coerceAtLeast(1)
     }
 
     /** A manual pin wins over the auto goal until cleared. */

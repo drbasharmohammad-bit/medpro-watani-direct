@@ -233,7 +233,7 @@ internal fun ExplanationRepository.persistShardCache(shardName: String, text: St
         // (loadShard) has already validated the text — it parsed
         // to a non-empty record list — so only verified plaintext
         // is ever encrypted, exactly like sections_cache.
-        SectionCacheCrypto.writeText(context, file, text)
+        SectionCacheCrypto.writeText(file, text)
         // G1: record the fingerprint this copy was downloaded
         // under, next to the cache — loadShard serves the cache
         // only while the current index still declares it.

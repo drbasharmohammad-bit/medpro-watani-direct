@@ -42,18 +42,25 @@ object TelegramLinkApi {
 
     /** Current link state, or null on any failure (network, non-200,
      * bad body, missing session token). */
+    /** Parses a worker body into a JSON object; null on any failure. */
+    private fun parseRoot(body: String?): JSONObject? = try {
+        JSONObject(body ?: "")
+    } catch (_: Exception) {
+        null
+    }
+
     suspend fun fetchLinkStatus(user: FirebaseUser): LinkStatus? {
         val res = WorkerActivationApi.getFromWorker(user, "/v1/telegram/link")
-        if (res.code != HTTP_OK) return null
-        val root = try {
-            JSONObject(res.body ?: "")
-        } catch (_: Exception) {
-            return null
+        val root = if (res.code == HTTP_OK) parseRoot(res.body) else null
+        return when {
+            root == null || !root.optBoolean("ok", false) -> null
+            !root.optBoolean("linked", false) -> LinkStatus(false, null, 0L)
+            else -> LinkStatus(
+                true,
+                root.optString("username", "").takeIf { it.isNotBlank() },
+                root.optLong("linkedAt", 0L)
+            )
         }
-        if (!root.optBoolean("ok", false)) return null
-        if (!root.optBoolean("linked", false)) return LinkStatus(false, null, 0L)
-        val username = root.optString("username", "").takeIf { it.isNotBlank() }
-        return LinkStatus(true, username, root.optLong("linkedAt", 0L))
     }
 
     /** Creates a fresh one-time link code (invalidates any previous
@@ -61,20 +68,17 @@ object TelegramLinkApi {
      * carries no usable deep link. */
     suspend fun createLinkCode(user: FirebaseUser): LinkCode? {
         val res = WorkerActivationApi.postToWorker(user, "/v1/telegram/link-code", JSONObject())
-        if (res.code != HTTP_OK) return null
-        val root = try {
-            JSONObject(res.body ?: "")
-        } catch (_: Exception) {
-            return null
+        val root = if (res.code == HTTP_OK) parseRoot(res.body) else null
+        val deepLink = root?.optString("deepLink", "").orEmpty()
+        return if (root == null || !root.optBoolean("ok", false) || deepLink.isBlank()) {
+            null
+        } else {
+            LinkCode(
+                code = root.optString("code", ""),
+                deepLink = deepLink,
+                expiresAt = root.optLong("expiresAt", 0L)
+            )
         }
-        if (!root.optBoolean("ok", false)) return null
-        val deepLink = root.optString("deepLink", "")
-        if (deepLink.isBlank()) return null
-        return LinkCode(
-            code = root.optString("code", ""),
-            deepLink = deepLink,
-            expiresAt = root.optLong("expiresAt", 0L)
-        )
     }
 
     /** Removes the link. True only on 200 + ok:true. */

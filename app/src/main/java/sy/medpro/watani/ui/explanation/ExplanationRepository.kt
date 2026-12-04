@@ -479,7 +479,7 @@ class ExplanationRepository(
                     // Phase-2b: stored ENCRYPTED via the central point,
                     // after the parse validation just above (verified
                     // plaintext only — ciphertext is never validated).
-                    SectionCacheCrypto.writeText(context, diskFile, text)
+                    SectionCacheCrypto.writeText(diskFile, text)
                 } catch (_: Exception) {
                 }
                 Result.success(parsed)
