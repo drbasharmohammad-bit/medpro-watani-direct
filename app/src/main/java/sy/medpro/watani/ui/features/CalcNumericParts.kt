@@ -38,16 +38,17 @@ internal fun validateCalcInput(
     parsed: MutableMap<String, Double>
 ): String? {
     val label = calcInputDisplayLabel(input)
-    if (raw.isBlank()) return "حقل «$label» فارغ — أدخل قيمة رقمية"
-    val number = raw.toDoubleOrNull()
-    if (number == null || !number.isFinite()) {
-        return "قيمة «$label» غير صالحة — أدخل رقمًا صحيحًا"
+    val number = raw.toDoubleOrNull()?.takeIf { it.isFinite() }
+    return when {
+        raw.isBlank() -> "حقل «$label» فارغ — أدخل قيمة رقمية"
+        number == null -> "قيمة «$label» غير صالحة — أدخل رقمًا صحيحًا"
+        isOutOfRange(number, input) ->
+            "قيمة «$label» خارج المجال المسموح ${calcRangeText(input)}"
+        else -> {
+            parsed[input.key] = number
+            null
+        }
     }
-    if (isOutOfRange(number, input)) {
-        return "قيمة «$label» خارج المجال المسموح ${calcRangeText(input)}"
-    }
-    parsed[input.key] = number
-    return null
 }
 
 // The allowed-range rendering of one input: both bounds, the
