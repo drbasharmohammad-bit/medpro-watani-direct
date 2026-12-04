@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
 import sy.medpro.watani.data.DdxDictionaryEntry
+import sy.medpro.watani.data.DdxListEntry
 import sy.medpro.watani.data.PackDownloadManager
 import sy.medpro.watani.ui.theme.brandInk
 

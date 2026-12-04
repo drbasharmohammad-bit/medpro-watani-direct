@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -130,7 +131,7 @@ internal fun ConceptTopicRow(idx: Int, unit: ConceptUnitDto, onUnitClick: (Strin
 /** The text column of [ConceptTopicRow] (topic title + the
  * bank counts line), verbatim from the row. */
 @Composable
-internal fun ConceptTopicRowTexts(unit: ConceptUnitDto) {
+internal fun RowScope.ConceptTopicRowTexts(unit: ConceptUnitDto) {
     Column(modifier = Modifier.weight(1f)) {
         Text(
             unit.topic ?: "",
