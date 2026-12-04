@@ -103,6 +103,13 @@ class WataniRepository(context: Context) {
     // existing reader untouched.
     internal val downloadedSectionsState get() = manifestStore.downloadedSectionsState
 
+    // The registry prefs live in WataniManifestStore too, but the
+    // twin-download rollback path in WataniRepositorySections.kt
+    // (downloadSectionPairContent) removes the section's entry
+    // directly when no previous entity exists to restore, so the
+    // handle stays on this facade beside the state delegate above.
+    internal val prefs get() = manifestStore.prefs
+
     val downloadedSectionsFlow: Flow<List<DownloadedSectionEntity>>
         get() = manifestStore.downloadedSectionsFlow
 
