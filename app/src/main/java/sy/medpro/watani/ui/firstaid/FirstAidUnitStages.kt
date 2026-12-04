@@ -1,0 +1,282 @@
+package sy.medpro.watani.ui.firstaid
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import sy.medpro.watani.data.FirstAidUnitPackageDto
+import sy.medpro.watani.data.WataniRepository
+import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
+import java.io.File
+
+/**
+ * Stage family of the FirstAid unit player (Wave 5 cluster 5
+ * batch 5.3: extracted from FirstAidUnitPlayer.kt for its
+ * Cyclomatic/LongMethod cures). The player keeps the stage
+ * state; [FaStageContent] dispatches to the stage children
+ * below, bodies verbatim.
+ */
+
+/** Stage inputs shared by the stage children. */
+data class FaStageInput(
+    val pack: FirstAidUnitPackageDto,
+    val title: String,
+    val isSession: Boolean,
+    val unitId: String
+)
+
+/** Stage callbacks shared by the stage children. */
+data class FaStageCallbacks(
+    val onClose: () -> Unit,
+    val onWrong: (FaQuizItem) -> Unit,
+    val onPrecheckDone: () -> Unit,
+    val onTrainingDone: () -> Unit,
+    val onExitRecorded: (Int, Int) -> Unit
+)
+
+/** Step-1 figures download WITH the unit (plan §4.3): resolve
+ * every pack media entry to a local file, downloading the
+ * missing ones — verbatim from the player's load effect. */
+internal suspend fun resolveUnitMedia(
+    repo: WataniRepository,
+    unitId: String,
+    loaded: FirstAidUnitPackageDto?
+): Map<String, File> {
+    val media = loaded?.media.orEmpty().filter { !it.file.isNullOrBlank() && !it.id.isNullOrBlank() }
+    if (media.isEmpty()) return emptyMap()
+    val resolved = mutableMapOf<String, File>()
+    for (m in media) {
+        val local = repo.getFirstAidMediaFile(unitId, m.file!!)
+        if (local.exists() && local.length() > 0) {
+            resolved[m.id!!] = local
+        } else {
+            repo.downloadFirstAidMedia(unitId, m.file!!).getOrNull()?.let { resolved[m.id!!] = it }
+        }
+    }
+    return resolved
+}
+
+/** The not-yet-loaded state of the unit player (loading skeleton
+ * or the failure card with its retry), verbatim. */
+@Composable
+internal fun FaUnitLoadingState(
+    title: String,
+    loadFailed: Boolean,
+    onBack: () -> Unit,
+    onRetry: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(faReadingBackground())
+            .padding(horizontal = 16.dp)
+    ) {
+        FaScreenHeader(title = title, onBack = onBack)
+        if (loadFailed) {
+            FaCard(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "تعذّر تحميل الوحدة — تحقق من الاتصال وحاول مجددًا.",
+                        fontFamily = NotoSansArabicFontFamily, fontSize = 13.5.sp, color = faMuted()
+                    )
+                    Spacer(modifier = Modifier.height(13.dp))
+                    FaPrimaryButton(text = "إعادة المحاولة") { onRetry() }
+                }
+            }
+        } else {
+            FaUnitLoadingSkeleton()
+        }
+    }
+}
+
+/** The stage dispatch of the unit player (the HOME stage stays
+ * with the player, which owns the home inputs). */
+@Composable
+internal fun FaStageContent(
+    stage: FaStage,
+    input: FaStageInput,
+    mediaFiles: Map<String, File>,
+    callbacks: FaStageCallbacks,
+    onFlashcardsDone: () -> Unit
+) {
+    when (stage) {
+        FaStage.HOME -> Unit
+        FaStage.PRECHECK -> FaQuizStagePrecheck(input, callbacks)
+        FaStage.REFERENCE -> FaReferenceStage(input, mediaFiles, callbacks)
+        FaStage.TRAINING -> FaQuizStageTraining(input, callbacks)
+        FaStage.EXIT -> FaQuizStageExit(input, callbacks)
+        FaStage.INTERACTIVE -> FaInteractiveStage(input, callbacks)
+        FaStage.FLASHCARDS -> FirstAidFlashcardsPlayer(
+    title = "بطاقات الوحدة",
+    cards = input.pack.flashcards.orEmpty().mapIndexed { i, card ->
+        FaDeckCard(input.unitId, i, card.front.orEmpty(), card.back.orEmpty())
+    },
+    onClose = callbacks.onClose,
+    onDeckFinished = onFlashcardsDone
+)
+        FaStage.GLOSSARY -> FirstAidGlossaryScreen(
+    title = input.title,
+    glossary = input.pack.glossary.orEmpty(),
+    onClose = callbacks.onClose
+)
+    }
+}
+
+/** The precheck quiz stage, verbatim. */
+@Composable
+internal fun FaQuizStagePrecheck(input: FaStageInput, callbacks: FaStageCallbacks) {
+    FirstAidQuizPlayer(
+    title = "اختبار المدخل",
+    subtitle = input.title,
+    items = input.pack.precheck.orEmpty().mapIndexed { i, q -> q.toFaQuizItem(i) },
+    onWrong = callbacks.onWrong,
+    onFinish = { _, _ -> callbacks.onPrecheckDone() },
+    onClose = callbacks.onClose
+)
+}
+
+/** The reference stage, verbatim. */
+@Composable
+internal fun FaReferenceStage(
+    input: FaStageInput,
+    mediaFiles: Map<String, File>,
+    callbacks: FaStageCallbacks
+) {
+    Column(
+    modifier = Modifier.fillMaxSize().background(faReadingBackground())
+) {
+    FaScreenHeader(title = "مرجع الوحدة", subtitle = input.title, onBack = callbacks.onClose)
+    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+        item {
+            FaCard(modifier = Modifier.fillMaxWidth()) {
+                Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
+                    FirstAidReferenceView(
+                        markdown = input.pack.referenceMd.orEmpty(),
+                        figureFile = { id -> mediaFiles[id] },
+                        figureCaption = { id ->
+                            input.pack.media.orEmpty().firstOrNull { it.id == id }?.captionAr
+                        }
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+        }
+    }
+}
+}
+
+/** The training quiz stage, verbatim. */
+@Composable
+internal fun FaQuizStageTraining(input: FaStageInput, callbacks: FaStageCallbacks) {
+    FirstAidQuizPlayer(
+    title = if (input.isSession) "جلسة التكامل" else "تدريب الوحدة",
+    subtitle = input.title,
+    items = input.pack.quiz.orEmpty().mapIndexed { i, q -> q.toFaQuizItem(i) },
+    onWrong = callbacks.onWrong,
+    onFinish = { _, _ -> callbacks.onTrainingDone() },
+    onClose = callbacks.onClose
+)
+}
+
+/** The exit quiz stage, verbatim. */
+@Composable
+internal fun FaQuizStageExit(input: FaStageInput, callbacks: FaStageCallbacks) {
+    FirstAidQuizPlayer(
+    title = "اختبار الخروج",
+    subtitle = "${input.title} • ${FA_EXIT_TIME_SECONDS / SECONDS_PER_MINUTE} دقائق • النجاح من 60%",
+    items = input.pack.exitcheck.orEmpty().mapIndexed { i, q -> q.toFaQuizItem(i) },
+    timedSeconds = FA_EXIT_TIME_SECONDS,
+    onWrong = callbacks.onWrong,
+    onFinish = { correct, total -> callbacks.onExitRecorded(correct, total) },
+    onClose = callbacks.onClose
+)
+}
+
+/** The interactive stage, verbatim. */
+@Composable
+internal fun FaInteractiveStage(input: FaStageInput, callbacks: FaStageCallbacks) {
+    val interactive = input.pack.interactive
+    if (interactive != null) {
+        FirstAidInteractivePlayer(interactive = interactive, onClose = callbacks.onClose)
+    } else {
+        Column(modifier = Modifier.fillMaxSize().background(faReadingBackground())) {
+            FaScreenHeader(title = "التفاعليات", subtitle = input.title, onBack = callbacks.onClose)
+            Text(
+                "لا تفاعليات في هذه الوحدة.",
+                fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp, color = faMuted()
+            )
+        }
+    }
+}
+
+/** The state disc of a flow step (03-unit .step .n), verbatim
+ * from FaFlowStep. */
+@Composable
+internal fun FaFlowStepDisc(number: Int, r: FaStepRowData) {
+Box(
+    modifier = Modifier
+        .size(38.dp)
+        .then(
+            // .step.now .n in the design: maroon disc with
+            // a soft maroon ring shadow.
+            if (r.state == FaStepState.NOW) {
+                Modifier.shadow(6.dp, CircleShape, clip = false)
+            } else Modifier
+        )
+        .clip(CircleShape)
+        .background(
+            when (r.state) {
+                FaStepState.DONE -> FaColors.Green
+                FaStepState.NOW -> FaColors.Maroon
+                FaStepState.NEXT -> if (sy.medpro.watani.ui.theme.wataniDarkTheme()) {
+                    sy.medpro.watani.ui.theme.DarkMaroonSurfaceVariant
+                } else {
+                    sy.medpro.watani.ui.theme.RoseSurfaceVariant
+                }
+            }
+        ),
+    contentAlignment = Alignment.Center
+) {
+    when (r.state) {
+        FaStepState.DONE -> Icon(
+            Icons.Filled.Check, contentDescription = null,
+            tint = Color.White, modifier = Modifier.size(18.dp)
+        )
+        else -> Text(
+            "$number",
+            fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
+            fontSize = 13.5.sp,
+            color = if (r.state == FaStepState.NOW) Color.White
+                else if (r.state == FaStepState.NEXT && sy.medpro.watani.ui.theme.wataniDarkTheme()) faAccentText()
+                else FaColors.Maroon
+        )
+    }
+}
+}
+
+/** The state chip of a flow step, verbatim from FaFlowStep. */
+@Composable
+internal fun FaFlowStepStateChip(r: FaStepRowData) {
+FaChip(
+    r.stateLabel,
+    bg = when (r.state) {
+        FaStepState.DONE -> faGreenTint()
+        FaStepState.NOW -> faChipCodeBg()
+        FaStepState.NEXT -> faChipCodeBg()
+    },
+}

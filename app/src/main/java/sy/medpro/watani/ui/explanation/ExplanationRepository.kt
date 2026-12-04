@@ -11,9 +11,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import sy.medpro.watani.data.SectionCacheCrypto
 import sy.medpro.watani.data.WorkerActivationApi
 import java.io.File
-import java.io.FileOutputStream
-import java.security.MessageDigest
-import kotlin.text.Charsets
 
 /**
  * Loads an explanation layer from the content network using the same pattern as other
@@ -88,14 +85,14 @@ class ExplanationIndexException(val httpCode: Int?, message: String) : Exception
 // Catch convention: T10 documented keep — catches convert to Result.failure(e) with the cause preserved, or fall back to the disk cache first.
 @Suppress("TooGenericExceptionCaught")
 class ExplanationRepository(
-    private val context: Context,
+    internal val context: Context,
     layerBasePath: String = "explanations/"
 ) {
     val layerBasePath: String = if (layerBasePath.endsWith("/")) layerBasePath else "$layerBasePath/"
 
     private val moshi = sy.medpro.watani.security.NetworkFactory.moshi
 
-    private val recordListAdapter =
+    internal val recordListAdapter =
         moshi.adapter<List<ExplanationRecordDto>>(
             Types.newParameterizedType(List::class.java, ExplanationRecordDto::class.java)
         )
@@ -104,7 +101,7 @@ class ExplanationRepository(
 
     // D12/C7: the factory DOWNLOAD profile (connect 60 s -> 30 s
     // by design; read stays 60 s, no call cap — shards are files).
-    private val client = sy.medpro.watani.security.NetworkFactory.client(
+    internal val client = sy.medpro.watani.security.NetworkFactory.client(
         sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
     )
 
@@ -114,12 +111,12 @@ class ExplanationRepository(
      * loaded under (see [indexFingerprintOf]) travels inside the
      * cache entry; a shard whose fingerprint no longer matches is
      * evicted instead of served. */
-    private val shardCache = ExplanationShardCache()
+    internal val shardCache = ExplanationShardCache()
 
     /** In-memory index: fetched once per process, never per question. */
-    private var cachedIndex: ExplanationIndex? = null
+    internal var cachedIndex: ExplanationIndex? = null
 
-    private var legacyCleaned = false
+    internal var legacyCleaned = false
 
     // 1.2.70 O1: background index refresh state (see
     // scheduleIndexRefresh) — process-owned scope, throttled, and
@@ -133,13 +130,13 @@ class ExplanationRepository(
 
     private companion object {
         // Wave5-C4: named constants (values byte-identical).
-        private const val HTTP_PARTIAL_CONTENT = 206
-        private const val HTTP_UNAUTHORIZED = 401
-        private const val HTTP_FORBIDDEN = 403
+        internal const val HTTP_PARTIAL_CONTENT = 206
+        internal const val HTTP_UNAUTHORIZED = 401
+        internal const val HTTP_FORBIDDEN = 403
         private const val HTTP_NOT_FOUND = 404
-        private const val HTTP_RANGE_NOT_SATISFIABLE = 416
-        private const val BUFFER_SIZE_16K_BYTES = 16384
-        private const val SHA256_HEX_PREFIX_LENGTH = 16
+        internal const val HTTP_RANGE_NOT_SATISFIABLE = 416
+        internal const val BUFFER_SIZE_16K_BYTES = 16384
+        internal const val SHA256_HEX_PREFIX_LENGTH = 16
 
         /** O1: the ONE total cap for a no-local-copy explanation
          * lookup; resumable shard partials survive it, so a retry
@@ -204,23 +201,42 @@ class ExplanationRepository(
         questionId: String
     ): Result<ExplanationContent?>? {
         val fastShard = index.qidIndex?.get(questionId)
-        if (fastShard != null) {
-            val records = loadShardLocal(fastShard) ?: return null
-            return Result.success(
-                records.firstOrNull { it.lookupKey() == questionId }?.toContent()
+        val fastRecords = if (fastShard != null) loadShardLocal(fastShard) else null
+        return when {
+            fastShard != null && fastRecords != null -> Result.success(
+                fastRecords.firstOrNull { it.lookupKey() == questionId }?.toContent()
             )
+            fastShard != null -> null
+            else -> resolveLocallyByScan(index, questionId)
         }
+    }
+
+    /** The scan half of [resolveLocally] (no qid_index entry):
+     * every shard must be local to decide "no explanation"; one
+     * missing shard makes the question undecidable locally. */
+    private fun resolveLocallyByScan(
+        index: ExplanationIndex,
+        questionId: String
+    ): Result<ExplanationContent?>? {
         var allLocal = true
+        var match: ExplanationContent? = null
         for (shardName in index.files?.keys.orEmpty()) {
             val records = loadShardLocal(shardName)
             if (records == null) {
                 allLocal = false
                 continue
             }
-            val match = records.firstOrNull { it.lookupKey() == questionId }
-            if (match != null) return Result.success(match.toContent())
+            val found = records.firstOrNull { it.lookupKey() == questionId }
+            if (found != null) {
+                match = found.toContent()
+                break
+            }
         }
-        return if (allLocal) Result.success(null) else null
+        return when {
+            match != null -> Result.success(match)
+            allLocal -> Result.success(null)
+            else -> null
+        }
     }
 
     /** The pre-O1 network path, unchanged: index (network-first
@@ -404,11 +420,9 @@ class ExplanationRepository(
     private suspend fun fetchLayerIndex(): Result<ExplanationIndex?> {
         cachedIndex?.let { return Result.success(it) }
         val diskResult = readIndexFromDisk(indexCacheFile())
-        if (diskResult != null && diskResult.isSuccess && diskResult.getOrNull() != null) {
-            scheduleIndexRefresh()
-            return diskResult
-        }
-        return fetchIndexFromNetwork()
+        val serveDisk = diskResult != null && diskResult.isSuccess && diskResult.getOrNull() != null
+        if (serveDisk) scheduleIndexRefresh()
+        return if (serveDisk) diskResult else fetchIndexFromNetwork()
     }
 
     /** O1: one throttled background index refresh per layer —
@@ -449,18 +463,18 @@ class ExplanationRepository(
                     return@withContext Result.success(null)
                 }
                 if (!resp.isSuccessful) {
-                    return@withContext readIndexFromDisk(diskFile)
-                        ?: Result.failure(ExplanationIndexException(resp.code, "تعذر تحميل فهرس الشروحات"))
+                    return@withContext indexFallbackOrFailure(
+                        diskFile,
+                        ExplanationIndexException(resp.code, "تعذر تحميل فهرس الشروحات")
+                    )
                 }
                 val text = resp.body?.string()
-                    ?: return@withContext readIndexFromDisk(diskFile)
-                        ?: Result.failure(Exception("استجابة فارغة من الخادم"))
+                    ?: return@withContext indexFallbackOrFailure(diskFile, Exception("استجابة فارغة من الخادم"))
                 val parsed = try {
                     indexAdapter.fromJson(text)
                 } catch (_: Exception) {
                     null
-                } ?: return@withContext readIndexFromDisk(diskFile)
-                    ?: Result.failure(Exception("تعذر قراءة فهرس الشروحات"))
+                } ?: return@withContext indexFallbackOrFailure(diskFile, Exception("تعذر قراءة فهرس الشروحات"))
                 cachedIndex = parsed
                 try {
                     // Phase-2b: stored ENCRYPTED via the central point,
@@ -477,316 +491,25 @@ class ExplanationRepository(
     }
 
     private fun readIndexFromDisk(diskFile: File): Result<ExplanationIndex?>? {
-        if (!diskFile.exists()) return null
-        return try {
-            // Phase-2b: central decrypting read — a legacy plaintext
-            // index.json is migrated to encrypted form on this read.
-            val text = SectionCacheCrypto.readText(context, diskFile) ?: return null
-            val parsed = indexAdapter.fromJson(text)
-            if (parsed == null) {
-                null
-            } else {
-                cachedIndex = parsed
-                Result.success(parsed)
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    /**
-     * G1: the fingerprint the current layer index declares for
-     * [shardName] — its entry's `hash` and `size` in
-     * `explanations/index.json` — or null when there is no index in
-     * memory yet, no entry for the shard, or the entry carries neither
-     * field (nothing to match a cache against). Callers always fetch
-     * the index before loading shards, so the in-memory index is the
-     * current one.
-     */
-    private fun indexFingerprintOf(shardName: String): String? {
-        val entry = cachedIndex?.files?.get(shardName) ?: return null
-        val hash = entry.hash?.trim()?.takeIf { it.isNotEmpty() }
-        val size = entry.size
-        if (hash == null && size == null) return null
-        return "${hash.orEmpty()}|${size ?: -1L}"
-    }
-
-    private fun shardFingerprintFile(shardName: String): File =
-        File(explanationDir(), "${shardHash(shardName)}.fp")
-
-    /** The fingerprint stored next to a shard's disk cache at persist
-     * time; null for a legacy cache written before the G1 fix. */
-    private fun readStoredShardFingerprint(shardName: String): String? =
-        try {
-            val file = shardFingerprintFile(shardName)
-            if (!file.exists()) null
-            else file.readText(Charsets.UTF_8).trim().takeIf { it.isNotEmpty() }
-        } catch (_: Exception) {
-            null
-        }
-
-    private fun storeShardFingerprint(shardName: String, fingerprint: String?) {
-        try {
-            val file = shardFingerprintFile(shardName)
-            if (fingerprint == null) {
-                if (file.exists()) file.delete()
-            } else {
-                file.writeText(fingerprint, Charsets.UTF_8)
-            }
-        } catch (_: Exception) {
-        }
-    }
-
-    /**
-     * O1 seam: this shard from MEMORY OR DISK ONLY — the exact
-     * cache half of [loadShard], G1 fingerprint rules included
-     * (a stale or corrupt local copy is dropped, never served).
-     * Null means "not decidable locally": the caller downloads.
-     */
-    private fun loadShardLocal(shardName: String): List<ExplanationRecordDto>? {
-        val expectedFingerprint = indexFingerprintOf(shardName)
-        memoryCachedShard(shardName, expectedFingerprint)?.let { return it }
-        cleanupLegacyCache()
-        val cacheFile = shardCacheFile(shardName)
-        if (!cacheFile.exists()) return null
-        val storedFingerprint = readStoredShardFingerprint(shardName)
-        if (expectedFingerprint != null && storedFingerprint != expectedFingerprint) {
-            // Stale shard (republished under the same name) or a
-            // legacy cache with no fingerprint on record: never
-            // serve it — drop it and let the caller re-download.
-            cacheFile.delete()
-            storeShardFingerprint(shardName, null)
-            return null
-        }
-        return try {
-            // Phase-2b: central decrypting read — a legacy plaintext
-            // shard is migrated to encrypted form on this read.
-            val cachedText = SectionCacheCrypto.readText(context, cacheFile)
-            val records = if (cachedText == null) emptyList() else parseShard(cachedText)
-            if (records.isNotEmpty()) {
-                shardCache.put(shardName, records, storedFingerprint ?: expectedFingerprint)
-                records
-            } else {
-                // Empty parse of a non-empty file = corrupt cache:
-                // drop it; the caller re-downloads.
-                cacheFile.delete()
+        // Phase-2b: central decrypting read — a legacy plaintext
+        // index.json is migrated to encrypted form on this read.
+        val text = if (diskFile.exists()) {
+            try {
+                SectionCacheCrypto.readText(context, diskFile)
+            } catch (_: Exception) {
                 null
             }
-        } catch (_: Exception) {
-            cacheFile.delete()
-            null
-        }
-    }
-
-    private suspend fun loadShard(shardName: String): Result<List<ExplanationRecordDto>> {
-        // O1: local first (memory/disk) — the download below is
-        // only for a shard the device does not already hold.
-        loadShardLocal(shardName)?.let { return Result.success(it) }
-        val expectedFingerprint = indexFingerprintOf(shardName)
-        val downloadResult = downloadShard(shardName)
-        if (downloadResult.isFailure) {
-            return Result.failure(downloadResult.exceptionOrNull()!!)
-        }
-        val text = downloadResult.getOrNull()!!
-        val records = parseShard(text)
-        if (records.isEmpty()) {
-            // Corrupt download: do NOT persist it, so a retry re-downloads.
-            return Result.failure(Exception("تعذر قراءة ملف الشرح — أعد المحاولة"))
-        }
-        // Audit fix (21 Nov 2026, SEC-C1): verify the downloaded BYTES
-        // against the index entry before anything is persisted (see
-        // shardBytesMismatch). A mismatch also deletes the resume
-        // temp: a corrupt partial must never be resumed into a
-        // "complete" file.
-        val mismatch = shardBytesMismatch(shardName, text)
-        if (mismatch != null) {
-            try { shardTempFile(shardName).delete() } catch (_: Exception) { }
-            return Result.failure(Exception(mismatch))
-        }
-        persistShardCache(shardName, text)
-        shardCache.put(shardName, records, expectedFingerprint)
-        return Result.success(records)
-    }
-
-    /** Audit fix (21 Nov 2026, SEC-C1): verifies the downloaded
-     * shard BYTES against the index entry (size + sha256[:16] — the
-     * exact contract SectionVerification enforces for section
-     * downloads, and the format the explanations pipeline
-     * publishes). Returns the mismatch message, or null when the
-     * bytes verify or the entry declares nothing to verify against.
-     * Before this fix the G1 fingerprint only ever compared the
-     * index's declared values against a stored copy of those same
-     * declared values — the bytes themselves were never hashed, so
-     * a substituted body with a parseable shape passed. */
-    private fun shardBytesMismatch(shardName: String, text: String): String? {
-        val entry = cachedIndex?.files?.get(shardName)
-        return if (entry == null || (entry.hash.isNullOrBlank() && entry.size == null)) {
-            null
         } else {
-            sy.medpro.watani.data.SectionVerification.manifestMismatch(
-                "explanations/$shardName",
-                text.toByteArray(Charsets.UTF_8),
-                entry.size,
-                entry.hash
-            )
+            null
         }
-    }
-
-    /** The in-memory copy of a shard, served only while its stored
-     * fingerprint matches the one the current index declares; a
-     * stale copy is dropped here so the caller re-downloads.
-     * Extracted from loadShard (audit fix-loop, 21 Nov 2026). */
-    private fun memoryCachedShard(
-        shardName: String,
-        expectedFingerprint: String?
-    ): List<ExplanationRecordDto>? {
-        val entry = shardCache.get(shardName)
-        val cached = entry?.records
-        val fresh = cached != null &&
-            (expectedFingerprint == null || entry.fingerprint == expectedFingerprint)
-        if (cached != null && !fresh) {
-            shardCache.remove(shardName)
-        }
-        return if (fresh) cached else null
-    }
-
-    /**
-     * Resumable shard download: sends Range from the kept partial file
-     * (the gateway serves 206 from its cache) and KEEPS the partial file
-     * on failure, so the next attempt resumes instead of restarting an
-     * 8MB shard from zero on a slow connection.
-     *
-     * Phase-2b note: the temp is a raw-byte resume buffer and therefore
-     * stays plaintext while a download is in flight / awaiting resume —
-     * Range appends cannot target GCM ciphertext. This is the same
-     * accepted discipline as the sections_cache download temp; the
-     * PERSISTED shard is always encrypted (see [persistShardCache]),
-     * the temp is deleted on persist, and RestrictedInventory wipes
-     * the whole explanation_layers directory (temps included) on
-     * activation revocation.
-     */
-    private suspend fun downloadShard(shardName: String): Result<String> = withContext(Dispatchers.IO) {
-        try {
-            // Same switch point (see fetchLayerIndex). contentRequest
-            // encodes path segments itself, so the raw shard name is passed.
-            val baseRequest = WorkerActivationApi.contentRequest(context, "$layerBasePath$shardName")
-                ?: return@withContext Result.failure(Exception("هذا المحتوى يحتاج كود تفعيل"))
-            val tempFile = shardTempFile(shardName)
-            var attempt = 0
-            while (attempt < 2) {
-                attempt++
-                val existingBytes = if (tempFile.exists()) tempFile.length() else 0L
-                val builder = baseRequest.newBuilder()
-                if (existingBytes > 0) builder.header("Range", "bytes=$existingBytes-")
-                val resp = client.newCall(builder.build()).execute()
-                resp.use {
-                    if (it.code == HTTP_UNAUTHORIZED || it.code == HTTP_FORBIDDEN) {
-                        // M3: same revocation path as the index fetch.
-                        WorkerActivationApi.notifyActivationLost(context)
-                        return@withContext Result.failure(Exception("انتهى التفعيل"))
-                    }
-                    if (it.code == HTTP_RANGE_NOT_SATISFIABLE) {
-                        // Stale Range — drop the temp and retry from zero once.
-                        tempFile.delete()
-                        if (attempt < 2) return@use
-                        return@withContext Result.failure(Exception("تعذر استئناف تحميل الشرح — أعد المحاولة"))
-                    }
-                    if (!it.isSuccessful && it.code != HTTP_PARTIAL_CONTENT) {
-                        return@withContext Result.failure(Exception("تعذر تحميل الشرح — تحقق من الاتصال"))
-                    }
-                    val isPartial = it.code == HTTP_PARTIAL_CONTENT
-                    val startBytes = if (isPartial) existingBytes else {
-                        if (tempFile.exists()) tempFile.delete()
-                        0L
-                    }
-                    val body = it.body
-                        ?: return@withContext Result.failure(Exception("استجابة فارغة من الخادم"))
-                    try {
-                        body.byteStream().use { input ->
-                            FileOutputStream(tempFile, startBytes > 0).use { output ->
-                                val buf = ByteArray(BUFFER_SIZE_16K_BYTES)
-                                var read: Int
-                                while (input.read(buf).also { read = it } != -1) {
-                                    output.write(buf, 0, read)
-                                }
-                                output.flush()
-                            }
-                        }
-                    } catch (e: Exception) {
-                        // Keep the partial file for resume; retry once
-                        // inside this call, then report failure (the next
-                        // question still resumes from the partial file).
-                        if (attempt >= 2) {
-                            return@withContext Result.failure(e)
-                        } else {
-                            return@use
-                        }
-                    }
-                    return@withContext Result.success(tempFile.readText(Charsets.UTF_8))
-                }
+        val parsed = text?.let {
+            try {
+                indexAdapter.fromJson(it)
+            } catch (_: Exception) {
+                null
             }
-            Result.failure(Exception("تعذر تحميل الشرح"))
-        } catch (e: Exception) {
-            Result.failure(e)
         }
+        return parsed?.also { cachedIndex = it }?.let { Result.success(it) }
     }
 
-    private fun parseShard(text: String): List<ExplanationRecordDto> =
-        try {
-            recordListAdapter.fromJson(text).orEmpty()
-        } catch (_: Exception) {
-            emptyList()
-        }
-
-    private fun persistShardCache(shardName: String, text: String) {
-        try {
-            val file = shardCacheFile(shardName)
-            // Phase-2b: ENCRYPTED via the central point. The caller
-            // (loadShard) has already validated the text — it parsed
-            // to a non-empty record list — so only verified plaintext
-            // is ever encrypted, exactly like sections_cache.
-            SectionCacheCrypto.writeText(context, file, text)
-            // G1: record the fingerprint this copy was downloaded
-            // under, next to the cache — loadShard serves the cache
-            // only while the current index still declares it.
-            storeShardFingerprint(shardName, indexFingerprintOf(shardName))
-            // The resume temp is no longer needed once the full shard is cached.
-            val temp = shardTempFile(shardName)
-            if (temp.exists()) temp.delete()
-        } catch (_: Exception) {}
-    }
-
-    private fun explanationDir(): File {
-        val dir = File(context.filesDir, "explanation_layers")
-        if (!dir.exists()) dir.mkdirs()
-        return dir
-    }
-
-    private fun indexCacheFile(): File = File(explanationDir(), "index.json")
-
-    /**
-     * Hash-based cache names: the old sanitization replaced every Arabic
-     * letter with '_' so two different subjects could collide onto one
-     * cache file (e.g. two 5-letter names → the same "_____.json").
-     */
-    private fun shardHash(shardName: String): String =
-        MessageDigest.getInstance("SHA-256")
-            .digest(shardName.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
-            .take(SHA256_HEX_PREFIX_LENGTH)
-
-    private fun shardCacheFile(shardName: String): File =
-        File(explanationDir(), "${shardHash(shardName)}.json")
-
-    private fun shardTempFile(shardName: String): File =
-        File(explanationDir(), "${shardHash(shardName)}.tmp")
-
-    /** One-time legacy-cache sweep — the sweep itself lives in
-     * [LegacyExplanationCacheCleanup] (Wave 5, D-16 seam extraction);
-     * only the once-only guard stays here. */
-    private fun cleanupLegacyCache() {
-        if (legacyCleaned) return
-        legacyCleaned = true
-        LegacyExplanationCacheCleanup.sweep(explanationDir())
-    }
 }

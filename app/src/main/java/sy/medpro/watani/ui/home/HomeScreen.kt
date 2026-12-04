@@ -1,10 +1,8 @@
 package sy.medpro.watani.ui.home
-import sy.medpro.watani.ui.PremiumListSkeleton
 import sy.medpro.watani.ui.library.libGoldTint
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,30 +20,22 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -54,31 +44,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.DownloadedSectionEntity
 import sy.medpro.watani.data.ManifestFileEntry
-import sy.medpro.watani.data.isSectionUpToDate
 import sy.medpro.watani.data.SubjectEnvelope
 import sy.medpro.watani.ui.SlimSubBar
 import sy.medpro.watani.ui.SlimBarTitle
-import sy.medpro.watani.ui.cases.CasesScreen
 import androidx.compose.ui.draw.clip
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.library.LibColors
-import sy.medpro.watani.ui.library.LibGoldBar
 import sy.medpro.watani.ui.library.libInk
 import sy.medpro.watani.ui.library.libMuted
-import sy.medpro.watani.ui.theme.DarkPrimaryLift
-import sy.medpro.watani.ui.theme.brandInk
-import sy.medpro.watani.ui.theme.MaroonPrimary
-import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.screenBackdrop
-import sy.medpro.watani.ui.theme.wataniDarkTheme
 import sy.medpro.watani.ui.viewmodel.AppTab
 
 val universitiesMap = mapOf(
@@ -100,9 +80,15 @@ enum class BankSection(val title: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+// D-LPL-1 documented keep (coordinator ruling, Wave 5 cluster 5
+// disposition plan §6): HomeScreen's parameter list IS the
+// hoisted host contract with MainActivity — the manifest state,
+// the download state and the navigation callbacks all cross this
+// one boundary, and the body now consumes them through the
+// HomeScreenState bundle built below, so the list stays as the
+// single wiring point instead of scattering the contract.
+@Suppress("LongParameterList")
 fun HomeScreen(
-    currentTab: AppTab,
-    manifestVersion: String?,
     files: Map<String, ManifestFileEntry>,
     isLoadingManifest: Boolean,
     manifestError: String?,
@@ -140,227 +126,50 @@ fun HomeScreen(
     bankSection: BankSection,
     onBankSectionChange: (BankSection) -> Unit
 ) {
-    val selectedBankSection = bankSection
-    var isRefreshing by remember { mutableStateOf(false) }
-    LaunchedEffect(isLoadingManifest) {
-        if (!isLoadingManifest) isRefreshing = false
-    }
     // Bank auto-update (build 1.2.21): showing a question-bank tab runs
     // the same silent stale-check the self-loading pack screens use —
     // installed banks refresh in the background (MainViewModel ->
     // WataniRepository.refreshInstalledBankSections) without blocking
     // the list. The cases tab is a self-loading pack flow, not a bank.
-    LaunchedEffect(selectedBankSection) {
-        if (selectedBankSection != BankSection.CASES) onBankSectionsShown()
+    LaunchedEffect(bankSection) {
+        if (bankSection != BankSection.CASES) onBankSectionsShown()
     }
-
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(screenBackdrop())
-        ) {
-            // Segmented section selector inside Question Bank (No duplicate TopAppBar or Bottom NavigationBar)
-            PrimaryScrollableTabRow(
-                selectedTabIndex = selectedBankSection.ordinal,
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = brandInk(),
-                edgePadding = 12.dp
-            ) {
-                BankSection.entries.forEach { section ->
-                    Tab(
-                        selected = selectedBankSection == section,
-                        onClick = { onBankSectionChange(section) },
-                        text = {
-                            Text(
-                                text = section.title,
-                                fontWeight = if (selectedBankSection == section) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 13.sp
-                            )
-                        }
-                    )
-                }
-            }
-
-            if (downloadError != null) {
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = downloadError,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            fontSize = 13.sp
-                        )
-                        if (onRetryExplanations != null) {
-                            Button(
-                                onClick = onRetryExplanations,
-                                colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                                shape = MaterialTheme.shapes.small
-                            ) {
-                                Text("إعادة محاولة الشروحات", fontSize = 13.sp)
-                            }
-                        }
-                        if (onRetryUworldMedia != null) {
-                            Button(
-                                onClick = onRetryUworldMedia,
-                                colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                                shape = MaterialTheme.shapes.small
-                            ) {
-                                Text("إعادة محاولة الأشكال", fontSize = 13.sp)
-                            }
-                        }
-                    }
-                }
-            }
-
-            PullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = { isRefreshing = true; onRefreshManifest() },
-                modifier = Modifier.fillMaxSize()
-            ) {
-                when {
-                    isLoadingManifest && files.isEmpty() -> {
-                        // Premium skeleton (1.2.48, item 10a): this
-                        // branch requires an EMPTY manifest, so
-                        // cached content still renders instantly and
-                        // the skeleton covers only a genuine first
-                        // fetch — never a cache hit.
-                        PremiumListSkeleton(caption = "جاري جلب الفهرس والأسئلة...")
-                    }
-                    manifestError != null && files.isEmpty() -> {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                                Text("خطأ في الاتصال: $manifestError", color = MaterialTheme.colorScheme.error)
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Button(shape = MaterialTheme.shapes.medium, onClick = onRefreshManifest) {
-                                    Text("إعادة المحاولة")
-                                }
-                            }
-                        }
-                    }
-                    else -> {
-                        val downloadedMap = downloadedSections.associateBy { it.sectionPath }
-
-                        when (selectedBankSection) {
-                            BankSection.CASES -> {
-                                val casesEntry = files["cases.json"]
-                                val casesEntity = downloadedMap["cases.json"]
-                                // Hash-aware verdict (see isSectionUpToDate). With no
-                                // manifest entry to compare against, keep the previous
-                                // count-only verdict (count >= 1).
-                                val casesDownloaded = if (casesEntry != null) {
-                                    isSectionUpToDate(casesEntity, casesEntry)
-                                } else {
-                                    casesEntity != null && casesEntity.count >= 1
-                                }
-                                if (casesList.isNotEmpty() && casesDownloaded) {
-                                    CasesScreen(cases = casesList, onCaseClick = onCaseClick)
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(16.dp),
-                                        contentAlignment = Alignment.TopCenter
-                                    ) {
-                                        if (casesEntry != null) {
-                                            SectionCard(
-                                                path = "cases.json",
-                                                displayName = "الحالات السريرية التفاعلية",
-                                                entry = casesEntry,
-                                                isDownloaded = casesDownloaded,
-                                                isDownloading = downloadingPaths.contains("cases.json"),
-                                                onDownloadClick = { onDownloadSection("cases.json", casesEntry) },
-                                                onOpenClick = { onTabSelected(AppTab.CASES) }
-                                            )
-                                        } else {
-                                            CasesScreen(cases = casesList, onCaseClick = onCaseClick)
-                                        }
-                                    }
-                                }
-                            }
-                            BankSection.UNIVERSITIES -> {
-                                UniversityTabContent(onOpenUniversity = onOpenUniversity)
-                            }
-                            BankSection.WATANI, BankSection.UWORLD -> {
-                                val prefix = if (selectedBankSection == BankSection.WATANI) "questions/" else "uworld/"
-                                val targetTab = if (selectedBankSection == BankSection.WATANI) AppTab.BANK else AppTab.UWORLD
-                                val tabFiles = files.filterKeys { it.startsWith(prefix) && it.endsWith(".json") }
-
-                                LazyColumn(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    // «دورة كاملة» (1.2.26): entry at the
-                                    // section level, before any subject
-                                    // is chosen — وطني only, the UWORLD
-                                    // list is unchanged.
-                                    if (selectedBankSection == BankSection.WATANI) {
-                                        item {
-                                            FullDawraEntryCard(onClick = onOpenFullDawra)
-                                        }
-                                    }
-                                    item {
-                                        Text(
-                                            text = "${selectedBankSection.title} (${tabFiles.size} قسم)",
-                                            style = MaterialTheme.typography.titleLarge,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = "قم بتحميل القسم لعرض المواضيع والبدء بالدراسة دون اتصال بالإنترنت",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = SECONDARY_TEXT_ALPHA)
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                    }
-
-                                    items(tabFiles.entries.toList()) { (path, entry) ->
-                                        val downloadedEntity = downloadedMap[path]
-                                        val isDownloaded = isSectionUpToDate(downloadedEntity, entry)
-                                        val isDownloading = downloadingPaths.contains(path)
-                                        val subjectDisplayName = path.substringAfterLast("/").substringBeforeLast(".json")
-
-                                        SectionCard(
-                                            path = path,
-                                            displayName = subjectDisplayName,
-                                            entry = entry,
-                                            isDownloaded = isDownloaded,
-                                            isDownloading = isDownloading,
-                                            downloadProgress = downloadingProgress[path],
-                                            bundleProgressText = bundleProgressByPath[path]?.let {
-                                                sy.medpro.watani.data.bundlePhaseText(it)
-                                            },
-                                            onDownloadClick = { onDownloadSection(path, entry) },
-                                            onOpenClick = { onOpenSubject(path, subjectDisplayName, targetTab) }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                            }
-        }
-    }
+    val downloads = HomeDownloadState(
+        downloadedSections = downloadedSections,
+        downloadingPaths = downloadingPaths,
+        downloadingProgress = downloadingProgress,
+        bundleProgressByPath = bundleProgressByPath
+    )
+    val state = HomeScreenState(
+        manifest = HomeManifestState(
+            files = files,
+            isLoadingManifest = isLoadingManifest,
+            manifestError = manifestError,
+            downloadError = downloadError,
+            downloads = downloads
+        ),
+        nav = HomeNavCallbacks(
+            onTabSelected = onTabSelected,
+            onOpenSubject = onOpenSubject,
+            onOpenUniversity = onOpenUniversity,
+            onCaseClick = onCaseClick,
+            onOpenFullDawra = onOpenFullDawra
+        ),
+        actions = HomeActionCallbacks(
+            onRefreshManifest = onRefreshManifest,
+            onDownloadSection = onDownloadSection,
+            onBankSectionsShown = onBankSectionsShown,
+            onRetryExplanations = onRetryExplanations,
+            onRetryUworldMedia = onRetryUworldMedia
+        ),
+        casesList = casesList,
+        bankSection = bankSection
+    )
+    HomeScreenBody(state = state, onBankSectionChange = onBankSectionChange)
 }
-
 @Composable
 fun SectionCard(
-    path: String,
-    displayName: String,
-    entry: ManifestFileEntry,
-    isDownloaded: Boolean,
-    isDownloading: Boolean,
-    downloadProgress: Float? = null,
-    bundleProgressText: String? = null,
+    state: SectionCardState,
     onDownloadClick: () -> Unit,
     onOpenClick: () -> Unit
 ) {
@@ -378,35 +187,11 @@ fun SectionCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Direction-2 subject icons: resolved through the ONE
-                // canonical resolver (ui.icons.subjectIconRes — full
-                // university-variant coverage with name normalization).
-                // 1.2.43 fix: this card previously consulted the small
-                // 29-key map in ui/AppIconMaps, so 66 of the 139
-                // university files rendered name-only rows. A name the
-                // resolver still doesn't know gets the unified fallback
-                // glyph — a section row NEVER renders iconless.
-                val subjectIconRes = sy.medpro.watani.ui.icons.subjectIconRes(displayName)
-                if (subjectIconRes != null) {
-                    Image(
-                        painter = painterResource(subjectIconRes),
-                        contentDescription = null,
-                        modifier = Modifier.size(44.dp)
-                    )
-                } else {
-                    Icon(
-                        Icons.Default.MenuBook,
-                        contentDescription = null,
-                        // 1.2.67 night palette: raw maroon on the dark
-                        // card measured 1.25:1 — ivory ink in dark mode.
-                        tint = if (wataniDarkTheme()) TextOnDark else LibColors.Maroon,
-                        modifier = Modifier.size(44.dp)
-                    )
-                }
+                SectionCardIcon(state.displayName)
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = displayName,
+                        text = state.displayName,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = libInk()
@@ -422,79 +207,34 @@ fun SectionCard(
                     // flips; the size read itself is gated.)
                     val appContext =
                         androidx.compose.ui.platform.LocalContext.current.applicationContext
-                    val sectionRepo = remember(path) {
+                    val sectionRepo = remember(state.path) {
                         sy.medpro.watani.data.WataniRepository(appContext)
                     }
-                    val downloadedBytes = remember(path, isDownloaded) {
-                        if (isDownloaded) sectionRepo.sectionFileSizeBytes(path) else 0L
+                    val downloadedBytes = remember(state.path, state.download.isDownloaded) {
+                        if (state.download.isDownloaded) {
+                            sectionRepo.sectionFileSizeBytes(state.path)
+                        } else {
+                            0L
+                        }
                     }
                     val downloadedSizeText =
-                        if (isDownloaded && downloadedBytes > 0L) {
+                        if (state.download.isDownloaded && downloadedBytes > 0L) {
                             " • الحجم: ${sy.medpro.watani.data.DiskSpace.formatBytes(downloadedBytes)}"
                         } else {
                             ""
                         }
                     Text(
-                        text = "عدد الأسئلة: ${entry.count ?: 0}" + when {
-                            isDownloading && bundleProgressText != null ->
-                                " • $bundleProgressText"
-                            isDownloading -> " • جارٍ التحميل"
-                            isDownloaded -> " • محمّل على جهازك$downloadedSizeText"
-                            else -> " • غير محمّل بعد"
-                        },
+                        text = sectionCardMetaText(state.entry, state.download, downloadedSizeText),
                         fontSize = 13.sp,
                         color = libMuted()
                     )
                 }
-
                 Spacer(modifier = Modifier.width(8.dp))
-
-                if (isDownloading) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (downloadProgress != null && downloadProgress > 0f) {
-                            LibGoldBar(
-                                fraction = downloadProgress.coerceIn(0f, 1f),
-                                modifier = Modifier.width(72.dp)
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                "${(downloadProgress * PERCENT_FACTOR).toInt()}%",
-                                fontSize = 11.sp,
-                                color = libMuted()
-                            )
-                        } else {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(36.dp),
-                                color = if (wataniDarkTheme()) DarkPrimaryLift else LibColors.Maroon,
-                                strokeWidth = 3.dp
-                            )
-                        }
-                    }
-                } else if (isDownloaded) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Button(
-                            onClick = onOpenClick,
-                            colors = ButtonDefaults.buttonColors(containerColor = LibColors.Maroon),
-                            shape = MaterialTheme.shapes.medium) {
-                            Icon(Icons.Default.School, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("فتح القسم", fontSize = 14.sp)
-                        }
-                    }
-                } else {
-                    // 1.2.67 night palette: the outlined «تحميل» button's
-                    // maroon border/text measured ~1.3:1 on the dark card;
-                    // dark mode takes the ivory ink for both.
-                    OutlinedButton(border = BorderStroke(1.dp, if (wataniDarkTheme()) TextOnDark else LibColors.Maroon),
-                        onClick = onDownloadClick,
-                        shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (wataniDarkTheme()) TextOnDark else LibColors.Maroon)
-                    ) {
-                        Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("تحميل", fontSize = 14.sp)
-                    }
-                }
+                SectionCardAction(
+                    download = state.download,
+                    onDownloadClick = onDownloadClick,
+                    onOpenClick = onOpenClick
+                )
             }
         }
     }
@@ -919,18 +659,19 @@ private fun LazyListScope.yearSummaryRows(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UniversitySubjectsScreen(
-    universityName: String,
-    universityKey: String,
-    files: Map<String, ManifestFileEntry>,
-    downloadedSections: List<DownloadedSectionEntity>,
-    downloadingPaths: Set<String>,
-    downloadingProgress: Map<String, Float> = emptyMap(),
-    bundleProgressByPath: Map<String, sy.medpro.watani.data.BundleCounter> = emptyMap(),
+    state: UniversitySubjectsState,
     onDownloadSection: (String, ManifestFileEntry) -> Unit,
     onOpenSubject: (String, String) -> Unit,
     onBack: () -> Unit,
     onBankSectionsShown: () -> Unit = {}
 ) {
+    val universityName = state.universityName
+    val universityKey = state.universityKey
+    val files = state.files
+    val downloadedSections = state.downloads.downloadedSections
+    val downloadingPaths = state.downloads.downloadingPaths
+    val downloadingProgress = state.downloads.downloadingProgress
+    val bundleProgressByPath = state.downloads.bundleProgressByPath
     // Bank auto-update (build 1.2.21): same background stale-check as
     // the bank tabs — this university's installed subjects refresh
     // silently while the list is browsed.
@@ -975,15 +716,19 @@ fun UniversitySubjectsScreen(
                 val subjectName = path.substringAfterLast("/").substringBeforeLast(".json")
 
                 SectionCard(
-                    path = path,
-                    displayName = subjectName,
-                    entry = entry,
-                    isDownloaded = isDownloaded,
-                    isDownloading = isDownloading,
-                    downloadProgress = downloadingProgress[path],
-                    bundleProgressText = bundleProgressByPath[path]?.let {
-                        sy.medpro.watani.data.bundlePhaseText(it)
-                    },
+                    state = SectionCardState(
+                        path = path,
+                        displayName = subjectName,
+                        entry = entry,
+                        download = SectionDownloadState(
+                            isDownloaded = isDownloaded,
+                            isDownloading = isDownloading,
+                            downloadProgress = downloadingProgress[path],
+                            bundleProgressText = bundleProgressByPath[path]?.let {
+                                sy.medpro.watani.data.bundlePhaseText(it)
+                            }
+                        )
+                    ),
                     onDownloadClick = { onDownloadSection(path, entry) },
                     onOpenClick = { onOpenSubject(path, subjectName) }
                 )

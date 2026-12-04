@@ -533,15 +533,19 @@ fun FullDawraDetailScreen(
                 }
                 item {
                     SectionCard(
-                        path = sessionPath,
-                        displayName = "ملف دورة $dawraName الكامل",
-                        entry = sessionEntry,
-                        isDownloaded = false,
-                        isDownloading = downloadingPaths.contains(sessionPath),
-                        downloadProgress = downloadingProgress[sessionPath],
-                        bundleProgressText = bundleProgressByPath[sessionPath]?.let {
-                            sy.medpro.watani.data.bundlePhaseText(it)
-                        },
+                        state = SectionCardState(
+                            path = sessionPath,
+                            displayName = "ملف دورة $dawraName الكامل",
+                            entry = sessionEntry,
+                            download = SectionDownloadState(
+                                isDownloaded = false,
+                                isDownloading = downloadingPaths.contains(sessionPath),
+                                downloadProgress = downloadingProgress[sessionPath],
+                                bundleProgressText = bundleProgressByPath[sessionPath]?.let {
+                                    sy.medpro.watani.data.bundlePhaseText(it)
+                                }
+                            )
+                        ),
                         onDownloadClick = { onDownloadSection(sessionPath, sessionEntry) },
                         onOpenClick = {}
                     )
@@ -570,15 +574,19 @@ fun FullDawraDetailScreen(
                     val entry = files[path]
                     if (entry != null) {
                         SectionCard(
-                            path = path,
-                            displayName = path.removePrefix("questions/").removeSuffix(".json"),
-                            entry = entry,
-                            isDownloaded = false,
-                            isDownloading = downloadingPaths.contains(path),
-                            downloadProgress = downloadingProgress[path],
-                            bundleProgressText = bundleProgressByPath[path]?.let {
-                                sy.medpro.watani.data.bundlePhaseText(it)
-                            },
+                            state = SectionCardState(
+                                path = path,
+                                displayName = path.removePrefix("questions/").removeSuffix(".json"),
+                                entry = entry,
+                                download = SectionDownloadState(
+                                    isDownloaded = false,
+                                    isDownloading = downloadingPaths.contains(path),
+                                    downloadProgress = downloadingProgress[path],
+                                    bundleProgressText = bundleProgressByPath[path]?.let {
+                                        sy.medpro.watani.data.bundlePhaseText(it)
+                                    }
+                                )
+                            ),
                             onDownloadClick = { onDownloadSection(path, entry) },
                             onOpenClick = {}
                         )

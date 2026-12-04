@@ -2165,8 +2165,6 @@ class MainActivity : ComponentActivity() {
                                                                 )
                                                             } else {
                                                                 HomeScreen(
-                                                                    currentTab = uiState.currentTab,
-                                                                    manifestVersion = uiState.manifestVersion,
                                                                     files = uiState.files,
                                                                     isLoadingManifest = uiState.isLoadingManifest,
                                                                     manifestError = uiState.manifestError,
@@ -2513,13 +2511,17 @@ class MainActivity : ComponentActivity() {
                                                 }
                                                 is ScreenState.UniversitySubjects -> {
                                                     UniversitySubjectsScreen(
-                                                        universityName = screen.universityName,
-                                                        universityKey = screen.universityKey,
-                                                        files = uiState.files,
-                                                        downloadedSections = downloadedSections,
-                                                        downloadingPaths = uiState.downloadingPaths,
-                                                        downloadingProgress = uiState.downloadingProgress,
-                                                        bundleProgressByPath = uiState.bundleProgressByPath,
+                                                        state = sy.medpro.watani.ui.home.UniversitySubjectsState(
+                                                            universityName = screen.universityName,
+                                                            universityKey = screen.universityKey,
+                                                            files = uiState.files,
+                                                            downloads = sy.medpro.watani.ui.home.HomeDownloadState(
+                                                                downloadedSections = downloadedSections,
+                                                                downloadingPaths = uiState.downloadingPaths,
+                                                                downloadingProgress = uiState.downloadingProgress,
+                                                                bundleProgressByPath = uiState.bundleProgressByPath
+                                                            )
+                                                        ),
                                                         onDownloadSection = { path, entry -> viewModel.downloadSection(path, entry) },
                                                         onOpenSubject = { path, name ->
                                                             coroutineScope.launch {

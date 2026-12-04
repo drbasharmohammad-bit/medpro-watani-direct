@@ -533,15 +533,20 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
 
                         is FaDest.Unit -> indexOf(current.step)?.let { idx ->
                             FirstAidUnitPlayer(
-                                step = current.step,
-                                unitId = current.unitId,
-                                isSession = current.isSession,
-                                index = idx,
-                                integration = integration,
-                                unitTitleOf = { s, id -> unitTitleOf(s, id) },
-                                onBack = { pop() },
-                                onOpenUnit = { s, id, _ -> openUnit(s, id, false) },
-                                onOpenBookletPdf = { file, title -> push(FaDest.Pdf(file, title)) },
+                                state = FaUnitPlayerState(
+                                    step = current.step,
+                                    unitId = current.unitId,
+                                    isSession = current.isSession,
+                                    index = idx,
+                                    integration = integration
+                                ),
+                                callbacks = FaUnitPlayerCallbacks(
+                                    unitTitleOf = { s, id -> unitTitleOf(s, id) },
+                                    onBack = { pop() },
+                                    onOpenUnit = { s, id, _ -> openUnit(s, id, false) },
+                                    onOpenBookletPdf = { file, title -> push(FaDest.Pdf(file, title)) },
+                                    onBankAction = { openUnitBank(current.step, current.unitId) }
+                                ),
                                 bankActionLabel = when (current.step) {
                                     1 -> step1Links?.units?.get(current.unitId)
                                         ?.takeIf { it.isNotEmpty() }
@@ -550,7 +555,6 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                                         ?.takeIf { it.isNotEmpty() }
                                         ?.let { "أسئلة UWorld المرتبطة بهذه الوحدة (${it.size})" }
                                 },
-                                onBankAction = { openUnitBank(current.step, current.unitId) }
                             )
                         }
 

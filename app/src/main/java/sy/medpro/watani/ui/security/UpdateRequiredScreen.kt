@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import java.io.File
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.AppUpdate
+import sy.medpro.watani.data.AppUpdateDownload
+import sy.medpro.watani.data.AppUpdateInstall
 import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.MaroonPrimary
@@ -80,10 +82,10 @@ fun UpdateRequiredScreen() {
     var needsPermission by remember { mutableStateOf(false) }
 
     fun launchInstall(file: File) {
-        if (AppUpdate.canInstallPackages(context)) {
+        if (AppUpdateInstall.canInstallPackages(context)) {
             needsPermission = false
             try {
-                context.startActivity(AppUpdate.installIntent(context, file))
+                context.startActivity(AppUpdateInstall.installIntent(context, file))
             } catch (_: Exception) {
             }
         } else {
@@ -91,7 +93,7 @@ fun UpdateRequiredScreen() {
             // this app to install packages; the button then installs.
             needsPermission = true
             try {
-                context.startActivity(AppUpdate.installPermissionIntent(context))
+                context.startActivity(AppUpdateInstall.installPermissionIntent(context))
             } catch (_: Exception) {
             }
         }
@@ -102,7 +104,7 @@ fun UpdateRequiredScreen() {
         progress = 0f
         scope.launch {
             try {
-                val file = AppUpdate.downloadApkFromCandidates(
+                val file = AppUpdateDownload.downloadApkFromCandidates(
                     context,
                     WorkerActivationApi.knownApkUrls(context)
                 ) { downloaded, total ->
