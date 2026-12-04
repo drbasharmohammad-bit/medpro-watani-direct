@@ -61,6 +61,14 @@ class WataniRepository(context: Context) {
         WataniMediaDownloadRepository(context, moshi, this)
     }
 
+    // D16-B (wave 5, §4.3 seam (d)): the library domain lives in
+    // WataniLibraryRepository; its public getters below are
+    // one-line delegates so every existing caller is untouched.
+    // Lazy for the same construction-order reason as [firstAid].
+    val library: WataniLibraryRepository by lazy {
+        WataniLibraryRepository(context, moshi, this)
+    }
+
     // D12/C7: clients come from the one NetworkFactory — split by
     // path (CI 46831231686 reconciliation, F2 vs D9b):
     //  - [client] is the GENERAL profile (30 s connect / 60 s read
@@ -250,12 +258,12 @@ class WataniRepository(context: Context) {
         internal const val BUFFER_SIZE_BYTES = 8192
         internal const val BUFFER_SIZE_16K_BYTES = 16384
         internal const val COPY_BUFFER_BYTES = 16 * 1024
-        private const val ENCRYPTED_OVERHEAD_BYTES = 28
-        private const val RETRY_BACKOFF_BASE_MS = 700L
+        internal const val ENCRYPTED_OVERHEAD_BYTES = 28
+        internal const val RETRY_BACKOFF_BASE_MS = 700L
         private const val MIN_PARTS_FOR_BUNDLE = 4
         private const val SESSION_INDEX_MIN_FIELDS = 4
-        private const val PDF_HEADER_LENGTH = 5
-        private const val FILE_EXTENSION_MAX_LENGTH = 5
+        internal const val PDF_HEADER_LENGTH = 5
+        internal const val FILE_EXTENSION_MAX_LENGTH = 5
         internal const val PROGRESS_TAIL_START = 0.95f
         internal const val PROGRESS_TAIL_SPAN = 0.04f
 
@@ -1199,707 +1207,59 @@ class WataniRepository(context: Context) {
 
     // ---------------- Library (library.json + books/videos) ----------------
 
-    internal val libraryAdapter get() = moshi.adapter(LibraryEnvelope::class.java)
+    // D16-B (wave 5, §4.3 seam (d)): implemented by
+    // WataniLibraryRepository (extracted domain); these
+    // delegates keep the public surface identical.
 
-    suspend fun getLibraryEnvelope(): LibraryEnvelope? {
-        // 1.2.70 B1: the former lease gate on this restricted file is
-        // removed with the lease itself — the cached copy is served
-        // offline without any time limit.
-        // Books never surface in-app (see LibraryEnvelope.videosOnly):
-        // the raw parse is what the 1.2.48 pack cache holds, and the
-        // videosOnly projection is applied per call as before.
-        return pack.getCachedPack("library.json") { libraryAdapter.fromJson(it) }?.videosOnly()
-    }
+    suspend fun getLibraryEnvelope(): LibraryEnvelope? = library.getLibraryEnvelope()
 
-    suspend fun fetchLibrary(retries: Int = 3): Result<LibraryEnvelope?> = withContext(Dispatchers.IO) {
-        val (earlyResult, libraryRequest) = fetchLibraryF3()
-        if (earlyResult != null) return@withContext earlyResult
-        val request = libraryRequest ?: error("fetchLibraryF3 returned neither a result nor a request")
-        var lastError: Exception? = null
-        var attempt = 0
-        var finished: Result<LibraryEnvelope?>? = null
-        while (attempt < retries && finished == null) {
-            attempt++
-            try {
-                // D8/M7: the response lives under use{} — every exit
-                // of this attempt (404, auth failure, HTTP failure,
-                // empty body, parse/store failure, success) closes it.
-                val outcome = fetchLibraryException(request, lastError)
-                lastError = outcome.lastError
-                when {
-                    outcome.result != null -> finished = outcome.result
-                    outcome.retryImmediately -> Unit
-                    attempt < retries -> {
-                        // 1.2.70 M9: delay() — fetchLibrary is a
-                        // coroutine; Thread.sleep blocked the IO thread
-                        // and ignored cancellation.
-                        delay(RETRY_BACKOFF_BASE_MS * attempt)
-                    }
-                }
-            } catch (e: Exception) {
-                lastError = e
-                if (attempt < retries) delay(RETRY_BACKOFF_BASE_MS * attempt) // 1.2.70 M9: was Thread.sleep
-            }
-        }
-        if (finished != null) return@withContext finished
-        // Offline fallback: if we have a cached copy, serve it rather than failing.
-        val cached = getLibraryEnvelope()
-        if (cached != null) return@withContext Result.success(cached)
-        Result.failure(Exception("تعذر تحميل المكتبة — تحقق من الاتصال وحاول مجددًا.", lastError))
-    }
+    suspend fun fetchLibrary(retries: Int = 3): Result<LibraryEnvelope?> = library.fetchLibrary(retries)
 
-    fun getLibraryFile(item: LibraryItem): File {
-        val dir = File(context.filesDir, "library_files_plain")
-        if (!dir.exists()) dir.mkdirs()
-        val rawName = item.id ?: item.fileUrl?.substringAfterLast('/') ?: "item"
-        val safe = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val ext = item.fileUrl?.substringAfterLast('.', "")?.takeIf { it.length in 1..FILE_EXTENSION_MAX_LENGTH && it.none { c -> !c.isLetterOrDigit() } }
-        val name = if (ext != null && !safe.endsWith(".$ext")) "$safe.$ext" else safe
-        return File(dir, name)
-    }
+    fun getLibraryFile(item: LibraryItem): File = library.getLibraryFile(item)
 
-    /** Plain side-car SRT file for a video, next to its plain file.
-     * Paired strictly by the same item (same base name), never by guesswork:
-     * the SRT belongs to this item's id/file only. Stored in the app's
-     * private filesDir (not external storage) and deleted with the item.
-     * LEGACY layout for HLS items (pre-phase-3): new HLS downloads keep
-     * the SRT encrypted inside the encrypted tree (see
-     * [getLibraryEncryptedSubtitleFile]); this path remains for the
-     * non-HLS flow and for migration/deletion of legacy copies. */
-    fun getLibrarySubtitleFile(item: LibraryItem): File {
-        val plain = getLibraryFile(item)
-        return File(plain.parentFile, "${plain.nameWithoutExtension}.srt")
-    }
+    fun getLibrarySubtitleFile(item: LibraryItem): File = library.getLibrarySubtitleFile(item)
 
-    private fun libraryItemSafeName(item: LibraryItem): String {
-        val rawName = item.id ?: item.fileUrl?.substringAfterLast('/')?.substringBefore('?') ?: "item"
-        return rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-    }
+    fun getLibraryEncryptedSubtitleFile(item: LibraryItem): File = library.getLibraryEncryptedSubtitleFile(item)
 
-    /** Encrypted SRT side-car of an HLS item, inside its encrypted tree:
-     * same file name as the legacy plain side-car, but the CONTENT is in
-     * [sy.medpro.watani.security.ContentEncryption] format (phase-3 task
-     * decision: SRT side-cars are encrypted too, closing the documented
-     * U3 gap for HLS items). */
-    fun getLibraryEncryptedSubtitleFile(item: LibraryItem): File =
-        File(getLibraryHlsEncDir(item), "${libraryItemSafeName(item)}.srt")
+    fun getLibrarySubtitleFileIfExists(item: LibraryItem): File? = library.getLibrarySubtitleFileIfExists(item)
 
-    /** Cache temp the encrypted SRT is decrypted into at presentation
-     * time only. Name carries the legacy `decrypt_temp_` prefix, so the
-     * app-close sweep (TempDecryptedFiles) collects it even after a
-     * process kill; [closeLibraryItem] deletes it deterministically. */
-    private fun getLibrarySubtitleTempFile(item: LibraryItem): File {
-        val file = File(context.cacheDir, "decrypt_temp_${libraryItemSafeName(item)}_srt.srt")
-        sy.medpro.watani.ui.security.TempDecryptedFiles.track(file)
-        return file
-    }
+    fun isHlsItem(item: LibraryItem): Boolean = library.isHlsItem(item)
 
-    fun getLibrarySubtitleFileIfExists(item: LibraryItem): File? {
-        var result: File? = null
-        var resolved = false
-        if (isHlsItem(item)) {
-            val enc = getLibraryEncryptedSubtitleFile(item)
-            if (enc.exists()) {
-                // Decrypted ONLY when presented to the player (§4.2
-                // principle, same as the playlists): a small text file
-                // in cacheDir, never a plaintext copy in filesDir.
-                result = librarySubtitleDecryptedTemp(enc) { getLibrarySubtitleTempFile(item) }
-                resolved = true
-            }
-        }
-        if (!resolved) {
-            val f = getLibrarySubtitleFile(item)
-            result = if (f.exists()) f else null
-        }
-        return result
-    }
+    fun getLibraryHlsDir(item: LibraryItem): File = library.getLibraryHlsDir(item)
 
-    /** HLS items: fileUrl ends with .m3u8. The offline copy is the whole
-     * playlist tree (master + variants + segments) in one directory, so a
-     * local master playlist plays offline with its relative segments. */
-    fun isHlsItem(item: LibraryItem): Boolean =
-        item.fileUrl?.substringBefore('?')?.endsWith(".m3u8", ignoreCase = true) == true
+    fun getLibraryHlsMasterFile(item: LibraryItem): File = library.getLibraryHlsMasterFile(item)
 
-    /** LEGACY plain HLS tree dir (pre-phase-3 downloads). Kept only so
-     * migration and deletion can find old trees; nothing new is written
-     * here for HLS items. */
-    fun getLibraryHlsDir(item: LibraryItem): File {
-        val dir = File(context.filesDir, "library_files_plain")
-        if (!dir.exists()) dir.mkdirs()
-        return File(dir, libraryItemSafeName(item))
-    }
+    fun getLibraryHlsEncDir(item: LibraryItem): File = library.getLibraryHlsEncDir(item)
 
-    fun getLibraryHlsMasterFile(item: LibraryItem): File {
-        val name = item.fileUrl?.substringAfterLast('/')?.substringBefore('?')?.takeIf { it.isNotBlank() } ?: "master.m3u8"
-        return File(getLibraryHlsDir(item), name)
-    }
+    fun getLibraryHlsEncMasterFile(item: LibraryItem): File = library.getLibraryHlsEncMasterFile(item)
 
-    /** Phase-3 (§4.2): the encrypted HLS tree root for an item —
-     * `filesDir/library_hls_enc/<itemId>/`, same relative file names as
-     * the origin tree, every file's content in ContentEncryption format,
-     * plus a small `hls_meta.json` (names + PLAINTEXT sizes) that is the
-     * integrity basis replacing the old whole-tree byte-sum check. */
-    fun getLibraryHlsEncDir(item: LibraryItem): File {
-        val root = File(context.filesDir, "library_hls_enc")
-        if (!root.exists()) root.mkdirs()
-        return File(root, libraryItemSafeName(item))
-    }
+    fun isHlsEncTreeValid(item: LibraryItem): Boolean = library.isHlsEncTreeValid(item)
 
-    fun getLibraryHlsEncMasterFile(item: LibraryItem): File {
-        val name = item.fileUrl?.substringAfterLast('/')?.substringBefore('?')?.takeIf { it.isNotBlank() } ?: "master.m3u8"
-        return File(getLibraryHlsEncDir(item), name)
-    }
+    fun isHlsItemDownloaded(item: LibraryItem): Boolean = library.isHlsItemDownloaded(item)
 
-    private fun hlsMetaFile(dir: File): File = File(dir, "hls_meta.json")
+    fun migratePlainHlsTree(item: LibraryItem): Boolean = library.migratePlainHlsTree(item)
 
-    /** Reads `hls_meta.json`: file name -> plaintext size. Null when the
-     * meta file is missing or unparseable (tree treated as absent). */
-    private fun readHlsMeta(dir: File): Map<String, Long>? {
-        val meta = hlsMetaFile(dir)
-        if (!meta.exists()) return null
-        return try {
-            val filesJson = org.json.JSONObject(meta.readText(Charsets.UTF_8))
-                .getJSONObject("files")
-            val out = mutableMapOf<String, Long>()
-            val keys = filesJson.keys()
-            while (keys.hasNext()) {
-                val k = keys.next()
-                out[k] = filesJson.getLong(k)
-            }
-            out
-        } catch (_: Exception) {
-            null
-        }
-    }
+    suspend fun migratePlainHlsTrees(items: List<LibraryItem>) = library.migratePlainHlsTrees(items)
 
-    internal fun writeHlsMeta(dir: File, files: Map<String, Long>): Boolean {
-        return try {
-            val filesJson = org.json.JSONObject()
-            var total = 0L
-            for ((name, size) in files) {
-                filesJson.put(name, size)
-                total += size
-            }
-            val root = org.json.JSONObject()
-                .put("plainTotal", total)
-                .put("files", filesJson)
-            hlsMetaFile(dir).writeText(root.toString())
-            true
-        } catch (_: Exception) {
-            false
-        }
-    }
+    fun getLibraryEncryptedFile(item: LibraryItem): File = library.getLibraryEncryptedFile(item)
 
-    /** §4.3 downloaded check for the encrypted tree: meta present, the
-     * master listed, and every listed file present at exactly
-     * plaintext size + 28 (12-byte IV + 16-byte GCM tag). A segment that
-     * fails the GCM tag later, at open, fails playback explicitly and
-     * the tree is purged there — the same level the book flow uses
-     * (size at rest, header/tag verified at open). */
-    fun isHlsEncTreeValid(item: LibraryItem): Boolean =
-        getLibraryHlsEncDir(item).let { dir ->
-            dir.exists() && readHlsMeta(dir)?.let { meta ->
-                val masterName = getLibraryHlsEncMasterFile(item).name
-                meta.containsKey(masterName) && meta.all { (name, plainSize) ->
-                    val f = File(dir, name)
-                    f.exists() && f.length() == plainSize + ENCRYPTED_OVERHEAD_BYTES
-                }
-            } == true
-        }
+    fun hashVerificationFor(item: LibraryItem): HashVerification = library.hashVerificationFor(item)
 
-    internal fun hlsDirTotalBytes(dir: File): Long =
-        if (!dir.exists()) 0L else dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    fun isLibraryItemDownloaded(item: LibraryItem): Boolean = library.isLibraryItemDownloaded(item)
 
-    fun isHlsItemDownloaded(item: LibraryItem): Boolean {
-        var result = isHlsEncTreeValid(item)
-        if (!result) {
-            // Legacy plain tree, still downloadable-looking until the
-            // scheduled migration (§4.4) re-encrypts or invalidates it.
-            val dir = getLibraryHlsDir(item)
-            result = if (!dir.exists() || !getLibraryHlsMasterFile(item).exists()) {
-                false
-            } else {
-                val expected = item.size ?: 0L
-                expected <= 0L || hlsDirTotalBytes(dir) == expected
-            }
-        }
-        return result
-    }
+    fun listDownloadedLibraryItems(items: List<LibraryItem>): List<LibraryItem> = library.listDownloadedLibraryItems(items)
 
-    /**
-     * Phase-3 §4.4 migration of ONE legacy plain HLS tree, modelled on
-     * [migrateAnyPlainLibraryFile]: the plain tree is first verified
-     * complete by the old rule (whole-tree byte sum == item.size), then
-     * re-encrypted file by file into a temp dir, the meta is written,
-     * the temp dir is renamed into place atomically, the plain SRT
-     * side-car is encrypted into the tree, and only then is the plain
-     * tree deleted. On ANY failure both copies are dropped and the item
-     * shows as not downloaded (§4.4) — never a half-encrypted tree.
-     * Runs on IO (called from LibraryViewModel.loadLibrary and lazily
-     * from [openLibraryItem]); NEVER from a UI state check.
-     */
-    fun migratePlainHlsTree(item: LibraryItem): Boolean {
-        migratePlainHlsTreeFile(item)?.let { return it }
-        return migratePlainHlsTreeFile2(item)
-    }
-
-    /** Scheduled §4.4 migration sweep for every HLS item in the index.
-     * Called once from LibraryViewModel.loadLibrary on IO — heavy disk
-     * work that must never run inside a UI downloaded-state check. */
-    suspend fun migratePlainHlsTrees(items: List<LibraryItem>) = withContext(Dispatchers.IO) {
-        for (item in items) {
-            try {
-                migratePlainHlsTree(item)
-            } catch (_: Exception) {
-                // One bad tree must not stop the rest of the sweep.
-            }
-        }
-    }
-
-    /**
-     * Downloads an HLS tree (master + variant playlists + all
-     * segments) via [HlsTreeDownloader] — 1.2.68 resume fix (see
-     * library-video-diagnosis-2026-12-02): completed segments are
-     * KEPT in the temp tree between attempts and skipped on the
-     * next one, each segment retries on its own with backoff, and
-     * the whole download runs under the shared
-     * [SectionDownloadRetryPolicy] — the pre-1.2.68 flow deleted
-     * the temp tree on any single segment failure, so a large
-     * video could never finish on a flaky connection. Files land
-     * encrypted (Phase-3 §4.2) exactly as before; on success the
-     * finished tree + `hls_meta.json` are renamed into
-     * `library_hls_enc/<itemId>/` atomically, so a half-encrypted
-     * tree never appears as downloaded.
-     */
-    internal suspend fun downloadHlsItem(
-        item: LibraryItem,
-        onProgress: (Float) -> Unit
-    ): LibraryDownloadResult {
-        var outcome: LibraryDownloadResult? = null
-        val url = item.fileUrl
-        if (url == null) {
-            outcome = LibraryDownloadResult.fail("رابط الملف غير متوفر في محتوى المكتبة")
-        }
-        if (outcome == null && isHlsEncTreeValid(item)) {
-            outcome = LibraryDownloadResult.ok(getLibraryHlsEncMasterFile(item))
-        }
-        if (outcome == null) {
-            // A legacy plain tree still on disk: migrate it instead of
-            // re-downloading (§4.4); a failed migration invalidates it
-            // and the fresh download below proceeds from zero.
-            if (getLibraryHlsDir(item).exists()) {
-                migratePlainHlsTree(item)
-                if (isHlsEncTreeValid(item)) {
-                    outcome = LibraryDownloadResult.ok(getLibraryHlsEncMasterFile(item))
-                }
-            }
-        }
-        return outcome ?: downloadHlsItemDownload(item, url!!, onProgress)
-    }
-
-    /** Production playlist fetch for [HlsTreeDownloader]: one
-     * gateway-checked request, its outcome classified for the
-     * downloader's retry policy (401/403 = an activation decision,
-     * never network weather). */
-    // The two request guards (bad URL / needs code) plus the
-    // transport result are three distinct exits by design.
-    @Suppress("ReturnCount")
-    internal fun hlsFetchText(targetUrl: String): HlsTextFetch {
-        val request = try {
-            WorkerActivationApi.contentRequestForUrl(context, targetUrl)
-        } catch (_: IllegalArgumentException) {
-            return HlsTextFetch.Fail(HlsFailKind.INVALID_URL)
-        } ?: return HlsTextFetch.Fail(HlsFailKind.NEEDS_CODE)
-        return try {
-            client.newCall(request).execute().use { resp -> hlsTextFromResponse(resp) }
-        } catch (_: Exception) {
-            HlsTextFetch.Fail(HlsFailKind.RETRYABLE)
-        }
-    }
-
-    /** Classifies one playlist response for the downloader. */
-    private fun hlsTextFromResponse(resp: Response): HlsTextFetch {
-        val text = if (resp.isSuccessful) resp.body?.string() else null
-        return when {
-            resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN -> {
-                WorkerActivationApi.notifyActivationLost(context)
-                HlsTextFetch.Fail(HlsFailKind.AUTH)
-            }
-            text != null -> HlsTextFetch.Ok(text)
-            else -> HlsTextFetch.Fail(HlsFailKind.RETRYABLE)
-        }
-    }
-
-    /** Production segment fetch for [HlsTreeDownloader]: streams
-     * the body into the caller's transient `.part` file; the
-     * downloader encrypts it into the tree and deletes the part. */
-    @Suppress("ReturnCount")
-    internal fun hlsFetchSegment(targetUrl: String, partFile: File): HlsFailKind? {
-        val request = try {
-            WorkerActivationApi.contentRequestForUrl(context, targetUrl)
-        } catch (_: IllegalArgumentException) {
-            return HlsFailKind.INVALID_URL
-        } ?: return HlsFailKind.NEEDS_CODE
-        return try {
-            client.newCall(request).execute().use { resp ->
-                hlsSegmentFromResponse(resp, partFile)
-            }
-        } catch (_: Exception) {
-            partFile.delete()
-            HlsFailKind.RETRYABLE
-        }
-    }
-
-    /** Classifies one segment response; on success the body is
-     * streamed into [partFile] and null is returned. */
-    private fun hlsSegmentFromResponse(resp: Response, partFile: File): HlsFailKind? {
-        val body = if (resp.isSuccessful) resp.body else null
-        return when {
-            resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN -> {
-                WorkerActivationApi.notifyActivationLost(context)
-                HlsFailKind.AUTH
-            }
-            body == null -> HlsFailKind.RETRYABLE
-            else -> {
-                partFile.parentFile?.mkdirs()
-                body.byteStream().use { input ->
-                    java.io.FileOutputStream(partFile).use { output ->
-                        input.copyTo(output)
-                    }
-                }
-                null
-            }
-        }
-    }
-
-    /** Best-effort download of the item's SRT side-car. Never fails the
-     * video download: a missing SRT only means subtitles are unavailable
-     * for that video until the next download attempt.
-     *
-     * M10: subtitles go through the same switch point
-     * ([WorkerActivationApi.contentRequestForUrl]), never a raw link —
-     * so a restricted subtitle URL is gateway-checked like any other
-     * restricted file, and a malformed (double-encoded) URL is rejected
-     * instead of fetched. */
-    internal fun downloadLibrarySubtitle(item: LibraryItem) {
-        val url = item.subtitleUrl?.takeIf { it.isNotBlank() } ?: return
-        try {
-            val request = subtitleRequestOrNull(url) ?: return
-            if (isHlsItem(item)) {
-                downloadLibrarySubtitleFile(item, request)
-            } else {
-                downloadLibrarySubtitleFile2(item, request)
-            }
-        } catch (_: Exception) {
-            // SRT download failure is non-fatal by design.
-        }
-    }
-
-    /** N18: builds the audited gateway request for a subtitle URL
-     * (M10 switch point); null when the URL is blank, malformed /
-     * double-encoded (IllegalArgumentException from the audited
-     * builder), or not fetchable — the caller then does nothing, as
-     * before. The restricted-URL gateway check itself is unchanged. */
-    private fun subtitleRequestOrNull(url: String): okhttp3.Request? {
-        return try {
-            WorkerActivationApi.contentRequestForUrl(context, url)
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    }
-
-    fun getLibraryEncryptedFile(item: LibraryItem): File {
-        val dir = sy.medpro.watani.security.ContentEncryption.getEncryptedDir(context)
-        val rawName = item.id ?: item.fileUrl?.substringAfterLast('/') ?: "item"
-        val safe = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_").replace(".", "_")
-        return File(dir, "$safe.enc")
-    }
-
-    internal fun getLibraryTempFile(target: File): File = File(target.parentFile, "${target.name}.part")
-
-    internal fun isItemDownloadedAndEncrypted(item: LibraryItem): Boolean =
-        getLibraryEncryptedFile(item).let { encFile ->
-            // Encrypted-aware existence check: length >= 28 (12 IV + 16 tag)
-            // and matches plaintext size + 28 when plaintext size is declared.
-            // Hash check is not valid for ciphertext (integrity was verified on plaintext before encryption at download).
-            val len = encFile.length()
-            val expectedSize = item.size ?: 0L
-            encFile.exists() && len >= ENCRYPTED_OVERHEAD_BYTES &&
-                (expectedSize <= 0L || len == expectedSize + ENCRYPTED_OVERHEAD_BYTES)
-        }
-
-    private fun migrateAnyPlainLibraryFile(item: LibraryItem): Boolean =
-        getLibraryFile(item).let { plainFile ->
-            when {
-                !plainFile.exists() -> false
-                verifyLibraryFile(plainFile, item) != null -> {
-                    // Never bless a stale/corrupt plain copy: an unverified plain file
-                    // becomes "downloaded but broken" after migration. Drop it so the
-                    // user re-downloads a clean copy instead of being stuck.
-                    plainFile.delete()
-                    false
-                }
-                isPdfItem(item) && !hasPdfHeader(plainFile) -> {
-                    plainFile.delete()
-                    false
-                }
-                else -> {
-                    val encryptedFile = getLibraryEncryptedFile(item)
-                    sy.medpro.watani.security.ContentEncryption.encryptFile(plainFile, encryptedFile).also {
-                        if (it) plainFile.delete()
-                    }
-                }
-            }
-        }
-
-    private fun expectedHashFormat(hash: String?): String? {
-        if (hash.isNullOrBlank()) return null
-        val h = hash.trim().lowercase()
-        return when {
-            h.matches(Regex("^[a-f0-9]{64}$")) -> "sha256"
-            h.matches(Regex("^[a-f0-9]{40}$")) -> "sha1"
-            h.matches(Regex("^[a-f0-9]{32}$")) -> "md5"
-            else -> null
-        }
-    }
-
-    private fun hashFile(file: File, algo: String): String {
-        val digest = java.security.MessageDigest.getInstance(algo)
-        file.inputStream().use { input ->
-            val buf = ByteArray(BUFFER_SIZE_BYTES)
-            var read: Int
-            while (input.read(buf).also { read = it } != -1) digest.update(buf, 0, read)
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
-
-    /** Verifies an existing file against library.json. Returns null when verified, otherwise a reason. */
-    internal fun verifyLibraryFile(file: File, item: LibraryItem): String? =
-        when {
-            !file.exists() -> "الملف غير موجود"
-            else -> {
-                val expectedSize = item.size ?: 0L
-                val algo = expectedHashFormat(item.hash)
-                when {
-                    expectedSize > 0 && file.length() != expectedSize -> "حجم الملف غير مطابق"
-                    algo != null && !hashFile(file, algo).equals(item.hash!!.trim(), ignoreCase = true) ->
-                        "بصمة الملف غير مطابقة"
-                    else -> null
-                }
-            }
-        }
-
-    /** A downloaded book must start with the PDF magic. Gateway/error
-     * bytes that happen to match the declared size must never be blessed
-     * as a downloaded book — they only surface later as a corrupt open. */
-    internal fun hasPdfHeader(file: File): Boolean {
-        if (!file.exists() || file.length() < PDF_HEADER_LENGTH) return false
-        return try {
-            val head = ByteArray(PDF_HEADER_LENGTH)
-            java.io.FileInputStream(file).use { it.read(head) == PDF_HEADER_LENGTH } && head.decodeToString() == "%PDF-"
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    internal fun isPdfItem(item: LibraryItem): Boolean =
-        item.fileUrl?.substringBefore('?')?.endsWith(".pdf", ignoreCase = true) == true
-
-    fun hashVerificationFor(item: LibraryItem): HashVerification {
-        if (item.hash.isNullOrBlank()) return HashVerification.SIZE_ONLY
-        return if (expectedHashFormat(item.hash) != null) HashVerification.VERIFIED else HashVerification.UNKNOWN_FORMAT
-    }
-
-    fun isLibraryItemDownloaded(item: LibraryItem): Boolean =
-        when {
-            isHlsItem(item) -> isHlsItemDownloaded(item)
-            isItemDownloadedAndEncrypted(item) -> true
-            // Migration succeeds → returns encrypted state result directly
-            migrateAnyPlainLibraryFile(item) -> isItemDownloadedAndEncrypted(item)
-            else -> {
-                val file = getLibraryFile(item)
-                file.exists() && verifyLibraryFile(file, item) == null
-            }
-        }
-
-    fun listDownloadedLibraryItems(items: List<LibraryItem>): List<LibraryItem> =
-        items.filter { it.fileUrl != null && isLibraryItemDownloaded(it) }
-
-    fun deleteLibraryItem(item: LibraryItem): Boolean {
-        val encFile = getLibraryEncryptedFile(item)
-        val plainFile = getLibraryFile(item)
-        val plainTemp = getLibraryTempFile(plainFile)
-        if (plainTemp.exists()) plainTemp.delete()
-        plainFile.delete()
-        encFile.delete()
-        getLibrarySubtitleFile(item).delete()
-        // Playback-session temps first: their names are derived from
-        // the tree's meta, which is about to be deleted.
-        deleteHlsSessionTemps(item)
-        // Legacy plain HLS tree + the phase-3 encrypted tree (same
-        // recursive delete — the encrypted layout changes only file
-        // contents, never the tree shape, so every existing deletion
-        // path keeps working on it).
-        val hlsDir = getLibraryHlsDir(item)
-        if (hlsDir.exists()) hlsDir.deleteRecursively()
-        val hlsEncDir = getLibraryHlsEncDir(item)
-        if (hlsEncDir.exists()) hlsEncDir.deleteRecursively()
-        val srtTemp = getLibrarySubtitleTempFile(item)
-        if (srtTemp.exists()) srtTemp.delete()
-        return !plainFile.exists() && !encFile.exists() && !hlsDir.exists() && !hlsEncDir.exists()
-    }
+    fun deleteLibraryItem(item: LibraryItem): Boolean = library.deleteLibraryItem(item)
 
     suspend fun downloadLibraryItem(
         item: LibraryItem,
         onProgress: (Float) -> Unit = {}
-    ): LibraryDownloadResult = withContext(Dispatchers.IO) {
-        downloadLibraryItemHeader(item, onProgress)?.let { return@withContext it }
-        if (item.fileUrl == null) {
-            return@withContext LibraryDownloadResult.fail("رابط الملف غير متوفر في محتوى المكتبة")
-        }
-        val plainTarget = getLibraryFile(item)
-        val plainTemp = getLibraryTempFile(plainTarget)
-        var attempt = 0
-        var finalResult: LibraryDownloadResult? = null
-        while (attempt < 2 && finalResult == null) {
-            attempt++
-            val attemptResult = downloadLibraryItemBody(item, plainTarget, plainTemp, attempt, onProgress)
-            if (attemptResult != null) finalResult = attemptResult
-        }
-        finalResult ?: LibraryDownloadResult.fail("تعذر إكمال التحميل")
-    }
+    ): LibraryDownloadResult =
+        library.downloadLibraryItem(item, onProgress)
 
-    internal fun getDecryptTempFile(item: LibraryItem): File {
-        val rawName = item.id ?: item.fileUrl?.substringAfterLast('/') ?: "item"
-        val safe = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        return File(context.cacheDir, "decrypt_temp_$safe")
-    }
+    suspend fun openLibraryItem(item: LibraryItem): Result<File> = library.openLibraryItem(item)
 
-    // ------------------------------------------------------------------
-    // Phase-3 (§4.2): HLS playback session.
-    //
-    // openLibraryItem for an HLS item no longer returns a stored file:
-    // the three playlists (master + variants, each < a few KB) are
-    // decrypted IN MEMORY ONLY, rewritten, and written as small temp
-    // playlists in cacheDir (registered in TempDecryptedFiles, so the
-    // app-close sweep collects them even after a process kill):
-    //  - master: variant references become the bare temp file names;
-    //  - variants: segment references become watani-enc:/// URIs that
-    //    EncryptedHlsDataSource decrypts in memory while streaming.
-    // Segments are NEVER written decrypted anywhere. The returned File
-    // keeps the exact signature/call chain the UI already uses.
-    // ------------------------------------------------------------------
-
-    /** Deterministic session temp playlist for [fileName] of [item]. */
-    private fun getHlsSessionTempFile(item: LibraryItem, fileName: String): File {
-        val file = sy.medpro.watani.ui.security.TempDecryptedFiles.newTempFile(
-            context, "hls_${libraryItemSafeName(item)}_$fileName"
-        )
-        return file
-    }
-
-    /** Every session temp this item could have produced (master +
-    * variants listed in its meta). Used by close/delete. */
-    private fun hlsSessionTempFiles(item: LibraryItem): List<File> {
-        val names = mutableSetOf<String>()
-        names += getLibraryHlsEncMasterFile(item).name
-        readHlsMeta(getLibraryHlsEncDir(item))?.keys
-            ?.filter { it.endsWith(".m3u8", ignoreCase = true) }
-            ?.let { names += it }
-        return names.map { getHlsSessionTempFile(item, it) }
-    }
-
-    private fun deleteHlsSessionTemps(item: LibraryItem) {
-        for (file in hlsSessionTempFiles(item)) {
-            sy.medpro.watani.ui.security.TempDecryptedFiles.delete(file)
-        }
-    }
-
-    /** Builds the playback session for an encrypted HLS tree. Returns
-     * the temp master playlist file, or null on any failure — including
-     * a segment-independent failure here (playlist GCM failure): the
-     * caller then purges the tree so the next tap re-downloads, the
-     * same open-time integrity behaviour as the book flow. */
-    internal fun buildHlsPlaybackSession(item: LibraryItem): File? {
-        val encDir = getLibraryHlsEncDir(item)
-        val masterEnc = getLibraryHlsEncMasterFile(item)
-        val masterBytes = sy.medpro.watani.security.ContentEncryption
-            .decryptFileToBytes(masterEnc)
-        var result: File? = null
-        if (masterBytes != null) {
-            val masterText = String(masterBytes, Charsets.UTF_8)
-            deleteHlsSessionTemps(item)
-            // Decrypt + rewrite each variant playlist referenced by the master.
-            val variantNames = HlsPlaylistRewrite.mediaReferences(masterText)
-                .map { HlsPlaylistRewrite.fileNameOf(it) }
-                .filter { it.endsWith(".m3u8", ignoreCase = true) }
-            val itemKey = libraryItemSafeName(item)
-            var variantsOk = true
-            for (variantName in variantNames) {
-                if (!variantsOk) break
-                val variantBytes = sy.medpro.watani.security.ContentEncryption
-                    .decryptFileToBytes(File(encDir, variantName))
-                if (variantBytes == null) {
-                    variantsOk = false
-                } else {
-                    val rewritten = HlsPlaylistRewrite.rewriteVariant(
-                        String(variantBytes, Charsets.UTF_8), itemKey
-                    )
-                    val temp = getHlsSessionTempFile(item, variantName)
-                    variantsOk = runCatching {
-                        temp.writeText(rewritten, Charsets.UTF_8)
-                    }.isSuccess
-                }
-            }
-            if (variantsOk) {
-                // A master that itself carries segments (single-playlist tree):
-                // rewrite its segment references the same way.
-                val rewrittenMaster = if (variantNames.isEmpty()) {
-                    HlsPlaylistRewrite.rewriteVariant(masterText, itemKey)
-                } else {
-                    HlsPlaylistRewrite.rewriteMaster(masterText)
-                }
-                val masterTemp = getHlsSessionTempFile(item, masterEnc.name)
-                result = try {
-                    masterTemp.writeText(rewrittenMaster, Charsets.UTF_8)
-                    masterTemp
-                } catch (_: Exception) {
-                    null
-                }
-            }
-        }
-        return result
-    }
-
-    // Serializes opens: two concurrent opens of the same book used to
-    // decrypt into the same cache temp path and interleave, producing a
-    // corrupt plaintext that the reader then rejected as "not in PDF
-    // format".
-    private val openMutex = Mutex()
-
-    suspend fun openLibraryItem(item: LibraryItem): Result<File> = withContext(Dispatchers.IO) {
-        openMutex.withLock {
-            if (!isLibraryItemDownloaded(item)) {
-                return@withContext Result.failure(Exception("العنصر غير محمّل"))
-            }
-            openLibraryItemException(item)?.let { return@withContext it }
-            openLibraryItemException2(item)
-        }
-    }
-
-    fun closeLibraryItem(item: LibraryItem) {
-        val tempFile = getDecryptTempFile(item)
-        if (tempFile.exists()) tempFile.delete()
-        if (isHlsItem(item)) {
-            // Phase-3 (§4.2): closing an HLS reader deletes its session
-            // playlist temps and the decrypted SRT temp — after close,
-            // no plaintext of the item remains anywhere (segments were
-            // never written at all).
-            deleteHlsSessionTemps(item)
-            val srtTemp = getLibrarySubtitleTempFile(item)
-            if (srtTemp.exists()) srtTemp.delete()
-        }
-    }
+    fun closeLibraryItem(item: LibraryItem) = library.closeLibraryItem(item)
 }
 
 /**

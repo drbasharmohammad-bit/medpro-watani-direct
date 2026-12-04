@@ -6,7 +6,7 @@ import java.io.File
  * downloadLibraryItemBody: the install phase after a whole
  * response landed. Returns the finished result (or null) and
  * whether the attempt loop should retry. */
-internal fun WataniRepository.downloadLibraryItemFooterResult(
+internal fun WataniLibraryRepository.downloadLibraryItemFooterResult(
     item: LibraryItem,
     plainTarget: File,
     plainTemp: File,
@@ -25,7 +25,7 @@ internal fun WataniRepository.downloadLibraryItemFooterResult(
  * downloadLibraryItemFooter: the verify and PDF-header checks.
  * Returns the finished result (or null) and whether the
  * attempt loop should retry. */
-internal fun WataniRepository.downloadLibraryItemFooterChecks(
+internal fun WataniLibraryRepository.downloadLibraryItemFooterChecks(
     item: LibraryItem,
     plainTarget: File,
     attempt: Int
@@ -51,7 +51,7 @@ internal fun WataniRepository.downloadLibraryItemFooterChecks(
 /** Batch 5.1 detekt cure, extraction child of
  * downloadLibraryItemFooter: the encryption of the installed
  * file into its encrypted home. */
-internal fun WataniRepository.downloadLibraryItemFooterEncrypt(
+internal fun WataniLibraryRepository.downloadLibraryItemFooterEncrypt(
     item: LibraryItem,
     plainTarget: File,
     onProgress: (Float) -> Unit
@@ -78,7 +78,7 @@ internal fun WataniRepository.downloadLibraryItemFooterEncrypt(
  * getLibrarySubtitleFileIfExists: decrypt the stored SRT and
  * write it into its presentation temp. Returns the temp, or
  * null when decryption or the write failed. */
-internal fun WataniRepository.librarySubtitleDecryptedTemp(
+internal fun WataniLibraryRepository.librarySubtitleDecryptedTemp(
     enc: File,
     tempFileFor: () -> File
 ): File? {

@@ -6,7 +6,7 @@ import java.io.File
  * migratePlainHlsTreeFile2: the encryption loop over the plain
  * tree's files. Returns the failure verdict, or null when every
  * file encrypted. */
-internal fun WataniRepository.migratePlainHlsTreeFiles(
+internal fun WataniLibraryRepository.migratePlainHlsTreeFiles(
     plainFiles: List<File>,
     tmpDir: File,
     meta: MutableMap<String, Long>,
@@ -31,7 +31,7 @@ internal fun WataniRepository.migratePlainHlsTreeFiles(
  * migratePlainHlsTreeFile2: the SRT encryption, the meta write
  * and the temp tree's rename into place. Returns the failure
  * verdict, or null when the pass completed. */
-internal fun WataniRepository.migratePlainHlsTreeFinish(
+internal fun WataniLibraryRepository.migratePlainHlsTreeFinish(
     tmpDir: File,
     encDir: File,
     plainSrt: File,

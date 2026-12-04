@@ -6,7 +6,7 @@ import java.io.File
  * short-circuit and the gateway request build. Returns the early
  * result when the stored copy is already current (or when no
  * request can be built), else the request to drive. */
-internal suspend fun WataniRepository.fetchLibraryF3(): Pair<Result<LibraryEnvelope?>?, okhttp3.Request?> {
+internal suspend fun WataniLibraryRepository.fetchLibraryF3(): Pair<Result<LibraryEnvelope?>?, okhttp3.Request?> {
     // Cache audit fix F3 (1.2.45): freshness short-circuit —
     // before this, EVERY library entry re-downloaded the whole
     // index even when the copy on disk was already the
@@ -16,10 +16,10 @@ internal suspend fun WataniRepository.fetchLibraryF3(): Pair<Result<LibraryEnvel
     // refresh checks use; a match serves the disk copy with no
     // download at all. Any doubt (no snapshot, no stored copy,
     // no declared hash) falls through to the full fetch below.
-    val snapshotEntry = fetchManifestForRefresh()?.files?.get("library.json")
+    val snapshotEntry = host.fetchManifestForRefresh()?.files?.get("library.json")
     var early: Result<LibraryEnvelope?>? = null
     if (snapshotEntry != null) {
-        val storedText = readSectionText("library.json")
+        val storedText = host.readSectionText("library.json")
         val storedHash = storedText?.let {
             SectionVerification.manifestHashHex("library.json", it.toByteArray(Charsets.UTF_8))
         }
@@ -43,11 +43,11 @@ internal suspend fun WataniRepository.fetchLibraryF3(): Pair<Result<LibraryEnvel
 /** Batch 5.1 extraction child of fetchLibrary: one attempt's
  * response classification (the response is closed by use{} on
  * every exit, D8/M7). */
-internal fun WataniRepository.fetchLibraryException(
+internal fun WataniLibraryRepository.fetchLibraryException(
     libraryRequest: okhttp3.Request,
     lastError: Exception?
 ): FetchLibraryAttemptOutcome =
-    client.newCall(libraryRequest).execute().use { resp ->
+    host.client.newCall(libraryRequest).execute().use { resp ->
         when {
             resp.code == WataniRepository.HTTP_NOT_FOUND -> FetchLibraryAttemptOutcome(
                 Result.success(null),
@@ -59,7 +59,7 @@ internal fun WataniRepository.fetchLibraryException(
                 // cached fallback, prompt event fires
                 // from the gateway path.
                 FetchLibraryAttemptOutcome(
-                    Result.failure(gatewayAuthFailure(context)),
+                    Result.failure(host.gatewayAuthFailure(context)),
                     lastError,
                     false
                 )
@@ -75,7 +75,7 @@ internal fun WataniRepository.fetchLibraryException(
 /** Batch 5.1 extraction child of fetchLibrary: the successful
  * response — stream to temp, parse, store encrypted. Parse/store
  * failures raise LibraryStorageException (§3.8). */
-internal fun WataniRepository.fetchLibraryException2(
+internal fun WataniLibraryRepository.fetchLibraryException2(
     resp: okhttp3.Response,
     lastError: Exception?
 ): FetchLibraryAttemptOutcome {
@@ -102,7 +102,7 @@ internal fun WataniRepository.fetchLibraryException2(
         // write point. F-07 spirit: a failed
         // save surfaces as a failure, never
         // as success; the old copy stays.
-        if (!writeSectionFile("library.json", libraryTemp)) {
+        if (!host.writeSectionFile("library.json", libraryTemp)) {
             throw LibraryStorageException("تعذر حفظ ملف المكتبة على الجهاز")
         }
         libraryTemp.delete()
@@ -117,7 +117,7 @@ internal fun WataniRepository.fetchLibraryException2(
 /** Batch 5.1 extraction child of downloadLibraryItem: the integrity,
  * routing and free-space gates. Returns the finished result, or
  * null when the download should proceed. */
-internal suspend fun WataniRepository.downloadLibraryItemHeader(
+internal suspend fun WataniLibraryRepository.downloadLibraryItemHeader(
     item: LibraryItem,
     onProgress: (Float) -> Unit
 ): LibraryDownloadResult? {
@@ -146,7 +146,7 @@ internal suspend fun WataniRepository.downloadLibraryItemHeader(
 // the caller's loop (the partial temp is kept for Range resume) and on the
 // last attempt becomes a visible failure result the caller renders.
 @Suppress("TooGenericExceptionCaught", "SwallowedException")
-internal fun WataniRepository.downloadLibraryItemBody(
+internal fun WataniLibraryRepository.downloadLibraryItemBody(
     item: LibraryItem,
     plainTarget: File,
     plainTemp: File,
@@ -206,7 +206,7 @@ internal fun WataniRepository.downloadLibraryItemBody(
 /** Batch 5.1 extraction child of downloadLibraryItem: the response
  * classification. Returns the finished result (or null) and
  * whether the attempt loop should retry. */
-internal fun WataniRepository.downloadLibraryItemResponse(
+internal fun WataniLibraryRepository.downloadLibraryItemResponse(
     item: LibraryItem,
     request: okhttp3.Request,
     plainTemp: File,
@@ -216,14 +216,14 @@ internal fun WataniRepository.downloadLibraryItemResponse(
     var result: LibraryDownloadResult? = null
     var retry = false
     val existingBytes = if (plainTemp.exists()) plainTemp.length() else 0L
-    client.newCall(request).execute().use { resp ->
+    host.client.newCall(request).execute().use { resp ->
             when {
                 resp.code == WataniRepository.HTTP_UNAUTHORIZED || resp.code == WataniRepository.HTTP_FORBIDDEN -> {
                     // M3: revoked activation — the prompt itself
                     // fires from the activationLost event; the
                     // failure text stands alone, no HTTP generic.
                     WorkerActivationApi.notifyActivationLost(context)
-                    refreshDownloadedSections()
+                    host.refreshDownloadedSections()
                     result = LibraryDownloadResult.fail(
                         "انتهى التفعيل على هذا الجهاز — أعد إدخال كود التفعيل."
                     )
@@ -249,7 +249,7 @@ internal fun WataniRepository.downloadLibraryItemResponse(
 /** Batch 5.1 extraction child of downloadLibraryItem: the response
  * body stream copy into the temp file. Returns the empty-body
  * failure, or null when the body landed whole. */
-internal fun WataniRepository.downloadLibraryItemFileOutputStream(
+internal fun WataniLibraryRepository.downloadLibraryItemFileOutputStream(
     resp: okhttp3.Response,
     existingBytes: Long,
     plainTemp: File,
@@ -273,7 +273,7 @@ internal fun WataniRepository.downloadLibraryItemFileOutputStream(
         }
         body.byteStream().use { input ->
             java.io.FileOutputStream(plainTemp, startBytes > 0).use { output ->
-                copyLibraryBody(input, output, startBytes, total, onProgress)
+                host.copyLibraryBody(input, output, startBytes, total, onProgress)
             }
         }
         null
@@ -284,7 +284,7 @@ internal fun WataniRepository.downloadLibraryItemFileOutputStream(
  * checks after a whole body landed (size, rename, verify, PDF
  * header, encryption). Returns the finished result, or null to
  * retry. */
-internal fun WataniRepository.downloadLibraryItemFooter(
+internal fun WataniLibraryRepository.downloadLibraryItemFooter(
     item: LibraryItem,
     plainTarget: File,
     plainTemp: File,
@@ -318,7 +318,7 @@ internal fun WataniRepository.downloadLibraryItemFooter(
 
 /** Batch 5.1 extraction child of openLibraryItem: the HLS branch.
  * Returns the finished result for HLS items, null otherwise. */
-internal fun WataniRepository.openLibraryItemException(item: LibraryItem): Result<File>? {
+internal fun WataniLibraryRepository.openLibraryItemException(item: LibraryItem): Result<File>? {
     var result: Result<File>? = null
     if (isHlsItem(item)) {
         // Phase-3 (§4.2/§4.4): a legacy plain tree still on disk is
@@ -348,7 +348,7 @@ internal fun WataniRepository.openLibraryItemException(item: LibraryItem): Resul
 
 /** Batch 5.1 extraction child of openLibraryItem: the decrypt and
  * the open-time integrity gate for non-HLS items. */
-internal fun WataniRepository.openLibraryItemException2(item: LibraryItem): Result<File> {
+internal fun WataniLibraryRepository.openLibraryItemException2(item: LibraryItem): Result<File> {
     val encFile = getLibraryEncryptedFile(item)
     return if (!encFile.exists()) {
         Result.failure(Exception("تعذر العثور على الملف المحمّل"))

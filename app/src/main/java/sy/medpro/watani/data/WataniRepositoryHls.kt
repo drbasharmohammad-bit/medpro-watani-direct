@@ -7,7 +7,7 @@ import kotlinx.coroutines.withContext
 /** Batch 5.1 extraction child of migratePlainHlsTree: the head
  * guards. Returns the finished verdict, or null when the tree
  * still needs the migration pass. */
-internal fun WataniRepository.migratePlainHlsTreeFile(item: LibraryItem): Boolean? {
+internal fun WataniLibraryRepository.migratePlainHlsTreeFile(item: LibraryItem): Boolean? {
     val plainDir = getLibraryHlsDir(item)
     val plainSrt = getLibrarySubtitleFile(item)
     val expected = item.size ?: 0L
@@ -32,7 +32,7 @@ internal fun WataniRepository.migratePlainHlsTreeFile(item: LibraryItem): Boolea
 
 /** Batch 5.1 extraction child of migratePlainHlsTree: the
  * encryption pass over the plain tree. */
-internal fun WataniRepository.migratePlainHlsTreeFile2(item: LibraryItem): Boolean {
+internal fun WataniLibraryRepository.migratePlainHlsTreeFile2(item: LibraryItem): Boolean {
     val plainDir = getLibraryHlsDir(item)
     val plainSrt = getLibrarySubtitleFile(item)
     val encDir = getLibraryHlsEncDir(item)
@@ -67,7 +67,7 @@ internal fun WataniRepository.migratePlainHlsTreeFile2(item: LibraryItem): Boole
 
 /** Batch 5.1 extraction child of downloadLibrarySubtitle: the
  * HLS branch (the SRT lands encrypted inside the tree). */
-internal fun WataniRepository.downloadLibrarySubtitleFile(
+internal fun WataniLibraryRepository.downloadLibrarySubtitleFile(
     item: LibraryItem,
     request: okhttp3.Request
 ) {
@@ -78,7 +78,7 @@ internal fun WataniRepository.downloadLibrarySubtitleFile(
     val target = getLibraryEncryptedSubtitleFile(item)
     target.parentFile?.mkdirs()
     val tmp = java.io.File(target.parentFile, "${target.name}.tmp")
-    client.newCall(request).execute().use { resp ->
+    host.client.newCall(request).execute().use { resp ->
         if (!resp.isSuccessful) return
         val body = resp.body ?: return
         body.byteStream().use { input ->
@@ -92,7 +92,7 @@ internal fun WataniRepository.downloadLibrarySubtitleFile(
 
 /** Batch 5.1 extraction child of downloadLibrarySubtitle: the
  * plain branch (temp write, then rename into place). */
-internal fun WataniRepository.downloadLibrarySubtitleFile2(
+internal fun WataniLibraryRepository.downloadLibrarySubtitleFile2(
     item: LibraryItem,
     request: okhttp3.Request
 ) {
@@ -101,7 +101,7 @@ internal fun WataniRepository.downloadLibrarySubtitleFile2(
     // direct write interrupted mid-stream left a partial SRT
     // that later counted as "existing".
     val tmp = java.io.File(target.parentFile, "${target.name}.tmp")
-    client.newCall(request).execute().use { resp ->
+    host.client.newCall(request).execute().use { resp ->
         if (!resp.isSuccessful) return
         val body = resp.body ?: return
         body.byteStream().use { input ->
@@ -209,7 +209,7 @@ internal suspend fun WataniRepository.findQuestionsByIdsBody(
 
 /** Batch 5.1 extraction child of downloadHlsItem: the fresh tree
  * download (the temp tree carries the resume record). */
-internal suspend fun WataniRepository.downloadHlsItemDownload(
+internal suspend fun WataniLibraryRepository.downloadHlsItemDownload(
     item: LibraryItem,
     url: String,
     onProgress: (Float) -> Unit
