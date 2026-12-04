@@ -40,6 +40,7 @@ object SectionCountExtraChecks {
         return actualCount
     }
 
+    /**
      * Explanation-layer files (build 1.2.67, Damascus readiness —
      * the family is registered before the layer ever rides a
      * section manifest, per the 1.2.64 lesson). Two real shapes,

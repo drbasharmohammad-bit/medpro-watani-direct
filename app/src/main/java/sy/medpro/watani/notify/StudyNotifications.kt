@@ -33,7 +33,7 @@ object StudyNotifications {
     const val CHANNEL_FOCUS_LIVE = "watani_focus_live"
     const val CHANNEL_ALARM = "watani_alarm"
 
-    private const val ID_STUDY = 4101
+    internal const val ID_STUDY = 4101
     private const val ID_MISTAKES = 4102
     private const val ID_FOCUS = 4103
     private const val ID_BREAK = 4104
@@ -43,26 +43,7 @@ object StudyNotifications {
 
     private const val REQ_CHALLENGE = 8101
     private const val REQ_MISTAKES_REVIEW = 8102
-    private const val REQ_ALARM = 8103
-
-
-
-
-
-    /**
-
-
-
-
-
-
-
-
-
-
-
-
-
+    internal const val REQ_ALARM = 8103
 
     fun postStudyReminder(context: Context, goal: Int, doneToday: Int, hasBank: Boolean) {
         StudyNotificationPlumbing.post(context, CHANNEL_REMINDERS, ID_STUDY, "تذكير الدراسة اليومي", StudyNotificationPlumbing.studyReminderBody(goal, doneToday, hasBank))
@@ -86,9 +67,6 @@ object StudyNotifications {
             postStudyReminder(context, goal, doneToday, hasBank)
         }
     }
-
-    /** إشعار عالٍ بملء الشاشة يفتح [StudyAlarmActivity] فوق القفل. */
-
 
     /**
      * تنبيه الأخطاء المستحقة (1.2.30): بوقته المستقل الآن، وبزر

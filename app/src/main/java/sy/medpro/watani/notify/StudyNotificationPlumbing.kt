@@ -41,6 +41,7 @@ internal object StudyNotificationPlumbing {
         return canPost(context) && permissionOk
     }
 
+    /**
      * إذن «إشعارات ملء الشاشة» متاح فعليًا؟ قبل أندرويد 14 كان
      * يُمنح بالتصريح في المانيفست؛ من أندرويد 14 صار قرارًا بيد
      * الطالب من إعدادات النظام ويفحصه النظام هنا.
@@ -57,22 +58,22 @@ internal object StudyNotificationPlumbing {
         val manager = context.applicationContext
             .getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_REMINDERS, "تذكيرات الدراسة", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(StudyNotifications.CHANNEL_REMINDERS, "تذكيرات الدراسة", NotificationManager.IMPORTANCE_DEFAULT)
         )
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_REVIEW, "مراجعة الأخطاء", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(StudyNotifications.CHANNEL_REVIEW, "مراجعة الأخطاء", NotificationManager.IMPORTANCE_DEFAULT)
         )
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_FOCUS, "مؤقت التركيز", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(StudyNotifications.CHANNEL_FOCUS, "مؤقت التركيز", NotificationManager.IMPORTANCE_DEFAULT)
         )
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_COUNTDOWN, "بطاقة العدّاد", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(StudyNotifications.CHANNEL_COUNTDOWN, "بطاقة العدّاد", NotificationManager.IMPORTANCE_LOW)
         )
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_FOCUS_LIVE, "جلسة التركيز الحية", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(StudyNotifications.CHANNEL_FOCUS_LIVE, "جلسة التركيز الحية", NotificationManager.IMPORTANCE_LOW)
         )
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ALARM, "منبّه الدراسة", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(StudyNotifications.CHANNEL_ALARM, "منبّه الدراسة", NotificationManager.IMPORTANCE_HIGH)
         )
     }
 
@@ -146,6 +147,7 @@ internal object StudyNotificationPlumbing {
         else -> "هدف اليوم: $goal سؤالًا — أنجزت $doneToday حتى الآن. جلسة قصيرة الآن تُبقي خطتك على المسار."
     }
 
+    /** إشعار عالٍ بملء الشاشة يفتح [StudyAlarmActivity] فوق القفل. */
     internal fun postStudyAlarmFullScreen(context: Context, goal: Int, doneToday: Int, hasBank: Boolean) {
         if (!canPostNow(context)) return
         ensureChannels(context)
@@ -154,7 +156,7 @@ internal object StudyNotificationPlumbing {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val fullScreenPending = PendingIntent.getActivity(
-            context, REQ_ALARM, alarmIntent,
+            context, StudyNotifications.REQ_ALARM, alarmIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context.applicationContext, StudyNotifications.CHANNEL_ALARM)

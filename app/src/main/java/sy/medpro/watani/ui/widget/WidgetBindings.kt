@@ -38,7 +38,7 @@ internal object WidgetBindings {
      * doctor's launcher) and the overlay had no clipping at all.
      * Any bitmap failure falls back to the pre-1.2.27 resource
      * path rather than breaking the widget. */
-    private fun bindBackground(
+    internal fun bindBackground(
         views: RemoteViews,
         context: Context,
         data: WidgetData,
@@ -83,7 +83,7 @@ internal object WidgetBindings {
      * shows instead (a count-down Chronometer past its base
      * would render negative garbage).
      */
-    private fun bindChronometer(views: RemoteViews, data: WidgetData) {
+    internal fun bindChronometer(views: RemoteViews, data: WidgetData) {
         if (data.remainingMillis <= 0L) {
             views.setViewVisibility(R.id.widget_days_row, View.GONE)
             views.setViewVisibility(R.id.widget_chip, View.GONE)
@@ -124,7 +124,7 @@ internal object WidgetBindings {
     /** Today's question progress against the student's OWN target.
      * No target set → an invitation to set one, never an imposed
      * auto number (doctor's standing ruling). */
-    private fun bindQuestionProgress(views: RemoteViews, data: WidgetData) {
+    internal fun bindQuestionProgress(views: RemoteViews, data: WidgetData) {
         views.setViewVisibility(
             R.id.widget_questions_block,
             if (data.settings.showQuestions) View.VISIBLE else View.GONE
@@ -150,7 +150,7 @@ internal object WidgetBindings {
     /** Free-text goals on the large widget's dark panel: done
      * items get a gold check, pending ones a hollow circle;
      * unused lines hide. An empty day shows one invitation line. */
-    private fun bindGoalLines(views: RemoteViews, items: List<DayGoalItem>, lineIds: List<Int>) {
+    internal fun bindGoalLines(views: RemoteViews, items: List<DayGoalItem>, lineIds: List<Int>) {
         if (items.isEmpty()) {
             views.setTextViewText(R.id.widget_goal_line_1, "لا أهداف مكتوبة لليوم — أضفها من التطبيق")
             views.setViewVisibility(R.id.widget_goal_line_1, View.VISIBLE)
@@ -176,7 +176,7 @@ internal object WidgetBindings {
      * (action × widget kind), so intents can never merge and a
      * tap always lands on that button's intended screen.
      */
-    private fun bindButtons(
+    internal fun bindButtons(
         context: Context,
         views: RemoteViews,
         data: WidgetData,
@@ -245,7 +245,7 @@ internal object WidgetBindings {
         )
     }
 
-    private fun bindOpenApp(context: Context, views: RemoteViews, rootId: Int) {
+    internal fun bindOpenApp(context: Context, views: RemoteViews, rootId: Int) {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }

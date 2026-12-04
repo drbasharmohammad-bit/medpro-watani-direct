@@ -403,7 +403,6 @@ private fun BrandIntroDefaultColumn(
 }
 
 @Composable
-@Composable
 private fun BrandIntroSeasonalLayer(seasonal: SeasonalAppearance) {
     // Seasonal appearance (1.2.68): when the gateway's pack is
     // inside its window AND its Lottie file is already cached
