@@ -132,50 +132,27 @@ object SectionVerification {
         declaredSize: Long?,
         declaredHash: String?
     ): String? {
-        if (declaredSize != null && file.length() != declaredSize) {
-            return "حجم ملف القسم غير مطابق للفهرس (المتوقع $declaredSize والفعلي ${file.length()}) — أعد التحميل."
-        }
         val hash = declaredHash?.trim().orEmpty()
-        if (hash.isNotEmpty()) {
-            val computed = manifestHashHex(path, file)
-            if (!computed.equals(hash, ignoreCase = true)) {
-                return "بصمة ملف القسم غير مطابقة للفهرس — أعد التحميل."
-            }
+        return when {
+            declaredSize != null && file.length() != declaredSize ->
+                "حجم ملف القسم غير مطابق للفهرس (المتوقع $declaredSize والفعلي ${file.length()}) — أعد التحميل."
+            hash.isNotEmpty() && !manifestHashHex(path, file).equals(hash, ignoreCase = true) ->
+                "بصمة ملف القسم غير مطابقة للفهرس — أعد التحميل."
+            else -> null
         }
-        return null
     }
 
     /** F-01: size + hash agreement with the manifest entry. */
     fun manifestMismatch(path: String, bytes: ByteArray, declaredSize: Long?, declaredHash: String?): String? {
-        if (declaredSize != null && bytes.size.toLong() != declaredSize) {
-            return "حجم ملف القسم غير مطابق للفهرس (المتوقع $declaredSize والفعلي ${bytes.size}) — أعد التحميل."
-        }
         val hash = declaredHash?.trim().orEmpty()
-        if (hash.isNotEmpty()) {
-            val computed = manifestHashHex(path, bytes)
-            if (!computed.equals(hash, ignoreCase = true)) {
-                return "بصمة ملف القسم غير مطابقة للفهرس — أعد التحميل."
-            }
+        return when {
+            declaredSize != null && bytes.size.toLong() != declaredSize ->
+                "حجم ملف القسم غير مطابق للفهرس (المتوقع $declaredSize والفعلي ${bytes.size}) — أعد التحميل."
+            hash.isNotEmpty() && !manifestHashHex(path, bytes).equals(hash, ignoreCase = true) ->
+                "بصمة ملف القسم غير مطابقة للفهرس — أعد التحميل."
+            else -> null
         }
-        return null
     }
-
-    /**
-     * The «حسب السنوات» twin path shape, mirror of [yearsPathFor]'s
-     * output: `dawrat_jami3at/<university>_years/<subject>.json`
-     * (exactly three segments, the university segment carrying the
-     * `_years` suffix). Pure path check — no parsing.
-     */
-    fun isYearsFilePath(path: String): Boolean {
-        val parts = path.split("/")
-        return parts.size == YEARS_PATH_SEGMENT_COUNT &&
-            parts[0] == "dawrat_jami3at" &&
-            parts[1].endsWith("_years") &&
-            parts[2].endsWith(".json")
-    }
-
-    /** Segment count of `dawrat_jami3at/<uni>_years/<file>.json`. */
-    private const val YEARS_PATH_SEGMENT_COUNT = 3
 
     /**
      * Classifies a downloadable [path] into its [SectionFamily].
@@ -233,29 +210,83 @@ object SectionVerification {
 
     /** F-02/F-03/F-04: parse + declared-count verification. The
      * per-family checks live in [SectionCountChecks] (root packs)
-     * and [SectionBankCounts] (bank-shaped families). */
+     * and [SectionBankCounts] (bank-shaped families); the dispatch
+     * halves live at file level below so no single `when` carries
+     * all eighteen branches. */
     fun verifySectionCount(path: String, jsonString: String, moshi: Moshi): Int {
-        return when (familyOf(path)) {
-            SectionFamily.CASES -> SectionCountChecks.verifyCasesCount(jsonString, moshi)
-            SectionFamily.GUIDE -> SectionCountChecks.verifyGuideCount(jsonString, moshi)
-            SectionFamily.DDX -> SectionCountChecks.verifyDdxCount(jsonString, moshi)
-            SectionFamily.AUSCULTATION -> SectionCountChecks.verifyAuscultationCount(jsonString, moshi)
-            SectionFamily.OSCE -> SectionCountChecks.verifyOsceCount(jsonString, moshi)
-            SectionFamily.ECG -> SectionCountChecks.verifyEcgCount(jsonString, moshi)
-            SectionFamily.OSCE_PROCEDURES -> SectionCountChecks.verifyProceduresCount(jsonString, moshi)
-            SectionFamily.DOSING_DRILLS -> SectionCountChecks.verifyDosingDrillsCount(jsonString, moshi)
-            SectionFamily.CONCEPTS -> SectionCountChecks.verifyConceptsCount(jsonString, moshi)
-            SectionFamily.REVERSE -> SectionCountChecks.verifyReverseCount(jsonString, moshi)
-            SectionFamily.FIRST_AID -> SectionBankCounts.verifyFirstAidCount(path, jsonString, moshi)
-            SectionFamily.UWORLD_ENRICH -> SectionBankCounts.verifyUworldEnrichCount(jsonString, moshi)
-            SectionFamily.UWORLD_ENGLISH -> SectionBankCounts.verifyUworldEnglishCount(jsonString, moshi)
-            SectionFamily.DAWRA_SESSIONS -> SectionBankCounts.verifyDawraSessionsCount(jsonString, moshi)
-            SectionFamily.YEARS -> SectionBankCounts.verifyYearsCount(jsonString, moshi)
-            SectionFamily.SUBJECT -> SectionBankCounts.verifySubjectCount(jsonString, moshi)
-            SectionFamily.EXPLANATIONS -> SectionCountChecks.verifyExplanationsCount(path, jsonString, moshi)
-            SectionFamily.UNKNOWN -> error(
-                "عائلة ملف غير معروفة لهذا القسم — أعد التحميل."
-            )
-        }
+        val family = familyOf(path)
+        return rootPackCountA(family, path, jsonString, moshi)
+            ?: rootPackCountB(family, path, jsonString, moshi)
+            ?: bankFamilyCount(family, path, jsonString, moshi)
     }
+}
+
+/** Segment count of `dawrat_jami3at/<uni>_years/<file>.json`. */
+private const val YEARS_PATH_SEGMENT_COUNT = 3
+
+/**
+ * The «حسب السنوات» twin path shape, mirror of yearsPathFor's
+ * output: `dawrat_jami3at/<university>_years/<subject>.json`
+ * (exactly three segments, the university segment carrying the
+ * `_years` suffix). Pure path check — no parsing.
+ */
+private fun isYearsFilePath(path: String): Boolean {
+    val parts = path.split("/")
+    return parts.size == YEARS_PATH_SEGMENT_COUNT &&
+        parts[0] == "dawrat_jami3at" &&
+        parts[1].endsWith("_years") &&
+        parts[2].endsWith(".json")
+}
+
+/** Dispatch half A of [SectionVerification.verifySectionCount]:
+ * the first root-pack families. Null when [family] is not one. */
+private fun rootPackCountA(
+    family: SectionFamily,
+    path: String,
+    jsonString: String,
+    moshi: Moshi
+): Int? = when (family) {
+    SectionFamily.CASES -> SectionCountChecks.verifyCasesCount(jsonString, moshi)
+    SectionFamily.GUIDE -> SectionCountChecks.verifyGuideCount(jsonString, moshi)
+    SectionFamily.DDX -> SectionCountChecks.verifyDdxCount(jsonString, moshi)
+    SectionFamily.AUSCULTATION -> SectionCountChecks.verifyAuscultationCount(jsonString, moshi)
+    SectionFamily.OSCE -> SectionCountChecks.verifyOsceCount(jsonString, moshi)
+    SectionFamily.ECG -> SectionCountChecks.verifyEcgCount(jsonString, moshi)
+    else -> null
+}
+
+/** Dispatch half B of [SectionVerification.verifySectionCount]:
+ * the remaining root-pack families. Null when [family] is not one. */
+private fun rootPackCountB(
+    family: SectionFamily,
+    path: String,
+    jsonString: String,
+    moshi: Moshi
+): Int? = when (family) {
+    SectionFamily.OSCE_PROCEDURES -> SectionCountChecks.verifyProceduresCount(jsonString, moshi)
+    SectionFamily.DOSING_DRILLS -> SectionCountChecks.verifyDosingDrillsCount(jsonString, moshi)
+    SectionFamily.CONCEPTS -> SectionCountChecks.verifyConceptsCount(jsonString, moshi)
+    SectionFamily.REVERSE -> SectionCountChecks.verifyReverseCount(jsonString, moshi)
+    SectionFamily.EXPLANATIONS -> SectionCountChecks.verifyExplanationsCount(path, jsonString, moshi)
+    else -> null
+}
+
+/** The bank-shaped families of [SectionVerification
+ * .verifySectionCount]; any other family reaching here is
+ * UNKNOWN and is rejected with the distinct message. */
+private fun bankFamilyCount(
+    family: SectionFamily,
+    path: String,
+    jsonString: String,
+    moshi: Moshi
+): Int = when (family) {
+    SectionFamily.FIRST_AID -> SectionBankCounts.verifyFirstAidCount(path, jsonString, moshi)
+    SectionFamily.UWORLD_ENRICH -> SectionBankCounts.verifyUworldEnrichCount(jsonString, moshi)
+    SectionFamily.UWORLD_ENGLISH -> SectionBankCounts.verifyUworldEnglishCount(jsonString, moshi)
+    SectionFamily.DAWRA_SESSIONS -> SectionBankCounts.verifyDawraSessionsCount(jsonString, moshi)
+    SectionFamily.YEARS -> SectionBankCounts.verifyYearsCount(jsonString, moshi)
+    SectionFamily.SUBJECT -> SectionBankCounts.verifySubjectCount(jsonString, moshi)
+    else -> error(
+        "عائلة ملف غير معروفة لهذا القسم — أعد التحميل."
+    )
 }

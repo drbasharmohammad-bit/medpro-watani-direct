@@ -61,20 +61,23 @@ object RangeResumePolicy {
     /** Start offset out of a `Content-Range: bytes a-b/TOTAL`
      * header; null when absent or malformed. */
     fun parseContentRangeStart(header: String?): Long? {
-        if (header.isNullOrBlank()) return null
-        val trimmed = header.trim()
-        if (!trimmed.startsWith("bytes")) return null
-        val dash = trimmed.indexOf('-')
-        if (dash < 0) return null
-        return trimmed.substring("bytes".length, dash).trim().toLongOrNull()
+        val trimmed = header?.takeIf { it.isNotBlank() }?.trim()
+        val dash = trimmed?.indexOf('-') ?: -1
+        return if (trimmed == null || !trimmed.startsWith("bytes") || dash < 0) {
+            null
+        } else {
+            trimmed.substring("bytes".length, dash).trim().toLongOrNull()
+        }
     }
 
     /** Total out of the same header; -1 when absent or malformed. */
     fun parseContentRangeTotal(header: String?): Long {
-        if (header.isNullOrBlank()) return -1L
-        val slash = header.lastIndexOf('/')
-        if (slash < 0) return -1L
-        return header.substring(slash + 1).trim().toLongOrNull() ?: -1L
+        val slash = header?.takeIf { it.isNotBlank() }?.lastIndexOf('/') ?: -1
+        return if (slash < 0) {
+            -1L
+        } else {
+            header!!.substring(slash + 1).trim().toLongOrNull() ?: -1L
+        }
     }
 
     enum class FailureKind {
@@ -137,42 +140,48 @@ object ImageHeaderCheck {
         'G'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), GIF_SIGNATURE_BYTE_3.toByte()
     )
 
-    fun matchesKnownFormat(head: ByteArray): Boolean = when {
-        head.size >= PNG.size && PNG.indices.all { head[it] == PNG[it] } -> true
-        head.size >= JPEG.size && JPEG.indices.all { head[it] == JPEG[it] } -> true
-        head.size >= GIF.size && GIF.indices.all { head[it] == GIF[it] } -> true
-        // WebP: "RIFF" .... "WEBP"
+    fun matchesKnownFormat(head: ByteArray): Boolean =
+        matchesSignature(head, PNG) || matchesSignature(head, JPEG) ||
+            matchesSignature(head, GIF) || matchesWebP(head)
+
+    /** True when [head] starts with the whole [signature]. */
+    private fun matchesSignature(head: ByteArray, signature: ByteArray): Boolean =
+        head.size >= signature.size && signature.indices.all { head[it] == signature[it] }
+
+    /** WebP: "RIFF" .... "WEBP" */
+    private fun matchesWebP(head: ByteArray): Boolean =
         head.size >= HEADER_BYTES &&
             head[0] == 0x52.toByte() && head[1] == 0x49.toByte() &&
             head[2] == 0x46.toByte() && head[RIFF_LAST_BYTE_INDEX] == 0x46.toByte() &&
             head[RIFF_FORMAT_OFFSET] == 0x57.toByte() && head[WEBP_BYTE_1_OFFSET] == 0x45.toByte() &&
-            head[WEBP_BYTE_2_OFFSET] == 0x42.toByte() && head[WEBP_FORMAT_END_OFFSET] == 0x50.toByte() -> true
-        else -> false
-    }
+            head[WEBP_BYTE_2_OFFSET] == 0x42.toByte() && head[WEBP_FORMAT_END_OFFSET] == 0x50.toByte()
 
     /** Reads up to the first 12 bytes of [file] and applies
      * [matchesKnownFormat]; any read failure is a mismatch. */
     fun fileMatchesKnownFormat(file: java.io.File): Boolean {
         // N14: guard clauses + extracted head read keep the depth flat.
-        if (!file.exists() || file.length() < JPEG.size) return false
-        val head = readHead(file) ?: return false
-        return matchesKnownFormat(head)
+        val head = if (!file.exists() || file.length() < JPEG.size) null else readHead(file)
+        return head != null && matchesKnownFormat(head)
     }
 
     /** Reads up to the first 12 bytes of [file]; null on any read failure. */
     private fun readHead(file: java.io.File): ByteArray? = try {
-        file.inputStream().use { input ->
-            val head = ByteArray(HEADER_BYTES)
-            var off = 0
-            while (off < head.size) {
-                val r = input.read(head, off, head.size - off)
-                if (r < 0) break
-                off += r
-            }
-            head.copyOf(off)
-        }
+        file.inputStream().use { input -> readHeadBytes(input) }
     } catch (_: Exception) {
         null
+    }
+
+    /** The read loop of [readHead], extracted so neither function
+     * nests past the depth gate. */
+    private fun readHeadBytes(input: java.io.InputStream): ByteArray {
+        val head = ByteArray(HEADER_BYTES)
+        var off = 0
+        while (off < head.size) {
+            val r = input.read(head, off, head.size - off)
+            if (r < 0) break
+            off += r
+        }
+        return head.copyOf(off)
     }
 }
 

@@ -127,21 +127,25 @@ data class ConceptMnemonicDto(
  * topic spelled «قصور القلب» matches a unit topic spelled with any
  * of those variants.
  */
+/** The folded comparison form of one character, or null when the
+ * character is dropped (tatweel / harakat / superscript alef). */
+private fun foldConceptChar(ch: Char): Char? = when (ch) {
+    'أ', 'إ', 'آ', 'ٱ' -> 'ا'
+    'ؤ' -> 'و'
+    'ئ' -> 'ي'
+    'ة' -> 'ه'
+    'ى' -> 'ي'
+    'ـ' -> null // tatweel
+    in 'ً'..'ٟ', 'ٰ' -> null // harakat / superscript alef
+    else -> ch
+}
+
 fun normalizeConceptText(raw: String?): String {
     if (raw.isNullOrBlank()) return ""
     val sb = StringBuilder()
     var lastWasSpace = true // also trims leading whitespace
     for (ch in raw.trim()) {
-        val c = when (ch) {
-            'أ', 'إ', 'آ', 'ٱ' -> 'ا'
-            'ؤ' -> 'و'
-            'ئ' -> 'ي'
-            'ة' -> 'ه'
-            'ى' -> 'ي'
-            'ـ' -> null // tatweel
-            in 'ً'..'ٟ', 'ٰ' -> null // harakat / superscript alef
-            else -> ch
-        }
+        val c = foldConceptChar(ch)
         if (c == null) continue
         if (c.isWhitespace()) {
             if (!lastWasSpace) {
@@ -228,22 +232,30 @@ fun findConceptUnit(
         .map { normalizeConceptText(it) }
         .filter { it.isNotEmpty() }
         .toSet()
-    if (wantedTopics.isEmpty()) return null
-    val byTopic = units.filter { unit ->
-        !unit.topic.isNullOrBlank() &&
-            normalizeConceptText(unit.topic) in wantedTopics
+    val byTopic = if (wantedTopics.isEmpty()) {
+        emptyList()
+    } else {
+        units.filter { unit ->
+            !unit.topic.isNullOrBlank() &&
+                normalizeConceptText(unit.topic) in wantedTopics
+        }
     }
-    if (byTopic.isEmpty()) return null
-    if (byTopic.size == 1) return byTopic.first()
-    val wantedSubject = normalizeConceptText(subjectName)
-    if (wantedSubject.isNotEmpty()) {
-        byTopic.firstOrNull {
-            normalizeConceptText(it.subject) == wantedSubject
-        }?.let { return it }
+    var result: ConceptUnitDto? = null
+    if (byTopic.size == 1) {
+        result = byTopic.first()
+    } else if (byTopic.size > 1) {
+        val wantedSubject = normalizeConceptText(subjectName)
+        // Several units share the topic and the subject does not
+        // disambiguate: take the heaviest (most exam-relevant) one.
+        result = if (wantedSubject.isNotEmpty()) {
+            byTopic.firstOrNull {
+                normalizeConceptText(it.subject) == wantedSubject
+            } ?: byTopic.maxByOrNull { it.weight ?: 0 }
+        } else {
+            byTopic.maxByOrNull { it.weight ?: 0 }
+        }
     }
-    // Several units share the topic and the subject does not
-    // disambiguate: take the heaviest (most exam-relevant) one.
-    return byTopic.maxByOrNull { it.weight ?: 0 }
+    return result
 }
 
 /**
@@ -255,11 +267,11 @@ fun findConceptUnit(
  * Anything else out of range resolves to null (no reveal button
  * grading on an invented key).
  */
-fun resolveSelfTestCorrectIndex(correctIndex: Int?, optionsCount: Int): Int? {
-    if (correctIndex == null || optionsCount <= 0) return null
-    if (correctIndex in 0 until optionsCount) return correctIndex
-    if (correctIndex in 1..optionsCount) return correctIndex - 1
-    return null
+fun resolveSelfTestCorrectIndex(correctIndex: Int?, optionsCount: Int): Int? = when {
+    correctIndex == null || optionsCount <= 0 -> null
+    correctIndex in 0 until optionsCount -> correctIndex
+    correctIndex in 1..optionsCount -> correctIndex - 1
+    else -> null
 }
 
 // ------------------------------------------------------------------
@@ -280,11 +292,13 @@ fun resolveSelfTestCorrectIndex(correctIndex: Int?, optionsCount: Int): Int? {
  */
 fun conceptImageRelativePath(image: String?): String? {
     val raw = image?.trim().orEmpty()
-    if (raw.isEmpty()) return null
-    if (raw.startsWith("/") || raw.contains("://") || raw.contains('\\')) return null
     val segments = raw.split('/').filter { it.isNotEmpty() }
-    if (segments.isEmpty() || segments.any { it == "." || it == ".." }) return null
-    return segments.joinToString("/")
+    return when {
+        raw.isEmpty() -> null
+        raw.startsWith("/") || raw.contains("://") || raw.contains('\\') -> null
+        segments.isEmpty() || segments.any { it == "." || it == ".." } -> null
+        else -> segments.joinToString("/")
+    }
 }
 
 /** The local cache file name of a unit's image (its base name), or

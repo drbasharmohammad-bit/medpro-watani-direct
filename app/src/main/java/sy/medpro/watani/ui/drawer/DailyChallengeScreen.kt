@@ -190,19 +190,21 @@ internal fun recordDailyAnswer(
     if (!isCorrect && correctIndices.isNotEmpty()) {
         MistakesBank.recordWrong(
             context = context,
-            bank = "daily",
-            file = "",
-            questionId = q.id,
-            indexInFile = -1,
-            subject = subj,
-            stem = q.text ?: "",
-            options = options,
-            correctIndex = correctIdx,
-            explanation = q.explanation ?: "",
-            whyCorrect = q.whyCorrect,
-            whyWrong = q.whyWrong,
-            summary = q.summary,
-            ltr = false
+            record = sy.medpro.watani.data.MistakeRecord(
+                bank = "daily",
+                file = "",
+                questionId = q.id,
+                indexInFile = -1,
+                subject = subj,
+                stem = q.text ?: "",
+                options = options,
+                correctIndex = correctIdx,
+                explanation = q.explanation ?: "",
+                whyCorrect = q.whyCorrect,
+                whyWrong = q.whyWrong,
+                summary = q.summary,
+                ltr = false
+            )
         )
     }
 }

@@ -206,19 +206,21 @@ internal fun recordQuizAttempt(
                 val (mbBank, mbFile) = MistakeKeys.bankOf(meta.sourcePath, meta.title)
                 MistakesBank.recordWrong(
                     context = context,
-                    bank = mbBank,
-                    file = mbFile,
-                    questionId = question.id,
-                    indexInFile = index,
-                    subject = sectionSubject ?: meta.subjectName ?: meta.title,
-                    stem = question.text ?: "",
-                    options = options,
-                    correctIndex = correctIndices.first(),
-                    explanation = question.explanation ?: "",
-                    whyCorrect = question.whyCorrect,
-                    whyWrong = question.whyWrong,
-                    summary = question.summary,
-                    ltr = meta.ltr
+                    record = sy.medpro.watani.data.MistakeRecord(
+                        bank = mbBank,
+                        file = mbFile,
+                        questionId = question.id,
+                        indexInFile = index,
+                        subject = sectionSubject ?: meta.subjectName ?: meta.title,
+                        stem = question.text ?: "",
+                        options = options,
+                        correctIndex = correctIndices.first(),
+                        explanation = question.explanation ?: "",
+                        whyCorrect = question.whyCorrect,
+                        whyWrong = question.whyWrong,
+                        summary = question.summary,
+                        ltr = meta.ltr
+                    )
                 )
             }
         }

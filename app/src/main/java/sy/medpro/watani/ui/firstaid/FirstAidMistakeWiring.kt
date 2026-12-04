@@ -49,17 +49,19 @@ object FirstAidMistakeWiring {
             .ifEmpty { null }
         MistakesBank.recordWrong(
             context = context,
-            bank = "firstaid",
-            file = file,
-            questionId = null,
-            indexInFile = item.sourceIndex,
-            subject = subject,
-            stem = item.stem,
-            options = item.options,
-            correctIndex = correctIndex,
-            explanation = item.explanation.orEmpty(),
-            whyCorrect = whyCorrect,
-            whyWrong = whyWrong
+            record = sy.medpro.watani.data.MistakeRecord(
+                bank = "firstaid",
+                file = file,
+                questionId = null,
+                indexInFile = item.sourceIndex,
+                subject = subject,
+                stem = item.stem,
+                options = item.options,
+                correctIndex = correctIndex,
+                explanation = item.explanation.orEmpty(),
+                whyCorrect = whyCorrect,
+                whyWrong = whyWrong
+            )
         )
         // quiz_error_cards = "same-day": the flashcard at the missed
         // question's index (when the unit has one there) is due today.

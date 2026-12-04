@@ -48,11 +48,8 @@ object FirstAidAccessRules {
         unitId: String,
         isSession: Boolean,
         activated: Boolean
-    ): Boolean {
-        if (activated) return true
-        if (isSession) return false
-        return unitId in freePathUnitIds(orderedPathUnitIds)
-    }
+    ): Boolean =
+        activated || (!isSession && unitId in freePathUnitIds(orderedPathUnitIds))
 
     /** The printed banks are never free. */
     fun canOpenBanks(activated: Boolean): Boolean = activated
@@ -66,11 +63,8 @@ object FirstAidAccessRules {
         gateUnitId: String?,
         orderedPathUnitIds: List<String>,
         activated: Boolean
-    ): Boolean {
-        if (activated) return true
-        val gate = gateUnitId ?: return false
-        return gate in freePathUnitIds(orderedPathUnitIds)
-    }
+    ): Boolean =
+        activated || (gateUnitId != null && gateUnitId in freePathUnitIds(orderedPathUnitIds))
 
     /** Minimal system shape for booklet matching (mirrors the index DTO). */
     data class SystemInfo(
@@ -91,23 +85,29 @@ object FirstAidAccessRules {
         systems: List<SystemInfo>,
         orderedPathUnitIds: List<String>
     ): String? {
-        val file = bookletFile?.takeIf { it.isNotBlank() } ?: return null
-        val name = file.substringAfterLast('/')
-        fun norm(s: String) = s.lowercase().replace(" ", "").replace("-", "").replace("_", "")
-        val matched = systems.firstOrNull { sys ->
-            val code = sys.code?.takeIf { it.isNotBlank() }
-            code != null && (
-                name.contains("-$code-", ignoreCase = true) ||
-                    name.contains("_$code.", ignoreCase = true)
-                )
-        } ?: systems.firstOrNull { sys ->
-            val en = sys.nameEn?.takeIf { it.isNotBlank() } ?: return@firstOrNull false
-            norm(file).contains(norm(en))
-        } ?: return null
-        val pathOrder = orderedPathUnitIds.withIndex().associate { it.value to it.index }
-        return matched.unitIds
-            .filter { it in pathOrder }
-            .minByOrNull { pathOrder.getValue(it) }
+        val file = bookletFile?.takeIf { it.isNotBlank() }
+        var result: String? = null
+        if (file != null) {
+            val name = file.substringAfterLast('/')
+            fun norm(s: String) = s.lowercase().replace(" ", "").replace("-", "").replace("_", "")
+            val matched = systems.firstOrNull { sys ->
+                val code = sys.code?.takeIf { it.isNotBlank() }
+                code != null && (
+                    name.contains("-$code-", ignoreCase = true) ||
+                        name.contains("_$code.", ignoreCase = true)
+                    )
+            } ?: systems.firstOrNull { sys ->
+                val en = sys.nameEn?.takeIf { it.isNotBlank() } ?: return@firstOrNull false
+                norm(file).contains(norm(en))
+            }
+            if (matched != null) {
+                val pathOrder = orderedPathUnitIds.withIndex().associate { it.value to it.index }
+                result = matched.unitIds
+                    .filter { it in pathOrder }
+                    .minByOrNull { pathOrder.getValue(it) }
+            }
+        }
+        return result
     }
 
     /**
@@ -120,15 +120,14 @@ object FirstAidAccessRules {
      */
     fun resumeInPath(state: PathState, lastOpenedId: String?): String? {
         val ids = state.orderedPathUnitIds
-        if (ids.isEmpty()) return null
         val last = lastOpenedId?.takeIf { it in ids }
-        if (last != null) {
-            if (last !in state.doneIds) return last
-            val idx = ids.indexOf(last)
-            return ids.drop(idx + 1).firstOrNull { it !in state.doneIds }
+        return when {
+            ids.isEmpty() -> null
+            last == null -> ids.firstOrNull { it !in state.doneIds }
+            last !in state.doneIds -> last
+            else -> ids.drop(ids.indexOf(last) + 1).firstOrNull { it !in state.doneIds }
                 ?: ids.firstOrNull { it !in state.doneIds }
         }
-        return ids.firstOrNull { it !in state.doneIds }
     }
 
     /**
@@ -149,14 +148,18 @@ object FirstAidAccessRules {
     ): Resume? {
         val anyProgress = step1.doneIds.isNotEmpty() || step2.doneIds.isNotEmpty() ||
             lastOpenedId != null
-        if (!anyProgress) return null
-        if (lastOpenedStep == 1 || lastOpenedStep == 2) {
-            val primary = if (lastOpenedStep == 1) step1 else step2
-            val candidate = resumeInPath(primary, lastOpenedId)
-            if (candidate != null) return Resume(lastOpenedStep, candidate)
+        val primary = when {
+            !anyProgress -> null
+            lastOpenedStep == 1 -> resumeInPath(step1, lastOpenedId)?.let { Resume(1, it) }
+            lastOpenedStep == 2 -> resumeInPath(step2, lastOpenedId)?.let { Resume(2, it) }
+            else -> null
         }
-        resumeInPath(step2, null)?.let { return Resume(2, it) }
-        resumeInPath(step1, null)?.let { return Resume(1, it) }
-        return null
+        return if (!anyProgress) {
+            null
+        } else {
+            primary
+                ?: resumeInPath(step2, null)?.let { Resume(2, it) }
+                ?: resumeInPath(step1, null)?.let { Resume(1, it) }
+        }
     }
 }

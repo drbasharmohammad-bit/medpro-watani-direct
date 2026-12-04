@@ -651,69 +651,41 @@ class MainActivity : ComponentActivity() {
                     // below are security checks, independent of the
                     // switches, and keep applying to the two
                     // fully-restricted tabs exactly as before.
-                    val sectionKey = when (tab) {
-                        AppTab.BANK, AppTab.UNIVERSITIES -> sy.medpro.watani.data.SectionKey.BANKS
-                        AppTab.CASES -> sy.medpro.watani.data.SectionKey.CASES
-                        AppTab.FIRSTAID -> sy.medpro.watani.data.SectionKey.FIRSTAID
-                        AppTab.DAVIDSON -> sy.medpro.watani.data.SectionKey.DAVIDSON
-                        AppTab.UWORLD -> sy.medpro.watani.data.SectionKey.UWORLD
-                        AppTab.LIBRARY -> sy.medpro.watani.data.SectionKey.LIBRARY
-                        else -> null
-                    }
+                    // The decision itself lives in tabGateDecision
+                    // (TabGate.kt); this local function only applies
+                    // its side effects.
                     val isActivated = sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
-                    // Build 1.2.56 — Davidson is owner-aware: while
-                    // its switch is HIDDEN only the owner's account
-                    // may enter, and everyone else is refused
-                    // SILENTLY (the section does not exist for them
-                    // — no lock message, no prompt). In any other
-                    // state the usual three-state decision applies
-                    // to everyone, the owner included.
-                    if (tab == AppTab.DAVIDSON) {
-                        val davDecision = sy.medpro.watani.data.DavidsonAccess.gateDecision(context, isActivated)
-                        if (davDecision == sy.medpro.watani.data.SectionSwitches.EntryDecision.LOCKED) {
-                            if (!sy.medpro.watani.data.DavidsonAccess.isHiddenNow(context)) {
-                                gateDialogMessage = sy.medpro.watani.data.SectionSwitches.LOCKED_MESSAGE
-                            }
-                            return false
+                    val decision = tabGateDecision(context, tab, isActivated)
+                    val allowed = when (decision.outcome) {
+                        TabGateOutcome.LOCKED -> {
+                            gateDialogMessage = decision.message
+                            false
                         }
-                        if (davDecision == sy.medpro.watani.data.SectionSwitches.EntryDecision.NEEDS_ACTIVATION) {
+                        TabGateOutcome.SILENT_LOCKED -> false
+                        TabGateOutcome.NEEDS_ACTIVATION -> {
                             pendingTab = tab
                             showActivationPrompt = true
-                            return false
+                            false
                         }
-                    } else if (sectionKey != null) {
-                        when (sy.medpro.watani.data.SectionSwitchStore.decision(context, sectionKey, isActivated)) {
-                            sy.medpro.watani.data.SectionSwitches.EntryDecision.LOCKED -> {
-                                gateDialogMessage = sy.medpro.watani.data.SectionSwitches.LOCKED_MESSAGE
-                                return false
-                            }
-                            sy.medpro.watani.data.SectionSwitches.EntryDecision.NEEDS_ACTIVATION -> {
-                                pendingTab = tab
-                                showActivationPrompt = true
-                                return false
-                            }
-                            sy.medpro.watani.data.SectionSwitches.EntryDecision.ALLOW -> Unit
+                        TabGateOutcome.DEVICE_BLOCKED -> {
+                            gateDialogMessage = decision.message
+                            false
                         }
+                        TabGateOutcome.ALLOW -> true
                     }
-                    val restricted = tab == AppTab.UWORLD || tab == AppTab.LIBRARY
-                    if (restricted) {
-                        val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(context)
-                        if (!gate.allowed) {
-                            gateDialogMessage = gate.userMessage
-                            return false
+                    if (allowed) {
+                        // Explicit tab entries preset the bank section
+                        // (1.2.22 hoisting): a UNIVERSITIES/UWORLD entry
+                        // opens the bank on that section; any other entry
+                        // keeps the section the student left it on.
+                        when (tab) {
+                            AppTab.UNIVERSITIES -> bankSection = sy.medpro.watani.ui.home.BankSection.UNIVERSITIES
+                            AppTab.UWORLD -> bankSection = sy.medpro.watani.ui.home.BankSection.UWORLD
+                            else -> Unit
                         }
+                        viewModel.setTab(tab)
                     }
-                    // Explicit tab entries preset the bank section
-                    // (1.2.22 hoisting): a UNIVERSITIES/UWORLD entry
-                    // opens the bank on that section; any other entry
-                    // keeps the section the student left it on.
-                    when (tab) {
-                        AppTab.UNIVERSITIES -> bankSection = sy.medpro.watani.ui.home.BankSection.UNIVERSITIES
-                        AppTab.UWORLD -> bankSection = sy.medpro.watani.ui.home.BankSection.UWORLD
-                        else -> Unit
-                    }
-                    viewModel.setTab(tab)
-                    return true
+                    return allowed
                 }
 
                 if (updateRequired) {
@@ -2551,12 +2523,14 @@ class MainActivity : ComponentActivity() {
                                                         viewModel.loadFullDawraData()
                                                     }
                                                     sy.medpro.watani.ui.home.FullDawraListScreen(
-                                                        inputs = uiState.fullDawraInputs,
-                                                        loading = uiState.fullDawraLoading,
+                                                        state = sy.medpro.watani.ui.home.FullDawraListState(
+                                                            inputs = uiState.fullDawraInputs,
+                                                            loading = uiState.fullDawraLoading,
+                                                            fileInputs = uiState.fullDawraFileInputs,
+                                                            files = uiState.files
+                                                        ),
                                                         onDawraClick = { name -> viewModel.openFullDawraDetail(name) },
-                                                        onBack = { viewModel.goBack() },
-                                                        fileInputs = uiState.fullDawraFileInputs,
-                                                        files = uiState.files
+                                                        onBack = { viewModel.goBack() }
                                                     )
                                                 }
                                                 is ScreenState.FullDawraDetail -> {
@@ -2564,17 +2538,19 @@ class MainActivity : ComponentActivity() {
                                                         viewModel.loadFullDawraData()
                                                     }
                                                     sy.medpro.watani.ui.home.FullDawraDetailScreen(
-                                                        dawraName = screen.dawraName,
-                                                        inputs = uiState.fullDawraInputs,
-                                                        files = uiState.files,
-                                                        downloadedSections = downloadedSections,
-                                                        downloadingPaths = uiState.downloadingPaths,
-                                                        downloadingProgress = uiState.downloadingProgress,
-                                                        bundleProgressByPath = uiState.bundleProgressByPath,
+                                                        state = sy.medpro.watani.ui.home.FullDawraDetailState(
+                                                            dawraName = screen.dawraName,
+                                                            inputs = uiState.fullDawraInputs,
+                                                            files = uiState.files,
+                                                            downloadedSections = downloadedSections,
+                                                            downloadingPaths = uiState.downloadingPaths,
+                                                            downloadingProgress = uiState.downloadingProgress,
+                                                            bundleProgressByPath = uiState.bundleProgressByPath,
+                                                            fileInputs = uiState.fullDawraFileInputs
+                                                        ),
                                                         onDownloadSection = { path, entry -> viewModel.downloadSection(path, entry) },
                                                         onStart = { viewModel.openFullDawra(screen.dawraName) },
-                                                        onBack = { viewModel.goBack() },
-                                                        fileInputs = uiState.fullDawraFileInputs
+                                                        onBack = { viewModel.goBack() }
                                                     )
                                                 }
                                                 is ScreenState.Quiz -> {

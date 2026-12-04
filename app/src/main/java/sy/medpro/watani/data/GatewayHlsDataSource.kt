@@ -53,16 +53,46 @@ class GatewayHlsDataSource(
     override fun open(dataSpec: DataSpec): Long {
         val uri = dataSpec.uri
         if (uri.scheme != "http" && uri.scheme != "https") {
-            val fb = fallbackFactory?.createDataSource()
-                ?: throw IOException("Unsupported URI scheme: ${uri.scheme}")
-            fallback = fb
-            transferInitializing(dataSpec)
-            val len = fb.open(dataSpec)
-            transferStarted(dataSpec)
-            return len
+            return openFallback(dataSpec)
         }
         transferInitializing(dataSpec)
         this.dataSpec = dataSpec
+        val resp = executeGatewayRequest(dataSpec, uri)
+        val body = resp.body ?: run {
+            resp.close()
+            throw IOException("Empty gateway response")
+        }
+        response = resp
+        val stream: InputStream = body.byteStream()
+        val contentLength = skipToPosition(stream, body.contentLength(), dataSpec, resp.code)
+        inputStream = stream
+        bytesRemaining = when {
+            dataSpec.length != C.LENGTH_UNSET.toLong() -> dataSpec.length
+            contentLength >= 0 -> contentLength
+            else -> C.LENGTH_UNSET.toLong()
+        }
+        bytesRead = 0L
+        opened = true
+        transferStarted(dataSpec)
+        return bytesRemaining
+    }
+
+    /** Non-HTTP URIs delegate to the fallback factory, exactly as
+     * [open] did inline before the extraction. */
+    private fun openFallback(dataSpec: DataSpec): Long {
+        val fb = fallbackFactory?.createDataSource()
+            ?: throw IOException("Unsupported URI scheme: ${dataSpec.uri.scheme}")
+        fallback = fb
+        transferInitializing(dataSpec)
+        val len = fb.open(dataSpec)
+        transferStarted(dataSpec)
+        return len
+    }
+
+    /** Builds the gateway request for [dataSpec] (Range header when
+     * resuming), executes it and applies the revocation / failure
+     * handling; the caller owns the successful response. */
+    private fun executeGatewayRequest(dataSpec: DataSpec, uri: Uri): Response {
         val baseRequest = try {
             WorkerActivationApi.contentRequestForUrl(context, uri.toString())
         } catch (e: IllegalArgumentException) {
@@ -89,14 +119,20 @@ class GatewayHlsDataSource(
             resp.close()
             throw IOException("Gateway answered HTTP $code")
         }
-        val body = resp.body ?: run {
-            resp.close()
-            throw IOException("Empty gateway response")
-        }
-        response = resp
-        var stream: InputStream = body.byteStream()
-        var contentLength = body.contentLength()
-        if (dataSpec.position > 0 && resp.code == HTTP_OK) {
+        return resp
+    }
+
+    /** When the server ignored the Range header (HTTP 200 on a
+     * resumed open), skip the stream to the requested position and
+     * return the adjusted content length. */
+    private fun skipToPosition(
+        stream: InputStream,
+        contentLength: Long,
+        dataSpec: DataSpec,
+        responseCode: Int
+    ): Long {
+        var adjusted = contentLength
+        if (dataSpec.position > 0 && responseCode == HTTP_OK) {
             // Server ignored the Range header: skip to the position.
             var toSkip = dataSpec.position
             while (toSkip > 0) {
@@ -104,46 +140,56 @@ class GatewayHlsDataSource(
                 if (skipped <= 0) break
                 toSkip -= skipped
             }
-            if (contentLength >= 0) contentLength -= dataSpec.position
+            if (adjusted >= 0) adjusted -= dataSpec.position
         }
-        inputStream = stream
-        bytesRemaining = when {
-            dataSpec.length != C.LENGTH_UNSET.toLong() -> dataSpec.length
-            contentLength >= 0 -> contentLength
-            else -> C.LENGTH_UNSET.toLong()
-        }
-        bytesRead = 0L
-        opened = true
-        transferStarted(dataSpec)
-        return bytesRemaining
+        return adjusted
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-        fallback?.let { return it.read(buffer, offset, length) }
-        if (length == 0) return 0
-        if (bytesRemaining == 0L) return C.RESULT_END_OF_INPUT
-        val stream = inputStream ?: throw IOException("DataSource not opened")
-        val toRead = if (bytesRemaining == C.LENGTH_UNSET.toLong()) length
-            else minOf(length.toLong(), bytesRemaining).toInt()
-        val read = try {
-            stream.read(buffer, offset, toRead)
-        } catch (e: Exception) {
-            throw IOException("Gateway read failed", e)
+        val fb = fallback
+        return if (fb != null) {
+            fb.read(buffer, offset, length)
+        } else {
+            readGateway(buffer, offset, length)
         }
-        if (read == -1) return C.RESULT_END_OF_INPUT
-        bytesRead += read
-        if (bytesRemaining != C.LENGTH_UNSET.toLong()) bytesRemaining -= read
-        bytesTransferred(read)
-        return read
+    }
+
+    /** The gateway-stream half of [read]; fallback delegation stays
+     * in [read] itself. */
+    private fun readGateway(buffer: ByteArray, offset: Int, length: Int): Int {
+        val guard = when {
+            length == 0 -> 0
+            bytesRemaining == 0L -> C.RESULT_END_OF_INPUT
+            else -> null
+        }
+        val stream = inputStream
+        val read = if (guard != null) {
+            guard
+        } else if (stream == null) {
+            throw IOException("DataSource not opened")
+        } else {
+            val toRead = if (bytesRemaining == C.LENGTH_UNSET.toLong()) length
+                else minOf(length.toLong(), bytesRemaining).toInt()
+            try {
+                stream.read(buffer, offset, toRead)
+            } catch (e: Exception) {
+                throw IOException("Gateway read failed", e)
+            }
+        }
+        if (read != -1 && guard == null) {
+            bytesRead += read
+            if (bytesRemaining != C.LENGTH_UNSET.toLong()) bytesRemaining -= read
+            bytesTransferred(read)
+        }
+        return if (read == -1) C.RESULT_END_OF_INPUT else read
     }
 
     override fun getUri(): Uri? = fallback?.getUri() ?: dataSpec?.uri
 
-    override fun getResponseHeaders(): Map<String, List<String>> {
-        fallback?.let { return it.getResponseHeaders() }
-        val resp = response ?: return emptyMap()
-        return resp.headers.toMultimap()
-    }
+    override fun getResponseHeaders(): Map<String, List<String>> =
+        fallback?.responseHeaders
+            ?: response?.headers?.toMultimap()
+            ?: emptyMap()
 
     override fun close() {
         fallback?.let {
