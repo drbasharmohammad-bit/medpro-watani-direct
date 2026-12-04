@@ -95,56 +95,56 @@ private fun CrClCalculatorCard(
     val serumCreatinine = inputs.serumCreatinine
     val isFemale = inputs.isFemale
     val crCl = inputs.crCl
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "حاسبة تصفية الكرياتينين (Cockcroft-Gault CrCl)",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = brandInk()
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        FilterChip(
-                            selected = !isFemale,
-                            onClick = { onFemaleChange(false) },
-                            label = { Text("ذكر", fontSize = 11.sp) }
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        FilterChip(
-                            selected = isFemale,
-                            onClick = { onFemaleChange(true) },
-                            label = { Text("أنثى (×0.85)", fontSize = 11.sp) }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    "العمر: ${ageYears.toInt()} سنة • الوزن: ${weightKg.toInt()} كغ • الكرياتينين: " +
-                        "${String.format(Locale.US, "%.1f", serumCreatinine)} mg/dL",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
+                    text = "حاسبة تصفية الكرياتينين (Cockcroft-Gault CrCl)",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = brandInk()
                 )
-                Slider(
-                    value = serumCreatinine,
-                    onValueChange = onScrChange,
-                    valueRange = CRCL_SLIDER_MIN..6.0f,
-                    colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
-                )
-
-                CrClResultSurface(crCl)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FilterChip(
+                        selected = !isFemale,
+                        onClick = { onFemaleChange(false) },
+                        label = { Text("ذكر", fontSize = 11.sp) }
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    FilterChip(
+                        selected = isFemale,
+                        onClick = { onFemaleChange(true) },
+                        label = { Text("أنثى (×0.85)", fontSize = 11.sp) }
+                    )
+                }
             }
+
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                "العمر: ${ageYears.toInt()} سنة • الوزن: ${weightKg.toInt()} كغ • الكرياتينين: " +
+                    "${String.format(Locale.US, "%.1f", serumCreatinine)} mg/dL",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Slider(
+                value = serumCreatinine,
+                onValueChange = onScrChange,
+                valueRange = CRCL_SLIDER_MIN..6.0f,
+                colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
+            )
+
+            CrClResultSurface(crCl)
         }
+    }
 }
 
 @Composable

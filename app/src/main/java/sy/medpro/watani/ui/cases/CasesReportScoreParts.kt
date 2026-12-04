@@ -253,21 +253,21 @@ internal fun CaseScoreExamLines(state: CasePlayerState, score: CaseScore) {
 internal fun CaseScoreClosingLines(state: CasePlayerState, score: CaseScore) {
     val de = state.de
     val earlyDiagnosis = state.earlyDiagnosis
-            if (earlyDiagnosis) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    localized(
-                        de,
-                        "⚠ تشخيص مبكر: شخّصت قبل سؤال سؤال واحد على الأقل في 3 مجالات مختلفة " +
-                            "من القصة.",
-                        "⚠ Frühe Diagnose: Sie haben diagnostiziert, bevor Sie in mindestens " +
-                            "3 Anamnese-Bereichen je mindestens eine Frage gestellt hatten."
-                    ),
-                    color = GoldAccent,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
-                )
-            }
+    if (earlyDiagnosis) {
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            localized(
+                de,
+                "⚠ تشخيص مبكر: شخّصت قبل سؤال سؤال واحد على الأقل في 3 مجالات مختلفة " +
+                    "من القصة.",
+                "⚠ Frühe Diagnose: Sie haben diagnostiziert, bevor Sie in mindestens " +
+                    "3 Anamnese-Bereichen je mindestens eine Frage gestellt hatten."
+            ),
+            color = GoldAccent,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp
+        )
+    }
             if (score.missedFacts.isEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(

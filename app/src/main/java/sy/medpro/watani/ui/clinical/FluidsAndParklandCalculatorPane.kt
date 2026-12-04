@@ -72,45 +72,45 @@ private fun ParklandCard(patientWeightKg: Float, burnTbsaPercent: Float, onWeigh
     val first8HoursMl = totalParklandMl / 2f
     val first8HoursRate = first8HoursMl / PARKLAND_FIRST_PERIOD_HOURS
     val next16HoursRate = (totalParklandMl / 2f) / PARKLAND_SECOND_PERIOD_HOURS
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "1. معادلة باركلاند لإنعاش الحروق (Parkland Burn Resuscitation - ATLS)",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = brandInk()
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("وزن المريض:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text("${patientWeightKg.toInt()} كغ", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
-                }
-                Slider(
-                    value = patientWeightKg,
-                    onValueChange = onWeightChange,
-                    valueRange = 15f..130f,
-                    colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
-                )
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("نسبة مساحة الحرق (TBSA % للدرجة 2 و 3):", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text("${burnTbsaPercent.toInt()}%", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = errorInk())
-                }
-                Slider(
-                    value = burnTbsaPercent,
-                    onValueChange = onTbsaChange,
-                    valueRange = TBSA_SLIDER_MIN_PERCENT..80f,
-                    colors = SliderDefaults.colors(thumbColor = errorInk(), activeTrackColor = errorInk())
-                )
-
-                ParklandResultSurface(totalParklandMl, first8HoursMl, first8HoursRate, next16HoursRate)
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "1. معادلة باركلاند لإنعاش الحروق (Parkland Burn Resuscitation - ATLS)",
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = brandInk()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("وزن المريض:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("${patientWeightKg.toInt()} كغ", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
             }
+            Slider(
+                value = patientWeightKg,
+                onValueChange = onWeightChange,
+                valueRange = 15f..130f,
+                colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
+            )
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("نسبة مساحة الحرق (TBSA % للدرجة 2 و 3):", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("${burnTbsaPercent.toInt()}%", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = errorInk())
+            }
+            Slider(
+                value = burnTbsaPercent,
+                onValueChange = onTbsaChange,
+                valueRange = TBSA_SLIDER_MIN_PERCENT..80f,
+                colors = SliderDefaults.colors(thumbColor = errorInk(), activeTrackColor = errorInk())
+            )
+
+            ParklandResultSurface(totalParklandMl, first8HoursMl, first8HoursRate, next16HoursRate)
         }
+    }
 }
 
 @Composable

@@ -370,87 +370,87 @@ internal fun FullScreenIntentGuidance(config: ReminderConfig, context: android.c
 internal fun NotificationDailySection(state: NotificationSettingsState) {
     val context = LocalContext.current
     val config = state.config ?: return
-        // ---------------- قسم: التذكير اليومي ----------------
-        // 1.2.31: قسمان بعناوين صريحة — قبل هذا كانت ميزات شاشة
-        // القفل مبعثرة بين التذكيرات بلا عنوان يجمعها، فلم يجدها
-        // الدكتور أصلًا («وين أشوفها بالتطبيق»).
-        SectionHeader(
-            title = "التذكير اليومي",
-            subtitle = "الإشعار الأساسي الذي يصلك كل يوم في وقت الدراسة."
+    // ---------------- قسم: التذكير اليومي ----------------
+    // 1.2.31: قسمان بعناوين صريحة — قبل هذا كانت ميزات شاشة
+    // القفل مبعثرة بين التذكيرات بلا عنوان يجمعها، فلم يجدها
+    // الدكتور أصلًا («وين أشوفها بالتطبيق»).
+    SectionHeader(
+        title = "التذكير اليومي",
+        subtitle = "الإشعار الأساسي الذي يصلك كل يوم في وقت الدراسة."
+    )
+
+    // ---------------- تذكير الدراسة اليومي ----------------
+    if (config != null) {
+        ToggleCard(
+            title = "تذكير الدراسة اليومي",
+            description = "إشعار يصلك على هاتفك كل يوم في الوقت الذي تختاره — حتى والتطبيق مغلق ودون إنترنت.",
+            enabled = config.studyEnabled,
+            onToggle = { state.onToggle(context, "study", it) }
         )
 
-        // ---------------- تذكير الدراسة اليومي ----------------
-        if (config != null) {
-            ToggleCard(
-                title = "تذكير الدراسة اليومي",
-                description = "إشعار يصلك على هاتفك كل يوم في الوقت الذي تختاره — حتى والتطبيق مغلق ودون إنترنت.",
-                enabled = config.studyEnabled,
-                onToggle = { state.onToggle(context, "study", it) }
-            )
-
-            // ---------------- وقت تذكير الدراسة ----------------
-            StudyTimeCard(state)
-        }
+        // ---------------- وقت تذكير الدراسة ----------------
+        StudyTimeCard(state)
+    }
 }
 
 @Composable
 internal fun NotificationLockSection(state: NotificationSettingsState) {
     val context = LocalContext.current
     val config = state.config ?: return
-        // ---------------- قسم: الظهور على شاشة القفل ----------------
-        SectionHeader(
-            title = "الظهور على شاشة القفل",
-            subtitle = "ميزات تجعل التطبيق حاضرًا على شاشة قفل هاتفك — كل واحدة بمفتاحها ووقتها، وكلها معطّلة حتى تفعّلها بنفسك."
+    // ---------------- قسم: الظهور على شاشة القفل ----------------
+    SectionHeader(
+        title = "الظهور على شاشة القفل",
+        subtitle = "ميزات تجعل التطبيق حاضرًا على شاشة قفل هاتفك — كل واحدة بمفتاحها ووقتها، وكلها معطّلة حتى تفعّلها بنفسك."
+    )
+
+    if (config != null) {
+        // ---------------- المنبّه القوي بملء الشاشة ----------------
+        StrongAlarmCard(state)
+
+        // ---------------- تنبيه مراجعة الأخطاء ----------------
+        TimedToggleCard(
+            state = state,
+            spec = TimedToggleSpec(
+                title = "تنبيه مراجعة الأخطاء",
+                description = "إشعار يومي واحد بعدد أسئلة «بنك أخطائي» التي حان وقت مراجعتها — لا يُرسل إن لم يوجد " +
+                    "مستحقّات. زره «ابدأ المراجعة» يفتح جلسة المراجعة مباشرة.",
+                kind = "mistakes",
+                pickerTarget = "mistakes"
+            ),
+            enabled = config.mistakesEnabled,
+            timeLabel = notificationFmtTime(config.mistakesHour, config.mistakesMinute)
         )
 
-        if (config != null) {
-            // ---------------- المنبّه القوي بملء الشاشة ----------------
-            StrongAlarmCard(state)
+        // ---------------- سؤال اليوم صباحًا ----------------
+        TimedToggleCard(
+            state = state,
+            spec = TimedToggleSpec(
+                title = "سؤال اليوم صباحًا",
+                description = "كل صباح يصلك سؤال اليوم على شاشة القفل بنصّه ومادته، والنقر عليه يفتح شاشة «التحدي اليومي» " +
+                    "لحلّه فورًا. يحتاج بنوكًا محمّلة على جهازك.",
+                kind = "question",
+                pickerTarget = "question"
+            ),
+            enabled = config.questionEnabled,
+            timeLabel = notificationFmtTime(config.questionHour, config.questionMinute)
+        )
 
-            // ---------------- تنبيه مراجعة الأخطاء ----------------
-            TimedToggleCard(
-                state = state,
-                spec = TimedToggleSpec(
-                    title = "تنبيه مراجعة الأخطاء",
-                    description = "إشعار يومي واحد بعدد أسئلة «بنك أخطائي» التي حان وقت مراجعتها — لا يُرسل إن لم يوجد " +
-                        "مستحقّات. زره «ابدأ المراجعة» يفتح جلسة المراجعة مباشرة.",
-                    kind = "mistakes",
-                    pickerTarget = "mistakes"
-                ),
-                enabled = config.mistakesEnabled,
-                timeLabel = notificationFmtTime(config.mistakesHour, config.mistakesMinute)
-            )
+        // ---------------- بطاقة العدّاد الدائمة ----------------
+        ToggleCard(
+            title = "بطاقة العدّاد على شاشة القفل",
+            description =
+                "بطاقة ثابتة صامتة أعلى إشعارات القفل: كم بقي على الامتحان الوطني وشريط تقدم هدف اليوم — تتحدث " +
+                    "وحدها عند منتصف الليل وبعد جلساتك وعند فتح التطبيق.",
+            enabled = config.countdownCardEnabled,
+            onToggle = { state.onToggle(context, "countdown", it) }
+        )
 
-            // ---------------- سؤال اليوم صباحًا ----------------
-            TimedToggleCard(
-                state = state,
-                spec = TimedToggleSpec(
-                    title = "سؤال اليوم صباحًا",
-                    description = "كل صباح يصلك سؤال اليوم على شاشة القفل بنصّه ومادته، والنقر عليه يفتح شاشة «التحدي اليومي» " +
-                        "لحلّه فورًا. يحتاج بنوكًا محمّلة على جهازك.",
-                    kind = "question",
-                    pickerTarget = "question"
-                ),
-                enabled = config.questionEnabled,
-                timeLabel = notificationFmtTime(config.questionHour, config.questionMinute)
-            )
-
-            // ---------------- بطاقة العدّاد الدائمة ----------------
-            ToggleCard(
-                title = "بطاقة العدّاد على شاشة القفل",
-                description =
-                    "بطاقة ثابتة صامتة أعلى إشعارات القفل: كم بقي على الامتحان الوطني وشريط تقدم هدف اليوم — تتحدث " +
-                        "وحدها عند منتصف الليل وبعد جلساتك وعند فتح التطبيق.",
-                enabled = config.countdownCardEnabled,
-                onToggle = { state.onToggle(context, "countdown", it) }
-            )
-
-            // ---------------- شريط التركيز الحي ----------------
-            ToggleCard(
-                title = "شريط التركيز على شاشة القفل",
-                description = "أثناء جلسة التركيز (البومودورو) يعيش عدّادها على شاشة القفل مع زرّي إيقاف مؤقت وإنهاء، والجلسة لا تموت إذا أُغلق التطبيق.",
-                enabled = config.focusBarEnabled,
-                onToggle = { state.onToggle(context, "focusbar", it) }
-            )
-        }
+        // ---------------- شريط التركيز الحي ----------------
+        ToggleCard(
+            title = "شريط التركيز على شاشة القفل",
+            description = "أثناء جلسة التركيز (البومودورو) يعيش عدّادها على شاشة القفل مع زرّي إيقاف مؤقت وإنهاء، والجلسة لا تموت إذا أُغلق التطبيق.",
+            enabled = config.focusBarEnabled,
+            onToggle = { state.onToggle(context, "focusbar", it) }
+        )
+    }
 }
