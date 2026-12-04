@@ -29,7 +29,7 @@ class ProgressSyncGateTest {
     /** Fingerprint inputs with the shared fixture defaults
      * (bundled — the helper's parameter list is the detekt-flagged
      * structure; every default value is byte-identical). */
-    private class FpSpec {
+    private inner class FpSpec {
         var totalAnswered: Int = 10
         var totalCorrect: Int = 7
         var mistakes: List<SavedMistakeItem> = listOf(mistake("m1", 100L))
