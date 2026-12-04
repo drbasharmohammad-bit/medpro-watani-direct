@@ -246,46 +246,61 @@ internal fun SignInGoogleBlock(state: SignInGateState, env: SignInEnv) {
         shape = RoundedCornerShape(percent = 50),
         contentPadding = PaddingValues(0.dp)
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            if (state.isLoading) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = MaroonPrimary,
-                        strokeWidth = 2.5.dp
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        "جاري تسجيل الدخول...",
-                        fontFamily = TajawalFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp,
-                        color = sy.medpro.watani.ui.theme.DarkMaroonSurface
-                    )
-                }
-            } else {
+        SignInGoogleButtonContent(state)
+    }
+    SignInGoogleConsentBlock(state, env)
+}
+
+/** The Google button's centred content: loading row or label +
+ * "G" (batch 5.7 detekt cure: extracted verbatim from
+ * [SignInGoogleBlock]). */
+@Composable
+private fun SignInGoogleButtonContent(state: SignInGateState) {
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        if (state.isLoading) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = MaroonPrimary,
+                    strokeWidth = 2.5.dp
+                )
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    "تسجيل الدخول عبر Google",
+                    "جاري تسجيل الدخول...",
                     fontFamily = TajawalFontFamily,
                     fontWeight = FontWeight.Medium,
-                    fontSize = 16.sp,
+                    fontSize = 14.sp,
                     color = sy.medpro.watani.ui.theme.DarkMaroonSurface
                 )
-                Icon(
-                    painter = painterResource(R.drawable.ic_google_g),
-                    contentDescription = null,
-                    tint = Color.Unspecified,
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(start = 18.dp)
-                        .size(21.dp)
-                )
             }
+        } else {
+            Text(
+                "تسجيل الدخول عبر Google",
+                fontFamily = TajawalFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 16.sp,
+                color = sy.medpro.watani.ui.theme.DarkMaroonSurface
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_google_g),
+                contentDescription = null,
+                tint = Color.Unspecified,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 18.dp)
+                    .size(21.dp)
+            )
         }
     }
+}
+
+/** The consent row + explainer under the Google button (batch
+ * 5.7 detekt cure: extracted verbatim from [SignInGoogleBlock]). */
+@Composable
+private fun SignInGoogleConsentBlock(state: SignInGateState, env: SignInEnv) {
     Spacer(modifier = Modifier.height(12.dp))
     ConsentCheckboxRow(
         checked = state.consentChecked,

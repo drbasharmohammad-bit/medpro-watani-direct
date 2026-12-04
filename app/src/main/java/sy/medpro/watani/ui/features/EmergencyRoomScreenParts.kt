@@ -20,10 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -33,25 +29,6 @@ import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
-
-/** The emergency-room screen's snapshot state (batch 5.7
- * extraction: the screen's remembered shift state, grouped so the
- * branch children stay within the parameter budget; initial values
- * and mutation sites are the screen's own, verbatim). */
-internal class ErScreenState {
-    var caseIndex by mutableIntStateOf(-1)
-    var nodeId by mutableStateOf<String?>(null)
-    var totalScore by mutableIntStateOf(0)
-    var caseScore by mutableIntStateOf(0)
-    var pendingFeedback by mutableStateOf<ErAction?>(null)
-    var pendingNextNode by mutableStateOf<String?>(null)
-    var pendingOutcome by mutableStateOf<String?>(null)
-    var caseEnded by mutableStateOf(false)
-    var shiftDone by mutableStateOf(false)
-    var mistakes by mutableStateOf<List<ErMistake>>(emptyList())
-    var caseScores by mutableStateOf<List<Pair<String, Int>>>(emptyList())
-    var selectedSpecialty by mutableStateOf("الكل")
-}
 
 internal fun erStartCase(state: ErScreenState, visibleCases: List<ErCase>, index: Int) {
     state.caseIndex = index
@@ -175,22 +152,7 @@ internal fun LazyListScope.erCaseListItems(
             modifier = Modifier.fillMaxWidth()
         ) { Text("محاكاة المناوبة الليلية الإسعافية", fontWeight = FontWeight.Bold) }
     }
-    item {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(specialtyOrder) { spec ->
-                val count = if (spec == "الكل") erCases.size else erCases.count { it.specialty == spec }
-                FilterChip(
-                    selected = state.selectedSpecialty == spec,
-                    onClick = { state.selectedSpecialty = spec },
-                    label = { Text("$spec ($count)", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaroonPrimary,
-                        selectedLabelColor = Color.White
-                    )
-                )
-            }
-        }
-    }
+    erSpecialtyFilterItem(state, erCases, specialtyOrder)
     itemsIndexed(visibleCases) { index, c ->
         Card(shape = RoundedCornerShape(12.dp)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -210,6 +172,31 @@ internal fun LazyListScope.erCaseListItems(
             colors = ButtonDefaults.buttonColors(containerColor = GoldAccent),
             modifier = Modifier.fillMaxWidth()
         ) { Text("ابدأ المناوبة كاملة (${visibleCases.size} حالة)", color = Color.Black, fontWeight = FontWeight.Bold) }
+    }
+}
+
+/** The case-list branch's specialty filter row (batch 5.7
+ * detekt cure: extracted verbatim from [erCaseListItems]). */
+internal fun LazyListScope.erSpecialtyFilterItem(
+    state: ErScreenState,
+    erCases: List<ErCase>,
+    specialtyOrder: List<String>
+) {
+    item {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(specialtyOrder) { spec ->
+                val count = if (spec == "الكل") erCases.size else erCases.count { it.specialty == spec }
+                FilterChip(
+                    selected = state.selectedSpecialty == spec,
+                    onClick = { state.selectedSpecialty = spec },
+                    label = { Text("$spec ($count)", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaroonPrimary,
+                        selectedLabelColor = Color.White
+                    )
+                )
+            }
+        }
     }
 }
 

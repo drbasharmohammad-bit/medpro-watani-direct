@@ -162,15 +162,23 @@ private fun firstAidBookletHasPdfHeader(f: File): Boolean = try {
     } else {
         f.inputStream().use { input ->
             val head = ByteArray(FirstAidRepository.PDF_HEADER_LENGTH)
-            var off = 0
-            while (off < head.size) {
-                val r = input.read(head, off, head.size - off)
-                if (r < 0) break
-                off += r
-            }
+            val off = readFirstAidHeaderBytes(input, head)
             off == head.size && String(head, Charsets.US_ASCII) == "%PDF-"
         }
     }
 } catch (_: Exception) {
     false
+}
+
+/** Reads up to [head].size bytes from [input] into [head]; returns
+ * the number of bytes actually read (batch 5.7 NestedBlockDepth
+ * cure: the read loop of [firstAidBookletHasPdfHeader], verbatim). */
+private fun readFirstAidHeaderBytes(input: java.io.InputStream, head: ByteArray): Int {
+    var off = 0
+    while (off < head.size) {
+        val r = input.read(head, off, head.size - off)
+        if (r < 0) break
+        off += r
+    }
+    return off
 }

@@ -253,7 +253,6 @@ internal fun LibrarySearchField(
 @Composable
 internal fun SubjectsGridScreen(
     subjects: List<LibrarySubject>,
-    viewModel: LibraryViewModel,
     onBackToEntries: () -> Unit,
     onOpenSubject: (String) -> Unit
 ) {

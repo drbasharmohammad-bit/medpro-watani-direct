@@ -112,7 +112,9 @@ object FirstAidSrs {
         val parts = raw?.takeIf { it.isNotBlank() }?.split("|")
         val stage = parts?.getOrNull(0)?.toIntOrNull()
         val dueAtMillis = parts?.getOrNull(1)?.toLongOrNull()
-        return if (parts == null || parts.size < RECORD_FIELD_COUNT || stage == null || dueAtMillis == null) {
+        val missingParts = parts == null || stage == null || dueAtMillis == null
+        val tooShort = parts != null && parts.size < RECORD_FIELD_COUNT
+        return if (missingParts || tooShort) {
             null
         } else {
             FirstAidCardState(

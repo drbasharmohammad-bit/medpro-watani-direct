@@ -76,12 +76,14 @@ fun FirstAidFlashcardsPlayer(
             )
             finished -> FaDeckFinishedBlock(count = cards.size, onClose = onClose)
             else -> FaDeckCardBlock(
-                card = cards[index],
-                index = index,
-                total = cards.size,
-                flipped = flipped,
-                onFlip = { flipped = !flipped },
-                onGrade = { correct -> grade(correct) }
+                FaDeckCardFacts(
+                    card = cards[index],
+                    index = index,
+                    total = cards.size,
+                    flipped = flipped,
+                    onFlip = { flipped = !flipped },
+                    onGrade = { correct -> grade(correct) }
+                )
             )
         }
     }
@@ -113,42 +115,46 @@ private fun FaDeckFinishedBlock(count: Int, onClose: () -> Unit) {
     )
 }
 
+/** The active-card block's inputs (batch 5.7 detekt cure:
+ * §3.1(P) parameter-object grouping for [FaDeckCardBlock]). */
+private data class FaDeckCardFacts(
+    val card: FaDeckCard,
+    val index: Int,
+    val total: Int,
+    val flipped: Boolean,
+    val onFlip: () -> Unit,
+    val onGrade: (Boolean) -> Unit
+)
+
 /** The active-card block: progress, flip card and grade row
  * (batch 5.7 extraction, verbatim). */
 @Composable
-private fun FaDeckCardBlock(
-    card: FaDeckCard,
-    index: Int,
-    total: Int,
-    flipped: Boolean,
-    onFlip: () -> Unit,
-    onGrade: (Boolean) -> Unit
-) {
+private fun FaDeckCardBlock(facts: FaDeckCardFacts) {
     FaProgressBar(
-        fraction = (index + 1).toFloat() / total.toFloat(),
+        fraction = (facts.index + 1).toFloat() / facts.total.toFloat(),
         gold = true,
         modifier = Modifier.padding(top = 6.dp)
     )
     FaCard(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        onClick = onFlip
+        onClick = facts.onFlip
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             FaChip(
-                if (flipped) "الإجابة" else "السؤال — انقر لقلب البطاقة",
+                if (facts.flipped) "الإجابة" else "السؤال — انقر لقلب البطاقة",
                 faGoldTint(), faGoldText()
             )
             Text(
-                if (flipped) card.back else card.front,
+                if (facts.flipped) facts.card.back else facts.card.front,
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 16.sp, lineHeight = 28.sp, color = faInk()
             )
         }
     }
-    if (flipped) {
+    if (facts.flipped) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -157,12 +163,12 @@ private fun FaDeckCardBlock(
                 text = "لا أعرفها",
                 container = faRedTint(), fg = faRedText(),
                 modifier = Modifier.weight(1f)
-            ) { onGrade(false) }
+            ) { facts.onGrade(false) }
             FaGradeButton(
                 text = "أعرفها",
                 container = faGreenTint(), fg = faGreenText(),
                 modifier = Modifier.weight(1f)
-            ) { onGrade(true) }
+            ) { facts.onGrade(true) }
         }
     }
 }

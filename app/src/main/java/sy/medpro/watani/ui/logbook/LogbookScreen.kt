@@ -242,24 +242,7 @@ private data class LogbookListData(
 @Composable
 private fun LogbookListColumn(state: LogbookMainState, data: LogbookListData, syncInfo: LogbookSyncInfo) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        // ترويسة العدّادات + حالة المزامنة
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text("${data.entries.size} حالة موثّقة", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("${data.weekCount} هذا الأسبوع", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                SyncStatusBadge(syncInfo)
-            }
-        }
+        LogbookListHeaderCard(data, syncInfo)
 
         Spacer(Modifier.height(10.dp))
         Button(
@@ -282,27 +265,7 @@ private fun LogbookListColumn(state: LogbookMainState, data: LogbookListData, sy
             modifier = Modifier.fillMaxWidth()
         )
 
-        if (data.presentSpecialties.size > 1) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(vertical = 8.dp)
-            ) {
-                item {
-                    FilterChip(
-                        selected = state.specialtyFilter == null,
-                        onClick = { state.specialtyFilter = null },
-                        label = { Text("الكل") }
-                    )
-                }
-                items(data.presentSpecialties) { sp ->
-                    FilterChip(
-                        selected = state.specialtyFilter == sp,
-                        onClick = { state.specialtyFilter = if (state.specialtyFilter == sp) null else sp },
-                        label = { Text(sp) }
-                    )
-                }
-            }
-        }
+        LogbookSpecialtyFilterRow(state, data)
 
         if (data.filtered.isEmpty()) {
             LogbookEmptyState(hasEntries = data.entries.isNotEmpty(), onAdd = { state.showTemplates = true })
@@ -319,6 +282,57 @@ private fun LogbookListColumn(state: LogbookMainState, data: LogbookListData, sy
     }
 }
 
+
+/** The list column's counters + sync header card (batch 5.7
+ * detekt cure: extracted verbatim from [LogbookListColumn]). */
+@Composable
+private fun LogbookListHeaderCard(data: LogbookListData, syncInfo: LogbookSyncInfo) {
+    // ترويسة العدّادات + حالة المزامنة
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text("${data.entries.size} حالة موثّقة", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("${data.weekCount} هذا الأسبوع", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SyncStatusBadge(syncInfo)
+        }
+    }
+}
+
+/** The list column's specialty filter row (batch 5.7 detekt
+ * cure: extracted verbatim from [LogbookListColumn]). */
+@Composable
+private fun LogbookSpecialtyFilterRow(state: LogbookMainState, data: LogbookListData) {
+    if (data.presentSpecialties.size > 1) {
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(vertical = 8.dp)
+        ) {
+            item {
+                FilterChip(
+                    selected = state.specialtyFilter == null,
+                    onClick = { state.specialtyFilter = null },
+                    label = { Text("الكل") }
+                )
+            }
+            items(data.presentSpecialties) { sp ->
+                FilterChip(
+                    selected = state.specialtyFilter == sp,
+                    onClick = { state.specialtyFilter = if (state.specialtyFilter == sp) null else sp },
+                    label = { Text(sp) }
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun SyncStatusBadge(info: LogbookSyncInfo) {

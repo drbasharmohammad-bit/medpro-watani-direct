@@ -35,7 +35,10 @@ object RestoreResponse {
         }
         val token = json?.optString("token", "") ?: ""
         val code = json?.optString("code", "") ?: ""
-        return if (json != null && json.optBoolean("ok", false) && token.isNotBlank() && code.isNotBlank()) {
+        val okFlag = json?.optBoolean("ok", false) == true
+        val credentialsPresent = token.isNotBlank() && code.isNotBlank()
+        val success = json != null && okFlag && credentialsPresent
+        return if (success) {
             RestoredActivation(token, code, parseExpiresAt(json))
         } else {
             null

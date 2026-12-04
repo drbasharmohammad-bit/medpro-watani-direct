@@ -45,11 +45,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -71,20 +68,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import androidx.compose.foundation.lazy.LazyListScope
-
-/** The logbook editor's snapshot state (batch 5.7 extraction: the
- * editor's remembered values, grouped so the form children stay
- * within the parameter budget; initial values are the editor's
- * own, verbatim). */
-internal class LogbookEditorState(entry: LogbookEntry) {
-    var draft by mutableStateOf(entry)
-    var expanded by mutableStateOf(false)
-    var tagInput by mutableStateOf("")
-    // قذارة حقيقية: هل حرّر المستخدم فعلًا بجلسة المحرّر هذه؟ التفريغ
-    // الأخير مشروط بها — إغلاق بلا تحرير يجب أن يُبقي أي نسخة أحدث
-    // استبدلها جلبٌ أثناء العرض (مراجعة مستقلة N2).
-    var dirty by mutableStateOf(false)
-}
 
 internal fun logbookEditorUpdate(
     state: LogbookEditorState,

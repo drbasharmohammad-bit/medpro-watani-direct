@@ -58,51 +58,21 @@ fun LeadMapScreen(envelope: EcgEnvelope, store: EcgProgressStore, onBack: () -> 
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            // Tablet pass (1.2.5): two governed columns at >=600 dp
-            // window width; one column below it (all phones).
-            if (isMediumWidth()) {
-                entries.withIndex().chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        pair.forEach { (index, entry) ->
-                            Box(modifier = Modifier.weight(1f)) {
-                                LeadMapEntryCard(
-                                    entry = entry,
-                                    isSelected = selected == index,
-                                    wasViewed = viewed.contains(index),
-                                    onSelect = {
-                                        // Sweep fix L-1: one selection action shared by the card
-                                        // and its lead chips — the chips used to carry an empty
-                                        // onClick and only looked interactive.
-                                        selected = index
-                                        viewed = viewed + index
-                                        if (viewed.size + 1 >= entries.size && entries.isNotEmpty()) {
-                                            store.markLeadMapDone()
-                                        }
-                                    }
-                                )
-                            }
-                        }
-                        if (pair.size == 1) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
+            LeadMapEntriesGrid(
+                entries = entries,
+                selected = selected,
+                viewed = viewed,
+                onSelectEntry = { index ->
+                    // Sweep fix L-1: one selection action shared by the card
+                    // and its lead chips — the chips used to carry an empty
+                    // onClick and only looked interactive.
+                    selected = index
+                    viewed = viewed + index
+                    if (viewed.size + 1 >= entries.size && entries.isNotEmpty()) {
+                        store.markLeadMapDone()
                     }
                 }
-            } else {
-                entries.forEachIndexed { index, entry ->
-                    LeadMapEntryCard(
-                        entry = entry,
-                        isSelected = selected == index,
-                        wasViewed = viewed.contains(index),
-                        onSelect = {
-                            selected = index
-                            viewed = viewed + index
-                            if (viewed.size + 1 >= entries.size && entries.isNotEmpty()) {
-                                store.markLeadMapDone()
-                            }
-                        }
-                    )
-                }
-            }
+            )
             if (entries.isNotEmpty() && viewed.size >= entries.size) {
                 Text(
                     "أتممت خريطة الاتجاهات كلها ✓",
@@ -111,6 +81,49 @@ fun LeadMapScreen(envelope: EcgEnvelope, store: EcgProgressStore, onBack: () -> 
                     color = brandInk()
                 )
             }
+        }
+    }
+}
+
+/** The entry-card grid: two governed columns at >=600 dp window
+ * width, one column below it (batch 5.7 detekt cure: extracted
+ * verbatim from [LeadMapScreen]; the per-card selection action is
+ * the screen's own, passed in as [onSelectEntry]). */
+@Composable
+private fun LeadMapEntriesGrid(
+    entries: List<sy.medpro.watani.data.EcgLeadMapDto>,
+    selected: Int?,
+    viewed: Set<Int>,
+    onSelectEntry: (Int) -> Unit
+) {
+    // Tablet pass (1.2.5): two governed columns at >=600 dp
+    // window width; one column below it (all phones).
+    if (isMediumWidth()) {
+        entries.withIndex().chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { (index, entry) ->
+                    Box(modifier = Modifier.weight(1f)) {
+                        LeadMapEntryCard(
+                            entry = entry,
+                            isSelected = selected == index,
+                            wasViewed = viewed.contains(index),
+                            onSelect = { onSelectEntry(index) }
+                        )
+                    }
+                }
+                if (pair.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    } else {
+        entries.forEachIndexed { index, entry ->
+            LeadMapEntryCard(
+                entry = entry,
+                isSelected = selected == index,
+                wasViewed = viewed.contains(index),
+                onSelect = { onSelectEntry(index) }
+            )
         }
     }
 }

@@ -346,7 +346,6 @@ internal fun LibraryVideosContent(
         ) {
             SubjectsGridScreen(
                 subjects = subjectsWithVideos,
-                viewModel = viewModel,
                 onBackToEntries = { onNavigate(LibraryRoute.Entries) },
                 onOpenSubject = { onNavigate(LibraryRoute.Subject(it)) }
             )

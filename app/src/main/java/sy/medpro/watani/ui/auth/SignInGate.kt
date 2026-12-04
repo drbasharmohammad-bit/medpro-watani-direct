@@ -270,73 +270,8 @@ private fun SignInHero(shown: Boolean, context: android.content.Context) {
             // adaptive-icon resources render correctly;
             // painterResource on a mipmap can resolve to the
             // anydpi XML.
-            val appIconBitmap = remember(context) {
-                try {
-                    val drawable = context.packageManager.getApplicationIcon(context.packageName)
-                    val bmp = android.graphics.Bitmap.createBitmap(
-                        ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
-                    )
-                    val canvas = android.graphics.Canvas(bmp)
-                    drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
-                    drawable.draw(canvas)
-                    bmp.asImageBitmap()
-                } catch (e: Exception) {
-                    null
-                }
-            }
-            Box(contentAlignment = Alignment.Center) {
-                // Premium-gold halo behind the logo (brand
-                // accent only — never a yellow UI surface).
-                Box(
-                    modifier = Modifier
-                        .size(300.dp)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(
-                                    GoldAccent.copy(alpha = 0.20f),
-                                    Color.Transparent
-                                )
-                            ),
-                            CircleShape
-                        )
-                )
-                if (appIconBitmap != null) {
-                    Image(
-                        bitmap = appIconBitmap,
-                        contentDescription = "شعار Med Pro",
-                        modifier = Modifier
-                            .size(112.dp)
-                            .shadow(18.dp, RoundedCornerShape(28.dp))
-                            .clip(RoundedCornerShape(28.dp))
-                            .border(
-                                1.dp,
-                                GoldAccent.copy(alpha = DIMMED_ALPHA),
-                                RoundedCornerShape(28.dp)
-                            )
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(112.dp)
-                            .shadow(18.dp, RoundedCornerShape(28.dp))
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(MaroonInk)
-                            .border(
-                                1.dp,
-                                GoldAccent.copy(alpha = DIMMED_ALPHA),
-                                RoundedCornerShape(28.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "M",
-                            color = Color.White,
-                            fontSize = 52.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
+            val appIconBitmap = rememberSignInAppIcon(context)
+            SignInLogoBox(appIconBitmap)
             Spacer(modifier = Modifier.height(20.dp))
             Text(
                 "Med Pro",
@@ -346,6 +281,94 @@ private fun SignInHero(shown: Boolean, context: android.content.Context) {
                 color = TextOnDark
             )
         }
+    }
+}
+
+/** The launcher-icon raster for the hero (batch 5.7 detekt
+ * cure: extracted verbatim from [SignInHero]). */
+// Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S11/T22: sign-in logo decode, same pattern as S1.
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
+@Composable
+private fun rememberSignInAppIcon(context: android.content.Context): androidx.compose.ui.graphics.ImageBitmap? =
+    remember(context) {
+        try {
+            val drawable = context.packageManager.getApplicationIcon(context.packageName)
+            val bmp = android.graphics.Bitmap.createBitmap(
+                ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX, android.graphics.Bitmap.Config.ARGB_8888
+            )
+            val canvas = android.graphics.Canvas(bmp)
+            drawable.setBounds(0, 0, ICON_RASTER_SIZE_PX, ICON_RASTER_SIZE_PX)
+            drawable.draw(canvas)
+            bmp.asImageBitmap()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+/** The hero's logo box: gold halo + icon (or fallback tile)
+ * (batch 5.7 detekt cure: extracted verbatim from [SignInHero]). */
+@Composable
+private fun SignInLogoBox(appIconBitmap: androidx.compose.ui.graphics.ImageBitmap?) {
+    Box(contentAlignment = Alignment.Center) {
+        // Premium-gold halo behind the logo (brand
+        // accent only — never a yellow UI surface).
+        Box(
+            modifier = Modifier
+                .size(300.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            GoldAccent.copy(alpha = 0.20f),
+                            Color.Transparent
+                        )
+                    ),
+                    CircleShape
+                )
+        )
+        if (appIconBitmap != null) {
+            Image(
+                bitmap = appIconBitmap,
+                contentDescription = "شعار Med Pro",
+                modifier = Modifier
+                    .size(112.dp)
+                    .shadow(18.dp, RoundedCornerShape(28.dp))
+                    .clip(RoundedCornerShape(28.dp))
+                    .border(
+                        1.dp,
+                        GoldAccent.copy(alpha = DIMMED_ALPHA),
+                        RoundedCornerShape(28.dp)
+                    )
+            )
+        } else {
+            SignInLogoFallbackBox()
+        }
+    }
+}
+
+/** The hero logo's fallback tile when the launcher icon cannot
+ * be rasterized (batch 5.7 detekt cure: extracted verbatim from
+ * [SignInHero]). */
+@Composable
+private fun SignInLogoFallbackBox() {
+    Box(
+        modifier = Modifier
+            .size(112.dp)
+            .shadow(18.dp, RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaroonInk)
+            .border(
+                1.dp,
+                GoldAccent.copy(alpha = DIMMED_ALPHA),
+                RoundedCornerShape(28.dp)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            "M",
+            color = Color.White,
+            fontSize = 52.sp,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 

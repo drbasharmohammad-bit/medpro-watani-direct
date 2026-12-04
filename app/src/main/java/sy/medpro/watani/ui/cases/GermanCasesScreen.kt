@@ -172,18 +172,7 @@ fun GermanCasesScreen(onBack: () -> Unit) {
     // reloads from disk; failure also reloads, which settles the
     // screen with its error text (the retry calls loadGermanCases).
     val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
-    LaunchedEffect(packState.completedRuns["cases_de.json"]) {
-        if (state.cases.isEmpty() && (packState.completedRuns["cases_de.json"] ?: 0) > 0) {
-            reloadGermanCases(state, context)
-        }
-    }
-    LaunchedEffect(packState.failed, packState.downloading) {
-        if ("cases_de.json" in packState.failed &&
-            "cases_de.json" !in packState.downloading && state.cases.isEmpty()
-        ) {
-            reloadGermanCases(state, context)
-        }
-    }
+    GermanCasesPackEffects(state, context, packState)
 
     if (state.selectedCase != null) {
         CasePlayerScreen(caseItem = state.selectedCase!!, onBack = { state.selectedCase = null }, german = true)
@@ -205,6 +194,28 @@ fun GermanCasesScreen(onBack: () -> Unit) {
                 )
                 else -> GermanCasesList(state, context)
             }
+        }
+    }
+}
+
+/** The pack-download fate effects (batch 5.7 detekt cure:
+ * extracted verbatim from [GermanCasesScreen]). */
+@Composable
+private fun GermanCasesPackEffects(
+    state: GermanCasesState,
+    context: android.content.Context,
+    packState: sy.medpro.watani.data.PackDownloadState
+) {
+    LaunchedEffect(packState.completedRuns["cases_de.json"]) {
+        if (state.cases.isEmpty() && (packState.completedRuns["cases_de.json"] ?: 0) > 0) {
+            reloadGermanCases(state, context)
+        }
+    }
+    LaunchedEffect(packState.failed, packState.downloading) {
+        if ("cases_de.json" in packState.failed &&
+            "cases_de.json" !in packState.downloading && state.cases.isEmpty()
+        ) {
+            reloadGermanCases(state, context)
         }
     }
 }
@@ -305,74 +316,88 @@ private fun GermanCaseCard(caseItem: ClinicalCaseDto, locked: Boolean, onClick: 
             .clickable { onClick() }
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
+            GermanCaseCardHeader(caseItem)
+            Spacer(modifier = Modifier.height(8.dp))
+            GermanCaseTitleBlock(caseItem, locked)
+        }
+    }
+}
+
+/** The case card's header row: specialty chip + XP badge (batch
+ * 5.7 detekt cure: extracted verbatim from [GermanCaseCard]). */
+@Composable
+private fun GermanCaseCardHeader(caseItem: ClinicalCaseDto) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            color = brandInk().copy(alpha = 0.1f),
+            shape = MaterialTheme.shapes.small
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    color = brandInk().copy(alpha = 0.1f),
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (subjectIconRes(caseItem.specialty) != null) {
-                            SubjectIcon(caseItem.specialty, Modifier.size(13.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                        }
-                        Text(
-                            text = caseItem.specialty ?: "Allgemeinmedizin",
-                            color = brandInk(),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
-                        )
-                    }
+                if (subjectIconRes(caseItem.specialty) != null) {
+                    SubjectIcon(caseItem.specialty, Modifier.size(13.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                 }
-                Surface(
-                    color = goldInk().copy(alpha = 0.2f),
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Text(
-                        text = "+${caseItem.xpReward ?: 50} XP",
-                        color = goldInk(),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                Text(
+                    text = caseItem.specialty ?: "Allgemeinmedizin",
+                    color = brandInk(),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp
+                )
+            }
+        }
+        Surface(
+            color = goldInk().copy(alpha = 0.2f),
+            shape = MaterialTheme.shapes.small
+        ) {
+            Text(
+                text = "+${caseItem.xpReward ?: 50} XP",
+                color = goldInk(),
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+/** The case card's LTR title block (batch 5.7 detekt cure:
+ * extracted verbatim from [GermanCaseCard]). */
+@Composable
+private fun GermanCaseTitleBlock(caseItem: ClinicalCaseDto, locked: Boolean) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = caseItem.title ?: "Klinischer Fall",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = brandInk(),
+                    modifier = Modifier.weight(1f)
+                )
+                if (locked) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.Default.Lock,
+                        contentDescription = "Nur für aktivierte Konten",
+                        tint = GoldAccent,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = caseItem.title ?: "Klinischer Fall",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = brandInk(),
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (locked) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(
-                                imageVector = Icons.Default.Lock,
-                                contentDescription = "Nur für aktivierte Konten",
-                                tint = GoldAccent,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = caseItem.presentation ?: "",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                        maxLines = 2
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = caseItem.presentation ?: "",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                maxLines = 2
+            )
         }
     }
 }

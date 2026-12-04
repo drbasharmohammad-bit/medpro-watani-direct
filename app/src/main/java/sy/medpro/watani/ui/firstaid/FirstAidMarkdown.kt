@@ -159,15 +159,8 @@ object FirstAidMarkdownParser {
         return out
     }
 
-    private fun splitRow(line: String): List<String> =
-        line.trim().removePrefix("|").removeSuffix("|")
-            .split("|").map { it.trim() }
-
     private fun isSeparatorRow(cells: List<String>): Boolean =
         cells.isNotEmpty() && cells.all { SEPARATOR_CELL.matches(it) }
-
-    private fun isSimpleBoxText(merged: String): Boolean =
-        merged.startsWith("**اشرحها ببساطة")
 
     /** Splits a simple-box quote into its bold title and body spans:
      * the leading **…** run is the title, the rest the body. */
@@ -311,6 +304,13 @@ object FirstAidMarkdownParser {
         return block to i
     }
 }
+
+private fun splitRow(line: String): List<String> =
+    line.trim().removePrefix("|").removeSuffix("|")
+        .split("|").map { it.trim() }
+
+private fun isSimpleBoxText(merged: String): Boolean =
+    merged.startsWith("**اشرحها ببساطة")
 
 // ---------------------------------------------------------------------
 // Compose renderer (05-reference model): lesson cards with Kufi

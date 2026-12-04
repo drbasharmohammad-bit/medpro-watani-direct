@@ -447,70 +447,9 @@ internal fun AuscQuizTab(
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        "استمع للصوت وحدد النتيجة السريرية الأرجح:",
-                        fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk()
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(shape = MaterialTheme.shapes.medium,
-                        onClick = { onPlay(qClip) },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-                    ) {
-                        Icon(Icons.Default.VolumeUp, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("تشغيل مقطع الصوت للإصغاء")
-                    }
-                    WaveformImage(qClip.waveform, repo)
-                }
-            }
-            state.quizOptions.forEach { opt ->
-                val isSelected = state.selectedOption == opt
-                val correct = qCorrect
-                val bg = when {
-                    state.isSubmitted && opt == correct -> MaterialTheme.colorScheme.primaryContainer
-                    state.isSubmitted && isSelected && opt != correct -> MaterialTheme.colorScheme.errorContainer
-                    isSelected -> MaterialTheme.colorScheme.secondaryContainer
-                    else -> MaterialTheme.colorScheme.surface
-                }
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable(enabled = !state.isSubmitted) { state.selectedOption = opt },
-                    colors = CardDefaults.cardColors(containerColor = bg)
-                ) {
-                    Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = isSelected, onClick = { if (!state.isSubmitted) state.selectedOption = opt })
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(opt, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                    }
-                }
-            }
-            Button(shape = MaterialTheme.shapes.medium,
-                onClick = {
-                    if (state.selectedOption != null) {
-                        state.isSubmitted = true
-                        val isCorrect = state.selectedOption == qCorrect
-                        OfflineStudyVault.recordQuestionAttempt(context, QuestionAttempt(
-                            subjectTitle = "مدرب الإصغاء السريري",
-                            questionId = qClip.id ?: "ausc_${System.currentTimeMillis()}",
-                            questionText = "ما هو التشخيص السريري للإصغاء المطابق؟",
-                            selectedOptionText = state.selectedOption!!,
-                            correctOptionText = qCorrect,
-                            explanation = qAr?.arDescription
-                                ?: "التسجيل الصوتي الحقيقي يعكس: ${qClip.label ?: ""} (${qClip.category})",
-                            isCorrect = isCorrect
-                        ))
-                    }
-                },
-                enabled = state.selectedOption != null && !state.isSubmitted,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-            ) {
-                Text("تأكيد الإجابة", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            }
+            AuscQuizListenCard(qClip, repo, onPlay)
+            AuscQuizOptions(state, qCorrect)
+            AuscQuizSubmitButton(state, context, qClip, qAr, qCorrect)
             if (state.isSubmitted) {
                 Button(shape = MaterialTheme.shapes.medium,
                     onClick = { setupAuscQuiz(state, clips) },
@@ -521,5 +460,97 @@ internal fun AuscQuizTab(
                 }
             }
         }
+    }
+}
+
+/** The quiz tab's listen card (batch 5.7 detekt cure: extracted
+ * verbatim from [AuscQuizTab]). */
+@Composable
+private fun AuscQuizListenCard(
+    qClip: AuscultationClipDto,
+    repo: WataniRepository,
+    onPlay: (AuscultationClipDto) -> Unit
+) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "استمع للصوت وحدد النتيجة السريرية الأرجح:",
+                fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk()
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(shape = MaterialTheme.shapes.medium,
+                onClick = { onPlay(qClip) },
+                colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
+            ) {
+                Icon(Icons.Default.VolumeUp, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("تشغيل مقطع الصوت للإصغاء")
+            }
+            WaveformImage(qClip.waveform, repo)
+        }
+    }
+}
+
+/** The quiz tab's answer option cards (batch 5.7 detekt cure:
+ * extracted verbatim from [AuscQuizTab]). */
+@Composable
+private fun AuscQuizOptions(state: AuscTrainerState, qCorrect: String) {
+    state.quizOptions.forEach { opt ->
+        val isSelected = state.selectedOption == opt
+        val correct = qCorrect
+        val bg = when {
+            state.isSubmitted && opt == correct -> MaterialTheme.colorScheme.primaryContainer
+            state.isSubmitted && isSelected && opt != correct -> MaterialTheme.colorScheme.errorContainer
+            isSelected -> MaterialTheme.colorScheme.secondaryContainer
+            else -> MaterialTheme.colorScheme.surface
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth().clickable(enabled = !state.isSubmitted) { state.selectedOption = opt },
+            colors = CardDefaults.cardColors(containerColor = bg)
+        ) {
+            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = isSelected, onClick = { if (!state.isSubmitted) state.selectedOption = opt })
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(opt, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+    }
+}
+
+/** The quiz tab's submit button (batch 5.7 detekt cure:
+ * extracted verbatim from [AuscQuizTab]). */
+@Composable
+private fun AuscQuizSubmitButton(
+    state: AuscTrainerState,
+    context: Context,
+    qClip: AuscultationClipDto,
+    qAr: AuscultationArClipDto?,
+    qCorrect: String
+) {
+    Button(shape = MaterialTheme.shapes.medium,
+        onClick = {
+            if (state.selectedOption != null) {
+                state.isSubmitted = true
+                val isCorrect = state.selectedOption == qCorrect
+                OfflineStudyVault.recordQuestionAttempt(context, QuestionAttempt(
+                    subjectTitle = "مدرب الإصغاء السريري",
+                    questionId = qClip.id ?: "ausc_${System.currentTimeMillis()}",
+                    questionText = "ما هو التشخيص السريري للإصغاء المطابق؟",
+                    selectedOptionText = state.selectedOption!!,
+                    correctOptionText = qCorrect,
+                    explanation = qAr?.arDescription
+                        ?: "التسجيل الصوتي الحقيقي يعكس: ${qClip.label ?: ""} (${qClip.category})",
+                    isCorrect = isCorrect
+                ))
+            }
+        },
+        enabled = state.selectedOption != null && !state.isSubmitted,
+        modifier = Modifier.fillMaxWidth().height(50.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
+    ) {
+        Text("تأكيد الإجابة", fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }

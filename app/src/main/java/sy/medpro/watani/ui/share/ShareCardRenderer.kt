@@ -43,6 +43,16 @@ import java.io.FileOutputStream
  * smallest size, the question text is truncated with "…" (documented
  * behaviour) rather than letting content spill over the footer.
  */
+/** The option-card draw inputs of [ShareCardRenderer] (batch 5.7
+ * detekt cure: §3.1(P) parameter-object grouping for
+ * drawShareOptions). */
+private data class ShareOptionsSpec(
+    val labels: List<String>,
+    val oLayouts: List<StaticLayout>,
+    val optionSize: Float,
+    val startY: Float
+)
+
 object ShareCardRenderer {
     const val WIDTH = 1080
     const val HEIGHT = 1350
@@ -124,9 +134,6 @@ private const val DOT_RADIUS_PX = 5f
 private const val FOOTER_DOT_OFFSET_PX = 120f
 
 
-    private fun loadTypeface(context: Context, resId: Int): Typeface? =
-        try { ResourcesCompat.getFont(context, resId) } catch (_: Exception) { null }
-
     /** Thmanyah Sans first (regular + bold OTF in res/font); when the OTF
      * cannot be loaded on a device, fall back to the bundled Noto Sans Arabic. */
     private fun fonts(context: Context): Pair<Typeface, Typeface> {
@@ -139,32 +146,6 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         return regular to bold
     }
 
-    private fun textPaint(typeface: Typeface, size: Float, color: Int, bold: Boolean = false): TextPaint {
-        return TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.typeface = if (bold) Typeface.create(typeface, Typeface.BOLD) else typeface
-            textSize = size
-            this.color = color
-        }
-    }
-
-    private fun layout(text: String, paint: TextPaint, width: Int, lineSpacing: Float = 1.35f): StaticLayout {
-        val builder = StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setTextDirection(TextDirectionHeuristics.RTL)
-            .setLineSpacing(0f, lineSpacing)
-            .setIncludePad(false)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            // D-20 lint fix: setBreakStrategy's constant set is
-            // LineBreaker's (Layout.BREAK_STRATEGY_* was the wrong
-            // constant family — same int value, wrong type). The
-            // LineBreaker constant is a compile-time inlined int,
-            // so referencing it here loads no API-29 class on
-            // older devices.
-            builder.setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY)
-                .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
-        }
-        return builder.build()
-    }
 
     fun render(context: Context, question: QuestionDto, subjectLabel: String): Bitmap {
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
@@ -196,7 +177,7 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         canvas.restore()
         y += qLayout.height + QUESTION_BOTTOM_GAP_PX
 
-        drawShareOptions(canvas, bold, labels, oLayouts, optionSize, y)
+        drawShareOptions(canvas, bold, ShareOptionsSpec(labels, oLayouts, optionSize, y))
 
         drawShareFooter(canvas, regular, bold, contentWidth)
 
@@ -299,20 +280,17 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
     private fun drawShareOptions(
         canvas: Canvas,
         bold: Typeface,
-        labels: List<String>,
-        oLayouts: List<StaticLayout>,
-        optionSize: Float,
-        startY: Float
+        spec: ShareOptionsSpec
     ) {
-        var y = startY
+        var y = spec.startY
     // ---- option cards ----
     val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = MAROON; alpha = BORDER_ALPHA; style = Paint.Style.STROKE; strokeWidth = BORDER_STROKE_PX
     }
     val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = MAROON }
-    oLayouts.forEachIndexed { i, _ ->
-        val oLayout = oLayouts[i]
+    spec.oLayouts.forEachIndexed { i, _ ->
+        val oLayout = spec.oLayouts[i]
         val cardH = oLayout.height + CARD_VERTICAL_PADDING_PX
         val rect = RectF(PADDING, y, WIDTH - PADDING, y + cardH)
         canvas.drawRoundRect(rect, CARD_CORNER_RADIUS_PX, CARD_CORNER_RADIUS_PX, cardPaint)
@@ -322,8 +300,8 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         val badgeCy = y + cardH / 2f
         canvas.drawCircle(badgeCx, badgeCy, BADGE_RADIUS_PX, badgePaint)
         val badgeLayout = layout(
-            labels[i],
-            textPaint(bold, optionSize * OPTION_TEXT_SCALE, Color.WHITE, bold = true),
+            spec.labels[i],
+            textPaint(bold, spec.optionSize * OPTION_TEXT_SCALE, Color.WHITE, bold = true),
             OPTION_LETTER_BOX_SIZE_PX,
             lineSpacing = 1.0f
         )
@@ -379,11 +357,6 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         return (WIDTH - (PADDING * 2) - TEXT_WIDTH_LOGO_RESERVE_PX - WIDGET_TEXT_RESERVE_PX).toInt()
     }
 
-    private fun totalBodyHeight(qLayout: StaticLayout, oLayouts: List<StaticLayout>): Int {
-        var h = qLayout.height + QUESTION_BOTTOM_GAP_INT_PX
-        oLayouts.forEach { h += it.height + CARD_VERTICAL_PADDING_INT_PX + CARD_GAP_INT_PX }
-        return h
-    }
 
     /** Very faint gold geometry: concentric arcs + dot grids in corners. */
     private fun drawDecoration(canvas: Canvas) {
@@ -425,4 +398,37 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY_PERCENT, out) }
         return file
     }
+}
+
+private fun loadTypeface(context: Context, resId: Int): Typeface? =
+    try { ResourcesCompat.getFont(context, resId) } catch (_: Exception) { null }
+private fun textPaint(typeface: Typeface, size: Float, color: Int, bold: Boolean = false): TextPaint {
+    return TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.typeface = if (bold) Typeface.create(typeface, Typeface.BOLD) else typeface
+        textSize = size
+        this.color = color
+    }
+}
+private fun layout(text: String, paint: TextPaint, width: Int, lineSpacing: Float = 1.35f): StaticLayout {
+    val builder = StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
+        .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+        .setTextDirection(TextDirectionHeuristics.RTL)
+        .setLineSpacing(0f, lineSpacing)
+        .setIncludePad(false)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        // D-20 lint fix: setBreakStrategy's constant set is
+        // LineBreaker's (Layout.BREAK_STRATEGY_* was the wrong
+        // constant family — same int value, wrong type). The
+        // LineBreaker constant is a compile-time inlined int,
+        // so referencing it here loads no API-29 class on
+        // older devices.
+        builder.setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY)
+            .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
+    }
+    return builder.build()
+}
+private fun totalBodyHeight(qLayout: StaticLayout, oLayouts: List<StaticLayout>): Int {
+    var h = qLayout.height + QUESTION_BOTTOM_GAP_INT_PX
+    oLayouts.forEach { h += it.height + CARD_VERTICAL_PADDING_INT_PX + CARD_GAP_INT_PX }
+    return h
 }
