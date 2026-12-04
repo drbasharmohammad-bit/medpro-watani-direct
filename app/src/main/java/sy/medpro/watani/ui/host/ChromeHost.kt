@@ -155,60 +155,60 @@ internal fun BottomBarHost(
     onSelectTab: (AppTab) -> Unit
 ) {
     if (!state.readerFullscreen)
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
-            .navigationBarsPadding()
-            // 1.2.67 Girl bars package: in
-            // Girl mode the floating bar is
-            // pink GLASS (GirlBarGlass) with
-            // a soft PINK shadow (the Surface
-            // shadow is switched off and the
-            // tinted modifier shadow replaces
-            // it); other modes unchanged.
-            .then(
-                if (state.girlMode) {
-                    Modifier.shadow(
-                        elevation = 10.dp,
-                        shape = MaterialTheme.shapes.extraLarge,
-                        ambientColor = GirlPetalDeep.copy(alpha = 0.35f),
-                        spotColor = GirlPetalDeep.copy(alpha = 0.35f)
-                    )
-                } else {
-                    Modifier
-                }
-            ),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = if (state.girlMode) GirlBarGlass else MaterialTheme.colorScheme.surface,
-        shadowElevation = if (state.girlMode) 0.dp else 4.dp
-    ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(72.dp)) {
-        // Direction-2 tab icons (Nov 2026): custom
-        // two-tone drawings per tab (TabIcons);
-        // selection is signalled by the sliding gold
-        // indicator at the top of the bar plus the
-        // bold maroon label (the old gold dot under
-        // the label is gone).
-        // Build 1.2.66 — Davidson has NO
-        // bottom-bar tab anymore (the
-        // doctor's order): the bar is the
-        // fixed seven tabs for EVERY
-        // account, and the course's only
-        // entry is the card inside the
-        // Library (DavidsonLibraryEntry,
-        // gated by the same DavidsonAccess
-        // visibility — owner-only while
-        // HIDDEN). While the student is
-        // inside Davidson (entered from
-        // the Library) no bar tab is
-        // selected and the indicator is
-        // not drawn.
-        val tabs = bottomBarTabsList()
-        val cellWidth = maxWidth / tabs.size
-        BottomBarTabs(tabs, cellWidth, state, onSelectTab)
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                .navigationBarsPadding()
+                // 1.2.67 Girl bars package: in
+                // Girl mode the floating bar is
+                // pink GLASS (GirlBarGlass) with
+                // a soft PINK shadow (the Surface
+                // shadow is switched off and the
+                // tinted modifier shadow replaces
+                // it); other modes unchanged.
+                .then(
+                    if (state.girlMode) {
+                        Modifier.shadow(
+                            elevation = 10.dp,
+                            shape = MaterialTheme.shapes.extraLarge,
+                            ambientColor = GirlPetalDeep.copy(alpha = 0.35f),
+                            spotColor = GirlPetalDeep.copy(alpha = 0.35f)
+                        )
+                    } else {
+                        Modifier
+                    }
+                ),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = if (state.girlMode) GirlBarGlass else MaterialTheme.colorScheme.surface,
+            shadowElevation = if (state.girlMode) 0.dp else 4.dp
+        ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(72.dp)) {
+            // Direction-2 tab icons (Nov 2026): custom
+            // two-tone drawings per tab (TabIcons);
+            // selection is signalled by the sliding gold
+            // indicator at the top of the bar plus the
+            // bold maroon label (the old gold dot under
+            // the label is gone).
+            // Build 1.2.66 — Davidson has NO
+            // bottom-bar tab anymore (the
+            // doctor's order): the bar is the
+            // fixed seven tabs for EVERY
+            // account, and the course's only
+            // entry is the card inside the
+            // Library (DavidsonLibraryEntry,
+            // gated by the same DavidsonAccess
+            // visibility — owner-only while
+            // HIDDEN). While the student is
+            // inside Davidson (entered from
+            // the Library) no bar tab is
+            // selected and the indicator is
+            // not drawn.
+            val tabs = bottomBarTabsList()
+            val cellWidth = maxWidth / tabs.size
+            BottomBarTabs(tabs, cellWidth, state, onSelectTab)
+        }
     }
-}
 }
 
 /** The fixed seven bottom-bar tabs (1.2.66). */

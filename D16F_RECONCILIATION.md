@@ -91,3 +91,33 @@ zero behaviour change.
 - All host files ≤ 780 lines and ≤ 10 functions; MainActivity.kt is
   761 lines. No test files touched, no detekt baseline change (stays
   149), no detekt.yml change, no new `@Suppress`.
+
+## Second fix: single SuspiciousIndentation lint error (CI run 47428006925, on head 9cd6e7e)
+
+CI run 47428006925 failed the build job at the Lint step only (compile,
+unit, integration and all emulators green). The lint report carried
+exactly one new error: `SuspiciousIndentation` at
+`ui/host/ChromeHost.kt:158` — the `Surface(` statement of `BottomBarHost`
+sat at the same indentation as its braceless guard
+`if (!state.readerFullscreen)` (line 157).
+
+- Compared against the parent (`git show 18af038:.../MainActivity.kt`,
+  bottomBar body, lines 1658-1659): the parent is braceless too, and its
+  `Surface(` sits at the SAME indentation as the `if` (36 spaces both) —
+  the extraction had in fact preserved the parent's flat shape verbatim;
+  the shape only became lint-visible once the body stood as a top-level
+  function body. (The diagnosis' premise of a deeper parent indent does
+  not hold; recorded here so the record matches the source.)
+- Fix (formatting only): the whole `Surface(...)` statement — lines
+  158-211 of ChromeHost.kt — shifted one level deeper (+4 spaces), so
+  the guarded statement is now visibly inside the `if`. No braces added,
+  no tokens, logic or statement order changed: `git diff -w` on the file
+  is empty.
+- Sweep of all ui/host files for the same braceless-if/flat-body
+  pattern: one further instance exists, unflagged by lint —
+  `ChromeHost.kt:108` `if (!state.readerFullscreen && !state.isLandscape)`
+  with `SlimMainBar(` at the same indentation (identical to the parent's
+  topBar body, lines 1632-1633). Left untouched: lint is comprehensive
+  and reported one error only. The remaining braceless ifs in ui/host
+  (ChromeHost.kt:414, DrawerHost.kt:133, ReferralHost.kt:47) carry their
+  body on the same line and are not this pattern.
