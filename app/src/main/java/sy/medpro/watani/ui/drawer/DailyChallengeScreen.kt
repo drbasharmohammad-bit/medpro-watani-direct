@@ -60,18 +60,6 @@ import sy.medpro.watani.ui.theme.brandInk
 // child composables in this file — verbatim moves; behaviour
 // unchanged.
 
-// The screen's remembered state grouped in one holder so the
-// screen body itself stays small; the values are the screen's
-// own, verbatim.
-internal class DailyChallengeState {
-    var allQuestions by mutableStateOf<List<Pair<String, QuestionDto>>>(emptyList())
-    var selectedQuestion by mutableStateOf<Pair<String, QuestionDto>?>(null)
-    var selectedOptionIndex by mutableStateOf<Int?>(null)
-    var submitted by mutableStateOf(false)
-    // «إظهار الشرح» gate for the daily question's embedded explanation
-    // (build 1.2.3) — same rule as the quiz card.
-    var dailyShowExplanation by mutableStateOf(false)
-}
 
 @Composable
 internal fun DailyChallengeContent(
@@ -110,9 +98,8 @@ internal fun DailyChallengeContent(
         if (state.submitted) {
             DailyChallengeResultCard(
                 q = q,
-                selectedOptionIndex = state.selectedOptionIndex,
+                state = state,
                 correctIdx = correctIdx,
-                dailyShowExplanation = state.dailyShowExplanation,
                 explanationState = explanationState
             ) { state.dailyShowExplanation = true }
         }
@@ -289,12 +276,13 @@ internal fun DailyChallengeOptionCard(
 @Composable
 internal fun DailyChallengeResultCard(
     q: QuestionDto,
-    selectedOptionIndex: Int?,
+    state: DailyChallengeState,
     correctIdx: Int,
-    dailyShowExplanation: Boolean,
     explanationState: ExplanationUiState,
     onShowExplanation: () -> Unit
 ) {
+    val selectedOptionIndex = state.selectedOptionIndex
+    val dailyShowExplanation = state.dailyShowExplanation
     val options = q.options ?: emptyList()
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(modifier = Modifier.padding(14.dp)) {

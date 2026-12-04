@@ -250,7 +250,7 @@ private fun ChaCalculator() {
     var vascular by remember { mutableStateOf(false) }
     var female by remember { mutableStateOf(false) }
     var ageGroup by remember { mutableIntStateOf(0) } // 0: <65, 1: 65-74 (+1), 2: ≥75 (+2)
-    val score = chaScore(chf, htn, dm, stroke, vascular, female, ageGroup)
+    val score = chaScore(ChaFactors(ChaComorbidities(chf, htn, dm, stroke, vascular), female, ageGroup))
     val recommendation = chaRecommendation(female, score)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("مقياس CHA2DS2-VASc (رجفان أذيني) — اختر الموجود لدى المريض:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())

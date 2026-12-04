@@ -39,13 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import sy.medpro.watani.data.ContactLinks
 import sy.medpro.watani.data.ContactLinksStore
-import sy.medpro.watani.data.GuideEnvelope
 import sy.medpro.watani.data.GuideInfoDto
-import sy.medpro.watani.data.PackDownloadManager
-import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 
@@ -54,38 +50,6 @@ import sy.medpro.watani.ui.theme.brandInk
 // support card and the guide-error card are child composables
 // in this file — verbatim moves; behaviour unchanged.
 
-// The screen's guide-pack state and its two guide operations
-// (reloadGuide / loadGuide bodies, verbatim) grouped in one
-// holder so the screen body itself stays small.
-internal class ContactGuideState(
-    private val context: Context,
-    private val scope: kotlinx.coroutines.CoroutineScope
-) {
-    var guideEnvelope by mutableStateOf<GuideEnvelope?>(null)
-    var guideLoadFailed by mutableStateOf(false)
-
-    fun reloadGuide() {
-        scope.launch {
-            val env = loadGuideEnvelopeFromDisk(context)
-            guideEnvelope = env
-            guideLoadFailed = env == null
-        }
-    }
-
-    fun loadGuide() {
-        scope.launch {
-            if (WataniRepository(context).getGuideEnvelope() == null) {
-                // F6: hand the first download to the process-level
-                // manager — the observers reload the card from disk
-                // the moment it lands (or settle the failure flag),
-                // and leaving this screen no longer kills the transfer.
-                PackDownloadManager.startDownload(context, "guide.json")
-            } else {
-                reloadGuide()
-            }
-        }
-    }
-}
 
 @Composable
 fun ContactScreen(onBack: () -> Unit) {

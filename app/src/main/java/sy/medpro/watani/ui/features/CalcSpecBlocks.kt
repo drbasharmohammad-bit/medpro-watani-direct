@@ -209,15 +209,7 @@ private fun NumericSpecBlockRestoreEffect(spec: CalcSpec, values: SnapshotStateM
 private fun NumericSpecBlock(spec: CalcSpec) {
     if (spec.id !in computableSpecIds) return
     val values = rememberSaveable(inputs = arrayOf(spec.id), key = spec.id, saver = calcInputValuesSaver) {
-        mutableStateMapOf<String, String>().apply {
-            spec.inputs.forEach { input ->
-                // Binary inputs start on their "0.0" option when the spec
-                // gives no default, so the choice row and validation agree.
-                val initial = input.default?.toString()
-                    ?: if (input.key == "female" || input.key == "dialysis") "0.0" else ""
-                put(input.key, initial)
-            }
-        }
+        numericSpecInitialValues(spec)
     }
 
     NumericSpecBlockRestoreEffect(spec = spec, values = values)
@@ -242,21 +234,7 @@ private fun NumericSpecBlock(spec: CalcSpec) {
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("جرّب بنفسك — أدخل القيم:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
-        spec.inputs.forEach { input ->
-            if (input.key == "female" || input.key == "dialysis") {
-                NumericBinaryInputRow(
-                    input = input,
-                    selectedValue = values[input.key],
-                    onSelect = { values[input.key] = it }
-                )
-            } else {
-                NumericTextInput(
-                    input = input,
-                    value = values[input.key] ?: "",
-                    onValueChange = { values[input.key] = it }
-                )
-            }
-        }
+        NumericSpecInputRows(spec = spec, values = values)
         NumericOutcomeSurfaces(outcome = outcome, errorText = errorText)
     }
 }
@@ -265,7 +243,7 @@ private fun NumericSpecBlock(spec: CalcSpec) {
  * "0.0"/"1.0", so parsing and the 0–1 range check apply
  * unchanged. */
 @Composable
-private fun NumericBinaryInputRow(
+internal fun NumericBinaryInputRow(
     input: CalcInputSpec,
     selectedValue: String?,
     onSelect: (String) -> Unit
@@ -292,7 +270,7 @@ private fun NumericBinaryInputRow(
 
 /** A numeric spec input rendered as a decimal text field. */
 @Composable
-private fun NumericTextInput(
+internal fun NumericTextInput(
     input: CalcInputSpec,
     value: String,
     onValueChange: (String) -> Unit

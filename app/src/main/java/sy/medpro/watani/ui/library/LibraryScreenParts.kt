@@ -20,6 +20,7 @@ import sy.medpro.watani.data.BookletCatalog
 import sy.medpro.watani.data.BookletDownloadManager
 import sy.medpro.watani.data.BookletProgress
 import sy.medpro.watani.data.ConceptsPackDownloadState
+import sy.medpro.watani.data.LibrarySubject
 import sy.medpro.watani.data.CourseCatalog
 import sy.medpro.watani.data.CoursesRepository
 import sy.medpro.watani.data.WataniRepository
@@ -80,15 +81,23 @@ internal class LibraryScreenCallbacks(
 
 // The concepts-pack values the entries/error branches render,
 // bundled for the same reason.
+internal class ConceptsImagesState(
+    val done: Int,
+    val total: Int,
+    val remaining: Int
+)
+
 internal class ConceptsPanelState(
     val downloading: Boolean,
     val progress: Float,
     val failed: Boolean,
-    val imagesDone: Int,
-    val imagesTotal: Int,
-    val imagesRemaining: Int,
+    val images: ConceptsImagesState,
     val onDownloadClick: () -> Unit
-)
+) {
+    val imagesDone: Int get() = images.done
+    val imagesTotal: Int get() = images.total
+    val imagesRemaining: Int get() = images.remaining
+}
 
 internal fun conceptsPanelOf(
     state: ConceptsPackDownloadState,
@@ -97,16 +106,17 @@ internal fun conceptsPanelOf(
     downloading = state.downloading,
     progress = state.progress,
     failed = state.failed && !state.downloading,
-    imagesDone = state.imagesDone,
-    imagesTotal = state.imagesTotal,
-    imagesRemaining = state.imagesRemaining,
+    images = ConceptsImagesState(
+        done = state.imagesDone,
+        total = state.imagesTotal,
+        remaining = state.imagesRemaining
+    ),
     onDownloadClick = { sy.medpro.watani.data.ConceptsPackManager.startDownload(context) }
 )
 
 @Composable
 internal fun LibraryScreenEffects(
     holder: LibraryScreenState,
-    conceptState: ConceptUnitsState,
     vmState: LibraryUiState,
     conceptsDownloadState: ConceptsPackDownloadState
 ) {
@@ -242,3 +252,39 @@ internal fun LibraryBackHandlers(
         onReaderFullscreenChange?.invoke(false)
     }
 }
+
+// Route-kind predicates of the host dispatch: the branch
+// conditions of LibraryRouteContent, named so the dispatch
+// itself stays a flat priority list.
+internal fun LibraryRoute.isConceptsRoute(): Boolean =
+    this is LibraryRoute.ConceptsSubjects ||
+        this is LibraryRoute.ConceptsTopics ||
+        this is LibraryRoute.ConceptsUnit
+
+internal fun LibraryRoute.isCoursesRoute(): Boolean =
+    this is LibraryRoute.Courses || this is LibraryRoute.CourseDetail
+
+// Everything the route dispatch reads, bundled so the host
+// stays a slim caller (the concepts pair travels together).
+internal class LibraryConceptsInput(
+    val conceptState: ConceptUnitsState,
+    val conceptsDownloadState: ConceptsPackDownloadState
+)
+
+internal class LibraryRouteInput(
+    val holder: LibraryScreenState,
+    val vmState: LibraryUiState,
+    val concepts: LibraryConceptsInput,
+    val subjectsWithVideos: List<LibrarySubject>,
+    val activeSubject: LibrarySubject?,
+    val callbacks: LibraryScreenCallbacks
+)
+
+// The entries list's content inputs, bundled so both the
+// entries content and its items builder stay under the
+// parameter threshold.
+internal class LibraryEntriesInput(
+    val subjectsWithVideos: List<LibrarySubject>,
+    val conceptState: ConceptUnitsState,
+    val panel: ConceptsPanelState
+)

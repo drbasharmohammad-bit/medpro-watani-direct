@@ -216,7 +216,7 @@ object BookletProgress {
         (value as? String)?.split(":")?.takeIf { it.size == 2 }?.let { parts ->
             val page = parts[0].toIntOrNull()
             val total = parts[1].toIntOrNull()
-            if (page != null && total != null && total > 0 && page >= 1) {
+            if ((page ?: 0) >= 1 && (total ?: 0) > 0) {
                 page to total
             } else {
                 null
@@ -404,9 +404,9 @@ object BookletDownloadManager {
         try {
             target.parentFile?.mkdirs()
             coroutineScope {
-                downloadBookletWithRetries(client, calls, path, expectedSize, target, temp) { fraction ->
-                    setState(path, BookletDlState.Downloading(fraction))
-                }
+                downloadBookletWithRetries(BookletDownloadRequest(
+                    client, calls, path, expectedSize, BookletDownloadFiles(target, temp)
+                ) { fraction -> setState(path, BookletDlState.Downloading(fraction)) })
             }
             setState(path, BookletDlState.Downloaded)
         } catch (e: kotlinx.coroutines.CancellationException) {

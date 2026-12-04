@@ -320,15 +320,24 @@ internal fun SubjectGridCardMeta(videosCount: Int, bookletCount: Int, fraction: 
     )
 }
 
-internal class SubjectsGridData(
+internal class SubjectsGridSearchState(
     val searchOpen: Boolean,
     val query: String,
     val searching: Boolean,
-    val results: List<Pair<LibrarySubject, LibraryItem>>,
+    val results: List<Pair<LibrarySubject, LibraryItem>>
+)
+
+internal class SubjectsGridData(
+    val search: SubjectsGridSearchState,
     val totalVideos: Int,
     val totalBooklets: Int,
     val subjectColumns: Int
-)
+) {
+    val searchOpen: Boolean get() = search.searchOpen
+    val query: String get() = search.query
+    val searching: Boolean get() = search.searching
+    val results: List<Pair<LibrarySubject, LibraryItem>> get() = search.results
+}
 
 internal class SubjectsGridCallbacks(
     val onBackToEntries: () -> Unit,

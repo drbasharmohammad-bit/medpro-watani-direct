@@ -55,22 +55,38 @@ internal class SubjectVideosState(
     val downloadErrors: Map<String, String>
 )
 
-internal class SubjectVideosRowState(
-    val viewModel: LibraryViewModel,
+internal class SubjectDownloadMaps(
     val downloadingIds: Set<String>,
     val downloadingProgress: Map<String, Float>,
-    val downloadErrors: Map<String, String>,
+    val downloadErrors: Map<String, String>
+)
+
+internal class SubjectBookletMaps(
     val bookletMetas: Map<String, BookletMeta?>,
     val bookletStates: Map<String, BookletDlState>,
-    val readingFractions: Map<String, Float>,
+    val readingFractions: Map<String, Float>
+)
+
+internal class SubjectVideosRowState(
+    val viewModel: LibraryViewModel,
+    val downloads: SubjectDownloadMaps,
+    val booklets: SubjectBookletMaps,
     val context: Context,
     val subjectName: String?
-)
+) {
+    val downloadingIds: Set<String> get() = downloads.downloadingIds
+    val downloadingProgress: Map<String, Float> get() = downloads.downloadingProgress
+    val downloadErrors: Map<String, String> get() = downloads.downloadErrors
+    val bookletMetas: Map<String, BookletMeta?> get() = booklets.bookletMetas
+    val bookletStates: Map<String, BookletDlState> get() = booklets.bookletStates
+    val readingFractions: Map<String, Float> get() = booklets.readingFractions
+}
 
 internal class SubjectVideosCallbacks(
     val onOpenReader: (LibraryItem, java.io.File?, String?) -> Unit,
     val onOpenError: (String) -> Unit,
-    val onBookletClick: (BookletSheetRequest) -> Unit
+    val onBookletClick: (BookletSheetRequest) -> Unit,
+    val onBack: () -> Unit
 )
 
 @Composable
@@ -230,12 +246,14 @@ internal fun LazyListScope.subjectLinkedGroupItems(
                     downloadingIds = rowState.downloadingIds,
                     downloadProgress = rowState.downloadingProgress[item.id ?: item.fileUrl ?: ""],
                     downloadError = rowState.downloadErrors[item.id ?: item.fileUrl ?: ""],
-                    bookletMeta = path?.let { rowState.bookletMetas[it] },
-                    bookletDlState = path?.let { rowState.bookletStates[it] },
-                    bookletDownloaded = path != null &&
-                        (rowState.bookletStates[path] is BookletDlState.Downloaded ||
-                            BookletDownloadManager.isDownloaded(rowState.context, path)),
-                    bookletReadingFraction = path?.let { rowState.readingFractions[it] } ?: 0f
+                    booklet = LibraryVideoRowBookletState(
+                        bookletMeta = path?.let { rowState.bookletMetas[it] },
+                        bookletDlState = path?.let { rowState.bookletStates[it] },
+                        bookletDownloaded = path != null &&
+                            (rowState.bookletStates[path] is BookletDlState.Downloaded ||
+                                BookletDownloadManager.isDownloaded(rowState.context, path)),
+                        bookletReadingFraction = path?.let { rowState.readingFractions[it] } ?: 0f
+                    )
                 ),
                 viewModel = rowState.viewModel,
                 onOpenReader = { file, url -> callbacks.onOpenReader(item, file, url) },
@@ -270,10 +288,12 @@ internal fun LazyListScope.subjectUnlinkedGroupItems(
                     downloadingIds = rowState.downloadingIds,
                     downloadProgress = rowState.downloadingProgress[item.id ?: item.fileUrl ?: ""],
                     downloadError = rowState.downloadErrors[item.id ?: item.fileUrl ?: ""],
-                    bookletMeta = null,
-                    bookletDlState = null,
-                    bookletDownloaded = false,
-                    bookletReadingFraction = 0f
+                    booklet = LibraryVideoRowBookletState(
+                        bookletMeta = null,
+                        bookletDlState = null,
+                        bookletDownloaded = false,
+                        bookletReadingFraction = 0f
+                    )
                 ),
                 viewModel = rowState.viewModel,
                 onOpenReader = { file, url -> callbacks.onOpenReader(item, file, url) },
@@ -296,8 +316,7 @@ internal fun SubjectVideosList(
     subject: LibrarySubject,
     groups: SubjectVideoGroups,
     rowState: SubjectVideosRowState,
-    callbacks: SubjectVideosCallbacks,
-    onBack: () -> Unit
+    callbacks: SubjectVideosCallbacks
 ) {
     val videos = subject.videos.orEmpty()
     val bookletCount = videos.bookletPaths().size
@@ -311,7 +330,7 @@ internal fun SubjectVideosList(
                 subject = subject,
                 videosCount = videos.size,
                 bookletCount = bookletCount,
-                onBack = onBack,
+                onBack = callbacks.onBack,
                 onToggleSearch = {
                     ui.searchOpen = !ui.searchOpen
                     if (!ui.searchOpen) ui.query = ""

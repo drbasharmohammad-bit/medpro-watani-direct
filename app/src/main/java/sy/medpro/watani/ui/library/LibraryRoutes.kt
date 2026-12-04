@@ -142,12 +142,10 @@ internal fun LibraryCoursesRoute(
 internal fun LibraryErrorContent(
     error: String?,
     conceptState: ConceptUnitsState,
-    conceptsDownloadState: sy.medpro.watani.data.ConceptsPackDownloadState,
-    holder: LibraryScreenState,
+    panel: ConceptsPanelState,
     onNavigate: (LibraryRoute) -> Unit,
     onRetry: () -> Unit
 ) {
-    val panel = conceptsPanelOf(conceptsDownloadState, holder.context)
     if (conceptState.hasPack) {
         Column(
             Modifier.fillMaxSize().padding(16.dp),
@@ -239,7 +237,6 @@ internal fun LibraryBookletReader(
 @Composable
 internal fun LibraryVideoReader(
     reader: LibraryReaderState,
-    viewModel: LibraryViewModel,
     onBack: () -> Unit,
     onReaderFullscreenChange: ((Boolean) -> Unit)?
 ) {
@@ -271,13 +268,10 @@ internal fun LibraryVideoReader(
 @Composable
 internal fun LibraryEntriesContent(
     holder: LibraryScreenState,
-    subjectsWithVideos: List<LibrarySubject>,
-    conceptState: ConceptUnitsState,
-    conceptsDownloadState: sy.medpro.watani.data.ConceptsPackDownloadState,
+    input: LibraryEntriesInput,
     callbacks: LibraryScreenCallbacks,
     onNavigate: (LibraryRoute) -> Unit
 ) {
-    val panel = conceptsPanelOf(conceptsDownloadState, holder.context)
     PullToRefreshBox(
         isRefreshing = holder.isRefreshing,
         onRefresh = {
@@ -292,7 +286,7 @@ internal fun LibraryEntriesContent(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            libraryEntriesItems(holder, subjectsWithVideos, conceptState, panel, callbacks, onNavigate)
+            libraryEntriesItems(holder, input, callbacks, onNavigate)
         }
     }
 }
@@ -380,10 +374,12 @@ internal fun LibrarySubjectPage(
         SubjectVideosScreen(
             state = SubjectVideosState(subject, vmState.downloadingIds, vmState.downloadingProgress, vmState.downloadErrors),
             viewModel = viewModel,
-            onBack = { onNavigate(LibraryRoute.Videos) },
-            onOpenReader = openVideoReader,
-            onOpenError = { holder.openError = it },
-            onBookletClick = { holder.bookletSheet = it }
+            callbacks = SubjectVideosCallbacks(
+                onOpenReader = openVideoReader,
+                onOpenError = { holder.openError = it },
+                onBookletClick = { holder.bookletSheet = it },
+                onBack = { onNavigate(LibraryRoute.Videos) }
+            )
         )
     }
 
@@ -411,4 +407,5 @@ internal fun LibrarySubjectPage(
         )
     }
 }
+
 

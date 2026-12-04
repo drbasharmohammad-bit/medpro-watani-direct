@@ -104,29 +104,27 @@ internal fun activateWithCode(
     scope: CoroutineScope,
     context: Context,
     rawCode: String,
-    setLoading: (Boolean) -> Unit,
-    setStatus: (String) -> Unit,
-    setActivated: (Boolean) -> Unit
+    callbacks: ActivationUiCallbacks
 ) {
     val trimmed = rawCode.trim()
     if (trimmed.isBlank()) {
-        setStatus("يرجى إدخال كود تفعيل صالح أولاً.")
+        callbacks.setStatus("يرجى إدخال كود تفعيل صالح أولاً.")
         return
     }
-    setLoading(true)
-    setStatus("جاري التحقق من الكود عبر الخادم...")
+    callbacks.setLoading(true)
+    callbacks.setStatus("جاري التحقق من الكود عبر الخادم...")
     scope.launch {
         val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
         if (user == null) {
-            setStatus("يرجى تسجيل الدخول أولاً لتفعيل الحساب.")
-            setLoading(false)
+            callbacks.setStatus("يرجى تسجيل الدخول أولاً لتفعيل الحساب.")
+            callbacks.setLoading(false)
             return@launch
         }
         // Exact server error text is returned verbatim on failure.
         val (success, msg) = WorkerActivationApi.activate(context, user, trimmed)
-        setActivated(success)
-        setStatus(msg)
-        setLoading(false)
+        callbacks.setActivated(success)
+        callbacks.setStatus(msg)
+        callbacks.setLoading(false)
     }
 }
 
@@ -135,12 +133,10 @@ internal fun activateWithCode(
 internal fun revokeActivation(
     scope: CoroutineScope,
     context: Context,
-    setLoading: (Boolean) -> Unit,
-    setStatus: (String) -> Unit,
-    setActivated: (Boolean) -> Unit,
+    callbacks: ActivationUiCallbacks,
     onActivationChanged: () -> Unit
 ) {
-    setLoading(true)
+    callbacks.setLoading(true)
     scope.launch {
         // M12 (honest label, see button text): no user-facing revoke
         // endpoint exists in the Worker contract — only the admin
@@ -149,12 +145,12 @@ internal fun revokeActivation(
         // wiped (M4). The server-side binding stays, and the same code
         // can re-activate this device later.
         WorkerActivationApi.clearActivationAndWipe(context)
-        setActivated(false)
-        setStatus(
+        callbacks.setActivated(false)
+        callbacks.setStatus(
             "تمت إزالة التفعيل من هذا الجهاز وحُذف المحتوى المقيّد المنزّل. ملاحظة: خانة الجهاز " +
                 "على الخادم تبقى محجوزة حتى يعيد الإداري ضبطها من اللوحة."
         )
-        setLoading(false)
+        callbacks.setLoading(false)
         // Refresh download badges elsewhere (the wipe removed prefs
         // entries behind the flow).
         onActivationChanged()

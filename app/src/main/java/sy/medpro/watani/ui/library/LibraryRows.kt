@@ -57,16 +57,25 @@ import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 // block and booklet strip are child composables here — verbatim
 // moves; behaviour unchanged.
 
-internal class LibraryVideoRowState(
-    val item: LibraryItem,
-    val downloadingIds: Set<String>,
-    val downloadProgress: Float?,
-    val downloadError: String?,
+internal class LibraryVideoRowBookletState(
     val bookletMeta: BookletMeta?,
     val bookletDlState: BookletDlState?,
     val bookletDownloaded: Boolean,
     val bookletReadingFraction: Float
 )
+
+internal class LibraryVideoRowState(
+    val item: LibraryItem,
+    val downloadingIds: Set<String>,
+    val downloadProgress: Float?,
+    val downloadError: String?,
+    val booklet: LibraryVideoRowBookletState
+) {
+    val bookletMeta: BookletMeta? get() = booklet.bookletMeta
+    val bookletDlState: BookletDlState? get() = booklet.bookletDlState
+    val bookletDownloaded: Boolean get() = booklet.bookletDownloaded
+    val bookletReadingFraction: Float get() = booklet.bookletReadingFraction
+}
 
 /**
  * One video row of the subject page (design .vrow), carrying ALL

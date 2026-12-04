@@ -1,7 +1,6 @@
 package sy.medpro.watani.ui.library
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import sy.medpro.watani.ui.PremiumListSkeleton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -182,97 +181,25 @@ fun LibraryScreen(
     val callbacks = LibraryScreenCallbacks(
         onOpenQuestionById, onOpenDavidson, onRequireActivation, onReaderFullscreenChange
     )
-    LibraryScreenEffects(holder, conceptState, state, conceptsDownloadState)
-    LibraryImagesEffect(holder, conceptState, conceptsDownloadState.completedRuns)
-    LibraryBackHandlers(
-        libraryRoute = libraryRoute,
-        holder = holder,
+    val conceptsInput = LibraryConceptsInput(conceptState, conceptsDownloadState)
+    LibraryScreenBackAndEffects(
+        holder, state, conceptsInput,
+        LibraryScreenNav(libraryRoute, { libraryRoute = it }, onReaderFullscreenChange)
+    )
+
+    val subjectsWithVideos = subjectsWithVideosOf(state)
+    val activeSubject = activeSubjectOf(libraryRoute, subjectsWithVideos)
+
+    // Route resolution in the original priority order
+    // (concepts -> courses -> loading -> error -> booklet
+    // reader -> video reader -> entries -> videos) lives in
+    // LibraryRouteContent (LibraryRoutes.kt).
+    LibraryRouteContent(
+        route = libraryRoute,
+        input = LibraryRouteInput(holder, state, conceptsInput, subjectsWithVideos, activeSubject, callbacks),
         onNavigate = { libraryRoute = it },
         onReaderFullscreenChange = onReaderFullscreenChange
     )
-
-    val subjectsWithVideos = state.library?.subjects.orEmpty()
-        .filter { !it.videos.isNullOrEmpty() }
-    // Subjects grid (design 01) — also the fallback when a saved
-    // Subject route names a subject a refresh has since removed.
-    val activeSubject = (libraryRoute as? LibraryRoute.Subject)?.let { route ->
-        subjectsWithVideos.firstOrNull { it.routeKey() == route.subjectId }
-    }
-
-    // Route resolution in the original priority order: concepts
-    // routes, courses routes, envelope loading, envelope error,
-    // booklet reader, video reader, entries, video routes.
-    when {
-        libraryRoute is LibraryRoute.ConceptsSubjects ||
-            libraryRoute is LibraryRoute.ConceptsTopics ||
-            libraryRoute is LibraryRoute.ConceptsUnit ->
-            LibraryConceptsRoute(
-                route = libraryRoute,
-                conceptState = conceptState,
-                onNavigate = { libraryRoute = it },
-                onOpenQuestionById = onOpenQuestionById
-            )
-        libraryRoute is LibraryRoute.Courses || libraryRoute is LibraryRoute.CourseDetail ->
-            LibraryCoursesRoute(
-                route = libraryRoute,
-                courses = holder.courses,
-                holder = holder,
-                callbacks = callbacks,
-                onNavigate = { libraryRoute = it }
-            )
-        state.isLoading && state.library == null -> {
-            // Premium skeleton (1.2.48, item 10a): only while the
-            // envelope is genuinely absent (library == null); an
-            // installed library renders from cache with no skeleton.
-            PremiumListSkeleton(caption = "جاري تحميل المكتبة...")
-        }
-        state.error != null && state.library == null ->
-            LibraryErrorContent(
-                error = state.error,
-                conceptState = conceptState,
-                conceptsDownloadState = conceptsDownloadState,
-                holder = holder,
-                onNavigate = { libraryRoute = it },
-                onRetry = { viewModel.loadLibrary() }
-            )
-        holder.currentBooklet != null ->
-            LibraryBookletReader(
-                booklet = holder.currentBooklet!!,
-                holder = holder,
-                onReaderFullscreenChange = onReaderFullscreenChange
-            )
-        holder.currentReader != null ->
-            LibraryVideoReader(
-                reader = holder.currentReader!!,
-                viewModel = viewModel,
-                onBack = {
-                    val reader = holder.currentReader
-                    if (reader != null) {
-                        viewModel.closeItem(reader.item)
-                        holder.currentReader = null
-                        onReaderFullscreenChange?.invoke(false)
-                    }
-                },
-                onReaderFullscreenChange = onReaderFullscreenChange
-            )
-        libraryRoute == LibraryRoute.Entries ->
-            LibraryEntriesContent(
-                holder = holder,
-                subjectsWithVideos = subjectsWithVideos,
-                conceptState = conceptState,
-                conceptsDownloadState = conceptsDownloadState,
-                callbacks = callbacks,
-                onNavigate = { libraryRoute = it }
-            )
-        else ->
-            LibraryVideosContent(
-                holder = holder,
-                vmState = state,
-                subjectsWithVideos = subjectsWithVideos,
-                activeSubject = activeSubject,
-                onNavigate = { libraryRoute = it }
-            )
-    }
 }
 
 // =====================================================================
@@ -357,10 +284,12 @@ internal fun SubjectsGridScreen(
         subjects = subjects,
         viewModel = viewModel,
         data = SubjectsGridData(
-            searchOpen = searchOpen,
-            query = query,
-            searching = searching,
-            results = results,
+            search = SubjectsGridSearchState(
+                searchOpen = searchOpen,
+                query = query,
+                searching = searching,
+                results = results
+            ),
             totalVideos = totalVideos,
             totalBooklets = totalBooklets,
             subjectColumns = subjectColumns
@@ -403,10 +332,7 @@ internal enum class SubjectFilter { ALL, DOWNLOADED, WITH_BOOKLET }
 internal fun SubjectVideosScreen(
     state: SubjectVideosState,
     viewModel: LibraryViewModel,
-    onBack: () -> Unit,
-    onOpenReader: (LibraryItem, java.io.File?, String?) -> Unit,
-    onOpenError: (String) -> Unit,
-    onBookletClick: (BookletSheetRequest) -> Unit
+    callbacks: SubjectVideosCallbacks
 ) {
     val context = LocalContext.current
     val subject = state.subject
@@ -439,16 +365,20 @@ internal fun SubjectVideosScreen(
 
     val groups = subjectVideoGroups(videos, ui.filter, ui.query.trim(), viewModel, chapters)
     val rowState = SubjectVideosRowState(
-        viewModel, state.downloadingIds, state.downloadingProgress, state.downloadErrors,
-        bookletMetas, bookletStates, readingFractions, context, subject.name
+        viewModel = viewModel,
+        downloads = SubjectDownloadMaps(
+            state.downloadingIds, state.downloadingProgress, state.downloadErrors
+        ),
+        booklets = SubjectBookletMaps(bookletMetas, bookletStates, readingFractions),
+        context = context,
+        subjectName = subject.name
     )
     SubjectVideosList(
         ui = ui,
         subject = subject,
         groups = groups,
         rowState = rowState,
-        callbacks = SubjectVideosCallbacks(onOpenReader, onOpenError, onBookletClick),
-        onBack = onBack
+        callbacks = callbacks
     )
 }
 

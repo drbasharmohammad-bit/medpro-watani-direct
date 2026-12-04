@@ -122,15 +122,19 @@ internal fun ReverseTrainerContent(state: ReverseTrainerState, modifier: Modifie
                         bestScores = state.bestScores,
                         intruderStreak = state.intruderStreak,
                         intruderBestStreak = state.intruderBestStreak,
-                        systemFilter = state.systemFilter,
-                        patternFilter = state.patternFilter,
-                        difficultyFilter = state.difficultyFilter
+                        filters = ReverseRoundFilters(
+                            systemFilter = state.systemFilter,
+                            patternFilter = state.patternFilter,
+                            difficultyFilter = state.difficultyFilter
+                        )
                     ),
-                    onSystemFilter = { state.systemFilter = it },
-                    onPatternFilter = { state.patternFilter = it },
-                    onDifficultyFilter = { state.difficultyFilter = it },
-                    onPick = { picked -> state.pickRound(picked) },
-                    onMixed = { state.pickMixed(rounds) }
+                    callbacks = ReverseRoundListCallbacks(
+                        onSystemFilter = { state.systemFilter = it },
+                        onPatternFilter = { state.patternFilter = it },
+                        onDifficultyFilter = { state.difficultyFilter = it },
+                        onPick = { picked -> state.pickRound(picked) },
+                        onMixed = { state.pickMixed(rounds) }
+                    )
                 )
             }
         }

@@ -53,19 +53,13 @@ internal fun ScoreItemsList(
         stages.forEach { stage ->
             val stageItems = def.items.filter { it.stage == stage }
             if (stageItems.isNotEmpty()) {
-                Text(stageLabels[stage] ?: stage, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
-                stageItems.forEach { item ->
-                    ScoreItemChips(item = item, allItems = def.items, values = values)
-                }
-                if (scoreAnsweredUnits(stageItems, selections.keys) >= scoreRequiredUnits(stageItems)) {
-                    val stageTotal = stageItems.sumOf { stageItem ->
-                        selections[stageItem.key]?.let { idx -> stageItem.options.getOrNull(idx)?.points ?: 0 } ?: 0
-                    }
-                    Text(
-                        "مجموع ${stageLabels[stage] ?: stage} حتى الآن: $stageTotal",
-                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk()
-                    )
-                }
+                ScoreStageGroup(
+                    stageItems = stageItems,
+                    allItems = def.items,
+                    stageLabel = stageLabels[stage] ?: stage,
+                    values = values,
+                    selections = selections
+                )
             }
         }
         // Items without a stage (or with an unlisted stage) still render,
@@ -74,6 +68,32 @@ internal fun ScoreItemsList(
         def.items.filter { it.stage == null || it.stage !in stagedKeys }.forEach { item ->
             ScoreItemChips(item = item, allItems = def.items, values = values)
         }
+    }
+}
+
+// One stage group of ScoreItemsList: its label, its item chip
+// rows and — once the stage is fully answered — its running
+// total. Extracted verbatim so ScoreItemsList stays flat.
+@Composable
+internal fun ScoreStageGroup(
+    stageItems: List<sy.medpro.watani.ui.clinical.ScoreItem>,
+    allItems: List<sy.medpro.watani.ui.clinical.ScoreItem>,
+    stageLabel: String,
+    values: SnapshotStateMap<String, String>,
+    selections: Map<String, Int>
+) {
+    Text(stageLabel, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+    stageItems.forEach { item ->
+        ScoreItemChips(item = item, allItems = allItems, values = values)
+    }
+    if (scoreAnsweredUnits(stageItems, selections.keys) >= scoreRequiredUnits(stageItems)) {
+        val stageTotal = stageItems.sumOf { stageItem ->
+            selections[stageItem.key]?.let { idx -> stageItem.options.getOrNull(idx)?.points ?: 0 } ?: 0
+        }
+        Text(
+            "مجموع $stageLabel حتى الآن: $stageTotal",
+            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk()
+        )
     }
 }
 
@@ -148,18 +168,26 @@ private fun ScoreIncompleteSurface(
 
 
 /** CHA2DS2-VASc point total of [ChaCalculator]'s factors. */
-internal fun chaScore(
-    chf: Boolean,
-    htn: Boolean,
-    dm: Boolean,
-    stroke: Boolean,
-    vascular: Boolean,
-    female: Boolean,
-    ageGroup: Int
-): Int =
-    (if (chf) 1 else 0) + (if (htn) 1 else 0) + (if (ageGroup == 2) 2 else 0) +
-        (if (dm) 1 else 0) + (if (stroke) 2 else 0) + (if (vascular) 1 else 0) +
-        (if (ageGroup == 1) 1 else 0) + (if (female) 1 else 0)
+internal class ChaComorbidities(
+    val chf: Boolean,
+    val htn: Boolean,
+    val dm: Boolean,
+    val stroke: Boolean,
+    val vascular: Boolean
+)
+
+internal class ChaFactors(
+    val comorbidities: ChaComorbidities,
+    val female: Boolean,
+    val ageGroup: Int
+)
+
+internal fun chaScore(factors: ChaFactors): Int =
+    (if (factors.comorbidities.chf) 1 else 0) + (if (factors.comorbidities.htn) 1 else 0) +
+        (if (factors.ageGroup == 2) 2 else 0) +
+        (if (factors.comorbidities.dm) 1 else 0) + (if (factors.comorbidities.stroke) 2 else 0) +
+        (if (factors.comorbidities.vascular) 1 else 0) +
+        (if (factors.ageGroup == 1) 1 else 0) + (if (factors.female) 1 else 0)
 
 /** CHA2DS2-VASc anticoagulation recommendation for [score]. */
 internal fun chaRecommendation(female: Boolean, score: Int): String = when {
@@ -171,51 +199,7 @@ internal fun chaRecommendation(female: Boolean, score: Int): String = when {
     else -> "يُستطب مضاد التخثر الفموي (NOAC)."
 }
 
-
-// Strict validation — the first failing input in spec order wins and the
-// compute layer is not called at all: blank, non-numeric and non-finite
-// values are rejected (a pasted "NaN"/"Infinity" parses as a Double, so
-// isFinite() is checked explicitly), and so is any value outside the
-// spec's min/max (a null bound means no bound on that side). No failure
-// is silent anymore: every one renders the error surface in
-// [NumericSpecBlock]. (Wave 5 cluster 5 batch 5.2: the loop is
-// condition-guarded instead of break-guarded — the same first-error
-// semantics with no jump statements.)
+// The outcome of validateCalcInputs (CalcNumericParts.kt):
+// the first validation error in spec order, or null, and the
+// values that parsed cleanly before it.
 internal class CalcInputValidation(val error: String?, val parsed: Map<String, Double>)
-
-internal fun validateCalcInputs(spec: CalcSpec, values: Map<String, String>): CalcInputValidation {
-    var inputError: String? = null
-    val parsed = mutableMapOf<String, Double>()
-    var index = 0
-    while (index < spec.inputs.size && inputError == null) {
-        val input = spec.inputs[index]
-        val label = calcInputDisplayLabel(input)
-        val raw = values[input.key].orEmpty()
-        inputError = when {
-            raw.isBlank() -> "حقل «$label» فارغ — أدخل قيمة رقمية"
-            else -> {
-                val number = raw.toDoubleOrNull()
-                when {
-                    number == null || !number.isFinite() ->
-                        "قيمة «$label» غير صالحة — أدخل رقمًا صحيحًا"
-                    isOutOfRange(number, input) -> {
-                        val range = when {
-                            input.min != null && input.max != null ->
-                                "(${formatCalcBound(input.min)} – ${formatCalcBound(input.max)})"
-                            input.min != null -> "(الحد الأدنى ${formatCalcBound(input.min)})"
-                            else -> "(الحد الأقصى ${formatCalcBound(input.max!!)})"
-                        }
-                        "قيمة «$label» خارج المجال المسموح $range"
-                    }
-                    else -> {
-                        parsed[input.key] = number
-                        null
-                    }
-                }
-            }
-        }
-        index++
-    }
-    return CalcInputValidation(inputError, parsed)
-}
-

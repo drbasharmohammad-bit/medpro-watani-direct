@@ -101,13 +101,7 @@ internal fun BuildFeatureRow(
     onToggle: () -> Unit,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    val bg = when {
-        finished && feature.isBelonging() && isSelected -> MaterialTheme.colorScheme.primaryContainer
-        finished && feature.isIntruder() && isSelected -> MaterialTheme.colorScheme.errorContainer
-        finished && feature.isBelonging() && !isSelected -> MaterialTheme.colorScheme.tertiaryContainer
-        isSelected -> MaterialTheme.colorScheme.secondaryContainer
-        else -> MaterialTheme.colorScheme.surface
-    }
+    val bg = buildFeatureRowBackground(feature = feature, isSelected = isSelected, finished = finished)
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = bg),
@@ -124,6 +118,23 @@ internal fun BuildFeatureRow(
             }
         }
     }
+}
+
+// The row's background decision of BuildFeatureRow, extracted
+// verbatim so the row itself stays under the complexity
+// threshold: finished rows are tinted by belonging/intruder
+// and selection, live rows only by selection.
+@Composable
+internal fun buildFeatureRowBackground(
+    feature: ReverseFeatureDto,
+    isSelected: Boolean,
+    finished: Boolean
+): androidx.compose.ui.graphics.Color = when {
+    finished && feature.isBelonging() && isSelected -> MaterialTheme.colorScheme.primaryContainer
+    finished && feature.isIntruder() && isSelected -> MaterialTheme.colorScheme.errorContainer
+    finished && feature.isBelonging() && !isSelected -> MaterialTheme.colorScheme.tertiaryContainer
+    isSelected -> MaterialTheme.colorScheme.secondaryContainer
+    else -> MaterialTheme.colorScheme.surface
 }
 
 @Composable

@@ -15,9 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -35,14 +32,6 @@ import sy.medpro.watani.ui.theme.lineColor
 // verbatim moves; the five slider values live in one holder so
 // the cards take a single parameter.
 
-/** The ABG lab's five slider values, hoisted by AbgLabScreen. */
-internal class AbgInputState {
-    var ph by mutableFloatStateOf(DEFAULT_PH)
-    var pco2 by mutableFloatStateOf(DEFAULT_PCO2)
-    var hco3 by mutableFloatStateOf(DEFAULT_HCO3)
-    var na by mutableFloatStateOf(DEFAULT_NA)
-    var cl by mutableFloatStateOf(DEFAULT_CL)
-}
 
 @Composable
 internal fun AbgHeaderCard() {

@@ -124,23 +124,16 @@ fun ActivationScreen(onBack: () -> Unit, onActivationChanged: () -> Unit = {}) {
                     isLoading = isLoading,
                     onCodeChange = { code = it },
                     onActivate = {
-                        activateWithCode(
-                            scope, context, code,
-                            setLoading = { isLoading = it },
-                            setStatus = { statusMessage = it },
-                            setActivated = { isActivated = it }
-                        )
+                        activateWithCode(scope, context, code, ActivationUiCallbacks(
+                            { isLoading = it }, { statusMessage = it }, { isActivated = it }
+                        ))
                     }
                 )
             } else {
                 ActivationRevokeButton(isLoading = isLoading) {
-                    revokeActivation(
-                        scope, context,
-                        setLoading = { isLoading = it },
-                        setStatus = { statusMessage = it },
-                        setActivated = { isActivated = it },
-                        onActivationChanged = onActivationChanged
-                    )
+                    revokeActivation(scope, context, ActivationUiCallbacks(
+                        { isLoading = it }, { statusMessage = it }, { isActivated = it }
+                    ), onActivationChanged)
                 }
             }
         }

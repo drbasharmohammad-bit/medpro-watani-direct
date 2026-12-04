@@ -10,6 +10,8 @@ import okhttp3.Response
 import okhttp3.ResponseBody
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
@@ -33,32 +35,42 @@ internal enum class BookletAttemptOutcome {
     STALE_PARTIAL
 }
 
+/** The two files of one booklet download: the install target
+ * and its resumable temp partial. */
+internal class BookletDownloadFiles(
+    val target: File,
+    val temp: File
+)
+
+/** One booklet download request: the manager's client and
+ * in-flight call registry, the catalog path and expected size,
+ * the target/temp pair and the progress callback, bundled so
+ * the attempt family stays under the parameter threshold. */
+internal class BookletDownloadRequest(
+    val client: OkHttpClient,
+    val calls: ConcurrentHashMap<String, Call>,
+    val path: String,
+    val expectedSize: Long,
+    val files: BookletDownloadFiles,
+    val onProgress: (Float) -> Unit
+)
+
 /** The bounded retry loop of one booklet download: repeats
  * [attemptBookletDownloadOnce] until it installs, converting a
  * stale partial and every IOException into the shared
  * attempt/backoff bookkeeping of the original loop. */
 internal suspend fun CoroutineScope.downloadBookletWithRetries(
-    client: OkHttpClient,
-    calls: ConcurrentHashMap<String, Call>,
-    path: String,
-    expectedSize: Long,
-    target: File,
-    temp: File,
-    onProgress: (Float) -> Unit
+    request: BookletDownloadRequest
 ) {
     var attempt = 0
     var lastError: Exception? = null
     var installed = false
     while (!installed) {
         try {
-            when (
-                attemptBookletDownloadOnce(
-                    client, calls, path, expectedSize, target, temp, onProgress
-                )
-            ) {
+            when (attemptBookletDownloadOnce(request)) {
                 BookletAttemptOutcome.INSTALLED -> installed = true
                 BookletAttemptOutcome.STALE_PARTIAL -> {
-                    temp.delete()
+                    request.files.temp.delete()
                     attempt++
                     bookletRetryOrThrow(
                         attempt, lastError ?: IOException("تعذر إكمال تنزيل الكتيّب")
@@ -88,14 +100,15 @@ private suspend fun bookletRetryOrThrow(attempt: Int, error: Exception) {
  * verify it in place when a previous attempt completed it and
  * died before installing), then run one HTTP fetch. */
 internal suspend fun CoroutineScope.attemptBookletDownloadOnce(
-    client: OkHttpClient,
-    calls: ConcurrentHashMap<String, Call>,
-    path: String,
-    expectedSize: Long,
-    target: File,
-    temp: File,
-    onProgress: (Float) -> Unit
+    request: BookletDownloadRequest
 ): BookletAttemptOutcome {
+    val client = request.client
+    val calls = request.calls
+    val path = request.path
+    val expectedSize = request.expectedSize
+    val target = request.files.target
+    val temp = request.files.temp
+    val onProgress = request.onProgress
     var offset = if (temp.exists()) temp.length() else 0L
     if (expectedSize > 0 && offset > expectedSize) {
         temp.delete()
@@ -156,7 +169,14 @@ internal suspend fun CoroutineScope.handleBookletResponse(
                     RangeResumePolicy.AppendDecision.APPEND
                 val totalBytes = bookletTotalBytes(response, body, append, expectedSize)
                 copyBookletBodyToTemp(
-                    body, temp, append, if (!append) 0L else offset, totalBytes, onProgress
+                    body,
+                    BookletCopySpec(
+                        temp = temp,
+                        append = append,
+                        offset = if (!append) 0L else offset,
+                        totalBytes = totalBytes,
+                        onProgress = onProgress
+                    )
                 )
                 false
             }
@@ -179,42 +199,62 @@ private fun bookletTotalBytes(
     else -> -1L
 }
 
+/** The copy parameters of one booklet download attempt: the
+ * temp file, whether to append (Range resume), the resume
+ * offset, the expected byte total and the progress callback. */
+internal class BookletCopySpec(
+    val temp: File,
+    val append: Boolean,
+    val offset: Long,
+    val totalBytes: Long,
+    val onProgress: (Float) -> Unit
+)
+
 /** Streams [body] into the temp file (appending on a Range
  * resume), reporting progress and failing on a short read. */
 internal suspend fun CoroutineScope.copyBookletBodyToTemp(
     body: ResponseBody,
-    temp: File,
-    append: Boolean,
-    offset: Long,
-    totalBytes: Long,
-    onProgress: (Float) -> Unit
+    spec: BookletCopySpec
 ) {
     body.byteStream().use { input ->
-        FileOutputStream(temp, append).use { output ->
-            val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
-            var readSoFar = offset
-            while (true) {
-                if (!isActive) {
-                    throw kotlinx.coroutines.CancellationException(
-                        "cancelled"
-                    )
-                }
-                val n = input.read(buffer)
-                if (n < 0) break
-                output.write(buffer, 0, n)
-                readSoFar += n
-                if (totalBytes > 0) {
-                    onProgress(
-                        (readSoFar.toFloat() / totalBytes.toFloat())
-                            .coerceIn(0f, 1f)
-                    )
-                }
-            }
-            if (totalBytes > 0 && readSoFar != totalBytes) {
+        FileOutputStream(spec.temp, spec.append).use { output ->
+            val readSoFar = pumpBookletBody(input, output, spec)
+            if (spec.totalBytes > 0 && readSoFar != spec.totalBytes) {
                 throw IOException(
-                    "short read: $readSoFar of $totalBytes"
+                    "short read: $readSoFar of ${spec.totalBytes}"
                 )
             }
         }
     }
+}
+
+/** The copy loop of [copyBookletBodyToTemp]: streams until the
+ * input ends, reporting the progress fraction per chunk and
+ * failing fast on cancellation; returns the total byte count
+ * now in the temp file (the resume offset included). */
+private fun CoroutineScope.pumpBookletBody(
+    input: InputStream,
+    output: OutputStream,
+    spec: BookletCopySpec
+): Long {
+    val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
+    var readSoFar = spec.offset
+    while (true) {
+        if (!isActive) {
+            throw kotlinx.coroutines.CancellationException(
+                "cancelled"
+            )
+        }
+        val n = input.read(buffer)
+        if (n < 0) break
+        output.write(buffer, 0, n)
+        readSoFar += n
+        if (spec.totalBytes > 0) {
+            spec.onProgress(
+                (readSoFar.toFloat() / spec.totalBytes.toFloat())
+                    .coerceIn(0f, 1f)
+            )
+        }
+    }
+    return readSoFar
 }

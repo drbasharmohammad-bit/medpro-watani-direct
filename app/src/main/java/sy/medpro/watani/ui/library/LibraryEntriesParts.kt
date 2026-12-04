@@ -29,7 +29,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.ConceptsCardKind
-import sy.medpro.watani.data.LibrarySubject
 import sy.medpro.watani.data.conceptsCardKind
 import sy.medpro.watani.ui.concepts.ConceptUnitsState
 import sy.medpro.watani.ui.concepts.ConceptsDownloadCard
@@ -45,12 +44,13 @@ import sy.medpro.watani.ui.theme.MaroonDeep
 
 internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
     holder: LibraryScreenState,
-    subjectsWithVideos: List<LibrarySubject>,
-    conceptState: ConceptUnitsState,
-    panel: ConceptsPanelState,
+    input: LibraryEntriesInput,
     callbacks: LibraryScreenCallbacks,
     onNavigate: (LibraryRoute) -> Unit
 ) {
+    val subjectsWithVideos = input.subjectsWithVideos
+    val conceptState = input.conceptState
+    val panel = input.panel
     val context = holder.context
     val hasVideos = subjectsWithVideos.isNotEmpty()
     val courses = holder.courses

@@ -44,25 +44,11 @@ import sy.medpro.watani.ui.theme.brandInk
 // rows and the round card are child composables here — verbatim
 // moves; behaviour unchanged.
 
-internal class ReverseRoundListState(
-    val rounds: List<ReverseRoundDto>,
-    val bestScores: Map<String, Pair<Int, Int>>,
-    val intruderStreak: Int,
-    val intruderBestStreak: Int,
-    val systemFilter: String?,
-    val patternFilter: String?,
-    val difficultyFilter: Int?
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReverseRoundList(
     state: ReverseRoundListState,
-    onSystemFilter: (String?) -> Unit,
-    onPatternFilter: (String?) -> Unit,
-    onDifficultyFilter: (Int?) -> Unit,
-    onPick: (ReverseRoundDto) -> Unit,
-    onMixed: () -> Unit
+    callbacks: ReverseRoundListCallbacks
 ) {
     val rounds = state.rounds
     val systems = remember(rounds) { rounds.mapNotNull { it.systemAr }.distinct().sorted() }
@@ -79,17 +65,23 @@ internal fun ReverseRoundList(
             ReverseRoundListHeader(
                 intruderStreak = state.intruderStreak,
                 intruderBestStreak = state.intruderBestStreak,
-                onMixed = onMixed
+                onMixed = callbacks.onMixed
             )
         }
         item {
-            ReversePatternFilterRow(patternFilter = state.patternFilter, onPatternFilter = onPatternFilter)
+            ReversePatternFilterRow(patternFilter = state.patternFilter, onPatternFilter = callbacks.onPatternFilter)
         }
         item {
-            ReverseDifficultyFilterRow(difficultyFilter = state.difficultyFilter, onDifficultyFilter = onDifficultyFilter)
+            ReverseDifficultyFilterRow(
+                difficultyFilter = state.difficultyFilter,
+                onDifficultyFilter = callbacks.onDifficultyFilter
+            )
         }
         item {
-            ReverseSystemFilterRow(systems = systems, systemFilter = state.systemFilter, onSystemFilter = onSystemFilter)
+            ReverseSystemFilterRow(
+                systems = systems, systemFilter = state.systemFilter,
+                onSystemFilter = callbacks.onSystemFilter
+            )
         }
         item {
             Text("الجولات (${filtered.size})", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
@@ -105,7 +97,7 @@ internal fun ReverseRoundList(
             ReverseRoundCard(
                 round = round,
                 best = round.id?.let { state.bestScores[it] },
-                onPick = { onPick(round) }
+                onPick = { callbacks.onPick(round) }
             )
         }
     }
