@@ -159,6 +159,7 @@ fun DavidsonChapterScreen(
 
 /** Loads one chapter's home material: its index entry, its
  * full units (cache-first) and the three layers. */
+@Suppress("NestedBlockDepth") // 1.2.73-private: the chapter load ladder (index, units, layers) is one nested decision chain by design.
 private suspend fun davLoadChapter(store: DavidsonStore, lang: String, chapter: Int): DavLoadedChapter? {
     val index = store.loadIndex(lang)
     val chapterDto = index?.let { DavidsonAccess.chapterByNumber(it, chapter) }
@@ -339,6 +340,7 @@ private fun davDones(state: DavChapterState): List<Boolean> = listOf(
         state.caseDone >= state.caseTotal
 )
 
+@Suppress("LongParameterList", "LongMethod") // 1.2.73-private: the hero header takes the chapter state + booklet flag (Wadih has no booklet); splitting it would scatter one header.
 @Composable
 private fun DavHero(
     strings: DavStrings,

@@ -123,6 +123,7 @@ internal fun WataniSectionDownloadRepository.fetchSectionToTemp(
      * WataniSectionDownloadRepository (call site: fetchSectionToTemp
      * in this file).
      */
+@Suppress("LongParameterList") // 1.2.73-private: the fetch takes path + entry + temp + request + progress + test-host flag; bundling them would hide the fetch contract.
 internal fun WataniSectionDownloadRepository.executeSectionFetch(
         path: String,
         entry: ManifestFileEntry,

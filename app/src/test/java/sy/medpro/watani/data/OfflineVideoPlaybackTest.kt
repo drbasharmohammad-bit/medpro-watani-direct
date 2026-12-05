@@ -60,7 +60,7 @@ class OfflineVideoPlaybackTest {
     """.trimIndent()
 
     companion object {
-        private val singleMasterUrl = "https://example.test/lib/vid9/master.m3u8"
+        private const val singleMasterUrl = "https://example.test/lib/vid9/master.m3u8"
         private val singleMasterText = """
             #EXTM3U
             #EXT-X-VERSION:3
@@ -73,7 +73,7 @@ class OfflineVideoPlaybackTest {
         private val segBytes = ByteArray(500) { i -> (i % 251).toByte() }
         private val singleExpectedTotal: Long =
             singleMasterText.toByteArray().size.toLong() + segBytes.size.toLong()
-        private val segUrl = "https://example.test/lib/vid9/seg_000.ts"
+        private const val segUrl = "https://example.test/lib/vid9/seg_000.ts"
     }
 
     // ------------------------------------------------------------------

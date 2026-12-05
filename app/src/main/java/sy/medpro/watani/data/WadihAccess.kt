@@ -12,6 +12,7 @@ package sy.medpro.watani.data
  * Lives in its own file (not DavidsonModels.kt) so that
  * file stays under the C1 800-line cap.
  */
+@Suppress("TooManyFunctions") // 1.2.73-private: mirrors DavidsonAccess exactly (same 12 URL/gate helpers); splitting it would break the mirror.
 object WadihAccess {
 
     /** The owner's sign-in email — the ONLY account that sees

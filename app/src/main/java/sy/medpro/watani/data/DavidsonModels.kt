@@ -619,6 +619,7 @@ object DavidsonAccess {
  * points at the test host in the private build and at the
  * live host in production with no hardcoded host anywhere.
  */
+@Suppress("TooManyFunctions") // 1.2.73-private: a track config is a bundle of URL/path builders (index, unit, figure, manifest, cache) — they belong together.
 data class DavTrack(
     val id: String,
     val baseUrl: String,

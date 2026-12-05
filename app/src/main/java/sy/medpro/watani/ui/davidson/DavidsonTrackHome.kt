@@ -106,6 +106,7 @@ private data class DavChapterCardData(
  * track still downloads as one whole, and the silent
  * revalidation still runs behind the rendered map.
  */
+@Suppress("CyclomaticComplexMethod") // 1.2.73-private: the track screen branches per track (Davidson/Wadih) + download state; the branches are the screen itself, not extractable logic.
 @Composable
 fun DavidsonTrackScreen(
     store: DavidsonStore,
@@ -191,6 +192,7 @@ fun DavidsonTrackScreen(
  * e.g. a corrected title); a structural change applies from
  * the next open instead of swapping content under the
  * student. Returns [base] itself when nothing changed. */
+@Suppress("NestedBlockDepth") // 1.2.73-private: the load/refresh ladder (cache-first, then network) is one nested decision chain by design.
 private suspend fun davLoadTrack(store: DavidsonStore, lang: String, base: DavLoadedTrack? = null): DavLoadedTrack? {
     val displayIndex = davDisplayIndex(store, lang, base)
     return when {

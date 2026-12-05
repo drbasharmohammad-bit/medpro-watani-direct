@@ -40,6 +40,7 @@ internal fun sectionKeyOf(tab: AppTab): SectionKey? = when (tab) {
  * fully-restricted tabs, and the caller applies the side effects
  * (dialog message / activation prompt / tab switch).
  */
+@Suppress("CyclomaticComplexMethod") // 1.2.73-private: the gate branches per tab (Davidson + Wadih owner-aware gates); the branches ARE the gate decision.
 internal fun tabGateDecision(context: Context, tab: AppTab, isActivated: Boolean): TabGateDecision {
     var decision: TabGateDecision? = null
     // Build 1.2.56 — Davidson is owner-aware: while
