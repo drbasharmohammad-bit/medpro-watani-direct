@@ -235,7 +235,8 @@ class OfflineVideoPlaybackTest {
         if (result !is HlsTreeDownloader.Result.Failed) {
             fail("a short tree must fail the size gate, was: $result")
         }
-        assertFalse("a size failure keeps the tree for manual retry", result.terminal)
+        val failed = result as HlsTreeDownloader.Result.Failed
+        assertFalse("a size failure keeps the tree for manual retry", failed.terminal)
         assertEquals(SectionDownloadRetryPolicy.MAX_RETRIES, fake.attemptDelays.size)
         assertEquals(1, fake.segmentCalls[segUrl])
     }
