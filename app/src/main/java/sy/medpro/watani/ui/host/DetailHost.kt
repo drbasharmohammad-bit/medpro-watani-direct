@@ -159,6 +159,10 @@ Box(modifier = Modifier.fillMaxSize()) {
             (screen.english.isNotEmpty() && !screen.uwLangAr),
         sections = screen.sections,
         enrichment = screen.enrichment,
+        // Solve-rate stats (DESIGN.md §3.3 B2): live gateway aggregates
+        // per question id, merged over the UWorld enrichment in the
+        // question list (gateway stats win when present).
+        questionStats = screen.questionStats,
         // 1.2.70 O5: an empty bank quiz can
         // re-download its own section and
         // step back to the subject screen,

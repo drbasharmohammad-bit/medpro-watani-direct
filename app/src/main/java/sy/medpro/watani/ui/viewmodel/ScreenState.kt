@@ -5,6 +5,7 @@ import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.QuizSectionSpan
 import sy.medpro.watani.data.UworldEnglishDto
 import sy.medpro.watani.data.UworldEnrichDto
+import sy.medpro.watani.data.UworldStatsDto
 
 sealed class ScreenState {
     object Home : ScreenState()
@@ -30,6 +31,11 @@ sealed class ScreenState {
          * figures per question id, loaded only for uworld/ quizzes.
          * Empty for every other bank. */
         val enrichment: Map<String, UworldEnrichDto> = emptyMap(),
+        /** Solve-rate stats (DESIGN.md §3.3 B2): live gateway aggregates
+         * per question id — national + university + UWorld alike.
+         * Empty when the gateway had no row for a question (or the user
+         * is not activated / offline). */
+        val questionStats: Map<String, UworldStatsDto> = emptyMap(),
         /** UWorld English sidecar (1.2.65): the proven English
          * original per question id (uworlden/), loaded only for
          * uworld/ quizzes. Questions without a record stay Arabic

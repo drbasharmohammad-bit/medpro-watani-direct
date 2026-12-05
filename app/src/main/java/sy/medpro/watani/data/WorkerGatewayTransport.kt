@@ -118,5 +118,4 @@ object WorkerGatewayTransport {
             WorkerActivationApi.WorkerIdResult(WORKER_RESULT_NETWORK_ERROR, null)
         }
     }
-
 }

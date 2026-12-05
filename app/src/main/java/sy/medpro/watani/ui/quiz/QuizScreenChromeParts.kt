@@ -40,8 +40,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -49,8 +51,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.QuestionDto
+import sy.medpro.watani.data.QuestionReportsSync
 import sy.medpro.watani.data.QuizSectionSpan
 import sy.medpro.watani.data.UworldEnrichDto
+import sy.medpro.watani.data.UworldStatsDto
 import sy.medpro.watani.ui.SlimBarTitle
 import sy.medpro.watani.ui.SlimSubBar
 import sy.medpro.watani.ui.reference.QuickMedicalReferenceModal
@@ -339,7 +343,11 @@ internal class QuizScreenArgs(
     val questions: List<QuestionDto>,
     val sections: List<QuizSectionSpan>,
     val ltr: Boolean,
-    val enrichment: Map<String, UworldEnrichDto>
+    val enrichment: Map<String, UworldEnrichDto>,
+    // Solve-rate stats (DESIGN.md §3.3 B2): live gateway aggregates per
+    // question id. Merged over the enrichment below (gateway stats win
+    // when present); empty means no gateway row for any question.
+    val questionStats: Map<String, UworldStatsDto> = emptyMap()
 )
 
 internal class QuizScreenMeta(
@@ -361,6 +369,16 @@ internal fun QuizScreenScaffold(
     meta: QuizScreenMeta,
     callbacks: QuizScreenCallbacks
 ) {
+    // 1.2.74: flush any pending question reports left by an
+    // earlier offline submit. The flush is a pure local read
+    // when the outbox is empty (no network at all), so opening
+    // a quiz costs nothing when nothing is pending. Voice notes
+    // are local-only (owner correction 15:06, 5 Dec 2026) and
+    // never flush to the server, so there is no voice flush here.
+    val flushContext = LocalContext.current
+    LaunchedEffect(Unit) {
+        QuestionReportsSync.flushPending(flushContext)
+    }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Scaffold(
             topBar = {
@@ -430,7 +448,21 @@ internal fun QuizQuestionList(
                     displayPosition = displayPosition,
                     index = originalIndex,
                     sections = args.sections,
-                    enrichmentOne = args.questions[originalIndex].id?.let { args.enrichment[it] }
+                    // Solve-rate merge (DESIGN.md §3.3 B2): gateway stats
+                    // win when present (this app's own numbers: seed poll
+                    // + collected answers), UWorld figures are preserved
+                    // (their images ride along). A gateway row with no
+                    // percentage yet (< 10 attempts) is dropped here, so
+                    // the block never shows "أجاب N طالبًا" with no
+                    // percentage — it falls back to the UWorld record.
+                    enrichmentOne = args.questions[originalIndex].id?.let { id ->
+                        val gateway = args.questionStats[id]?.takeIf { it.percentCorrect != null }
+                        val uworld = args.enrichment[id]
+                        when {
+                            gateway != null -> UworldEnrichDto(stats = gateway, images = uworld?.images)
+                            else -> uworld
+                        }
+                    }
                 ),
                 meta = QuizItemMeta(meta.sourcePath, meta.subjectName, args.title, args.ltr),
                 onOpenConceptUnit = callbacks.onOpenConceptUnit

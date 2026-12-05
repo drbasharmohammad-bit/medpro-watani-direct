@@ -118,6 +118,13 @@ object WataniGatewaySync {
             OfflineStudyVault.switchAccount(context, user.uid)
             OfflineStudyVault.ensureInitialized(context)
 
+            // Solve-rate collection (DESIGN.md §3.2 A1): flush first
+            // attempts recorded since the last sync. Best-effort and never
+            // fatal to the sync itself: a failure leaves the entries queued
+            // for the next trigger. The pending queue is itself a dirty
+            // signal, so it runs before the ProgressSyncGate check below.
+            flushPendingAnswers(context, user)
+
             // Favorites/notes are per-account too (same leak class).
             val details = readLocalDetails(context, user.uid)
             val favsPrefs = details.favsPrefs
@@ -149,6 +156,32 @@ object WataniGatewaySync {
             // idempotent push in full.
             android.util.Log.w("WataniGatewaySync", "progress sync failed", e)
             lastSyncFailureAtMs = System.currentTimeMillis()
+        }
+    }
+
+    /**
+     * Upload first attempts recorded on this device (OfflineStudyVault queue).
+     * Runs only for activated users — POST /v1/answers rejects anyone else,
+     * so an unactivated account simply keeps its queue until activation.
+     * Entries the server accepted are dropped from the queue; anything else
+     * (network failure, rejection, partial accept) stays queued. The server
+     * also dedupes per (uid, question), so a retry after a lost response is
+     * harmless: the second send is ignored, not double-counted.
+     */
+    private suspend fun flushPendingAnswers(context: Context, user: FirebaseUser) {
+        if (!WorkerActivationApi.isActivated(context)) return
+        val pending = OfflineStudyVault.takePendingAnswers(context, user.uid)
+        if (pending.isEmpty()) return
+        // The server takes ≤ 200 per call; the queue is drained in chunks and
+        // each chunk is dropped only after its own successful reply.
+        for (chunk in pending.chunked(200)) {
+            val resolved = WorkerActivationApi.postAnswers(user, chunk) ?: return
+            if (resolved.isEmpty()) return
+            // Drop exactly the ids the server resolved (stored now, stored
+            // earlier, or owner-blocked). A retried chunk may mix already-stored
+            // entries with new ones — dropping by count would drop the wrong
+            // entries, and dropping nothing would retry the stored ones forever.
+            OfflineStudyVault.dropUploadedAnswers(context, user.uid, resolved.toSet())
         }
     }
 

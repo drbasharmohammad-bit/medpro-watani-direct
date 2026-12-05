@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -28,6 +29,7 @@ import sy.medpro.watani.data.QuizSectionSpan
 import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.data.findConceptUnit
 import sy.medpro.watani.data.getCorrectIndices
+import sy.medpro.watani.ui.explanation.explanationKeyOf
 
 /**
  * Batch 5.4: the per-question lazy item of QuizScreen, its tap
@@ -191,6 +193,19 @@ internal fun recordQuizAttempt(
                 explanation = question.explanation ?: "",
                 isCorrect = isCor
             ))
+            // Solve-rate collection (DESIGN.md §3.2 A1): first attempt
+            // only. No-op when this device already answered the question,
+            // and when the user is not signed in (uid blank) — the
+            // attempt is then counted in the local aggregates only, as
+            // today. The queue is flushed by WataniGatewaySync with the
+            // existing sync triggers.
+            OfflineStudyVault.recordFirstAttempt(
+                context = context,
+                uid = FirebaseAuth.getInstance().currentUser?.uid ?: "",
+                questionId = question.id ?: "${meta.title}_${index + 1}",
+                selectedIndex = optionIndex,
+                isCorrect = isCor,
+            )
             // بنك أخطائي (1.2.5): the SAME central
             // grading point also files a wrong
             // answer — with its full re-askable
@@ -309,6 +324,20 @@ internal fun QuizQuestionItemBody(
             )
             Spacer(modifier = Modifier.height(12.dp))
         }
+        // 1.2.74: the feedback context for the report + voice-note
+        // buttons. The key is the app's canonical question key
+        // (explanationKeyOf); a question with neither id nor qid
+        // falls back to the sitting-stable key the vault uses, so
+        // a report is never dropped for a missing id.
+        val feedbackContext = QuestionFeedbackContext(
+            questionKey = explanationKeyOf(question.id, question.qid)
+                ?: "${meta.title}_${index + 1}",
+            questionId = question.id ?: question.qid?.toString() ?: "",
+            sourcePath = meta.sourcePath ?: "",
+            subject = locals.cardSubjectLabel,
+            title = meta.title,
+            questionTextSnippet = question.text?.take(200) ?: ""
+        )
         QuestionCard(
             questionNumber = args.displayPosition + 1,
             question = question,
@@ -323,6 +352,7 @@ internal fun QuizQuestionItemBody(
             subjectLabel = locals.cardSubjectLabel,
             enrichment = args.enrichmentOne,
             conceptUnitId = locals.conceptUnitId,
+            feedback = feedbackContext,
             onOpenConceptUnit = onOpenConceptUnit,
             onToggleRuleOut = { optIdx ->
                 toggleQuizRuleOut(session, index, locals.selectedOption != null, optIdx)

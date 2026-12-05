@@ -3,6 +3,7 @@ package sy.medpro.watani.ui.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -27,6 +28,7 @@ import sy.medpro.watani.data.FullDawraLock
 import sy.medpro.watani.data.ManifestFileEntry
 import sy.medpro.watani.data.SectionIndex
 import sy.medpro.watani.data.SubjectEnvelope
+import sy.medpro.watani.data.UworldStatsDto
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.data.YearsEnvelope
@@ -235,6 +237,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     internal val activationPromptRequestsFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val activationPromptRequests: SharedFlow<Unit> = activationPromptRequestsFlow.asSharedFlow()
 
+    /**
+     * Solve-rate stats (DESIGN.md §3.3 B2): live gateway aggregates for
+     * this quiz's questions — national + university + UWorld alike.
+     * Cached per question set in memory; a failed fetch keeps the previous
+     * cache (or empty on first open — the block simply stays hidden),
+     * never a crash. Empty when there is no signed-in user or no live
+     * activation. The cache key must identify the question set, not just
+     * the file path: one subject path serves many sessions/years.
+     */
+    private suspend fun loadQuestionStats(
+        cacheKey: String,
+        questions: List<QuestionDto>,
+    ): Map<String, UworldStatsDto> {
+        statsCache[cacheKey]?.let { return it }
+        val user = FirebaseAuth.getInstance().currentUser
+        val loaded =
+            if (user != null && WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)) {
+                WorkerActivationApi.getQuestionStats(user, questions.mapNotNull { it.id }.distinct())
+            } else emptyMap()
+        statsCache[cacheKey] = loaded
+        return loaded
+    }
+
     fun openTopicQuiz(path: String, topicName: String) {
         viewModelScope.launch {
             // M8: re-check the device gate at quiz entry (a debugger
@@ -274,6 +299,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 envelope?.subjectName?.let { repository.getUworldEnglish(it)?.records }
                     ?: emptyMap()
             } else emptyMap()
+            // Solve-rate stats (DESIGN.md §3.3 B2): live gateway
+            // aggregates for this topic's questions — every bank,
+            // not only uworld/ (the enrichment load above stays
+            // exactly as it is: UWorld figures still come from the
+            // dormant uwenrich files).
+            val questionStats = loadQuestionStats(path, questions)
             navigateTo(
                 ScreenState.Quiz(
                     topicName,
@@ -282,6 +313,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     subjectName = envelope?.subjectName,
                     ltr = path.startsWith("questions_en/"),
                     enrichment = enrichment,
+                    questionStats = questionStats,
                     english = english,
                     baseQuestions = questions
                 )
@@ -350,7 +382,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     questions,
                     sourcePath = path,
                     subjectName = envelope?.subjectName,
-                    ltr = path.startsWith("questions_en/")
+                    ltr = path.startsWith("questions_en/"),
+                    questionStats = loadQuestionStats("$path#$sessionKey", questions)
                 )
             )
         }
@@ -392,7 +425,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     questions,
                     sourcePath = yearsPath,
                     subjectName = envelope?.subjectName,
-                    ltr = yearsPath.startsWith("questions_en/")
+                    ltr = yearsPath.startsWith("questions_en/"),
+                    questionStats = loadQuestionStats("$yearsPath#$year", questions)
                 )
             )
         }
@@ -424,6 +458,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         navigateTo(ScreenState.FullDawraDetail(dawraName))
         loadFullDawraData()
     }
+
+    // Solve-rate stats (DESIGN.md §3.3 B2): in-memory cache of the live
+    // gateway aggregates, keyed by topic path. The gateway is the source
+    // of truth; the cache only avoids re-fetching on every quiz open. It
+    // is NOT persisted: a cold start re-fetches (offline → empty → the
+    // stats block stays hidden).
+    private val statsCache = mutableMapOf<String, Map<String, UworldStatsDto>>()
 
     private var fullDawraLoadRunning = false
 

@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.QuizSectionSpan
 import sy.medpro.watani.data.UworldEnrichDto
+import sy.medpro.watani.data.UworldStatsDto
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.data.getCorrectIndices
 import sy.medpro.watani.ui.explanation.explanationContentOf
@@ -84,6 +85,11 @@ fun QuizScreen(
     // figures per question id. Empty (the default) for every other
     // bank — those quizzes render exactly as before.
     enrichment: Map<String, UworldEnrichDto> = emptyMap(),
+    // Solve-rate stats (DESIGN.md §3.3 B2): live gateway aggregates
+    // per question id — national + university + UWorld alike. Merged
+    // over the enrichment in the question list (gateway stats win
+    // when present); empty means no gateway row for any question.
+    questionStats: Map<String, UworldStatsDto> = emptyMap(),
     // 1.2.70 O5: retry for the EMPTY-quiz state (a topic/session
     // missing from the downloaded envelope). Null (the default)
     // keeps the plain message for quizzes with no section behind
@@ -100,7 +106,7 @@ fun QuizScreen(
 
     QuizScreenScaffold(
         session = session,
-        args = QuizScreenArgs(title, questions, sections, ltr, enrichment),
+        args = QuizScreenArgs(title, questions, sections, ltr, enrichment, questionStats),
         meta = QuizScreenMeta(sourcePath, subjectName),
         callbacks = QuizScreenCallbacks(onBack, onOpenConceptUnit, onRetrySection)
     )
@@ -279,6 +285,9 @@ fun QuestionCard(
     subjectLabel: String = "",
     enrichment: UworldEnrichDto? = null,
     conceptUnitId: String? = null,
+    // 1.2.74 «إبلاغ» + «ملاحظة صوتية»: null hides both buttons
+    // (the mistakes bank calls this card without feedback).
+    feedback: QuestionFeedbackContext? = null,
     onOpenConceptUnit: (String) -> Unit = {},
     onToggleRuleOut: (Int) -> Unit = {},
     onOptionSelected: (Int) -> Unit
@@ -339,7 +348,8 @@ fun QuestionCard(
                     explanationState = explanationState,
                     girl = girl,
                     dark = dark,
-                    figureRepo = figureRepo
+                    figureRepo = figureRepo,
+                    feedback = feedback
                 ),
                 optionCallbacks = QuestionOptionCallbacks(onToggleRuleOut, onOptionSelected),
                 onOpenConceptUnit = onOpenConceptUnit
@@ -389,6 +399,18 @@ internal fun UworldEnrichmentBlock(enrichment: UworldEnrichDto) {
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                    // Solve-rate (DESIGN.md §2.7): seed percentages are
+                    // channel-audience votes, not app students' answers —
+                    // the label says so on the same block. App-collected
+                    // rows (source == null) show no extra line.
+                    if (s.source == "medboss_poll") {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "المصدر: استبيان قناة MedBOSS (آخر دورتين وطني)",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                        )
+                    }
                     s.difficulty?.takeIf { it.isNotBlank() }?.let { diff ->
                         val label = when (diff.lowercase()) {
                             "easy" -> "سهل"

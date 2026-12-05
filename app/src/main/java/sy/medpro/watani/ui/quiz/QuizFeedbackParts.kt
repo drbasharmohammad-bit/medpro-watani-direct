@@ -1,0 +1,641 @@
+package sy.medpro.watani.ui.quiz
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import sy.medpro.watani.data.QUESTION_REPORT_MAX_COMMENT_CHARS
+import sy.medpro.watani.data.QuestionReportReason
+import sy.medpro.watani.data.QuestionReportsStore
+import sy.medpro.watani.data.QuestionReportsSync
+import sy.medpro.watani.data.VoiceNotePlayer
+import sy.medpro.watani.data.VoiceNoteRecorder
+import sy.medpro.watani.data.VoiceNoteStore
+import sy.medpro.watani.data.VoiceNoteTimer
+import sy.medpro.watani.data.VoiceNoteTimer.format
+import sy.medpro.watani.data.buildQuestionReport
+import sy.medpro.watani.data.buildVoiceNote
+import sy.medpro.watani.ui.theme.brandInk
+import java.io.File
+
+/**
+ * «إبلاغ» + «ملاحظة صوتية» على السؤال (1.2.74): two small
+ * header buttons next to Share/Favorite — deliberately
+ * unobtrusive (same 32dp icon buttons), they never disturb
+ * answering the question.
+ *
+ * - Report: a dialog with the five reasons + an optional short
+ *   comment. The report is stored on the server (never
+ *   Telegram), one row per (question, device), so the owner sees
+ *   HOW MANY students reported the same question.
+ * - Voice note: LOCAL-ONLY, for the student himself (owner
+ *   correction 15:06, 5 Dec 2026 — the owner does NOT review
+ *   voice notes). Record up to 2:00 (the owner's cap — not
+ *   1:00), review it, save it on this device. On a question
+ *   that already has a note the mic shows a dot, and the
+ *   student can play it, re-record it, or delete it. The audio
+ *   is AAC mono ~480 KB for a full 2 minutes and NEVER leaves
+ *   the device — no upload, no server row.
+ */
+
+/** Everything the feedback buttons need about the question they
+ * sit on. Built in QuizQuestionItemBody; null (the default) hides
+ * both buttons — the mistakes bank re-uses QuestionCard without
+ * feedback, unchanged. */
+data class QuestionFeedbackContext(
+    val questionKey: String,
+    val questionId: String,
+    val sourcePath: String,
+    val subject: String,
+    val title: String,
+    val questionTextSnippet: String
+)
+
+@Composable
+internal fun QuestionFeedbackButtons(feedback: QuestionFeedbackContext) {
+    val context = LocalContext.current
+    val store = remember(feedback.questionKey) { VoiceNoteStore(context) }
+    // A dot on the mic when this question already has a saved
+    // (local) voice note — the student sees at a glance that he
+    // recorded something here. Refreshed when the dialog closes
+    // or a note is saved/deleted inside it.
+    var hasNote by remember(feedback.questionKey) { mutableStateOf(store.hasNote(feedback.questionKey)) }
+    var showReport by remember(feedback.questionKey) { mutableStateOf(false) }
+    var showVoiceNote by remember(feedback.questionKey) { mutableStateOf(false) }
+    IconButton(
+        onClick = { showReport = true },
+        modifier = Modifier.size(32.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Flag,
+            contentDescription = "إبلاغ عن هذا السؤال",
+            tint = brandInk(),
+            modifier = Modifier.size(20.dp)
+        )
+    }
+    Spacer(modifier = Modifier.width(4.dp))
+    Box(modifier = Modifier.size(32.dp)) {
+        IconButton(
+            onClick = { showVoiceNote = true },
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Mic,
+                contentDescription = if (hasNote) "ملاحظة صوتية محفوظة على هذا السؤال" else "ملاحظة صوتية على هذا السؤال",
+                tint = brandInk(),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        if (hasNote) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .align(Alignment.TopEnd)
+                    .background(brandInk(), shape = CircleShape)
+            )
+        }
+    }
+    if (showReport) {
+        QuestionReportDialog(feedback = feedback, onDismiss = { showReport = false })
+    }
+    if (showVoiceNote) {
+        QuestionVoiceNoteDialog(
+            feedback = feedback,
+            onDismiss = {
+                hasNote = store.hasNote(feedback.questionKey)
+                showVoiceNote = false
+            },
+            onNoteChanged = { hasNote = store.hasNote(feedback.questionKey) }
+        )
+    }
+}
+
+// ─── Report dialog ────────────────────────────────────────────
+
+private enum class ReportSendState { IDLE, SENDING, SENT, SAVED_PENDING }
+
+@Composable
+private fun QuestionReportDialog(feedback: QuestionFeedbackContext, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var reason by remember { mutableStateOf(QuestionReportReason.WRONG_ANSWER) }
+    var comment by remember { mutableStateOf("") }
+    var sendState by remember { mutableStateOf(ReportSendState.IDLE) }
+    AlertDialog(
+        onDismissRequest = { if (sendState != ReportSendState.SENDING) onDismiss() },
+        title = { Text("إبلاغ عن هذا السؤال", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        text = {
+            Column {
+                Text(
+                    "اختر سبب البلاغ — بتساعدنا نصحّح السؤال. البلاغ مجهول تمامًا.",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Column(modifier = Modifier.selectableGroup()) {
+                    QuestionReportReason.entries.forEach { option ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectable(
+                                    selected = reason == option,
+                                    onClick = { reason = option },
+                                    role = Role.RadioButton
+                                )
+                                .padding(vertical = 4.dp)
+                        ) {
+                            RadioButton(selected = reason == option, onClick = { reason = option })
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = option.arabicLabel, fontSize = 14.sp)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = comment,
+                    onValueChange = { if (it.length <= QUESTION_REPORT_MAX_COMMENT_CHARS) comment = it },
+                    label = { Text("ملاحظة إضافية (اختياري)") },
+                    placeholder = { Text("اكتب باختصار شو المشكلة…") },
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (sendState == ReportSendState.SENT) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        "تم إرسال البلاغ — شكرًا لمساعدتك في تحسين البنك.",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = brandInk()
+                    )
+                }
+                if (sendState == ReportSendState.SAVED_PENDING) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        "حُفظ البلاغ على جهازك وسيُرسل تلقائيًا عند توفر الاتصال.",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = brandInk()
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            if (sendState == ReportSendState.SENT || sendState == ReportSendState.SAVED_PENDING) {
+                TextButton(onClick = onDismiss) { Text("إغلاق") }
+            } else {
+                Button(
+                    onClick = {
+                        if (sendState == ReportSendState.SENDING) return@Button
+                        sendState = ReportSendState.SENDING
+                        scope.launch {
+                            val report = buildQuestionReport(
+                                questionKey = feedback.questionKey,
+                                questionId = feedback.questionId,
+                                sourcePath = feedback.sourcePath,
+                                subject = feedback.subject,
+                                title = feedback.title,
+                                questionTextSnippet = feedback.questionTextSnippet,
+                                reason = reason,
+                                comment = comment,
+                                context = context
+                            )
+                            if (report == null) {
+                                sendState = ReportSendState.IDLE
+                                return@launch
+                            }
+                            val store = QuestionReportsStore(context)
+                            val entries = sy.medpro.watani.data.QuestionReportsOutboxLogic.enqueue(store.load(), report)
+                            store.save(entries)
+                            QuestionReportsSync.flushPending(context)
+                            val stillPending = QuestionReportsStore(context).load()
+                                .any { !it.sent && it.localId == report.localId }
+                            sendState = if (stillPending) ReportSendState.SAVED_PENDING else ReportSendState.SENT
+                        }
+                    },
+                    enabled = sendState != ReportSendState.SENDING
+                ) {
+                    if (sendState == ReportSendState.SENDING) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text("إرسال البلاغ")
+                }
+            }
+        },
+        dismissButton = {
+            if (sendState != ReportSendState.SENT && sendState != ReportSendState.SAVED_PENDING) {
+                TextButton(
+                    onClick = onDismiss,
+                    enabled = sendState != ReportSendState.SENDING
+                ) { Text("إلغاء") }
+            }
+        }
+    )
+}
+
+// ─── Voice-note dialog ────────────────────────────────────────
+
+private enum class VoiceNoteStage { IDLE, RECORDING, REVIEW, SAVED, EXISTING, FAILED_START, DENIED }
+
+@Composable
+private fun QuestionVoiceNoteDialog(
+    feedback: QuestionFeedbackContext,
+    onDismiss: () -> Unit,
+    onNoteChanged: () -> Unit = {}
+) {
+    val context = LocalContext.current
+    val store = remember { VoiceNoteStore(context) }
+    val recorder = remember { VoiceNoteRecorder(context) }
+    val player = remember { VoiceNotePlayer() }
+    var existingNote by remember { mutableStateOf(store.get(feedback.questionKey)) }
+    var stage by remember { mutableStateOf(if (existingNote != null) VoiceNoteStage.EXISTING else VoiceNoteStage.IDLE) }
+    var elapsedMs by remember { mutableLongStateOf(0L) }
+    var recordedFile by remember { mutableStateOf<File?>(null) }
+    var recordedSeconds by remember { mutableStateOf(0) }
+    var isPlaying by remember { mutableStateOf(false) }
+    var reachedCap by remember { mutableStateOf(false) }
+
+    // The recorder/player own native resources: release them when
+    // the dialog leaves the composition, whatever the stage.
+    DisposableEffect(Unit) {
+        onDispose {
+            try {
+                if (recorder.isRecording) recorder.cancel()
+            } catch (_: Exception) {
+            }
+            player.release()
+        }
+    }
+
+    // Live countdown while recording; the recorder ALSO stops
+    // itself at 120 s, so the cap holds even if this loop dies.
+    LaunchedEffect(stage) {
+        if (stage != VoiceNoteStage.RECORDING) return@LaunchedEffect
+        while (true) {
+            elapsedMs = recorder.elapsedMs
+            if (!recorder.isRecording || recorder.stoppedBecauseOfCap || VoiceNoteTimer.isAtCap(elapsedMs)) {
+                reachedCap = recorder.stoppedBecauseOfCap || VoiceNoteTimer.isAtCap(elapsedMs)
+                finishVoiceRecording(
+                    recorder = recorder,
+                    onFile = { file, seconds ->
+                        recordedFile = file
+                        recordedSeconds = seconds
+                        stage = VoiceNoteStage.REVIEW
+                    },
+                    onTooShort = { stage = VoiceNoteStage.FAILED_START }
+                )
+                break
+            }
+            delay(200)
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) {
+            stage = VoiceNoteStage.DENIED
+            return@rememberLauncherForActivityResult
+        }
+        startVoiceRecording(recorder, store) { ok -> stage = if (ok) VoiceNoteStage.RECORDING else VoiceNoteStage.FAILED_START }
+    }
+
+    fun requestAndStart() {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            startVoiceRecording(recorder, store) { ok ->
+                stage = if (ok) VoiceNoteStage.RECORDING else VoiceNoteStage.FAILED_START
+            }
+        } else {
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    // Plays a file (the saved note or a just-recorded one) with
+    // the shared play/pause state. A missing file simply does
+    // nothing — the player reports failure, never a crash.
+    fun togglePlay(file: File?) {
+        val f = file ?: return
+        if (!f.exists()) return
+        if (isPlaying) {
+            player.stop()
+            isPlaying = false
+        } else {
+            isPlaying = player.play(f) { isPlaying = false }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = {
+            if (stage == VoiceNoteStage.RECORDING) return@AlertDialog
+            player.stop()
+            // REVIEW holds an unsaved recording: drop its file so
+            // no orphaned audio is left behind (a SAVED note is
+            // never touched here — it lives in the store).
+            if (stage == VoiceNoteStage.REVIEW) {
+                recordedFile?.delete()
+                recordedFile = null
+            }
+            onDismiss()
+        },
+        title = { Text("ملاحظة صوتية على هذا السؤال", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        text = {
+            Column {
+                when (stage) {
+                    VoiceNoteStage.IDLE -> {
+                        Text(
+                            "سجّل ملاحظة صوتية لنفسك على هذا السؤال (شرح، تنبيه، أو سؤال)، " +
+                                "لتتذكر المعلومة عندما تراجع السؤال. الملاحظة تُحفظ على جهازك " +
+                                "أنت فقط ولا تُرسل إلى أي مكان. الحد الأقصى دقيقتان (2:00) — " +
+                                "التسجيل يتوقف تلقائيًا عندها.",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                        )
+                    }
+                    VoiceNoteStage.RECORDING -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Mic,
+                                contentDescription = null,
+                                tint = Color.Red,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                "${format(VoiceNoteTimer.elapsedSeconds(elapsedMs))} / 2:00",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Red
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text("جارٍ التسجيل… اضغط «إيقاف» عند الانتهاء.", fontSize = 13.sp)
+                    }
+                    VoiceNoteStage.REVIEW -> {
+                        Text(
+                            "مدة التسجيل: ${format(recordedSeconds)}" +
+                                (if (reachedCap) " (وصلت للحد الأقصى دقيقتين)" else "") +
+                                ". اسمعها قبل الحفظ.",
+                            fontSize = 13.sp
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { togglePlay(recordedFile) }) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (isPlaying) "إيقاف الاستماع" else "استماع للتسجيل",
+                                    tint = brandInk(),
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                            Text(if (isPlaying) "جارٍ التشغيل…" else "استماع", fontSize = 13.sp)
+                        }
+                    }
+                    VoiceNoteStage.SAVED -> {
+                        Text(
+                            "حُفظت الملاحظة على جهازك — بتقدر تسمعها كل ما رجعت لهذا السؤال.",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = brandInk()
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { togglePlay(recordedFile) }) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (isPlaying) "إيقاف الاستماع" else "استماع للملاحظة المحفوظة",
+                                    tint = brandInk(),
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                            Text(if (isPlaying) "جارٍ التشغيل…" else "استماع", fontSize = 13.sp)
+                        }
+                    }
+                    VoiceNoteStage.EXISTING -> {
+                        Text(
+                            "عندك ملاحظة محفوظة على هذا السؤال — مدتها ${format(existingNote?.durationSeconds ?: 0)}.",
+                            fontSize = 13.sp
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { togglePlay(existingNote?.let { store.audioFile(it) }) }) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (isPlaying) "إيقاف الاستماع" else "استماع للملاحظة المحفوظة",
+                                    tint = brandInk(),
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                            Text(if (isPlaying) "جارٍ التشغيل…" else "استماع", fontSize = 13.sp)
+                        }
+                    }
+                    VoiceNoteStage.FAILED_START -> {
+                        Text(
+                            "تعذّر بدء التسجيل — تأكد أن الميكروفون غير مستخدم من تطبيق آخر ثم أعد المحاولة.",
+                            fontSize = 13.sp
+                        )
+                    }
+                    VoiceNoteStage.DENIED -> {
+                        Text(
+                            "التسجيل يحتاج إذن الميكروفون. يمكنك تفعيله من إعدادات التطبيق ثم المحاولة من جديد.",
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            when (stage) {
+                VoiceNoteStage.IDLE, VoiceNoteStage.FAILED_START -> {
+                    Button(onClick = { requestAndStart() }) { Text("بدء التسجيل") }
+                }
+                VoiceNoteStage.RECORDING -> {
+                    Button(
+                        onClick = {
+                            reachedCap = recorder.stoppedBecauseOfCap || VoiceNoteTimer.isAtCap(recorder.elapsedMs)
+                            finishVoiceRecording(
+                                recorder = recorder,
+                                onFile = { file, seconds ->
+                                    recordedFile = file
+                                    recordedSeconds = seconds
+                                    stage = VoiceNoteStage.REVIEW
+                                },
+                                onTooShort = { stage = VoiceNoteStage.FAILED_START }
+                            )
+                        }
+                    ) {
+                        Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("إيقاف")
+                    }
+                }
+                VoiceNoteStage.REVIEW -> {
+                    Button(
+                        onClick = {
+                            val file = recordedFile ?: return@Button
+                            val note = buildVoiceNote(
+                                questionKey = feedback.questionKey,
+                                questionId = feedback.questionId,
+                                sourcePath = feedback.sourcePath,
+                                subject = feedback.subject,
+                                title = feedback.title,
+                                audioFile = file,
+                                durationSeconds = recordedSeconds
+                            )
+                            if (note == null) {
+                                stage = VoiceNoteStage.FAILED_START
+                                return@Button
+                            }
+                            // Local-only: the note is saved on this
+                            // device and never sent anywhere.
+                            store.save(note)
+                            existingNote = note
+                            onNoteChanged()
+                            stage = VoiceNoteStage.SAVED
+                        }
+                    ) { Text("حفظ على جهازي") }
+                }
+                VoiceNoteStage.SAVED, VoiceNoteStage.EXISTING -> {
+                    TextButton(onClick = onDismiss) { Text("إغلاق") }
+                }
+                VoiceNoteStage.DENIED -> {
+                    Button(
+                        onClick = {
+                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.fromParts("package", context.packageName, null)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            context.startActivity(intent)
+                        }
+                    ) { Text("فتح الإعدادات") }
+                }
+            }
+        },
+        dismissButton = {
+            when (stage) {
+                VoiceNoteStage.REVIEW -> {
+                    TextButton(
+                        onClick = {
+                            player.stop()
+                            recordedFile?.delete()
+                            recordedFile = null
+                            stage = VoiceNoteStage.IDLE
+                        }
+                    ) { Text("إعادة التسجيل") }
+                }
+                VoiceNoteStage.EXISTING -> {
+                    Row {
+                        TextButton(
+                            onClick = {
+                                player.stop()
+                                stage = VoiceNoteStage.IDLE
+                            }
+                        ) { Text("إعادة التسجيل") }
+                        TextButton(
+                            onClick = {
+                                player.stop()
+                                store.delete(feedback.questionKey)
+                                existingNote = null
+                                onNoteChanged()
+                                stage = VoiceNoteStage.IDLE
+                            }
+                        ) { Text("حذف الملاحظة") }
+                    }
+                }
+                VoiceNoteStage.DENIED, VoiceNoteStage.IDLE, VoiceNoteStage.FAILED_START -> {
+                    TextButton(onClick = onDismiss) { Text("إلغاء") }
+                }
+                else -> {
+                }
+            }
+        }
+    )
+}
+
+/** Starts a fresh recording into a new pending file. */
+private fun startVoiceRecording(
+    recorder: VoiceNoteRecorder,
+    store: VoiceNoteStore,
+    onResult: (Boolean) -> Unit
+) {
+    val file = store.newAudioFile()
+    val ok = recorder.start(file)
+    if (!ok) file.delete()
+    onResult(ok)
+}
+
+/** Stops the recorder and reports the finished file (or the
+ * too-short failure). A stop exactly at the cap still yields
+ * the file — the recording was already capped at 120 s. */
+private fun finishVoiceRecording(
+    recorder: VoiceNoteRecorder,
+    onFile: (File, Int) -> Unit,
+    onTooShort: () -> Unit
+) {
+    val seconds = VoiceNoteTimer.elapsedSeconds(recorder.elapsedMs)
+    val file = recorder.stop()
+    if (file == null || seconds < 1) {
+        file?.delete()
+        onTooShort()
+        return
+    }
+    onFile(file, seconds.coerceAtMost(sy.medpro.watani.data.VOICE_NOTE_MAX_SECONDS))
+}

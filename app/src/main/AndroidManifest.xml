@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 1.2.74: question voice notes — the student records a short
+         voice note on a question (max 2 minutes). Requested at
+         runtime when the mic button is tapped; a denial only
+         disables recording, nothing else. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Build 1.2.28: the update-required screen downloads the new
          APK and hands it to the system installer (data/AppUpdate). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

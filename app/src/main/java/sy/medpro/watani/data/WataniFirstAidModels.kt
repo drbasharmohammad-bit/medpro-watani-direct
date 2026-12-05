@@ -406,7 +406,12 @@ data class UworldStatsDto(
     @Json(name = "correct_taken") val correctTaken: Int?,
     @Json(name = "percent_correct") val percentCorrect: Double?,
     @Json(name = "choice_percents") val choicePercents: List<Int>?,
-    @Json(name = "difficulty") val difficulty: String?
+    @Json(name = "difficulty") val difficulty: String?,
+    // Solve-rate (DESIGN.md §2.7): "medboss_poll" for seed percentages
+    // (channel-audience votes, not app students' answers); null for
+    // app-collected rows and for the uwenrich files (which have no
+    // source — Moshi ignores the missing field, so they keep parsing).
+    @Json(name = "source") val source: String? = null
 )
 
 @JsonClass(generateAdapter = true)

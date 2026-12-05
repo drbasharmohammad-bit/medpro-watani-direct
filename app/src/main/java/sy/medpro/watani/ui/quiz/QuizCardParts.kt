@@ -62,7 +62,10 @@ internal fun QuestionCardHeader(
     question: QuestionDto,
     questionNumber: Int,
     subjectLabel: String,
-    timeSpentSeconds: Int?
+    timeSpentSeconds: Int?,
+    // 1.2.74 «إبلاغ» + «ملاحظة صوتية»: null hides both buttons —
+    // the mistakes bank re-uses the card without feedback.
+    feedback: QuestionFeedbackContext? = null
 ) {
     val context = LocalContext.current
     // Account binding: favorites live per account, never in one shared store.
@@ -99,6 +102,13 @@ internal fun QuestionCardHeader(
                 val next = if (isFav) favList - qId else favList + qId
                 favPrefs.edit().putStringSet("fav_list", next).apply()
                 favList = next
+            }
+            // 1.2.74: small flag + mic buttons, same 32dp size as
+            // Share/Favorite — unobtrusive, they never disturb
+            // answering the question.
+            if (feedback != null) {
+                Spacer(modifier = Modifier.width(4.dp))
+                QuestionFeedbackButtons(feedback)
             }
             Spacer(modifier = Modifier.width(4.dp))
             QuestionMetaChips(question, timeSpentSeconds)
@@ -263,7 +273,9 @@ internal data class QuestionCardBodyData(
     val explanationState: sy.medpro.watani.ui.explanation.ExplanationUiState,
     val girl: Boolean,
     val dark: Boolean,
-    val figureRepo: WataniRepository
+    val figureRepo: WataniRepository,
+    // 1.2.74: null hides the report + voice-note buttons.
+    val feedback: QuestionFeedbackContext? = null
 )
 
 @Composable
@@ -296,7 +308,7 @@ internal fun QuestionCardBody(
     var explanationTab by androidx.compose.runtime.saveable.rememberSaveable(question.id) { mutableStateOf(0) }
     val hasZubda = !question.zubda.isNullOrBlank()
 
-    QuestionCardHeader(question, data.questionNumber, data.subjectLabel, data.timeSpentSeconds)
+    QuestionCardHeader(question, data.questionNumber, data.subjectLabel, data.timeSpentSeconds, data.feedback)
 
     Spacer(modifier = Modifier.height(12.dp))
 

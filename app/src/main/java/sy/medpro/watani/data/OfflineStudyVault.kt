@@ -395,6 +395,82 @@ object OfflineStudyVault {
         persist(context, updated)
     }
 
+    // --- Solve-rate collection (DESIGN.md §3.2 A1) — first attempt only. ---
+    // A question id is recorded ONCE per device: re-answering after seeing
+    // the answer must not inflate the percentage. The server enforces the
+    // same rule per uid (question_answers table); this local set is what
+    // keeps the client from re-sending, and from queueing the same answer
+    // twice. Storage is a separate private SharedPreferences file (per
+    // account, same `_<uid>` suffix pattern as the favorites/notes prefs),
+    // so the existing OfflineStudyStats document and its server sync are
+    // untouched.
+    private fun answersPrefs(context: Context, uid: String) =
+        context.getSharedPreferences(
+            if (uid.isBlank()) "watani_answers_pending" else "watani_answers_pending_$uid",
+            Context.MODE_PRIVATE,
+        )
+
+    private const val KEY_PENDING = "pending_json"          // JSONArray of {q, sel, ok}
+    private const val KEY_ANSWERED_IDS = "answered_ids"     // StringSet of question ids
+
+    /** True when this device already recorded a first attempt for [questionId]. */
+    fun hasFirstAttempt(context: Context, uid: String, questionId: String): Boolean {
+        val ids = answersPrefs(context, uid).getStringSet(KEY_ANSWERED_IDS, emptySet())
+        return ids?.contains(questionId) == true
+    }
+
+    /**
+     * Record a first attempt. No-op when the question was already answered on
+     * this device. Call from the quiz answer path next to
+     * recordQuestionAttempt. `selectedIndex` is the 0-based option index;
+     * `isCorrect` is judged against the bank key already loaded on the device.
+     */
+    fun recordFirstAttempt(
+        context: Context,
+        uid: String,
+        questionId: String,
+        selectedIndex: Int,
+        isCorrect: Boolean,
+    ) {
+        if (questionId.isBlank() || selectedIndex !in 0..4) return
+        val prefs = answersPrefs(context, uid)
+        val answered = prefs.getStringSet(KEY_ANSWERED_IDS, emptySet())?.toMutableSet()
+            ?: mutableSetOf()
+        if (!answered.add(questionId)) return // already recorded: first attempt only
+        val pending = JSONArray(prefs.getString(KEY_PENDING, "[]") ?: "[]").apply {
+            put(JSONObject().apply {
+                put("q", questionId)
+                put("sel", selectedIndex)
+                put("ok", isCorrect)
+            })
+        }
+        prefs.edit()
+            .putStringSet(KEY_ANSWERED_IDS, answered)
+            .putString(KEY_PENDING, pending.toString())
+            .apply()
+    }
+
+    /** Drain the pending queue (called by WataniGatewaySync). */
+    fun takePendingAnswers(context: Context, uid: String): List<JSONObject> {
+        val prefs = answersPrefs(context, uid)
+        val raw = prefs.getString(KEY_PENDING, "[]") ?: "[]"
+        val arr = try { JSONArray(raw) } catch (_: Exception) { JSONArray() }
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+    }
+
+    /** Remove the entries that the server accepted (by question id). */
+    fun dropUploadedAnswers(context: Context, uid: String, uploadedIds: Set<String>) {
+        if (uploadedIds.isEmpty()) return
+        val prefs = answersPrefs(context, uid)
+        val arr = try { JSONArray(prefs.getString(KEY_PENDING, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        val kept = JSONArray()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (o.optString("q") !in uploadedIds) kept.put(o)
+        }
+        prefs.edit().putString(KEY_PENDING, kept.toString()).apply()
+    }
+
     /** The saved-mistakes list after an attempt: a wrong answer prepends
      * its mistake (replacing any older copy of the same question text,
      * keeping at most [SAVED_MISTAKES_OTHERS_KEPT] others); a correct
