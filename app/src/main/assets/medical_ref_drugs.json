@@ -1,0 +1,38 @@
+[
+ {
+  "conditionAr": "فرط التوتر الشرياني عند الحامل (Gestational / Chronic HTN in Pregnancy)",
+  "specialty": "التوليد والقلبية",
+  "firstLineDrug": "Labetalol أو Nifedipine مديد التحرر أو Methyldopa",
+  "mechanismOrDose": "ضبط الضغط تدريجياً لتجنب نقص التروية المشيمية.",
+  "alternativeOrAllergy": "Hydralazine وريدياً في النوبات الإسعافية الشديدة.",
+  "pregnancyOrContraindication": "يمنع منعاً باتاً استخدام ACEi و ARBs ومدرات الثيازيد ومثبطات الرينين أثناء الحمل (تسبب سوء تصنع كلوي وقلة سائل سلوي).",
+  "sourceRef": "Williams Obstetrics • ESC Guidelines"
+ },
+ {
+  "conditionAr": "التهاب السحايا الجرثومي المكتسب بالمجتمع (البالغين 18–50 سنة)",
+  "specialty": "الإنتانية والعصبية",
+  "firstLineDrug": "Ceftriaxone (2g IV q12h) + Vancomycin + Dexamethasone",
+  "mechanismOrDose": "يُعطى الديكساميثازون قبل أو مع أول جرعة صاد لتقليل الصمم والعقابيل العصبية في سحايا المكورات الرئوية.",
+  "alternativeOrAllergy": "فوق عمر 50 سنة أو مضعفي المناعة والحوامل: يُضاف Ampicillin لتغطية الليستيريا المستوحدة (Listeria monocytogenes).",
+  "pregnancyOrContraindication": "لا تؤخر إعطاء الصادات الوريدية بانتظار التصوير الطبقي أو البزل القطني!",
+  "sourceRef": "IDSA Bacterial Meningitis Guidelines • Sanford Guide"
+ },
+ {
+  "conditionAr": "الحالة الصرعية المستمرة (Status Epilepticus)",
+  "specialty": "العصبية والإسعاف",
+  "firstLineDrug": "Lorazepam IV (0.1 mg/kg) أو Midazolam IM",
+  "mechanismOrDose": "الخط الأول الفوري خلال أول 5 دقائق لإيقاف الاختلاج.",
+  "alternativeOrAllergy": "الخط الثاني (إذا استمرت): Levetiracetam IV أو Fosphenytoin أو Valproate.",
+  "pregnancyOrContraindication": "فحص غلوكوز الإصبع فوراً وإعطاء الثيامين قبل الغلوكوز عند الكحوليين وناقصي التغذية لمنع اعتلال دماغ فيرنيكه.",
+  "sourceRef": "American Epilepsy Society Guidelines • Harrison's"
+ },
+ {
+  "conditionAr": "التهاب المثانة الحاد غير المختلط (Uncomplicated Cystitis)",
+  "specialty": "البولية والإنتانية",
+  "firstLineDrug": "Nitrofurantoin ( لمدة 5 أيام) أو Fosfomycin (جرعة وحيدة 3g)",
+  "mechanismOrDose": "تركيز بولي ممتاز مع مقاومة منخفضة.",
+  "alternativeOrAllergy": "TMP-SMX لمدة 3 أيام (إذا كانت المقاومة المحلية < 20%).",
+  "pregnancyOrContraindication": "Nitrofurantoin لا يُستخدم في التهاب الحويضة والكلية (لأنه لا يحقق تراكيز نسيجية كلوية كافية) ويُتجنب عند CrCl < 30.",
+  "sourceRef": "IDSA / EAU Urological Infections Guidelines"
+ }
+]

@@ -1,0 +1,182 @@
+[
+ {
+  "category": "الدمويات (CBC)",
+  "analyteName": "الهيموغلوبين (Hemoglobin)",
+  "normalRange": "ذكر: 13.5–17.5 g/dL • أنثى: 12.0–15.5 g/dL",
+  "criticalClinicalNote": "نقل الدم المحافظ في المرضى المستقرين يُستطب عند Hb < 7 g/dL."
+ },
+ {
+  "category": "الدمويات (CBC)",
+  "analyteName": "الحجم الكريوي الوسطي (MCV)",
+  "normalRange": "80–100 fL",
+  "criticalClinicalNote": "< 80 صغير الكريات (نقص حديد، تالاسيميا) • > 100 كبير الكريات (عوز B12/فولات)."
+ },
+ {
+  "category": "الدمويات (CBC)",
+  "analyteName": "الصفيحات الدموية (Platelets)",
+  "normalRange": "150,000–450,000 /μL",
+  "criticalClinicalNote": "خطر النزف العفوي يرتفع عندما تنخفض الصفيحات دون 10,000–20,000 /μL."
+ },
+ {
+  "category": "الشوارد والكلية",
+  "analyteName": "صوديوم المصل (Na+)",
+  "normalRange": "135–145 mEq/L",
+  "criticalClinicalNote": "التصحيح الآمن لا يتجاوز 8–10 mEq/L في 24 ساعة."
+ },
+ {
+  "category": "الشوارد والكلية",
+  "analyteName": "بوتاسيوم المصل (K+)",
+  "normalRange": "3.5–5.0 mEq/L",
+  "criticalClinicalNote": "فرط البوتاسيوم مع تغيرات تخطيطية يستدعي غلوكونات الكالسيوم وريدياً أولاً لحماية عضلة القلب."
+ },
+ {
+  "category": "الشوارد والكلية",
+  "analyteName": "الكالسيوم الكلي (Total Ca2+)",
+  "normalRange": "8.5–10.2 mg/dL",
+  "criticalClinicalNote": "يُصحح بإضافة 0.8 mg/dL لكل انخفاض 1 g/dL في ألبومين المصل عن 4.0."
+ },
+ {
+  "category": "الشوارد والكلية",
+  "analyteName": "الكرياتينين (Serum Creatinine)",
+  "normalRange": "0.6–1.2 mg/dL",
+  "criticalClinicalNote": "ارتفاعه ≥ 0.3 mg/dL خلال 48 ساعة يشخص الأذية الكلوية الحادة (AKI)."
+ },
+ {
+  "category": "غازات الدم الشرياني (ABG)",
+  "analyteName": "درجة الحموضة (pH)",
+  "normalRange": "7.35–7.45",
+  "criticalClinicalNote": "< 7.35 حماض (Acidemia) • > 7.45 قلاء (Alkalemia)."
+ },
+ {
+  "category": "غازات الدم الشرياني (ABG)",
+  "analyteName": "PaCO2 و HCO3-",
+  "normalRange": "PaCO2: 35–45 mmHg • HCO3-: 22–26 mEq/L",
+  "criticalClinicalNote": "الفجوة الصواعدية الطبيعية (Na - (Cl + HCO3)) هي 8–12 mEq/L."
+ },
+ {
+  "category": "الدمويات (CBC)",
+  "analyteName": "كريات الدم البيضاء (WBC)",
+  "normalRange": "4,500–11,000 /μL",
+  "criticalClinicalNote": "ارتفاع WBC مع سيطرة العدلات يرجح عدوى جرثومية حادة؛ WBC < 1,000 /μL خطر عدوى شديد."
+ },
+ {
+  "category": "الدمويات (CBC)",
+  "analyteName": "العدلات % (Neutrophils %)",
+  "normalRange": "40–70%",
+  "criticalClinicalNote": "سيطرة العدلات > 80% مع ارتفاع WBC الكلي تدعم الالتهاب الجرثومي الحاد."
+ },
+ {
+  "category": "الكبدية والاستقلابية",
+  "analyteName": "غلوكوز الصيام (Fasting Glucose)",
+  "normalRange": "70–99 mg/dL",
+  "criticalClinicalNote": "100–125 صياماً = ما قبل السكري؛ ≥ 126 في مناسبتين = داء سكري."
+ },
+ {
+  "category": "الكبدية والاستقلابية",
+  "analyteName": "الهيموغلوبين السكري (HbA1c)",
+  "normalRange": "<5.7%",
+  "criticalClinicalNote": "5.7–6.4% = ما قبل السكري؛ ≥ 6.5% = داء سكري؛ يعكس متوسط الغلوكوز لشهرين إلى ثلاثة."
+ },
+ {
+  "category": "الكبدية والاستقلابية",
+  "analyteName": "ناقلة أمين الألانين (ALT)",
+  "normalRange": "7–56 U/L",
+  "criticalClinicalNote": "ارتفاعها الشديد (> 10 أضعاف) يرجح أذية كبدية حادة خلوياً."
+ },
+ {
+  "category": "الكبدية والاستقلابية",
+  "analyteName": "ناقلة أمين الأسبارتات (AST)",
+  "normalRange": "10–40 U/L",
+  "criticalClinicalNote": "ترتفع في الأذية الكبدية وأيضاً في أذية العضلات واحتشاء القلب."
+ },
+ {
+  "category": "الكبدية والاستقلابية",
+  "analyteName": "الفوسفاتاز القلوية (ALP)",
+  "normalRange": "44–147 U/L",
+  "criticalClinicalNote": "الارتفاع مع ارتفاع البيليروبين يرجح ركوداً صفراوياً."
+ },
+ {
+  "category": "الكبدية والاستقلابية",
+  "analyteName": "الألبومين (Albumin)",
+  "normalRange": "3.5–5.0 g/dL",
+  "criticalClinicalNote": "انخفاضه يشير لسوء تغذية أو مرض كبدي مزمن أو فقدان بروتيني."
+ },
+ {
+  "category": "الكبدية والاستقلابية",
+  "analyteName": "البيليروبين الكلي (Total Bilirubin)",
+  "normalRange": "0.3–1.2 mg/dL",
+  "criticalClinicalNote": "الارتفاع المباشر يشير لركود صفراوي أو انسداد الطرق الصفراوية."
+ },
+ {
+  "category": "الشوارد والكلية",
+  "analyteName": "المغنيسيوم (Magnesium)",
+  "normalRange": "1.7–2.2 mg/dL",
+  "criticalClinicalNote": "نقصه يسبب نقص بوتاسيوم وكالسيوم مقاوماً للتصحيح واضطرابات نظم."
+ },
+ {
+  "category": "الشوارد والكلية",
+  "analyteName": "الفوسفات (Phosphate)",
+  "normalRange": "2.5–4.5 mg/dL",
+  "criticalClinicalNote": "انخفاضه الشديد يسبب ضعفاً عضلياً وانحلالاً عضلياً؛ ارتفاعه يرافق القصور الكلوي."
+ },
+ {
+  "category": "الشوارد والكلية",
+  "analyteName": "يوريا الدم (Urea / BUN)",
+  "normalRange": "7–20 mg/dL",
+  "criticalClinicalNote": "ارتفاعها مع كرياتينين طبيعي نسبياً يرجح نقص حجم أو نزفاً هضمياً علوياً."
+ },
+ {
+  "category": "القلبية والالتهابية",
+  "analyteName": "تروبونين عالي الحساسية (hs-Troponin)",
+  "normalRange": "حسب الفحص: hs-cTnT أنثى <14 ng/L • ذكر <22 ng/L",
+  "criticalClinicalNote": "أي قيمة فوق الحد الأعلى المرجعي (المئين 99) تعني أذية عضلة قلبية؛ التشخيص يعتمد السياق والتغير التسلسلي."
+ },
+ {
+  "category": "القلبية والالتهابية",
+  "analyteName": "البروتين المتفاعل C (CRP)",
+  "normalRange": "<10 mg/L",
+  "criticalClinicalNote": "يرتفع سريعاً في العدوى والالتهاب الحاد؛ قيم > 100 mg/L ترجح عدوى جرثومية شديدة."
+ },
+ {
+  "category": "القلبية والالتهابية",
+  "analyteName": "سرعة ترسب الكريات (ESR)",
+  "normalRange": "ذكر: 0–15 mm/hr • أنثى: 0–20 mm/hr",
+  "criticalClinicalNote": "علامة التهابية بطيئة وغير نوعية؛ ترتفع مع العمر وفقر الدم وأمراض المناعة الذاتية."
+ },
+ {
+  "category": "القلبية والالتهابية",
+  "analyteName": "كيناز الكرياتين (CK)",
+  "normalRange": "ذكر: 55–170 U/L • أنثى: 30–135 U/L",
+  "criticalClinicalNote": "ارتفاعه الشديد يرجح انحلالاً عضلياً؛ يرتفع باعتدال بعد الجهد العضلي الشديد."
+ },
+ {
+  "category": "القلبية والالتهابية",
+  "analyteName": "اللاكتات (Lactate)",
+  "normalRange": "0.5–2.2 mmol/L",
+  "criticalClinicalNote": "≥ 4 mmol/L مع علامات نقص إرواء = صدمة وحماض لاكتيكي ويستدعي إنعاشاً فورياً."
+ },
+ {
+  "category": "الهرمونية والتخثر",
+  "analyteName": "الهرمون المنبه للدرق (TSH)",
+  "normalRange": "0.4–4.0 mIU/L",
+  "criticalClinicalNote": "ارتفاعه مع انخفاض T4 الحر = قصور درق أولي؛ انخفاضه مع ارتفاع T4 الحر = فرط درق."
+ },
+ {
+  "category": "الهرمونية والتخثر",
+  "analyteName": "زمن البروثرومبين (PT)",
+  "normalRange": "11–13.5 sec",
+  "criticalClinicalNote": "يطول في عوز عوامل التخثر ونقص فيتامين K وأمراض الكبد؛ يختلف قليلاً حسب الكاشف المخبري."
+ },
+ {
+  "category": "الهرمونية والتخثر",
+  "analyteName": "النسبة المعيارية الدولية (INR)",
+  "normalRange": "0.8–1.1",
+  "criticalClinicalNote": "الهدف العلاجي عند مميعات الوارفارين عادة 2.0–3.0 حسب الاستطباب."
+ },
+ {
+  "category": "الهرمونية والتخثر",
+  "analyteName": "زمن الثرومبوبلاستين الجزئي المنشط (aPTT)",
+  "normalRange": "25–35 sec",
+  "criticalClinicalNote": "يطول عند استخدام الهيبارين غير المجزأ وعوز عوامل المسار الداخلي."
+ }
+]
