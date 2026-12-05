@@ -14,7 +14,7 @@ set +e
 code=1
 attempt=1
 while [ "$attempt" -le 3 ]; do
-  gradle :app:assembleDebug :app:assembleDebugAndroidTest \
+  gradle :app:assembleProductionDebug :app:assembleProductionDebugAndroidTest \
     --console=plain --max-workers=2
   code=$?
   if [ "$code" = "0" ]; then break; fi
@@ -26,8 +26,8 @@ if [ "$code" != "0" ]; then
   echo "assemble failed after retries"
   exit $code
 fi
-adb install -r -t app/build/outputs/apk/debug/app-debug.apk
-adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb install -r -t app/build/outputs/apk/production/debug/app-production-debug.apk
+adb install -r -t app/build/outputs/apk/androidTest/production/debug/app-production-debug-androidTest.apk
 # The CI emulator's Pixel Launcher can hang under load and throw
 # its ANR dialog over the app mid-test (it covered two proof
 # screenshots in run 46714194349). The tests never go HOME, so

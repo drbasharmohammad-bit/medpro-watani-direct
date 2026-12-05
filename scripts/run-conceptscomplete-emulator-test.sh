@@ -9,8 +9,8 @@
 # its live counter + cancel, and the decided partial end state —
 # for the supervisor's eye check.
 set +e
-adb install -r -t app/build/outputs/apk/debug/app-debug.apk
-adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb install -r -t app/build/outputs/apk/production/debug/app-production-debug.apk
+adb install -r -t app/build/outputs/apk/androidTest/production/debug/app-production-debug-androidTest.apk
 adb shell am force-stop com.google.android.apps.nexuslauncher || true
 adb shell am instrument -w \
   -e class sy.medpro.watani.conceptscomplete.ConceptsCompletionProofTest \

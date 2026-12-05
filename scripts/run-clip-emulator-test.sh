@@ -8,13 +8,13 @@ set +e
 code=1
 attempt=1
 while [ "$attempt" -le 3 ]; do
-  gradle :app:connectedDebugAndroidTest \
+  gradle :app:connectedProductionDebugAndroidTest \
     -Pandroid.testInstrumentationRunnerArguments.additionalTestOutputDir=/storage/emulated/0/Android/data/sy.medpro.watani.test/files \
     -Pandroid.testInstrumentationRunnerArguments.class=sy.medpro.watani.clip.ClipBeforeReplicaTest,sy.medpro.watani.clip.ClipProofTest \
     --console=plain --max-workers=2
   code=$?
   if [ "$code" = "0" ]; then break; fi
-  echo "connectedDebugAndroidTest attempt $attempt failed (exit $code); retrying in 20s..."
+  echo "connectedProductionDebugAndroidTest attempt $attempt failed (exit $code); retrying in 20s..."
   sleep 20
   attempt=$((attempt + 1))
 done
