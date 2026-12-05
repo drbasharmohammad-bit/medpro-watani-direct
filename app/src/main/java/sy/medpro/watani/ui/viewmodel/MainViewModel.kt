@@ -26,6 +26,7 @@ import sy.medpro.watani.data.DawraSubjectSessions
 import sy.medpro.watani.data.DownloadedSectionEntity
 import sy.medpro.watani.data.FullDawraLock
 import sy.medpro.watani.data.ManifestFileEntry
+import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.SectionIndex
 import sy.medpro.watani.data.SubjectEnvelope
 import sy.medpro.watani.data.UworldStatsDto
