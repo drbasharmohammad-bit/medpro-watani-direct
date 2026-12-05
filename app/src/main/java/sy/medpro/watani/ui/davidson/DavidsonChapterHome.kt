@@ -144,7 +144,8 @@ fun DavidsonChapterScreen(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = brandInk(),
-                maxLines = 1
+                maxLines = 2,
+                modifier = Modifier.weight(1f)
             )
         }
         when {
