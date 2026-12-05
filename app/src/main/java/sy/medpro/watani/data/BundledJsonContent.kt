@@ -1,6 +1,7 @@
 package sy.medpro.watani.data
 
 import android.content.Context
+import android.util.Log
 import com.squareup.moshi.Types
 
 /**
@@ -32,7 +33,12 @@ object BundledJsonContent {
                 .bufferedReader(Charsets.UTF_8).use { it.readText() }
             val type = Types.newParameterizedType(List::class.java, elementClass)
             moshi.adapter<List<T>>(type).fromJson(text).orEmpty()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            // 1.2.74: never swallow silently again — a failed bundled
+            // asset used to empty whole screens (calculators /
+            // algorithms / DOC) with no trace. Log.w survives the
+            // release log strip (only d/v are removed).
+            Log.w("BundledJsonContent", "Failed to load bundled asset $assetName", e)
             emptyList()
         }
         synchronized(cache) { cache[assetName] = parsed }
