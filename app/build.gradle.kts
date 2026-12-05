@@ -1,3 +1,4 @@
+import buildsrc.VerifyFileLengthTask
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 
@@ -295,53 +296,26 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 // landed are frozen at their counts in
 // config/file-length-baseline.txt (shrink freely, never grow),
 // and any NEW file over 800 lines fails outright.
+//
+// D-22a (Wave 5): the gate is implemented by the buildSrc task
+// class buildsrc.VerifyFileLengthTask — the permanent cure
+// recorded when the gate landed. The original script task's
+// action captured script state, which Gradle's configuration
+// cache cannot serialize ("cannot serialize Gradle script
+// object" — it failed the detekt step's cache store in CI run
+// 46837040092 even when the gate itself passed), so it had to
+// declare notCompatibleWithConfigurationCache. The task class
+// declares its inputs instead (@InputFile baseline, @InputFiles
+// source trees), so the declaration is gone and the gate's
+// behaviour is byte-identical: same cap, same baseline file,
+// same violation and failure messages.
 // ---------------------------------------------------------------------------
-val verifyFileLength = tasks.register("verifyFileLength") {
+val verifyFileLength = tasks.register<VerifyFileLengthTask>("verifyFileLength") {
   description = "C1 gate: no Kotlin file over 800 lines unless frozen in config/file-length-baseline.txt."
-  // This script-defined task's action captures script state, which
-  // Gradle's configuration cache cannot serialize ("cannot
-  // serialize Gradle script object" — it failed the detekt step's
-  // cache store in CI run 46837040092 even when the gate itself
-  // passed). Declaring the incompatibility makes Gradle skip the
-  // cache for invocations containing this task instead of failing
-  // them; the gate's behaviour is unchanged. A buildSrc task class
-  // is the permanent cure and is recorded as build debt.
-  notCompatibleWithConfigurationCache(
-    "C1 gate is a script task with a script-capturing action; buildSrc class is the recorded permanent cure"
-  )
-  val baselineFile = rootProject.file("config/file-length-baseline.txt")
-  inputs.file(baselineFile)
-  inputs.files(fileTree("src/main/java") { include("**/*.kt") })
-  inputs.files(fileTree("src/test/java") { include("**/*.kt") })
-  doLast {
-    val cap = 800
-    val frozen = baselineFile.readLines()
-      .map { it.trim() }
-      .filter { it.isNotEmpty() && !it.startsWith("#") }
-      .associate { line ->
-        val parts = line.split(Regex("\\s+"), limit = 2)
-        parts[1].trim() to parts[0].toInt()
-      }
-    val violations = mutableListOf<String>()
-    listOf("src/main/java", "src/test/java").forEach { root ->
-      fileTree(root) { include("**/*.kt") }.files.forEach { f ->
-        val rel = f.toRelativeString(projectDir.parentFile)
-        val lines = f.readLines().size
-        val allowed = frozen[rel]
-        if (lines > cap && (allowed == null || lines > allowed)) {
-          violations += "$rel: $lines lines (cap $cap" +
-            (allowed?.let { ", frozen at $it" } ?: ", not in the C1 baseline") + ")"
-        }
-      }
-    }
-    if (violations.isNotEmpty()) {
-      throw GradleException(
-        "C1 file-length gate failed — split the file or (for a " +
-          "pre-existing giant only) re-freeze its count in " +
-          "config/file-length-baseline.txt:\n" + violations.joinToString("\n")
-      )
-    }
-  }
+  baselineFile.set(rootProject.layout.projectDirectory.file("config/file-length-baseline.txt"))
+  mainSources.from(fileTree("src/main/java") { include("**/*.kt") })
+  testSources.from(fileTree("src/test/java") { include("**/*.kt") })
+  rootDirectory.set(rootProject.layout.projectDirectory)
 }
 
 detekt {
