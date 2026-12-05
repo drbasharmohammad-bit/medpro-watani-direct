@@ -2,6 +2,7 @@ package sy.medpro.watani.data
 
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.security.MessageDigest
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -148,21 +149,38 @@ internal fun seedDigestFromTemp(tmp: File, digest: MessageDigest, bufferBytes: I
 }
 
 /** Pumps [body] into the temp (append per spec), updating the
- * digest; returns the total bytes now in the file. */
+ * digest; returns the total bytes now in the file. The inner
+ * read/write loop lives in [pumpDavidsonLoop] so this shell's
+ * block nesting stays shallow (detekt NestedBlockDepth, run
+ * 47476571244). */
 private fun pumpDavidsonBody(body: ResponseBody, spec: DavidsonPumpSpec): Long {
-    var written = spec.start
-    body.byteStream().use { input ->
+    return body.byteStream().use { input ->
         FileOutputStream(spec.tmp, spec.append).use { out ->
-            val buffer = ByteArray(spec.bufferBytes)
-            while (true) {
-                val n = input.read(buffer)
-                if (n < 0) break
-                out.write(buffer, 0, n)
-                spec.digest.update(buffer, 0, n)
-                written += n
-            }
+            val written = pumpDavidsonLoop(input, out, spec)
             out.flush()
+            written
         }
+    }
+}
+
+/** The read/write loop of [pumpDavidsonBody], extracted
+ * verbatim: copies [input] into [out] chunk by chunk, feeding
+ * every chunk through the spec's digest; returns the total
+ * bytes now in the file (the spec's start offset plus what
+ * this pass wrote). */
+private fun pumpDavidsonLoop(
+    input: InputStream,
+    out: FileOutputStream,
+    spec: DavidsonPumpSpec
+): Long {
+    var written = spec.start
+    val buffer = ByteArray(spec.bufferBytes)
+    while (true) {
+        val n = input.read(buffer)
+        if (n < 0) break
+        out.write(buffer, 0, n)
+        spec.digest.update(buffer, 0, n)
+        written += n
     }
     return written
 }
