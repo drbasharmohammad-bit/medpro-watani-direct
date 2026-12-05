@@ -47,31 +47,7 @@ internal fun PdfOpenScope.PdfBookOpenEffect() {
                         annotationAdapter?.fromJson(it)
                     }
                 }
-                try {
-                    // Length-aware key first (1.2.50); the legacy
-                    // bare-name key is read once and migrated
-                    // forward by the save below, so existing
-                    // highlights survive the key change.
-                    val bookName = pdfFile.nameWithoutExtension
-                    val newKey = ReaderMarkingKeys.textHighlightsKey(
-                        bookName, pdfFile.length()
-                    )
-                    val legacyKey = ReaderMarkingKeys.legacyTextHighlightsKey(bookName)
-                    val stored = prefs.getString(newKey, null)
-                    val legacy = if (stored == null) {
-                        prefs.getString(legacyKey, null)
-                    } else {
-                        null
-                    }
-                    (stored ?: legacy)?.let {
-                        textHighlights = textHighlightAdapter?.fromJson(it) ?: emptyList()
-                    }
-                    if (legacy != null && textHighlights.isNotEmpty()) {
-                        saveTextHighlights()
-                    }
-                } catch (_: Exception) {
-                    // Corrupt text-highlight JSON must never block opening the book.
-                }
+                loadTextHighlightsOnOpen()
                 // Recents load (armored inside loadRecents itself).
                 loadRecents()
                 // The PDFium open (1.2.52), armored with
@@ -129,6 +105,34 @@ internal fun PdfOpenScope.PdfBookOpenEffect() {
                 isLoading = false
             }
         }
+    }
+}
+
+internal fun PdfOpenScope.loadTextHighlightsOnOpen() {
+    try {
+        // Length-aware key first (1.2.50); the legacy
+        // bare-name key is read once and migrated
+        // forward by the save below, so existing
+        // highlights survive the key change.
+        val bookName = pdfFile.nameWithoutExtension
+        val newKey = ReaderMarkingKeys.textHighlightsKey(
+            bookName, pdfFile.length()
+        )
+        val legacyKey = ReaderMarkingKeys.legacyTextHighlightsKey(bookName)
+        val stored = prefs.getString(newKey, null)
+        val legacy = if (stored == null) {
+            prefs.getString(legacyKey, null)
+        } else {
+            null
+        }
+        (stored ?: legacy)?.let {
+            textHighlights = textHighlightAdapter?.fromJson(it) ?: emptyList()
+        }
+        if (legacy != null && textHighlights.isNotEmpty()) {
+            saveTextHighlights()
+        }
+    } catch (_: Exception) {
+        // Corrupt text-highlight JSON must never block opening the book.
     }
 }
 

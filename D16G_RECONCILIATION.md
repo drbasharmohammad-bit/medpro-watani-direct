@@ -1,5 +1,48 @@
 # D16-G Reconciliation
 
+## Fix 5: 4 new detekt findings only (CI run 47455923475, on head 1a2dc4f)
+
+Unit tests, emulators and lint were all green in run 47455923475;
+the build failed at the Detekt step only, on 4 new findings. All
+three cures are literal body extractions / a pure rename — zero
+behaviour change, no condition, value or order touched:
+
+1. `CyclomaticComplexMethod` (16 > 15) + `NestedBlockDepth` —
+   `PdfViewerPages.kt:94 handlePointerFrame`: the verbatim
+   `if (oldDist > 0f && newDist > 0f) { … }` pinch-zoom block
+   (distance/centre scale check, anchored-pan application,
+   consume) moved to a new same-file helper
+   `PdfReaderScope.applyPinchZoom(oldDist, newDist, oldC, newC,
+   down)` (5 parameters, the exact values the block used).
+   `handlePointerFrame` complexity 16 → 11, its deepest nesting
+   drops by the two extracted levels; the helper's complexity
+   is 6 and its nesting depth 3.
+2. `LongMethod` (62 > 60) — `PdfViewerEffects.kt:29
+   PdfBookOpenEffect`: the verbatim contiguous text-highlights
+   load block (length-aware key, legacy-key migration, armored
+   catch) moved to a new same-file helper
+   `PdfOpenScope.loadTextHighlightsOnOpen()` (no parameters —
+   it reads the same scope members). `PdfBookOpenEffect`
+   counted length 62 → 43; the helper's counted length is 21.
+3. `MatchingDeclarationName` — `PdfOpenedBook.kt:24`: the
+   file's only declaration is `OpenedBook`; the file is renamed
+   `PdfOpenedBook.kt` → `OpenedBook.kt` (`git mv`, content
+   byte-identical, including its `PdfDocument` field — the
+   reader invariant is untouched: no new
+   `io.legere.pdfiumandroid` reference anywhere, and neither
+   helper names the type).
+
+### Bounds check (fix 5)
+
+- File lengths after the fix: PdfViewerPages 459, PdfViewerEffects
+  355, OpenedBook 29 — all ≤ 780.
+- Function counts: PdfViewerPages 9 → 10, PdfViewerEffects 8 → 9
+  — both ≤ 10 (detekt fires at 11).
+- New helpers: parameters ≤ 5, complexity ≤ 6, counted length
+  ≤ 38 (`applyPinchZoom`), nesting ≤ 3.
+- `config/detekt/baseline.xml` untouched: 147 entries.
+  No `detekt.yml` change, no new `@Suppress`, no test edits.
+
 ## Fix 4: same 4 unit-test failures — the preamble's captured pdfiumDoc lambda field, PdfViewerScreen line 402 (CI run 47452448291, on head 457c2f8)
 
 Fix 3 (457c2f8) removed every PdfDocument instruction from the

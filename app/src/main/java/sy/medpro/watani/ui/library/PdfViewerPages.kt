@@ -105,51 +105,7 @@ if (!textHighlightMode && down.size >= 2) {
         val newDist = (cur[a]!! - cur[b]!!).getDistance()
         val oldC = (prev[a]!! + prev[b]!!) / 2f
         val newC = (cur[a]!! + cur[b]!!) / 2f
-        if (oldDist > 0f && newDist > 0f) {
-            val scale = newDist / oldDist
-            if (scale != 1f || newC != oldC) {
-                val oldZoom = zoom
-                val newZoom =
-                    (zoom * scale).coerceIn(1f, MAX_ZOOM)
-                zoom = newZoom
-                pan = if (newZoom <= ZOOM_PAN_THRESHOLD) {
-                    Offset.Zero
-                } else {
-                    // Anchored zoom
-                    // (1.2.50 — see
-                    // ReaderZoomMath):
-                    // the pan
-                    // compensates the
-                    // scale around
-                    // the box centre
-                    // in the SAME
-                    // event, so the
-                    // content under
-                    // the fingers no
-                    // longer swims a
-                    // frame behind
-                    // them (الرجفان).
-                    val anchored =
-                        ReaderZoomMath.anchoredPan(
-                            ReaderZoomMath.Pan(oldC.x, oldC.y),
-                            ReaderZoomMath.Pan(newC.x, newC.y),
-                            ReaderZoomMath.BoxSize(
-                                boxSize.width,
-                                boxSize.height
-                            ),
-                            ReaderZoomMath.ZoomChange(
-                                oldZoom, newZoom
-                            ),
-                            ReaderZoomMath.Pan(pan.x, pan.y)
-                        )
-                    clampViewPan(
-                        Offset(anchored.x, anchored.y),
-                        newZoom
-                    )
-                }
-                down.forEach { it.consume() }
-            }
-        }
+        applyPinchZoom(oldDist, newDist, oldC, newC, down)
     }
     prev = cur
 } else if (!textHighlightMode && down.size == 1 && zoom > ZOOM_PAN_THRESHOLD) {
@@ -169,6 +125,60 @@ if (!textHighlightMode && down.size >= 2) {
 }
 if (down.isEmpty()) prev = emptyMap()
     return prev
+}
+
+internal fun PdfReaderScope.applyPinchZoom(
+    oldDist: Float,
+    newDist: Float,
+    oldC: Offset,
+    newC: Offset,
+    down: List<androidx.compose.ui.input.pointer.PointerInputChange>
+) {
+    if (oldDist > 0f && newDist > 0f) {
+        val scale = newDist / oldDist
+        if (scale != 1f || newC != oldC) {
+            val oldZoom = zoom
+            val newZoom =
+                (zoom * scale).coerceIn(1f, MAX_ZOOM)
+            zoom = newZoom
+            pan = if (newZoom <= ZOOM_PAN_THRESHOLD) {
+                Offset.Zero
+            } else {
+                // Anchored zoom
+                // (1.2.50 — see
+                // ReaderZoomMath):
+                // the pan
+                // compensates the
+                // scale around
+                // the box centre
+                // in the SAME
+                // event, so the
+                // content under
+                // the fingers no
+                // longer swims a
+                // frame behind
+                // them (الرجفان).
+                val anchored =
+                    ReaderZoomMath.anchoredPan(
+                        ReaderZoomMath.Pan(oldC.x, oldC.y),
+                        ReaderZoomMath.Pan(newC.x, newC.y),
+                        ReaderZoomMath.BoxSize(
+                            boxSize.width,
+                            boxSize.height
+                        ),
+                        ReaderZoomMath.ZoomChange(
+                            oldZoom, newZoom
+                        ),
+                        ReaderZoomMath.Pan(pan.x, pan.y)
+                    )
+                clampViewPan(
+                    Offset(anchored.x, anchored.y),
+                    newZoom
+                )
+            }
+            down.forEach { it.consume() }
+        }
+    }
 }
 
 @Composable
