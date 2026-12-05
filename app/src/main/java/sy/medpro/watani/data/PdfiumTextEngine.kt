@@ -2,7 +2,6 @@ package sy.medpro.watani.data
 
 import android.content.Context
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import io.legere.pdfiumandroid.PdfDocument
 import io.legere.pdfiumandroid.PdfTextPage
 import io.legere.pdfiumandroid.api.Bookmark
@@ -64,7 +63,7 @@ object PdfiumTextEngine {
         index == null || index.pages.all { it.words.isEmpty() }
 
     private val moshi: Moshi by lazy {
-        Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+        sy.medpro.watani.security.NetworkFactory.moshi
     }
 
     private fun cacheFile(context: Context, file: File): File {

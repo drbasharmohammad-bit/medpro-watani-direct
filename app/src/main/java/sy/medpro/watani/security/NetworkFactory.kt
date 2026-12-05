@@ -56,6 +56,17 @@ object NetworkFactory {
         .add(KotlinJsonAdapterFactory())
         .build()
 
+    /**
+     * Construction-identical twin of the reader's former bare
+     * build (D-19): NO Kotlin factory — for types resolved
+     * entirely by Moshi's built-in standard adapters (the
+     * reader's bookmark `List<Int>`). Routing that lookup
+     * through [moshi] would insert the reflective Kotlin
+     * factory ahead of the built-ins in the lookup chain; the
+     * bare twin keeps the resolution path exactly as it was.
+     */
+    val plainMoshi: Moshi = Moshi.Builder().build()
+
     private val interactiveClient: OkHttpClient by lazy {
         build(connectSeconds = 30, readSeconds = 60, callSeconds = 45)
     }

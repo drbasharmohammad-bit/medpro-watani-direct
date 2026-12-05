@@ -33,9 +33,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.IntSize
-import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -224,7 +222,7 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     // saves no-op) and the book still opens normally.
     val highlightAdapter = remember {
         runCatching {
-            Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+            sy.medpro.watani.security.NetworkFactory.moshi
                 .adapter<List<HighlightStrokeDto>>(
                     Types.newParameterizedType(List::class.java, HighlightStrokeDto::class.java)
                 )
@@ -237,7 +235,7 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     // Shape/text annotations (outer scope so the open effect restores them).
     val annotationAdapter = remember {
         runCatching {
-            Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+            sy.medpro.watani.security.NetworkFactory.moshi
                 .adapter<List<PdfAnnotationDto>>(
                     Types.newParameterizedType(List::class.java, PdfAnnotationDto::class.java)
                 )
@@ -250,7 +248,7 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     // text layer, persisted per book like the strokes/annotations.
     val textHighlightAdapter = remember {
         runCatching {
-            Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+            sy.medpro.watani.security.NetworkFactory.moshi
                 .adapter<List<TextHighlightDto>>(
                     Types.newParameterizedType(List::class.java, TextHighlightDto::class.java)
                 )
@@ -279,7 +277,7 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     // degrades to an empty list and never blocks opening a book.
     val recentAdapter = remember {
         runCatching {
-            Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+            sy.medpro.watani.security.NetworkFactory.moshi
                 .adapter<List<ReaderRecentDto>>(
                     Types.newParameterizedType(List::class.java, ReaderRecentDto::class.java)
                 )
@@ -368,7 +366,7 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     // same JSON array of page numbers, so old bookmarks load as-is.
     val bookmarkAdapter = remember {
         runCatching {
-            Moshi.Builder().build()
+            sy.medpro.watani.security.NetworkFactory.plainMoshi
                 .adapter<List<Int>>(
                     Types.newParameterizedType(List::class.java, Integer::class.java)
                 )

@@ -2,7 +2,6 @@ package sy.medpro.watani.data
 
 import android.content.Context
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.File
 
 /**
@@ -21,7 +20,7 @@ object DailyChallengeSource {
     // build a fresh Moshi instance PER FILE — pure waste on top of
     // the decrypt+parse it exists to do.
     private val moshi: Moshi by lazy {
-        Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+        sy.medpro.watani.security.NetworkFactory.moshi
     }
     private val envelopeAdapter by lazy { moshi.adapter(SubjectEnvelope::class.java) }
 

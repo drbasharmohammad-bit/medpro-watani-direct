@@ -63,9 +63,7 @@ internal fun buildExamQuestions(
     val candidates = mutableListOf<ExamPoolQuestion>()
     val dir = File(context.filesDir, "sections_cache")
     if (dir.exists() && dir.isDirectory) {
-        val moshi = com.squareup.moshi.Moshi.Builder()
-            .add(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory())
-            .build()
+        val moshi = sy.medpro.watani.security.NetworkFactory.moshi
         val adapter = moshi.adapter(SubjectEnvelope::class.java)
         dir.listFiles()?.forEach { file ->
             if (!isQuestionBankFile(file.name)) return@forEach
