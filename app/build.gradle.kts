@@ -288,11 +288,8 @@ dependencies {
 // rule (LargeClass measures a class, TooManyFunctions counts
 // functions — neither is a file's line count), so the cap runs as
 // this verification task wired INTO the detekt task: CI's detekt
-// step cannot pass while it fails. Semantics mirror the detekt
-// baseline exactly: files already over the cap when the gate
-// landed are frozen at their counts in
-// config/file-length-baseline.txt (shrink freely, never grow),
-// and any NEW file over 800 lines fails outright.
+// step cannot pass while it fails. Any file over 800 lines fails
+// outright.
 //
 // D-22a (Wave 5): the gate is implemented by the buildSrc task
 // class buildsrc.VerifyFileLengthTask — the permanent cure
@@ -302,14 +299,20 @@ dependencies {
 // object" — it failed the detekt step's cache store in CI run
 // 46837040092 even when the gate itself passed), so it had to
 // declare notCompatibleWithConfigurationCache. The task class
-// declares its inputs instead (@InputFile baseline, @InputFiles
-// source trees), so the declaration is gone and the gate's
-// behaviour is byte-identical: same cap, same baseline file,
-// same violation and failure messages.
+// declares its inputs instead (@InputFiles source trees), so
+// the declaration is gone and the gate's behaviour is
+// byte-identical: same cap, same violation and failure messages.
+//
+// Wave-5 exit (D-16 closed): the frozen-counts file the gate
+// landed with (config/file-length-baseline.txt — files already
+// over the cap were frozen at their counts, shrink freely, never
+// grow) is DELETED: every Kotlin file is now at or under the
+// cap, so the freeze set is empty. The task's baseline input is
+// optional and is deliberately not set here; an absent baseline
+// means an empty freeze set and the 800-line cap stands alone.
 // ---------------------------------------------------------------------------
 val verifyFileLength = tasks.register<VerifyFileLengthTask>("verifyFileLength") {
-  description = "C1 gate: no Kotlin file over 800 lines unless frozen in config/file-length-baseline.txt."
-  baselineFile.set(rootProject.layout.projectDirectory.file("config/file-length-baseline.txt"))
+  description = "C1 gate: no Kotlin file over 800 lines."
   mainSources.from(fileTree("src/main/java") { include("**/*.kt") })
   testSources.from(fileTree("src/test/java") { include("**/*.kt") })
   rootDirectory.set(rootProject.layout.projectDirectory)

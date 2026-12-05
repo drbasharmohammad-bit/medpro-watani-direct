@@ -8,6 +8,7 @@ import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
@@ -31,11 +32,24 @@ import org.gradle.api.tasks.TaskAction
  * relative paths in violations are computed against the root
  * project directory, exactly as the script task computed them
  * against projectDir.parentFile.
+ *
+ * Wave-5 exit (D-16 closed): config/file-length-baseline.txt is
+ * DELETED — every Kotlin file is at or under the cap, so the
+ * freeze set is empty by fact, not by exception. The baseline
+ * input is therefore optional: an absent baseline file (or an
+ * unset property) means an empty freeze set and the cap stands
+ * alone; when a baseline file IS present, the frozen-count
+ * semantics above apply unchanged.
  */
 abstract class VerifyFileLengthTask : DefaultTask() {
 
-  /** The frozen-counts file: config/file-length-baseline.txt. */
+  /**
+   * The frozen-counts file: config/file-length-baseline.txt.
+   * Optional since the Wave-5 exit deleted that file: unset (or
+   * pointing at a file that does not exist) = empty freeze set.
+   */
   @get:InputFile
+  @get:Optional
   @get:PathSensitive(PathSensitivity.RELATIVE)
   abstract val baselineFile: RegularFileProperty
 
@@ -61,14 +75,14 @@ abstract class VerifyFileLengthTask : DefaultTask() {
   @TaskAction
   fun verifyFileLength() {
     val cap = 800
-    val baseline = baselineFile.get().asFile
-    val frozen = baseline.readLines()
-      .map { it.trim() }
-      .filter { it.isNotEmpty() && !it.startsWith("#") }
-      .associate { line ->
+    val baseline = baselineFile.orNull?.asFile?.takeIf { it.isFile }
+    val frozen = baseline?.readLines()
+      ?.map { it.trim() }
+      ?.filter { it.isNotEmpty() && !it.startsWith("#") }
+      ?.associate { line ->
         val parts = line.split(Regex("\\s+"), limit = 2)
         parts[1].trim() to parts[0].toInt()
-      }
+      } ?: emptyMap()
     val rootDir = rootDirectory.get().asFile
     val violations = mutableListOf<String>()
     listOf(mainSources, testSources).forEach { sources ->
@@ -86,9 +100,8 @@ abstract class VerifyFileLengthTask : DefaultTask() {
     }
     if (violations.isNotEmpty()) {
       throw GradleException(
-        "C1 file-length gate failed — split the file or (for a " +
-          "pre-existing giant only) re-freeze its count in " +
-          "config/file-length-baseline.txt:\n" + violations.joinToString("\n")
+        "C1 file-length gate failed — split the file:\n" +
+          violations.joinToString("\n")
       )
     }
   }
