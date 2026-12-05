@@ -59,6 +59,12 @@ import sy.medpro.watani.ui.theme.errorInk
 import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.successInk
 
+data class DdxEntry(
+    val condition: String,
+    val hallmark: String,
+    val action: String
+)
+
 data class ClinicalAlgorithmModel(
     val id: String,
     val title: String,
@@ -67,7 +73,7 @@ data class ClinicalAlgorithmModel(
     val initialAssessment: String,
     val steps: List<String>,
     val redFlags: List<String>,
-    val ddxComparison: List<Triple<String, String, String>> // Condition, Key Hallmark, Definitive Test/Action
+    val ddxComparison: List<DdxEntry> // Condition, Key Hallmark, Definitive Test/Action
 )
 
 data class FirstLineDrugModel(
