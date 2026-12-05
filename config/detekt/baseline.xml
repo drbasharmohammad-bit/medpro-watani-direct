@@ -135,7 +135,6 @@
     <ID>MaxLineLength:MedicalReferenceSuite.kt$AccreditedMedicalData$pregnancyOrContraindication = "يمنع منعاً باتاً استخدام ACEi و ARBs ومدرات الثيازيد ومثبطات الرينين أثناء الحمل (تسبب سوء تصنع كلوي وقلة سائل سلوي)."</ID>
     <ID>MaxLineLength:MedicalReferenceSuite.kt$Text("• تحذير ومضاد استطباب: ${drug.pregnancyOrContraindication}", fontSize = 12.sp, color = errorInk(), fontWeight = FontWeight.SemiBold)</ID>
     <ID>MaxLineLength:MedicalReferenceSuite.kt$Text(drug.specialty, color = brandInk(), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))</ID>
-    <ID>MaxLineLength:SupportMessages.kt$SupportMessages$const</ID>
     <ID>MemberNameEqualsClassName:Blake2b.kt$Blake2b.Digest$fun digest(): ByteArray</ID>
     <ID>TooGenericExceptionThrown:MainActivity.kt$MainActivity$throw RuntimeException("Watani Crashlytics test crash (debug builds only)")</ID>
     <ID>TooManyFunctions:DavidsonModels.kt$DavidsonAccess</ID>
