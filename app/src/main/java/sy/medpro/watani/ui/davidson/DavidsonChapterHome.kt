@@ -340,7 +340,7 @@ private fun davDones(state: DavChapterState): List<Boolean> = listOf(
         state.caseDone >= state.caseTotal
 )
 
-@Suppress("LongParameterList", "LongMethod") // 1.2.73-private: the hero header takes the chapter state + booklet flag (Wadih has no booklet); splitting it would scatter one header.
+@Suppress("LongParameterList", "LongMethod") // 1.2.73-private: chapter hero header.
 @Composable
 private fun DavHero(
     strings: DavStrings,

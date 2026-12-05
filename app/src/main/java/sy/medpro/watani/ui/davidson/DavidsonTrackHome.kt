@@ -106,7 +106,7 @@ private data class DavChapterCardData(
  * track still downloads as one whole, and the silent
  * revalidation still runs behind the rendered map.
  */
-@Suppress("CyclomaticComplexMethod") // 1.2.73-private: the track screen branches per track (Davidson/Wadih) + download state; the branches are the screen itself, not extractable logic.
+@Suppress("CyclomaticComplexMethod") // 1.2.73-private: branches per track + download state.
 @Composable
 fun DavidsonTrackScreen(
     store: DavidsonStore,

@@ -411,7 +411,7 @@ class DavidsonStore(context: Context, val track: DavTrack = DavTrack.DAVIDSON) {
      * and booklet phases are skipped, never counted in the
      * total and never able to fail the round.
      */
-@Suppress("CyclomaticComplexMethod") // 1.2.73-private: the track download phases (index, units, figures, layers, booklets) branch per track; the phases are the download.
+@Suppress("CyclomaticComplexMethod") // 1.2.73-private: download phases branch per track.
     suspend fun downloadTrack(
         lang: String,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }

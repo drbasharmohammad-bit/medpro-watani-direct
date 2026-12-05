@@ -146,7 +146,7 @@ internal fun List<LibraryItem>.bookletPaths(): List<String> =
 // screen's Entries list (the bottom-bar tab is gone); MainActivity
 // routes the callback through the owner-aware requestTab gate.
 @OptIn(ExperimentalMaterial3Api::class)
-@Suppress("LongParameterList") // 1.2.73-private: the Library entry takes one callback per section (Davidson + Wadih); bundling them would hide the entry contract.
+@Suppress("LongParameterList") // 1.2.73-private: one callback per section.
 @Composable
 fun LibraryScreen(
     viewModel: LibraryViewModel = viewModel(),
