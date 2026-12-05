@@ -483,6 +483,16 @@ class MainActivity : ComponentActivity() {
                 var showSplash by remember { mutableStateOf(true) }
                 var pendingTab by remember { mutableStateOf<AppTab?>(null) }
                 var pendingDrawer by remember { mutableStateOf<String?>(null) }
+                // Build 1.2.73 (private update) — the Wadih course
+                // has no AppTab of its own (AppTab lives in
+                // MainViewModel, outside this change): it renders
+                // through the DAVIDSON tab slot while this flag is
+                // set, and the flag is cleared on every real tab
+                // switch (requestTab) and on back. pendingWadih
+                // carries a Wadih entry across the activation
+                // prompt, exactly like pendingTab does for tabs.
+                var wadihOpen by remember { mutableStateOf(false) }
+                var pendingWadih by remember { mutableStateOf(false) }
                 var showActivationPrompt by remember { mutableStateOf(false) }
                 var gateDialogMessage by remember { mutableStateOf<String?>(null) }
                 // Back-navigation fix (1.2.22): the bank section lives
@@ -615,7 +625,42 @@ class MainActivity : ComponentActivity() {
                         AppTab.UWORLD -> bankSection = sy.medpro.watani.ui.home.BankSection.UWORLD
                         else -> Unit
                     }
+                    // Build 1.2.73 — a real tab switch leaves the
+                    // Wadih course (it renders through the DAVIDSON
+                    // slot only while wadihOpen is set).
+                    wadihOpen = false
                     viewModel.setTab(tab)
+                    return true
+                }
+
+                // Build 1.2.73 (private update) — the Wadih
+                // course's entry gate, mirroring the Davidson
+                // branch of requestTab exactly: while its switch
+                // is HIDDEN only the owner's account may enter,
+                // and everyone else is refused SILENTLY (the
+                // section does not exist for them — no lock
+                // message, no prompt). In any other state the
+                // usual three-state decision applies to everyone,
+                // the owner included. On ALLOW the course renders
+                // through the DAVIDSON tab slot (wadihOpen) —
+                // there is no AppTab.WADIH; see the note at the
+                // wadihOpen declaration above.
+                fun requestWadih(): Boolean {
+                    val isActivated = sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
+                    val decision = sy.medpro.watani.data.WadihAccess.gateDecision(context, isActivated)
+                    if (decision == sy.medpro.watani.data.SectionSwitches.EntryDecision.LOCKED) {
+                        if (!sy.medpro.watani.data.WadihAccess.isHiddenNow(context)) {
+                            gateDialogMessage = sy.medpro.watani.data.SectionSwitches.LOCKED_MESSAGE
+                        }
+                        return false
+                    }
+                    if (decision == sy.medpro.watani.data.SectionSwitches.EntryDecision.NEEDS_ACTIVATION) {
+                        pendingWadih = true
+                        showActivationPrompt = true
+                        return false
+                    }
+                    wadihOpen = true
+                    viewModel.setTab(AppTab.DAVIDSON)
                     return true
                 }
 
@@ -1476,6 +1521,16 @@ class MainActivity : ComponentActivity() {
                             var showExitConfirm by remember { mutableStateOf(false) }
                             androidx.activity.compose.BackHandler {
                                 when {
+                                    // Build 1.2.73 — leaving the Wadih
+                                    // course (rendered through the
+                                    // DAVIDSON slot) closes it back to
+                                    // the Library tab it was entered
+                                    // from; the inner section stack
+                                    // pops first (its own BackHandler).
+                                    wadihOpen -> {
+                                        wadihOpen = false
+                                        viewModel.setTab(AppTab.LIBRARY)
+                                    }
                                     // درج مفتوح: الرجوع يغلقه أولًا، ولا
                                     // يسقط أبدًا إلى مطالبة الخروج.
                                     drawerOpen -> drawerOpen = false
@@ -1518,7 +1573,11 @@ class MainActivity : ComponentActivity() {
                             // stays; the drawer still opens by edge swipe
                             // (the drawer opens via the root edge-swipe strip).
                             val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-                            val topBarTitle = when (uiState.currentTab) {
+                            val topBarTitle = if (wadihOpen) {
+                                // Build 1.2.73 — the Wadih course
+                                // renders through the DAVIDSON slot.
+                                "الواضح في طب الأطفال"
+                            } else when (uiState.currentTab) {
                                 AppTab.BANK -> "بنك الأسئلة"
                                 AppTab.CASES -> "المريض الافتراضي"
                                 AppTab.LIBRARY -> "المكتبة"
@@ -2237,6 +2296,13 @@ class MainActivity : ComponentActivity() {
                                                                     // same owner-aware
                                                                     // gate as every tab.
                                                                     onOpenDavidson = { requestTab(AppTab.DAVIDSON) },
+                                                                    // Build 1.2.73 — the
+                                                                    // Library's Wadih card
+                                                                    // enters the course
+                                                                    // through the same
+                                                                    // owner-aware gate as
+                                                                    // Davidson's card.
+                                                                    onOpenWadih = { requestWadih() },
                                                                     // 1.2.71 paywall package:
                                                                     // locked surfaces inside
                                                                     // the Library (videos
@@ -2270,9 +2336,21 @@ class MainActivity : ComponentActivity() {
                                                             // owner-aware in requestTab;
                                                             // the host simply renders
                                                             // the section.
-                                                            sy.medpro.watani.ui.davidson.DavidsonSectionScreen(
-                                                                onReaderFullscreenChange = { readerFullscreen = it }
-                                                            )
+                                                            // Build 1.2.73 — the Wadih
+                                                            // course renders through this
+                                                            // same slot while wadihOpen
+                                                            // is set (entered via the
+                                                            // owner-aware requestWadih
+                                                            // gate, never via requestTab).
+                                                            if (wadihOpen) {
+                                                                sy.medpro.watani.ui.davidson.WadihSectionScreen(
+                                                                    onReaderFullscreenChange = { readerFullscreen = it }
+                                                                )
+                                                            } else {
+                                                                sy.medpro.watani.ui.davidson.DavidsonSectionScreen(
+                                                                    onReaderFullscreenChange = { readerFullscreen = it }
+                                                                )
+                                                            }
                                                         }
                                                         AppTab.TOOLS -> {
                                                             // بوابة الأدوات (1.2.54): حالة
@@ -2555,6 +2633,9 @@ class MainActivity : ComponentActivity() {
                                 showActivationPrompt = false
                                 pendingTab = null
                                 pendingDrawer = null
+                                // Build 1.2.73: a dismissed Wadih
+                                // entry drops its pending flag too.
+                                pendingWadih = false
                             },
                             onActivated = {
                                 showActivationPrompt = false
@@ -2573,6 +2654,12 @@ class MainActivity : ComponentActivity() {
                                     openRestrictedDrawer(drawerTarget)
                                 } else if (target != null) {
                                     requestTab(target)
+                                } else if (pendingWadih) {
+                                    // Build 1.2.73: activation just
+                                    // succeeded for a pending Wadih
+                                    // entry — re-run its gate.
+                                    pendingWadih = false
+                                    requestWadih()
                                 }
                             }
                         )

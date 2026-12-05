@@ -276,6 +276,23 @@ class WataniRepository(context: Context) {
         /** Each half of a pair download's progress range (F4). */
         private const val PAIR_PROGRESS_HALF = 0.5f
 
+        /**
+         * Section-path prefixes the private-test build fetches
+         * straight from the test content host (1.2.73-private):
+         * the Aleppo university files, the national subject banks,
+         * the English banks and the national session files — the
+         * files the test host stages (re-published explanations,
+         * spelling fixes). Every other path keeps the normal
+         * gateway/Pages route; production builds (TEST_CONTENT_HOST
+         * blank) never reach this list at all.
+         */
+        private val TEST_CONTENT_HOST_PREFIXES = listOf(
+            "dawrat_jami3at/aleppo/",
+            "questions/",
+            "questions_en/",
+            "dawrat_sessions/"
+        )
+
         /** Share of the concepts-pack download progress owned by
          * the concepts.json transfer itself; the image bundle owns
          * the rest (1.2.70 IMG — see downloadConceptsPack). */
@@ -879,13 +896,33 @@ class WataniRepository(context: Context) {
             // (incremental Blake2b / SHA-256); the file is never
             // read whole into a ByteArray. The count parse below is
             // the one remaining text read (a single String).
-            val mismatch = SectionVerification.manifestMismatch(
-                path, tempFile, entry.size, entry.hash
-            )
-            if (mismatch != null) {
-                tempFile.delete()
-                return@withContext Result.failure(Exception(mismatch))
-            }
+            // F-01 with stale-manifest recovery (1.2.73-private,
+            // the approach fix — the Dec 2026 ophthalmology
+            // incident): the manifest entry the UI seeded from can
+            // be STALE — the app seeds its section lists from the
+            // on-disk manifest cache, and the Cloudflare edge near
+            // Syria can serve a cached manifest older than the file
+            // just published (ophthalmology: expected 211,690 by
+            // the old manifest, actual 1,112,276 — the section
+            // refused to load even after sign-out + a full app
+            // restart). A size/hash mismatch against a stale entry
+            // is NOT proof the file is wrong, so it never
+            // hard-fails the download by itself. Recovery order
+            // (see [effectiveEntryForStagedFile]):
+            //   1. Re-fetch a FRESH manifest and re-check the same
+            //      path against the fresh entry — a match means the
+            //      stale entry was the problem (and the fresh entry
+            //      is the one the install registers against; the
+            //      fetch also refreshes the on-disk manifest cache).
+            //   2. A remaining mismatch (or a failed fresh fetch)
+            //      does NOT fail here: the parse check below
+            //      (F-02/F-03/F-04) is the arbiter — a well-formed
+            //      file is accepted, a corrupt/partial one fails
+            //      there (temp deleted, exactly as before). The
+            //      registry records the hash/count COMPUTED from the
+            //      file itself (see installStagedSectionDownload),
+            //      so a parse-fallback install never looks stale.
+            val effectiveEntry = effectiveEntryForStagedFile(path, tempFile, entry)
             val computedHash = SectionVerification.manifestHashHex(path, tempFile)
 
             // F-02/F-03/F-04: content verification (pure core in
@@ -902,7 +939,7 @@ class WataniRepository(context: Context) {
             Result.success(
                 StagedSectionDownload(
                     path = path,
-                    entry = entry,
+                    entry = effectiveEntry,
                     tempFile = tempFile,
                     computedHash = computedHash,
                     actualCount = actualCount
@@ -917,6 +954,33 @@ class WataniRepository(context: Context) {
                 Result.failure(Exception("تعذر التحميل — تحقق من اتصال الإنترنت وحاول مجددًا.", e))
             }
         }
+    }
+
+    /**
+     * Stale-manifest recovery for the F-01 check (1.2.73-private,
+     * the approach fix — see the recovery-order comment in
+     * [stageSectionDownload]). Returns the manifest entry the
+     * staged file should be registered against: the FRESH entry
+     * when a fresh manifest fetch re-checks the file as matching
+     * (the seeded entry was stale), the ORIGINAL entry otherwise.
+     * A remaining mismatch is deliberately NOT an error here —
+     * the caller falls through to the parse check, which is the
+     * arbiter for a well-formed file vs a corrupt one — so this
+     * function never fails the download; it only ever refreshes
+     * the entry.
+     */
+    private suspend fun effectiveEntryForStagedFile(
+        path: String,
+        tempFile: File,
+        entry: ManifestFileEntry
+    ): ManifestFileEntry {
+        val entryMismatch = SectionVerification.manifestMismatch(
+            path, tempFile, entry.size, entry.hash
+        ) != null
+        val freshEntry = if (entryMismatch) fetchManifest().getOrNull()?.files?.get(path) else null
+        return freshEntry?.takeIf {
+            SectionVerification.manifestMismatch(path, tempFile, it.size, it.hash) == null
+        } ?: entry
     }
 
     /**
@@ -948,6 +1012,25 @@ class WataniRepository(context: Context) {
         } else {
             null
         }
+        // Private-test builds (1.2.73-private): section files in
+        // TEST_CONTENT_HOST_PREFIXES are fetched straight from the
+        // test content host — plain GET, no gateway, no token — so
+        // the owner can verify re-published content (explanations,
+        // spelling fixes) staged on the test host without touching
+        // live content. The device-integrity gate above still
+        // applies; the branch runs BEFORE contentRequest, so a test
+        // fetch never spends a token refresh and never fails for
+        // want of a token. Production builds (TEST_CONTENT_HOST
+        // blank) get null here and the normal path below runs
+        // unchanged.
+        if (gateFailure == null) {
+            testContentRequest(path)?.let { testRequest ->
+                return executeSectionFetch(
+                    path, entry, tempFile, testRequest, onProgress,
+                    isTestHostFetch = true
+                )
+            }
+        }
         // THE fetch-layer switch point (Team 1): restricted paths
         // (questions/, dawrat/, dawrat_jami3at/, uworld/,
         // explanations/, books/, library.json) are fetched via the
@@ -970,6 +1053,28 @@ class WataniRepository(context: Context) {
         }
     }
 
+    /**
+     * Private-test builds only (flavor privateTest, 1.2.73-private):
+     * builds the direct request for a section file the test content
+     * host carries ([TEST_CONTENT_HOST_PREFIXES] — the Aleppo
+     * university files, the national subject banks, the English
+     * banks and the national session files). Plain GET against
+     * "$TEST_CONTENT_ORIGIN/v1/<path>", no gateway, no token: the
+     * test host is a separate Pages project serving these files
+     * publicly. Returns null on production builds
+     * (TEST_CONTENT_HOST blank) and for every other path, so the
+     * normal gateway/Pages route runs unchanged. The app only ever
+     * requests files listed in the manifest, so a file the test
+     * host does not carry is simply never requested.
+     */
+    private fun testContentRequest(path: String): okhttp3.Request? =
+        // OkHttp percent-encodes the non-ASCII path segments
+        // (Arabic file names, spaces) when parsing the URL string,
+        // so no manual segment encoding is needed here.
+        AppEndpoints.TEST_CONTENT_ORIGIN.takeIf { it.isNotBlank() }
+            ?.takeIf { TEST_CONTENT_HOST_PREFIXES.any { prefix -> path.startsWith(prefix) } }
+            ?.let { origin -> okhttp3.Request.Builder().url("$origin/v1/$path").build() }
+
     /** Executes the built section request into [tempFile]:
      * Range resume, the 416 stale-range restart (detector fix b5:
      * a temp longer than a shrunk origin file restarts from zero
@@ -979,13 +1084,21 @@ class WataniRepository(context: Context) {
      * closed on EVERY exit path (use{}), including the early
      * 401/403 and HTTP-failure branches — an interrupted download
      * on a weak network must not leak connections or leave the
-     * resume temp file unflushed. */
+     * resume temp file unflushed.
+     *
+     * [isTestHostFetch] (1.2.73-private): a request built by
+     * [testContentRequest] for the test content host. Its 401/403
+     * is a plain fetch failure, never an activation loss — the test
+     * host carries no activation state, so the gatewayAuthFailure
+     * branch below must not run for it.
+     */
     private fun executeSectionFetch(
         path: String,
         entry: ManifestFileEntry,
         tempFile: File,
         baseRequest: okhttp3.Request,
-        onProgress: (Float) -> Unit
+        onProgress: (Float) -> Unit,
+        isTestHostFetch: Boolean = false
     ): Result<Unit> {
         // D6: the resume is no longer blind. The temp's sidecar
         // (path + ETag + total, AppUpdate.PartMeta pattern) must
@@ -1029,7 +1142,16 @@ class WataniRepository(context: Context) {
                 // sign-in session needs a refresh, never an
                 // activation loss (no wipe, no revocation prompt).
                 resp.code == 401 || resp.code == 403 ->
-                    if (WorkerActivationApi.requiresActivation(path) ||
+                    if (isTestHostFetch) {
+                        // The test host carries no activation state:
+                        // its 401/403 is a plain fetch failure, never
+                        // an activation loss — wiping the owner's live
+                        // activation because the TEST host refused a
+                        // file would be exactly the wrong outcome.
+                        Result.failure(
+                            Exception("فشل التحميل من خادم الاختبار — تأكد من وجود الملف وحاول مجددًا.")
+                        )
+                    } else if (WorkerActivationApi.requiresActivation(path) ||
                         WorkerActivationApi.isActivated(context)
                     ) {
                         Result.failure(gatewayAuthFailure(context))
@@ -3151,7 +3273,12 @@ class WataniRepository(context: Context) {
         val rewrittenMaster = if (variantNames.isEmpty()) {
             HlsPlaylistRewrite.rewriteVariant(masterText, itemKey)
         } else {
-            HlsPlaylistRewrite.rewriteMaster(masterText)
+            // Offline-playback fix (Dec 2026): reference variants via
+            // `watani-enc:///` (from the encrypted tree), not bare names
+            // — bare names do not match the session variant temps' real
+            // names (`restricted_tmp_hls_<itemId>_<variant>`), so the
+            // variant load failed and a downloaded video never played.
+            HlsPlaylistRewrite.rewriteMasterForSession(masterText, itemKey)
         }
         val masterTemp = getHlsSessionTempFile(item, masterEnc.name)
         return try {

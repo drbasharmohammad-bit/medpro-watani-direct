@@ -26,10 +26,32 @@ android {
     targetSdk = 36
     // Release diary for 1.2.19–1.2.57 moved to BUILD_STATUS.md
     // (1.2.70 C10: the build file describes the present only).
-    versionCode = 74346
-    versionName = "1.2.72"
+    versionCode = 74348
+    versionName = "1.2.73-private"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
+
+  // Private-test build (1.2.73-private, owner-only): the
+  // "distribution" dimension splits the build into the production
+  // flavor (TEST_CONTENT_HOST blank — every host exactly as
+  // before) and the privateTest flavor, whose section fetches for
+  // the test-host prefixes read from the test content host
+  // (AppEndpoints.TEST_CONTENT_ORIGIN / WataniRepository).
+  // Production builds are unaffected: same hosts, same manifest,
+  // same gateway. The privateTestRelease variant uses the release
+  // signing config, so CI's pinned-certificate check still
+  // applies to the private APK.
+  flavorDimensions += "distribution"
+  productFlavors {
+    create("production") {
+      dimension = "distribution"
+      buildConfigField("String", "TEST_CONTENT_HOST", "\"\"")
+    }
+    create("privateTest") {
+      dimension = "distribution"
+      buildConfigField("String", "TEST_CONTENT_HOST", "\"https://watani-test.pages.dev\"")
+    }
   }
 
   // Stable signing key (30 Oct 2026): CI restores ONE keystore from the
@@ -359,7 +381,10 @@ detekt {
 // round: the baseline percentage is announced in the audit execution
 // log; no coverage target is imposed until the audit's phase 2.
 tasks.register<JacocoReport>("jacocoTestReport") {
-  dependsOn(tasks.named("testDebugUnitTest"))
+  // 1.2.73-private: the "distribution" flavor dimension renames
+  // the per-variant unit-test task — testDebugUnitTest no longer
+  // exists; the suite runs against the production flavor.
+  dependsOn(tasks.named("testProductionDebugUnitTest"))
   reports {
     xml.required.set(true)
     html.required.set(true)

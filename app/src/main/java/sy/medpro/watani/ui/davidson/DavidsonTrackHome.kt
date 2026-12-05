@@ -53,10 +53,6 @@ import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.screenBackdrop
 
-/** The four journey components a chapter card's segments
- * summarise: problems, skills, units, drills. */
-private const val CHAPTER_SEGMENTS = 4
-
 /** The track screen's fixed wiring (store, language, strings,
  * navigation) bundled so the content composables stay within
  * the parameter budget. */
@@ -92,6 +88,9 @@ private data class DavChapterCardData(
     val title: String,
     val sub: String,
     val filled: Int,
+    /** How many journey segments this track's chapter has
+     * (4 for Davidson, 1 — units only — for Wadih). */
+    val segmentsTotal: Int,
     val unitsDone: Int,
     val unitsTotal: Int,
     val complete: Boolean
@@ -124,10 +123,14 @@ fun DavidsonTrackScreen(
     var downloaded by remember(lang) { mutableStateOf(false) }
     // 1.2.72 D2: the download round is owned by the process-wide
     // manager (its scope outlives this screen); the screen only
-    // renders its published state for this language.
-    val dlState = rememberDavDownloadState(lang) { downloaded = true }
-    val downloading = dlState.running && dlState.lang == lang
-    val downloadFailed = !dlState.running && dlState.failed && dlState.lang == lang
+    // renders its published state for this track + language.
+    // 1.2.73: the manager's state is shared by every track, so
+    // the round is identified by the track id AND the language
+    // (Davidson-ar and Wadih-ar are different rounds).
+    val dlState = rememberDavDownloadState(store.track.id, lang) { downloaded = true }
+    val downloading = dlState.running && dlState.lang == lang && dlState.trackId == store.track.id
+    val downloadFailed = !dlState.running && dlState.failed && dlState.lang == lang &&
+        dlState.trackId == store.track.id
     LaunchedEffect(lang, reloadTick) {
         failed = false; baseTrack = null; index = null
         val loaded = withContext(Dispatchers.IO) { davLoadTrack(store, lang) }
@@ -153,7 +156,7 @@ fun DavidsonTrackScreen(
         ) {
             DavBackButton(onClick = onBack)
             Spacer(Modifier.width(12.dp))
-            Text(strings.trackName, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = brandInk())
+            Text(store.track.title(lang), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = brandInk())
         }
         when {
             failed -> DavRetryBlock(strings.loadFailedIndex, strings.retry) { reloadTick++ }
@@ -168,8 +171,8 @@ fun DavidsonTrackScreen(
                     downloading = downloading,
                     downloaded = downloaded,
                     onDownload = { startDavTrackDownload(store, lang) },
-                    downloadDone = if (dlState.lang == lang) dlState.done else 0,
-                    downloadTotal = if (dlState.lang == lang) dlState.total else 0,
+                    downloadDone = if (dlState.lang == lang && dlState.trackId == store.track.id) dlState.done else 0,
+                    downloadTotal = if (dlState.lang == lang && dlState.trackId == store.track.id) dlState.total else 0,
                     downloadFailed = downloadFailed
                 )
             )
@@ -195,8 +198,13 @@ private suspend fun davLoadTrack(store: DavidsonStore, lang: String, base: DavLo
         displayIndex == null -> null
         else -> {
             val map = mutableMapOf<String, DavidsonLayerDto>()
-            for (f in DavidsonAccess.LAYER_FILES) {
-                store.loadLayer(lang, f)?.let { map[f] = it }
+            // 1.2.73: a track without layers (Wadih) has no
+            // layer files — loading them would 404 three times
+            // per map open. The map renders from the index alone.
+            if (store.track.hasLayers) {
+                for (f in DavidsonAccess.LAYER_FILES) {
+                    store.loadLayer(lang, f)?.let { map[f] = it }
+                }
             }
             val ids = DavidsonAccess.unitsOf(displayIndex).mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
             // 1.2.70 M12: one manifest read + existence/size only.
@@ -260,8 +268,10 @@ private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
         item { DavSectionHeader(strings.courseMapTitle, strings.courseMapSub) }
         // Proposal 11 (build 1.2.58): the cumulative test
         // appears once at least one chapter is completed.
+        // 1.2.73: only on tracks that carry it (not Wadih —
+        // the cumulative test was not ordered for Wadih).
         val doneCount = model.store.doneUnits(model.lang).size
-        if (doneCount > 0) {
+        if (doneCount > 0 && model.store.track.hasCumulative) {
             item {
                 DavCumulativeCard(strings = strings, doneCount = doneCount) {
                     model.onNavigate(DavDest.Cumulative(model.lang))
@@ -312,7 +322,15 @@ private fun davChapterCardData(
     val ids = chapterDto.units.orEmpty().mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
     val doneUnits = store.doneUnits(lang)
     val unitsDone = ids.count { it in doneUnits }
-    val filled = listOf(problems, skills, unitsDone to ids.size, drills).count { davComponentDone(it) }
+    // 1.2.73: only the components the track actually has
+    // count — a layer-less track's card is a single units
+    // segment, and it can complete on units alone.
+    val components = if (store.track.hasLayers) {
+        listOf(problems, skills, unitsDone to ids.size, drills)
+    } else {
+        listOf(unitsDone to ids.size)
+    }
+    val filled = components.count { davComponentDone(it) }
     val sub = listOfNotNull(
         chapterDto.bookPages?.takeIf { it.isNotBlank() }?.let { strings.bookPagesWord + " " + it },
         strings.unitsCountLabel(ids.size)
@@ -322,9 +340,10 @@ private fun davChapterCardData(
         title = chapterDto.chapterTitle ?: chapter?.let { strings.chapterLabel(it) }.orEmpty(),
         sub = sub,
         filled = filled,
+        segmentsTotal = components.size,
         unitsDone = unitsDone,
         unitsTotal = ids.size,
-        complete = filled == CHAPTER_SEGMENTS
+        complete = filled == components.size
     )
 }
 
@@ -369,14 +388,15 @@ private fun DavChapterCard(data: DavChapterCardData, strings: DavStrings, onClic
                 }
             }
             Spacer(Modifier.height(12.dp))
-            DavSegments(filled = data.filled, total = CHAPTER_SEGMENTS)
+            DavSegments(filled = data.filled, total = data.segmentsTotal)
         }
     }
 }
 
-/** Starts the manager's whole-track round for [lang]. */
+/** Starts the manager's whole-track round for [lang] of this
+ * store's track. */
 private fun startDavTrackDownload(store: DavidsonStore, lang: String) {
-    DavidsonTrackDownloadManager.shared.start(lang) { onProgress ->
+    DavidsonTrackDownloadManager.shared.start(store.track.id, lang) { onProgress ->
         store.downloadTrack(lang, onProgress)
     }
 }
@@ -391,15 +411,16 @@ private fun startDavTrackDownload(store: DavidsonStore, lang: String) {
  */
 @Composable
 private fun rememberDavDownloadState(
+    trackId: String,
     lang: String,
     onRoundCompleted: () -> Unit
 ): DavidsonTrackDownloadManager.State {
     val state by DavidsonTrackDownloadManager.shared.state.collectAsState()
-    var seenCompletedRuns by remember(lang) { mutableStateOf(state.completedRuns) }
+    var seenCompletedRuns by remember(trackId, lang) { mutableStateOf(state.completedRuns) }
     LaunchedEffect(state.completedRuns) {
         if (state.completedRuns != seenCompletedRuns) {
             seenCompletedRuns = state.completedRuns
-            if (state.lang == lang) onRoundCompleted()
+            if (state.lang == lang && state.trackId == trackId) onRoundCompleted()
         }
     }
     return state

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import sy.medpro.watani.data.DavTrack
 import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.ui.library.PdfViewerScreen
@@ -48,12 +49,22 @@ import sy.medpro.watani.ui.theme.screenBackdrop
  * Each track renders in its own layout direction: Arabic
  * fully RTL, English LTR. The chapter booklet opens in the
  * app's unified PDF reader ([PdfViewerScreen]).
+ *
+ * Build 1.2.73 (private update) — the host is parameterised
+ * by [DavTrack] (default: Davidson, so the Davidson entry is
+ * unchanged): a single-language track (Wadih, Arabic-only)
+ * opens straight onto its track map instead of the language
+ * picker, and every screen below reads the track from the
+ * store — the same composables render both courses.
  */
 @Composable
-fun DavidsonSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null) {
+fun DavidsonSectionScreen(
+    track: DavTrack = DavTrack.DAVIDSON,
+    onReaderFullscreenChange: ((Boolean) -> Unit)? = null
+) {
     val context = LocalContext.current
-    val store = remember { DavidsonStore(context) }
-    var stack by remember { mutableStateOf<List<DavDest>>(listOf(DavDest.Tracks)) }
+    val store = remember(track) { DavidsonStore(context, track) }
+    var stack by remember(track) { mutableStateOf(davInitialStack(track)) }
     val dest = stack.last()
     fun push(d: DavDest) { stack = stack + d }
     fun pop() { if (stack.size > 1) stack = stack.dropLast(1) }
@@ -73,6 +84,17 @@ fun DavidsonSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
         )
     }
 }
+
+/** The section's opening destination: a multi-language
+ * track (Davidson) starts on the language picker; a
+ * single-language track (Wadih, Arabic-only) opens straight
+ * onto its track map — there is no second language to pick. */
+private fun davInitialStack(track: DavTrack): List<DavDest> =
+    if (track.langs.size == 1) {
+        listOf(DavDest.Track(track.defaultLang))
+    } else {
+        listOf(DavDest.Tracks)
+    }
 
 /** The language track a destination belongs to (null for the
  * tracks home and the booklet reader). */

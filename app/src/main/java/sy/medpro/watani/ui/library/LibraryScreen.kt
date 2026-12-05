@@ -145,6 +145,9 @@ private fun List<LibraryItem>.bookletPaths(): List<String> =
 // course section. The course's only entry is its card in this
 // screen's Entries list (the bottom-bar tab is gone); MainActivity
 // routes the callback through the owner-aware requestTab gate.
+// Build 1.2.73 (private update) — onOpenWadih does the same for
+// the Wadih course («الواضح في طب الأطفال»); MainActivity routes
+// it through the owner-aware requestWadih gate.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
@@ -152,6 +155,7 @@ fun LibraryScreen(
     onReaderFullscreenChange: ((Boolean) -> Unit)? = null,
     onOpenQuestionById: (String) -> Unit = {},
     onOpenDavidson: () -> Unit = {},
+    onOpenWadih: () -> Unit = {},
     onRequireActivation: () -> Unit = {}
 ) {
     // Team 1 (entry-activation): the Library is gated again per the
@@ -222,6 +226,16 @@ fun LibraryScreen(
     val davidsonEntryVisible = sy.medpro.watani.data.DavidsonAccess.isVisible(
         sy.medpro.watani.data.SectionSwitchStore.state(
             context, sy.medpro.watani.data.SectionKey.DAVIDSON
+        ),
+        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
+    )
+    // Build 1.2.73 (private update) — the Wadih course's only
+    // entry, same rule as Davidson's: present ONLY when
+    // WadihAccess grants visibility for the signed-in account
+    // (owner-only while the section switch is HIDDEN).
+    val wadihEntryVisible = sy.medpro.watani.data.WadihAccess.isVisible(
+        sy.medpro.watani.data.SectionSwitchStore.state(
+            context, sy.medpro.watani.data.SectionKey.WADIH
         ),
         com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
     )
@@ -625,6 +639,11 @@ fun LibraryScreen(
                 if (davidsonEntryVisible) {
                     item {
                         DavidsonEntryCard(onClick = onOpenDavidson)
+                    }
+                }
+                if (wadihEntryVisible) {
+                    item {
+                        WadihEntryCard(onClick = onOpenWadih)
                     }
                 }
                 if (conceptState.loaded) {
@@ -1727,6 +1746,62 @@ fun DavidsonEntryCard(onClick: () -> Unit) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     "Davidson التفاعلي — وحدات بترتيب فصول الكتاب، كتيّب لكل فصل واختبار خروج، يعمل بلا إنترنت",
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.85f),
+                    lineHeight = 17.sp
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = GoldAccent,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Build 1.2.73 (private update) — the Wadih course entry card
+ * in the Library's Entries list, the visual twin of
+ * [DavidsonEntryCard] (deep-maroon card, gold icon and
+ * arrow), sitting next to it. It is composed ONLY when
+ * WadihAccess grants the signed-in account visibility
+ * (owner-only while the section switch is HIDDEN); the gate
+ * lives in [LibraryScreen], this card is the pure visual +
+ * click surface.
+ */
+@Composable
+fun WadihEntryCard(onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        colors = CardDefaults.cardColors(containerColor = MaroonDeep),
+        elevation = CardDefaults.cardElevation(2.dp),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.MenuBook,
+                contentDescription = null,
+                tint = GoldAccent,
+                modifier = Modifier.size(30.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "كورس الواضح في طب الأطفال",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    "الواضح في طب الأطفال التفاعلي — وحدات بترتيب فصول الكتاب واختبار خروج، يعمل بلا إنترنت",
                     fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.85f),
                     lineHeight = 17.sp

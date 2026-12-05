@@ -82,10 +82,13 @@ fun VideoPlayerScreen(
         else -> null
     }
     // Local side-car wins for downloaded videos (offline); otherwise the URL.
-    val subtitleUri: Uri? = when {
-        subtitleFile != null && subtitleFile.exists() -> Uri.fromFile(subtitleFile)
-        !subtitleUrl.isNullOrBlank() -> Uri.parse(subtitleUrl)
-        else -> null
+    // The choice itself is the pure [resolveSubtitleSource] below, so the
+    // offline rule (a downloaded SRT is always used, no network subtitle
+    // is ever needed for a downloaded video that has one) is unit-tested.
+    val subtitleUri: Uri? = when (val source = resolveSubtitleSource(subtitleFile, subtitleUrl)) {
+        is SubtitleSource.Local -> Uri.fromFile(source.file)
+        is SubtitleSource.Remote -> Uri.parse(source.url)
+        SubtitleSource.None -> null
     }
     val hasSubtitles = subtitleUri != null
     var subtitlesEnabled by remember { mutableStateOf(hasSubtitles) }
@@ -395,4 +398,29 @@ fun VideoPlayerScreen(
             }
         }
     }
+}
+
+/**
+ * Where a playback subtitle comes from. Pure (no Android APIs) so the
+ * offline rule is unit-testable on the JVM (OfflineVideoPlaybackTest):
+ * a downloaded video's local SRT side-car ALWAYS wins over the remote
+ * URL — a downloaded video that has its subtitles never needs the
+ * network for them. A remote URL is used only when no local file
+ * exists (streamed video, or a download whose best-effort SRT fetch
+ * failed); a failed remote load is swallowed by media3
+ * (SingleSampleMediaSource treats load errors as end-of-stream by
+ * default), so it can never fail the video itself.
+ */
+sealed interface SubtitleSource {
+    class Local(val file: File) : SubtitleSource
+    class Remote(val url: String) : SubtitleSource
+    object None : SubtitleSource
+}
+
+/** Pure subtitle choice for [VideoPlayerScreen]: local side-car wins
+ * whenever it exists, else the remote URL, else no subtitles. */
+fun resolveSubtitleSource(subtitleFile: File?, subtitleUrl: String?): SubtitleSource = when {
+    subtitleFile != null && subtitleFile.exists() -> SubtitleSource.Local(subtitleFile)
+    !subtitleUrl.isNullOrBlank() -> SubtitleSource.Remote(subtitleUrl)
+    else -> SubtitleSource.None
 }

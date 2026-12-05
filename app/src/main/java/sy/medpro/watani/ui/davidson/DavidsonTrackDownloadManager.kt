@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import sy.medpro.watani.data.DavTrack
 
 /**
  * Build 1.2.72 (downloads audit D2) — the Davidson whole-track
@@ -33,6 +34,10 @@ class DavidsonTrackDownloadManager(
 ) {
 
     data class State(
+        /** Which track the round belongs to (1.2.73: the
+         * manager is shared by every Davidson-style track, so
+         * Davidson-ar and Wadih-ar are different rounds). */
+        val trackId: String? = null,
         val lang: String? = null,
         val running: Boolean = false,
         val done: Int = 0,
@@ -49,10 +54,26 @@ class DavidsonTrackDownloadManager(
     private var job: Job? = null
 
     /**
-     * Starts a round for [lang]; a no-op while one is already
-     * running (a second tap never doubles the round). [runner]
-     * performs the actual download, reporting (done, total) file
-     * counts, and returns true only when the track is complete.
+     * Starts a round for [lang] of the Davidson track; a
+     * no-op while one is already running (a second tap never
+     * doubles the round). Kept for the Davidson callers and
+     * the 1.2.72 tests — new tracks use
+     * [start(trackId, lang, runner)][start].
+     */
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    fun start(
+        lang: String,
+        runner: suspend (onProgress: (done: Int, total: Int) -> Unit) -> Boolean
+    ) = start(DavTrack.DAVIDSON.id, lang, runner)
+
+    /**
+     * Starts a round for [lang] of the track [trackId]; a
+     * no-op while a round is already running (one round at a
+     * time across all tracks — the published state is a
+     * single slot, so two concurrent rounds would clobber
+     * each other's counter). [runner] performs the actual
+     * download, reporting (done, total) file counts, and
+     * returns true only when the track is complete.
      *
      * The broad catch is the contract, not a swallow: ANY runner
      * failure becomes the round's published decided failure
@@ -60,11 +81,12 @@ class DavidsonTrackDownloadManager(
      */
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     fun start(
+        trackId: String,
         lang: String,
         runner: suspend (onProgress: (done: Int, total: Int) -> Unit) -> Boolean
     ) {
         if (_state.value.running) return
-        _state.value = State(lang = lang, running = true)
+        _state.value = State(trackId = trackId, lang = lang, running = true)
         job = scope.launch {
             val ok = try {
                 runner { done, total ->

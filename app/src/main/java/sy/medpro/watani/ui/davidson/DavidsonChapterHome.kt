@@ -165,8 +165,12 @@ private suspend fun davLoadChapter(store: DavidsonStore, lang: String, chapter: 
     return chapterDto?.let { dto ->
         val units = store.loadUnits(lang, dto.units.orEmpty())
         val map = mutableMapOf<String, DavidsonLayerDto>()
-        for (f in DavidsonAccess.LAYER_FILES) {
-            store.loadLayer(lang, f)?.let { map[f] = it }
+        // 1.2.73: a track without layers (Wadih) has no layer
+        // files — the chapter home renders from its units alone.
+        if (store.track.hasLayers) {
+            for (f in DavidsonAccess.LAYER_FILES) {
+                store.loadLayer(lang, f)?.let { map[f] = it }
+            }
         }
         val ids = dto.units.orEmpty().mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }
         // 1.2.70 M12: one manifest read + existence/size only.
@@ -193,6 +197,9 @@ private fun DavChapterContent(model: DavChapterModel, data: DavLoadedChapter) {
                 strings = strings,
                 state = state,
                 stopLabel = if (resumeDest != null) davStopLabel(stop) else null,
+                // 1.2.73: a track without booklets (Wadih) shows
+                // no booklet chip — there is no booklet to open.
+                hasBooklet = store.track.hasBooklets,
                 onContinue = {
                     model.onNavigate(resumeDest ?: DavDest.Unit(lang, state.continueUnitId, 0))
                 },
@@ -207,8 +214,15 @@ private fun DavChapterContent(model: DavChapterModel, data: DavLoadedChapter) {
                 }
             )
         }
-        item { DavSectionHeader(strings.journeyTitle, strings.journeySub) }
-        item { DavJourneyRows(model, state, data.layers, davDones(state)) }
+        // 1.2.73: the patient's-journey rows are the Davidson
+        // layers (problems / skills / emergency drills) — a
+        // track without layers (Wadih) has no journey rows and
+        // no chapter kit built from them; the units list below
+        // is the chapter's whole content.
+        if (store.track.hasLayers) {
+            item { DavSectionHeader(strings.journeyTitle, strings.journeySub) }
+            item { DavJourneyRows(model, state, data.layers, davDones(state)) }
+        }
         val summaries = data.chapterDto.units.orEmpty()
         if (summaries.size > 1) {
             item { DavSectionHeader(strings.chapterUnitsTitle, strings.chapterUnitsSub) }
@@ -216,8 +230,10 @@ private fun DavChapterContent(model: DavChapterModel, data: DavLoadedChapter) {
                 DavUnitRow(model = model, data = data, summary = summary)
             }
         }
-        item { DavSectionHeader(strings.kitTitle, strings.kitSub) }
-        item { DavKitRow(strings = strings, state = state) }
+        if (store.track.hasLayers) {
+            item { DavSectionHeader(strings.kitTitle, strings.kitSub) }
+            item { DavKitRow(strings = strings, state = state) }
+        }
         item { Spacer(Modifier.height(20.dp)) }
     }
 }
@@ -328,6 +344,9 @@ private fun DavHero(
     strings: DavStrings,
     state: DavChapterState,
     stopLabel: String?,
+    // 1.2.73: false on tracks without a chapter booklet
+    // (Wadih) — the booklet chip is then not rendered.
+    hasBooklet: Boolean = true,
     onContinue: () -> Unit,
     onBooklet: () -> Unit
 ) {
@@ -352,7 +371,9 @@ private fun DavHero(
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DavPill(strings.heroUnitChip, Color.White.copy(alpha = HERO_CHIP_ALPHA), TextOnDark)
-                DavPill(strings.heroBookletChip, Color.White.copy(alpha = HERO_CHIP_ALPHA), TextOnDark) { onBooklet() }
+                if (hasBooklet) {
+                    DavPill(strings.heroBookletChip, Color.White.copy(alpha = HERO_CHIP_ALPHA), TextOnDark) { onBooklet() }
+                }
                 if (state.offlineReady) {
                     DavPill(strings.offlineChip, Color.White.copy(alpha = HERO_CHIP_ALPHA), TextOnDark)
                 }
