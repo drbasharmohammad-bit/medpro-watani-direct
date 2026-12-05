@@ -25,6 +25,19 @@
 -keep class sy.medpro.watani.ui.explanation.** { *; }
 -keep class sy.medpro.watani.ui.logbook.** { *; }
 -keep class sy.medpro.watani.ui.viewmodel.** { *; }
+# 1.2.74: Tools models were missing here — R8 obfuscated
+# ui.reference (algorithms / first-line drugs / labs) and
+# ui.clinical (calculator specs), so the reflective Moshi adapter
+# could not match JSON keys and BundledJsonContent silently
+# returned empty lists (calculators dead, algorithms + DOC blank).
+# Same failure as the PDF DTOs in 1.2.37 — these packages must
+# stay whole, with names, like every other Moshi surface above.
+-keep class sy.medpro.watani.ui.reference.** { *; }
+-keep class sy.medpro.watani.ui.clinical.** { *; }
+# ErCase (ER-room waves, ui.features) is loaded the same way and
+# is equally unpreserved; it survives today only via the Kotlin
+# fallback list — keep it so the fallback is never the only copy.
+-keep class sy.medpro.watani.ui.features.ErCase { *; }
 
 # Entry points referenced from the manifest / framework plumbing.
 -keep class sy.medpro.watani.MainActivity { *; }
