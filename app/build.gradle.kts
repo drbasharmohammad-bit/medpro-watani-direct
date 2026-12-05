@@ -20,7 +20,7 @@ plugins {
 
 android {
   namespace = "sy.medpro.watani"
-  compileSdk { version = release(36) { minorApiLevel = 1 } }
+  compileSdk { version = release(37) { minorApiLevel = 1 } }
 
   defaultConfig {
     applicationId = "sy.medpro.watani"
@@ -260,20 +260,17 @@ dependencies {
 }
 
 // ---------------------------------------------------------------------------
-// PDFium metadata gate (build 1.2.52): PdfiumAndroidKt 2.0.1 is
-// compiled with Kotlin 2.3, so its classes carry metadata version
-// 2.3 while this project compiles with Kotlin 2.1 — without this
-// flag the compiler refuses the library's classes outright
-// ("binary version of its metadata is 2.3.0, expected 2.1.0").
-// The reader consumes only the library's plain class/method API
-// (no inline or Kotlin-specific surface), whose metadata layout
-// the 2.1 reader parses unchanged once the version gate is off.
+// PDFium metadata gate — RETIRED in D-22b (Wave 5). Build 1.2.52
+// needed -Xskip-metadata-version-check because PdfiumAndroidKt
+// 2.0.1 is compiled with Kotlin 2.3 (metadata 2.3) while the
+// project compiled with Kotlin 2.1. The project now compiles with
+// Kotlin 2.3.21 and Pdfium is at 2.0.3 (same Kotlin 2.3 metadata),
+// so the gate's reason no longer exists and the flag is gone: the
+// compiler's metadata check is back ON for every dependency. If a
+// future dependency arrives carrying metadata newer than the
+// project's Kotlin, the compile error names that module — re-add
+// the flag only then, with the module named here.
 // ---------------------------------------------------------------------------
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-  compilerOptions {
-    freeCompilerArgs.add("-Xskip-metadata-version-check")
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Full-audit phase 0 (21 Nov 2026): detekt gate + JaCoCo measurement.

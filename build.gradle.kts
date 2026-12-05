@@ -2,8 +2,8 @@
 plugins {
   alias(libs.plugins.android.application) apply false
   alias(libs.plugins.kotlin.compose) apply false
-  kotlin("android") version "2.1.10" apply false
-  kotlin("kapt") version "2.1.10" apply false
+  kotlin("android") version "2.3.21" apply false
+  kotlin("kapt") version "2.3.21" apply false
   alias(libs.plugins.secrets) apply false
   alias(libs.plugins.google.services) apply false
   alias(libs.plugins.detekt) apply false

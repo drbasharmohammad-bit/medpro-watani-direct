@@ -1,7 +1,7 @@
 # Shared build setup for build-final.yml (Wave-4 D-11, 3 Dec 2026).
 #
 # Before this action existed, all 12 jobs of build-final.yml repeated
-# the same setup verbatim: JDK 17, Android SDK check, the Gradle 9.3.1
+# the same setup verbatim: JDK 17, Android SDK check, the Gradle 9.6.1
 # download (5 mirrors x 2 attempts) and the stable-keystore restore.
 # The step bodies below are those exact blocks, moved unchanged —
 # same mirrors, same retry counts, same failure behaviour. Checkout
@@ -15,7 +15,7 @@
 #   keystore-sha1: 'true' only in the `build` job, which also prints
 #     the stable SHA-1 to debug-sha1.txt for the step summary.
 name: Setup build environment
-description: JDK 17 + Android SDK check + Gradle 9.3.1 download + stable keystore restore (shared by all build-final.yml jobs)
+description: JDK 17 + Android SDK check + Gradle 9.6.1 download + stable keystore restore (shared by all build-final.yml jobs)
 
 inputs:
   robolectric-prefetch:
@@ -102,24 +102,24 @@ runs:
           ls -1 "$ANDROID_HOME/$dir"
         done
 
-    - name: Download Gradle 9.3.1 (no gradlew in Studio export)
+    - name: Download Gradle 9.6.1 (no gradlew in Studio export)
       shell: bash
       run: |
         # Retry + integrity check: services.gradle.org intermittently
         # serves a truncated zip (two consecutive runs failed unzip
         # with "End-of-central-directory signature not found").
         ok=""
-        for url in https://services.gradle.org/distributions/gradle-9.3.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.3.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.3.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.3.1/gradle-9.3.1-bin.zip; do
+        for url in https://services.gradle.org/distributions/gradle-9.6.1-bin.zip https://downloads.gradle.org/distributions/gradle-9.6.1-bin.zip https://mirrors.huaweicloud.com/gradle/gradle-9.6.1-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-9.6.1-bin.zip https://github.com/gradle/gradle-distributions/releases/download/v9.6.1/gradle-9.6.1-bin.zip; do
           for attempt in 1 2; do
-            if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.3.1-bin.zip && unzip -tq /tmp/gradle-9.3.1-bin.zip >/dev/null; then ok=1; break; fi
+            if curl -fsSL --retry 2 "$url" -o /tmp/gradle-9.6.1-bin.zip && unzip -tq /tmp/gradle-9.6.1-bin.zip >/dev/null; then ok=1; break; fi
             echo "Gradle download from $url (attempt $attempt) failed/corrupt; retrying..."
             sleep 8
           done
           if [ -n "$ok" ]; then break; fi
         done
-        if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.3.1 zip from any mirror." >&2; exit 1; fi
-        unzip -q /tmp/gradle-9.3.1-bin.zip -d /tmp
-        echo "/tmp/gradle-9.3.1/bin" >> "$GITHUB_PATH"
+        if [ -z "$ok" ]; then echo "ERROR: could not download a valid Gradle 9.6.1 zip from any mirror." >&2; exit 1; fi
+        unzip -q /tmp/gradle-9.6.1-bin.zip -d /tmp
+        echo "/tmp/gradle-9.6.1/bin" >> "$GITHUB_PATH"
 
     - name: Restore stable signing keystore (one key for all builds)
       if: inputs.keystore == 'true' && inputs.keystore-sha1 == 'true'
