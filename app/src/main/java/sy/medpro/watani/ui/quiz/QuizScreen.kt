@@ -399,18 +399,6 @@ internal fun UworldEnrichmentBlock(enrichment: UworldEnrichDto) {
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    // Solve-rate (DESIGN.md §2.7): seed percentages are
-                    // channel-audience votes, not app students' answers —
-                    // the label says so on the same block. App-collected
-                    // rows (source == null) show no extra line.
-                    if (s.source == "medboss_poll") {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "المصدر: استبيان قناة MedBOSS (آخر دورتين وطني)",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                        )
-                    }
                     s.difficulty?.takeIf { it.isNotBlank() }?.let { diff ->
                         val label = when (diff.lowercase()) {
                             "easy" -> "سهل"
