@@ -89,10 +89,14 @@ internal fun WataniLibraryRepository.buildHlsPlaybackSession(item: LibraryItem):
         if (variantsOk) {
             // A master that itself carries segments (single-playlist tree):
             // rewrite its segment references the same way.
+            // 1.2.73-private (offline-video fix): a multi-variant master
+            // must reference its variants through watani-enc, not by
+            // bare file name — the session variant temps carry a
+            // prefix, so the bare name resolves to a missing file.
             val rewrittenMaster = if (variantNames.isEmpty()) {
                 HlsPlaylistRewrite.rewriteVariant(masterText, itemKey)
             } else {
-                HlsPlaylistRewrite.rewriteMaster(masterText)
+                HlsPlaylistRewrite.rewriteMasterForSession(masterText, itemKey)
             }
             val masterTemp = getHlsSessionTempFile(item, masterEnc.name)
             result = try {

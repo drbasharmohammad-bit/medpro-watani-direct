@@ -25,10 +25,12 @@ internal val VideoPlayerRequest.videoUri: android.net.Uri?
         else -> null
     }
 
-/** The subtitle Uri for this request (local side-car wins). */
+/** The subtitle Uri for this request (local side-car wins).
+ * Delegates to [resolveSubtitleSource] so the offline rule has a
+ * single implementation, unit-tested in OfflineVideoPlaybackTest. */
 internal val VideoPlayerRequest.subtitleUri: android.net.Uri?
-    get() = when {
-        subtitleFile != null && subtitleFile.exists() -> android.net.Uri.fromFile(subtitleFile)
-        !subtitleUrl.isNullOrBlank() -> android.net.Uri.parse(subtitleUrl)
-        else -> null
+    get() = when (val source = resolveSubtitleSource(subtitleFile, subtitleUrl)) {
+        is SubtitleSource.Local -> android.net.Uri.fromFile(source.file)
+        is SubtitleSource.Remote -> android.net.Uri.parse(source.url)
+        SubtitleSource.None -> null
     }

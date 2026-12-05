@@ -291,13 +291,33 @@ class WataniSectionDownloadRepository internal constructor(
             // (incremental Blake2b / SHA-256); the file is never
             // read whole into a ByteArray. The count parse below is
             // the one remaining text read (a single String).
-            val mismatch = SectionVerification.manifestMismatch(
-                path, tempFile, entry.size, entry.hash
-            )
-            if (mismatch != null) {
-                tempFile.delete()
-                return@withContext Result.failure(Exception(mismatch))
-            }
+            // F-01 with stale-manifest recovery (1.2.73-private,
+            // the approach fix — the Dec 2026 ophthalmology
+            // incident): the manifest entry the UI seeded from can
+            // be STALE — the app seeds its section lists from the
+            // on-disk manifest cache, and the Cloudflare edge near
+            // Syria can serve a cached manifest older than the file
+            // just published (ophthalmology: expected 211,690 by
+            // the old manifest, actual 1,112,276 — the section
+            // refused to load even after sign-out + a full app
+            // restart). A size/hash mismatch against a stale entry
+            // is NOT proof the file is wrong, so it never
+            // hard-fails the download by itself. Recovery order
+            // (see [effectiveEntryForStagedFile]):
+            //   1. Re-fetch a FRESH manifest and re-check the same
+            //      path against the fresh entry — a match means the
+            //      stale entry was the problem (and the fresh entry
+            //      is the one the install registers against; the
+            //      fetch also refreshes the on-disk manifest cache).
+            //   2. A remaining mismatch (or a failed fresh fetch)
+            //      does NOT fail here: the parse check below
+            //      (F-02/F-03/F-04) is the arbiter — a well-formed
+            //      file is accepted, a corrupt/partial one fails
+            //      there (temp deleted, exactly as before). The
+            //      registry records the hash/count COMPUTED from the
+            //      file itself (see installStagedSectionDownload),
+            //      so a parse-fallback install never looks stale.
+            val effectiveEntry = effectiveEntryForStagedFile(path, tempFile, entry)
             val computedHash = SectionVerification.manifestHashHex(path, tempFile)
 
             // F-02/F-03/F-04: content verification (pure core in
@@ -314,7 +334,7 @@ class WataniSectionDownloadRepository internal constructor(
             Result.success(
                 StagedSectionDownload(
                     path = path,
-                    entry = entry,
+                    entry = effectiveEntry,
                     tempFile = tempFile,
                     computedHash = computedHash,
                     actualCount = actualCount
@@ -327,6 +347,33 @@ class WataniSectionDownloadRepository internal constructor(
         } catch (e: Exception) {
             Result.failure(Exception("تعذر التحميل — تحقق من اتصال الإنترنت وحاول مجددًا.", e))
         }
+    }
+
+    /**
+     * Stale-manifest recovery for the F-01 check (1.2.73-private,
+     * the approach fix — see the recovery-order comment in
+     * [stageSectionDownload]). Returns the manifest entry the
+     * staged file should be registered against: the FRESH entry
+     * when a fresh manifest fetch re-checks the file as matching
+     * (the seeded entry was stale), the ORIGINAL entry otherwise.
+     * A remaining mismatch is deliberately NOT an error here —
+     * the caller falls through to the parse check, which is the
+     * arbiter for a well-formed file vs a corrupt one — so this
+     * function never fails the download; it only ever refreshes
+     * the entry.
+     */
+    private suspend fun effectiveEntryForStagedFile(
+        path: String,
+        tempFile: File,
+        entry: ManifestFileEntry
+    ): ManifestFileEntry {
+        val entryMismatch = SectionVerification.manifestMismatch(
+            path, tempFile, entry.size, entry.hash
+        ) != null
+        val freshEntry = if (entryMismatch) host.fetchManifest().getOrNull()?.files?.get(path) else null
+        return freshEntry?.takeIf {
+            SectionVerification.manifestMismatch(path, tempFile, it.size, it.hash) == null
+        } ?: entry
     }
 
     /**

@@ -152,6 +152,7 @@ fun LibraryScreen(
     onReaderFullscreenChange: ((Boolean) -> Unit)? = null,
     onOpenQuestionById: (String) -> Unit = {},
     onOpenDavidson: () -> Unit = {},
+    onOpenWadih: () -> Unit = {},
     onRequireActivation: () -> Unit = {}
 ) {
     // Team 1 (entry-activation): the Library is gated again per the
@@ -179,7 +180,7 @@ fun LibraryScreen(
     // state reloads from disk.
     val conceptsDownloadState by ConceptsPackManager.state.collectAsStateWithLifecycle()
     val callbacks = LibraryScreenCallbacks(
-        onOpenQuestionById, onOpenDavidson, onRequireActivation, onReaderFullscreenChange
+        onOpenQuestionById, onOpenDavidson, onOpenWadih, onRequireActivation, onReaderFullscreenChange
     )
     val conceptsInput = LibraryConceptsInput(conceptState, conceptsDownloadState)
     LibraryScreenBackAndEffects(
@@ -420,6 +421,55 @@ fun DavidsonEntryCard(onClick: () -> Unit) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     "Davidson التفاعلي — وحدات بترتيب فصول الكتاب، كتيّب لكل فصل واختبار خروج، يعمل بلا إنترنت",
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.85f),
+                    lineHeight = 17.sp
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = GoldAccent,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}
+
+/** Wadih Pediatrics course entry (1.2.73-private): mirrors
+ * [DavidsonEntryCard] — same maroon/gold card, shown only when
+ * WadihAccess grants visibility (owner-only while HIDDEN). */
+@Composable
+fun WadihEntryCard(onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        colors = CardDefaults.cardColors(containerColor = MaroonDeep),
+        elevation = CardDefaults.cardElevation(2.dp),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.MenuBook,
+                contentDescription = null,
+                tint = GoldAccent,
+                modifier = Modifier.size(30.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "كورس الواضح في طب الأطفال",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    "الواضح في طب الأطفال التفاعلي — وحدات بترتيب فصول الكتاب، واختبار خروج، يعمل بلا إنترنت",
                     fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.85f),
                     lineHeight = 17.sp

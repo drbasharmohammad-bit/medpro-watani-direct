@@ -28,10 +28,32 @@ android {
     targetSdk = 36
     // Release diary for 1.2.19–1.2.57 moved to BUILD_STATUS.md
     // (1.2.70 C10: the build file describes the present only).
-    versionCode = 74347
-    versionName = "1.2.73"
+    versionCode = 74348
+    versionName = "1.2.73-private"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
+
+  // Private-test build (1.2.73-private, owner-only): the
+  // "distribution" dimension splits the build into the production
+  // flavor (TEST_CONTENT_HOST blank — every host exactly as
+  // before) and the privateTest flavor, whose section fetches for
+  // the test-host prefixes read from the test content host
+  // (AppEndpoints.TEST_CONTENT_ORIGIN / WataniRepository).
+  // Production builds are unaffected: same hosts, same manifest,
+  // same gateway. The privateTestRelease variant uses the release
+  // signing config, so CI's pinned-certificate check still
+  // applies to the private APK.
+  flavorDimensions += "distribution"
+  productFlavors {
+    create("production") {
+      dimension = "distribution"
+      buildConfigField("String", "TEST_CONTENT_HOST", "\"\"")
+    }
+    create("privateTest") {
+      dimension = "distribution"
+      buildConfigField("String", "TEST_CONTENT_HOST", "\"https://watani-test.pages.dev\"")
+    }
   }
 
   // Stable signing key (30 Oct 2026): CI restores ONE keystore from the
@@ -345,7 +367,10 @@ detekt {
 // audit phase 0; since Wave-4 D-12 (3 Dec 2026) the measured baseline
 // is enforced as a floor by jacocoCoverageVerification below.
 tasks.register<JacocoReport>("jacocoTestReport") {
-  dependsOn(tasks.named("testDebugUnitTest"))
+  // 1.2.73-private: the "distribution" flavor dimension renames
+  // the per-variant unit-test task — testDebugUnitTest no longer
+  // exists; the suite runs against the production flavor.
+  dependsOn(tasks.named("testProductionDebugUnitTest"))
   reports {
     xml.required.set(true)
     html.required.set(true)
@@ -481,7 +506,10 @@ tasks.named("detekt") { dependsOn(verifyFileLength) }
 // Android plugin's callback was registered first (plugins block),
 // so the AGP task exists by the time this block runs.
 afterEvaluate {
-  val unitTest = tasks.named<Test>("testDebugUnitTest").get()
+  // 1.2.73-private: the "distribution" flavor dimension renames the
+  // AGP unit-test task to testProductionDebugUnitTest; the Layer-3
+  // integration task below reuses that task's classes/classpath.
+  val unitTest = tasks.named<Test>("testProductionDebugUnitTest").get()
   unitTest.exclude("sy/medpro/watani/integration/**")
 
   val testDebugIntegrationUnitTest = tasks.register<Test>("testDebugIntegrationUnitTest") {

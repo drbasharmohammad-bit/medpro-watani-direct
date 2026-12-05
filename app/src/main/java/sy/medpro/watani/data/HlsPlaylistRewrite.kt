@@ -21,6 +21,16 @@ package sy.medpro.watani.data
  *    is rewritten by the same rules. Our library trees carry no key/map
  *    tags today; the handling exists so a future tree cannot silently
  *    leak a plaintext segment reference past the rewriter.
+ *
+ *  - OFFLINE-PLAYBACK FIX (Dec 2026): the session master MUST use
+ *    [rewriteMasterForSession], not [rewriteMaster]. The bare names
+ *    [rewriteMaster] produces do NOT match the variant temps' real
+ *    names on disk (`restricted_tmp_hls_<itemId>_<variant>`), so a
+ *    bare reference resolves to a cache file that does not exist and
+ *    ExoPlayer's variant-playlist load fails — downloaded videos
+ *    never play. The session form references the variants through
+ *    `watani-enc:///` instead, served straight from the encrypted
+ *    tree, so no temp file name has to match anything.
  */
 object HlsPlaylistRewrite {
 
@@ -59,9 +69,32 @@ object HlsPlaylistRewrite {
         }
     }
 
-    /** Master playlist: variant references become bare temp file names. */
+    /** Master playlist: variant references become bare temp file names.
+     * Kept for its existing contract/tests. A playback session must
+     * NOT use this: see [rewriteMasterForSession]. */
     fun rewriteMaster(playlistText: String): String =
         rewrite(playlistText) { ref -> fileNameOf(ref) }
+
+    /**
+     * Master playlist for a playback SESSION (offline): variant
+     * references become `watani-enc:///<itemId>/<variantFileName>`
+     * URIs, served by [EncryptedHlsDataSource] straight from the
+     * item's encrypted tree on disk.
+     *
+     * The bare names [rewriteMaster] produces do not match the
+     * session variant temps' real names in cacheDir (they carry a
+     * `restricted_tmp_hls_<itemId>_` prefix), so a bare reference
+     * resolves against the master temp to a file that does not
+     * exist and the player's variant-playlist load fails with
+     * file-not-found — a downloaded multi-variant video never
+     * plays, with or without a connection. Serving the variants
+     * through `watani-enc` removes the temp-name coupling
+     * entirely: the master temp is the only session file the
+     * player opens by path, and every other playlist/segment
+     * comes from the encrypted tree with no network involved.
+     */
+    fun rewriteMasterForSession(playlistText: String, itemId: String): String =
+        rewrite(playlistText) { ref -> ENC_SCHEME_PREFIX + itemId + "/" + fileNameOf(ref) }
 
     /** Variant playlist: segment references become `watani-enc:///` URIs. */
     fun rewriteVariant(playlistText: String, itemId: String): String =

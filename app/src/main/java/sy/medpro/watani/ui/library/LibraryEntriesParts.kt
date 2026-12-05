@@ -64,6 +64,14 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
         ),
         com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
     )
+    // Wadih (1.2.73-private): same owner-only visibility as
+    // Davidson while its switch is HIDDEN.
+    val wadihEntryVisible = sy.medpro.watani.data.WadihAccess.isVisible(
+        sy.medpro.watani.data.SectionSwitchStore.state(
+            context, sy.medpro.watani.data.SectionKey.WADIH
+        ),
+        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
+    )
     if (hasVideos) {
         item {
             VideosEntryCard(
@@ -73,7 +81,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
             )
         }
     }
-    libraryEntriesCourseItems(courses.size, davidsonEntryVisible, callbacks, onNavigate)
+    libraryEntriesCourseItems(courses.size, davidsonEntryVisible, wadihEntryVisible, callbacks, onNavigate)
     if (conceptState.loaded) {
         item {
             LibraryConceptsEntryCard(
@@ -96,6 +104,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
 internal fun LazyListScope.libraryEntriesCourseItems(
     coursesCount: Int,
     davidsonEntryVisible: Boolean,
+    wadihEntryVisible: Boolean,
     callbacks: LibraryScreenCallbacks,
     onNavigate: (LibraryRoute) -> Unit
 ) {
@@ -110,6 +119,11 @@ internal fun LazyListScope.libraryEntriesCourseItems(
     if (davidsonEntryVisible) {
         item {
             DavidsonEntryCard(onClick = callbacks.onOpenDavidson)
+        }
+    }
+    if (wadihEntryVisible) {
+        item {
+            WadihEntryCard(onClick = callbacks.onOpenWadih)
         }
     }
 }

@@ -9,6 +9,7 @@ enum class AppTab(val title: String) {
     LIBRARY("المكتبة"),
     FIRSTAID("First Aid - Med Pro"),
     DAVIDSON("Davidson"),
+    WADIH("الواضح في طب الأطفال"),
     LEADERBOARD("الصدارة"),
     TOOLS("أدوات")
 }

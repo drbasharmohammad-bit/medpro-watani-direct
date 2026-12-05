@@ -226,4 +226,29 @@ internal fun createPlayerView(context: Context, player: ExoPlayer): PlayerView {
         this.player = player
         useController = true
     }
+
+/**
+ * Where a playback subtitle comes from. Pure (no Android APIs) so the
+ * offline rule is unit-testable on the JVM (OfflineVideoPlaybackTest):
+ * a downloaded video's local SRT side-car ALWAYS wins over the remote
+ * URL — a downloaded video that has its subtitles never needs the
+ * network for them. A remote URL is used only when no local file
+ * exists (streamed video, or a download whose best-effort SRT fetch
+ * failed); a failed remote load is swallowed by media3
+ * (SingleSampleMediaSource treats load errors as end-of-stream by
+ * default), so it can never fail the video itself.
+ */
+sealed interface SubtitleSource {
+    class Local(val file: File) : SubtitleSource
+    class Remote(val url: String) : SubtitleSource
+    object None : SubtitleSource
+}
+
+/** Pure subtitle choice for [VideoPlayerScreen]: local side-car wins
+ * whenever it exists, else the remote URL, else no subtitles. */
+fun resolveSubtitleSource(subtitleFile: File?, subtitleUrl: String?): SubtitleSource = when {
+    subtitleFile != null && subtitleFile.exists() -> SubtitleSource.Local(subtitleFile)
+    !subtitleUrl.isNullOrBlank() -> SubtitleSource.Remote(subtitleUrl)
+    else -> SubtitleSource.None
+
 }

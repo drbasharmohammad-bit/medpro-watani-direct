@@ -601,3 +601,220 @@ object DavidsonAccess {
 
     private const val PERCENT_WHOLE = 100
 }
+
+/**
+ * Build 1.2.73 (private update) — one Davidson-style course
+ * track's fixed wiring: its content base, its offline cache
+ * root, its progress prefs, its languages and which of the
+ * Davidson extras it carries. The Davidson track is the
+ * original (two languages, layers, booklets, cumulative
+ * test); the Wadih track is Arabic-only, with no layer files
+ * and no booklets — the store and the screens read these
+ * flags instead of assuming the Davidson shape, so a track
+ * without layers or booklets renders without ever touching
+ * a URL that does not exist.
+ *
+ * The Wadih content lives under `v1/wadih/` on the same
+ * content host ([AppEndpoints.CONTENT_V1_URL]), so the track
+ * points at the test host in the private build and at the
+ * live host in production with no hardcoded host anywhere.
+ */
+data class DavTrack(
+    val id: String,
+    val baseUrl: String,
+    val rootDirName: String,
+    val prefsName: String,
+    val progressKeyPrefix: String,
+    val langs: List<String>,
+    val defaultLang: String,
+    val titleAr: String,
+    val titleEn: String,
+    /** The chapter layer files (problems / emergency /
+     * skills) exist for this track. Wadih has none. */
+    val hasLayers: Boolean,
+    /** A booklet PDF per chapter exists for this track.
+     * Wadih has none. */
+    val hasBooklets: Boolean,
+    /** The generated cumulative test (exit questions of
+     * done units) is offered for this track. Not ordered
+     * for Wadih. */
+    val hasCumulative: Boolean
+) {
+    /** The track's display title in [lang]'s language. */
+    fun title(lang: String): String =
+        if (lang == DavidsonAccess.LANG_AR) titleAr else titleEn
+
+    fun indexUrl(lang: String): String = baseUrl + "index_" + lang + ".json"
+
+    fun unitUrl(lang: String, unitId: String): String =
+        baseUrl + lang + "/units/" + unitId + ".json"
+
+    fun layerUrl(lang: String, layerFile: String): String =
+        baseUrl + lang + "/" + layerFile
+
+    fun bookletUrl(lang: String, chapter: Int): String =
+        baseUrl + lang + "/booklets/ch" + chapter + ".pdf"
+
+    /**
+     * The full URL of a figure image a block references —
+     * the same contract as [DavidsonAccess.figureUrl]: an
+     * absolute URL passes through, a base-relative path
+     * (Wadih blocks carry e.g. `figs/ch12/fig-12-01.webp`)
+     * resolves against this track's base.
+     */
+    fun figureUrl(image: String?): String? {
+        val path = image?.trim().orEmpty()
+        if (path.isBlank()) return null
+        return if (path.startsWith("http://") || path.startsWith("https://")) {
+            path
+        } else {
+            baseUrl + path.trimStart('/')
+        }
+    }
+
+    /** The content-manifest key of a track-base-relative
+     * path (the manifest's keys are relative to v1/). */
+    fun manifestKey(baseRelativePath: String): String =
+        id + "/" + baseRelativePath.trim().trimStart('/')
+
+    /** The content-manifest key of a figure image path. */
+    fun figureManifestKey(image: String): String = manifestKey(image)
+
+    /** Cache-relative path of one content file (the offline
+     * store mirrors the server layout under its own root). */
+    fun unitCachePath(lang: String, unitId: String): String =
+        lang + "/units/" + unitId + ".json"
+
+    fun bookletCachePath(lang: String, chapter: Int): String =
+        lang + "/booklets/ch" + chapter + ".pdf"
+
+    fun indexCachePath(lang: String): String = "index_" + lang + ".json"
+
+    companion object {
+        val DAVIDSON = DavTrack(
+            id = "davidson",
+            baseUrl = DavidsonAccess.BASE_URL,
+            rootDirName = "davidson",
+            prefsName = "davidson_progress",
+            progressKeyPrefix = "davidson",
+            langs = listOf(DavidsonAccess.LANG_EN, DavidsonAccess.LANG_AR),
+            defaultLang = DavidsonAccess.LANG_AR,
+            titleAr = "دافيدسون — العربية",
+            titleEn = "Davidson — English",
+            hasLayers = true,
+            hasBooklets = true,
+            hasCumulative = true
+        )
+
+        /** «الواضح في طب الأطفال» — the Arabic Illustrated
+         * Textbook of Paediatrics, 5th ed: 31 chapters, 250
+         * units, Arabic only, figures inside the units,
+         * no layers, no booklets, no cumulative test. */
+        val WADIH = DavTrack(
+            id = "wadih",
+            baseUrl = AppEndpoints.CONTENT_V1_URL_EFFECTIVE + "wadih/",
+            rootDirName = "wadih",
+            prefsName = "wadih_progress",
+            progressKeyPrefix = "wadih",
+            langs = listOf(DavidsonAccess.LANG_AR),
+            defaultLang = DavidsonAccess.LANG_AR,
+            titleAr = "الواضح في طب الأطفال",
+            titleEn = "الواضح في طب الأطفال",
+            hasLayers = false,
+            hasBooklets = false,
+            hasCumulative = false
+        )
+    }
+}
+
+/**
+ * Build 1.2.73 (private update) — Wadih access rules,
+ * mirroring [DavidsonAccess] exactly: the same owner
+ * account, the same owner-only HIDDEN visibility, the same
+ * entry decision, the same URL contract — only the track
+ * ([DavTrack.WADIH]) and the section key differ. The Wadih
+ * index and units use the identical Davidson schema, so the
+ * Davidson DTOs parse them with no new DTOs.
+ */
+object WadihAccess {
+
+    /** The owner's sign-in email — the ONLY account that sees
+     * the section while its switch is HIDDEN (same account
+     * as Davidson). */
+    const val OWNER_EMAIL = DavidsonAccess.OWNER_EMAIL
+
+    /** Content base: `v1/wadih/` on the single content host —
+     * the test host in the private build, the live host in
+     * production. */
+    val BASE_URL: String get() = DavTrack.WADIH.baseUrl
+
+    fun isOwner(signedInEmail: String?): Boolean =
+        DavidsonAccess.isOwner(signedInEmail)
+
+    /**
+     * Does the Wadih entry exist for this user at all? In the
+     * HIDDEN state only the owner sees it; in every other state
+     * the section exists for everyone.
+     */
+    fun isVisible(state: SwitchState, signedInEmail: String?): Boolean =
+        state != SwitchState.HIDDEN || isOwner(signedInEmail)
+
+    /** The live gate decision at the app's tab entry: the stored
+     * switch state + the live activation + the signed-in email. */
+    fun gateDecision(
+        context: android.content.Context,
+        isActivated: Boolean
+    ): SectionSwitches.EntryDecision = entryDecision(
+        SectionSwitchStore.state(context, SectionKey.WADIH),
+        isActivated,
+        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
+    )
+
+    /** Is the live switch state HIDDEN right now? (The entry
+     * point needs it to refuse silently instead of showing the
+     * lock message.) */
+    fun isHiddenNow(context: android.content.Context): Boolean =
+        SectionSwitchStore.state(context, SectionKey.WADIH) == SwitchState.HIDDEN
+
+    /** Entry decision for the Wadih section, owner-aware. */
+    fun entryDecision(
+        state: SwitchState,
+        isActivated: Boolean,
+        signedInEmail: String?
+    ): SectionSwitches.EntryDecision {
+        if (state == SwitchState.HIDDEN) {
+            return if (isOwner(signedInEmail)) {
+                SectionSwitches.EntryDecision.ALLOW
+            } else {
+                SectionSwitches.EntryDecision.LOCKED
+            }
+        }
+        return SectionSwitches.entryDecision(state, isActivated)
+    }
+
+    fun indexUrl(lang: String): String = DavTrack.WADIH.indexUrl(lang)
+
+    fun unitUrl(lang: String, unitId: String): String =
+        DavTrack.WADIH.unitUrl(lang, unitId)
+
+    /** The full URL of a figure image a Wadih block
+     * references (base-relative `figs/chNN/…` paths resolve
+     * against the Wadih base). */
+    fun figureUrl(image: String?): String? = DavTrack.WADIH.figureUrl(image)
+
+    /** The content-manifest key of a Wadih-base-relative
+     * path. */
+    fun manifestKey(baseRelativePath: String): String =
+        DavTrack.WADIH.manifestKey(baseRelativePath)
+
+    /** The content-manifest key of a figure image path. */
+    fun figureManifestKey(image: String): String =
+        DavTrack.WADIH.figureManifestKey(image)
+
+    /** Cache-relative path of one unit file. */
+    fun unitCachePath(lang: String, unitId: String): String =
+        DavTrack.WADIH.unitCachePath(lang, unitId)
+
+    fun indexCachePath(lang: String): String =
+        DavTrack.WADIH.indexCachePath(lang)
+}

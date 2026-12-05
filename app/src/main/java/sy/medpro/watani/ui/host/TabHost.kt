@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sy.medpro.watani.ui.davidson.DavidsonSectionScreen
+import sy.medpro.watani.ui.davidson.WadihSectionScreen
 import sy.medpro.watani.ui.firstaid.FirstAidSectionScreen
 import sy.medpro.watani.ui.home.HomeDashboardScreen
 import sy.medpro.watani.ui.home.HomeScreen
@@ -53,6 +54,9 @@ internal fun TabContentHost(
             onReaderFullscreenChange = actions.onReaderFullscreenChange
         )
         AppTab.DAVIDSON -> DavidsonSectionScreen(
+            onReaderFullscreenChange = actions.onReaderFullscreenChange
+        )
+        AppTab.WADIH -> WadihSectionScreen(
             onReaderFullscreenChange = actions.onReaderFullscreenChange
         )
         AppTab.TOOLS -> ToolsTabHost(actions)
@@ -206,6 +210,10 @@ private fun LibraryTabHost(
                     // same owner-aware
                     // gate as every tab.
                     onOpenDavidson = { actions.requestTab(AppTab.DAVIDSON) },
+                    // Wadih (1.2.73-private): the Library's Wadih
+                    // card enters through the same owner-aware
+                    // gate as Davidson.
+                    onOpenWadih = { actions.requestTab(AppTab.WADIH) },
                     // 1.2.71 paywall package:
                     // locked surfaces inside
                     // the Library (videos

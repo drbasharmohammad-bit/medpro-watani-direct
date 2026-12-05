@@ -238,6 +238,23 @@ class WataniRepository(context: Context) {
         /** Each half of a pair download's progress range (F4). */
         internal const val PAIR_PROGRESS_HALF = 0.5f
 
+        /**
+         * Section-path prefixes the private-test build fetches
+         * straight from the test content host (1.2.73-private):
+         * the Aleppo university files, the national subject banks,
+         * the English banks and the national session files — the
+         * files the test host stages (re-published explanations,
+         * spelling fixes). Every other path keeps the normal
+         * gateway/Pages route; production builds (TEST_CONTENT_HOST
+         * blank) never reach this list at all.
+         */
+        internal val TEST_CONTENT_HOST_PREFIXES = listOf(
+            "dawrat_jami3at/aleppo/",
+            "questions/",
+            "questions_en/",
+            "dawrat_sessions/"
+        )
+
         /** Share of the concepts-pack download progress owned by
          * the concepts.json transfer itself; the image bundle owns
          * the rest (1.2.70 IMG — see downloadConceptsPack). */

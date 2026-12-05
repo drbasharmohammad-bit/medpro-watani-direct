@@ -692,6 +692,7 @@ class MainActivity : ComponentActivity() {
                                 AppTab.LIBRARY -> "المكتبة"
                                 AppTab.FIRSTAID -> "First Aid - Med Pro"
                                 AppTab.DAVIDSON -> "Davidson"
+                                AppTab.WADIH -> "الواضح في طب الأطفال"
                                 AppTab.LEADERBOARD -> "الصدارة"
                                 AppTab.TOOLS -> "أدوات"
                                 else -> "Med Pro"

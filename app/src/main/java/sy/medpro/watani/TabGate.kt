@@ -2,6 +2,7 @@ package sy.medpro.watani
 
 import android.content.Context
 import sy.medpro.watani.data.DavidsonAccess
+import sy.medpro.watani.data.WadihAccess
 import sy.medpro.watani.data.SectionKey
 import sy.medpro.watani.data.SectionSwitchStore
 import sy.medpro.watani.data.SectionSwitches
@@ -26,6 +27,7 @@ internal fun sectionKeyOf(tab: AppTab): SectionKey? = when (tab) {
     AppTab.CASES -> SectionKey.CASES
     AppTab.FIRSTAID -> SectionKey.FIRSTAID
     AppTab.DAVIDSON -> SectionKey.DAVIDSON
+    AppTab.WADIH -> SectionKey.WADIH
     AppTab.UWORLD -> SectionKey.UWORLD
     AppTab.LIBRARY -> SectionKey.LIBRARY
     else -> null
@@ -56,6 +58,19 @@ internal fun tabGateDecision(context: Context, tab: AppTab, isActivated: Boolean
                 TabGateDecision(TabGateOutcome.SILENT_LOCKED)
             }
         } else if (davDecision == SectionSwitches.EntryDecision.NEEDS_ACTIVATION) {
+            decision = TabGateDecision(TabGateOutcome.NEEDS_ACTIVATION)
+        }
+    } else if (tab == AppTab.WADIH) {
+        // Wadih (1.2.73-private): owner-aware like Davidson — while
+        // its switch is HIDDEN only the owner's account may enter.
+        val wadihDecision = WadihAccess.gateDecision(context, isActivated)
+        if (wadihDecision == SectionSwitches.EntryDecision.LOCKED) {
+            decision = if (!WadihAccess.isHiddenNow(context)) {
+                TabGateDecision(TabGateOutcome.LOCKED, SectionSwitches.LOCKED_MESSAGE)
+            } else {
+                TabGateDecision(TabGateOutcome.SILENT_LOCKED)
+            }
+        } else if (wadihDecision == SectionSwitches.EntryDecision.NEEDS_ACTIVATION) {
             decision = TabGateDecision(TabGateOutcome.NEEDS_ACTIVATION)
         }
     } else {

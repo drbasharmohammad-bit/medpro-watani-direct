@@ -76,12 +76,20 @@ internal fun WataniRepository.executeSectionFetchHeader(
 }
 
 /** Batch 5.1 extraction child of executeSectionFetch: the auth and
- * status classification of the response, then the body copy. */
+ * status classification of the response, then the body copy.
+ *
+ * [isTestHostFetch] (1.2.73-private): a request built by
+ * testContentRequest for the test content host. Its 401/403 is a
+ * plain fetch failure, never an activation loss — the test host
+ * carries no activation state, so the gatewayAuthFailure branch
+ * below must not run for it.
+ */
 internal fun WataniRepository.executeSectionFetchException(
     resp: okhttp3.Response,
     path: String,
     state: CopySectionBodyToTempState,
-    onProgress: (Float) -> Unit
+    onProgress: (Float) -> Unit,
+    isTestHostFetch: Boolean = false
 ): Result<Unit> = resp.use {
     when {
         // M3: no generic HTTP message, no cached fallback —
@@ -93,7 +101,11 @@ internal fun WataniRepository.executeSectionFetchException(
         // sign-in session needs a refresh, never an
         // activation loss (no wipe, no revocation prompt).
         resp.code == WataniRepository.HTTP_UNAUTHORIZED || resp.code == WataniRepository.HTTP_FORBIDDEN ->
-            if (WorkerActivationApi.requiresActivation(path) ||
+            if (isTestHostFetch) {
+                Result.failure(
+                    Exception("فشل التحميل من مضيف الاختبار — تحقق من الاتصال وحاول مجددًا.")
+                )
+            } else if (WorkerActivationApi.requiresActivation(path) ||
                 WorkerActivationApi.isActivated(context)
             ) {
                 Result.failure(gatewayAuthFailure(context))

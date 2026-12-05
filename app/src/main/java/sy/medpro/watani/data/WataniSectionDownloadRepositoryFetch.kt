@@ -45,6 +45,25 @@ internal fun WataniSectionDownloadRepository.fetchSectionToTemp(
         } else {
             null
         }
+        // Private-test builds (1.2.73-private): section files in
+        // TEST_CONTENT_HOST_PREFIXES are fetched straight from the
+        // test content host — plain GET, no gateway, no token — so
+        // the owner can verify re-published content (explanations,
+        // spelling fixes) staged on the test host without touching
+        // live content. The device-integrity gate above still
+        // applies; the branch runs BEFORE contentRequest, so a test
+        // fetch never spends a token refresh and never fails for
+        // want of a token. Production builds (TEST_CONTENT_HOST
+        // blank) get null here and the normal path below runs
+        // unchanged.
+        if (gateFailure == null) {
+            testContentRequest(path)?.let { testRequest ->
+                return executeSectionFetch(
+                    path, entry, tempFile, testRequest, onProgress,
+                    isTestHostFetch = true
+                )
+            }
+        }
         // THE fetch-layer switch point (Team 1): restricted paths
         // (questions/, dawrat/, dawrat_jami3at/, uworld/,
         // explanations/, books/, library.json) are fetched via the
@@ -67,6 +86,28 @@ internal fun WataniSectionDownloadRepository.fetchSectionToTemp(
         }
     }
 
+    /**
+     * Private-test builds only (flavor privateTest, 1.2.73-private):
+     * builds the direct request for a section file the test content
+     * host carries ([WataniRepository.TEST_CONTENT_HOST_PREFIXES] —
+     * the Aleppo university files, the national subject banks, the
+     * English banks and the national session files). Plain GET against
+     * "$TEST_CONTENT_ORIGIN/v1/<path>", no gateway, no token: the
+     * test host is a separate Pages project serving these files
+     * publicly. Returns null on production builds
+     * (TEST_CONTENT_HOST blank) and for every other path, so the
+     * normal gateway/Pages route runs unchanged. The app only ever
+     * requests files listed in the manifest, so a file the test
+     * host does not carry is simply never requested.
+     */
+    private fun testContentRequest(path: String): okhttp3.Request? =
+        // OkHttp percent-encodes the non-ASCII path segments
+        // (Arabic file names, spaces) when parsing the URL string,
+        // so no manual segment encoding is needed here.
+        AppEndpoints.TEST_CONTENT_ORIGIN.takeIf { it.isNotBlank() }
+            ?.takeIf { WataniRepository.TEST_CONTENT_HOST_PREFIXES.any { prefix -> path.startsWith(prefix) } }
+            ?.let { origin -> okhttp3.Request.Builder().url("$origin/v1/$path").build() }
+
     /** Executes the built section request into [tempFile]:
      * Range resume, the 416 stale-range restart (detector fix b5:
      * a temp longer than a shrunk origin file restarts from zero
@@ -87,11 +128,12 @@ internal fun WataniSectionDownloadRepository.executeSectionFetch(
         entry: ManifestFileEntry,
         tempFile: File,
         baseRequest: okhttp3.Request,
-        onProgress: (Float) -> Unit
+        onProgress: (Float) -> Unit,
+        isTestHostFetch: Boolean = false
     ): Result<Unit> {
         val (resp, existingBytes) = host.executeSectionFetchHeader(path, tempFile, baseRequest)
         val state = CopySectionBodyToTempState(resp, path, tempFile, existingBytes, entry)
-        return host.executeSectionFetchException(resp, path, state, onProgress)
+        return host.executeSectionFetchException(resp, path, state, onProgress, isTestHostFetch)
     }
 
     /** Streams a section response body into [tempFile], resuming

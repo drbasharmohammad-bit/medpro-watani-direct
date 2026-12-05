@@ -19,8 +19,19 @@ import okhttp3.Request
  * file, under the keys `davidson_en` / `davidson_ar`: the set of
  * unit ids whose exit test the student passed (≥60%, the First
  * Aid rule in [DavidsonAccess]).
+ *
+ * Build 1.2.73 (private update) — the store is parameterised
+ * by [DavTrack] (default: the Davidson track, so every
+ * existing caller is unchanged): the track supplies the
+ * content base, the cache root, the prefs file and the
+ * progress-key prefix, so a second track (Wadih, Arabic-only,
+ * no layers, no booklets) reuses this whole store with a
+ * separate cache and separate progress that can never collide
+ * with Davidson's. A track without layers or booklets skips
+ * those phases of the download and revalidation rounds
+ * instead of fetching URLs that do not exist.
  */
-class DavidsonStore(context: Context) {
+class DavidsonStore(context: Context, val track: DavTrack = DavTrack.DAVIDSON) {
 
     private val appContext = context.applicationContext
     private val moshi = sy.medpro.watani.security.NetworkFactory.moshi
@@ -58,7 +69,7 @@ class DavidsonStore(context: Context) {
         return fresh
     }
 
-    fun rootDir(): File = File(appContext.filesDir, "davidson").apply { mkdirs() }
+    fun rootDir(): File = File(appContext.filesDir, track.rootDirName).apply { mkdirs() }
 
     private fun cacheFile(relPath: String): File = File(rootDir(), relPath)
 
@@ -110,7 +121,7 @@ class DavidsonStore(context: Context) {
         if (ids.isEmpty()) return false
         val manifest = loadManifest(lang)
         return ids.all { id ->
-            val path = DavidsonAccess.unitCachePath(lang, id)
+            val path = track.unitCachePath(lang, id)
             val file = cacheFile(path)
             manifest.containsKey(path) && file.isFile && file.length() > 0L
         }
@@ -150,7 +161,7 @@ class DavidsonStore(context: Context) {
     }
 
     suspend fun loadIndex(lang: String): DavidsonIndexDto? = loadCachedFirst(
-        lang, DavidsonAccess.indexCachePath(lang), DavidsonAccess.indexUrl(lang), ::parseIndex
+        lang, track.indexCachePath(lang), track.indexUrl(lang), ::parseIndex
     )
 
     /**
@@ -170,21 +181,21 @@ class DavidsonStore(context: Context) {
     }
 
     suspend fun revalidateIndex(lang: String): Boolean =
-        revalidateText(lang, DavidsonAccess.indexCachePath(lang), DavidsonAccess.indexUrl(lang))
+        revalidateText(lang, track.indexCachePath(lang), track.indexUrl(lang))
 
     suspend fun revalidateUnit(lang: String, unitId: String): Boolean = revalidateText(
-        lang, DavidsonAccess.unitCachePath(lang, unitId), DavidsonAccess.unitUrl(lang, unitId)
+        lang, track.unitCachePath(lang, unitId), track.unitUrl(lang, unitId)
     )
 
     suspend fun revalidateLayer(lang: String, layerFile: String): Boolean =
-        revalidateText(lang, lang + "/" + layerFile, DavidsonAccess.layerUrl(lang, layerFile))
+        revalidateText(lang, lang + "/" + layerFile, track.layerUrl(lang, layerFile))
 
     /** The booklet's silent revalidation (streamed, like its load):
      * the fresh copy is downloaded to a temp sibling and replaces
      * the cache only when its size/fingerprint actually differ. */
     suspend fun revalidateBooklet(lang: String, chapter: Int): Boolean {
-        val target = cacheFile(DavidsonAccess.bookletCachePath(lang, chapter))
-        return replaceFromDownload(DavidsonAccess.bookletUrl(lang, chapter), target, null)
+        val target = cacheFile(track.bookletCachePath(lang, chapter))
+        return replaceFromDownload(track.bookletUrl(lang, chapter), target, null)
     }
 
     /** The published content manifest, fetched once per
@@ -211,7 +222,7 @@ class DavidsonStore(context: Context) {
             path.isBlank() || path.startsWith("http") || !target.isFile -> false
             entry == null -> false
             !DavidsonAccess.figureStale(target.length(), sha256File16(target), entry.size, entry.hash) -> false
-            else -> replaceFromDownload(DavidsonAccess.BASE_URL + path, target, entry)
+            else -> replaceFromDownload(track.baseUrl + path, target, entry)
         }
     }
 
@@ -258,7 +269,7 @@ class DavidsonStore(context: Context) {
         chapter: Int,
         entry: DavidsonManifestEntryDto?
     ): Boolean {
-        val target = cacheFile(DavidsonAccess.bookletCachePath(lang, chapter))
+        val target = cacheFile(track.bookletCachePath(lang, chapter))
         val stale = when {
             entry == null || !target.isFile -> null
             else -> DavidsonAccess.fileStale(target.length(), sha256File16(target), entry.size, entry.hash)
@@ -288,10 +299,10 @@ class DavidsonStore(context: Context) {
      */
     suspend fun revalidateTrack(lang: String): Boolean {
         val manifest = loadContentManifest()
-        fun entry(relPath: String) = manifest[DavidsonAccess.manifestKey(relPath)]
+        fun entry(relPath: String) = manifest[track.manifestKey(relPath)]
         var changed = revalidateTextCheap(
-            lang, DavidsonAccess.indexCachePath(lang), DavidsonAccess.indexUrl(lang),
-            entry(DavidsonAccess.indexCachePath(lang))
+            lang, track.indexCachePath(lang), track.indexUrl(lang),
+            entry(track.indexCachePath(lang))
         )
         val index = loadIndex(lang) ?: return changed
         if (revalidateUnitsAndLayers(lang, index, ::entry)) changed = true
@@ -309,28 +320,33 @@ class DavidsonStore(context: Context) {
         var changed = false
         for (summary in DavidsonAccess.unitsOf(index)) {
             val id = summary.id?.takeIf { it.isNotBlank() } ?: continue
-            val path = DavidsonAccess.unitCachePath(lang, id)
-            if (revalidateTextCheap(lang, path, DavidsonAccess.unitUrl(lang, id), entry(path))) changed = true
+            val path = track.unitCachePath(lang, id)
+            if (revalidateTextCheap(lang, path, track.unitUrl(lang, id), entry(path))) changed = true
         }
+        // 1.2.73: a track without layers (Wadih) has no layer
+        // files to revalidate — fetching them would 404.
+        if (!track.hasLayers) return changed
         for (layerFile in DavidsonAccess.LAYER_FILES) {
             val path = lang + "/" + layerFile
-            if (revalidateTextCheap(lang, path, DavidsonAccess.layerUrl(lang, layerFile), entry(path))) {
+            if (revalidateTextCheap(lang, path, track.layerUrl(lang, layerFile), entry(path))) {
                 changed = true
             }
         }
         return changed
     }
 
-    /** Every chapter's booklet, cheaply revalidated. */
+    /** Every chapter's booklet, cheaply revalidated. A track
+     * without booklets (Wadih) has nothing to revalidate. */
     private suspend fun revalidateBooklets(
         lang: String,
         index: DavidsonIndexDto,
         entry: (String) -> DavidsonManifestEntryDto?
     ): Boolean {
+        if (!track.hasBooklets) return false
         var changed = false
         val chapters = DavidsonAccess.chaptersOf(index).mapNotNull { it.chapter }.distinct()
         for (chapter in chapters) {
-            val path = DavidsonAccess.bookletCachePath(lang, chapter)
+            val path = track.bookletCachePath(lang, chapter)
             if (revalidateBookletCheap(lang, chapter, entry(path))) changed = true
         }
         return changed
@@ -351,13 +367,13 @@ class DavidsonStore(context: Context) {
                 .mapNotNull { it.image?.trim()?.takeIf { p -> p.isNotBlank() } }
         }
         for (image in images) {
-            if (revalidateFigure(image, manifest[DavidsonAccess.figureManifestKey(image)])) changed = true
+            if (revalidateFigure(image, manifest[track.figureManifestKey(image)])) changed = true
         }
         return changed
     }
 
     suspend fun loadUnit(lang: String, unitId: String): DavidsonUnitDto? = loadCachedFirst(
-        lang, DavidsonAccess.unitCachePath(lang, unitId), DavidsonAccess.unitUrl(lang, unitId), ::parseUnit
+        lang, track.unitCachePath(lang, unitId), track.unitUrl(lang, unitId), ::parseUnit
     )
 
     /** Every unit the track's index lists, in track order
@@ -378,7 +394,7 @@ class DavidsonStore(context: Context) {
             .mapNotNull { loadUnit(lang, it) }
 
     suspend fun loadLayer(lang: String, layerFile: String): DavidsonLayerDto? = loadCachedFirst(
-        lang, lang + "/" + layerFile, DavidsonAccess.layerUrl(lang, layerFile), ::parseLayer
+        lang, lang + "/" + layerFile, track.layerUrl(lang, layerFile), ::parseLayer
     )
 
     /**
@@ -389,6 +405,11 @@ class DavidsonStore(context: Context) {
      * fetched best-effort on top. Returns true only when the
      * index, every unit it lists and every layer are present
      * and fingerprint-verified at the end.
+     *
+     * 1.2.73: a track without layers or booklets (Wadih)
+     * downloads as index + units + figures only — the layer
+     * and booklet phases are skipped, never counted in the
+     * total and never able to fail the round.
      */
     suspend fun downloadTrack(
         lang: String,
@@ -408,22 +429,28 @@ class DavidsonStore(context: Context) {
         // the total grows by the figure count when that phase
         // starts (done/total stays truthful at every report).
         var done = 0
-        var total = ids.size + DavidsonAccess.LAYER_FILES.size + chapters.size
+        val layerCount = if (track.hasLayers) DavidsonAccess.LAYER_FILES.size else 0
+        val bookletCount = if (track.hasBooklets) chapters.size else 0
+        var total = ids.size + layerCount + bookletCount
         onProgress(done, total)
         for (id in ids) {
             if (loadUnit(lang, id) == null) complete = false
             done++
             onProgress(done, total)
         }
-        for (layerFile in DavidsonAccess.LAYER_FILES) {
-            if (loadLayer(lang, layerFile) == null) complete = false
-            done++
-            onProgress(done, total)
+        if (track.hasLayers) {
+            for (layerFile in DavidsonAccess.LAYER_FILES) {
+                if (loadLayer(lang, layerFile) == null) complete = false
+                done++
+                onProgress(done, total)
+            }
         }
-        for (chapter in chapters) {
-            loadBooklet(lang, chapter)
-            done++
-            onProgress(done, total)
+        if (track.hasBooklets) {
+            for (chapter in chapters) {
+                loadBooklet(lang, chapter)
+                done++
+                onProgress(done, total)
+            }
         }
         // Figures are best-effort on top of the atomic track:
         // every image the units reference joins the offline
@@ -478,8 +505,8 @@ class DavidsonStore(context: Context) {
     /** Fetches one figure into its cache file (streamed, verified
      * against its content-manifest entry when the manifest lists it). */
     private suspend fun fetchFigure(path: String, target: File): File? {
-        val entry = contentManifestCached()[DavidsonAccess.figureManifestKey(path)]
-        val ok = downloadBinary(DavidsonAccess.BASE_URL + path, target, entry)
+        val entry = contentManifestCached()[track.figureManifestKey(path)]
+        val ok = downloadBinary(track.baseUrl + path, target, entry)
         return if (ok && target.isFile && target.length() > 0) target else null
     }
 
@@ -508,13 +535,13 @@ class DavidsonStore(context: Context) {
      * (atomic, like the JSON files) and returns the local file
      * for the unified reader. */
     suspend fun loadBooklet(lang: String, chapter: Int): File? {
-        val target = cacheFile(DavidsonAccess.bookletCachePath(lang, chapter))
+        val target = cacheFile(track.bookletCachePath(lang, chapter))
         if (target.isFile && target.length() > 0) return target
         // First download: verified against the content manifest's
         // size + sha256[:16] for this booklet when listed (D2).
-        val relPath = DavidsonAccess.bookletCachePath(lang, chapter)
-        val entry = contentManifestCached()[DavidsonAccess.manifestKey(relPath)]
-        val ok = downloadBinary(DavidsonAccess.bookletUrl(lang, chapter), target, entry)
+        val relPath = track.bookletCachePath(lang, chapter)
+        val entry = contentManifestCached()[track.manifestKey(relPath)]
+        val ok = downloadBinary(track.bookletUrl(lang, chapter), target, entry)
         return if (ok && target.isFile && target.length() > 0) target else null
     }
 
@@ -654,9 +681,9 @@ class DavidsonStore(context: Context) {
 
     // ── Progress (per language track: davidson_en / davidson_ar) ──
 
-    private fun prefs() = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private fun prefs() = appContext.getSharedPreferences(track.prefsName, Context.MODE_PRIVATE)
 
-    fun progressKey(lang: String): String = "davidson_" + lang
+    fun progressKey(lang: String): String = track.progressKeyPrefix + "_" + lang
 
     fun doneUnits(lang: String): Set<String> =
         prefs().getStringSet(progressKey(lang), emptySet()).orEmpty().toSet()
@@ -751,6 +778,9 @@ class DavidsonStore(context: Context) {
         @Volatile
         var manifestReadCountForTest: Int = 0
 
+        /** The Davidson track's progress prefs file (the
+         * store itself reads [DavTrack.prefsName]; this const
+         * stays for the tests that clear it directly). */
         const val PREFS_NAME = "davidson_progress"
 
         private const val MAX_FETCH_ATTEMPTS = 3

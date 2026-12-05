@@ -39,7 +39,7 @@ name: Build Watani Final APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/home-package, feature/pdfium-reader, feature/flexibility-courses, feature/reader-crash-fix, feature/bidi-subtitle-fix, feature/davidson-course]
+    branches: [main, feature/home-package, feature/pdfium-reader, feature/flexibility-courses, feature/reader-crash-fix, feature/bidi-subtitle-fix, feature/davidson-course, feature/private-update]
 
 jobs:
   build:
@@ -95,10 +95,13 @@ jobs:
           # integration package runs in its own task with
           # forkEvery=1 (fresh JVM per class — see
           # app/build.gradle.kts) and is excluded from
-          # testDebugUnitTest; both tasks run here so the step
+          # testProductionDebugUnitTest; both tasks run here so the step
           # still gates the full 783 tests / 135 classes.
+          # 1.2.73-private: the "distribution" flavor dimension
+          # renames the per-variant task — testDebugUnitTest no longer
+          # exists; the suite runs against the production flavor.
           for attempt in 1 2 3; do
-            if gradle :app:testDebugUnitTest :app:testDebugIntegrationUnitTest :app:jacocoTestReport :app:jacocoCoverageVerification --console=plain --max-workers=2; then break; fi
+            if gradle :app:testProductionDebugUnitTest :app:testDebugIntegrationUnitTest :app:jacocoTestReport :app:jacocoCoverageVerification --console=plain --max-workers=2; then break; fi
             if [ "$attempt" = "3" ]; then echo "gradle-step unit-tests-full attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; exit 1; fi
             echo "Gradle attempt $attempt failed; retrying in 30s..."; sleep 30
           done
@@ -201,7 +204,7 @@ jobs:
           # bar: surface errors, never break the build on legacy
           # warnings. The HTML/text reports are uploaded below.
           for attempt in 1 2 3; do
-            if gradle :app:lintRelease --console=plain --max-workers=2; then break; fi
+            if gradle :app:lintProductionRelease --console=plain --max-workers=2; then break; fi
             if [ "$attempt" = "3" ]; then echo "gradle-step lint attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; exit 1; fi
             echo "Gradle attempt $attempt failed; retrying in 30s..."; sleep 30
           done
@@ -213,9 +216,9 @@ jobs:
         with:
           name: lint-reports
           path: |
-            app/build/reports/lint-results-release.html
-            app/build/reports/lint-results-release.txt
-            app/build/reports/lint-results-release.xml
+            app/build/reports/lint-results-productionRelease.html
+            app/build/reports/lint-results-productionRelease.txt
+            app/build/reports/lint-results-productionRelease.xml
           if-no-files-found: ignore
           retention-days: 14
 
@@ -248,7 +251,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Build final release APK
+      # 1.2.73-private: this workflow now builds the OWNER-ONLY
+      # private-test APK, not the production release. The
+      # privateTestRelease variant uses the release signing config,
+      # so the pinned-certificate verification below still applies
+      # to it unchanged. The artifact is still published as
+      # medpro.apk; it must go ONLY to the owner's Telegram Saved
+      # Messages, never to students.
+      - name: Build private-test APK (owner-only)
         env:
           WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
           WATANI_KEY_ALIAS: watani
@@ -256,12 +266,12 @@ jobs:
           WATANI_KEYSTORE_TYPE: PKCS12
         run: |
           for attempt in 1 2 3; do
-            if gradle assembleRelease --console=plain --max-workers=2; then break; fi
+            if gradle assemblePrivateTestRelease --console=plain --max-workers=2; then break; fi
             if [ "$attempt" = "3" ]; then echo "gradle-step assemble-release attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; exit 1; fi
             echo "Gradle attempt $attempt failed; retrying in 30s..."; sleep 30
           done
           echo "gradle-step assemble-release attempts=$attempt result=pass" >> "$GITHUB_WORKSPACE/flake-attempts.txt"
-          cp app/build/outputs/apk/release/app-release.apk medpro.apk
+          cp app/build/outputs/apk/privateTest/release/app-privateTest-release.apk medpro.apk
 
       # Audit gate (21 Nov 2026, SEC-R2): the built APK's signing
       # certificate MUST be the pinned 1.2.x release certificate.
@@ -573,7 +583,7 @@ jobs:
         run: |
           ok=""
           for attempt in 1 2 3; do
-            if gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
+            if gradle :app:assembleProductionDebug :app:assembleProductionDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
             echo "assemble attempt $attempt failed; retrying in 20s..."; sleep 20
           done
           if [ -z "$ok" ]; then echo "gradle-step assemble-debug attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; echo "ERROR: assemble failed after retries" >&2; exit 1; fi
@@ -645,7 +655,7 @@ jobs:
         run: |
           ok=""
           for attempt in 1 2 3; do
-            if gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
+            if gradle :app:assembleProductionDebug :app:assembleProductionDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
             echo "assemble attempt $attempt failed; retrying in 20s..."; sleep 20
           done
           if [ -z "$ok" ]; then echo "gradle-step assemble-debug attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; echo "ERROR: assemble failed after retries" >&2; exit 1; fi
@@ -722,7 +732,7 @@ jobs:
         run: |
           ok=""
           for attempt in 1 2 3; do
-            if gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
+            if gradle :app:assembleProductionDebug :app:assembleProductionDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
             echo "assemble attempt $attempt failed; retrying in 20s..."; sleep 20
           done
           if [ -z "$ok" ]; then echo "gradle-step assemble-debug attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; echo "ERROR: assemble failed after retries" >&2; exit 1; fi
@@ -801,7 +811,7 @@ jobs:
         run: |
           ok=""
           for attempt in 1 2 3; do
-            if gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
+            if gradle :app:assembleProductionDebug :app:assembleProductionDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
             echo "assemble attempt $attempt failed; retrying in 20s..."; sleep 20
           done
           if [ -z "$ok" ]; then echo "gradle-step assemble-debug attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; echo "ERROR: assemble failed after retries" >&2; exit 1; fi

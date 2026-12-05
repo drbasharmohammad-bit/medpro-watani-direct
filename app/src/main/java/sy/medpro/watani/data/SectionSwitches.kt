@@ -50,7 +50,12 @@ enum class SectionKey(val configName: String, val title: String) {
     UWORLD("uworld", "UWorld"),
     LIBRARY("library", "المكتبة"),
     TIPS("tips", "زوادة الطالب"),
-    DAVIDSON("davidson", "Davidson");
+    DAVIDSON("davidson", "Davidson"),
+    /** Build 1.2.73 (private update) — «الواضح في طب
+     * الأطفال»: same owner-only HIDDEN default as Davidson
+     * while in test; the switch is flipped via the gateway
+     * config for public release later. */
+    WADIH("wadih", "الواضح في طب الأطفال");
 
     companion object {
         fun fromConfigName(name: String): SectionKey? =
@@ -91,7 +96,8 @@ object SectionSwitches {
         SectionKey.UWORLD to SwitchState.ACTIVATED,
         SectionKey.LIBRARY to SwitchState.ACTIVATED,
         SectionKey.TIPS to SwitchState.OPEN,
-        SectionKey.DAVIDSON to SwitchState.HIDDEN
+        SectionKey.DAVIDSON to SwitchState.HIDDEN,
+        SectionKey.WADIH to SwitchState.HIDDEN
     )
 
     /**

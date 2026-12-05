@@ -21,6 +21,14 @@ import java.io.IOException
  * `filesDir/library_hls_enc/<itemId>/`. Each segment file on disk is in
  * [ContentEncryption] format (12-byte IV ‖ AES-GCM ciphertext ‖ tag).
  *
+ * A `.m3u8` file requested the same way (a variant playlist, referenced
+ * from the session master by [HlsPlaylistRewrite.rewriteMasterForSession])
+ * is decrypted and then rewritten by [HlsPlaylistRewrite.rewriteVariant]
+ * before a byte is served, exactly as the old session-temp flow did —
+ * so no relative or absolute (network) reference can survive into the
+ * player and a downloaded tree plays with no connection at all.
+ * Segment (`.ts`) files pass through byte-identical.
+ *
  * Per the design's implementer warning (§4.2), a segment is decrypted
  * WHOLE into memory inside [open] (segments are ≤ ~8.3MB) instead of
  * streaming through a raw CipherInputStream: the GCM tag is verified by
@@ -75,8 +83,20 @@ class EncryptedHlsDataSource(
             throw IOException("Malformed watani-enc URI")
         }
         if (!encFile.exists()) throw IOException("Encrypted segment missing")
-        val plain = ContentEncryption.decryptFileToBytes(encFile)
+        val decrypted = ContentEncryption.decryptFileToBytes(encFile)
             ?: throw IOException("Encrypted segment failed integrity check")
+        // Offline-playback fix (Dec 2026): a variant playlist served
+        // from the tree is rewritten exactly like the old session
+        // temp was — every media/tag reference becomes a watani-enc
+        // URI — so no relative or absolute (network) reference can
+        // survive into the player. Segments pass through unchanged.
+        val plain = if (fileName.endsWith(".m3u8", ignoreCase = true)) {
+            HlsPlaylistRewrite.rewriteVariant(
+                String(decrypted, Charsets.UTF_8), itemDirName
+            ).toByteArray(Charsets.UTF_8)
+        } else {
+            decrypted
+        }
         if (dataSpec.position < 0 || dataSpec.position > plain.size) {
             throw IOException("Seek position outside segment")
         }

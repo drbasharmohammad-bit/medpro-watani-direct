@@ -75,6 +75,7 @@ internal fun rememberLibraryScreenState(viewModel: LibraryViewModel): LibraryScr
 internal class LibraryScreenCallbacks(
     val onOpenQuestionById: (String) -> Unit,
     val onOpenDavidson: () -> Unit,
+    val onOpenWadih: () -> Unit,
     val onRequireActivation: () -> Unit,
     val onReaderFullscreenChange: ((Boolean) -> Unit)?
 )
