@@ -1,6 +1,7 @@
 package sy.medpro.watani.ui.reference
 
 import android.content.Context
+import com.squareup.moshi.JsonClass
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -59,12 +60,18 @@ import sy.medpro.watani.ui.theme.errorInk
 import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.successInk
 
+// 1.2.74: @JsonClass so these models survive R8 even without the
+// package keep (same two-layer pattern as the PDF DTOs in 1.2.37);
+// the generated-adapter lookup falls back to the reflective
+// adapter, whose names the keep rules now preserve.
+@JsonClass(generateAdapter = true)
 data class DdxEntry(
     val condition: String,
     val hallmark: String,
     val action: String
 )
 
+@JsonClass(generateAdapter = true)
 data class ClinicalAlgorithmModel(
     val id: String,
     val title: String,
@@ -76,6 +83,7 @@ data class ClinicalAlgorithmModel(
     val ddxComparison: List<DdxEntry> // Condition, Key Hallmark, Definitive Test/Action
 )
 
+@JsonClass(generateAdapter = true)
 data class FirstLineDrugModel(
     val conditionAr: String,
     val specialty: String,
@@ -86,6 +94,7 @@ data class FirstLineDrugModel(
     val sourceRef: String
 )
 
+@JsonClass(generateAdapter = true)
 data class NormalLabReference(
     val category: String,
     val analyteName: String,
@@ -267,6 +276,26 @@ fun FirstLineDrugsScreen(onBack: () -> Unit) {
     BackHandler { onBack() }
     val context = LocalContext.current
     val drugs = remember(context) { AccreditedMedicalData.firstLineDrugs(context) }
+    // 1.2.74: this screen had NO empty state — when the bundled
+    // asset failed to load it rendered a bare white screen (the
+    // DOC blank screen the owner reported). Same empty state as
+    // the algorithms screen above.
+    if (drugs.isEmpty()) {
+        DrawerScreenScaffold(
+            title = "دليل الخطوط العلاجية الأولى والأدوية الأساسية (DOC)",
+            onBack = onBack
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(16.dp)
+            ) {
+                Text("لا محتوى متاحاً حالياً.")
+            }
+        }
+        return
+    }
     DrawerScreenScaffold(
         title = "دليل الخطوط العلاجية الأولى والأدوية الأساسية (DOC)",
         onBack = onBack
