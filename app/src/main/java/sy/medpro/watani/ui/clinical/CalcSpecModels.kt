@@ -1,6 +1,7 @@
 package sy.medpro.watani.ui.clinical
 
 import android.content.Context
+import com.squareup.moshi.JsonClass
 import sy.medpro.watani.data.BundledJsonContent
 
 // 1.2.70 C4: the calculator-spec DTOs, unchanged from their
@@ -13,8 +14,12 @@ import sy.medpro.watani.data.BundledJsonContent
 // renal/metabolic/endocrine/cardiac, set 2 the rest, and the
 // catalog still counts 56 specs by these ids.
 
+// 1.2.74: @JsonClass so these specs survive R8 even without the
+// package keep (same two-layer pattern as the PDF DTOs in 1.2.37).
+@JsonClass(generateAdapter = true)
 data class CalcInputSpec(val key: String, val labelAr: String, val unit: String, val min: Double?, val max: Double?, val default: Double?)
 
+@JsonClass(generateAdapter = true)
 data class CalcSpec(
     val id: String,
     val titleAr: String,
