@@ -405,6 +405,9 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
         this.getTextLayerState = { textLayerState }
         this.setTextLayerState = { textLayerState = it }
         this.setTextIndex = { textIndex = it }
+        this.loadPdfiumIndex = { doc ->
+            loadPdfiumTextIndex(context, pdfFile, doc, pageSizesPt)
+        }
     }
     textFxScope.PdfTextLayerEffect()
     val openScope = PdfOpenScope().apply {
@@ -422,7 +425,13 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
         this.getTextHighlights = { textHighlights }
         this.setTextHighlights = { textHighlights = it }
         this.setParcelFd = { parcelFd = it }
-        this.setPdfiumDoc = { pdfiumDoc = it as? PdfDocument }
+        this.openBook = { openPdfBook(context, pdfFile) }
+        this.applyOpenedBook = { book ->
+            parcelFd = book.fd
+            pdfiumDoc = book.document
+            pageSizesPt = book.sizes
+            totalPages = book.pageCount
+        }
         this.setPageSizesPt = { pageSizesPt = it }
         this.getTotalPages = { totalPages }
         this.setTotalPages = { totalPages = it }

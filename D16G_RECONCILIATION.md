@@ -1,5 +1,135 @@
 # D16-G Reconciliation
 
+## Fix 3: same 4 unit-test failures — PdfDocument loaded from PdfViewerScreen line 402 via the effects file (CI runs 47444321679 + 47448791730, on head c63b689)
+
+Fix 2 (c63b689) carried Any? through every scope signature, but the
+same 4 tests failed again in run 47448791730 with the same
+UnsupportedClassVersionError, and that run's trace pins the load
+exactly: `PdfViewerScreen(PdfViewerScreen.kt:402)` →
+`ClassLoader.loadClass(PdfDocument)`. Line 402 is the
+unconditional call `textFxScope.PdfTextLayerEffect()`. Root cause,
+proven by comparison with the parent (d4b2544): fix 2 removed
+PdfDocument from the scope signatures but left instructions that
+touch the type inside the bodies of PdfViewerEffects.kt —
+`val doc = pdfiumDoc as? PdfDocument` (line 226, a checkcast that
+did not exist at the parent, where the document was statically
+typed) and the `OpenedBook` class with its
+`val document: PdfDocument` field in the same file. Loading /
+verifying the effects file class at the first (unconditional)
+call therefore dragged PdfDocument in, even for a corrupt book.
+At the parent no instruction touching PdfDocument existed
+outside lambdas / paths loaded only on an actual open, so the
+tests were green. No test was edited; no
+UnsupportedClassVersionError is swallowed anywhere.
+
+### The invariant after this fix (grep-verifiable)
+
+1. Zero code references to PdfDocument (import / signature /
+   body / cast / field) in every file loaded at composable
+   entry: PdfViewerEffects.kt, PdfViewerBundles.kt,
+   PdfViewerChrome.kt, PdfViewerPanels.kt, PdfViewerPages.kt,
+   PdfViewerDialogs.kt, PdfTextLayer.kt. (Documentation
+   comments are allowed and are the only mentions left, in
+   PdfViewerBundles.kt.)
+2. PdfViewerScreen.kt keeps only what the parent had
+   literally: the state declaration
+   `var pdfiumDoc by remember { mutableStateOf<PdfDocument?>(null) }`
+   (line 142 = parent line 303) plus its import. The fix-2
+   wiring cast `{ pdfiumDoc = it as? PdfDocument }` is gone.
+3. Every instruction touching PdfDocument lives only in
+   classes loaded on a successful open/render path:
+   PdfPageRender.kt (render path, pre-existing) and the new
+   PdfEngineTouch.kt, which is never called directly from an
+   entry-loaded file — PdfViewerScreen stores lambdas that
+   call it (PdfOpenScope.openBook / applyOpenedBook,
+   PdfTextFxScope.loadPdfiumIndex), built where the parent
+   built their counterparts (the text-layer lambda beside the
+   text-layer state, the open wiring beside the open scope),
+   and invoked only under the parent's exact conditions: the
+   open lambda inside the open effect's LaunchedEffect, the
+   text-index lambda inside the text-layer effect under
+   `firstPagePainted && textLayerState == LOADING`
+   (parent line 579-580 condition, unchanged).
+4. OpenedBook is a top-level class in its own file
+   (PdfOpenedBook.kt) — not inside any effects/UI file loaded
+   at entry.
+
+### References moved
+
+1. `OpenedBook` (KDoc + declaration, `val document: PdfDocument`):
+   PdfViewerEffects.kt → new PdfOpenedBook.kt (its own file).
+2. The PDFium open body (PdfiumGate.run wrapper, descriptor
+   open, PdfiumCore.newDocument, page count, per-page sizes,
+   OpenedBook construction — verbatim, comments included):
+   PdfViewerEffects.kt PdfBookOpenEffect → new
+   PdfEngineTouch.kt `openPdfBook(context, pdfFile)`. The
+   effect keeps its armor verbatim around the stored lambda:
+   `val opened = runCatching { openBook() }`, then the same
+   fold; the four state assignments of the fold's onSuccess
+   (parcelFd / pdfiumDoc / pageSizesPt / totalPages, same
+   order) now run through the stored `applyOpenedBook` lambda
+   built by PdfViewerScreen, whose body is the parent's fold
+   assignments (`pdfiumDoc = book.document`, no cast).
+3. The text-layer checkcast + Pdfium load
+   (`val doc = pdfiumDoc as? PdfDocument` +
+   `PdfiumTextEngine.load(...)` under runCatching, verbatim):
+   PdfViewerEffects.kt PdfTextLayerEffect → new
+   PdfEngineTouch.kt `loadPdfiumTextIndex(context, pdfFile,
+   pdfiumDoc: Any?, pageSizesPt)`. The effect keeps its key,
+   condition and fallback logic verbatim and now reads
+   `val fromPdfium = loadPdfiumIndex(pdfiumDoc)`.
+4. PdfViewerScreen.kt wiring: the `setPdfiumDoc` cast lambda
+   is deleted; PdfOpenScope loses `setPdfiumDoc`/`pdfiumDoc`
+   (Any?) and gains `openBook: suspend () -> OpenedBook` +
+   `applyOpenedBook: (OpenedBook) -> Unit`; PdfTextFxScope
+   gains `loadPdfiumIndex: suspend (Any?) -> BookTextIndex?`.
+   Both lambdas are wired in PdfViewerScreen exactly where
+   their scopes are built (textFxScope at the old line-402
+   call site, openScope beside the other open wiring).
+5. PdfViewerEffects.kt drops the now-unused PdfDocument /
+   PdfiumCore / ParcelFileDescriptor / PdfPagePoints imports
+   (the last two served only the moved open body / OpenedBook).
+
+### Proof grep — every remaining PdfDocument reference in app/src/main/java, classified
+
+```
+data/PdfiumTextEngine.kt:6,93,136,160,172,240  — engine's own file (pre-existing at parent); called only from PdfEngineTouch.loadPdfiumTextIndex, i.e. after a successful open + first paint. OPEN/RENDER PATH ONLY.
+ui/firstaid/FirstAidSectionScreen.kt:5,929     — separate First Aid reader (pre-existing at parent, untouched by D16-G). NOT the Watani reader entry path.
+ui/library/PdfViewerBundles.kt:30,32,40,45     — KDoc comments only, zero code references. ENTRY FILE — COMMENTS ONLY.
+ui/library/PdfViewerScreen.kt:43               — import serving the state declaration below. ENTRY FILE — PARENT-IDENTICAL.
+ui/library/PdfViewerScreen.kt:142              — state declaration, byte-identical to parent d4b2544 line 303. ENTRY FILE — PARENT-IDENTICAL.
+ui/library/PdfOpenedBook.kt:4,26               — import + OpenedBook.document field; own file, loaded only when PdfEngineTouch.openPdfBook constructs it. OPEN PATH ONLY.
+ui/library/PdfEngineTouch.kt:5,120             — import + the text-layer checkcast; this file is reached only via the stored openBook / loadPdfiumIndex lambdas. OPEN/TEXT PATH ONLY. (Lines 13,18,20 are comments.)
+ui/library/PdfPageRender.kt:9,38               — import + render-path checkcast (pre-existing fix-2 site); runs only after a successful open. RENDER PATH ONLY.
+ui/library/PdfViewerEffects.kt                 — ZERO references (code or comment).
+ui/library/PdfViewerChrome.kt                  — ZERO references.
+ui/library/PdfViewerPanels.kt                  — ZERO references.
+ui/library/PdfViewerPages.kt                   — ZERO references.
+ui/library/PdfViewerDialogs.kt                 — ZERO references.
+ui/library/PdfTextLayer.kt                     — ZERO references.
+```
+
+Counts: 23 grep hits in the whole main tree; in the reader's
+entry-loaded files exactly 6 hits, of which 4 are comments
+(Bundles) and 2 are the parent's own import + state
+declaration (Screen). Every code touch of the type sits in
+PdfEngineTouch.kt / PdfOpenedBook.kt / PdfPageRender.kt /
+PdfiumTextEngine.kt — open/render/text paths only.
+
+### Bounds check
+
+- File lengths: PdfViewerScreen 748, PdfViewerBundles 404,
+  PdfViewerEffects 351, PdfEngineTouch 124, PdfOpenedBook 29,
+  PdfPageRender 178, PdfViewerChrome 352, PdfViewerPanels 484,
+  PdfViewerPages 449, PdfViewerDialogs 245, PdfTextLayer 241 —
+  all ≤ 780.
+- Function counts per file ≤ 10 everywhere (Effects 8,
+  EngineTouch 2, Chrome 10 and Panels 10 unchanged).
+- `config/detekt/baseline.xml` untouched: 147 entries. No
+  detekt.yml change, no new @Suppress, no test edits, no
+  UnsupportedClassVersionError swallowed anywhere.
+
+
 ## Fix 2: 4 unit-test failures — UnsupportedClassVersionError at composable entry (CI run 47444321679, on head 6c0ca95)
 
 CI run 47444321679 was green everywhere except the build job's unit

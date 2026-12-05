@@ -1,6 +1,5 @@
 package sy.medpro.watani.ui.library
 
-import android.os.ParcelFileDescriptor
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -15,36 +14,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import io.legere.pdfiumandroid.PdfDocument
-import io.legere.pdfiumandroid.PdfiumCore
-import sy.medpro.watani.data.PdfPagePoints
 import sy.medpro.watani.data.PdfTextEngine
 import sy.medpro.watani.data.PdfiumTextEngine
 import kotlin.math.abs
 
 // D16-G: reader effects moved verbatim from PdfViewerScreen
 // (Wave 5 / D-16); see PdfViewerBundles.kt.
-
-/**
- * One successfully opened book (build 1.2.52): the descriptor
- * the PDFium document reads through (kept open for the
- * document's whole lifetime, closed after it on dispose), the
- * document itself, its page count and its page sizes in
- * points. Produced by the open effect's armored PDFium open —
- * see the call site for why the armor catches Throwable.
- * (D16-G fix 2: this declaration lives here, with the open
- * effect that produces it — its only constructor — instead of
- * PdfViewerModels.kt, so the PdfDocument it carries is first
- * touched behind the open effect's guarded boundary, exactly
- * as at the parent d4b2544, where it was a private declaration
- * of the reader's own file next to that same open code.)
- */
-internal data class OpenedBook(
-    val fd: ParcelFileDescriptor,
-    val document: PdfDocument,
-    val pageCount: Int,
-    val sizes: List<PdfPagePoints>
-)
 
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S9/T18: uid read
 // fails to the same "" as signed-out (reading-progress prefs only); the open failure sets a visible error state.
@@ -112,70 +87,17 @@ internal fun PdfOpenScope.PdfBookOpenEffect() {
                 // and closes after the document on dispose.
                 // (1.2.54): the open is a native FPDF entry too —
                 // it takes the global PdfiumGate like every other
-                // one, so a previous book's still-draining text
-                // walk or close can never overlap it.
-                val opened = sy.medpro.watani.data.PdfiumGate.run {
-                    runCatching {
-                    val fd = ParcelFileDescriptor.open(
-                        pdfFile, ParcelFileDescriptor.MODE_READ_ONLY
-                    )
-                    var handedOff = false
-                    try {
-                        val core = PdfiumCore(context)
-                        val doc = core.newDocument(fd)
-                        val count = doc.getPageCount()
-                        val sizes = if (count > 0) {
-                            // Page sizes in points (build
-                            // 1.2.52): pdfiumandroid is pinned
-                            // at 2.0.1 — the newest release
-                            // whose AAR metadata accepts this
-                            // project's compileSdk 36 (2.0.2+
-                            // demand 37). 2.0.1 has no bulk
-                            // getPageSizes call (that arrived
-                            // in 2.0.2+), so sizes are read
-                            // per page through the core's point
-                            // getters, which return PDF points
-                            // directly — the same numbers a
-                            // bulk call at 72 dpi would have
-                            // produced. A page whose size
-                            // cannot be read stays null here
-                            // and takes the fallback chain
-                            // below (a sibling page's size,
-                            // then the A4 default).
-                            val raw = (0 until count).map { i ->
-                                runCatching {
-                                    val w = core.getPageWidthPoint(doc, i)
-                                    val h = core.getPageHeightPoint(doc, i)
-                                    if (w > 0 && h > 0) {
-                                        PdfPagePoints(w, h)
-                                    } else {
-                                        null
-                                    }
-                                }.getOrNull()
-                            }
-                            (0 until count).map { i ->
-                                raw.getOrNull(i)
-                                    ?: raw.firstOrNull { it != null }
-                                    ?: PdfPagePoints(
-                                        DEFAULT_PAGE_WIDTH_PT, DEFAULT_PAGE_HEIGHT_PT
-                                    )
-                            }
-                        } else {
-                            emptyList()
-                        }
-                        handedOff = true
-                        OpenedBook(fd, doc, count, sizes)
-                    } finally {
-                        if (!handedOff) runCatching { fd.close() }
-                    }
-                    }
-                }
+                // one, inside openPdfBook (PdfEngineTouch.kt), so
+                // a previous book's still-draining text walk or
+                // close can never overlap it. (D16-G fix 3: the
+                // open itself lives in the engine-touch file,
+                // reached only through this stored lambda, so no
+                // instruction in this file touches the document
+                // type — see PdfEngineTouch.kt.)
+                val opened = runCatching { openBook() }
                 opened.fold(
                     onSuccess = { book ->
-                        parcelFd = book.fd
-                        pdfiumDoc = book.document
-                        pageSizesPt = book.sizes
-                        totalPages = book.pageCount
+                        applyOpenedBook(book)
                         // 1.2.47: a file that "opens" with zero pages used to
                         // fall past every state branch and show the bare black
                         // canvas forever — it is an open failure, full stop.
@@ -223,14 +145,7 @@ internal fun PdfTextFxScope.PdfTextLayerEffect() {
             // result wins whenever it has words; a wordless
             // PDFium index (outline only) still survives a
             // failed fallback.
-            val doc = pdfiumDoc as? PdfDocument
-            val fromPdfium = if (doc != null) {
-                runCatching {
-                    PdfiumTextEngine.load(context, pdfFile, doc, pageSizesPt)
-                }.getOrNull()
-            } else {
-                null
-            }
+            val fromPdfium = loadPdfiumIndex(pdfiumDoc)
             val index = if (PdfiumTextEngine.shouldFallbackToPdfBox(fromPdfium)) {
                 PdfTextEngine.load(context, pdfFile) ?: fromPdfium
             } else {

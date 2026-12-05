@@ -27,19 +27,26 @@ import java.io.File
  * inside an extracted body reads and writes the parent's variable —
  * the moved bodies stay verbatim.
  *
- * Lazy PdfDocument geography (D16-G fix 2, CI run 47444321679):
- * no scope in this file names io.legere.pdfiumandroid.PdfDocument
- * in any field, property or lambda signature — the document
- * travels as Any? through these bundles and is cast back only
- * inside the engine files (PdfViewerEffects.kt / PdfPageRender.kt),
- * behind the parent's guarded first-touch (the book-open effect).
- * At the parent (d4b2544) the document was a local of the single
- * PdfViewerScreen file and no type built at composable entry
- * carried it; a PdfDocument-typed member here loads the class
- * (compiled for Java 21) on the unit-test runtime (Java 17) the
- * moment the composable is entered, before the open effect's
- * armor can turn the failure into the reader's error state.
- */
+ * Lazy PdfDocument geography (D16-G fix 3, CI runs 47444321679 +
+ * 47448791730): no scope in this file names
+ * io.legere.pdfiumandroid.PdfDocument in any field, property or
+ * lambda signature — the document travels as Any? through these
+ * bundles and is cast back only inside PdfEngineTouch.kt (open +
+ * text layer) and PdfPageRender.kt (render path), files loaded
+ * only on a successful open/render path. Fix 2 carried Any? here
+ * too but left a checkcast and the OpenedBook type inside
+ * PdfViewerEffects.kt; loading that file's class at the
+ * text-layer effect call (PdfViewerScreen line 402) dragged
+ * PdfDocument in, so the cure also moves every document touch
+ * behind the stored lambdas below (openBook / loadPdfiumIndex),
+ * built by PdfViewerScreen and invoked only under the parent's
+ * (d4b2544) effect conditions. At the parent the document was a
+ * local of the single PdfViewerScreen file and no type built at
+ * composable entry carried it; a PdfDocument-typed member here
+ * loads the class (compiled for Java 21) on the unit-test
+ * runtime (Java 17) the moment the composable is entered,
+ * before the open effect's armor can turn the failure into the
+ * reader's error state. */
 internal class PdfOuterScope {
     lateinit var prefs: SharedPreferences
     lateinit var pdfFile: File
@@ -105,10 +112,8 @@ internal class PdfOpenScope {
     var parcelFd: ParcelFileDescriptor?
         get() = null
         set(value) { setParcelFd(value) }
-    lateinit var setPdfiumDoc: (Any?) -> Unit
-    var pdfiumDoc: Any?
-        get() = null
-        set(value) { setPdfiumDoc(value) }
+    lateinit var openBook: suspend () -> OpenedBook
+    lateinit var applyOpenedBook: (OpenedBook) -> Unit
     lateinit var setPageSizesPt: (List<PdfPagePoints>) -> Unit
     var pageSizesPt: List<PdfPagePoints>
         get() = emptyList()
@@ -154,6 +159,7 @@ internal class PdfTextFxScope {
     var textIndex: BookTextIndex?
         get() = null
         set(value) { setTextIndex(value) }
+    lateinit var loadPdfiumIndex: suspend (Any?) -> BookTextIndex?
 }
 
 /** Scope for the page-render pipeline helpers (PdfPageRender.kt). */
