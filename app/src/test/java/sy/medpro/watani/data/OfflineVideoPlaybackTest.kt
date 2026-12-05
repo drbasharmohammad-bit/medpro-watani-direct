@@ -91,8 +91,13 @@ class OfflineVideoPlaybackTest {
         val masterTempUri =
             URI("file:///cache/restricted_tmp_hls_stemi_master.m3u8")
         // ExoPlayer resolves the bare variant reference against it.
+        // (Assert on the path, not the full URI string: Android and
+        // JDK URI render the file: scheme's slashes differently.)
         val resolved = masterTempUri.resolve("stemi_360p.m3u8")
-        assertEquals("file:///cache/stemi_360p.m3u8", resolved.toString())
+        assertTrue(
+            "resolved path should end with the bare variant name",
+            resolved.path.endsWith("/stemi_360p.m3u8")
+        )
         // ...but the real variant temp carries the session prefix.
         val realVariantTempName = "restricted_tmp_hls_stemi_stemi_360p.m3u8"
         assertNotEquals(
