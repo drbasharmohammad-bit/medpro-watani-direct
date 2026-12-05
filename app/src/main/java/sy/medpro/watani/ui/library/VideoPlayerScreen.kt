@@ -24,6 +24,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.ui.PlayerView
+import java.io.File
 import sy.medpro.watani.data.EncryptedHlsDataSource
 import sy.medpro.watani.data.GatewayHlsDataSource
 
@@ -226,6 +227,7 @@ internal fun createPlayerView(context: Context, player: ExoPlayer): PlayerView {
         this.player = player
         useController = true
     }
+}
 
 /**
  * Where a playback subtitle comes from. Pure (no Android APIs) so the

@@ -89,6 +89,10 @@ object TabIcons {
         // Davidson (1.2.56): reuses the library glyph like First
         // Aid did at its wiring phase.
         AppTab.DAVIDSON -> R.drawable.ic_tab_library
+        // Wadih (1.2.73-private): reuses the library glyph like
+        // Davidson — entered from the Library card, never as its
+        // own bottom-bar item.
+        AppTab.WADIH -> R.drawable.ic_tab_library
         AppTab.LEADERBOARD -> R.drawable.ic_tab_leaderboard
         AppTab.TOOLS -> R.drawable.ic_tab_tools
     }
