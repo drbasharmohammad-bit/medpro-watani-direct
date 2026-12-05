@@ -65,6 +65,7 @@ class NavigationStateIntegrationTest {
         assertTrue(AppTab.entries.contains(AppTab.CASES))
         assertTrue(AppTab.entries.contains(AppTab.BANK))
         assertTrue(AppTab.entries.contains(AppTab.DAVIDSON))
+        assertTrue(AppTab.entries.contains(AppTab.WADIH))
     }
 
     @Test
@@ -118,6 +119,8 @@ class NavigationStateIntegrationTest {
         // 1.2.66: DAVIDSON leaves the bottom bar (the bar renders
         // a fixed seven tabs); the enum keeps it as the section
         // state the Library card enters, so the count stays 10.
-        const val EXPECTED_TAB_COUNT = 10
+        // 1.2.73-private: + WADIH (same Library-only pattern as
+        // DAVIDSON), so the count becomes 11.
+        const val EXPECTED_TAB_COUNT = 11
     }
 }
