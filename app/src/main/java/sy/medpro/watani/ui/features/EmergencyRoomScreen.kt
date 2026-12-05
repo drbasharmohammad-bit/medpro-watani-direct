@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.features
 
+import com.squareup.moshi.JsonClass
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,11 @@ import sy.medpro.watani.ui.theme.brandInk
 // nothing is generated at runtime. Bank: 189 cases, grouped by specialty.
 // ---------------------------------------------------------------------------
 
+// 1.2.74: @JsonClass so the ER wave models survive R8 (same
+// two-layer pattern as the PDF DTOs in 1.2.37); today the Kotlin
+// fallback list masks the obfuscation, but the JSON waves would
+// silently fail to load without it.
+@JsonClass(generateAdapter = true)
 data class ErVitals(
     val hr: Int? = null,
     val sbp: Int? = null,
@@ -65,6 +71,7 @@ data class ErVitals(
     val gcs: Int? = null
 )
 
+@JsonClass(generateAdapter = true)
 data class ErAction(
     val label: String,
     val points: Int,
@@ -75,6 +82,7 @@ data class ErAction(
     val endOutcome: String? = null
 )
 
+@JsonClass(generateAdapter = true)
 data class ErNode(
     val id: String,
     val text: String,
@@ -82,6 +90,7 @@ data class ErNode(
     val actions: List<ErAction>
 )
 
+@JsonClass(generateAdapter = true)
 data class ErCase(
     val id: String,
     val title: String,
