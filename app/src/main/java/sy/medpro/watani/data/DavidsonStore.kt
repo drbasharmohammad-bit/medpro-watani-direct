@@ -2,8 +2,6 @@ package sy.medpro.watani.data
 
 import android.content.Context
 import java.io.File
-import java.io.FileOutputStream
-import java.security.MessageDigest
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -537,32 +535,13 @@ class DavidsonStore(context: Context) {
 
     /** Streams [url] to [tmp] in 64 KB chunks, computing the
      * sha256 incrementally; returns (bytesWritten, sha256[:16],
-     * contentLength) or null on any transport failure. */
+     * contentLength) or null on any transport failure.
+     * D-31.1: the body lives in DavidsonStreamResume.kt, where a
+     * kept temp is resumed with a Range request instead of being
+     * re-streamed from byte 0 (the returned triple still always
+     * describes the complete file). */
     private fun streamToTemp(url: String, tmp: File): Triple<Long, String?, Long>? =
-        runCatching {
-            client.newCall(Request.Builder().url(url).get().build()).execute().use { resp ->
-                if (!resp.isSuccessful) return null
-                val body = resp.body ?: return null
-                val digest = MessageDigest.getInstance("SHA-256")
-                var written = 0L
-                body.byteStream().use { input ->
-                    FileOutputStream(tmp).use { out ->
-                        val buffer = ByteArray(STREAM_BUFFER_BYTES)
-                        while (true) {
-                            val n = input.read(buffer)
-                            if (n < 0) break
-                            out.write(buffer, 0, n)
-                            digest.update(buffer, 0, n)
-                            written += n
-                        }
-                        out.flush()
-                    }
-                }
-                val sha16 = digest.digest().joinToString("") { "%02x".format(it) }
-                    .substring(0, MANIFEST_HASH_LENGTH)
-                Triple(written, sha16, body.contentLength())
-            }
-        }.getOrNull()
+        streamDavidsonToTemp(client, url, tmp, STREAM_BUFFER_BYTES)
 
     /**
      * D2 binary download: stream to a `.tmp` sibling, verify size +
