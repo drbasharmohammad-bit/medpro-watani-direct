@@ -46,7 +46,22 @@ import java.io.File
  * loads the class (compiled for Java 21) on the unit-test
  * runtime (Java 17) the moment the composable is entered,
  * before the open effect's armor can turn the failure into the
- * reader's error state. */
+ * reader's error state.
+ *
+ * Fix 4 (CI run 47452448291) generalises the invariant: fix 3
+ * left the host's own state declaration typed PdfDocument? in
+ * PdfViewerScreen, and every preamble lambda that captured
+ * that local — first of all the line-402 textFxScope
+ * getPdfiumDoc lambda `{ pdfiumDoc }` — was a synthetic class
+ * carrying a PdfDocument-typed capture field, created
+ * unconditionally at entry for every book, corrupt ones
+ * included. The document now lives in PdfDocSlot (a holder
+ * whose snapshot field is Any? and which names no engine type
+ * at all); every scope below holds the slot instead of a
+ * document getter lambda, the PdfOpenScope open / apply fields
+ * carry Any? instead of OpenedBook (whose document field made
+ * its class load the same way), and the only casts back live
+ * in PdfEngineTouch.kt and PdfPageRender.kt. */
 internal class PdfOuterScope {
     lateinit var prefs: SharedPreferences
     lateinit var pdfFile: File
@@ -112,8 +127,8 @@ internal class PdfOpenScope {
     var parcelFd: ParcelFileDescriptor?
         get() = null
         set(value) { setParcelFd(value) }
-    lateinit var openBook: suspend () -> OpenedBook
-    lateinit var applyOpenedBook: (OpenedBook) -> Unit
+    lateinit var openBook: suspend () -> Any?
+    lateinit var applyOpenedBook: (Any?) -> Unit
     lateinit var setPageSizesPt: (List<PdfPagePoints>) -> Unit
     var pageSizesPt: List<PdfPagePoints>
         get() = emptyList()
@@ -141,9 +156,9 @@ internal class PdfOpenScope {
 internal class PdfTextFxScope {
     lateinit var context: Context
     lateinit var pdfFile: File
-    lateinit var getPdfiumDoc: () -> Any?
+    lateinit var docSlot: PdfDocSlot
     val pdfiumDoc: Any?
-        get() = getPdfiumDoc()
+        get() = docSlot.doc
     lateinit var getPageSizesPt: () -> List<PdfPagePoints>
     val pageSizesPt: List<PdfPagePoints>
         get() = getPageSizesPt()
@@ -164,9 +179,9 @@ internal class PdfTextFxScope {
 
 /** Scope for the page-render pipeline helpers (PdfPageRender.kt). */
 internal class PdfRenderScope {
-    lateinit var getPdfiumDoc: () -> Any?
+    lateinit var docSlot: PdfDocSlot
     val pdfiumDoc: Any?
-        get() = getPdfiumDoc()
+        get() = docSlot.doc
     lateinit var renderDispatcher: CoroutineDispatcher
     lateinit var renderLock: Any
     lateinit var getBoxSize: () -> IntSize
@@ -229,9 +244,9 @@ internal class PdfReaderScope {
     lateinit var getTotalPages: () -> Int
     val totalPages: Int
         get() = getTotalPages()
-    lateinit var getPdfiumDoc: () -> Any?
+    lateinit var docSlot: PdfDocSlot
     val pdfiumDoc: Any?
-        get() = getPdfiumDoc()
+        get() = docSlot.doc
     lateinit var getPageSizesPt: () -> List<PdfPagePoints>
     val pageSizesPt: List<PdfPagePoints>
         get() = getPageSizesPt()

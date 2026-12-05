@@ -25,6 +25,11 @@ import java.io.File
 // call it (in PdfOpenScope / PdfTextFxScope), and those
 // lambdas run only inside the open / text-layer effects,
 // under exactly the parent's (d4b2544) call conditions.
+// (Fix 4, run 47452448291: this file also holds the only
+// OpenedBook cast — unpackOpenedBook — and the dispose close
+// cast — closePdfBook — because the trace proved the load
+// came from a captured-lambda field of the document type in
+// the composable's preamble, not from this file's bodies.)
 
 /**
  * The armored PDFium open itself (1.2.52), moved verbatim
@@ -98,6 +103,47 @@ internal suspend fun openPdfBook(context: Context, pdfFile: File): OpenedBook {
         } finally {
             if (!handedOff) runCatching { fd.close() }
         }
+    }
+}
+
+/**
+ * D16-G fix 4: unpacks one opened book into the host's state,
+ * in the parent's fold order (descriptor, document, page
+ * sizes, page count — verbatim assignments). The book arrives
+ * as Any? because OpenedBook's document field must not be
+ * named by any class built at composable entry (see
+ * PdfDocSlot.kt); the cast back to OpenedBook happens here,
+ * on the successful-open path only, and the document itself
+ * lands in the untyped slot.
+ */
+internal fun unpackOpenedBook(
+    book: Any?,
+    slot: PdfDocSlot,
+    setParcelFd: (ParcelFileDescriptor?) -> Unit,
+    setPageSizesPt: (List<PdfPagePoints>) -> Unit,
+    setTotalPages: (Int) -> Unit
+) {
+    val opened = book as? OpenedBook ?: return
+    setParcelFd(opened.fd)
+    slot.doc = opened.document
+    setPageSizesPt(opened.sizes)
+    setTotalPages(opened.pageCount)
+}
+
+/**
+ * D16-G fix 4: the reader's dispose close, moved verbatim
+ * from PdfViewerScreen's dispose effect (the document closes
+ * before its descriptor, both inside the global PdfiumGate,
+ * each close armored with its own catch — 1.2.52 / 1.2.54).
+ * The document arrives as Any? from the slot and is cast back
+ * here, in the engine-touch file, exactly like the text-layer
+ * and render casts; the caller still launches this on its
+ * detached IO scope, as the parent did.
+ */
+internal suspend fun closePdfBook(docToClose: Any?, fdToClose: ParcelFileDescriptor?) {
+    sy.medpro.watani.data.PdfiumGate.run {
+        try { (docToClose as? PdfDocument)?.close() } catch (_: Exception) {}
+        try { fdToClose?.close() } catch (_: Exception) {}
     }
 }
 

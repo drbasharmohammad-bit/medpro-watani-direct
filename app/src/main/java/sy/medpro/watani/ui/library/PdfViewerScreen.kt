@@ -40,7 +40,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
-import io.legere.pdfiumandroid.PdfDocument
 import sy.medpro.watani.data.BookTextIndex
 import sy.medpro.watani.data.PdfPagePoints
 import sy.medpro.watani.data.SearchHit
@@ -139,7 +138,12 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     // points, in page order: the sizes lay out the vertical
     // stack (each page's height follows its aspect ratio) and
     // feed the text engine's fraction conversion.
-    var pdfiumDoc by remember { mutableStateOf<PdfDocument?>(null) }
+    // (D16-G fix 4: the document lives in the untyped
+    // PdfDocSlot holder — see PdfDocSlot.kt. A local state
+    // typed with the document class made every preamble lambda
+    // capturing it carry a capture field of that type, and
+    // creating those lambdas at entry loaded the class.)
+    val pdfDocSlot = remember { PdfDocSlot() }
     var pageSizesPt by remember { mutableStateOf<List<PdfPagePoints>>(emptyList()) }
     var parcelFd by remember { mutableStateOf<ParcelFileDescriptor?>(null) }
     var isLoading by remember { mutableStateOf(true) }
@@ -399,7 +403,7 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     val textFxScope = PdfTextFxScope().apply {
         this.context = context
         this.pdfFile = pdfFile
-        this.getPdfiumDoc = { pdfiumDoc }
+        this.docSlot = pdfDocSlot
         this.getPageSizesPt = { pageSizesPt }
         this.getFirstPagePainted = { firstPagePainted }
         this.getTextLayerState = { textLayerState }
@@ -427,10 +431,12 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
         this.setParcelFd = { parcelFd = it }
         this.openBook = { openPdfBook(context, pdfFile) }
         this.applyOpenedBook = { book ->
-            parcelFd = book.fd
-            pdfiumDoc = book.document
-            pageSizesPt = book.sizes
-            totalPages = book.pageCount
+            unpackOpenedBook(
+                book, pdfDocSlot,
+                { parcelFd = it },
+                { pageSizesPt = it },
+                { totalPages = it }
+            )
         }
         this.setPageSizesPt = { pageSizesPt = it }
         this.getTotalPages = { totalPages }
@@ -491,16 +497,13 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
             // through the same global PdfiumGate as every render
             // and text walk; it lands as soon as in-flight native
             // work drains, and never races it.
-            val docToClose = pdfiumDoc
+            val docToClose = pdfDocSlot.doc
             val fdToClose = parcelFd
             if (docToClose != null || fdToClose != null) {
                 kotlinx.coroutines.CoroutineScope(
                     kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
                 ).launch {
-                    sy.medpro.watani.data.PdfiumGate.run {
-                        try { docToClose?.close() } catch (_: Exception) {}
-                        try { fdToClose?.close() } catch (_: Exception) {}
-                    }
+                    closePdfBook(docToClose, fdToClose)
                 }
             }
             // The render thread dies with the reader (1.2.50).
@@ -631,7 +634,7 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
             var showToolsPanel by remember { mutableStateOf(false) }
 
             val renderScope = PdfRenderScope().apply {
-                this.getPdfiumDoc = { pdfiumDoc }
+                this.docSlot = pdfDocSlot
                 this.renderDispatcher = renderDispatcher
                 this.renderLock = renderLock
                 this.getBoxSize = { boxSize }
@@ -668,7 +671,7 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
                 this.renderPageBitmapFn = { page, scale, targetWidth, maxPx -> with(renderScope) { renderPageBitmap(page, scale, targetWidth, maxPx) } }
                 this.getCurrentPage = { currentPage }
                 this.getTotalPages = { totalPages }
-                this.getPdfiumDoc = { pdfiumDoc }
+                this.docSlot = pdfDocSlot
                 this.getPageSizesPt = { pageSizesPt }
                 this.getTextIndex = { textIndex }
                 this.getTextLayerState = { textLayerState }

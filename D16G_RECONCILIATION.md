@@ -1,5 +1,145 @@
 # D16-G Reconciliation
 
+## Fix 4: same 4 unit-test failures — the preamble's captured pdfiumDoc lambda field, PdfViewerScreen line 402 (CI run 47452448291, on head 457c2f8)
+
+Fix 3 (457c2f8) removed every PdfDocument instruction from the
+effects/bundles bodies, but the same 4 tests failed again in run
+47452448291, and that run's trace pins the mechanism exactly:
+`PdfViewerScreen(PdfViewerScreen.kt:402)` →
+`loadClass(io.legere.pdfiumandroid.PdfDocument)`, first in-repo
+frame ours. Line 402 was `this.getPdfiumDoc = { pdfiumDoc }`
+inside the unconditional `PdfTextFxScope().apply { ... }`
+preamble construction. Root cause, proven against the parent
+(d4b2544): the host's local state was still declared
+`var pdfiumDoc by remember { mutableStateOf<PdfDocument?>(null) }`,
+so the lambda `{ pdfiumDoc }` is a synthetic class carrying a
+capture field of the document's static type; creating it at
+composable entry — for every book, corrupt ones included —
+made the Robolectric classloader rewrite that synthetic class
+and load PdfDocument (class file 65.0, Java 21) on the Java 17
+unit-test runtime. At the parent no document-capturing lambda
+was built in the preamble at all: the touches sat inside
+effect/branch lambdas created only after a successful open, so
+the tests were green. Fixes 2 and 3 removed the type from the
+signatures and the bodies but left the preamble captures (the
+line-402 textFxScope one first, then the same shape in the
+open/render/reader scope wirings and the OpenedBook-typed
+PdfOpenScope fields) — every unconditional capture of the
+document broke entry the same way. No test was edited; no
+UnsupportedClassVersionError is swallowed anywhere.
+
+### The generalised invariant after this fix (grep-verifiable)
+
+No class created or invoked on the composable's unconditional
+entry path may carry any reference to the whole
+io.legere.pdfiumandroid package — not in a field, a signature,
+an instruction, or a captured-lambda field. The document lives
+in a holder that names no engine type (PdfDocSlot, below); the
+scopes capture the holder alone; the casts back to the real
+type live only in PdfEngineTouch.kt and PdfPageRender.kt, as
+after fix 3.
+
+### Captures / fields converted to the holder
+
+1. New `PdfDocSlot` (own file PdfDocSlot.kt, 29 lines):
+   `internal class PdfDocSlot { var doc by mutableStateOf<Any?>(null) }`
+   — the snapshot-state semantics are preserved literally: a
+   value change triggers exactly the recompositions the old
+   `mutableStateOf<PdfDocument?>` did, and conditional reads
+   (`!= null`) work on Any? with no cast; engine paths receive
+   `slot.doc` as-is.
+2. PdfViewerScreen: the local state declaration
+   `var pdfiumDoc by remember { mutableStateOf<PdfDocument?>(null) }`
+   and its `io.legere.pdfiumandroid.PdfDocument` import are
+   deleted; the host now holds
+   `val pdfDocSlot = remember { PdfDocSlot() }`. PdfViewerScreen
+   now has ZERO references to PdfDocument / pdfiumandroid,
+   code or comment — the fix-3 "parent-identical import + state
+   declaration" exception is gone, superseded by this fix.
+3. PdfTextFxScope (PdfViewerBundles.kt): field
+   `getPdfiumDoc: () -> Any?` (whose wiring lambda was the
+   line-402 culprit) → `docSlot: PdfDocSlot`;
+   `val pdfiumDoc: Any? get() = docSlot.doc`. Screen wiring:
+   `this.getPdfiumDoc = { pdfiumDoc }` → `this.docSlot = pdfDocSlot`.
+4. PdfRenderScope: same conversion (`getPdfiumDoc` field →
+   `docSlot`); Screen wiring inside the page-stack branch
+   converted identically.
+5. PdfReaderScope: same conversion (`getPdfiumDoc` field →
+   `docSlot`); Screen wiring converted identically. Readers in
+   PdfViewerPages.kt / PdfViewerEffects.kt / PdfPageRender.kt
+   keep reading the scopes' `pdfiumDoc` property (now backed by
+   the slot) — bodies verbatim.
+6. PdfOpenScope: `openBook: suspend () -> OpenedBook` →
+   `suspend () -> Any?` and `applyOpenedBook: (OpenedBook) -> Unit`
+   → `(Any?) -> Unit` — OpenedBook's own class (whose field is
+   the document) is no longer named by any scope built in the
+   preamble; it stays a top-level class in PdfOpenedBook.kt,
+   loaded only when PdfEngineTouch constructs it on the open
+   path. The Screen's apply lambda no longer touches
+   `book.document` etc.; it calls the new
+   `unpackOpenedBook(book, pdfDocSlot, { parcelFd = it },
+   { pageSizesPt = it }, { totalPages = it })` in
+   PdfEngineTouch.kt, whose body performs the parent's four
+   fold assignments verbatim and in order (descriptor,
+   `slot.doc = opened.document`, page sizes, page count) after
+   the file's only OpenedBook cast (`book as? OpenedBook`).
+7. Dispose close (PdfViewerScreen): the onDispose body read
+   the typed local and called `docToClose?.close()` — a
+   document instruction in the entry file. It now reads
+   `pdfDocSlot.doc` (Any?) and calls the new
+   `closePdfBook(docToClose, fdToClose)` in PdfEngineTouch.kt,
+   whose body is the verbatim parent sequence (PdfiumGate.run,
+   document close then descriptor close, each with its own
+   `catch (_: Exception)`); the caller still launches it on
+   the same detached IO scope.
+
+Cast sites after this fix — unchanged in number and place:
+PdfEngineTouch.kt (open construction, text-layer checkcast at
+line 166, dispose close cast at line 155, OpenedBook cast at
+line 126) and PdfPageRender.kt (render checkcast, line 38).
+No new cast in any other file.
+
+### Proof grep — every remaining pdfiumandroid reference in ui/library, classified
+
+```
+PdfViewerBundles.kt:32   — KDoc comment only, zero code references. ENTRY FILE — COMMENTS ONLY.
+PdfPageRender.kt:9       — import serving the render-path checkcast (line 38). RENDER PATH ONLY.
+PdfOpenedBook.kt:4       — import serving OpenedBook.document (line 26); own file, loaded only when PdfEngineTouch.openPdfBook constructs it. OPEN PATH ONLY.
+PdfEngineTouch.kt:5,6    — imports (PdfDocument + PdfiumCore) serving this file's open/text/close casts. OPEN/TEXT/CLOSE PATH ONLY.
+PdfEngineTouch.kt:13,64  — comments only.
+PdfViewerScreen.kt       — ZERO references (pdfiumandroid and PdfDocument, code or comment).
+PdfDocSlot.kt            — ZERO pdfiumandroid references (the word PdfDocument appears in 2 explanatory comment lines only; zero code references).
+PdfViewerEffects.kt      — ZERO references.
+PdfViewerChrome.kt       — ZERO references.
+PdfViewerPanels.kt       — ZERO references.
+PdfViewerPages.kt        — ZERO references.
+PdfViewerDialogs.kt      — ZERO references.
+PdfTextLayer.kt          — ZERO references.
+```
+
+Counts: 7 grep hits for `pdfiumandroid` in ui/library total
+(1 comment in Bundles, 2 comments + 2 imports in EngineTouch,
+1 import in PageRender, 1 import in OpenedBook); 18 hits for
+`PdfDocument` in ui/library total, of which every code
+reference sits in PdfEngineTouch.kt / PdfPageRender.kt /
+PdfOpenedBook.kt and every entry-file hit is a comment
+(Bundles 6, DocSlot 2).
+
+### Bounds check (fix 4)
+
+- File lengths: PdfViewerScreen 751, PdfViewerBundles 419,
+  PdfEngineTouch 170, PdfDocSlot 29, PdfOpenedBook 29,
+  PdfPageRender 178, PdfViewerEffects 351, PdfViewerChrome 352,
+  PdfViewerPanels 484, PdfViewerPages 449, PdfViewerDialogs 245,
+  PdfTextLayer 241 — all ≤ 780.
+- Function counts per file ≤ 10 everywhere (EngineTouch 4 —
+  openPdfBook, unpackOpenedBook, closePdfBook,
+  loadPdfiumTextIndex; DocSlot 0; Effects 8, Chrome 10 and
+  Panels 10 unchanged).
+- `config/detekt/baseline.xml` untouched: 147 entries. No
+  detekt.yml change, no new @Suppress, no test edits, no
+  UnsupportedClassVersionError swallowed anywhere.
+
 ## Fix 3: same 4 unit-test failures — PdfDocument loaded from PdfViewerScreen line 402 via the effects file (CI runs 47444321679 + 47448791730, on head c63b689)
 
 Fix 2 (c63b689) carried Any? through every scope signature, but the
