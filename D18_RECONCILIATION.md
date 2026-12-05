@@ -59,3 +59,36 @@ the same content and the same screen destructuring:
   `detekt.yml` change, no new `@Suppress`.
 - File lengths after the fix: MedicalReferenceSuite 368 → 374,
   MedicalReferenceContentEqualityTest 131 → 132 — both ≤ 780.
+
+## Fix 2: 10 MaxLineLength findings in the new equality test (CI run 47468426049, on head 811f9cb)
+
+Run 47468426049 was green everywhere except Detekt: unit tests
+green (the Fix 1 `DdxEntry` treatment held), all emulators and lint
+green; Detekt reported 10 `MaxLineLength` findings, all in the new
+test file `MedicalReferenceContentEqualityTest.kt` at lines 54, 55,
+57, 58, 59, 69, 70, 71, 92 and 104 — long Arabic spot-check
+expectation lines.
+
+Treatment (the standing ruling since batch 5.8: a detekt finding in
+a test file is treated inside that file with literal structural
+moves only):
+
+- Only those 10 lines were wrapped: list elements broken after
+  their separating commas, and over-long string literals split
+  into chunks joined by `+` across lines. String values are
+  byte-identical; no assertion, argument or order changed; no
+  other line in the file, no production file and no other test
+  was touched (diff: 10 lines removed, 29 added, all in the one
+  test file). After the wrap the file's longest line is 159
+  characters, under the 160 limit.
+- Mandatory proof, run before the commit: the complete assertion
+  set was extracted from `git show HEAD:` (before) and from the
+  wrapped file (after) — every assertion statement with its values,
+  with `+`-concatenated literal chunks merged back into single
+  values and whitespace normalised. Result: 54 assertions before,
+  54 after, and the canonical statement lists are identical.
+
+### Bounds check (fix 2)
+
+- `config/detekt/baseline.xml` untouched: 39 entries. No
+  `detekt.yml` change, no new `@Suppress`.

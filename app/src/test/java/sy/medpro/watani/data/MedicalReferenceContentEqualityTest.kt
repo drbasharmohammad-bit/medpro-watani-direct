@@ -51,12 +51,21 @@ class MedicalReferenceContentEqualityTest {
         assertEquals("القلبية والإسعاف", first.specialty)
         assertEquals("ESC / AHA Acute Coronary Syndrome Guidelines", first.guidelineSource)
         assertEquals("تسجيل تخطيط قلب كهربائي 12 مسرى خلال ≤ 10 دقائق من وصول المريض + تقييم العلامات الحيوية بجانبي الجسم.", first.initialAssessment)
-        assertEquals(listOf("1. إعطاء الأسبرين مضغاً (160–325 mg) فوراً ما لم يكن هناك شك بتسلخ الأبهر.", "2. إعطاء الأكسجين فقط إذا كان الإشباع SpO2 < 90% (تجنب فرط الأكسجة الروتيني).", "3. ارتفاع قطعة ST المستمر (STEMI) أو حصار غصن أيسر حديث ← فتح الشريان بالقثطرة الإسعافية (Primary PCI) خلال ≤ 90 دقيقة (أو حالة الخثرة خلال ≤ 30 دقيقة إذا تعذرت القثطرة خلال 120 دقيقة).", "4. غياب ارتفاع ST ← سحب تروبونين عالي الحساسية (hs-cTroponin) عند القبول وبعد ساعة-ساعتين لتصنيف NSTEMI مقابل خناق غير مستقر."), first.steps)
-        assertEquals(listOf("ألم صدري طاعن ينتشر للظهر بين الكتفين مع فرق ضغط بين الذراعين > 20 mmHg ← نفي تسلخ الأبهر بالطبقي المحوري الوعائي قبل أي مميع!", "احتشاء سفلي (II, III, aVF) ← يمنع إعطاء النيتروجليسرين قبل إجراء مساري يمنى (V4R) لنفي احتشاء البطين الأيمن المعتمد على الحمل القبلي."), first.redFlags)
+        assertEquals(listOf("1. إعطاء الأسبرين مضغاً (160–325 mg) فوراً ما لم يكن هناك شك بتسلخ الأبهر.",
+            "2. إعطاء الأكسجين فقط إذا كان الإشباع SpO2 < 90% (تجنب فرط الأكسجة الروتيني).",
+            "3. ارتفاع قطعة ST المستمر (STEMI) أو حصار غصن أيسر حديث ← فتح الشريان بالقثطرة الإسعافية (Primary PCI) خلال ≤ 90 دقيقة (أو حالة الخثرة " +
+            "خلال ≤ 30 دقيقة إذا تعذرت القثطرة خلال 120 دقيقة).",
+            "4. غياب ارتفاع ST ← سحب تروبونين عالي الحساسية (hs-cTroponin) عند القبول وبعد ساعة-ساعتين لتصنيف NSTEMI مقابل خناق غير مستقر."), first.steps)
+        assertEquals(listOf("ألم صدري طاعن ينتشر للظهر بين الكتفين مع فرق ضغط بين الذراعين > 20 mmHg ← نفي تسلخ الأبهر بالطبقي المحوري الوعائي قبل أي " +
+            "مميع!", "احتشاء سفلي (II, III, aVF) ← يمنع إعطاء النيتروجليسرين قبل إجراء مساري يمنى (V4R) لنفي احتشاء البطين الأيمن المعتمد على الحمل " +
+            "القبلي."), first.redFlags)
         assertEquals(3, first.ddxComparison.size)
-        assertEquals(DdxEntry("احتشاء العضلة القلبية (STEMI)", "ألم عاصر + ارتفاع ST مقعر/محدب مع تغيرات مرآتية", "Primary PCI + Dual Antiplatelet"), first.ddxComparison[0])
-        assertEquals(DdxEntry("تسلخ الأبهر الصدري الحاد", "ألم ممزق بشدة قصوى منذ اللحظة الأولى + توسع منصف", "CT Angiography + Labetalol IV (HR < 60)"), first.ddxComparison[1])
-        assertEquals(DdxEntry("الصمة الرئوية الحادة (PE)", "زلّة مفاجئة + تسرع قلب + S1Q3T3 ونقص أكسجة", "CTPA (أو D-dimer عند الاحتمال المنخفض)"), first.ddxComparison[2])
+        assertEquals(DdxEntry("احتشاء العضلة القلبية (STEMI)", "ألم عاصر + ارتفاع ST مقعر/محدب مع تغيرات مرآتية",
+            "Primary PCI + Dual Antiplatelet"), first.ddxComparison[0])
+        assertEquals(DdxEntry("تسلخ الأبهر الصدري الحاد", "ألم ممزق بشدة قصوى منذ اللحظة الأولى + توسع منصف",
+            "CT Angiography + Labetalol IV (HR < 60)"), first.ddxComparison[1])
+        assertEquals(DdxEntry("الصمة الرئوية الحادة (PE)", "زلّة مفاجئة + تسرع قلب + S1Q3T3 ونقص أكسجة",
+            "CTPA (أو D-dimer عند الاحتمال المنخفض)"), first.ddxComparison[2])
     }
 
     @Test
@@ -66,9 +75,17 @@ class MedicalReferenceContentEqualityTest {
         assertEquals("خوارزمية تدبير التسمم بالساليسيلات (Salicylate Poisoning)", last.title)
         assertEquals("السموم والعناية", last.specialty)
         assertEquals("EXTRIP Recommendations for Salicylate Poisoning", last.guidelineSource)
-        assertEquals("تسمم أسبرين مشتبه مع غازات دم شريانية (قلاء تنفسي + حماض استقلابي بفجوة صواعدية)، ومستوى ساليسيلات مصلي متسلسل، وشوارد وكرياتينين وسكر، ومراقبة الحالة العصبية.", last.initialAssessment)
-        assertEquals(listOf("1. بيكربونات الصوديوم وريدياً فوراً: قلونة مصلية (لمنع دخول الساليسيلات للجهاز العصبي) وقلونة بولية بهدف pH بولي 7.5-8.0 لتعزيز الإطراح الكلوي.", "2. تعويض البوتاسيوم بقوة لأن نقصه يمنع قلونة البول، مع مراقبة متكررة للبوتاسيوم والغازات والمستوى المصلي.", "3. فحم منشط متعدد الجرعات عند الابتلاع الحاد الكبير والمريض المحمي مجرى هوائه، ولا يُعطى عند اضطراب وعي بلا حماية مجرى.", "4. ديال دموي متقطع (الخيار المفضل) عند تحقق أي استطباب: مستوى > 100 mg/dL (7.2 mmol/L)، أو > 90 mg/dL مع قصور كلوي، أو تبدل حالة عقلية، أو نقص أكسجة جديد يستدعي أكسجيناً، أو فشل العلاج القياسي، أو pH ≤ 7.20.", "5. تجنب التنبيب ما أمكن؛ وعند اضطراره يجب فرط تهوية المريض لمطابقة قلائه التنفسي السابق، لأن التهوية الطبيعية بعد التنبيب ترفع الحماض الدماغي وقد تكون قاتلة."), last.steps)
-        assertEquals(listOf("تبدل حالة عقلية أو وذمة رئوية أو حماض متصاعد رغم البيكربونات ← ديال فوري ولا ينتظر ارتفاع المستوى أكثر.", "هبوط pH الدم أو ارتفاع مستوى الساليسيلات رغم القلونة ← فشل العلاج القياسي: استشارة سموم وكلى عاجلة."), last.redFlags)
+        assertEquals("تسمم أسبرين مشتبه مع غازات دم شريانية (قلاء تنفسي + حماض استقلابي بفجوة صواعدية)، ومستوى ساليسيلات مصلي متسلسل، وشوارد وكرياتينين " +
+            "وسكر، ومراقبة الحالة العصبية.", last.initialAssessment)
+        assertEquals(listOf("1. بيكربونات الصوديوم وريدياً فوراً: قلونة مصلية (لمنع دخول الساليسيلات للجهاز العصبي) وقلونة بولية بهدف pH بولي 7.5-8.0 " +
+            "لتعزيز الإطراح الكلوي.", "2. تعويض البوتاسيوم بقوة لأن نقصه يمنع قلونة البول، مع مراقبة متكررة للبوتاسيوم والغازات والمستوى المصلي.",
+            "3. فحم منشط متعدد الجرعات عند الابتلاع الحاد الكبير والمريض المحمي مجرى هوائه، ولا يُعطى عند اضطراب وعي بلا حماية مجرى.",
+            "4. ديال دموي متقطع (الخيار المفضل) عند تحقق أي استطباب: مستوى > 100 mg/dL (7.2 mmol/L)، أو > 90 mg/dL مع قصور كلوي، أو تبدل حالة عقلية، أو " +
+            "نقص أكسجة جديد يستدعي أكسجيناً، أو فشل العلاج القياسي، أو pH ≤ 7.20.",
+            "5. تجنب التنبيب ما أمكن؛ وعند اضطراره يجب فرط تهوية المريض لمطابقة قلائه التنفسي السابق، لأن التهوية الطبيعية بعد التنبيب ترفع الحماض " +
+            "الدماغي وقد تكون قاتلة."), last.steps)
+        assertEquals(listOf("تبدل حالة عقلية أو وذمة رئوية أو حماض متصاعد رغم البيكربونات ← ديال فوري ولا ينتظر ارتفاع المستوى أكثر.",
+            "هبوط pH الدم أو ارتفاع مستوى الساليسيلات رغم القلونة ← فشل العلاج القياسي: استشارة سموم وكلى عاجلة."), last.redFlags)
         assertEquals(3, last.ddxComparison.size)
         assertEquals(DdxEntry("تسمم الساليسيلات", "طنين وفرط تهوية + قلاء تنفسي وحماض استقلابي معاً", "بيكربونات + قلونة بولية ± ديال"), last.ddxComparison[0])
     }
@@ -89,7 +106,8 @@ class MedicalReferenceContentEqualityTest {
         assertEquals("Labetalol أو Nifedipine مديد التحرر أو Methyldopa", drug.firstLineDrug)
         assertEquals("ضبط الضغط تدريجياً لتجنب نقص التروية المشيمية.", drug.mechanismOrDose)
         assertEquals("Hydralazine وريدياً في النوبات الإسعافية الشديدة.", drug.alternativeOrAllergy)
-        assertEquals("يمنع منعاً باتاً استخدام ACEi و ARBs ومدرات الثيازيد ومثبطات الرينين أثناء الحمل (تسبب سوء تصنع كلوي وقلة سائل سلوي).", drug.pregnancyOrContraindication)
+        assertEquals("يمنع منعاً باتاً استخدام ACEi و ARBs ومدرات الثيازيد ومثبطات الرينين أثناء الحمل (تسبب سوء تصنع " +
+            "كلوي وقلة سائل سلوي).", drug.pregnancyOrContraindication)
         assertEquals("Williams Obstetrics • ESC Guidelines", drug.sourceRef)
     }
 
@@ -101,7 +119,8 @@ class MedicalReferenceContentEqualityTest {
         assertEquals("Nitrofurantoin ( لمدة 5 أيام) أو Fosfomycin (جرعة وحيدة 3g)", drug.firstLineDrug)
         assertEquals("تركيز بولي ممتاز مع مقاومة منخفضة.", drug.mechanismOrDose)
         assertEquals("TMP-SMX لمدة 3 أيام (إذا كانت المقاومة المحلية < 20%).", drug.alternativeOrAllergy)
-        assertEquals("Nitrofurantoin لا يُستخدم في التهاب الحويضة والكلية (لأنه لا يحقق تراكيز نسيجية كلوية كافية) ويُتجنب عند CrCl < 30.", drug.pregnancyOrContraindication)
+        assertEquals("Nitrofurantoin لا يُستخدم في التهاب الحويضة والكلية (لأنه لا يحقق تراكيز نسيجية كلوية كافية) " +
+            "ويُتجنب عند CrCl < 30.", drug.pregnancyOrContraindication)
         assertEquals("IDSA / EAU Urological Infections Guidelines", drug.sourceRef)
     }
 
