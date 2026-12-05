@@ -255,7 +255,7 @@ private fun DavPlayerTopBar(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = brandInk(),
-                    maxLines = 1
+                    maxLines = 2
                 )
             }
             if (subtitle.isNotBlank()) {
