@@ -14,13 +14,13 @@ import java.time.LocalDate
  * shape (a `changes` flow the screens collect, so every write
  * recomposes the readers).
  *
- * Reminder settings (water + bedtime) are STORED here, but the
+ * Reminder settings (water + bedtime) are STORED here, and the
  * actual daily alarms live in the app's reminder system
  * ([sy.medpro.watani.notify.ReminderScheduler] /
- * [sy.medpro.watani.notify.ReminderReceiver]) — wiring two new alarm
- * actions there is a small follow-up outside this change's file
- * scope; until then the toggles persist and the screen says the
- * reminder is saved.
+ * [sy.medpro.watani.notify.ReminderReceiver]) — every setter here
+ * re-plants them, and the toggles are permission-gated on the
+ * self-care screen so a reminder is never promised that the
+ * system permission blocks.
  */
 // 1.2.75: the store IS the self-care persistence API (mood,
 // water, sleep, journal, reminders) - its functions belong

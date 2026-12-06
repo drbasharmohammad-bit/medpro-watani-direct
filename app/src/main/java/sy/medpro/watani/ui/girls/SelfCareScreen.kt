@@ -17,13 +17,24 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.library.LibCard
+import sy.medpro.watani.ui.notify.NotificationPermissionLauncher
+import sy.medpro.watani.ui.notify.NotificationSettingsState
 import sy.medpro.watani.ui.theme.brandInk
 
 /**
@@ -45,6 +56,38 @@ import sy.medpro.watani.ui.theme.brandInk
  */
 @Composable
 fun SelfCareScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    // Reminder permission (1.2.75 fix): the water + bedtime toggles
+    // share the notification state machine — enabling one requests
+    // POST_NOTIFICATIONS when needed, and a denial shows a settings
+    // shortcut instead of a silent failure.
+    val permissionState = remember { NotificationSettingsState() }
+    // Re-check the permission whenever the screen resumes: the
+    // student may have granted or revoked it in system settings,
+    // and the toggles must show the real state. A grant clears a
+    // stale denial note from this session.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var permissionTick by remember { mutableIntStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                permissionTick++
+                if (permissionState.notificationsGranted(context)) {
+                    permissionState.deniedNote = false
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val permissionGranted = remember(permissionTick) {
+        permissionState.notificationsGranted(context)
+    }
+    NotificationPermissionLauncher(
+        permissionState,
+        explainText = "ليصلك تذكير الماء وموعد النوم على شاشة هاتفك حتى والتطبيق مغلق، يحتاج التطبيق إذن الإشعارات من النظام. " +
+            "الإشعارات محلية من جهازك فقط، ويمكنك إيقافها متى شئت من هنا."
+    )
     DrawerScreenScaffold(title = "ركن العناية", onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -52,11 +95,18 @@ fun SelfCareScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { SelfCareMoodSection() }
-            item { SelfCareWaterSection() }
+            item { SelfCareWaterSection(permissionState, permissionGranted) }
             item { SelfCareBreathingSection() }
-            item { SelfCareSleepSection() }
+            item { SelfCareSleepSection(permissionState, permissionGranted) }
             item { SelfCareBodySection() }
             item { SelfCareMindSection() }
+            if (permissionState.deniedNote) {
+                item {
+                    SelfCarePermissionBlockedNote(
+                        "إشعارات التطبيق غير مفعّلة من النظام بعد — فعّلها من إعدادات هاتفك (التطبيقات ← Med Pro ← الإشعارات) ثم أعد تشغيل المفتاح هنا."
+                    )
+                }
+            }
         }
     }
 }
