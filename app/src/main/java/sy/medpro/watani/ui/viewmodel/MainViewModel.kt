@@ -252,88 +252,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     internal val activationPromptRequestsFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val activationPromptRequests: SharedFlow<Unit> = activationPromptRequestsFlow.asSharedFlow()
 
-    /**
-     * Solve-rate stats (DESIGN.md §3.3 B2): live gateway aggregates for
-     * this quiz's questions — national + university + UWorld alike.
-     * Cached per question set in memory; a failed fetch keeps the previous
-     * cache (or empty on first open — the block simply stays hidden),
-     * never a crash. Empty when there is no signed-in user or no live
-     * activation. The cache key must identify the question set, not just
-     * the file path: one subject path serves many sessions/years.
-     */
-    private suspend fun loadQuestionStats(
-        cacheKey: String,
-        questions: List<QuestionDto>,
-    ): Map<String, UworldStatsDto> {
-        statsCache[cacheKey]?.let { return it }
-        val user = FirebaseAuth.getInstance().currentUser
-        val loaded =
-            if (user != null && WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)) {
-                WorkerActivationApi.getQuestionStats(user, questions.mapNotNull { it.id }.distinct())
-            } else emptyMap()
-        statsCache[cacheKey] = loaded
-        return loaded
-    }
-
-    /**
-     * 1.2.77 (lag fix 2): lands background solve-rate stats on the
-     * quiz they were fetched for — the current screen and any copy
-     * of it in the back stack — and nowhere else. Matching is by
-     * title + source path, not full equality: the UWorld language
-     * toggle remaps the questions, and full equality would drop
-     * the update after a toggle. A quiz the student already left
-     * (no match) simply never receives them.
-     */
-    private fun applyQuestionStats(quiz: ScreenState.Quiz, stats: Map<String, UworldStatsDto>) {
-        fun updated(screen: ScreenState): ScreenState {
-            val current = screen as? ScreenState.Quiz
-            return if (current != null && current.title == quiz.title && current.sourcePath == quiz.sourcePath) {
-                current.copy(questionStats = stats)
-            } else {
-                screen
-            }
-        }
-        uiStateFlow.update { current ->
-            current.copy(
-                screenState = updated(current.screenState),
-                backStack = current.backStack.map { updated(it) }
-            )
-        }
-    }
-
-    /**
-     * 1.2.77 (lag fix 3): the cached device-gate verdict (evaluated
-     * once on IO at app start, re-evaluated only when the build
-     * changes) — the quiz taps below read this, never the
-     * synchronous RestrictedContentGate.check on Main.
-     */
-    private suspend fun gateDecision(): sy.medpro.watani.ui.security.RestrictedContentGate.GateDecision =
-        sy.medpro.watani.ui.security.RestrictedContentGate.checkCached(
-            getApplication<Application>().applicationContext
-        )
-
     fun openTopicQuiz(path: String, topicName: String) {
         viewModelScope.launch {
-            // M8: the device gate applies at quiz entry — 1.2.77
-            // reads the verdict cached at app start (gateDecision),
-            // not a fresh Main-thread evaluation per tap; a debugger
-            // attached mid-session is caught at the next app start.
-            // The quiz only opens restricted bank content, so the gate
-            // applies whenever the path is restricted.
-            if (WorkerActivationApi.requiresActivation(path)) {
-                val gate = gateDecision()
-                if (!gate.allowed) {
-                    uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
-                    return@launch
-                }
-                // M4: re-check activation too — an expired token with no
-                // network fetch yet must not keep opening quizzes offline
-                // from files downloaded under the old activation.
-                if (!WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)) {
-                    activationPromptRequestsFlow.tryEmit(Unit)
-                    return@launch
-                }
-            }
+            // M8: the device gate applies at quiz entry — see
+            // quizEntryAllowed (MainViewModelStats.kt).
+            if (!quizEntryAllowed(path)) return@launch
             val envelope = repository.getSubjectEnvelope(path)
             val topic = envelope?.topics?.find { it.name == topicName }
             val questions = topic?.questions ?: emptyList()
@@ -376,12 +299,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 baseQuestions = questions
             )
             navigateTo(quiz)
-            if (cachedStats == null) {
-                viewModelScope.launch {
-                    val stats = loadQuestionStats(path, questions)
-                    if (stats.isNotEmpty()) applyQuestionStats(quiz, stats)
-                }
-            }
+            if (cachedStats == null) fetchStatsInBackground(path, questions, quiz)
         }
     }
 
@@ -423,17 +341,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun openSessionQuiz(path: String, sessionKey: String, sessionName: String, subjectName: String) {
         viewModelScope.launch {
-            if (WorkerActivationApi.requiresActivation(path)) {
-                val gate = gateDecision()
-                if (!gate.allowed) {
-                    uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
-                    return@launch
-                }
-                if (!WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)) {
-                    activationPromptRequestsFlow.tryEmit(Unit)
-                    return@launch
-                }
-            }
+            if (!quizEntryAllowed(path)) return@launch
             val envelope = repository.getSubjectEnvelope(path)
             val session = envelope?.sessions?.firstOrNull { (it.id ?: it.name ?: "") == sessionKey }
                 ?: envelope?.sessions?.firstOrNull { it.name == sessionName }
@@ -451,12 +359,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 questionStats = cachedStats ?: emptyMap()
             )
             navigateTo(quiz)
-            if (cachedStats == null) {
-                viewModelScope.launch {
-                    val stats = loadQuestionStats(cacheKey, questions)
-                    if (stats.isNotEmpty()) applyQuestionStats(quiz, stats)
-                }
-            }
+            if (cachedStats == null) fetchStatsInBackground(cacheKey, questions, quiz)
         }
     }
 
@@ -475,17 +378,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         yearName: String
     ) {
         viewModelScope.launch {
-            if (WorkerActivationApi.requiresActivation(yearsPath)) {
-                val gate = gateDecision()
-                if (!gate.allowed) {
-                    uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
-                    return@launch
-                }
-                if (!WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)) {
-                    activationPromptRequestsFlow.tryEmit(Unit)
-                    return@launch
-                }
-            }
+            if (!quizEntryAllowed(yearsPath)) return@launch
             val envelope = repository.getYearsEnvelope(yearsPath)
             val questions = questionsForYear(envelope, year)
             // 1.2.77 (lag fix 2): navigate first, stats in the
@@ -501,12 +394,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 questionStats = cachedStats ?: emptyMap()
             )
             navigateTo(quiz)
-            if (cachedStats == null) {
-                viewModelScope.launch {
-                    val stats = loadQuestionStats(cacheKey, questions)
-                    if (stats.isNotEmpty()) applyQuestionStats(quiz, stats)
-                }
-            }
+            if (cachedStats == null) fetchStatsInBackground(cacheKey, questions, quiz)
         }
     }
 
@@ -542,7 +430,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // of truth; the cache only avoids re-fetching on every quiz open. It
     // is NOT persisted: a cold start re-fetches (offline → empty → the
     // stats block stays hidden).
-    private val statsCache = mutableMapOf<String, Map<String, UworldStatsDto>>()
+    internal val statsCache = mutableMapOf<String, Map<String, UworldStatsDto>>()
 
     private var fullDawraLoadRunning = false
 
