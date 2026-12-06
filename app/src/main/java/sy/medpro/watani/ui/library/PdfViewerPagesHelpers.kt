@@ -234,20 +234,24 @@ internal fun PdfReaderScope.PdfReflowContent(paragraphs: List<String>) {
             }
         }
         else -> {
-            androidx.compose.foundation.lazy.LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = WidthBreakpoints.READING_MAX)
-                    .align(Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            androidx.compose.foundation.layout.Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                items(paragraphs.size) { i ->
-                    androidx.compose.material3.Text(
-                        paragraphs[i],
-                        fontSize = 17.sp,
-                        lineHeight = 26.sp,
-                        color = if (nightMode) Color.White else Color.Black
-                    )
+                androidx.compose.foundation.lazy.LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = WidthBreakpoints.READING_MAX),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(paragraphs.size) { i ->
+                        androidx.compose.material3.Text(
+                            paragraphs[i],
+                            fontSize = 17.sp,
+                            lineHeight = 26.sp,
+                            color = if (nightMode) Color.White else Color.Black
+                        )
+                    }
                 }
             }
         }

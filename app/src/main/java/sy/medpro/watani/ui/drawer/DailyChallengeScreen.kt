@@ -48,6 +48,7 @@ import sy.medpro.watani.data.OfflineStudyVault
 import sy.medpro.watani.data.QuestionAttempt
 import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.getCorrectIndices
+import sy.medpro.watani.data.safeOptionTexts
 import sy.medpro.watani.ui.explanation.ExplanationUiState
 import sy.medpro.watani.ui.explanation.GatedExplanationSection
 import sy.medpro.watani.ui.explanation.explanationKeyOf
@@ -70,7 +71,9 @@ internal fun DailyChallengeContent(
     explanationState: ExplanationUiState,
     onSubmit: () -> Unit
 ) {
-    val options = q.options ?: emptyList()
+    // Crash fix 1.2.75 (Bug 1): null option elements injected
+    // by Moshi crash the option card's Text() — null -> "".
+    val options = safeOptionTexts(q.options)
     val correctIndices = getCorrectIndices(q, options)
     val correctIdx = correctIndices.firstOrNull() ?: 0
     Column(

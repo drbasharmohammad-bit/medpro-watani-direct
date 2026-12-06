@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import sy.medpro.watani.data.FirstAidBankQuestionDto
 import sy.medpro.watani.data.FirstAidQuestionDto
+import sy.medpro.watani.data.safeOptionTexts
 import sy.medpro.watani.ui.theme.FaQuizBorder
 import sy.medpro.watani.ui.theme.IvoryGradientStart
 import sy.medpro.watani.ui.theme.IvoryGradientWarm
@@ -47,7 +48,9 @@ internal const val COUNTDOWN_TICK_MS = 1000L
 
 fun FirstAidQuestionDto.toFaQuizItem(sourceIndex: Int): FaQuizItem = FaQuizItem(
     stem = question.orEmpty(),
-    options = options.orEmpty(),
+    // Crash fix 1.2.75 (Bug 1): null option elements injected
+    // by Moshi crash the option row's Text() — null -> "".
+    options = safeOptionTexts(options),
     correctIndex = correctOptionId,
     explanation = explanation,
     optionExplanations = optionExplanations,
@@ -61,7 +64,8 @@ fun FirstAidQuestionDto.toFaQuizItem(sourceIndex: Int): FaQuizItem = FaQuizItem(
 
 fun FirstAidBankQuestionDto.toFaQuizItem(sourceIndex: Int): FaQuizItem = FaQuizItem(
     stem = stem.orEmpty(),
-    options = options.orEmpty(),
+    // Crash fix 1.2.75 (Bug 1): same null-option guard as above.
+    options = safeOptionTexts(options),
     correctIndex = key?.trim()?.uppercase()?.firstOrNull()
         ?.let { it - 'A' }?.takeIf { it in (options.orEmpty().indices) },
     explanation = explanation,

@@ -77,7 +77,7 @@ class WataniRepository(context: Context) {
     // caller is untouched. Lazy for the same construction-order
     // reason as [firstAid].
     val sectionDownloads: WataniSectionDownloadRepository by lazy {
-        WataniSectionDownloadRepository(context, moshi, this)
+        WataniSectionDownloadRepository(context, this)
     }
 
     // D12/C7: clients come from the one NetworkFactory — split by

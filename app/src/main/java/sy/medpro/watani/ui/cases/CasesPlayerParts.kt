@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import sy.medpro.watani.data.safeOptionTexts
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.goldInk
 
@@ -166,7 +167,10 @@ internal fun LazyListScope.caseDiagnosisItems(state: CasePlayerState) {
                 color = brandInk()
             )
         }
-        items(caseItem.diagnosisOptions) { option ->
+        // Crash fix 1.2.75 (Bug 1): a null diagnosis option
+        // injected by Moshi would crash CaseDiagnosisOption
+        // (option.trim() / Text(option)) — null -> "".
+        items(safeOptionTexts(caseItem.diagnosisOptions)) { option ->
                     CaseDiagnosisOption(state, option)
         }
     }

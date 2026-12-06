@@ -78,14 +78,14 @@ class DavChapterModel(
     val onOpenPdf: (File, String) -> Unit
 )
 
-private data class DavLoadedChapter(
+internal data class DavLoadedChapter(
     val chapterDto: DavidsonChapterDto,
     val units: List<DavidsonUnitDto>,
     val layers: Map<String, DavidsonLayerDto>,
     val downloaded: Boolean
 )
 
-private data class DavChapterState(
+internal data class DavChapterState(
     val problemsSeen: Int,
     val problemsTotal: Int,
     val skillsSeen: Int,
@@ -372,7 +372,7 @@ private fun davDones(state: DavChapterState): List<Boolean> = listOf(
 
 @Suppress("LongParameterList", "LongMethod") // 1.2.73-private: chapter hero header.
 @Composable
-private fun DavHero(
+internal fun DavHero(
     strings: DavStrings,
     state: DavChapterState,
     stopLabel: String?,
@@ -515,7 +515,7 @@ private fun DavJourneyRows(
 /** One unit's row in a multi-unit chapter's list: its own
  * title, block count and honest progress chip. */
 @Composable
-private fun DavUnitRow(
+internal fun DavUnitRow(
     model: DavChapterModel,
     data: DavLoadedChapter,
     summary: DavidsonUnitSummaryDto

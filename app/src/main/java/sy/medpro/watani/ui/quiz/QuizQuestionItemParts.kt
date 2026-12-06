@@ -28,6 +28,7 @@ import sy.medpro.watani.data.QuestionAttempt
 import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.QuizSectionSpan
 import sy.medpro.watani.data.UworldEnrichDto
+import sy.medpro.watani.data.safeOptionTexts
 import sy.medpro.watani.data.findConceptUnit
 import sy.medpro.watani.data.getCorrectIndices
 import sy.medpro.watani.ui.explanation.explanationKeyOf
@@ -68,7 +69,10 @@ internal fun QuizQuestionItem(
 ) {
     val question = args.question
     val index = args.index
-    val options = question.options ?: emptyList()
+    // Crash fix 1.2.75 (Bug 1): null elements injected by Moshi
+    // into the options list crash the option row's Text() — a
+    // null becomes "" here (indices preserved for grading).
+    val options = safeOptionTexts(question.options)
     val selectedOption = session.selectedAnswers[index]
     val isAnswered = selectedOption != null
     val correctIndices = getCorrectIndices(question, options)

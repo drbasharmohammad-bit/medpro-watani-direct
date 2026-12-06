@@ -60,6 +60,10 @@ import java.util.concurrent.Executors
  * rejected for the engine role: AGPL. PDFBox remains only as
  * the text-layer fallback (see PdfiumTextEngine).
  */
+
+/** The reader never dims below this brightness. */
+private const val READER_MIN_BRIGHTNESS: Float = 0.3f
+
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S9/T18: uid read
@@ -106,9 +110,6 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     // (1.2.75, P0-6) Brightness persists like the display mode:
     // the stored value seeds the session, and the popup saves on
     // release — a student who reads dim never re-dims every open.
-/** The reader never dims below this brightness. */
-private const val READER_MIN_BRIGHTNESS: Float = 0.3f
-
     var brightness by remember {
         mutableStateOf(
             runCatching { prefs.getFloat("reader_brightness", 1f) }.getOrNull()

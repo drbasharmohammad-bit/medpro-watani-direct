@@ -214,7 +214,7 @@ fun LabValuesLabScreen(onBack: () -> Unit) {
 // OfflineClinicalCalculatorsScreen on their tab; the 4 bedside panes open
 // BedsideDosingAndIcuSuiteScreen on their tab. No medical content, formula
 // or compute logic was changed — navigation and grouping only.
-private val CALC_CATEGORIES: List<String> get() = CALC_CATEGORY_TITLES
+internal val CALC_CATEGORIES: List<String> get() = CALC_CATEGORY_TITLES
 
 @Composable
 fun ClinicalCalculatorsExpandedScreen(

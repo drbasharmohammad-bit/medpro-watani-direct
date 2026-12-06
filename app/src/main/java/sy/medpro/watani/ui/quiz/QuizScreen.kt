@@ -55,6 +55,7 @@ import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.data.UworldStatsDto
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.data.getCorrectIndices
+import sy.medpro.watani.data.safeOptionTexts
 import sy.medpro.watani.ui.explanation.explanationContentOf
 import sy.medpro.watani.ui.explanation.explanationKeyOf
 import sy.medpro.watani.ui.explanation.rememberExplanationState
@@ -331,6 +332,12 @@ fun QuestionCard(
         qLookupKey,
         enabled = question.explanation.isNullOrBlank() && structuredContent == null
     )
+    // Crash fix 1.2.75 (Bug 1): a null element injected by Moshi
+    // into the options list would crash the option row's Text()
+    // — sanitize once here so every QuestionCard caller (quiz,
+    // mistakes bank) is covered. Indices are preserved (null ->
+    // ""), so the positional correctIndices stay aligned.
+    val safeOptions = remember(options) { safeOptionTexts(options) }
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -342,7 +349,7 @@ fun QuestionCard(
                 data = QuestionCardBodyData(
                     questionNumber = questionNumber,
                     question = question,
-                    options = options,
+                    options = safeOptions,
                     selectedOption = selectedOption,
                     correctIndices = correctIndices,
                     isAnswered = isAnswered,

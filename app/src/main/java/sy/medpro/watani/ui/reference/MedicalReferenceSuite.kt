@@ -451,11 +451,11 @@ private fun FirstLineDrugCard(drug: FirstLineDrugModel) {
                 }
 }
 
-@Composable
 /** The quick-reference modal is 85% wide, at most 720 dp. */
 private const val MODAL_WIDTH_FRACTION: Float = 0.85f
 private val MODAL_MAX_WIDTH: androidx.compose.ui.unit.Dp = 720.dp
 
+@Composable
 fun QuickMedicalReferenceModal(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val labs = remember(context) { AccreditedMedicalData.normalLabs(context) }

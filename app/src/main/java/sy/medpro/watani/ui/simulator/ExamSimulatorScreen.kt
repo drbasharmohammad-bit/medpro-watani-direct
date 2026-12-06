@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.SubjectEnvelope
 import sy.medpro.watani.data.getCorrectIndices
+import sy.medpro.watani.data.safeOptionTexts
 import sy.medpro.watani.ui.SlimSubBar
 import sy.medpro.watani.ui.SlimBarTitle
 import sy.medpro.watani.ui.reference.QuickMedicalReferenceModal
@@ -74,7 +75,10 @@ internal fun buildExamQuestions(
                 val subjName = env.subjectName ?: file.name.substringBefore(".json")
                 env.topics?.forEach { topic ->
                     topic.questions?.forEach { q ->
-                        val opts = q.options ?: emptyList()
+                        // Crash fix 1.2.75 (Bug 1): null option
+                        // elements injected by Moshi would crash
+                        // the exam report's Text() — null -> "".
+                        val opts = safeOptionTexts(q.options)
                         // F-08: an invalid key excludes the question
                         // from the simulation entirely (unchanged).
                         val correctIdx = getCorrectIndices(q, opts).firstOrNull()

@@ -354,6 +354,10 @@ internal fun BoxScope.PdfNoTextLayerBanner(scope: PdfReaderScope) {
     }
 }
 
+/** The thumbnail strip shows this many pages on each side of
+ * the current page. */
+private const val THUMBNAIL_STRIP_RADIUS: Int = 8
+
 /**
  * The thumbnail strip (1.2.75, P0-2): a horizontal filmstrip
  * above the bottom bar, pages around the current one, tap to
@@ -362,10 +366,6 @@ internal fun BoxScope.PdfNoTextLayerBanner(scope: PdfReaderScope) {
  * [showThumbnails] is on (the tools panel toggles it).
  */
 @Composable
-/** The thumbnail strip shows this many pages on each side of
- * the current page. */
-private const val THUMBNAIL_STRIP_RADIUS: Int = 8
-
 internal fun BoxScope.PdfThumbnailStrip(scope: PdfReaderScope) {
     with(scope) {
         if (showThumbnails) {

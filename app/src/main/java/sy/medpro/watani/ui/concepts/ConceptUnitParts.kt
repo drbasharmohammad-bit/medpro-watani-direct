@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.ConceptDiffTableDto
 import sy.medpro.watani.data.ConceptSelfTestDto
 import sy.medpro.watani.data.resolveSelfTestCorrectIndex
+import sy.medpro.watani.data.safeOptionTexts
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.successInk
@@ -59,7 +60,9 @@ internal fun ConceptSelfTestCard(
     bankAvailable: Boolean,
     onOpenQuestionById: (String) -> Unit
 ) {
-    val options = test.options.orEmpty()
+    // Crash fix 1.2.75 (Bug 1): null option elements injected
+    // by Moshi crash the option row's Text() — null -> "".
+    val options = safeOptionTexts(test.options)
     val correctIndex = remember(test.correctIndex, options.size) {
         resolveSelfTestCorrectIndex(test.correctIndex, options.size)
     }

@@ -263,7 +263,7 @@ internal fun VideoPlayerLifecycleEffect(
 
 private const val POSITION_SNAPSHOT_INTERVAL_MS = 2_000L
 /** The video surface is 16:9. */
-private const val VIDEO_ASPECT_RATIO: Float = 16f / 9f
+internal const val VIDEO_ASPECT_RATIO: Float = 16f / 9f
 
 /** The screen's UI state holder (batch 5.6): every piece of
  * player chrome state, with the fullscreen/retry actions. */

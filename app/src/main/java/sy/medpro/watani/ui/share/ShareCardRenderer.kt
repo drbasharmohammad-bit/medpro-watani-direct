@@ -19,6 +19,7 @@ import androidx.core.content.res.ResourcesCompat
 import sy.medpro.watani.R
 import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.ShareLinks
+import sy.medpro.watani.data.safeOptionTexts
 import java.io.File
 import java.io.FileOutputStream
 
@@ -160,7 +161,10 @@ private const val FOOTER_DOT_OFFSET_PX = 120f
         drawShareHeader(canvas, bold, subjectLabel)
 
         // ---- body: pick the largest size step that fits ----
-        val options = question.options.orEmpty()
+        // Crash fix 1.2.75 (Bug 1): a null option element
+        // injected by Moshi would crash the canvas text layout
+        // (StaticLayout on a null string) — null -> "".
+        val options = safeOptionTexts(question.options)
         val labels = options.indices.map { ShareLinks.optionLabel(question, it) }
         val bodyTop = HEADER_H + BODY_TOP_GAP_PX
         val bodyBottom = HEIGHT - FOOTER_H - QUESTION_BOTTOM_GAP_PX

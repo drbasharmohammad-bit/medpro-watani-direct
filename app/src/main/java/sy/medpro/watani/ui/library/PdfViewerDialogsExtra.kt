@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -40,6 +39,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.ui.theme.brandInk
 
+/** The thumbnail grid shows 3 columns. */
+private const val THUMBNAIL_GRID_COLUMNS: Int = 3
+
 /**
  * The highlight-note editor (1.2.75, P0-4): the student's own
  * free-text note on one highlight. Saving writes it into the
@@ -47,9 +49,6 @@ import sy.medpro.watani.ui.theme.brandInk
  * removes the note.
  */
 @Composable
-/** The thumbnail grid shows 3 columns. */
-private const val THUMBNAIL_GRID_COLUMNS: Int = 3
-
 internal fun PdfReaderScope.PdfNoteEditorDialog() {
     val th = editingNoteHighlight
     if (th != null) {
@@ -245,8 +244,8 @@ internal fun PdfReaderScope.PdfNamedBookmarkDialog() {
 /** The named-bookmark dialog's colour picker row. */
 @Composable
 internal fun PdfNamedBookmarkColorRow(
-    selected: HighlightColor,
-    onSelect: (HighlightColor) -> Unit
+    selected: String,
+    onSelect: (String) -> Unit
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -262,12 +261,12 @@ internal fun PdfNamedBookmarkColorRow(
                             androidx.compose.foundation.shape.CircleShape
                         )
                         .then(
-                            if (colorDraft == key) Modifier.border(
+                            if (selected == key) Modifier.border(
                                 2.dp, androidx.compose.ui.graphics.Color.Black,
                                 androidx.compose.foundation.shape.CircleShape
                             ) else Modifier
                         )
-                        .clickable { colorDraft = key }
+                        .clickable { onSelect(key) }
                 )
                 Text(label, fontSize = 9.sp)
             }

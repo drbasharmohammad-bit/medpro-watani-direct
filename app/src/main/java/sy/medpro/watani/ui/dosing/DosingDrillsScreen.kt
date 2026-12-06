@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.DosingDrillDto
+import sy.medpro.watani.data.safeOptionTexts
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.skills.SkillsProgress
 import sy.medpro.watani.ui.theme.MaroonPrimary
@@ -153,7 +154,10 @@ internal fun DosingDrillCard(
     onNext: () -> Unit
 ) {
     val drill = state.drill
-    val options = drill.options ?: emptyList()
+    // Crash fix 1.2.75 (Bug 1): a null option element injected
+    // by Moshi would crash the option row's Text() — null -> ""
+    // (indices preserved, the positional correctIndex still fits).
+    val options = safeOptionTexts(drill.options)
     val correctIndex = drill.correctIndex ?: -1
     val answered = state.chosen != null
 

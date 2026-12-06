@@ -138,6 +138,15 @@ internal fun PdfReaderScope.PdfSearchResults() {
             sy.medpro.watani.data.PdfTextEngine.snippetFor(idx, it)
         }
 }
+    if (hit != null && snippet != null) {
+        Text(
+            "صفحة ${hit.page + 1}" +
+                (if (hit.crossesPages) " ← تمتد للصفحة ${hit.endPage + 1}" else "") +
+                ": $snippet",
+            color = Color.White.copy(alpha = 0.85f),
+            fontSize = 11.sp
+        )
+    }
 }
 
 
@@ -176,14 +185,5 @@ internal fun PdfSearchStatus(scope: PdfReaderScope) {
         } else if (searchQuery.isNotBlank()) {
             PdfSearchResults()
         }
-            if (hit != null && snippet != null) {
-                Text(
-                    "صفحة ${hit.page + 1}" +
-                        (if (hit.crossesPages) " ← تمتد للصفحة ${hit.endPage + 1}" else "") +
-                        ": $snippet",
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 11.sp
-                )
-            }
     }
 }

@@ -28,11 +28,11 @@ import java.io.File
 // D16-G: reader dialogs moved verbatim from PdfViewerScreen
 // (Wave 5 / D-16); see PdfViewerBundles.kt.
 
-@Composable
 /** The selected-text preview kept for a flashcard / highlight
  * (the first 80 chars - enough to recognise the passage). */
-private const val SELECTION_PREVIEW_CHARS: Int = 80
+internal const val SELECTION_PREVIEW_CHARS: Int = 80
 
+@Composable
 internal fun PdfReaderScope.PdfViewerDialogs() {
     PdfOutlineDialog()
     PdfTextHighlightsDialog()
@@ -142,7 +142,7 @@ internal fun PdfReaderScope.PdfTextHighlightsDialog() {
 
 /** Shares plain text through the system chooser (P1-2 export,
  * P0-3 selection share). */
-private fun shareText(context: android.content.Context, text: String, chooserTitle: String) {
+internal fun shareText(context: android.content.Context, text: String, chooserTitle: String) {
     val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(android.content.Intent.EXTRA_TEXT, text)

@@ -47,9 +47,12 @@ class BundledContentEqualityTest {
         assertEquals(184, all.map { it.id }.toSet().size)
 
         val first = all.first { it.id == "a_nstemi" }
-        assertEquals(2, first.nodes.size)
+        // Crash fix 1.2.75 (Bug 2): ErCase.nodes is nullable now
+        // (a case file with "nodes": null parses as a caseless
+        // case) and node() returns null for a missing node.
+        assertEquals(2, first.nodes?.size ?: 0)
         assertEquals("n1", first.startNodeId)
-        val n1 = first.node("n1")
+        val n1 = assertNotNull(first.node("n1"))
         assertEquals(92, n1.vitals.hr)
         assertEquals(4, n1.actions.size)
         assertEquals(10, n1.actions[0].points)
@@ -58,8 +61,8 @@ class BundledContentEqualityTest {
         // Every action everywhere is decidable: it either moves
         // to a sibling node or ends the case with an outcome.
         for (case in all) {
-            val nodeIds = case.nodes.map { it.id }.toSet()
-            for (node in case.nodes) {
+            val nodeIds = case.nodes.orEmpty().map { it.id }.toSet()
+            for (node in case.nodes.orEmpty()) {
                 for (action in node.actions) {
                     assertTrue(
                         "action in ${case.id}/${node.id} must lead somewhere",

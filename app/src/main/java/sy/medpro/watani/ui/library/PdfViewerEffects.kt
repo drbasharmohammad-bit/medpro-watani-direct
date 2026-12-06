@@ -369,7 +369,7 @@ internal fun PdfReaderScope.undoLastTextHighlight() {
  * real reading, not wall-clock since install. */
 /** Thumbnail eviction keeps the strip's neighbourhood
  * (current page +/- this many pages). */
-private const val THUMBNAIL_KEEP_RADIUS: Int = 12
+internal const val THUMBNAIL_KEEP_RADIUS: Int = 12
 /** The reading-session clock ticks once a minute. */
 private const val READING_SESSION_TICK_MS: Long = 60_000L
 /** Milliseconds per second (the tick's elapsed time). */

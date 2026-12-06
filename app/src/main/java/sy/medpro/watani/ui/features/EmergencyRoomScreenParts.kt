@@ -156,9 +156,9 @@ internal fun LazyListScope.erCaseListItems(
     itemsIndexed(visibleCases) { index, c ->
         Card(shape = RoundedCornerShape(12.dp)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("${index + 1}. ${c.title}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+                Text("${index + 1}. ${sy.medpro.watani.data.safeText(c.title)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                 Text("الاختصاص: ${c.specialty}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                Text(c.presentation, fontSize = 12.sp)
+                Text(sy.medpro.watani.data.safeText(c.presentation), fontSize = 12.sp)
                 Button(shape = MaterialTheme.shapes.medium,
                     onClick = { erStartCase(state, visibleCases, index) },
                     colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
@@ -205,20 +205,31 @@ internal fun LazyListScope.erSpecialtyFilterItem(
 internal fun LazyListScope.erActiveCaseItem(state: ErScreenState, visibleCases: List<ErCase>) {
     item { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         val c = visibleCases[state.caseIndex]
+        // Crash fix 1.2.75 (Bug 2): node() is nullable now — a
+        // case whose file carries no nodes, or a stale node id,
+        // renders this fallback instead of crashing the screen.
         val node = c.node(state.nodeId ?: c.startNodeId)
+        if (node == null) {
+            erMissingNodeFallback(state, visibleCases)
+            return@Column
+        }
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f))
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "الحالة ${state.caseIndex + 1} من ${visibleCases.size}: ${c.title}",
+                    "الحالة ${state.caseIndex + 1} من ${visibleCases.size}: ${sy.medpro.watani.data.safeText(c.title)}",
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     color = brandInk()
                 )
-                Text(c.presentation, fontSize = 13.sp)
-                Text("المرجع: ${c.guidelineRef}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                Text(sy.medpro.watani.data.safeText(c.presentation), fontSize = 13.sp)
+                Text(
+                    "المرجع: ${sy.medpro.watani.data.safeText(c.guidelineRef)}",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
             }
         }
         VitalsCard(node.vitals)
@@ -229,8 +240,11 @@ internal fun LazyListScope.erActiveCaseItem(state: ErScreenState, visibleCases: 
         } else if (state.pendingFeedback != null) {
             ErFeedbackBlock(state)
         } else {
-            Text(node.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            node.actions.forEach { action ->
+            Text(sy.medpro.watani.data.safeText(node.text), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            // `orEmpty()`: the same null-injection class as Bug 2 —
+            // a null `actions` list from a bad case file renders no
+            // actions instead of crashing; valid files are untouched.
+            node.actions.orEmpty().forEach { action ->
                 Button(shape = MaterialTheme.shapes.medium,
                     onClick = {
                         state.caseScore += action.points
@@ -244,10 +258,35 @@ internal fun LazyListScope.erActiveCaseItem(state: ErScreenState, visibleCases: 
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(action.label, fontSize = 13.sp) }
+                ) { Text(sy.medpro.watani.data.safeText(action.label), fontSize = 13.sp) }
             }
         }
     } }
+}
+
+/** Crash fix 1.2.75 (Bug 2): the safe fallback for a case whose
+ * node cannot be found — the student is told the case is broken
+ * and moves on (next case, or back to the list on the last one)
+ * instead of the screen force-closing. */
+@Composable
+private fun erMissingNodeFallback(state: ErScreenState, visibleCases: List<ErCase>) {
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("تعذّر تحميل هذه الحالة — محتواها غير مكتمل.", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text("يمكنك المتابعة إلى الحالة التالية دون أن يتأثر تقدّمك.", fontSize = 13.sp)
+        }
+    }
+    Button(shape = MaterialTheme.shapes.medium,
+        onClick = {
+            if (state.caseIndex + 1 < visibleCases.size) erStartCase(state, visibleCases, state.caseIndex + 1)
+            else state.caseIndex = -1
+        },
+        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(if (state.caseIndex + 1 < visibleCases.size) "الحالة التالية" else "العودة إلى قائمة الحالات") }
 }
 
 /** The ended-case card + next button (batch 5.7 extraction,
@@ -259,8 +298,8 @@ private fun ErCaseEndedBlock(state: ErScreenState, visibleCases: List<ErCase>, c
         colors = CardDefaults.cardColors(containerColor = MaroonDeep)
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(state.pendingOutcome ?: c.endSummary, color = Color.White, fontSize = 13.sp)
-            Text(c.endSummary, color = GoldAccent, fontSize = 12.sp)
+            Text(sy.medpro.watani.data.safeText(state.pendingOutcome ?: c.endSummary), color = Color.White, fontSize = 13.sp)
+            Text(sy.medpro.watani.data.safeText(c.endSummary), color = GoldAccent, fontSize = 12.sp)
             Text("نقاط هذه الحالة: ${state.caseScore}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         }
     }
@@ -291,7 +330,7 @@ private fun ErFeedbackBlock(state: ErScreenState) {
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
-            Text(fb.feedback, fontSize = 13.sp)
+            Text(sy.medpro.watani.data.safeText(fb.feedback), fontSize = 13.sp)
         }
     }
     Button(shape = MaterialTheme.shapes.medium,

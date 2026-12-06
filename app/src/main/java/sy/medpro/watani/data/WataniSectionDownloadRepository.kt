@@ -1,12 +1,10 @@
 package sy.medpro.watani.data
 
 import android.content.Context
-import com.squareup.moshi.Moshi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import kotlin.text.Charsets
 
 /**
  * D16-C2 (wave 5, CLUSTER5 §4.3 seam (e), last WataniRepository
@@ -45,10 +43,11 @@ import kotlin.text.Charsets
 // cache-read family returns null = «unavailable» (callers render that state); other sites convert to Result.failure
 // or fall back to cache — documented family contract (the WataniRepository class-level keep, re-established
 // here for the bodies that moved with this family).
+// Crash fix 1.2.75 (Bug 3): the Moshi instance left with the
+// whole-file count check — the streaming verifier needs none.
 @Suppress("SwallowedException", "TooGenericExceptionCaught", "TooManyFunctions") // 1.2.73-private.
 class WataniSectionDownloadRepository internal constructor(
     internal val context: Context,
-    private val moshi: Moshi,
     internal val host: WataniRepository
 ) {
 
@@ -289,8 +288,12 @@ class WataniSectionDownloadRepository internal constructor(
             // D5: verification streams the staged file — size from
             // its length, family hash computed in 64 KB chunks
             // (incremental Blake2b / SHA-256); the file is never
-            // read whole into a ByteArray. The count parse below is
-            // the one remaining text read (a single String).
+            // read whole into a ByteArray. Crash fix 1.2.75 (Bug 3
+            // — OOM): the count check streams too, through
+            // [SectionStreamingVerify.verifySectionCountFile] — the
+            // old `tempFile.readText()` loaded the whole 16+ MB
+            // section JSON into one String just to count it. There
+            // is no whole-file read left in this function.
             // F-01 with stale-manifest recovery (1.2.73-private,
             // the approach fix — the Dec 2026 ophthalmology
             // incident): the manifest entry the UI seeded from can
@@ -320,12 +323,12 @@ class WataniSectionDownloadRepository internal constructor(
             val effectiveEntry = effectiveEntryForStagedFile(path, tempFile, entry)
             val computedHash = SectionVerification.manifestHashHex(path, tempFile)
 
-            // F-02/F-03/F-04: content verification (pure core in
-            // SectionVerification): real parse + honest declared-count
-            // comparison, no coerced counts anywhere.
-            val jsonString = tempFile.readText(Charsets.UTF_8)
+            // F-02/F-03/F-04: content verification (streaming core
+            // in SectionStreamingVerify): real parse + honest
+            // declared-count comparison, no coerced counts anywhere.
+            // The staged file is streamed, never read whole.
             val actualCount = try {
-                SectionVerification.verifySectionCount(path, jsonString, moshi)
+                SectionStreamingVerify.verifySectionCountFile(path, tempFile)
             } catch (e: IllegalStateException) {
                 tempFile.delete()
                 return@withContext Result.failure(Exception(e.message))

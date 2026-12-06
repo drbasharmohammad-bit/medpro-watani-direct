@@ -372,6 +372,37 @@ fun getCorrectIndices(dto: QuestionDto, options: List<String>?): List<Int> {
     return resolved
 }
 
+/**
+ * Crash fix 1.2.75 (Bug 1 — Crashlytics `createCharSequence`
+ * NullPointerException, 12 events / 7 users on 1.2.72): a null-safe
+ * string for Compose `Text()`. The content DTOs declare their text
+ * fields non-null, but Moshi's reflective adapter never validates
+ * them — a JSON `"text": null` (or a null list element) is injected
+ * as a runtime null, and `Text(null)` crashes inside
+ * `AndroidParagraphHelper.createCharSequence` (`String.length()` on
+ * null). Passing any such field through here renders it as empty
+ * instead of crashing. The parameter is nullable on purpose: a
+ * non-null-typed value that is null at runtime still flows through
+ * (Kotlin's type is a compile-time promise Moshi does not keep).
+ */
+fun safeText(value: String?): String = value ?: ""
+
+/**
+ * Crash fix 1.2.75 (Bug 1 — same crash, options list): a null-safe
+ * copy of a JSON-sourced options list. Moshi never validates the
+ * ELEMENTS of a `List<String>` — `"options": ["a", null, "c"]`
+ * injects a runtime null element, and the option row's
+ * `Text(optionText)` crashes exactly like the stem. Null elements
+ * are replaced with `""`, NOT dropped: dropping would shift every
+ * later index and break the positional `correctIndices` /
+ * `correctIndex` grading. The unchecked cast is the honest form of
+ * that fact — the list's static type claims non-null elements while
+ * the deserialized list may carry nulls.
+ */
+@Suppress("UNCHECKED_CAST")
+fun safeOptionTexts(options: List<String>?): List<String> =
+    (options as List<String?>)?.map { it ?: "" } ?: emptyList()
+
 @JsonClass(generateAdapter = true)
 data class OsceEnvelope(
     @Json(name = "version") val version: String?,

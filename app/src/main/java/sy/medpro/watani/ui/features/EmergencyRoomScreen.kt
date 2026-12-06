@@ -97,10 +97,24 @@ data class ErCase(
     val presentation: String,
     val guidelineRef: String,
     val startNodeId: String,
-    val nodes: List<ErNode>,
+    // Crash fix 1.2.75 (Bug 2 — Crashlytics `ErCase.node`
+    // NullPointerException): `nodes` is nullable with a null
+    // default on purpose. A Kotlin `= emptyList()` default alone
+    // does NOT apply when Moshi sees an explicit JSON null — the
+    // reflective adapter writes the null straight into the field
+    // despite the non-null type — so the field itself must accept
+    // null; a case file with `"nodes": null` (or a missing `nodes`)
+    // then parses as a caseless case instead of crashing the
+    // screen, and [node] below returns null for it.
+    val nodes: List<ErNode>? = null,
     val endSummary: String
 ) {
-    fun node(id: String): ErNode = nodes.first { it.id == id }
+    // Crash fix 1.2.75 (Bug 2): the old `nodes.first {}` threw
+    // twice — NullPointerException when `nodes` was null, and
+    // NoSuchElementException when the id was unknown (a stale
+    // `pendingNextNode` after a content republish). Both now
+    // return null and the caller renders the safe fallback.
+    fun node(id: String): ErNode? = nodes?.firstOrNull { it.id == id }
 }
 
 private val erCasesPilot: List<ErCase> = listOf(
