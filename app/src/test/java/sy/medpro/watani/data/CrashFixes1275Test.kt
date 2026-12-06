@@ -4,7 +4,6 @@ import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.fail
 import org.junit.Test
 import sy.medpro.watani.ui.features.ErCase
 
@@ -32,7 +31,7 @@ class CrashFixes1275Test {
         // (Moshi never validates List<String> elements).
         val dto = moshi.adapter(QuestionDto::class.java).fromJson(
             """{"id":"1","text":"t","options":["a",null,"c"],"correct":2,"explanation":"e"}"""
-        ) ?: fail("test JSON must parse")
+        ) ?: error("test JSON must parse")
         val safe = safeOptionTexts(dto.options)
         assertEquals(listOf("a", "", "c"), safe)
         // Indices preserved: the correct answer is still index 2.
@@ -43,7 +42,7 @@ class CrashFixes1275Test {
     fun nullTextAndExplanationBecomeEmptyStrings() {
         val dto = moshi.adapter(QuestionDto::class.java).fromJson(
             """{"id":"1","text":null,"options":["a"],"correct":0,"explanation":null}"""
-        ) ?: fail("test JSON must parse")
+        ) ?: error("test JSON must parse")
         assertEquals("", safeText(dto.text))
         assertEquals("", safeText(dto.explanation))
     }
@@ -76,14 +75,14 @@ class CrashFixes1275Test {
         // alone does NOT apply when Moshi sees an explicit null,
         // so `nodes` is declared nullable — this JSON must parse
         // (not throw) and node() must return null, not crash.
-        val c = moshi.adapter(ErCase::class.java).fromJson(erCaseJson(nodesJson = "null")) ?: fail("test JSON must parse")
+        val c = moshi.adapter(ErCase::class.java).fromJson(erCaseJson(nodesJson = "null")) ?: error("test JSON must parse")
         assertNull(c.nodes)
         assertNull(c.node("n1"))
     }
 
     @Test
     fun erCaseParsedFromJsonWithMissingNodes() {
-        val c = moshi.adapter(ErCase::class.java).fromJson(erCaseJson(nodesJson = null)) ?: fail("test JSON must parse")
+        val c = moshi.adapter(ErCase::class.java).fromJson(erCaseJson(nodesJson = null)) ?: error("test JSON must parse")
         assertNull(c.nodes)
         assertNull(c.node("n1"))
     }
@@ -92,7 +91,7 @@ class CrashFixes1275Test {
     fun erCaseWithNodesStillFindsItsNode() {
         val json = """{"id":"x","title":"t","presentation":"p","guidelineRef":"g","startNodeId":"n1","endSummary":"s",
             "nodes":[{"id":"n1","text":"q","vitals":{},"actions":[]}]}"""
-        val c = moshi.adapter(ErCase::class.java).fromJson(json) ?: fail("test JSON must parse")
+        val c = moshi.adapter(ErCase::class.java).fromJson(json) ?: error("test JSON must parse")
         assertEquals("n1", c.node("n1")?.id)
         assertNull(c.node("n2"))
     }

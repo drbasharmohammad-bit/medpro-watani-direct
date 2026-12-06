@@ -52,7 +52,7 @@ class BundledContentEqualityTest {
         // case) and node() returns null for a missing node.
         assertEquals(2, first.nodes?.size ?: 0)
         assertEquals("n1", first.startNodeId)
-        val n1 = assertNotNull(first.node("n1"))
+        val n1 = requireNotNull(first.node("n1"))
         assertEquals(92, n1.vitals.hr)
         assertEquals(4, n1.actions.size)
         assertEquals(10, n1.actions[0].points)
