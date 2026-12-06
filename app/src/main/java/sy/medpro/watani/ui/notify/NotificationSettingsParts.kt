@@ -88,6 +88,15 @@ internal class NotificationSettingsState {
                 FocusSessionService.sync(context)
             }
             "strong" -> ReminderSettings.setStrongAlarmEnabled(context, enabled)
+            // Girls self-care (1.2.75 fix): the water + bedtime
+            // reminders are permission-gated here too — the same
+            // explain-dialog → system-request → denied-note flow
+            // as the study reminders, so the toggle never promises
+            // a notification the system permission blocks.
+            // (The store setters re-plant the alarms themselves;
+            // the rescheduleAll below is the same idempotent call.)
+            "water" -> sy.medpro.watani.ui.girls.SelfCareStore.setWaterReminderEnabled(context, enabled)
+            "bedtime" -> sy.medpro.watani.ui.girls.SelfCareStore.setBedtimeReminderEnabled(context, enabled)
         }
         config = ReminderSettings.config(context)
         ReminderScheduler.rescheduleAll(context)
@@ -114,7 +123,13 @@ internal class NotificationSettingsState {
 }
 
 @Composable
-internal fun NotificationPermissionLauncher(state: NotificationSettingsState) {
+internal fun NotificationPermissionLauncher(
+    state: NotificationSettingsState,
+    // Self-care (1.2.75 fix) explains its own reminders; the
+    // default text stays the study-reminder one for the
+    // notification settings screen.
+    explainText: String? = null
+) {
     val context = LocalContext.current
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -137,7 +152,7 @@ internal fun NotificationPermissionLauncher(state: NotificationSettingsState) {
             title = { Text("إذن الإشعارات") },
             text = {
                 Text(
-                    "ليصلك التذكير على شاشة هاتفك حتى والتطبيق مغلق، يحتاج التطبيق إذن الإشعارات من النظام. " +
+                    explainText ?: "ليصلك التذكير على شاشة هاتفك حتى والتطبيق مغلق، يحتاج التطبيق إذن الإشعارات من النظام. " +
                         "الإشعارات محلية من جهازك فقط (تذكير الدراسة ومستحقّات مراجعة الأخطاء وميزات شاشة القفل)، ويمكنك إيقافها متى شئت من هنا."
                 )
             },

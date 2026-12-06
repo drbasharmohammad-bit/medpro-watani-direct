@@ -332,6 +332,10 @@
                 <action android:name="sy.medpro.watani.action.MISTAKES_FIRE" />
                 <action android:name="sy.medpro.watani.action.QUESTION_FIRE" />
                 <action android:name="sy.medpro.watani.action.REMINDER_SNOOZE" />
+                <!-- Girls self-care (1.2.75 fix): the water + bedtime
+                     alarms were missing from this filter. -->
+                <action android:name="sy.medpro.watani.action.WATER_FIRE" />
+                <action android:name="sy.medpro.watani.action.BEDTIME_FIRE" />
             </intent-filter>
         </receiver>
         <!-- 1.2.30: live focus-session bar — foreground service

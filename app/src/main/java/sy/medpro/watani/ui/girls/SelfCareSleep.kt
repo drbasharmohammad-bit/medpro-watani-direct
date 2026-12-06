@@ -25,13 +25,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import sy.medpro.watani.ui.library.LibColors
+import sy.medpro.watani.ui.notify.NotificationSettingsState
 import sy.medpro.watani.ui.theme.brandInk
 
 /**
  * Sleep (self-care corner, 1.2.75): bedtime + bedtime reminder, a
  * sleep log (last nights, hours slept), and exam-night tips. The
- * reminder toggle + time are stored here; the alarm itself is wired
- * in the app's reminder system as a follow-up (see [SelfCareStore]).
+ * reminder toggle is permission-gated (1.2.75 fix): it goes through
+ * the shared notification state machine, so enabling it requests
+ * POST_NOTIFICATIONS when needed and the switch shows the REAL
+ * state — off whenever the system permission blocks it.
  */
 private const val MINUTES_PER_HOUR = 60
 private const val MINUTES_PER_DAY = 1440
@@ -50,14 +53,20 @@ private const val DEFAULT_WAKE_HOUR = 7
 private const val SLEEP_LOG_SHOWN_ENTRIES = 5
 
 @Composable
-internal fun SelfCareSleepSection() {
+internal fun SelfCareSleepSection(
+    permissionState: NotificationSettingsState,
+    permissionGranted: Boolean
+) {
     val context = LocalContext.current
     val changes by SelfCareStore.changes.collectAsStateWithLifecycle()
     val today = remember { LocalDate.now() }
     val bedHour = remember(changes) { SelfCareStore.bedtimeHour(context) }
     val bedMinute = remember(changes) { SelfCareStore.bedtimeMinute(context) }
-    val bedReminder = remember(changes) { SelfCareStore.bedtimeReminderEnabled(context) }
+    val bedReminderStored = remember(changes) { SelfCareStore.bedtimeReminderEnabled(context) }
     val log = remember(changes) { SelfCareStore.sleepLog(context) }
+    // Real state: on only when stored AND the permission lets the
+    // notification arrive — never a promise the system blocks.
+    val bedReminder = bedReminderStored && permissionGranted
 
     SelfCareSection(title = "النوم") {
         BedtimeSettings(
@@ -65,8 +74,14 @@ internal fun SelfCareSleepSection() {
             bedMinute = bedMinute,
             reminder = bedReminder,
             onBedtimeChange = { hour, minute -> SelfCareStore.setBedtime(context, hour, minute) },
-            onReminderChange = { SelfCareStore.setBedtimeReminderEnabled(context, it) }
+            onReminderChange = { permissionState.onToggle(context, "bedtime", it) }
         )
+        if (isSelfCareReminderBlocked(bedReminderStored, permissionGranted)) {
+            Spacer(modifier = Modifier.height(8.dp))
+            SelfCarePermissionBlockedNote(
+                "التذكير مفعّل لكن إشعارات النظام مغلقة — لن يصلك التذكير حتى تفعّلها من إعدادات هاتفك."
+            )
+        }
         Spacer(modifier = Modifier.height(12.dp))
         SleepLogForm(
             defaultBedHour = bedHour,

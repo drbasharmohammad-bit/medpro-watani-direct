@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import sy.medpro.watani.ui.library.LibColors
+import sy.medpro.watani.ui.notify.NotificationSettingsState
 import sy.medpro.watani.ui.theme.brandInk
 
 /** Hours in a day / minutes in an hour (the reminder-time
@@ -48,21 +49,29 @@ private const val TWO_DIGIT_THRESHOLD: Int = 10
 /**
  * Water tracker (self-care corner, 1.2.75): 250 ml per tap, 8-glass
  * goal (2 litres), a progress ring, and a daily reminder time.
- * The count resets with the date. The reminder toggle + time are
- * stored here; the alarm itself is wired in the app's reminder
- * system as a follow-up (see [SelfCareStore]).
+ * The count resets with the date. The reminder toggle is
+ * permission-gated (1.2.75 fix): it goes through the shared
+ * notification state machine, so enabling it requests
+ * POST_NOTIFICATIONS when needed and the switch shows the REAL
+ * state — off whenever the system permission blocks it.
  */
 @Composable
-internal fun SelfCareWaterSection() {
+internal fun SelfCareWaterSection(
+    permissionState: NotificationSettingsState,
+    permissionGranted: Boolean
+) {
     val context = LocalContext.current
     val changes by SelfCareStore.changes.collectAsStateWithLifecycle()
     val today = remember { LocalDate.now() }
     val glasses = remember(changes) { SelfCareStore.glassesToday(context, today) }
-    val reminderOn = remember(changes) { SelfCareStore.waterReminderEnabled(context) }
+    val reminderStored = remember(changes) { SelfCareStore.waterReminderEnabled(context) }
     val reminderHour = remember(changes) { SelfCareStore.waterReminderHour(context) }
     val reminderMinute = remember(changes) { SelfCareStore.waterReminderMinute(context) }
     val goal = SelfCareStore.WATER_GLASSES_GOAL
     val mlPerGlass = SelfCareStore.WATER_ML_PER_GLASS
+    // Real state: on only when stored AND the permission lets the
+    // notification arrive — never a promise the system blocks.
+    val reminderOn = reminderStored && permissionGranted
 
     SelfCareSection(title = "الماء — ${glasses * mlPerGlass} مل من ${goal * mlPerGlass}") {
         WaterProgressRow(glasses = glasses, goal = goal)
@@ -78,9 +87,15 @@ internal fun SelfCareWaterSection() {
             enabled = reminderOn,
             hour = reminderHour,
             minute = reminderMinute,
-            onToggle = { SelfCareStore.setWaterReminderEnabled(context, it) },
+            onToggle = { permissionState.onToggle(context, "water", it) },
             onTimeChange = { hour, minute -> SelfCareStore.setWaterReminderTime(context, hour, minute) }
         )
+        if (isSelfCareReminderBlocked(reminderStored, permissionGranted)) {
+            Spacer(modifier = Modifier.height(8.dp))
+            SelfCarePermissionBlockedNote(
+                "التذكير مفعّل لكن إشعارات النظام مغلقة — لن يصلك التذكير حتى تفعّلها من إعدادات هاتفك."
+            )
+        }
     }
 }
 
