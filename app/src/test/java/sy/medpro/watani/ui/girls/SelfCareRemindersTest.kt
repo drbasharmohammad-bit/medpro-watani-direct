@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,6 +33,15 @@ class SelfCareRemindersTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val zone: ZoneId = ZoneId.systemDefault()
+
+    @Before
+    fun enableGirlMode() {
+        // Self-care reminders belong to Girl mode (1.2.77):
+        // the scheduler only plants their alarms while it is
+        // on, so the tests run with the mode on.
+        context.getSharedPreferences("watani_settings", Context.MODE_PRIVATE)
+            .edit().putString("theme_mode", "girl").apply()
+    }
 
     private fun scheduledTriggers(): List<Long> {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager

@@ -3,6 +3,7 @@ package sy.medpro.watani.ui.girls
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +40,7 @@ import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.wataniGirlTheme
 
 /** The share card is a 9:16 portrait card. */
 private const val GIRLS_CARD_ASPECT_RATIO: Float = 9f / 16f
@@ -55,6 +57,14 @@ private const val GIRLS_CARD_ASPECT_RATIO: Float = 9f / 16f
  */
 @Composable
 fun GirlsCardsScreen(onBack: () -> Unit) {
+    // 1.2.77 self-guard: the drawer route is gated in
+    // TipsScreensHost too, but the screen itself must never
+    // render outside Girl mode — a stale drawer route can
+    // outlive the theme toggle.
+    if (!wataniGirlTheme()) {
+        GirlsModeUnavailable(title = "بطاقات تحفيزية", onBack = onBack)
+        return
+    }
     val context = LocalContext.current
     val changes by GirlsCardStore.changes.collectAsStateWithLifecycle()
     var current by remember { mutableStateOf<GirlsPhrase?>(null) }
@@ -96,6 +106,27 @@ fun GirlsCardsScreen(onBack: () -> Unit) {
                     }
                 )
             }
+        }
+    }
+}
+
+/** «غير متاح» for the Girls screens outside Girl mode (1.2.77):
+ * shown by the gated drawer route and by both screens' own
+ * self-guard — the section exists only in Girl mode. */
+@Composable
+internal fun GirlsModeUnavailable(title: String, onBack: () -> Unit) {
+    DrawerScreenScaffold(title = title, onBack = onBack) { padding ->
+        Box(
+            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "هذا القسم متاح في وضع البنات فقط — فعّلي وضع البنات من الدرج الجانبي لتظهر البطاقات وركن العناية.",
+                fontSize = 15.sp,
+                lineHeight = 24.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

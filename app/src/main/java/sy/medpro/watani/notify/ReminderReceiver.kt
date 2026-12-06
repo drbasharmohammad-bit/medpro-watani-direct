@@ -52,8 +52,12 @@ class ReminderReceiver : BroadcastReceiver() {
             ReminderScheduler.ACTION_WATER -> {
                 // Girls self-care (1.2.75): daily water reminder
                 // at the student's chosen time.
+                // 1.2.77: Girl mode only — an alarm planted
+                // before the mode was turned off must not post
+                // (rescheduleAll cancels it, this is the guard
+                // for the window before that runs).
                 val selfCare = sy.medpro.watani.ui.girls.SelfCareStore
-                if (selfCare.waterReminderEnabled(appContext)) {
+                if (ReminderScheduler.isGirlMode(appContext) && selfCare.waterReminderEnabled(appContext)) {
                     StudyNotifications.postWaterReminder(appContext)
                 }
                 ReminderScheduler.rescheduleAll(appContext)
@@ -61,8 +65,9 @@ class ReminderReceiver : BroadcastReceiver() {
             ReminderScheduler.ACTION_BEDTIME -> {
                 // Girls self-care (1.2.75): bedtime reminder at
                 // the bedtime the student set.
+                // 1.2.77: Girl mode only, same guard as water.
                 val selfCare = sy.medpro.watani.ui.girls.SelfCareStore
-                if (selfCare.bedtimeReminderEnabled(appContext)) {
+                if (ReminderScheduler.isGirlMode(appContext) && selfCare.bedtimeReminderEnabled(appContext)) {
                     StudyNotifications.postBedtimeReminder(appContext)
                 }
                 ReminderScheduler.rescheduleAll(appContext)

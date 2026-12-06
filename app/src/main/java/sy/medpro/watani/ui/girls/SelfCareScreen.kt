@@ -36,6 +36,7 @@ import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.notify.NotificationPermissionLauncher
 import sy.medpro.watani.ui.notify.NotificationSettingsState
 import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.wataniGirlTheme
 
 /**
  * «ركن العناية» (1.2.75) — the Girls self-care corner, Girl mode only.
@@ -56,6 +57,13 @@ import sy.medpro.watani.ui.theme.brandInk
  */
 @Composable
 fun SelfCareScreen(onBack: () -> Unit) {
+    // 1.2.77 self-guard: same as GirlsCardsScreen — the route
+    // is gated in TipsScreensHost too, but the screen itself
+    // must never render outside Girl mode.
+    if (!wataniGirlTheme()) {
+        GirlsModeUnavailable(title = "ركن العناية", onBack = onBack)
+        return
+    }
     val context = LocalContext.current
     // Reminder permission (1.2.75 fix): the water + bedtime toggles
     // share the notification state machine — enabling one requests
