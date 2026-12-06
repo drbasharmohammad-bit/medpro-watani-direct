@@ -6,6 +6,11 @@ import androidx.compose.ui.graphics.Color
  * The 10 card design families (1.2.75), from
  * `~/workspace/medpro-watani/girls-cards/DESIGNS.md`.
  *
+ * 1.2.77: families 1, 4, 6, 8 and 10 were corrected to the v3
+ * previews the owner chose (AUDIT_1277 §2a) — the first version
+ * had been copied from the v1 lists in DESIGNS.md instead.
+ * Families 2, 3, 5, 7 and 9 already matched v3 and are untouched.
+ *
  * Owner's direction (2026-12-06): CALM AND SIMPLE (هادي وبسيط) — a flat
  * single-colour background, no ornaments, no eyebrow label, generous
  * spacing. The DESIGNS.md gradients, petals, frames and glows are
@@ -38,9 +43,9 @@ object GirlsDesigns {
             index = 0,
             nameAr = "وردة الفجر",
             nameEn = "Dawn Rose",
-            background = Color(0xFFFFF8F5),
-            text = Color(0xFFB03A5F),
-            accent = Color(0xFFE58AA5)
+            background = Color(0xFFF7C9D6),
+            text = Color(0xFF7A2E4A),
+            accent = Color(0xFFB8933F)
         ),
         GirlsDesignFamily(
             index = 1,
@@ -62,9 +67,9 @@ object GirlsDesigns {
             index = 3,
             nameAr = "وردي ناعم",
             nameEn = "Soft Blush",
-            background = Color(0xFFFBE9EF),
+            background = Color(0xFFF9D5E0),
             text = Color(0xFF8A6D7B),
-            accent = Color(0xFFE5C88F)
+            accent = Color(0xFFB8933F)
         ),
         GirlsDesignFamily(
             index = 4,
@@ -80,7 +85,7 @@ object GirlsDesigns {
             nameEn = "Fuchsia Glow",
             background = Color(0xFFD63384),
             text = Color(0xFFFFFFFF),
-            accent = Color(0xFFF8BBD0)
+            accent = Color(0xFFFFD54F)
         ),
         GirlsDesignFamily(
             index = 6,
@@ -94,9 +99,9 @@ object GirlsDesigns {
             index = 7,
             nameAr = "بنفسجي حالم",
             nameEn = "Dreamy Lavender",
-            background = Color(0xFFE1BEE7),
+            background = Color(0xFFEDE7F6),
             text = Color(0xFF5E35B1),
-            accent = Color(0xFFB39DDB)
+            accent = Color(0xFFC2185B)
         ),
         GirlsDesignFamily(
             index = 8,
@@ -110,8 +115,8 @@ object GirlsDesigns {
             index = 9,
             nameAr = "شفق وردي",
             nameEn = "Pink Twilight",
-            background = Color(0xFFF48FB1),
-            text = Color(0xFF4A235A),
+            background = Color(0xFF4A235A),
+            text = Color(0xFFFFFFFF),
             accent = Color(0xFFFFD54F)
         )
     )

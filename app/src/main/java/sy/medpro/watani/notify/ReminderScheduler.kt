@@ -8,6 +8,8 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import sy.medpro.watani.ui.theme.ThemeMode
+import sy.medpro.watani.ui.theme.themeModeFromStored
 
 /**
  * حساب موعد التذكير التالي (منطق صافٍ — يُختبر وحدويًا).
@@ -111,6 +113,18 @@ object ReminderScheduler {
         }
     }
 
+    /** Girl mode, read from the stored preference (no Compose):
+     * the self-care alarms belong to Girl mode only — turning
+     * it off must silence them, and a stored reminder must
+     * never re-plant while the mode is off. */
+    internal fun isGirlMode(context: Context): Boolean {
+        val prefs = context.getSharedPreferences("watani_settings", Context.MODE_PRIVATE)
+        return themeModeFromStored(
+            prefs.getString("theme_mode", null),
+            prefs.getBoolean("dark", false)
+        ) == ThemeMode.GIRL
+    }
+
     /** Schedules (or cancels) every daily alarm from the current settings. */
     fun rescheduleAll(context: Context) {
         val appContext = context.applicationContext
@@ -150,12 +164,16 @@ object ReminderScheduler {
         // time, bedtime reminder at the bedtime itself — both
         // read from SelfCareStore, both re-planted here so they
         // survive reboot / app update like the other alarms.
+        // 1.2.77: Girl mode only — outside it the alarms are
+        // cancelled (a stored reminder re-plants itself the
+        // moment Girl mode comes back on).
+        val girlMode = isGirlMode(appContext)
         val selfCare = sy.medpro.watani.ui.girls.SelfCareStore
         scheduleDaily(
             alarmManager, appContext,
             DailyAlarm(
                 ACTION_WATER, REQUEST_WATER,
-                enabled = selfCare.waterReminderEnabled(appContext),
+                enabled = girlMode && selfCare.waterReminderEnabled(appContext),
                 hour = selfCare.waterReminderHour(appContext),
                 minute = selfCare.waterReminderMinute(appContext)
             ),
@@ -165,7 +183,7 @@ object ReminderScheduler {
             alarmManager, appContext,
             DailyAlarm(
                 ACTION_BEDTIME, REQUEST_BEDTIME,
-                enabled = selfCare.bedtimeReminderEnabled(appContext),
+                enabled = girlMode && selfCare.bedtimeReminderEnabled(appContext),
                 hour = selfCare.bedtimeHour(appContext),
                 minute = selfCare.bedtimeMinute(appContext)
             ),

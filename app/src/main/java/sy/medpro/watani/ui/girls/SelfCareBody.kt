@@ -24,7 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.time.LocalDate
 import kotlinx.coroutines.delay
 import sy.medpro.watani.ui.library.LibColors
 
@@ -60,8 +59,8 @@ internal fun SelfCareBodySection() {
 private fun StretchSection() {
     val context = LocalContext.current
     val changes by SelfCareJournalStore.changes.collectAsStateWithLifecycle()
-    val today = remember { LocalDate.now() }
-    val doneMoves = remember(changes) { SelfCareJournalStore.stretchDoneToday(context, today) }
+    val today = rememberTodayDate()
+    val doneMoves = remember(changes, today) { SelfCareJournalStore.stretchDoneToday(context, today) }
 
     SelfCareSection(title = "تمدد سريع — الرقبة والظهر") {
         STRETCH_MOVES.forEach { move ->
@@ -99,8 +98,8 @@ private fun StretchSection() {
 private fun EyeRestSection() {
     val context = LocalContext.current
     val changes by SelfCareJournalStore.changes.collectAsStateWithLifecycle()
-    val today = remember { LocalDate.now() }
-    val eyeCount = remember(changes) { SelfCareJournalStore.eyeRestCountToday(context, today) }
+    val today = rememberTodayDate()
+    val eyeCount = remember(changes, today) { SelfCareJournalStore.eyeRestCountToday(context, today) }
     var eyeRunning by remember { mutableStateOf(false) }
     var eyeSecondsLeft by remember { mutableIntStateOf(EYE_REST_SECONDS) }
 

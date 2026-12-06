@@ -30,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.time.LocalDate
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.notify.NotificationSettingsState
 import sy.medpro.watani.ui.theme.brandInk
@@ -62,8 +61,8 @@ internal fun SelfCareWaterSection(
 ) {
     val context = LocalContext.current
     val changes by SelfCareStore.changes.collectAsStateWithLifecycle()
-    val today = remember { LocalDate.now() }
-    val glasses = remember(changes) { SelfCareStore.glassesToday(context, today) }
+    val today = rememberTodayDate()
+    val glasses = remember(changes, today) { SelfCareStore.glassesToday(context, today) }
     val reminderStored = remember(changes) { SelfCareStore.waterReminderEnabled(context) }
     val reminderHour = remember(changes) { SelfCareStore.waterReminderHour(context) }
     val reminderMinute = remember(changes) { SelfCareStore.waterReminderMinute(context) }

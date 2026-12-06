@@ -3,6 +3,7 @@ package sy.medpro.watani.ui.girls
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +40,7 @@ import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.wataniGirlTheme
 
 /** The share card is a 9:16 portrait card. */
 private const val GIRLS_CARD_ASPECT_RATIO: Float = 9f / 16f
@@ -55,6 +57,14 @@ private const val GIRLS_CARD_ASPECT_RATIO: Float = 9f / 16f
  */
 @Composable
 fun GirlsCardsScreen(onBack: () -> Unit) {
+    // 1.2.77 self-guard: the drawer route is gated in
+    // TipsScreensHost too, but the screen itself must never
+    // render outside Girl mode — a stale drawer route can
+    // outlive the theme toggle.
+    if (!wataniGirlTheme()) {
+        GirlsModeUnavailable(title = "بطاقات تحفيزية", onBack = onBack)
+        return
+    }
     val context = LocalContext.current
     val changes by GirlsCardStore.changes.collectAsStateWithLifecycle()
     var current by remember { mutableStateOf<GirlsPhrase?>(null) }
@@ -100,6 +110,27 @@ fun GirlsCardsScreen(onBack: () -> Unit) {
     }
 }
 
+/** «غير متاح» for the Girls screens outside Girl mode (1.2.77):
+ * shown by the gated drawer route and by both screens' own
+ * self-guard — the section exists only in Girl mode. */
+@Composable
+internal fun GirlsModeUnavailable(title: String, onBack: () -> Unit) {
+    DrawerScreenScaffold(title = title, onBack = onBack) { padding ->
+        Box(
+            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "هذا القسم متاح في وضع البنات فقط — فعّلي وضع البنات من الدرج الجانبي لتظهر البطاقات وركن العناية.",
+                fontSize = 15.sp,
+                lineHeight = 24.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
 /** The draw / share / reset buttons under the card preview. */
 @Composable
 private fun GirlsCardsActions(
@@ -136,39 +167,56 @@ private fun GirlsCardsActions(
     }
 }
 
+/** The «your surprise card will appear here» placeholder —
+ * shown before the first draw and when the render fails. */
+@Composable
+private fun DrawnCardPlaceholder() {
+    LibCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "بطاقتكِ المفاجئة ستظهر هنا",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = brandInk(),
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "مئة بطاقة بانتظارك — كل ضغطة تكشف واحدة جديدة لم تريها من قبل.",
+                fontSize = 13.sp,
+                lineHeight = 20.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
 /** The drawn card, rendered off the main thread exactly as shared. */
 @Composable
 private fun DrawnCardPreview(phrase: GirlsPhrase?) {
     val context = LocalContext.current
     if (phrase == null) {
-        LibCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "بطاقتكِ المفاجئة ستظهر هنا",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = brandInk(),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "مئة بطاقة بانتظارك — كل ضغطة تكشف واحدة جديدة لم تريها من قبل.",
-                    fontSize = 13.sp,
-                    lineHeight = 20.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
+        DrawnCardPlaceholder()
         return
     }
+    // 1.2.77: the render is guarded — a render failure (e.g.
+    // Bitmap allocation under memory pressure) shows the
+    // placeholder instead of crashing, like the share path.
+    var renderFailed by remember(phrase) { mutableStateOf(false) }
     val bitmap by produceState<Bitmap?>(null, phrase) {
         value = withContext(Dispatchers.Default) {
-            GirlsCardRenderer.render(context, phrase)
+            runCatching { GirlsCardRenderer.render(context, phrase) }
+                .onFailure { renderFailed = true }
+                .getOrNull()
         }
+    }
+    if (renderFailed) {
+        DrawnCardPlaceholder()
+        return
     }
     val family = GirlsDesigns.familyForPhrase(phrase.id)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {

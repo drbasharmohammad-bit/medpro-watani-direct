@@ -487,6 +487,19 @@ class MainActivity : ComponentActivity() {
                     var activeYearsEnvelope by remember { mutableStateOf<sy.medpro.watani.data.YearsEnvelope?>(null) }
                     var activeYearsPath by remember { mutableStateOf<String?>(null) }
                     var drawerScreen by remember { mutableStateOf<String?>(null) }
+                    // 1.2.77: a Girls screen must never survive
+                    // leaving Girl mode — the drawer stays open
+                    // across the toggle on purpose, so the stale
+                    // route is cleared here the moment the theme
+                    // leaves GIRL. Other theme switches (light /
+                    // dark) leave the open drawer screen alone.
+                    var previousThemeMode by remember { mutableStateOf(themeMode) }
+                    LaunchedEffect(themeMode) {
+                        if (previousThemeMode == ThemeMode.GIRL && themeMode != ThemeMode.GIRL) {
+                            drawerScreen = null
+                        }
+                        previousThemeMode = themeMode
+                    }
                     // «شو الجديد» (1.2.70، الحزمة A1): ملاحظات هذا
                     // البناء تُقرأ مرة عند الدخول من المخزن المحلي
                     // (قرار الظهور كله بـReleaseNotesStore)، وتُعرض

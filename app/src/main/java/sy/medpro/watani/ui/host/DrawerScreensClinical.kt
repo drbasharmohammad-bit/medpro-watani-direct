@@ -19,7 +19,9 @@ import sy.medpro.watani.ui.ecg.EcgCourseScreen
 import sy.medpro.watani.ui.features.EmergencyRoomScreen
 import sy.medpro.watani.ui.features.NightShiftSimulatorScreen
 import sy.medpro.watani.ui.girls.GirlsCardsScreen
+import sy.medpro.watani.ui.girls.GirlsModeUnavailable
 import sy.medpro.watani.ui.girls.SelfCareScreen
+import sy.medpro.watani.ui.theme.wataniGirlTheme
 import sy.medpro.watani.ui.offline.EponymsAtlasScreen
 import sy.medpro.watani.ui.offline.SmartStudyPlannerScreen
 import sy.medpro.watani.ui.osce.OsceStationsScreen
@@ -56,8 +58,12 @@ internal fun TipsScreensHost(
             // self-care corner — Girl mode only (the home cards
             // that open them are hidden unless the Girl theme
             // is on); both screens are local-only, no server.
-            "بطاقات تحفيزية" -> GirlsCardsScreen(onBack = { actions.onDrawerScreenChange(null) })
-            "ركن العناية" -> SelfCareScreen(onBack = { actions.onDrawerScreenChange(null) })
+            // 1.2.77: the route itself is gated here, same
+            // render-point pattern as TipsStudentBranch below —
+            // outside Girl mode the route shows the unavailable
+            // screen instead of the Girls screen.
+            "بطاقات تحفيزية" -> GirlsScreensBranch(girlsCards = true, actions)
+            "ركن العناية" -> GirlsScreensBranch(girlsCards = false, actions)
             "سياسة الخصوصية والشروط" -> PrivacyPolicyScreen(onBack = { actions.onDrawerScreenChange(null) })
             "التواصل" -> ContactScreen(onBack = { actions.onDrawerScreenChange(null) })
             "التواصل مع الإدارة" -> ContactScreen(onBack = { actions.onDrawerScreenChange(null) })
@@ -65,6 +71,27 @@ internal fun TipsScreensHost(
         else -> return false
     }
     return true
+}
+
+/** The Girls branch (1.2.77): the drawer route itself is gated
+ * on Girl mode (same render-point pattern as
+ * [TipsStudentBranch]) — outside Girl mode the route shows the
+ * unavailable screen instead of the Girls screen; both screens
+ * self-guard too, so a stale route can never show them. */
+@Composable
+private fun GirlsScreensBranch(girlsCards: Boolean, actions: DrawerScreensActions) {
+    if (wataniGirlTheme()) {
+        if (girlsCards) {
+            GirlsCardsScreen(onBack = { actions.onDrawerScreenChange(null) })
+        } else {
+            SelfCareScreen(onBack = { actions.onDrawerScreenChange(null) })
+        }
+    } else {
+        GirlsModeUnavailable(
+            title = if (girlsCards) "بطاقات تحفيزية" else "ركن العناية",
+            onBack = { actions.onDrawerScreenChange(null) }
+        )
+    }
 }
 
 /** The «student's provisions» branch: the tips section switch

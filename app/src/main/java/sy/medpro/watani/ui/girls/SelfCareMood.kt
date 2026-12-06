@@ -86,9 +86,9 @@ private val MOODS = listOf(
 internal fun SelfCareMoodSection() {
     val context = LocalContext.current
     val changes by SelfCareStore.changes.collectAsStateWithLifecycle()
-    val today = remember { LocalDate.now() }
-    val todayMood = remember(changes) { SelfCareStore.moodFor(context, today) }
-    val history = remember(changes) { SelfCareStore.moodHistory(context, today) }
+    val today = rememberTodayDate()
+    val todayMood = remember(changes, today) { SelfCareStore.moodFor(context, today) }
+    val history = remember(changes, today) { SelfCareStore.moodHistory(context, today) }
     val dailyTip = remember(today) { SelfCareTips.tipForDay(today.dayOfYear) }
 
     SelfCareSection(title = "كيف حالك اليوم؟") {

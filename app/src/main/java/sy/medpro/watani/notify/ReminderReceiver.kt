@@ -3,6 +3,7 @@ package sy.medpro.watani.notify
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,18 +53,40 @@ class ReminderReceiver : BroadcastReceiver() {
             ReminderScheduler.ACTION_WATER -> {
                 // Girls self-care (1.2.75): daily water reminder
                 // at the student's chosen time.
+                // 1.2.77: Girl mode only — an alarm planted
+                // before the mode was turned off must not post
+                // (rescheduleAll cancels it, this is the guard
+                // for the window before that runs).
                 val selfCare = sy.medpro.watani.ui.girls.SelfCareStore
-                if (selfCare.waterReminderEnabled(appContext)) {
-                    StudyNotifications.postWaterReminder(appContext)
+                if (ReminderScheduler.isGirlMode(appContext) && selfCare.waterReminderEnabled(appContext)) {
+                    // 1.2.77: a dropped post is recorded, not
+                    // silent — the flag surfaces as an in-app
+                    // «missed reminder» banner later.
+                    if (!StudyNotifications.postWaterReminder(appContext)) {
+                        selfCare.recordMissedReminder(
+                            appContext,
+                            selfCare.MISSED_KIND_WATER,
+                            LocalDate.now()
+                        )
+                    }
                 }
                 ReminderScheduler.rescheduleAll(appContext)
             }
             ReminderScheduler.ACTION_BEDTIME -> {
                 // Girls self-care (1.2.75): bedtime reminder at
                 // the bedtime the student set.
+                // 1.2.77: Girl mode only, same guard as water.
                 val selfCare = sy.medpro.watani.ui.girls.SelfCareStore
-                if (selfCare.bedtimeReminderEnabled(appContext)) {
-                    StudyNotifications.postBedtimeReminder(appContext)
+                if (ReminderScheduler.isGirlMode(appContext) && selfCare.bedtimeReminderEnabled(appContext)) {
+                    // 1.2.77: a dropped post is recorded, not
+                    // silent — same missed-reminder flag as water.
+                    if (!StudyNotifications.postBedtimeReminder(appContext)) {
+                        selfCare.recordMissedReminder(
+                            appContext,
+                            selfCare.MISSED_KIND_BEDTIME,
+                            LocalDate.now()
+                        )
+                    }
                 }
                 ReminderScheduler.rescheduleAll(appContext)
             }

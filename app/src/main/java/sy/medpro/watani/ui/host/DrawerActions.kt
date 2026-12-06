@@ -2,6 +2,7 @@ package sy.medpro.watani.ui.host
 
 import android.content.Context
 import com.google.firebase.auth.FirebaseAuth
+import sy.medpro.watani.notify.ReminderScheduler
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.viewmodel.AppTab
 import sy.medpro.watani.ui.viewmodel.MainViewModel
@@ -29,7 +30,11 @@ internal fun drawerTitleAction(
         // وردية — تبديل فوري وقابل للعكس من
         // نفس المنتقي، والدرج يبقى مفتوحًا
         // لترى الطالبة التغيّر على التطبيق كله.
+        // 1.2.77: إطفاء الوضع يلغي منبّهي العناية
+        // فورًا — تذكيرا الماء والنوم يخصّان وضع
+        // البنات فقط، ولا يرنّان في الوضع العادي.
         deps.applyThemeMode(if (girlMode) ThemeMode.LIGHT else ThemeMode.GIRL)
+        if (girlMode) ReminderScheduler.rescheduleAll(context)
     } else {
         deps.onCloseDrawer()
         if (title == "تسجيل الخروج") {

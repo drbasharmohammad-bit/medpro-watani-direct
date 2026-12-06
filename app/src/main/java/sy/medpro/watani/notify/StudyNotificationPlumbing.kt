@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -120,14 +121,24 @@ internal object StudyNotificationPlumbing {
         )
     }
 
+    /** The single post point for the plain reminders (see the
+     * [notifyChecked] gate above for the permission contract).
+     *
+     * 1.2.77: returns false instead of a silent return when the
+     * system blocks posting — the caller then knows the
+     * reminder was dropped and records it; the drop is also
+     * written to logcat. */
     internal fun post(
         context: Context,
         channelId: String,
         notificationId: Int,
         title: String,
         body: String
-    ) {
-        if (!canPostNow(context)) return
+    ): Boolean {
+        if (!canPostNow(context)) {
+            Log.w("WataniNotify", "Notification dropped, cannot post now: $title")
+            return false
+        }
         ensureChannels(context)
         val notification = NotificationCompat.Builder(context.applicationContext, channelId)
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -138,6 +149,7 @@ internal object StudyNotificationPlumbing {
             .setAutoCancel(true)
             .build()
         notifyChecked(context, notificationId, notification)
+        return true
     }
 
     internal fun studyReminderBody(goal: Int, doneToday: Int, hasBank: Boolean): String = when {
