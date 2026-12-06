@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -95,6 +96,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         fetchManifest()
+        // 1.2.77 (lag fix 3): evaluate the device gate ONCE, on IO,
+        // at app start and cache the verdict — quiz taps read the
+        // cache (gateDecision()) instead of re-running PackageManager
+        // IPC + root-path probes on Main on every tap.
+        viewModelScope.launch(Dispatchers.IO) {
+            sy.medpro.watani.ui.security.RestrictedContentGate.warmUp(
+                getApplication<Application>().applicationContext
+            )
+        }
     }
 
     fun fetchManifest() {
@@ -291,16 +301,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 1.2.77 (lag fix 3): the cached device-gate verdict (evaluated
+     * once on IO at app start, re-evaluated only when the build
+     * changes) — the quiz taps below read this, never the
+     * synchronous RestrictedContentGate.check on Main.
+     */
+    private suspend fun gateDecision(): sy.medpro.watani.ui.security.RestrictedContentGate.GateDecision =
+        sy.medpro.watani.ui.security.RestrictedContentGate.checkCached(
+            getApplication<Application>().applicationContext
+        )
+
     fun openTopicQuiz(path: String, topicName: String) {
         viewModelScope.launch {
-            // M8: re-check the device gate at quiz entry (a debugger
-            // attached mid-session is caught here, not only at tab entry).
+            // M8: the device gate applies at quiz entry — 1.2.77
+            // reads the verdict cached at app start (gateDecision),
+            // not a fresh Main-thread evaluation per tap; a debugger
+            // attached mid-session is caught at the next app start.
             // The quiz only opens restricted bank content, so the gate
             // applies whenever the path is restricted.
             if (WorkerActivationApi.requiresActivation(path)) {
-                val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(
-                    getApplication<Application>().applicationContext
-                )
+                val gate = gateDecision()
                 if (!gate.allowed) {
                     uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
                     return@launch
@@ -403,9 +424,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun openSessionQuiz(path: String, sessionKey: String, sessionName: String, subjectName: String) {
         viewModelScope.launch {
             if (WorkerActivationApi.requiresActivation(path)) {
-                val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(
-                    getApplication<Application>().applicationContext
-                )
+                val gate = gateDecision()
                 if (!gate.allowed) {
                     uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
                     return@launch
@@ -457,9 +476,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         viewModelScope.launch {
             if (WorkerActivationApi.requiresActivation(yearsPath)) {
-                val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(
-                    getApplication<Application>().applicationContext
-                )
+                val gate = gateDecision()
                 if (!gate.allowed) {
                     uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
                     return@launch
@@ -730,7 +747,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         var blocked = false
         if (representativePath != null && WorkerActivationApi.isRestrictedPath(representativePath)) {
-            val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(context)
+            val gate = gateDecision()
             if (!gate.allowed) {
                 uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
                 blocked = true
