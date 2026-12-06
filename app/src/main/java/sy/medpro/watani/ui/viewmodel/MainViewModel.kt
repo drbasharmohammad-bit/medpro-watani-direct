@@ -265,6 +265,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return loaded
     }
 
+    /**
+     * 1.2.77 (lag fix 2): lands background solve-rate stats on the
+     * quiz they were fetched for — the current screen and any copy
+     * of it in the back stack — and nowhere else. Matching is by
+     * title + source path, not full equality: the UWorld language
+     * toggle remaps the questions, and full equality would drop
+     * the update after a toggle. A quiz the student already left
+     * (no match) simply never receives them.
+     */
+    private fun applyQuestionStats(quiz: ScreenState.Quiz, stats: Map<String, UworldStatsDto>) {
+        fun updated(screen: ScreenState): ScreenState {
+            val current = screen as? ScreenState.Quiz
+            return if (current != null && current.title == quiz.title && current.sourcePath == quiz.sourcePath) {
+                current.copy(questionStats = stats)
+            } else {
+                screen
+            }
+        }
+        uiStateFlow.update { current ->
+            current.copy(
+                screenState = updated(current.screenState),
+                backStack = current.backStack.map { updated(it) }
+            )
+        }
+    }
+
     fun openTopicQuiz(path: String, topicName: String) {
         viewModelScope.launch {
             // M8: re-check the device gate at quiz entry (a debugger
@@ -309,20 +335,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // not only uworld/ (the enrichment load above stays
             // exactly as it is: UWorld figures still come from the
             // dormant uwenrich files).
-            val questionStats = loadQuestionStats(path, questions)
-            navigateTo(
-                ScreenState.Quiz(
-                    topicName,
-                    questions,
-                    sourcePath = path,
-                    subjectName = envelope?.subjectName,
-                    ltr = path.startsWith("questions_en/"),
-                    enrichment = enrichment,
-                    questionStats = questionStats,
-                    english = english,
-                    baseQuestions = questions
-                )
+            //
+            // 1.2.77 (lag fix 2): the quiz opens the moment its
+            // questions are ready — the stats are enrichment, not a
+            // gate, so they must never hold the navigation hostage
+            // behind a live network call. A cache hit still rides
+            // along immediately; a miss loads in the background and
+            // lands on the open quiz when it arrives.
+            val cachedStats = statsCache[path]
+            val quiz = ScreenState.Quiz(
+                topicName,
+                questions,
+                sourcePath = path,
+                subjectName = envelope?.subjectName,
+                ltr = path.startsWith("questions_en/"),
+                enrichment = enrichment,
+                questionStats = cachedStats ?: emptyMap(),
+                english = english,
+                baseQuestions = questions
             )
+            navigateTo(quiz)
+            if (cachedStats == null) {
+                viewModelScope.launch {
+                    val stats = loadQuestionStats(path, questions)
+                    if (stats.isNotEmpty()) applyQuestionStats(quiz, stats)
+                }
+            }
         }
     }
 
@@ -381,16 +419,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val session = envelope?.sessions?.firstOrNull { (it.id ?: it.name ?: "") == sessionKey }
                 ?: envelope?.sessions?.firstOrNull { it.name == sessionName }
             val questions = session?.questions ?: emptyList()
-            navigateTo(
-                ScreenState.Quiz(
-                    sessionName,
-                    questions,
-                    sourcePath = path,
-                    subjectName = envelope?.subjectName,
-                    ltr = path.startsWith("questions_en/"),
-                    questionStats = loadQuestionStats("$path#$sessionKey", questions)
-                )
+            // 1.2.77 (lag fix 2): navigate first, stats in the
+            // background — see openTopicQuiz.
+            val cacheKey = "$path#$sessionKey"
+            val cachedStats = statsCache[cacheKey]
+            val quiz = ScreenState.Quiz(
+                sessionName,
+                questions,
+                sourcePath = path,
+                subjectName = envelope?.subjectName,
+                ltr = path.startsWith("questions_en/"),
+                questionStats = cachedStats ?: emptyMap()
             )
+            navigateTo(quiz)
+            if (cachedStats == null) {
+                viewModelScope.launch {
+                    val stats = loadQuestionStats(cacheKey, questions)
+                    if (stats.isNotEmpty()) applyQuestionStats(quiz, stats)
+                }
+            }
         }
     }
 
@@ -424,16 +471,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             val envelope = repository.getYearsEnvelope(yearsPath)
             val questions = questionsForYear(envelope, year)
-            navigateTo(
-                ScreenState.Quiz(
-                    yearName,
-                    questions,
-                    sourcePath = yearsPath,
-                    subjectName = envelope?.subjectName,
-                    ltr = yearsPath.startsWith("questions_en/"),
-                    questionStats = loadQuestionStats("$yearsPath#$year", questions)
-                )
+            // 1.2.77 (lag fix 2): navigate first, stats in the
+            // background — see openTopicQuiz.
+            val cacheKey = "$yearsPath#$year"
+            val cachedStats = statsCache[cacheKey]
+            val quiz = ScreenState.Quiz(
+                yearName,
+                questions,
+                sourcePath = yearsPath,
+                subjectName = envelope?.subjectName,
+                ltr = yearsPath.startsWith("questions_en/"),
+                questionStats = cachedStats ?: emptyMap()
             )
+            navigateTo(quiz)
+            if (cachedStats == null) {
+                viewModelScope.launch {
+                    val stats = loadQuestionStats(cacheKey, questions)
+                    if (stats.isNotEmpty()) applyQuestionStats(quiz, stats)
+                }
+            }
         }
     }
 
