@@ -109,12 +109,17 @@ fun QuizScreen(
     QuizPersistEffect(session)
     QuizTimerEffect(session, questions)
     QuizExitSyncEffect(session)
+    // 1.2.77 «حماية العينين» (20-20-20): the state + the single
+    // break coroutine live in this quiz composition only.
+    val eyeProtection = rememberEyeProtectionState()
+    EyeProtectionEffect(eyeProtection)
 
     QuizScreenScaffold(
         session = session,
         args = QuizScreenArgs(title, questions, sections, ltr, enrichment, questionStats),
         meta = QuizScreenMeta(sourcePath, subjectName),
-        callbacks = QuizScreenCallbacks(onBack, onOpenConceptUnit, onRetrySection)
+        callbacks = QuizScreenCallbacks(onBack, onOpenConceptUnit, onRetrySection),
+        eyeProtection = eyeProtection
     )
 }
 
