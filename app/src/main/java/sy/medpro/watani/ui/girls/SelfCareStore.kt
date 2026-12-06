@@ -39,6 +39,12 @@ object SelfCareStore {
     private const val KEY_BEDTIME_REMINDER = "bedtime_reminder_enabled"
     private const val KEY_SLEEP_LOG = "sleep_log"
     private const val KEY_MOOD_PREFIX = "mood_"
+    /** Missed-reminder flags are `missed_reminder_<kind>_<date>`. */
+    private const val KEY_MISSED_REMINDER_PREFIX = "missed_reminder_"
+
+    /** Missed-reminder kinds (1.2.77). */
+    const val MISSED_KIND_WATER = "water"
+    const val MISSED_KIND_BEDTIME = "bedtime"
 
     const val WATER_GLASSES_GOAL = 8
     const val WATER_ML_PER_GLASS = 250
@@ -201,4 +207,23 @@ object SelfCareStore {
         prefs(context).edit().putString(KEY_SLEEP_LOG, raw).apply()
         bump()
     }
+
+    // ---- Missed reminders (1.2.77) ----
+
+    /** Records that a self-care reminder of [kind] fired but
+     * could not be posted (the system notification permission
+     * or channel blocked it) — `missed_reminder_<kind>_<date>`.
+     * An in-app «missed reminder» banner reads this flag, so a
+     * refused permission is visible even if the student never
+     * opens the self-care screen. */
+    fun recordMissedReminder(context: Context, kind: String, date: LocalDate) {
+        prefs(context).edit()
+            .putBoolean(KEY_MISSED_REMINDER_PREFIX + kind + "_" + dateKey(date), true)
+            .apply()
+        bump()
+    }
+
+    /** True when a reminder of [kind] was missed on [date]. */
+    fun hasMissedReminder(context: Context, kind: String, date: LocalDate): Boolean =
+        prefs(context).getBoolean(KEY_MISSED_REMINDER_PREFIX + kind + "_" + dateKey(date), false)
 }

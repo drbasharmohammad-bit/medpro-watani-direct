@@ -167,39 +167,56 @@ private fun GirlsCardsActions(
     }
 }
 
+/** The «your surprise card will appear here» placeholder —
+ * shown before the first draw and when the render fails. */
+@Composable
+private fun DrawnCardPlaceholder() {
+    LibCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "بطاقتكِ المفاجئة ستظهر هنا",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = brandInk(),
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "مئة بطاقة بانتظارك — كل ضغطة تكشف واحدة جديدة لم تريها من قبل.",
+                fontSize = 13.sp,
+                lineHeight = 20.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
 /** The drawn card, rendered off the main thread exactly as shared. */
 @Composable
 private fun DrawnCardPreview(phrase: GirlsPhrase?) {
     val context = LocalContext.current
     if (phrase == null) {
-        LibCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "بطاقتكِ المفاجئة ستظهر هنا",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = brandInk(),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "مئة بطاقة بانتظارك — كل ضغطة تكشف واحدة جديدة لم تريها من قبل.",
-                    fontSize = 13.sp,
-                    lineHeight = 20.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
+        DrawnCardPlaceholder()
         return
     }
+    // 1.2.77: the render is guarded — a render failure (e.g.
+    // Bitmap allocation under memory pressure) shows the
+    // placeholder instead of crashing, like the share path.
+    var renderFailed by remember(phrase) { mutableStateOf(false) }
     val bitmap by produceState<Bitmap?>(null, phrase) {
         value = withContext(Dispatchers.Default) {
-            GirlsCardRenderer.render(context, phrase)
+            runCatching { GirlsCardRenderer.render(context, phrase) }
+                .onFailure { renderFailed = true }
+                .getOrNull()
         }
+    }
+    if (renderFailed) {
+        DrawnCardPlaceholder()
+        return
     }
     val family = GirlsDesigns.familyForPhrase(phrase.id)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {

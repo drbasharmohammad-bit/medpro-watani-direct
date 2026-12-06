@@ -117,18 +117,25 @@ object StudyNotifications {
     }
 
     /** Girls self-care (1.2.75): daily water reminder at the
-     * student's chosen time — a gentle nudge to drink. */
-    fun postWaterReminder(context: Context) {
-        StudyNotificationPlumbing.post(
+     * student's chosen time — a gentle nudge to drink.
+     *
+     * 1.2.77: returns whether the notification actually went
+     * out, so the receiver can record a missed reminder when
+     * the system drops it. */
+    fun postWaterReminder(context: Context): Boolean {
+        return StudyNotificationPlumbing.post(
             context, CHANNEL_REMINDERS, ID_WATER, "تذكير شرب الماء",
             "حان وقت كوب ماء — جسمك وعقلك بيحتاجوه للتركيز. اشربي كوباً الآن."
         )
     }
 
     /** Girls self-care (1.2.75): bedtime reminder at the
-     * bedtime the student set — sleep is part of studying. */
-    fun postBedtimeReminder(context: Context) {
-        StudyNotificationPlumbing.post(
+     * bedtime the student set — sleep is part of studying.
+     *
+     * 1.2.77: returns whether the notification actually went
+     * out, like [postWaterReminder]. */
+    fun postBedtimeReminder(context: Context): Boolean {
+        return StudyNotificationPlumbing.post(
             context, CHANNEL_REMINDERS, ID_BEDTIME, "موعد النوم",
             "حان موعد نومك — نوم كافي الليلة يعني تركيز أفضل بكرا. تصبحين على خير."
         )

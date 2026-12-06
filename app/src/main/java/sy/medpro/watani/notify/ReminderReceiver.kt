@@ -3,6 +3,7 @@ package sy.medpro.watani.notify
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,7 +59,16 @@ class ReminderReceiver : BroadcastReceiver() {
                 // for the window before that runs).
                 val selfCare = sy.medpro.watani.ui.girls.SelfCareStore
                 if (ReminderScheduler.isGirlMode(appContext) && selfCare.waterReminderEnabled(appContext)) {
-                    StudyNotifications.postWaterReminder(appContext)
+                    // 1.2.77: a dropped post is recorded, not
+                    // silent — the flag surfaces as an in-app
+                    // «missed reminder» banner later.
+                    if (!StudyNotifications.postWaterReminder(appContext)) {
+                        selfCare.recordMissedReminder(
+                            appContext,
+                            selfCare.MISSED_KIND_WATER,
+                            LocalDate.now()
+                        )
+                    }
                 }
                 ReminderScheduler.rescheduleAll(appContext)
             }
@@ -68,7 +78,15 @@ class ReminderReceiver : BroadcastReceiver() {
                 // 1.2.77: Girl mode only, same guard as water.
                 val selfCare = sy.medpro.watani.ui.girls.SelfCareStore
                 if (ReminderScheduler.isGirlMode(appContext) && selfCare.bedtimeReminderEnabled(appContext)) {
-                    StudyNotifications.postBedtimeReminder(appContext)
+                    // 1.2.77: a dropped post is recorded, not
+                    // silent — same missed-reminder flag as water.
+                    if (!StudyNotifications.postBedtimeReminder(appContext)) {
+                        selfCare.recordMissedReminder(
+                            appContext,
+                            selfCare.MISSED_KIND_BEDTIME,
+                            LocalDate.now()
+                        )
+                    }
                 }
                 ReminderScheduler.rescheduleAll(appContext)
             }

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import java.time.LocalDate
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.notify.NotificationPermissionLauncher
@@ -117,6 +118,26 @@ fun SelfCareScreen(onBack: () -> Unit) {
             }
         }
     }
+}
+
+/** Today's date, refreshed on every resume (1.2.77): a bare
+ * `remember { LocalDate.now() }` goes stale when the app stays
+ * open across midnight, so every write after midnight would
+ * land on yesterday's date. Recomputing on ON_RESUME keeps
+ * the six sections on the right day; the day-dependent reads
+ * key on the returned date too, so they refresh with it. */
+@Composable
+internal fun rememberTodayDate(): LocalDate {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var dayTick by remember { mutableIntStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) dayTick++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    return remember(dayTick) { LocalDate.now() }
 }
 
 /** One self-care section: a card with a title and its content. */

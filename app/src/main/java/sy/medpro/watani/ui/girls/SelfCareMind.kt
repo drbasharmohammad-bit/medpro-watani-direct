@@ -20,7 +20,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.time.LocalDate
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.brandInk
 
@@ -60,10 +59,10 @@ internal fun SelfCareMindSection() {
 private fun GratitudeSection() {
     val context = LocalContext.current
     val changes by SelfCareJournalStore.changes.collectAsStateWithLifecycle()
-    val today = remember { LocalDate.now() }
-    val todayGratitude = remember(changes) { SelfCareJournalStore.gratitudeFor(context, today) }
+    val today = rememberTodayDate()
+    val todayGratitude = remember(changes, today) { SelfCareJournalStore.gratitudeFor(context, today) }
     val entries = remember(changes) { SelfCareJournalStore.gratitudeEntries(context) }
-    var draft by remember(changes) { mutableStateOf(todayGratitude) }
+    var draft by remember(changes, today) { mutableStateOf(todayGratitude) }
 
     SelfCareSection(title = "شي حلو اليوم") {
         Text(

@@ -59,7 +59,7 @@ internal fun SelfCareSleepSection(
 ) {
     val context = LocalContext.current
     val changes by SelfCareStore.changes.collectAsStateWithLifecycle()
-    val today = remember { LocalDate.now() }
+    val today = rememberTodayDate()
     val bedHour = remember(changes) { SelfCareStore.bedtimeHour(context) }
     val bedMinute = remember(changes) { SelfCareStore.bedtimeMinute(context) }
     val bedReminderStored = remember(changes) { SelfCareStore.bedtimeReminderEnabled(context) }
