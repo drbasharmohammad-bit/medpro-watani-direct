@@ -83,17 +83,36 @@ internal fun PdfReaderScope.restoreBackupBook(
     book: ReaderBackupCodec.BackupBook,
     currentKey: String
 ) {
-    val highlightAdapter = textHighlightAdapter
-    val namedAdapter = namedBookmarkAdapter
-    val hasLocal = runCatching {
+    if (hasLocalBackup(book)) return
+    writeBackupBookToPrefs(book)
+    // The open book itself: adopt the restored highlights into
+    // the live state (its prefs row was empty, so the open
+    // effect loaded nothing for it).
+    adoptRestoredBookIntoLiveState(book, currentKey)
+}
+
+/** Whether this device already holds anything for [book]:
+ * any highlights, named-bookmarks, bookmarks or last-page
+ * row means the restore must not overwrite local state
+ * (split out of [restoreBackupBook], 1.2.75 detekt cure). */
+internal fun PdfReaderScope.hasLocalBackup(book: ReaderBackupCodec.BackupBook): Boolean {
+    return runCatching {
         prefs.getString("texthighlights_${book.key}", null) != null ||
             prefs.getString("namedbookmarks_${book.key}", null) != null ||
             prefs.getString("bookmarks_${book.key}", null) != null ||
             prefs.contains("last_page_${book.key}")
     }.getOrNull() ?: false
-    if (hasLocal) return
+}
+
+/** Writes one restored book's rows into SharedPreferences
+ * (split out of [restoreBackupBook], 1.2.75 detekt cure):
+ * only the non-empty collections are written, and the
+ * last page is clamped inside the book's page range. */
+internal fun PdfReaderScope.writeBackupBookToPrefs(book: ReaderBackupCodec.BackupBook) {
     runCatching {
         val editor = prefs.edit()
+        val highlightAdapter = textHighlightAdapter
+        val namedAdapter = namedBookmarkAdapter
         if (book.highlights.isNotEmpty() && highlightAdapter != null) {
             editor.putString("texthighlights_${book.key}", highlightAdapter.toJson(book.highlights))
         }
@@ -111,9 +130,16 @@ internal fun PdfReaderScope.restoreBackupBook(
         }
         editor.apply()
     }
-    // The open book itself: adopt the restored highlights into
-    // the live state (its prefs row was empty, so the open
-    // effect loaded nothing for it).
+}
+
+/** Adopts a restored book into the open book's live state
+ * (split out of [restoreBackupBook], 1.2.75 detekt cure):
+ * only when this IS the open book, and only the lists the
+ * live state still has empty. */
+internal fun PdfReaderScope.adoptRestoredBookIntoLiveState(
+    book: ReaderBackupCodec.BackupBook,
+    currentKey: String
+) {
     if (book.key == currentKey) {
         if (textHighlights.isEmpty() && book.highlights.isNotEmpty()) {
             textHighlights = book.highlights

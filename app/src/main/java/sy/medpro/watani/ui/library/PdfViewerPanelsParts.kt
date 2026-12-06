@@ -32,7 +32,6 @@ import sy.medpro.watani.ui.theme.MaroonPrimary
 
 @Composable
 internal fun BoxScope.PdfHighlightPanel(scope: PdfReaderScope) {
-    with(scope) {
     // Text-highlight panel (1.2.38): a slim overlay row
     // under the top bar — the hint, the saved-highlights
     // list entry, undo, and the mode's ONE exit («إنهاء ✓»
@@ -42,26 +41,32 @@ internal fun BoxScope.PdfHighlightPanel(scope: PdfReaderScope) {
     // floating top bar — it never covers the page it annotates.
     // (1.2.75, P0-4) Both shapes carry the colour picker: four
     // dots; the next drag paints in the chosen colour.
-    if (textHighlightMode) {
-        val hint = when (textLayerState) {
-            TextLayerState.LOADING ->
-                "جارٍ تجهيز نص الكتاب… لحظات ويصير التظليل جاهزًا"
-            TextLayerState.UNAVAILABLE ->
-                "هذا الكتاب بلا طبقة نصية — التظليل غير متاح له"
-            TextLayerState.READY ->
-                if (selectionMissed) {
-                    "اسحب فوق كلمات النص مباشرة حتى يثبت التظليل"
-                } else {
-                    "اسحب فوق النص لتظليله — ولمس مظللة يحذفها"
-                }
-        }
-        if (isExpanded) {
+    if (scope.textHighlightMode) {
+        val hint = scope.highlightHint()
+        if (scope.isExpanded) {
             PdfHighlightSidePanel(scope, hint)
         } else {
             PdfHighlightTopRow(scope, hint)
         }
     }
-    }
+}
+
+/** The hint the highlight panel narrates (1.2.50): the text
+ * layer's state — still extracting, no text layer in this
+ * book, a selection that just missed, or the normal hint.
+ * Split out of [PdfHighlightPanel] (1.2.75 detekt cure) so
+ * the panel itself stays shallow. */
+internal fun PdfReaderScope.highlightHint(): String = when (textLayerState) {
+    TextLayerState.LOADING ->
+        "جارٍ تجهيز نص الكتاب… لحظات ويصير التظليل جاهزًا"
+    TextLayerState.UNAVAILABLE ->
+        "هذا الكتاب بلا طبقة نصية — التظليل غير متاح له"
+    TextLayerState.READY ->
+        if (selectionMissed) {
+            "اسحب فوق كلمات النص مباشرة حتى يثبت التظليل"
+        } else {
+            "اسحب فوق النص لتظليله — ولمس مظللة يحذفها"
+        }
 }
 
 /** The highlight panel's wide-window shape (1.2.75, tablet 20):

@@ -39,6 +39,22 @@ internal const val STREAM_SUBJECTS_FIELD = "subjects"
 internal const val STREAM_SECTIONS_FIELD = "sections"
 internal const val STREAM_YEARS_FIELD = "years"
 
+/** The six count maps one streaming pass over a section
+ * file fills (1.2.75 detekt cure): the maps used to be six
+ * separate [SectionScan] constructor parameters, which put
+ * the constructor over detekt's LongParameterList cap; they
+ * now travel as one holder, so the constructor takes seven
+ * parameters. A holder instance is never shared between
+ * scans — each [SectionScan] owns fresh empty maps. */
+internal class SectionScanMaps(
+    val arraySizes: MutableMap<String, Int> = mutableMapOf(),
+    val nestedArraySums: MutableMap<String, Int> = mutableMapOf(),
+    val nestedIntSums: MutableMap<String, Int> = mutableMapOf(),
+    val mapEntryCounts: MutableMap<String, Int> = mutableMapOf(),
+    val mapArraySums: MutableMap<String, Int> = mutableMapOf(),
+    val mapIntSums: MutableMap<String, Int> = mutableMapOf()
+)
+
 /** The counts one streaming pass over a section file collects. */
 internal class SectionScan(
     var topIsObject: Boolean = false,
@@ -47,13 +63,19 @@ internal class SectionScan(
     var topArrayAllObjects: Boolean = true,
     var declaredCount: Int? = null,
     var declaredTotal: Int? = null,
-    val arraySizes: MutableMap<String, Int> = mutableMapOf(),
-    val nestedArraySums: MutableMap<String, Int> = mutableMapOf(),
-    val nestedIntSums: MutableMap<String, Int> = mutableMapOf(),
-    val mapEntryCounts: MutableMap<String, Int> = mutableMapOf(),
-    val mapArraySums: MutableMap<String, Int> = mutableMapOf(),
-    val mapIntSums: MutableMap<String, Int> = mutableMapOf()
-)
+    val maps: SectionScanMaps = SectionScanMaps()
+) {
+    // Delegating views of [maps], so the existing readers keep
+    // their `scan.arraySizes` / `scan.mapIntSums` … spellings
+    // (and the KDoc links below keep resolving) — every view
+    // is the holder's own map, never a copy.
+    val arraySizes: MutableMap<String, Int> get() = maps.arraySizes
+    val nestedArraySums: MutableMap<String, Int> get() = maps.nestedArraySums
+    val nestedIntSums: MutableMap<String, Int> get() = maps.nestedIntSums
+    val mapEntryCounts: MutableMap<String, Int> get() = maps.mapEntryCounts
+    val mapArraySums: MutableMap<String, Int> get() = maps.mapArraySums
+    val mapIntSums: MutableMap<String, Int> get() = maps.mapIntSums
+}
 
 /**
  * One forward streaming pass over [file]; returns only the

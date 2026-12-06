@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -54,60 +55,7 @@ internal fun PdfReaderScope.PdfNamedBookmarksSection() {
             color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp
         )
     } else {
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.heightIn(max = 220.dp)
-        ) {
-            for ((folder, items) in namedBookmarks.groupBy { it.folderOrDefault }) {
-                item(key = "folder:$folder") {
-                    Text(
-                        folder,
-                        color = GoldAccent, fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                items(items, key = { "nb:${it.page}:${it.title}" }) { nb ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                scrollToPage(nb.page, animate = true)
-                                showBookmarks = false
-                            }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(
-                            Modifier
-                                .size(10.dp)
-                                .background(
-                                    highlightColorFor(nb.color, GoldAccent),
-                                    androidx.compose.foundation.shape.CircleShape
-                                )
-                        )
-                        Column(Modifier.weight(1f)) {
-                            Text(nb.title, color = Color.White, fontSize = 13.sp)
-                            Text(
-                                "صفحة ${nb.page + 1}",
-                                color = Color.White.copy(alpha = 0.6f),
-                                fontSize = 11.sp
-                            )
-                        }
-                        IconButton(onClick = {
-                            namedBookmarks = namedBookmarks - nb
-                            saveNamedBookmarks()
-                        }) {
-                            Icon(
-                                Icons.Default.Delete, null,
-                                tint = Color.White.copy(alpha = 0.7f),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        PdfNamedBookmarksList()
     }
     Button(
         onClick = {
@@ -118,6 +66,89 @@ internal fun PdfReaderScope.PdfNamedBookmarksSection() {
         modifier = Modifier.fillMaxWidth().height(36.dp)
     ) {
         Text("إضافة إشارة مسماة لهذه الصفحة", color = Color.Black, fontSize = 12.sp)
+    }
+}
+
+/** The grouped named-bookmarks list (split out of
+ * [PdfNamedBookmarksSection], 1.2.75 detekt cure, so the
+ * section itself stays under the long-method cap):
+ * one folder header per group, then its bookmarks. */
+@Composable
+internal fun PdfReaderScope.PdfNamedBookmarksList() {
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.heightIn(max = 220.dp)
+    ) {
+        for ((folder, items) in namedBookmarks.groupBy { it.folderOrDefault }) {
+            namedBookmarkFolderEntries(this@PdfNamedBookmarksList, folder, items)
+        }
+    }
+}
+
+/** One folder's entries in the grouped named-bookmarks
+ * list (split out of [PdfNamedBookmarksList], 1.2.75
+ * detekt cure, so the list itself stays shallow): the
+ * folder header plus the folder's bookmark rows. */
+internal fun LazyListScope.namedBookmarkFolderEntries(
+    scope: PdfReaderScope,
+    folder: String,
+    items: List<NamedBookmarkDto>
+) {
+    item(key = "folder:$folder") {
+        Text(
+            folder,
+            color = GoldAccent, fontSize = 12.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+    items(items, key = { "nb:${it.page}:${it.title}" }) { nb ->
+        scope.PdfNamedBookmarkRow(nb)
+    }
+}
+
+/** One named-bookmark row (split out of
+ * [PdfNamedBookmarksSection], 1.2.75 detekt cure): the
+ * colour dot, the title and page, and the delete button.
+ * Tapping the row jumps to the page and closes the panel. */
+@Composable
+internal fun PdfReaderScope.PdfNamedBookmarkRow(nb: NamedBookmarkDto) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable {
+                scrollToPage(nb.page, animate = true)
+                showBookmarks = false
+            }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            Modifier
+                .size(10.dp)
+                .background(
+                    highlightColorFor(nb.color, GoldAccent),
+                    androidx.compose.foundation.shape.CircleShape
+                )
+        )
+        Column(Modifier.weight(1f)) {
+            Text(nb.title, color = Color.White, fontSize = 13.sp)
+            Text(
+                "صفحة ${nb.page + 1}",
+                color = Color.White.copy(alpha = 0.6f),
+                fontSize = 11.sp
+            )
+        }
+        IconButton(onClick = {
+            namedBookmarks = namedBookmarks - nb
+            saveNamedBookmarks()
+        }) {
+            Icon(
+                Icons.Default.Delete, null,
+                tint = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 

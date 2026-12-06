@@ -79,24 +79,33 @@ internal suspend fun PdfReaderScope.applyHiResToVisiblePages(target: Int) {
         val visiblePages = listState.layoutInfo.visibleItemsInfo
             .map { it.index }
         for (page in (visiblePages + currentPage).distinct()) {
-            if (bitmapCache[page] != null && hiResApplied[page] != target) {
-                val bmp = renderPageBitmap(
-                    page,
-                    ReaderRenderMath.FALLBACK_SCALE,
-                    targetWidthPx = target,
-                    maxPixels = ReaderRenderMath.HIRES_MAX_PIXELS
-                )
-                if (bmp != null) {
-                    val old = bitmapCache[page]
-                    bitmapCache[page] = bmp
-                    // The replaced bitmap is recycled only
-                    // after the sharper one has had a frame
-                    // on screen (1.2.50) — no swap flicker.
-                    recycleAfterFrame(old, page, bmp)
-                    hiResApplied[page] = target
-                }
-            }
+            applyHiResToPage(page, target)
         }
+    }
+}
+
+/** One page of the hi-res re-render pass (split out of
+ * [applyHiResToVisiblePages], 1.2.75 detekt cure, so the
+ * pass itself stays shallow): a visible page whose bitmap
+ * is not yet at [target] gets a sharper render; the
+ * replaced bitmap is recycled only after the sharper one
+ * has had a frame on screen (1.2.50) — no swap flicker. */
+internal suspend fun PdfReaderScope.applyHiResToPage(page: Int, target: Int) {
+    val bmp = if (bitmapCache[page] != null && hiResApplied[page] != target) {
+        renderPageBitmap(
+            page,
+            ReaderRenderMath.FALLBACK_SCALE,
+            targetWidthPx = target,
+            maxPixels = ReaderRenderMath.HIRES_MAX_PIXELS
+        )
+    } else {
+        null
+    }
+    if (bmp != null) {
+        val old = bitmapCache[page]
+        bitmapCache[page] = bmp
+        recycleAfterFrame(old, page, bmp)
+        hiResApplied[page] = target
     }
 }
 
@@ -110,25 +119,55 @@ internal suspend fun PdfReaderScope.applyHiResToVisiblePages(target: Int) {
 internal suspend fun PdfReaderScope.renderTilesForVisiblePages(target: Int) {
     if (target > 0 && zoom >= ReaderRenderMath.TILE_MIN_ZOOM) {
         val visibleRows = listState.layoutInfo.visibleItemsInfo.map { it.index }
-        val visiblePages = if (spreadMode) {
-            visibleRows.flatMap { ReaderScrollMath.spreadPagesForRow(it, totalPages) }
-        } else {
-            visibleRows
-        }
+        val visiblePages = visibleTilePages(visibleRows)
         for (page in (visiblePages + currentPage).distinct()) {
-            val sizePt = pageSizesPt.getOrNull(page)
-            if (sizePt != null && sizePt.widthPt > 0 && sizePt.heightPt > 0) {
-                val fullHeight = (target.toLong() * sizePt.heightPt / sizePt.widthPt).toInt()
-                val grid = ReaderRenderMath.tileGrid(target, fullHeight)
-                tileGrids[page] = grid
-                for (tile in grid.allTiles()) {
-                    val key = "$page:${tile.col}:${tile.row}"
-                    if (tileCache[key] == null) {
-                        val bmp = renderPageTile(page, tile, grid.renderWidthPx, grid.renderHeightPx)
-                        if (bmp != null) tileCache[key] = bmp
-                    }
-                }
-            }
+            renderTilesForPage(page, target)
         }
+    }
+}
+
+/** The visible pages in tiling terms (split out of
+ * [renderTilesForVisiblePages], 1.2.75 detekt cure): in
+ * spread mode the visible items are rows, so their pages
+ * are translated before tiling, exactly like the eviction
+ * window; otherwise the visible items already are pages. */
+internal fun PdfReaderScope.visibleTilePages(visibleRows: List<Int>): List<Int> =
+    if (spreadMode) {
+        visibleRows.flatMap { ReaderScrollMath.spreadPagesForRow(it, totalPages) }
+    } else {
+        visibleRows
+    }
+
+/** One page of the deep-zoom tiling pass (split out of
+ * [renderTilesForVisiblePages], 1.2.75 detekt cure): the
+ * page is rendered in tiles — one bounded native render
+ * per tile, each drawn OVER the base bitmap so a missing
+ * tile never blanks the page. */
+internal suspend fun PdfReaderScope.renderTilesForPage(page: Int, target: Int) {
+    val sizePt = pageSizesPt.getOrNull(page)
+    if (sizePt != null && sizePt.widthPt > 0 && sizePt.heightPt > 0) {
+        val fullHeight = (target.toLong() * sizePt.heightPt / sizePt.widthPt).toInt()
+        val grid = ReaderRenderMath.tileGrid(target, fullHeight)
+        tileGrids[page] = grid
+        for (tile in grid.allTiles()) {
+            renderTile(page, tile, grid)
+        }
+    }
+}
+
+/** One tile of one page's tiling pass (split out of
+ * [renderTilesForPage], 1.2.75 detekt cure): a tile that
+ * is not cached yet is rendered and kept; the caller
+ * keeps the base bitmap for a tile that could not be
+ * rendered. */
+internal suspend fun PdfReaderScope.renderTile(
+    page: Int,
+    tile: ReaderRenderMath.TileRect,
+    grid: ReaderRenderMath.TileGrid
+) {
+    val key = "$page:${tile.col}:${tile.row}"
+    if (tileCache[key] == null) {
+        val bmp = renderPageTile(page, tile, grid.renderWidthPx, grid.renderHeightPx)
+        if (bmp != null) tileCache[key] = bmp
     }
 }

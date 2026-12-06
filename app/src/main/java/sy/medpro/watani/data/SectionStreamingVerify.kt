@@ -1,5 +1,6 @@
 package sy.medpro.watani.data
 
+import com.squareup.moshi.JsonDataException
 import java.io.File
 import java.io.IOException
 
@@ -24,8 +25,19 @@ internal object SectionStreamingVerify {
         val scan = try {
             scanSectionFile(file)
         } catch (e: IOException) {
+            // Malformed JSON surfaces here too: Moshi's
+            // JsonEncodingException extends IOException, and
+            // a missing/unreadable staged file is an
+            // IOException as well (FileNotFoundException).
             throw IllegalStateException("ملف القسم غير صالح — أعد التحميل.", e)
-        } catch (e: RuntimeException) {
+        } catch (e: JsonDataException) {
+            // Moshi's type-mismatch failure (a field of the
+            // wrong JSON type, a value where an object/array
+            // was expected): the only other failure a
+            // structurally well-formed scan can throw on a
+            // corrupt file. The scan's JsonReader use is
+            // peek-guarded and begin/end-balanced, so no
+            // other runtime failure is reachable from it.
             throw IllegalStateException("ملف القسم غير صالح — أعد التحميل.", e)
         }
         val family = SectionVerification.familyOf(path)
@@ -36,25 +48,12 @@ internal object SectionStreamingVerify {
 }
 
 /** Dispatch half A of [SectionStreamingVerify.verifySectionCountFile]:
- * the first root-pack families. Null when [family] is not one. */
+ * the first root-pack families. Null when [family] is not one.
+ * The per-family checks live in SectionStreamingVerifyHelpers
+ * (1.2.75 detekt cure) so this dispatch stays shallow. */
 private fun rootPackFileCountA(family: SectionFamily, scan: SectionScan): Int? = when (family) {
-    SectionFamily.CASES -> {
-        val declared = scan.declaredCount
-        val actual = scan.arraySizes[STREAM_CASES_FIELD] ?: 0
-        check(scan.topIsObject && declared != null) {
-            "خطأ في تطابق عدد الحالات الداخلي (المتوقع $declared والفعلي $actual)"
-        }
-        check(actual == declared) {
-            "خطأ في تطابق عدد الحالات الداخلي (المتوقع $declared والفعلي $actual)"
-        }
-        actual
-    }
-    SectionFamily.GUIDE -> {
-        if (!scan.topIsObject) error("ملف الدليل غير صالح — أعد التحميل.")
-        val actual = scan.arraySizes[STREAM_GROUPS_FIELD] ?: 0
-        check(actual > 0) { "ملف الدليل بلا مجموعات — أعد التحميل." }
-        actual
-    }
+    SectionFamily.CASES -> verifyCasesFileCount(scan)
+    SectionFamily.GUIDE -> verifyGuideFileCount(scan)
     SectionFamily.DDX -> verifyDeclaredAgainstArray(
         scan, STREAM_CASES_FIELD,
         "خطأ في تطابق عدد حالات التشخيص التفريقي الداخلي", false
@@ -67,15 +66,7 @@ private fun rootPackFileCountA(family: SectionFamily, scan: SectionScan): Int? =
         scan, STREAM_STATIONS_FIELD,
         "خطأ في تطابق عدد محطات الأوسكي الداخلي", true
     )
-    SectionFamily.ECG -> {
-        if (!scan.topIsObject) error("ملف كورس تخطيط القلب غير صالح — أعد التحميل.")
-        val patternCount = scan.arraySizes[STREAM_PATTERNS_FIELD] ?: 0
-        val stripCount = scan.arraySizes[STREAM_STRIPS_FIELD] ?: 0
-        check(patternCount > 0 || stripCount > 0) {
-            "ملف كورس تخطيط القلب بلا أنماط أو شرائط — أعد التحميل."
-        }
-        if (stripCount > 0) stripCount else patternCount
-    }
+    SectionFamily.ECG -> verifyEcgFileCount(scan)
     else -> null
 }
 
@@ -111,7 +102,9 @@ private fun rootPackFileCountB(family: SectionFamily, path: String, scan: Sectio
 
 /** The bank-shaped families of [SectionStreamingVerify
  * .verifySectionCountFile]; any other family reaching here is
- * UNKNOWN and is rejected with the distinct message. */
+ * UNKNOWN and is rejected with the distinct message. The
+ * per-family checks live in SectionStreamingVerifyHelpers
+ * (1.2.75 detekt cure) so this dispatch stays shallow. */
 private fun bankFamilyFileCount(family: SectionFamily, path: String, scan: SectionScan): Int = when (family) {
     SectionFamily.FIRST_AID -> verifyFirstAidFileCount(path, scan)
     SectionFamily.UWORLD_ENRICH -> verifyRecordsMapFileCount(
@@ -120,78 +113,26 @@ private fun bankFamilyFileCount(family: SectionFamily, path: String, scan: Secti
     SectionFamily.UWORLD_ENGLISH -> verifyRecordsMapFileCount(
         scan, "خطأ في تطابق عدد سجلات إنجليزية الأسئلة الداخلي"
     )
-    SectionFamily.DAWRA_SESSIONS -> {
-        check(scan.topIsArray && scan.topArrayCount > 0) {
-            "ملف الدورة المستقل بلا أسئلة — أعد التحميل."
-        }
-        scan.topArrayCount
-    }
-    SectionFamily.YEARS -> {
-        val declared = scan.declaredCount ?: 0
-        val actual = scan.nestedArraySums[nestedKey(STREAM_YEARS_FIELD, STREAM_QUESTIONS_FIELD)] ?: 0
-        check(actual > 0) {
-            "خطأ في تطابق عدد أسئلة السنوات الداخلي (المتوقع $declared والفعلي $actual)"
-        }
-        check(declared <= 0 || actual == declared) {
-            "خطأ في تطابق عدد أسئلة السنوات الداخلي (المتوقع $declared والفعلي $actual)"
-        }
-        actual
-    }
-    SectionFamily.SUBJECT -> {
-        val declared = scan.declaredCount ?: 0
-        val topicsCount = scan.nestedArraySums[nestedKey(STREAM_TOPICS_FIELD, STREAM_QUESTIONS_FIELD)] ?: 0
-        val sessionsCount = scan.nestedArraySums[nestedKey(STREAM_SESSIONS_FIELD, STREAM_QUESTIONS_FIELD)] ?: 0
-        val actual = if (topicsCount > 0) topicsCount else sessionsCount
-        check(scan.topIsObject && actual > 0) {
-            "خطأ في تطابق عدد أسئلة القسم الداخلي (المتوقع $declared والفعلي $actual)"
-        }
-        check(declared <= 0 || actual == declared) {
-            "خطأ في تطابق عدد أسئلة القسم الداخلي (المتوقع $declared والفعلي $actual)"
-        }
-        actual
-    }
+    SectionFamily.DAWRA_SESSIONS -> verifyTopArrayFileCount(
+        scan, "ملف الدورة المستقل بلا أسئلة — أعد التحميل."
+    )
+    SectionFamily.YEARS -> verifyYearsFileCount(scan)
+    SectionFamily.SUBJECT -> verifySubjectFileCount(scan)
     else -> error("عائلة ملف غير معروفة لهذا القسم — أعد التحميل.")
 }
 
 /** The First Aid family of [SectionStreamingVerify
  * .verifySectionCountFile], by path shape (same branches as
- * [SectionBankCounts.verifyFirstAidCount]). */
-private fun verifyFirstAidFileCount(path: String, scan: SectionScan): Int = when {
-    path.endsWith("index_step1.json") || path.endsWith("index_step2.json") ->
-        verifyDeclaredAgainstArray(
-            scan, STREAM_UNITS_FIELD,
-            "خطأ في تطابق عدد وحدات فهرس First Aid الداخلي", true
-        )
-    path == "firstaid/integration.json" -> verifyDeclaredAgainstArray(
-        scan, STREAM_LINKS_FIELD,
-        "خطأ في تطابق عدد روابط تكامل First Aid الداخلي", true
-    )
-    path == "firstaid/banks_step2.json" -> {
-        val declared = scan.declaredCount ?: 0
-        val actual = scan.nestedArraySums[nestedKey(STREAM_TESTS_FIELD, STREAM_QUESTIONS_FIELD)] ?: 0
-        check(scan.topIsObject && actual > 0) {
-            "خطأ في تطابق عدد أسئلة بنوك First Aid الداخلي (المتوقع $declared والفعلي $actual)"
-        }
-        check(declared <= 0 || actual == declared) {
-            "خطأ في تطابق عدد أسئلة بنوك First Aid الداخلي (المتوقع $declared والفعلي $actual)"
-        }
-        actual
-    }
-    path == "firstaid/step2bank_links.json" -> verifyLinksMapFileCount(
-        scan, "ملف روابط أسئلة Step 2 بلا روابط — أعد التحميل."
-    )
-    else -> verifyStep1BankFileCount(path, scan) ?: run {
-        val actual = scan.arraySizes[STREAM_QUIZ_FIELD] ?: 0
-        check(scan.topIsObject && actual > 0) {
-            "حزمة وحدة First Aid بلا أسئلة تدريب — أعد التحميل."
-        }
-        actual
-    }
-}
+ * [SectionBankCounts.verifyFirstAidCount]). The two path
+ * groups live in SectionStreamingVerifyHelpers (1.2.75
+ * detekt cure): the named paths (index / integration /
+ * Step 2 banks / links) and the Step 1 bank / unit paths. */
+private fun verifyFirstAidFileCount(path: String, scan: SectionScan): Int =
+    verifyFirstAidNamedFileCount(path, scan) ?: verifyFirstAidUnitFileCount(path, scan)
 
 /** The Step 1 bank paths of [verifyFirstAidFileCount]. Null when
  * [path] is not a Step 1 bank path. */
-private fun verifyStep1BankFileCount(path: String, scan: SectionScan): Int? = when {
+internal fun verifyStep1BankFileCount(path: String, scan: SectionScan): Int? = when {
     path == "firstaid/step1bank/index.json" -> {
         val declared = scan.declaredTotal ?: 0
         val actual = scan.nestedIntSums[nestedKey(STREAM_SUBJECTS_FIELD, STREAM_COUNT_FIELD)] ?: 0
@@ -242,7 +183,7 @@ private fun verifyExplanationsFileCount(path: String, scan: SectionScan): Int {
  * integration / Step 1 subject files). [label] is the message
  * stem; the expected/actual numbers are appended, exactly like
  * the String version. */
-private fun verifyDeclaredAgainstArray(
+internal fun verifyDeclaredAgainstArray(
     scan: SectionScan,
     field: String,
     label: String,
@@ -275,7 +216,7 @@ private fun verifyRecordsMapFileCount(scan: SectionScan, label: String): Int {
 
 /** The Step 1/2 links maps: the honest count is the total number
  * of question references across the unit and section maps. */
-private fun verifyLinksMapFileCount(scan: SectionScan, emptyMessage: String): Int {
+internal fun verifyLinksMapFileCount(scan: SectionScan, emptyMessage: String): Int {
     val actual = (scan.mapArraySums[STREAM_UNITS_FIELD] ?: 0) +
         (scan.mapArraySums[STREAM_SECTIONS_FIELD] ?: 0)
     check(scan.topIsObject && actual > 0) { emptyMessage }
@@ -284,4 +225,4 @@ private fun verifyLinksMapFileCount(scan: SectionScan, emptyMessage: String): In
 
 /** The scan-map key for a nested field inside the top-level
  * [field] array (`topics.questions`, `subjects.count`, …). */
-private fun nestedKey(field: String, inner: String): String = "$field.$inner"
+internal fun nestedKey(field: String, inner: String): String = "$field.$inner"
