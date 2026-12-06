@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -379,6 +380,12 @@ fun TopicSelectionScreen(
     onOpenEnglish: (String) -> Unit = {},
     isDownloading: Boolean = false,
     downloadProgress: Float = 0f,
+    // 1.2.77 (lag fix 1): lightweight topic index — topic names +
+    // question counts + session names/years + counts only, no
+    // question text — rendered when the full envelope has not been
+    // parsed (yet). Null = no index for these bytes (the screen
+    // then shows the loading state until the envelope lands).
+    subjectIndex: sy.medpro.watani.data.SubjectIndexEntry? = null,
     // «حسب السنوات» لمواد الجامعات (مواصفة الدكتور 23 Nov 2026):
     // مغلف سنوات المادة من ملفها المستقل
     // (dawrat_jami3at/<uni>_years/<subject>.json)، يُغذّي وضع
@@ -396,7 +403,24 @@ fun TopicSelectionScreen(
     // «حسب السنوات» (مواصفة الدكتور 21:51): المواد التي تحمل sessions[]
     // بالشاردة المنزّلة تعرض مبدّلًا بين عرض المواضيع (الأصلي، لا يتغير)
     // وعرض الجلسات. مادة بلا جلسات لا ترى المبدّل إطلاقًا — صفر انحدار.
-    val sessions = subjectEnvelope?.sessions ?: emptyList()
+    // 1.2.77 (lag fix 1): sessions render from the envelope when
+    // parsed, else from the lightweight index (same rows — the
+    // index sessions carry no questions, only their count, which
+    // is exactly what the row shows).
+    val sessions: List<sy.medpro.watani.data.SessionDto> = when {
+        subjectEnvelope?.sessions != null -> subjectEnvelope.sessions
+        subjectIndex?.sessions != null -> subjectIndex.sessions.map {
+            sy.medpro.watani.data.SessionDto(
+                id = it.id,
+                name = it.name,
+                year = it.year,
+                term = null,
+                questionCount = it.count,
+                questions = null
+            )
+        }
+        else -> emptyList()
+    }
     // Back-navigation fix (1.2.22): rememberSaveable — a plain
     // `remember` reset the toggle on return from a session quiz, so
     // the student who came from «حسب السنوات» landed back on the
@@ -453,7 +477,7 @@ fun TopicSelectionScreen(
                 .background(screenBackdrop())
                 .padding(16.dp)
         ) {
-            if (!downloaded || subjectEnvelope == null) {
+            if (!downloaded) {
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Center,
@@ -481,8 +505,36 @@ fun TopicSelectionScreen(
                         }
                     }
                 }
+            } else if (subjectEnvelope == null && subjectIndex == null) {
+                // 1.2.77 (lag fix 1): downloaded, but neither the
+                // envelope nor the lightweight index is ready yet —
+                // the section IS downloaded, so this is a loading
+                // state, never a download prompt: the old branch
+                // showed «القسم غير محمل» + a download button here
+                // while the parse was still running.
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("جارٍ تحميل المادة…", fontWeight = FontWeight.Bold)
+                }
             } else {
-                val topics = subjectEnvelope.topics ?: emptyList()
+                // 1.2.77 (lag fix 1): topic rows render from the
+                // envelope when parsed, else from the lightweight
+                // index (name + count only) — the same compact
+                // cards either way.
+                val topicRows: List<Pair<String, Int>> = when {
+                    subjectEnvelope?.topics != null -> subjectEnvelope.topics.map {
+                        (it.name ?: "موضوع") to (it.questions?.size ?: 0)
+                    }
+                    subjectIndex?.topics != null -> subjectIndex.topics.map {
+                        (it.name ?: "موضوع") to it.count
+                    }
+                    else -> emptyList()
+                }
                 // ترتيب السنوات: ترتيب البيانات نفسه، ودلو «دورات قديمة»
                 // (بلا سنة) أخيرًا دائمًا — فرز مستقر يبقي بقية الجلسات
                 // بترتيب الشاردة كما هي.
@@ -647,23 +699,22 @@ fun TopicSelectionScreen(
                         }
                     } else if (mediumWidth) {
                     // Tablet 1.2.75: two topic cards per row at ≥600 dp.
-                    val topicRows = topics.chunked(2)
-                    items(topicRows, key = { it.first().name ?: "" }) { row ->
+                    items(topicRows.chunked(2), key = { it.first().first }) { row ->
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            row.forEach { topic ->
+                            row.forEach { (name, count) ->
                                 Box(modifier = Modifier.weight(1f)) {
-                                    TopicRowCard(topic.name ?: "موضوع", topic.questions?.size ?: 0) { onTopicClick(topic.name ?: "") }
+                                    TopicRowCard(name, count) { onTopicClick(name) }
                                 }
                             }
                             if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                     } else {
-                    items(topics) { topic ->
-                        TopicRowCard(topic.name ?: "موضوع", topic.questions?.size ?: 0) { onTopicClick(topic.name ?: "") }
+                    items(topicRows) { (name, count) ->
+                        TopicRowCard(name, count) { onTopicClick(name) }
                     }
                     }
                 }

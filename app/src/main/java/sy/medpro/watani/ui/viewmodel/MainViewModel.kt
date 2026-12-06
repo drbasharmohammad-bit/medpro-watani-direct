@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -29,6 +30,7 @@ import sy.medpro.watani.data.ManifestFileEntry
 import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.SectionIndex
 import sy.medpro.watani.data.SubjectEnvelope
+import sy.medpro.watani.data.SubjectIndexEntry
 import sy.medpro.watani.data.UworldStatsDto
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.data.WorkerActivationApi
@@ -94,6 +96,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         fetchManifest()
+        // 1.2.77 (lag fix 3): evaluate the device gate ONCE, on IO,
+        // at app start and cache the verdict — quiz taps read the
+        // cache (gateDecision()) instead of re-running PackageManager
+        // IPC + root-path probes on Main on every tap.
+        viewModelScope.launch(Dispatchers.IO) {
+            sy.medpro.watani.ui.security.RestrictedContentGate.warmUp(
+                getApplication<Application>().applicationContext
+            )
+        }
     }
 
     fun fetchManifest() {
@@ -210,7 +221,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // شاردتها ويُعرَض بالحالة فقط إن وُجد بالمانيفست — لغير
         // عائلة الجامعات يرجع yearsPathFor بـnull فلا أثر إطلاقًا.
         val yearsPath = yearsPathFor(path)?.takeIf { uiStateFlow.value.files.containsKey(it) }
-        uiStateFlow.update { it.copy(subjectYearsPath = yearsPath) }
+        // 1.2.77 (lag fix 1): the previous subject's lightweight
+        // index must not flash on the new subject's screen — the
+        // topic effect loads this subject's own index right after.
+        uiStateFlow.update { it.copy(subjectYearsPath = yearsPath, subjectIndex = null) }
         viewModelScope.launch {
             navigateTo(ScreenState.TopicSelection(path, subjectName))
         }
@@ -261,16 +275,53 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return loaded
     }
 
+    /**
+     * 1.2.77 (lag fix 2): lands background solve-rate stats on the
+     * quiz they were fetched for — the current screen and any copy
+     * of it in the back stack — and nowhere else. Matching is by
+     * title + source path, not full equality: the UWorld language
+     * toggle remaps the questions, and full equality would drop
+     * the update after a toggle. A quiz the student already left
+     * (no match) simply never receives them.
+     */
+    private fun applyQuestionStats(quiz: ScreenState.Quiz, stats: Map<String, UworldStatsDto>) {
+        fun updated(screen: ScreenState): ScreenState {
+            val current = screen as? ScreenState.Quiz
+            return if (current != null && current.title == quiz.title && current.sourcePath == quiz.sourcePath) {
+                current.copy(questionStats = stats)
+            } else {
+                screen
+            }
+        }
+        uiStateFlow.update { current ->
+            current.copy(
+                screenState = updated(current.screenState),
+                backStack = current.backStack.map { updated(it) }
+            )
+        }
+    }
+
+    /**
+     * 1.2.77 (lag fix 3): the cached device-gate verdict (evaluated
+     * once on IO at app start, re-evaluated only when the build
+     * changes) — the quiz taps below read this, never the
+     * synchronous RestrictedContentGate.check on Main.
+     */
+    private suspend fun gateDecision(): sy.medpro.watani.ui.security.RestrictedContentGate.GateDecision =
+        sy.medpro.watani.ui.security.RestrictedContentGate.checkCached(
+            getApplication<Application>().applicationContext
+        )
+
     fun openTopicQuiz(path: String, topicName: String) {
         viewModelScope.launch {
-            // M8: re-check the device gate at quiz entry (a debugger
-            // attached mid-session is caught here, not only at tab entry).
+            // M8: the device gate applies at quiz entry — 1.2.77
+            // reads the verdict cached at app start (gateDecision),
+            // not a fresh Main-thread evaluation per tap; a debugger
+            // attached mid-session is caught at the next app start.
             // The quiz only opens restricted bank content, so the gate
             // applies whenever the path is restricted.
             if (WorkerActivationApi.requiresActivation(path)) {
-                val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(
-                    getApplication<Application>().applicationContext
-                )
+                val gate = gateDecision()
                 if (!gate.allowed) {
                     uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
                     return@launch
@@ -305,20 +356,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // not only uworld/ (the enrichment load above stays
             // exactly as it is: UWorld figures still come from the
             // dormant uwenrich files).
-            val questionStats = loadQuestionStats(path, questions)
-            navigateTo(
-                ScreenState.Quiz(
-                    topicName,
-                    questions,
-                    sourcePath = path,
-                    subjectName = envelope?.subjectName,
-                    ltr = path.startsWith("questions_en/"),
-                    enrichment = enrichment,
-                    questionStats = questionStats,
-                    english = english,
-                    baseQuestions = questions
-                )
+            //
+            // 1.2.77 (lag fix 2): the quiz opens the moment its
+            // questions are ready — the stats are enrichment, not a
+            // gate, so they must never hold the navigation hostage
+            // behind a live network call. A cache hit still rides
+            // along immediately; a miss loads in the background and
+            // lands on the open quiz when it arrives.
+            val cachedStats = statsCache[path]
+            val quiz = ScreenState.Quiz(
+                topicName,
+                questions,
+                sourcePath = path,
+                subjectName = envelope?.subjectName,
+                ltr = path.startsWith("questions_en/"),
+                enrichment = enrichment,
+                questionStats = cachedStats ?: emptyMap(),
+                english = english,
+                baseQuestions = questions
             )
+            navigateTo(quiz)
+            if (cachedStats == null) {
+                viewModelScope.launch {
+                    val stats = loadQuestionStats(path, questions)
+                    if (stats.isNotEmpty()) applyQuestionStats(quiz, stats)
+                }
+            }
         }
     }
 
@@ -361,9 +424,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun openSessionQuiz(path: String, sessionKey: String, sessionName: String, subjectName: String) {
         viewModelScope.launch {
             if (WorkerActivationApi.requiresActivation(path)) {
-                val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(
-                    getApplication<Application>().applicationContext
-                )
+                val gate = gateDecision()
                 if (!gate.allowed) {
                     uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
                     return@launch
@@ -377,16 +438,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val session = envelope?.sessions?.firstOrNull { (it.id ?: it.name ?: "") == sessionKey }
                 ?: envelope?.sessions?.firstOrNull { it.name == sessionName }
             val questions = session?.questions ?: emptyList()
-            navigateTo(
-                ScreenState.Quiz(
-                    sessionName,
-                    questions,
-                    sourcePath = path,
-                    subjectName = envelope?.subjectName,
-                    ltr = path.startsWith("questions_en/"),
-                    questionStats = loadQuestionStats("$path#$sessionKey", questions)
-                )
+            // 1.2.77 (lag fix 2): navigate first, stats in the
+            // background — see openTopicQuiz.
+            val cacheKey = "$path#$sessionKey"
+            val cachedStats = statsCache[cacheKey]
+            val quiz = ScreenState.Quiz(
+                sessionName,
+                questions,
+                sourcePath = path,
+                subjectName = envelope?.subjectName,
+                ltr = path.startsWith("questions_en/"),
+                questionStats = cachedStats ?: emptyMap()
             )
+            navigateTo(quiz)
+            if (cachedStats == null) {
+                viewModelScope.launch {
+                    val stats = loadQuestionStats(cacheKey, questions)
+                    if (stats.isNotEmpty()) applyQuestionStats(quiz, stats)
+                }
+            }
         }
     }
 
@@ -406,9 +476,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         viewModelScope.launch {
             if (WorkerActivationApi.requiresActivation(yearsPath)) {
-                val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(
-                    getApplication<Application>().applicationContext
-                )
+                val gate = gateDecision()
                 if (!gate.allowed) {
                     uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
                     return@launch
@@ -420,16 +488,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             val envelope = repository.getYearsEnvelope(yearsPath)
             val questions = questionsForYear(envelope, year)
-            navigateTo(
-                ScreenState.Quiz(
-                    yearName,
-                    questions,
-                    sourcePath = yearsPath,
-                    subjectName = envelope?.subjectName,
-                    ltr = yearsPath.startsWith("questions_en/"),
-                    questionStats = loadQuestionStats("$yearsPath#$year", questions)
-                )
+            // 1.2.77 (lag fix 2): navigate first, stats in the
+            // background — see openTopicQuiz.
+            val cacheKey = "$yearsPath#$year"
+            val cachedStats = statsCache[cacheKey]
+            val quiz = ScreenState.Quiz(
+                yearName,
+                questions,
+                sourcePath = yearsPath,
+                subjectName = envelope?.subjectName,
+                ltr = yearsPath.startsWith("questions_en/"),
+                questionStats = cachedStats ?: emptyMap()
             )
+            navigateTo(quiz)
+            if (cachedStats == null) {
+                viewModelScope.launch {
+                    val stats = loadQuestionStats(cacheKey, questions)
+                    if (stats.isNotEmpty()) applyQuestionStats(quiz, stats)
+                }
+            }
         }
     }
 
@@ -670,7 +747,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         var blocked = false
         if (representativePath != null && WorkerActivationApi.isRestrictedPath(representativePath)) {
-            val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(context)
+            val gate = gateDecision()
             if (!gate.allowed) {
                 uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
                 blocked = true
@@ -747,7 +824,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 1.2.77 (lag fix 1): loads the persisted lightweight index for
+     * [path] into [UiState.subjectIndex] and returns it — null when
+     * no index was built from the bytes the registry currently
+     * holds (never parsed, or re-downloaded since). A synchronous
+     * prefs read, main-safe exactly like the session-counts index
+     * read the «دورة كاملة» list already does on Main.
+     */
+    fun loadSubjectIndex(path: String): SubjectIndexEntry? {
+        val index = repository.subjectIndexEntry(path)
+        uiStateFlow.update { it.copy(subjectIndex = index) }
+        return index
+    }
+
+    /**
+     * 1.2.77 (lag fix 1): the topic screen renders from the
+     * lightweight subject index, so the warm calls from
+     * MainActivity / the topic host must NOT pay a full parse when
+     * the index already serves the screen — they get null fast and
+     * the screen reads the index. The full envelope still parses
+     * (through the repository, with in-flight dedup) when no index
+     * exists, and on every quiz open through the repository calls
+     * below — the only places that need the questions themselves.
+     */
     suspend fun getSubjectEnvelope(path: String): SubjectEnvelope? {
+        if (repository.subjectIndexEntry(path) != null) return null
         return repository.getSubjectEnvelope(path)
     }
 

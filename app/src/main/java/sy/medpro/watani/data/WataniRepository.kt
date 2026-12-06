@@ -269,6 +269,11 @@ class WataniRepository(context: Context) {
          * (1.2.48, performance item 3 — see [sessionCountsIndexEntry]). */
         const val SESSION_COUNTS_PREFS = "watani_session_counts_index"
 
+        /** Prefs file of the persisted lightweight subject index
+         * (1.2.77, lag fix 1 — see [subjectIndexEntry]): topic
+         * names + counts and session names/years + counts only. */
+        const val SUBJECT_INDEX_PREFS = "watani_subject_index"
+
         /** Process-wide parsed-pack cache (1.2.48, performance list
          * item 1 — search indexes instead of full scans): the small
          * section packs (cases, ddx, osce, ecg, library…) used to be
@@ -470,6 +475,8 @@ class WataniRepository(context: Context) {
     suspend fun getSubjectEnvelope(path: String): SubjectEnvelope? = pack.getSubjectEnvelope(path)
 
     fun sessionCountsIndexEntry(path: String): SessionCountsIndexEntry? = pack.sessionCountsIndexEntry(path)
+
+    fun subjectIndexEntry(path: String): SubjectIndexEntry? = pack.subjectIndexEntry(path)
 
     suspend fun getDawraSessionRecords(path: String): List<DawraSessionQuestionDto>? = pack.getDawraSessionRecords(path)
 

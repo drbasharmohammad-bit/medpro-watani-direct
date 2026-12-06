@@ -1,6 +1,7 @@
 package sy.medpro.watani.ui.viewmodel
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -37,19 +38,46 @@ private suspend fun MainViewModel.runSectionDownload(
     entry: ManifestFileEntry,
     twin: Pair<String, ManifestFileEntry>?
 ): Result<Int> {
+    // 1.2.77 (lag fix 4): the copy loop reports progress per 8 KB
+    // chunk — ~1,400 reports for one subject — and every report
+    // used to rewrite uiStateFlow (a full state copy + broadcast
+    // that re-evaluates the composed screens). Emit only when the
+    // value moved >= 1% or >= 200 ms elapsed since the last emit
+    // (plus always the final 100%), so the bar still moves smoothly
+    // while the UI stops churning. Throttle at the state-update
+    // point only: buffer size and resume logic are untouched. The
+    // initial 0% was already published by downloadSectionBody, so
+    // the first emit waits for real movement.
+    var lastEmittedAtMs = SystemClock.uptimeMillis()
+    var lastEmittedProgress = 0f
+    val shouldEmit: (Float) -> Boolean = { progress ->
+        val now = SystemClock.uptimeMillis()
+        val due = progress >= 1f ||
+            progress - lastEmittedProgress >= DOWNLOAD_PROGRESS_MIN_STEP ||
+            now - lastEmittedAtMs >= DOWNLOAD_PROGRESS_MIN_INTERVAL_MS
+        if (due) {
+            lastEmittedProgress = progress
+            lastEmittedAtMs = now
+        }
+        due
+    }
     return if (twin != null) {
         repository.downloadSectionPair(path, entry, twin.first, twin.second) { p ->
-            uiStateFlow.update { st ->
-                st.copy(
-                    downloadingProgress = st.downloadingProgress +
-                        (path to (p * 2f).coerceAtMost(1f)) +
-                        (twin.first to ((p - 0.5f) * 2f).coerceIn(0f, 1f))
-                )
+            if (shouldEmit(p)) {
+                uiStateFlow.update { st ->
+                    st.copy(
+                        downloadingProgress = st.downloadingProgress +
+                            (path to (p * 2f).coerceAtMost(1f)) +
+                            (twin.first to ((p - 0.5f) * 2f).coerceIn(0f, 1f))
+                    )
+                }
             }
         }
     } else {
         repository.downloadSection(path, entry) { p ->
-            uiStateFlow.update { st -> st.copy(downloadingProgress = st.downloadingProgress + (path to p)) }
+            if (shouldEmit(p)) {
+                uiStateFlow.update { st -> st.copy(downloadingProgress = st.downloadingProgress + (path to p)) }
+            }
         }
     }
 }

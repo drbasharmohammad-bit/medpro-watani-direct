@@ -54,6 +54,14 @@ data class UiState(
      * إن وُجد الملف بالمانيفست فعلًا — null لكل مادة بلا ملف سنوات
      * ولكل العائلات الأخرى، فلا وضع «حسب السنوات» عندها إطلاقًا. */
     val subjectYearsPath: String? = null,
+    /** 1.2.77 (lag fix 1): the lightweight topic index of the open
+     * subject (topic names + counts, session names/years + counts —
+     * no question text), read synchronously from prefs when the
+     * topic screen opens. The screen renders from this instantly
+     * while the full envelope is still unparsed; null while no
+     * index was built for these bytes, or between subjects
+     * ([openSubject] clears it). */
+    val subjectIndex: sy.medpro.watani.data.SubjectIndexEntry? = null,
     val screenState: ScreenState = ScreenState.Home
 )
 

@@ -1,7 +1,14 @@
 package sy.medpro.watani.data
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -68,7 +75,49 @@ class WataniPackRepository internal constructor(
 
     internal var questionIdIndexFingerprint: String? = null
 
-    suspend fun getSubjectEnvelope(path: String): SubjectEnvelope? = withContext(Dispatchers.IO) {
+    // 1.2.77 (lag fix 1) — in-flight dedup: one subject entry used
+    // to fire three concurrent getSubjectEnvelope calls for the same
+    // path (the warm call, the explanation prefetch, the topic
+    // screen effect), each missing the cold cache and re-reading +
+    // decrypting + re-parsing the whole shard (up to ~11 MB). The
+    // first call now owns the parse; later calls for the same path
+    // await its Deferred instead of parsing again. The scope is
+    // process-lifetime (this repository lives as long as the app)
+    // and supervised, so a caller cancelling its wait never cancels
+    // the shared parse — it keeps running for the other waiters.
+    private val envelopeInFlightScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val envelopeInFlightMutex = Mutex()
+    private val envelopeInFlight = mutableMapOf<String, Deferred<SubjectEnvelope?>>()
+
+    suspend fun getSubjectEnvelope(path: String): SubjectEnvelope? {
+        val deferred = envelopeInFlightMutex.withLock {
+            envelopeInFlight.getOrPut(path) {
+                envelopeInFlightScope.async { loadSubjectEnvelope(path) }
+            }
+        }
+        return try {
+            deferred.await()
+        } finally {
+            // NonCancellable: a waiter cancelled mid-parse must still
+            // drop a COMPLETED entry — otherwise the next call after
+            // a re-download could reuse this parse of the old bytes.
+            // An entry still in flight is left alone for its other
+            // waiters (isCompleted is false).
+            withContext(NonCancellable) {
+                envelopeInFlightMutex.withLock {
+                    if (envelopeInFlight[path] == deferred && deferred.isCompleted) {
+                        envelopeInFlight.remove(path)
+                    }
+                }
+            }
+        }
+    }
+
+    /** The pre-1.2.77 body of [getSubjectEnvelope], verbatim — the
+     * read + decrypt + full Moshi parse of one subject shard, its
+     * cache stamp, and the two light indexes built from the same
+     * parse. Called only through the in-flight dedup above. */
+    private suspend fun loadSubjectEnvelope(path: String): SubjectEnvelope? = withContext(Dispatchers.IO) {
         try {
             // 1.2.72 (diagnosed from CI: Performance1248's intermittent
             // AssertionError): same M2 race getYearsEnvelope's comment
@@ -98,6 +147,11 @@ class WataniPackRepository internal constructor(
                 // كاملة» list never has to parse this body again
                 // just to count its sessions.
                 persistSessionCountsIndex(path, registryHash, parsed)
+                // 1.2.77 (lag fix 1): the lightweight topic index
+                // (names + counts only) from the same parse, so the
+                // topic screen renders instantly next entry with no
+                // full parse at all.
+                persistSubjectIndex(path, registryHash, parsed)
             }
             parsed
         } catch (e: Exception) {
@@ -148,6 +202,69 @@ class WataniPackRepository internal constructor(
             )
             val json = moshi.adapter(SessionCountsIndexEntry::class.java).toJson(entry)
             sessionCountsPrefs.edit().putString(path, "$registryHash\n$json").apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    private val subjectIndexPrefs by lazy {
+        context.getSharedPreferences(WataniRepository.SUBJECT_INDEX_PREFS, Context.MODE_PRIVATE)
+    }
+
+    /** The persisted lightweight topic index for the shard at
+     * [path] — topic names + question counts + session names/years
+     * + counts, no question text — or null when no entry was built
+     * from the bytes the downloaded-sections registry currently
+     * holds for the path (never parsed, hash moved on after a
+     * re-download, or the entry is unreadable). Cheap and
+     * synchronous: two prefs reads, no file I/O, no parse of the
+     * shard body — the topic screen renders from this instantly. */
+    fun subjectIndexEntry(path: String): SubjectIndexEntry? {
+        val registryHash = host.downloadedSectionsState.value
+            .firstOrNull { it.sectionPath == path }?.hash
+        return try {
+            val raw = registryHash?.let { subjectIndexPrefs.getString(path, null) }
+            if (raw == null || raw.substringBefore('\n') != registryHash) {
+                null
+            } else {
+                moshi.adapter(SubjectIndexEntry::class.java)
+                    .fromJson(raw.substringAfter('\n'))
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Builds/persists the lightweight topic index for a freshly
+     * parsed subject [envelope], stamped with the registry
+     * [registryHash] of the bytes it was parsed from (same
+     * invalidation as the session-count index). Best-effort: a
+     * failure here only means the next topic entry falls back to
+     * the full envelope. */
+    private fun persistSubjectIndex(
+        path: String,
+        registryHash: String,
+        envelope: SubjectEnvelope
+    ) {
+        try {
+            val entry = SubjectIndexEntry(
+                subjectName = envelope.subjectName,
+                topics = envelope.topics.orEmpty().map {
+                    SubjectIndexTopic(
+                        name = it.name,
+                        count = it.questions?.size ?: 0
+                    )
+                },
+                sessions = envelope.sessions.orEmpty().map {
+                    SubjectIndexSession(
+                        id = it.id,
+                        name = it.name,
+                        year = it.year,
+                        count = it.questions?.size ?: it.questionCount ?: 0
+                    )
+                }
+            )
+            val json = moshi.adapter(SubjectIndexEntry::class.java).toJson(entry)
+            subjectIndexPrefs.edit().putString(path, "$registryHash\n$json").apply()
         } catch (_: Exception) {
         }
     }
