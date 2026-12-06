@@ -10,12 +10,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -31,13 +28,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
-import com.squareup.moshi.Types
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -47,59 +40,6 @@ import sy.medpro.watani.data.PdfPagePoints
 import sy.medpro.watani.data.SearchHit
 import sy.medpro.watani.ui.isExpandedWidth
 import java.util.concurrent.Executors
-
-/** Hard cap on simultaneously held page bitmaps (build 1.2.37):
- * the cache keeps the visible pages ±1 plus at most one
- * zoom-resolution replacement per visible page — never more
- * than this many bitmaps alive; eviction always recycles.
- * (1.2.52: the cap rose from 4 to 6 because the vertical stack
- * legitimately shows more pages at once than the old pager —
- * a tall page plus parts of both neighbours, with one more
- * composed beyond each edge. The per-bitmap pixel budgets are
- * unchanged, so the worst case grows by the same pages the
- * student can actually see.) */
-internal const val READER_MAX_CACHED_BITMAPS = 6
-
-/** Fallback page size (A4 points) for a page whose size the
- * engine could not report — layout only; the render itself
- * always uses the page's real size (build 1.2.52). */
-internal const val DEFAULT_PAGE_WIDTH_PT = 595
-internal const val DEFAULT_PAGE_HEIGHT_PT = 842
-
-/** The seam between stacked pages in the vertical reader
- * (build 1.2.52): enough to read as a page boundary while
- * scrolling, never a layout band. */
-internal const val READER_PAGE_GAP_DP = 6
-
-/** Settle delay before a zoom level earns its hi-res re-render
- * (1.2.46): pinch movements stream zoom values continuously, and
- * only the level the student actually stops at is rendered. */
-internal const val READER_HIRES_DEBOUNCE_MS = 250L
-
-/** How long the "drag over the words themselves" hint stays in
- * the highlight panel after a selection matched nothing
- * (1.2.50). */
-internal const val SELECTION_MISS_HINT_MS = 2500L
-
-/**
- * Whether the book's text layer — the extracted words that
- * search and yellow text highlighting run on — is still
- * extracting, ready, or absent (1.2.50). Before this the two
- * non-ready states were the same null: the highlight pen
- * simply did not exist while extraction ran (or after it
- * failed), with no explanation to the student.
- */
-enum class TextLayerState { LOADING, READY, UNAVAILABLE }
-
-// Catch convention (docs/CATCH_CONVENTION.md §1.1): S9 documented keep — uid failure degrades to the signed-out "" suffix for reading-progress prefs only.
-@Suppress("SwallowedException", "TooGenericExceptionCaught")
-private fun getFirebaseUid(): String {
-    return try {
-        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: ""
-    } catch (e: Exception) {
-        ""
-    }
-}
 
 /**
  * Book reader, fixed (Oct 2026): the old version rendered one page at a time
@@ -250,52 +190,24 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     // runCatching-wrapped: on ANY failure the adapter is null, marking
     // persistence is disabled for this session (loads yield empty,
     // saves no-op) and the book still opens normally.
-    val highlightAdapter = remember {
-        runCatching {
-            sy.medpro.watani.security.NetworkFactory.moshi
-                .adapter<List<HighlightStrokeDto>>(
-                    Types.newParameterizedType(List::class.java, HighlightStrokeDto::class.java)
-                )
-        }.getOrNull()
-    }
+    val highlightAdapter = rememberHighlightAdapter()
     // 1.2.38: no stroke state and no stroke saving remain — the
     // adapter above is kept ONLY so the open effect can parse-and-
     // ignore legacy payloads (see the load block below).
 
     // Shape/text annotations (outer scope so the open effect restores them).
-    val annotationAdapter = remember {
-        runCatching {
-            sy.medpro.watani.security.NetworkFactory.moshi
-                .adapter<List<PdfAnnotationDto>>(
-                    Types.newParameterizedType(List::class.java, PdfAnnotationDto::class.java)
-                )
-        }.getOrNull()
-    }
+    val annotationAdapter = rememberAnnotationAdapter()
     // 1.2.38: same parse-and-ignore treatment as the strokes — no
     // annotation state or saving remains in the reader.
 
     // Text highlights (1.2.37): whole-word highlights from the PDF
     // text layer, persisted per book like the strokes/annotations.
-    val textHighlightAdapter = remember {
-        runCatching {
-            sy.medpro.watani.security.NetworkFactory.moshi
-                .adapter<List<TextHighlightDto>>(
-                    Types.newParameterizedType(List::class.java, TextHighlightDto::class.java)
-                )
-        }.getOrNull()
-    }
+    val textHighlightAdapter = rememberTextHighlightAdapter()
     var textHighlights by remember { mutableStateOf<List<TextHighlightDto>>(emptyList()) }
 
     // (1.2.75) Named bookmarks (P2-5): same crash armor as the
     // marking adapters — a bad adapter never blocks opening.
-    val namedBookmarkAdapter = remember {
-        runCatching {
-            sy.medpro.watani.security.NetworkFactory.moshi
-                .adapter<List<NamedBookmarkDto>>(
-                    Types.newParameterizedType(List::class.java, NamedBookmarkDto::class.java)
-                )
-        }.getOrNull()
-    }
+    val namedBookmarkAdapter = rememberNamedBookmarkAdapter()
     var namedBookmarks by remember { mutableStateOf<List<NamedBookmarkDto>>(emptyList()) }
     var showNamedBookmarkDialog by remember { mutableStateOf(false) }
     // P0-2 thumbnails: the lazy thumb cache (page -> bitmap).
@@ -351,77 +263,21 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     // adapters: creation is runCatching-wrapped and nullable, every
     // read/write is runCatching-guarded — a corrupt recents payload
     // degrades to an empty list and never blocks opening a book.
-    val recentAdapter = remember {
-        runCatching {
-            sy.medpro.watani.security.NetworkFactory.moshi
-                .adapter<List<ReaderRecentDto>>(
-                    Types.newParameterizedType(List::class.java, ReaderRecentDto::class.java)
-                )
-        }.getOrNull()
-    }
+    val recentAdapter = rememberRecentAdapter()
     var recents by remember { mutableStateOf<List<ReaderRecentDto>>(emptyList()) }
 
-    // Display mode (1.2.37): a READER-WIDE tri-state preference —
-    // NORMAL / WARM (sepia paper) / NIGHT (inversion) — stored under
-    // "reader_display_mode". Migration: the old boolean key
-    // "reader_night_mode" seeds the first value (true -> NIGHT) and
-    // is kept in sync on every change for downgrade safety. Filters
-    // apply ONLY to the page bitmap; the chrome and every marking
-    // layer stay exactly as they are in all three modes.
-    var displayMode by remember {
-        mutableStateOf(
-            runCatching { prefs.getString("reader_display_mode", null) }.getOrNull()
-                ?: if (prefs.getBoolean("reader_night_mode", false)) "NIGHT" else "NORMAL"
-        )
-    }
-    val nightMode = displayMode == "NIGHT"
-    val warmMode = displayMode == "WARM"
-    // Girl mode (1.2.66, doctor's scope): warm-pink paper and a
-    // PINK highlighter inside this mode only. The yellow highlighter
-    // stays the only marker in light/dark, and the reader's own
-    // WARM/NIGHT display modes keep their exact look — the pink
-    // paper applies to the NORMAL display mode.
     val girlReader = sy.medpro.watani.ui.theme.wataniGirlTheme()
-    val girlPaperMode = girlReader && displayMode == "NORMAL"
-    val highlightMarkColor = if (girlReader) sy.medpro.watani.ui.theme.GirlPetalMid else sy.medpro.watani.ui.theme.ReaderHighlightYellow
+    val readerDisplay = rememberReaderDisplay(prefs, girlReader)
+    var displayMode by readerDisplay.mode
+    val nightMode = readerDisplay.nightMode
+    val warmMode = readerDisplay.warmMode
+    val girlPaperMode = readerDisplay.girlPaperMode
+    val highlightMarkColor = readerDisplay.highlightMarkColor
+    val pageColorFilter = readerDisplay.pageColorFilter
     // (1.2.75, P0-4) Girl mode keeps its pink highlighter as the
     // default colour; the colour picker can still change it.
     LaunchedEffect(girlReader) {
         if (girlReader) pendingHighlightColor = HighlightColor.PINK
-    }
-    @Suppress("MagicNumber") val nightColorFilter = remember { // D4: the 255f offsets ARE the published inversion matrix
-        ColorFilter.colorMatrix(
-            ColorMatrix(
-                floatArrayOf(
-                    -1f, 0f, 0f, 0f, 255f,
-                    0f, -1f, 0f, 0f, 255f,
-                    0f, 0f, -1f, 0f, 255f,
-                    0f, 0f, 0f, 1f, 0f
-                )
-            )
-        )
-    }
-    // Warm paper: the classic sepia matrix (no inversion) — warm
-    // tint on the page image only, over a warm page background.
-    @Suppress("MagicNumber") val warmColorFilter = remember { // D4: the coefficients ARE the classic published sepia matrix
-        ColorFilter.colorMatrix(
-            ColorMatrix(
-                floatArrayOf(
-                    0.393f, 0.769f, 0.189f, 0f, 0f,
-                    0.349f, 0.686f, 0.168f, 0f, 0f,
-                    0.272f, 0.534f, 0.131f, 0f, 0f,
-                    0f, 0f, 0f, 1f, 0f
-                )
-            )
-        )
-    }
-    // Girl mode (research spec): NO tint filter over the page —
-    // medical figures and tables keep their true colours; the
-    // paper pink lives in the page-slot surface (#FBEBEF) only.
-    val pageColorFilter = when {
-        nightMode -> nightColorFilter
-        warmMode -> warmColorFilter
-        else -> null
     }
 
     // The book's text index (words + outline), extracted/cached by
@@ -445,14 +301,7 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     // save/load — untyped reflective plumbing of exactly the family
     // that crashed in Crashlytics c3b30976. The stored format is the
     // same JSON array of page numbers, so old bookmarks load as-is.
-    val bookmarkAdapter = remember {
-        runCatching {
-            sy.medpro.watani.security.NetworkFactory.plainMoshi
-                .adapter<List<Int>>(
-                    Types.newParameterizedType(List::class.java, Integer::class.java)
-                )
-        }.getOrNull()
-    }
+    val bookmarkAdapter = rememberBookmarkAdapter()
 
     // D16-G: the reader's helpers/effects/hosts live in their own
     // files now (Wave 5 / D-16 split); every state variable stays
@@ -921,39 +770,7 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
                     with(renderScope) { renderPageTile(page, tile, fullWidth, fullHeight) }
                 }
             }
-            readerScope.PdfPageTurnEffects()
-            readerScope.PdfSearchEffects()
-            readerScope.PdfEvictionEffect()
-            readerScope.PdfHiResEffects()
-            readerScope.PdfLinksEffect()
-            readerScope.PdfReadingSessionEffect()
-            readerScope.PdfReaderBackupEffect()
-            // (1.2.75, tablet 12) On a wide window the outline is a
-            // permanent 300dp side panel instead of the popup
-            // dialog: the reader keeps its page column and the
-            // outline stays open beside it. Everywhere else the
-            // layout is exactly the single-column reader as before.
-            // (P2-3) In reflow mode the page stack is replaced by
-            // the flowing-text view of the current page.
-            if (isExpanded && showOutline) {
-                Row(Modifier.fillMaxSize()) {
-                    PdfOutlineSidePanel(
-                        readerScope,
-                        Modifier.width(300.dp).fillMaxHeight()
-                    )
-                    Box(Modifier.weight(1f)) {
-                        if (reflowMode) readerScope.PdfReflowView()
-                        else readerScope.PdfPagesViewport()
-                        PdfViewerChrome(readerScope)
-                        readerScope.PdfViewerDialogs()
-                    }
-                }
-            } else {
-                if (reflowMode) readerScope.PdfReflowView()
-                else readerScope.PdfPagesViewport()
-                PdfViewerChrome(readerScope)
-                readerScope.PdfViewerDialogs()
-            }
+            PdfViewerPagesLayout(readerScope)
         }
     }
 }
