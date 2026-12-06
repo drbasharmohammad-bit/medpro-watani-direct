@@ -14,5 +14,8 @@ data class QuestionFeedbackContext(
     val sourcePath: String,
     val subject: String,
     val title: String,
-    val questionTextSnippet: String
+    val questionTextSnippet: String,
+    // 1.2.76 «حفظ السؤال»: the card's direction, for the saved
+    // snapshot (English-bank questions render LTR on review).
+    val ltr: Boolean = false
 )

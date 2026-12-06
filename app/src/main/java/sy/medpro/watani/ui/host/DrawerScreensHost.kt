@@ -30,6 +30,7 @@ internal fun DrawerScreensHost(
     when {
         AccountScreensHost(title, viewModel, actions) -> Unit
         StudyScreensHost(title, state, actions) -> Unit
+        StudyRecordsHost(title, actions) -> Unit
         TipsScreensHost(title, state, actions) -> Unit
         ClinicalScreensHost(title, actions) -> Unit
         CalculatorsScreensHost(title, actions) -> Unit
@@ -87,6 +88,19 @@ internal fun StudyScreensHost(title: String, state: DrawerScreensState, actions:
             "نقاط الضعف" -> WeakPointsScreen(onBack = { actions.onDrawerScreenChange(null) })
             "مؤقت التركيز" -> FocusTimerScreen(onBack = { actions.onDrawerScreenChange(null) })
             "الإنجازات والأوسمة" -> BadgesScreen(onBack = { actions.onDrawerScreenChange(null) })
+        else -> return false
+    }
+    return true
+}
+
+/** 1.2.76: the student's saved records (favorites, saved
+ * questions, notes, case logbook) — split out of
+ * StudyScreensHost so that host stays under detekt's
+ * CyclomaticComplexMethod cap. Same dispatch, same order —
+ * only the host changed. */
+@Composable
+internal fun StudyRecordsHost(title: String, actions: DrawerScreensActions): Boolean {
+    when (title) {
             "المفضلة" -> FavoritesScreen(onBack = { actions.onDrawerScreenChange(null) })
             "أسئلتي المحفوظة" -> SavedQuestionsScreen(onBack = { actions.onDrawerScreenChange(null) })
             "ملاحظاتي" -> MyNotesScreen(onBack = { actions.onDrawerScreenChange(null) })

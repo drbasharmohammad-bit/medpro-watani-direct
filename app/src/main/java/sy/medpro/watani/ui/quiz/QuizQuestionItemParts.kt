@@ -345,7 +345,8 @@ internal fun QuizQuestionItemBody(
             sourcePath = meta.sourcePath ?: "",
             subject = locals.cardSubjectLabel,
             title = meta.title,
-            questionTextSnippet = question.text?.take(QUESTION_REPORT_SNIPPET_MAX_CHARS) ?: ""
+            questionTextSnippet = question.text?.take(QUESTION_REPORT_SNIPPET_MAX_CHARS) ?: "",
+            ltr = meta.ltr
         )
         QuestionCard(
             questionNumber = args.displayPosition + 1,

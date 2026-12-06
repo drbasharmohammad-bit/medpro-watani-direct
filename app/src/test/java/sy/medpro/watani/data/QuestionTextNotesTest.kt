@@ -38,11 +38,13 @@ class QuestionTextNotesTest {
 
     private fun note(key: String, text: String) =
         buildTextNote(
-            questionKey = key,
-            questionId = "NAT-TST-0001",
-            sourcePath = "questions/الأذنية.json",
-            subject = "الأذنية",
-            title = "الأذنية",
+            target = TextNoteTarget(
+                questionKey = key,
+                questionId = "NAT-TST-0001",
+                sourcePath = "questions/الأذنية.json",
+                subject = "الأذنية",
+                title = "الأذنية"
+            ),
             text = text
         )
 

@@ -139,29 +139,33 @@ class TextNoteStore(private val context: Context) {
     }
 }
 
+/** The question a text note belongs to — the five identity
+ * fields the feedback context carries. Bundled so
+ * [buildTextNote] stays under detekt's LongParameterList cap. */
+data class TextNoteTarget(
+    val questionKey: String,
+    val questionId: String,
+    val sourcePath: String,
+    val subject: String,
+    val title: String
+)
+
 /** Builds a local text-note row for the given text. Returns
  * null when the text is blank (the caller deletes the note
  * instead) or the key is blank — the caller shows nothing, it
  * never crashes. The text is trimmed and capped at
  * [TEXT_NOTE_MAX_CHARS]; the row is saved locally by
  * [TextNoteStore.save] and is never sent anywhere. */
-fun buildTextNote(
-    questionKey: String,
-    questionId: String,
-    sourcePath: String,
-    subject: String,
-    title: String,
-    text: String
-): TextNote? {
-    val key = questionKey.trim().take(QUESTION_REPORT_MAX_KEY_CHARS)
+fun buildTextNote(target: TextNoteTarget, text: String): TextNote? {
+    val key = target.questionKey.trim().take(QUESTION_REPORT_MAX_KEY_CHARS)
     val clean = text.trim().take(TEXT_NOTE_MAX_CHARS)
     if (key.isBlank() || clean.isBlank()) return null
     return TextNote(
         questionKey = key,
-        questionId = questionId.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
-        sourcePath = sourcePath.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
-        subject = subject.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
-        title = title.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
+        questionId = target.questionId.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
+        sourcePath = target.sourcePath.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
+        subject = target.subject.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
+        title = target.title.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
         text = clean,
         updatedAt = System.currentTimeMillis()
     )

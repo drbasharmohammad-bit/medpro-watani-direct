@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.TEXT_NOTE_MAX_CHARS
 import sy.medpro.watani.data.TextNoteStore
+import sy.medpro.watani.data.TextNoteTarget
 import sy.medpro.watani.data.buildTextNote
 
 /**
@@ -58,45 +59,29 @@ internal fun QuestionTextNoteDialog(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { if (it.length <= TEXT_NOTE_MAX_CHARS) text = it },
-                    label = { Text("ملاحظتك") },
-                    placeholder = { Text("اكتب هنا…") },
-                    maxLines = 6,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "${text.length}/$TEXT_NOTE_MAX_CHARS",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    if (existing != null) {
-                        TextButton(
-                            onClick = {
-                                store.delete(feedback.questionKey)
-                                onNoteChanged()
-                                onDismiss()
-                            }
-                        ) {
-                            Text("حذف الملاحظة", color = MaterialTheme.colorScheme.error)
-                        }
+                QuestionTextNoteField(
+                    text = text,
+                    hasExisting = existing != null,
+                    onTextChange = { text = it },
+                    onDelete = {
+                        store.delete(feedback.questionKey)
+                        onNoteChanged()
+                        onDismiss()
                     }
-                }
+                )
             }
         },
         confirmButton = {
             Button(
                 onClick = {
                     val note = buildTextNote(
-                        questionKey = feedback.questionKey,
-                        questionId = feedback.questionId,
-                        sourcePath = feedback.sourcePath,
-                        subject = feedback.subject,
-                        title = feedback.title,
+                        target = TextNoteTarget(
+                            questionKey = feedback.questionKey,
+                            questionId = feedback.questionId,
+                            sourcePath = feedback.sourcePath,
+                            subject = feedback.subject,
+                            title = feedback.title
+                        ),
                         text = text
                     ) ?: return@Button
                     store.save(note)
@@ -110,4 +95,38 @@ internal fun QuestionTextNoteDialog(
             TextButton(onClick = onDismiss) { Text("إلغاء") }
         }
     )
+}
+
+/** The note's text field + character counter + delete button
+ * (shown only when a note exists). Extracted so the dialog
+ * stays under detekt's LongMethod cap. */
+@Composable
+private fun QuestionTextNoteField(
+    text: String,
+    hasExisting: Boolean,
+    onTextChange: (String) -> Unit,
+    onDelete: () -> Unit
+) {
+    OutlinedTextField(
+        value = text,
+        onValueChange = { if (it.length <= TEXT_NOTE_MAX_CHARS) onTextChange(it) },
+        label = { Text("ملاحظتك") },
+        placeholder = { Text("اكتب هنا…") },
+        maxLines = 6,
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(modifier = Modifier.height(6.dp))
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "${text.length}/$TEXT_NOTE_MAX_CHARS",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        if (hasExisting) {
+            TextButton(onClick = onDelete) {
+                Text("حذف الملاحظة", color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
 }

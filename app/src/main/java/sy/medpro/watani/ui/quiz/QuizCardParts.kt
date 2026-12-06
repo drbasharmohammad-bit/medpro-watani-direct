@@ -67,10 +67,7 @@ internal fun QuestionCardHeader(
     // 1.2.74 «إبلاغ» + «ملاحظة صوتية» (+ 1.2.76 bookmark):
     // null hides all feedback buttons — the mistakes bank
     // re-uses the card without feedback.
-    feedback: QuestionFeedbackContext? = null,
-    // 1.2.76 «حفظ السؤال»: the bookmark toggle needs the card's
-    // direction for the saved snapshot.
-    ltr: Boolean = false
+    feedback: QuestionFeedbackContext? = null
 ) {
     val context = LocalContext.current
     // Account binding: favorites live per account, never in one shared store.
@@ -120,7 +117,7 @@ internal fun QuestionCardHeader(
                 // bookmark toggle right before it.
                 if (feedback != null) {
                     Spacer(modifier = Modifier.width(4.dp))
-                    QuestionBookmarkButton(question, feedback, ltr)
+                    QuestionBookmarkButton(question, feedback)
                     Spacer(modifier = Modifier.width(4.dp))
                     QuestionFeedbackButtons(feedback)
                 }
@@ -330,7 +327,7 @@ internal fun QuestionCardBody(
     var explanationTab by androidx.compose.runtime.saveable.rememberSaveable(question.id) { mutableStateOf(0) }
     val hasZubda = !question.zubda.isNullOrBlank()
 
-    QuestionCardHeader(question, data.questionNumber, data.subjectLabel, data.timeSpentSeconds, data.feedback, ltr = data.ltr)
+    QuestionCardHeader(question, data.questionNumber, data.subjectLabel, data.timeSpentSeconds, data.feedback)
 
     Spacer(modifier = Modifier.height(12.dp))
 

@@ -1,10 +1,17 @@
-package sy.medpro.watani.ui.library
-
 // Eviction + hi-res helpers, split out of PdfViewerEffects.kt
 // (1.2.75): the keep-window / evict / cap helpers and the hi-res
 // + tiling passes live here so the effects file stays under
 // detekt's TooManyFunctions cap. Same package, same behaviour -
 // only the file changed.
+//
+// 1.2.76: this file itself now holds 11 functions (the flicker
+// fix added evictPageTiles) — exactly at the cap. The 11 ARE
+// the reader's tile/bitmap lifecycle (keep-window, evict, cap,
+// hi-res, tiling); splitting them would scatter one lifecycle
+// across two files for no gain, same doctrine as VoiceNoteStore.
+@file:Suppress("TooManyFunctions")
+
+package sy.medpro.watani.ui.library
 
 import kotlin.math.abs
 

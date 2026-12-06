@@ -248,7 +248,8 @@ private fun SavedQuestionReview(entry: SavedQuestion, onBack: () -> Unit) {
             sourcePath = entry.sourcePath,
             subject = entry.subject,
             title = entry.title,
-            questionTextSnippet = entry.stem.take(QUESTION_REPORT_SNIPPET_MAX_CHARS)
+            questionTextSnippet = entry.stem.take(QUESTION_REPORT_SNIPPET_MAX_CHARS),
+            ltr = entry.ltr
         )
     }
     DrawerScreenScaffold(title = "مراجعة السؤال", onBack = onBack) { padding ->

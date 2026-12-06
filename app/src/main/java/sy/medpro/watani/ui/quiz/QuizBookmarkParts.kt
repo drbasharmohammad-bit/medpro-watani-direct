@@ -71,8 +71,7 @@ fun buildSavedQuestion(
 @Composable
 internal fun QuestionBookmarkButton(
     question: QuestionDto,
-    feedback: QuestionFeedbackContext,
-    ltr: Boolean
+    feedback: QuestionFeedbackContext
 ) {
     val context = LocalContext.current
     val store = remember(feedback.questionKey) { SavedQuestionsStore(context) }
@@ -83,7 +82,7 @@ internal fun QuestionBookmarkButton(
                 store.delete(feedback.questionKey)
                 saved = false
             } else {
-                val entry = buildSavedQuestion(question, feedback, ltr) ?: return@IconButton
+                val entry = buildSavedQuestion(question, feedback, feedback.ltr) ?: return@IconButton
                 store.save(entry)
                 saved = true
             }

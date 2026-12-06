@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -123,48 +124,18 @@ internal fun QuestionFeedbackButtons(feedback: QuestionFeedbackContext) {
         )
     }
     Spacer(modifier = Modifier.width(4.dp))
-    Box(modifier = Modifier.size(32.dp)) {
-        IconButton(
-            onClick = { showVoiceNote = true },
-            modifier = Modifier.size(32.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Mic,
-                contentDescription = if (hasNote) "ملاحظة صوتية محفوظة على هذا السؤال" else "ملاحظة صوتية على هذا السؤال",
-                tint = brandInk(),
-                modifier = Modifier.size(20.dp)
-            )
-        }
-        if (hasNote) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .align(Alignment.TopEnd)
-                    .background(brandInk(), shape = CircleShape)
-            )
-        }
-    }
+    FeedbackDotButton(
+        icon = Icons.Default.Mic,
+        contentDescription = if (hasNote) "ملاحظة صوتية محفوظة على هذا السؤال" else "ملاحظة صوتية على هذا السؤال",
+        hasDot = hasNote,
+        onClick = { showVoiceNote = true }
+    )
     Spacer(modifier = Modifier.width(4.dp))
-    Box(modifier = Modifier.size(32.dp)) {
-        IconButton(
-            onClick = { showTextNote = true },
-            modifier = Modifier.size(32.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.NoteAlt,
-                contentDescription = if (hasTextNote) "ملاحظة كتابية محفوظة على هذا السؤال" else "ملاحظة كتابية على هذا السؤال",
-                tint = brandInk(),
-                modifier = Modifier.size(20.dp)
-            )
-        }
-        if (hasTextNote) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .align(Alignment.TopEnd)
-                    .background(brandInk(), shape = CircleShape)
-            )
-        }
+    FeedbackDotButton(
+        icon = Icons.Default.NoteAlt,
+        contentDescription = if (hasTextNote) "ملاحظة كتابية محفوظة على هذا السؤال" else "ملاحظة كتابية على هذا السؤال",
+        hasDot = hasTextNote,
+        onClick = { showTextNote = true }
     }
     if (showReport) {
         QuestionReportDialog(feedback = feedback, onDismiss = { showReport = false })
@@ -188,6 +159,40 @@ internal fun QuestionFeedbackButtons(feedback: QuestionFeedbackContext) {
             },
             onNoteChanged = { hasTextNote = textStore.hasNote(feedback.questionKey) }
         )
+    }
+}
+
+/** One 32dp feedback button with a dot when something is saved
+ * on this question (voice note, written note). Extracted so
+ * QuestionFeedbackButtons stays under detekt's LongMethod cap —
+ * the mic and the note buttons are the same shape. */
+@Composable
+private fun FeedbackDotButton(
+    icon: ImageVector,
+    contentDescription: String,
+    hasDot: Boolean,
+    onClick: () -> Unit
+) {
+    Box(modifier = Modifier.size(32.dp)) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = brandInk(),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        if (hasDot) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .align(Alignment.TopEnd)
+                    .background(brandInk(), shape = CircleShape)
+            )
+        }
     }
 }
 
