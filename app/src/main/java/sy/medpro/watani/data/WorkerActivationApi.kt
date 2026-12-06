@@ -758,65 +758,15 @@ object WorkerActivationApi {
     suspend fun deleteFromWorker(user: FirebaseUser, path: String): WorkerIdResult = WorkerGatewayTransport.deleteFromWorker(user, path)
     suspend fun postToWorker(user: FirebaseUser, path: String, json: JSONObject): WorkerIdResult = WorkerGatewayTransport.postToWorker(user, path, json)
 
-    // --- Solve-rate endpoints (DESIGN.md §3.2 A2 / §3.3 B1) ---
-    // POST /v1/answers — activated users only (server enforces). Batch ≤ 200.
-    // Returns the list of question ids the client never needs to send again
-    // (`resolvedIds`: stored in this call, already stored earlier, or blocked
-    // by the owner exclusion list), or null when the call failed / was rejected
-    // (caller keeps the entries queued; see WataniGatewaySync). Ids — not just
-    // a count — because a retried chunk can mix already-stored and new entries,
-    // and the client must drop exactly the resolved ones.
-    suspend fun postAnswers(user: FirebaseUser, answers: List<JSONObject>): List<String>? {
-        if (answers.isEmpty()) return emptyList()
-        val body = JSONObject().apply {
-            put("answers", org.json.JSONArray(answers))
-        }
-        val res = postToWorker(user, "/v1/answers", body)
-        if (res.code != 200 || res.body.isNullOrBlank()) return null
-        return try {
-            val arr = JSONObject(res.body).optJSONArray("resolvedIds") ?: return null
-            (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotBlank() } }
-        } catch (_: Exception) { null }
-    }
+    // Solve-rate endpoints live in the sibling object WorkerSolveRateApi
+    // (C1 file-length split, 1.2.74); these one-line delegates keep the
+    // public surface unchanged.
+    suspend fun postAnswers(user: FirebaseUser, answers: List<JSONObject>): List<String>? =
+        WorkerSolveRateApi.postAnswers(user, answers)
 
-    // GET /v1/questions/stats?ids=... — activated users only. At most 100 ids
-    // per call; the server returns aggregates only, and only for questions with
-    // ≥ 10 attempts (below that it returns { attempts } with no percentages).
-    // Unknown ids are simply absent from the map.
     suspend fun getQuestionStats(
         user: FirebaseUser,
         ids: List<String>,
-    ): Map<String, UworldStatsDto> {
-        if (ids.isEmpty()) return emptyMap()
-        val out = mutableMapOf<String, UworldStatsDto>()
-        for (chunk in ids.chunked(100)) {
-            val res = getFromWorker(user, "/v1/questions/stats?ids=" + chunk.joinToString(","))
-            if (res.code != 200 || res.body.isNullOrBlank()) continue
-            try {
-                val stats = JSONObject(res.body).optJSONObject("stats") ?: continue
-                val keys = stats.keys()
-                while (keys.hasNext()) {
-                    val id = keys.next()
-                    val o = stats.optJSONObject(id) ?: continue
-                    val attempts = o.optInt("attempts", 0)
-                    val pct = if (o.has("percentCorrect")) o.optDouble("percentCorrect") else null
-                    val choices = o.optJSONArray("choicePercents")?.let { arr ->
-                        (0 until arr.length()).map { arr.optInt(it) }
-                    }
-                    val difficulty = o.optString("difficulty", null)
-                    val source = o.optString("source", null)
-                    out[id] = UworldStatsDto(
-                        peopleTaken = attempts,
-                        correctTaken = null, // server never exposes raw correct counts
-                        percentCorrect = pct,
-                        choicePercents = choices,
-                        difficulty = difficulty,
-                        source = source,
-                    )
-                }
-            } catch (_: Exception) { /* malformed chunk: skip, keep the rest */ }
-        }
-        return out
-    }
+    ): Map<String, UworldStatsDto> = WorkerSolveRateApi.getQuestionStats(user, ids)
 
 }
