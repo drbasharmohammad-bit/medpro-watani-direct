@@ -24,6 +24,9 @@ import org.json.JSONObject
 @Suppress("TooGenericExceptionCaught")
 object WorkerReaderBackupApi {
 
+    /** HTTP 200 - the worker's success code for these endpoints. */
+    private const val HTTP_OK: Int = 200
+
     // --- Reader backup endpoints (1.2.75, P1-1) ---
     // PUT /v1/reader/backup + GET /v1/reader/backup — signed-in
     // users only (no activation gate, like /v1/user/me). One
@@ -42,7 +45,7 @@ object WorkerReaderBackupApi {
                 put("updatedAt", System.currentTimeMillis())
             }
             val res = WorkerGatewayTransport.putToWorker(user, "/v1/reader/backup", body)
-            if (res.code != 200 || res.body.isNullOrBlank()) return false
+            if (res.code != HTTP_OK || res.body.isNullOrBlank()) return false
             JSONObject(res.body).optBoolean("ok", false)
         } catch (_: Exception) { false }
     }
@@ -52,7 +55,7 @@ object WorkerReaderBackupApi {
     // failed (the caller treats null as "nothing to restore").
     suspend fun getReaderBackup(user: FirebaseUser): String? {
         val res = WorkerGatewayTransport.getFromWorker(user, "/v1/reader/backup")
-        if (res.code != 200 || res.body.isNullOrBlank()) return null
+        if (res.code != HTTP_OK || res.body.isNullOrBlank()) return null
         return try {
             JSONObject(res.body).optJSONObject("data")?.toString()
         } catch (_: Exception) { null }

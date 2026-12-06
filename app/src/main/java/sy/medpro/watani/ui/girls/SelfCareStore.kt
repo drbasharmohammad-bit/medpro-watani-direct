@@ -22,6 +22,11 @@ import java.time.LocalDate
  * scope; until then the toggles persist and the screen says the
  * reminder is saved.
  */
+// 1.2.75: the store IS the self-care persistence API (mood,
+// water, sleep, journal, reminders) - its functions belong
+// together on one SharedPreferences file; splitting it would
+// scatter one prefs file across several stores.
+@Suppress("TooManyFunctions")
 object SelfCareStore {
     private const val PREFS_NAME = "girls_self_care"
     private const val KEY_WATER_DATE = "water_date"
@@ -40,6 +45,14 @@ object SelfCareStore {
     const val MOOD_HISTORY_DAYS = 7
     const val SLEEP_LOG_MAX_ENTRIES = 14
     const val DEFAULT_BEDTIME_HOUR = 23
+    /** Mood scale bounds (1 = worst, 5 = best). */
+    private const val MOOD_MIN: Int = 1
+    private const val MOOD_MAX: Int = 5
+    /** Clock bounds for the reminder/bedtime setters. */
+    private const val HOURS_PER_DAY: Int = 24
+    private const val MINUTES_PER_HOUR: Int = 60
+    /** One sleep-log line is date|bedtime|wake|hours (4 fields). */
+    private const val SLEEP_ENTRY_FIELD_COUNT: Int = 4
     const val DEFAULT_WATER_REMINDER_HOUR = 10
 
     private val _changes = MutableStateFlow(0L)
@@ -58,11 +71,11 @@ object SelfCareStore {
 
     fun moodFor(context: Context, date: LocalDate): Int? {
         val v = prefs(context).getInt(KEY_MOOD_PREFIX + dateKey(date), 0)
-        return v.takeIf { it in 1..5 }
+        return v.takeIf { it in MOOD_MIN..MOOD_MAX }
     }
 
     fun setMood(context: Context, date: LocalDate, mood: Int) {
-        prefs(context).edit().putInt(KEY_MOOD_PREFIX + dateKey(date), mood.coerceIn(1, 5)).apply()
+        prefs(context).edit().putInt(KEY_MOOD_PREFIX + dateKey(date), mood.coerceIn(MOOD_MIN, MOOD_MAX)).apply()
         bump()
     }
 
@@ -123,8 +136,8 @@ object SelfCareStore {
 
     fun setWaterReminderTime(context: Context, hour: Int, minute: Int) {
         prefs(context).edit()
-            .putInt(KEY_WATER_REMINDER_HOUR, hour.coerceIn(0, 23))
-            .putInt(KEY_WATER_REMINDER_MINUTE, minute.coerceIn(0, 59))
+            .putInt(KEY_WATER_REMINDER_HOUR, hour.coerceIn(0, HOURS_PER_DAY - 1))
+            .putInt(KEY_WATER_REMINDER_MINUTE, minute.coerceIn(0, MINUTES_PER_HOUR - 1))
             .apply()
         bump()
         sy.medpro.watani.notify.ReminderScheduler.rescheduleAll(context)
@@ -140,8 +153,8 @@ object SelfCareStore {
 
     fun setBedtime(context: Context, hour: Int, minute: Int) {
         prefs(context).edit()
-            .putInt(KEY_BEDTIME_HOUR, hour.coerceIn(0, 23))
-            .putInt(KEY_BEDTIME_MINUTE, minute.coerceIn(0, 59))
+            .putInt(KEY_BEDTIME_HOUR, hour.coerceIn(0, HOURS_PER_DAY - 1))
+            .putInt(KEY_BEDTIME_MINUTE, minute.coerceIn(0, MINUTES_PER_HOUR - 1))
             .apply()
         bump()
         // The bedtime IS the reminder time — changing it
@@ -165,7 +178,7 @@ object SelfCareStore {
         if (raw.isBlank()) return emptyList()
         return raw.lines().mapNotNull { line ->
             val parts = line.split("|")
-            if (parts.size != 4) return@mapNotNull null
+            if (parts.size != SLEEP_ENTRY_FIELD_COUNT) return@mapNotNull null
             runCatching {
                 SleepEntry(
                     date = LocalDate.parse(parts[0]),

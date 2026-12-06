@@ -48,11 +48,23 @@ import kotlin.math.abs
  * so highlights stored before colours existed keep their exact
  * old look.
  */
+/** The four highlight colours (green = memorize, blue = exam
+ * question, pink = note, yellow = important); blue is also the
+ * clickable-link underline below, so it is shared. */
+@Suppress("MagicNumber") // the literal IS the design token this colour names
+private val HIGHLIGHT_GREEN: Color = Color(0xFF4CAF50)
+@Suppress("MagicNumber") // the literal IS the design token this colour names
+private val HIGHLIGHT_BLUE: Color = Color(0xFF2196F3)
+@Suppress("MagicNumber") // the literal IS the design token this colour names
+private val HIGHLIGHT_PINK: Color = Color(0xFFE91E63)
+@Suppress("MagicNumber") // the literal IS the design token this colour names
+private val HIGHLIGHT_YELLOW: Color = Color(0xFFFFEB3B)
+
 internal fun highlightColorFor(key: String?, fallback: Color): Color = when (key) {
-    HighlightColor.GREEN -> Color(0xFF4CAF50)
-    HighlightColor.BLUE -> Color(0xFF2196F3)
-    HighlightColor.PINK -> Color(0xFFE91E63)
-    HighlightColor.YELLOW -> Color(0xFFFFEB3B)
+    HighlightColor.GREEN -> HIGHLIGHT_GREEN
+    HighlightColor.BLUE -> HIGHLIGHT_BLUE
+    HighlightColor.PINK -> HIGHLIGHT_PINK
+    HighlightColor.YELLOW -> HIGHLIGHT_YELLOW
     else -> fallback
 }
 
@@ -78,6 +90,12 @@ internal fun PdfReaderScope.PdfPagePreparingState(page: Int, bitmap: Bitmap?): B
 }
 
 @Composable
+// The markings are one Canvas draw pass (1.2.38/1.2.75): saved
+// highlights, search hits, link underlines and the live
+// selection share one fitted-page transform and one local
+// draw helper, so the function stays a single pass rather
+// than threading the same geometry through four helpers.
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 internal fun PdfReaderScope.PdfPageMarkings(page: Int, bitmap: Bitmap) {
     // Highlighter layer: strokes drawn over the page,
     // inside the same zoom/pan transform as the image.
@@ -144,7 +162,7 @@ internal fun PdfReaderScope.PdfPageMarkings(page: Int, bitmap: Bitmap) {
             val left = offX + link.x0 * fittedW
             val top = offY + link.y1 * fittedH - 2f
             drawRect(
-                color = Color(0xFF2196F3),
+                color = HIGHLIGHT_BLUE,
                 topLeft = Offset(left, top),
                 size = Size((link.x1 - link.x0) * fittedW, 2f),
                 alpha = 0.65f
@@ -288,4 +306,3 @@ if (s != null && e != null) {
     }
 }
 }
-

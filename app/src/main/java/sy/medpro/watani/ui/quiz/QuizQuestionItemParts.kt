@@ -23,6 +23,7 @@ import kotlinx.coroutines.sync.withLock
 import sy.medpro.watani.data.MistakeKeys
 import sy.medpro.watani.data.MistakesBank
 import sy.medpro.watani.data.OfflineStudyVault
+import sy.medpro.watani.data.QUESTION_REPORT_SNIPPET_MAX_CHARS
 import sy.medpro.watani.data.QuestionAttempt
 import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.QuizSectionSpan
@@ -149,6 +150,10 @@ internal fun handleQuizOptionTap(
 internal fun tapIsAnswered(session: QuizSessionState, index: Int): Boolean =
     session.selectedAnswers[index] != null
 
+// 1.2.74: the tap-handling branches (answered / correct / wrong /
+// rule-out / persist / sync) ARE the attempt handler; splitting
+// them would scatter one tap across several functions.
+@Suppress("CyclomaticComplexMethod")
 internal fun recordQuizAttempt(
     session: QuizSessionState,
     tap: QuizTapArgs,
@@ -336,7 +341,7 @@ internal fun QuizQuestionItemBody(
             sourcePath = meta.sourcePath ?: "",
             subject = locals.cardSubjectLabel,
             title = meta.title,
-            questionTextSnippet = question.text?.take(200) ?: ""
+            questionTextSnippet = question.text?.take(QUESTION_REPORT_SNIPPET_MAX_CHARS) ?: ""
         )
         QuestionCard(
             questionNumber = args.displayPosition + 1,

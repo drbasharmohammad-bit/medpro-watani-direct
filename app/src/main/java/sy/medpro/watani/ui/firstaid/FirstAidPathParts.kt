@@ -73,6 +73,14 @@ internal fun FaPathProgressCard(doneCount: Int, total: Int, currentSystemAr: Str
 
 /** The systems list of the path screen (wide = two columns, narrow =
  * one), extracted verbatim from FirstAidPathScreen in batch 5.4. */
+/** Three columns at >=840 dp (see the comment below). */
+private const val PATH_COLUMNS_EXPANDED: Int = 3
+
+// 1.2.75: the 6 params ARE the section (the systems + the two
+// layout flags + the path context, flags and callbacks); it is
+// one LazyListScope extension extracted verbatim from the
+// screen, and its params are its contract.
+@Suppress("LongParameterList")
 internal fun LazyListScope.faSystemItems(
     systems: List<sy.medpro.watani.data.FirstAidSystemDto>,
     wide: Boolean,
@@ -85,7 +93,7 @@ internal fun LazyListScope.faSystemItems(
     // one on phones — the Path destination already runs under
     // the wider CONTENT_MAX cap, so the third column has room.
     val columns = when {
-        expanded -> 3
+        expanded -> PATH_COLUMNS_EXPANDED
         wide -> 2
         else -> 1
     }

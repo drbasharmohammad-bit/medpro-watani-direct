@@ -42,10 +42,17 @@ import sy.medpro.watani.ui.theme.brandInk
  * A growing/shrinking circle paces the breath; no sound, no
  * network, nothing leaves the phone.
  */
+/** Inhale / hold / exhale durations (seconds) of one breathing
+ * cycle, and the circle's growth at full inhale. */
+private const val BREATH_INHALE_SECONDS: Int = 4
+private const val BREATH_HOLD_SECONDS: Int = 4
+private const val BREATH_EXHALE_SECONDS: Int = 6
+private const val BREATH_GROW_SCALE: Float = 1.3f
+
 private enum class BreathPhase(val label: String, val seconds: Int, val targetScale: Float) {
-    INHALE("شهيق…", 4, 1.3f),
-    HOLD("احبسي…", 4, 1.3f),
-    EXHALE("زفير…", 6, 1.0f)
+    INHALE("شهيق…", BREATH_INHALE_SECONDS, BREATH_GROW_SCALE),
+    HOLD("احبسي…", BREATH_HOLD_SECONDS, BREATH_GROW_SCALE),
+    EXHALE("زفير…", BREATH_EXHALE_SECONDS, 1.0f)
 }
 
 private const val BREATH_CYCLES = 10

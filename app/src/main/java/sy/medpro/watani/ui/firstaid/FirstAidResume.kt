@@ -50,11 +50,9 @@ object FirstAidUnitResume {
         val raw = FirstAidProgress.prefs(context)
             .getString("refscroll_$unitId", null)
         val parts = raw?.split(":")
-        val index = parts?.getOrNull(0)?.toIntOrNull()
-        val offset = parts?.getOrNull(1)?.toIntOrNull()
-        return if (parts?.size == 2 && index != null && index >= 0 &&
-            offset != null && offset >= 0
-        ) {
+        val index = parts?.getOrNull(0)?.toIntOrNull()?.takeIf { it >= 0 }
+        val offset = parts?.getOrNull(1)?.toIntOrNull()?.takeIf { it >= 0 }
+        return if (parts?.size == 2 && index != null && offset != null) {
             index to offset
         } else {
             null
@@ -84,11 +82,9 @@ object FirstAidExerciseResume {
         val raw = FirstAidProgress.prefs(context)
             .getString("faquiz_$key", null)
         val parts = raw?.split(":")
-        val index = parts?.getOrNull(0)?.toIntOrNull()
-        val correct = parts?.getOrNull(1)?.toIntOrNull()
-        return if (parts?.size == 2 && index != null && index >= 0 &&
-            correct != null && correct >= 0
-        ) {
+        val index = parts?.getOrNull(0)?.toIntOrNull()?.takeIf { it >= 0 }
+        val correct = parts?.getOrNull(1)?.toIntOrNull()?.takeIf { it >= 0 }
+        return if (parts?.size == 2 && index != null && correct != null) {
             index to correct
         } else {
             null

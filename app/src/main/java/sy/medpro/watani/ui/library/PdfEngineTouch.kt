@@ -170,18 +170,16 @@ internal suspend fun closePdfBook(docToClose: Any?, fdToClose: ParcelFileDescrip
  */
 internal fun isPdfPasswordFailure(failure: Throwable): Boolean {
     var current: Throwable? = failure
-    while (current != null) {
+    var passwordFailure = false
+    while (current != null && !passwordFailure) {
         val name = current.javaClass.simpleName
-        if (name == "PdfPasswordException") return true
         val message = current.message.orEmpty()
-        if (name.contains("Password", ignoreCase = true) &&
-            message.contains("password", ignoreCase = true)
-        ) {
-            return true
-        }
+        passwordFailure = name == "PdfPasswordException" ||
+            (name.contains("Password", ignoreCase = true) &&
+                message.contains("password", ignoreCase = true))
         current = current.cause
     }
-    return false
+    return passwordFailure
 }
 
 /**
@@ -216,6 +214,11 @@ internal suspend fun loadPdfiumTextIndex(
  * trigger: a lazy pass that yields nothing usable still falls
  * back, exactly as before).
  */
+// 1.2.75: the 6 params ARE the load (the source file + the open
+// document + the page sizes + where to start + the progress
+// callback) - a thin pass-through to PdfiumTextEngine, whose
+// own loadProgressive carries the same contract.
+@Suppress("LongParameterList")
 internal suspend fun loadPdfiumTextIndexProgressive(
     context: Context,
     pdfFile: File,

@@ -1,0 +1,425 @@
+package sy.medpro.watani.ui.library
+
+// Reader dialogs, split out of PdfViewerDialogs.kt (1.2.75):
+// the note editor, password, thumbnail-grid and named-bookmark
+// dialogs live here so the dialogs file stays under detekt's
+// TooManyFunctions cap. Same package, same behaviour - only the
+// file changed.
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import sy.medpro.watani.ui.theme.brandInk
+
+/**
+ * The highlight-note editor (1.2.75, P0-4): the student's own
+ * free-text note on one highlight. Saving writes it into the
+ * highlight and persists the list at once; clearing the field
+ * removes the note.
+ */
+@Composable
+/** The thumbnail grid shows 3 columns. */
+private const val THUMBNAIL_GRID_COLUMNS: Int = 3
+
+internal fun PdfReaderScope.PdfNoteEditorDialog() {
+    val th = editingNoteHighlight
+    if (th != null) {
+        AlertDialog(
+            onDismissRequest = { editingNoteHighlight = null },
+            title = { Text("ملاحظة على التظليل") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        th.text.take(HIGHLIGHT_SNIPPET_MAX_CHARS),
+                        fontSize = 13.sp, maxLines = 2
+                    )
+                    TextField(
+                        value = highlightNoteDraft,
+                        onValueChange = { highlightNoteDraft = it },
+                        placeholder = { Text("اكتب ملاحظتك…") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val idx = textHighlights.indexOf(th)
+                    if (idx >= 0) {
+                        val updated = textHighlights.toMutableList()
+                        updated[idx] = th.copy(
+                            note = highlightNoteDraft.trim().ifEmpty { null }
+                        )
+                        textHighlights = updated
+                        saveTextHighlights()
+                    }
+                    editingNoteHighlight = null
+                }) { Text("حفظ") }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingNoteHighlight = null }) { Text("إلغاء") }
+            }
+        )
+    }
+}
+
+/**
+ * The password prompt (1.2.75, P1-7): a locked book reports the
+ * failure through the open effect, and this dialog asks for the
+ * password. Confirm re-keys the open effect with the typed
+ * password (passwordAttempt++); a wrong password brings the
+ * dialog back with the error line. Dismissing goes back — a
+ * locked book cannot be read without its password.
+ */
+@Composable
+internal fun PdfReaderScope.PdfPasswordDialog() {
+    if (showPasswordDialog) {
+        AlertDialog(
+            onDismissRequest = { onBack() },
+            title = { Text("هذا الكتاب مقفل بكلمة مرور") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (passwordError) {
+                        Text(
+                            "كلمة المرور غير صحيحة — جرّب مرة أخرى",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    TextField(
+                        value = passwordInput,
+                        onValueChange = { passwordInput = it },
+                        singleLine = true,
+                        placeholder = { Text("كلمة المرور") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        passwordError = false
+                        showPasswordDialog = false
+                        passwordAttempt++
+                    },
+                    enabled = passwordInput.isNotBlank()
+                ) { Text("فتح الكتاب") }
+            },
+            dismissButton = {
+                TextButton(onClick = { onBack() }) { Text("رجوع") }
+            }
+        )
+    }
+}
+
+/**
+ * The thumbnail grid (1.2.75, P0-2): the whole book as a
+ * three-column grid of lazy thumbs — tap one to jump there.
+ * Thumbs render on demand as the grid scrolls (PdfThumbImage),
+ * so opening the grid on a 500-page book costs nothing up front.
+ */
+@Composable
+internal fun PdfReaderScope.PdfThumbnailGridDialog() {
+    if (showThumbGrid) {
+        AlertDialog(
+            onDismissRequest = { showThumbGrid = false },
+            title = { Text("صفحات الكتاب") },
+            text = {
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                    columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(THUMBNAIL_GRID_COLUMNS),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.heightIn(max = 440.dp)
+                ) {
+                    items(totalPages) { page ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.clickable {
+                                scrollToPage(page, animate = true)
+                                showThumbGrid = false
+                            }
+                        ) {
+                            PdfThumbImage(
+                                page,
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(120.dp)
+                            )
+                            Text(
+                                "${page + 1}",
+                                fontSize = 11.sp,
+                                color = if (page == currentPage) brandInk() else androidx.compose.ui.graphics.Color.Gray
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showThumbGrid = false }) { Text("إغلاق") }
+            }
+        )
+    }
+}
+
+/**
+ * The named-bookmark editor (1.2.75, P2-5): title + folder +
+ * colour for the current page. An empty title falls back to the
+ * page number; an empty folder falls back to «عام».
+ */
+@Composable
+internal fun PdfReaderScope.PdfNamedBookmarkDialog() {
+    if (showNamedBookmarkDialog) {
+        var titleDraft by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+        var folderDraft by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+        var colorDraft by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(HighlightColor.YELLOW) }
+        AlertDialog(
+            onDismissRequest = { showNamedBookmarkDialog = false },
+            title = { Text("إشارة مسماة — صفحة ${currentPage + 1}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextField(
+                        value = titleDraft,
+                        onValueChange = { titleDraft = it },
+                        singleLine = true,
+                        placeholder = { Text("عنوان الإشارة…") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TextField(
+                        value = folderDraft,
+                        onValueChange = { folderDraft = it },
+                        singleLine = true,
+                        placeholder = { Text("المجلد (اختياري — افتراضياً «عام»)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    PdfNamedBookmarkColorRow(colorDraft) { colorDraft = it }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    namedBookmarks = namedBookmarks + NamedBookmarkDto(
+                        page = currentPage,
+                        title = titleDraft.trim().ifEmpty { "صفحة ${currentPage + 1}" },
+                        color = colorDraft,
+                        folder = folderDraft.trim().ifEmpty { null }
+                    )
+                    saveNamedBookmarks()
+                    showNamedBookmarkDialog = false
+                }) { Text("حفظ الإشارة") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNamedBookmarkDialog = false }) { Text("إلغاء") }
+            }
+        )
+    }
+}
+
+/** The named-bookmark dialog's colour picker row. */
+@Composable
+internal fun PdfNamedBookmarkColorRow(
+    selected: HighlightColor,
+    onSelect: (HighlightColor) -> Unit
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        for ((key, label) in HighlightColor.ALL) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier
+                        .size(24.dp)
+                        .background(
+                            highlightColorFor(key, androidx.compose.ui.graphics.Color.Yellow),
+                            androidx.compose.foundation.shape.CircleShape
+                        )
+                        .then(
+                            if (colorDraft == key) Modifier.border(
+                                2.dp, androidx.compose.ui.graphics.Color.Black,
+                                androidx.compose.foundation.shape.CircleShape
+                            ) else Modifier
+                        )
+                        .clickable { colorDraft = key }
+                )
+                Text(label, fontSize = 9.sp)
+            }
+        }
+    }
+}
+
+
+/** The flashcard dialog's body: the front field, the highlighted
+ * text, and the source line. */
+@Composable
+internal fun PdfReaderScope.PdfFlashcardDialogText(th: TextHighlightDto) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            "السؤال / المصطلح (الوجه الأمامي):",
+            fontSize = 12.sp, color = brandInk()
+        )
+        TextField(
+            value = flashcardFront,
+            onValueChange = { flashcardFront = it },
+            singleLine = true,
+            placeholder = { Text("اكتب سؤالاً أو مصطلحاً…") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            "النص المظلل (الوجه الخلفي):",
+            fontSize = 12.sp, color = brandInk()
+        )
+        Text(
+            th.text, fontSize = 13.sp, maxLines = 4
+        )
+        Text(
+            "$title — صفحة ${th.page + 1}",
+            fontSize = 11.sp, color = brandInk()
+        )
+    }
+}
+
+/** The selection menu's action buttons: copy, share, add a note,
+ * and save as a flashcard. */
+@Composable
+internal fun PdfReaderScope.PdfSelectionMenuActions(th: TextHighlightDto) {
+    Column {
+        TextButton(onClick = {
+            val clipboard = context.getSystemService(
+                android.content.Context.CLIPBOARD_SERVICE
+            ) as android.content.ClipboardManager
+            clipboard.setPrimaryClip(
+                android.content.ClipData.newPlainText("نص مظلل", th.text)
+            )
+            android.widget.Toast.makeText(
+                context, "تم نسخ النص", android.widget.Toast.LENGTH_SHORT
+            ).show()
+            showSelectionMenu = false
+            pendingSelectionHighlight = null
+        }) { Text("نسخ") }
+        TextButton(onClick = {
+            shareText(context, th.text, "مشاركة النص")
+            showSelectionMenu = false
+            pendingSelectionHighlight = null
+        }) { Text("مشاركة") }
+        TextButton(onClick = {
+            editingNoteHighlight = th
+            highlightNoteDraft = th.note.orEmpty()
+            showSelectionMenu = false
+            pendingSelectionHighlight = null
+        }) { Text("أضف ملاحظة") }
+        TextButton(onClick = {
+            pendingFlashcardHighlight = th
+            flashcardFront = th.text
+                .lineSequence().firstOrNull()?.take(SELECTION_PREVIEW_CHARS).orEmpty()
+            showSelectionMenu = false
+            pendingSelectionHighlight = null
+            showFlashcardDialog = true
+        }) { Text("احفظها كبطاقة") }
+    }
+}
+
+
+/** One text-highlight row: colour dot, page + colour, delete,
+ * snippet, note, and the save-as-flashcard button. */
+@Composable
+internal fun PdfReaderScope.PdfTextHighlightRow(th: TextHighlightDto) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable {
+                scrollToPage(th.page, animate = true)
+                showTextHighlights = false
+            }
+            .padding(vertical = 6.dp)
+    ) {
+        PdfTextHighlightRowHeader(th)
+        Text(
+            th.text.take(HIGHLIGHT_SNIPPET_MAX_CHARS),
+            fontSize = 13.sp,
+            maxLines = 2
+        )
+        if (!th.note.isNullOrBlank()) {
+            Text(
+                "ملاحظة: ${th.note}",
+                fontSize = 12.sp,
+                color = brandInk()
+            )
+        }
+        TextButton(
+            onClick = {
+                pendingFlashcardHighlight = th
+                flashcardFront = th.text
+                    .lineSequence()
+                    .firstOrNull()
+                    ?.take(SELECTION_PREVIEW_CHARS)
+                    .orEmpty()
+                showTextHighlights = false
+                showFlashcardDialog = true
+            }
+        ) {
+            Text("احفظها كبطاقة", fontSize = 12.sp)
+        }
+    }
+}
+
+/** A text-highlight row's header: the colour dot, the page +
+ * colour label, and the delete button. */
+@Composable
+internal fun PdfReaderScope.PdfTextHighlightRowHeader(th: TextHighlightDto) {
+Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(6.dp)
+) {
+    // Colour dot (P0-4).
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .size(12.dp)
+            .background(
+                highlightColorFor(th.color, androidx.compose.ui.graphics.Color.Yellow),
+                androidx.compose.foundation.shape.CircleShape
+            )
+    )
+    Text(
+        "الصفحة ${th.page + 1} • ${HighlightColor.label(th.color)}",
+        fontSize = 11.sp, color = brandInk(),
+        modifier = Modifier.weight(1f)
+    )
+    IconButton(onClick = {
+        textHighlights = textHighlights - th
+        saveTextHighlights()
+    }) {
+        Icon(
+            Icons.Default.Delete, null,
+            tint = MaterialTheme.colorScheme.error
+        )
+    }
+}
+}

@@ -398,6 +398,12 @@ internal fun HomeSectionList(
 }
 
 /** The per-section rows of [HomeSectionList], verbatim. */
+// The section list's inputs (entries + download state + target tab
+// + callbacks + layout flag) are each a distinct concern of this
+// LazyListScope builder; there is no params object to group them
+// into, and the layout flag is hoisted because the scope is not
+// @Composable.
+@Suppress("LongParameterList")
 internal fun LazyListScope.homeSectionItems(
     entries: List<Map.Entry<String, ManifestFileEntry>>,
     downloads: HomeDownloadState,
@@ -418,27 +424,12 @@ internal fun LazyListScope.homeSectionItems(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 row.forEach { (path, entry) ->
-                    val downloadedEntity = downloadedMap[path]
-                    val isDownloaded = isSectionUpToDate(downloadedEntity, entry)
-                    val isDownloading = downloads.downloadingPaths.contains(path)
-                    val subjectDisplayName = path.substringAfterLast("/").substringBeforeLast(".json")
+                    val cardState = sectionCardState(path, entry, downloads, downloadedMap)
                     Box(modifier = Modifier.weight(1f)) {
                         SectionCardContent(
-                            state = SectionCardState(
-                                path = path,
-                                displayName = subjectDisplayName,
-                                entry = entry,
-                                download = SectionDownloadState(
-                                    isDownloaded = isDownloaded,
-                                    isDownloading = isDownloading,
-                                    downloadProgress = downloads.downloadingProgress[path],
-                                    bundleProgressText = downloads.bundleProgressByPath[path]?.let {
-                                        sy.medpro.watani.data.bundlePhaseText(it)
-                                    }
-                                )
-                            ),
+                            state = cardState,
                             onDownloadClick = { onDownloadSection(path, entry) },
-                            onOpenClick = { onOpenSubject(path, subjectDisplayName, targetTab) }
+                            onOpenClick = { onOpenSubject(path, cardState.displayName, targetTab) }
                         )
                     }
                 }
@@ -447,27 +438,11 @@ internal fun LazyListScope.homeSectionItems(
         }
     } else {
     items(entries) { (path, entry) ->
-    val downloadedEntity = downloadedMap[path]
-    val isDownloaded = isSectionUpToDate(downloadedEntity, entry)
-    val isDownloading = downloads.downloadingPaths.contains(path)
-    val subjectDisplayName = path.substringAfterLast("/").substringBeforeLast(".json")
-
+    val cardState = sectionCardState(path, entry, downloads, downloadedMap)
     SectionCardContent(
-        state = SectionCardState(
-            path = path,
-            displayName = subjectDisplayName,
-            entry = entry,
-            download = SectionDownloadState(
-                isDownloaded = isDownloaded,
-                isDownloading = isDownloading,
-                downloadProgress = downloads.downloadingProgress[path],
-                bundleProgressText = downloads.bundleProgressByPath[path]?.let {
-                    sy.medpro.watani.data.bundlePhaseText(it)
-                }
-            )
-        ),
+        state = cardState,
         onDownloadClick = { onDownloadSection(path, entry) },
-        onOpenClick = { onOpenSubject(path, subjectDisplayName, targetTab) }
+        onOpenClick = { onOpenSubject(path, cardState.displayName, targetTab) }
     )
     }
     }

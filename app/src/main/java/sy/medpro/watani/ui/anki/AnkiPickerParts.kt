@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.anki
 
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,25 +78,7 @@ internal fun AnkiSubjectPicker(
             }
             // Tablet 1.2.75: two subject rows per row at ≥600 dp.
             if (mediumWidth) {
-                val rows = state.subjects.chunked(2)
-                items(rows, key = { it.first().name }) { row ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        row.forEach { subject ->
-                            Box(modifier = Modifier.weight(1f)) {
-                                AnkiSubjectRow(
-                                    subject = subject,
-                                    mastered = state.mastered,
-                                    dueCount = state.dueCountBySubject[subject.name] ?: 0,
-                                    onClick = { onSubjectSelected(subject.name) }
-                                )
-                            }
-                        }
-                        if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
+                ankiSubjectGridRows(state, onSubjectSelected)
             } else {
                 items(state.subjects) { subject ->
                     AnkiSubjectRow(
@@ -116,6 +99,29 @@ internal fun AnkiSubjectPicker(
             item {
                 AnkiWrongCard(wrongCount = state.wrongCount, onWrongSelected = onWrongSelected)
             }
+        }
+    }
+}
+
+/** The subject rows, two per row at ≥600 dp. */
+private fun LazyListScope.ankiSubjectGridRows(state: AnkiPickerState, onSubjectSelected: (String) -> Unit) {
+    val rows = state.subjects.chunked(2)
+    items(rows, key = { it.first().name }) { row ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            row.forEach { subject ->
+                Box(modifier = Modifier.weight(1f)) {
+                    AnkiSubjectRow(
+                        subject = subject,
+                        mastered = state.mastered,
+                        dueCount = state.dueCountBySubject[subject.name] ?: 0,
+                        onClick = { onSubjectSelected(subject.name) }
+                    )
+                }
+            }
+            if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
         }
     }
 }

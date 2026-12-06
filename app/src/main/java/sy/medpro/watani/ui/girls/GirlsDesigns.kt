@@ -23,6 +23,13 @@ data class GirlsDesignFamily(
     val accent: Color
 )
 
+// 1.2.75: the 30 colour literals below are the design data itself
+// (DESIGNS.md, one flat background + text + accent per family, each
+// used exactly once) - naming each of the 30 one-off hex values
+// would triple the file for no gain; the names that matter (the
+// family names) are already named. MagicNumber is suppressed on
+// this object only.
+@Suppress("MagicNumber")
 object GirlsDesigns {
     private const val FAMILY_SIZE = 10
 

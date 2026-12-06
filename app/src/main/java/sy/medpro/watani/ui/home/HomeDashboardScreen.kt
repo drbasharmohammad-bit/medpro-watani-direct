@@ -1,6 +1,7 @@
 package sy.medpro.watani.ui.home
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import sy.medpro.watani.data.SupportMessage
 import sy.medpro.watani.ui.girls.GirlsCardsHomeCard
 import sy.medpro.watani.ui.girls.SelfCareHomeCard
 import sy.medpro.watani.ui.library.libGoldTint
@@ -84,7 +85,10 @@ import sy.medpro.watani.ui.theme.wataniGirlTheme
 
 // Legacy home hub: one long declarative composition, kept as a
 // single function by design (same scoped suppression as HomeScreen).
-@Suppress("LongMethod")
+// Its seven parameters are the hub's wiring — the manifest version
+// plus one callback per destination, all defaulted — grouping them
+// would hide the call sites' intent.
+@Suppress("LongMethod", "LongParameterList")
 @Composable
 fun HomeDashboardScreen(
     manifestVersion: String?,
@@ -140,80 +144,6 @@ fun HomeDashboardScreen(
         ExamCountdownCard()
     
     }
-    val readinessSlot: @Composable () -> Unit = {
-        // Readiness — compact card (1.2.51, doctor's device
-        // report: the hero block shouted over the whole home).
-        // SAME content as the old hero, proportional size:
-        // the continue state («تابع من حيث توقفت» + play), the
-        // answered-question count, and the progress bar with
-        // its percent. The decorative gold chip is gone — one
-        // accent moment per card, not three competing ones.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shadow(4.dp, RoundedCornerShape(20.dp), clip = false)
-                .clip(RoundedCornerShape(20.dp))
-                // Girl (models): a light translucent-white
-                // card with maroon ink, not the maroon hero.
-                .readinessBackground(girl)
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = girlText(girl, "تابعي من حيث توقفتِ", "تابع من حيث توقفت"),
-                            color = girlColor(girl, GirlAccent, LibColors.GoldSoft),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
-                        )
-                        Text(
-                            text = girlText(girl, "جاهزيتكِ للامتحان الوطني", "جاهزيتك للامتحان الوطني"),
-                            fontFamily = NotoKufiFontFamily,
-                            color = girlColor(girl, LibColors.Maroon, Color.White),
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = readinessSubText(girl, totalAns),
-                            color = girlColor(girl, GirlSoftText, Color.White.copy(alpha = 0.85f)),
-                            fontSize = 12.sp
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .playCircleBackground(girl),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.PlayArrow,
-                            contentDescription = null,
-                            tint = girlColor(girl, GirlIvory, LibColors.MaroonDeep),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LibGoldBar(
-                        fraction = progressVal,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = if (totalAns == 0) "—" else "$accuracy%",
-                        color = girlColor(girl, LibColors.Maroon, LibColors.GoldSoft),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                }
-            }
-        }
-    
-    }
     val tipsSlot: @Composable () -> Unit = {
         // «زوادة الطالب» (1.2.51): home entry card — tips from
         // fellow students, per subject and section.
@@ -261,65 +191,6 @@ fun HomeDashboardScreen(
         }
     
     }
-    val supportSlot: @Composable () -> Unit = {
-        val supportMessage = SupportMessages.all[
-            (SupportMessages.dailyIndex() + supportOffset) % SupportMessages.all.size
-        ]
-        val supportIsFavorite = supportFavorites.contains(supportMessage.id)
-        LibCard(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { onOpenSupport() }
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        color = libGoldTint(),
-                        shape = MaterialTheme.shapes.small
-                    ) {
-                        Text(
-                            text = SupportMessages.categoryTitle(supportMessage.categoryId),
-                            color = brandInk(),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                    Row {
-                        IconButton(onClick = { shareTipAsImage(context, supportMessage) }) {
-                            Icon(
-                                Icons.Default.Share,
-                                contentDescription = "مشاركة الرسالة كصورة",
-                                tint = brandInk()
-                            )
-                        }
-                        IconButton(onClick = { supportOffset++ }) {
-                            Icon(Icons.Default.Refresh, contentDescription = "رسالة أخرى", tint = brandInk())
-                        }
-                        IconButton(onClick = { SupportFavorites.toggle(context, supportMessage.id) }) {
-                            Icon(
-                                imageVector = if (supportIsFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = if (supportIsFavorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
-                                tint = brandInk()
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = supportMessage.text,
-                    fontFamily = ThmanyahFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
-                    lineHeight = 26.sp
-                )
-            }
-        }
-    
-    }
     // Girls (1.2.75): the two Girl-mode cards — motivational surprise
     // cards and the self-care corner. The slots are defined for every
     // mode but only placed in the list when Girl mode is on.
@@ -328,52 +199,6 @@ fun HomeDashboardScreen(
     }
     val selfCareSlot: @Composable () -> Unit = {
         SelfCareHomeCard(onClick = { onOpenSelfCare() })
-    }
-    val focusSlot: @Composable () -> Unit = {
-        val focusAccent = LibColors.Maroon
-        val focusState by FocusTimerEngine.state.collectAsStateWithLifecycle()
-        val focusTimeText = if (focusState.isIdle) {
-            String.format("%02d:%02d", focusState.timeLeftSec / SECONDS_PER_MINUTE, focusState.timeLeftSec % SECONDS_PER_MINUTE) + " — جاهز"
-        } else {
-            String.format("%02d:%02d", focusState.timeLeftSec / SECONDS_PER_MINUTE, focusState.timeLeftSec % SECONDS_PER_MINUTE)
-        }
-        LibCard(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { onOpenFocusTimer() }
-        ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = libGoldTint(),
-                    modifier = Modifier.size(50.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Timer, contentDescription = null, tint = brandInk(), modifier = Modifier.size(26.dp))
-                    }
-                }
-                Spacer(modifier = Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("مؤقت التركيز", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text(focusTimeText, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = brandInk())
-                    Text(
-                        "جلسات اليوم: ${focusState.sessionsToday} · تركيز اليوم: ${focusState.minutesToday} دقيقة",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                    )
-                }
-                Button(
-                    onClick = { FocusTimerEngine.toggle(context) },
-                    colors = ButtonDefaults.buttonColors(containerColor = focusAccent),
-                    shape = MaterialTheme.shapes.medium
-                ) {
-                    Text(if (focusState.isRunning) "إيقاف مؤقت" else "بدء التركيز", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                }
-            }
-        }
-    
     }
     val reviewSlot: @Composable () -> Unit = {
             val reviewAccent = LibColors.Maroon
@@ -450,12 +275,12 @@ fun HomeDashboardScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Box(modifier = Modifier.weight(1f)) { countdownSlot() }
-                    Box(modifier = Modifier.weight(1f)) { readinessSlot() }
+                    Box(modifier = Modifier.weight(1f)) { HomeReadinessCard(girl, totalAns, accuracy, progressVal) }
                 }
             }
         } else {
             item { countdownSlot() }
-            item { readinessSlot() }
+            item { HomeReadinessCard(girl, totalAns, accuracy, progressVal) }
         }
 
         roseDividerItem(girl)
@@ -471,12 +296,12 @@ item {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Box(modifier = Modifier.weight(1f)) { tipsSlot() }
-                    Box(modifier = Modifier.weight(1f)) { supportSlot() }
+                    Box(modifier = Modifier.weight(1f)) { HomeSupportCard(supportOffset, supportFavorites, onOpenSupport, onNextMessage = { supportOffset++ }) }
                 }
             }
         } else {
             item { tipsSlot() }
-            item { supportSlot() }
+            item { HomeSupportCard(supportOffset, supportFavorites, onOpenSupport, onNextMessage = { supportOffset++ }) }
         }
 
         // Girls (1.2.75): the two Girl-mode cards, directly under the
@@ -506,16 +331,16 @@ item {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Box(modifier = Modifier.weight(1f)) { focusSlot() }
+                        Box(modifier = Modifier.weight(1f)) { HomeFocusCard(onOpenFocusTimer) }
                         Box(modifier = Modifier.weight(1f)) { reviewSlot() }
                     }
                 }
             } else {
-                item { focusSlot() }
+                item { HomeFocusCard(onOpenFocusTimer) }
                 item { reviewSlot() }
             }
         } else {
-            item { focusSlot() }
+            item { HomeFocusCard(onOpenFocusTimer) }
         }
 
 item {
@@ -564,6 +389,217 @@ item {
     }
 }
 
+
+/** The readiness home card: «continue where you stopped»,
+ * the answered count and the progress bar with its percent. */
+@Composable
+private fun HomeReadinessCard(girl: Boolean, totalAns: Int, accuracy: Int, progressVal: Float) {
+    // Readiness — compact card (1.2.51, doctor's device
+    // report: the hero block shouted over the whole home).
+    // SAME content as the old hero, proportional size:
+    // the continue state («تابع من حيث توقفت» + play), the
+    // answered-question count, and the progress bar with
+    // its percent. The decorative gold chip is gone — one
+    // accent moment per card, not three competing ones.
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(4.dp, RoundedCornerShape(20.dp), clip = false)
+            .clip(RoundedCornerShape(20.dp))
+            // Girl (models): a light translucent-white
+            // card with maroon ink, not the maroon hero.
+            .readinessBackground(girl)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    ) {
+        Column {
+            HomeReadinessHeader(girl, totalAns)
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LibGoldBar(
+                    fraction = progressVal,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = if (totalAns == 0) "—" else "$accuracy%",
+                    color = girlColor(girl, LibColors.Maroon, LibColors.GoldSoft),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            }
+        }
+    }
+}
+
+/** The readiness card's header row: the «continue» texts and the play circle. */
+@Composable
+private fun HomeReadinessHeader(girl: Boolean, totalAns: Int) {
+Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier = Modifier.weight(1f)) {
+        Text(
+            text = girlText(girl, "تابعي من حيث توقفتِ", "تابع من حيث توقفت"),
+            color = girlColor(girl, GirlAccent, LibColors.GoldSoft),
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp
+        )
+        Text(
+            text = girlText(girl, "جاهزيتكِ للامتحان الوطني", "جاهزيتك للامتحان الوطني"),
+            fontFamily = NotoKufiFontFamily,
+            color = girlColor(girl, LibColors.Maroon, Color.White),
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = readinessSubText(girl, totalAns),
+            color = girlColor(girl, GirlSoftText, Color.White.copy(alpha = 0.85f)),
+            fontSize = 12.sp
+        )
+    }
+    Spacer(modifier = Modifier.width(12.dp))
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .playCircleBackground(girl),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            Icons.Default.PlayArrow,
+            contentDescription = null,
+            tint = girlColor(girl, GirlIvory, LibColors.MaroonDeep),
+            modifier = Modifier.size(24.dp)
+        )
+    }
+}
+}
+
+/** The «support message of the day» home card: today's message
+ * with share, next-message and favorite. */
+@Composable
+private fun HomeSupportCard(
+    supportOffset: Int,
+    supportFavorites: Set<String>,
+    onOpenSupport: () -> Unit,
+    onNextMessage: () -> Unit
+) {
+    val context = LocalContext.current
+    val supportMessage = SupportMessages.all[
+        (SupportMessages.dailyIndex() + supportOffset) % SupportMessages.all.size
+    ]
+    val supportIsFavorite = supportFavorites.contains(supportMessage.id)
+    LibCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = { onOpenSupport() }
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    color = libGoldTint(),
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(
+                        text = SupportMessages.categoryTitle(supportMessage.categoryId),
+                        color = brandInk(),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+                HomeSupportActions(supportMessage, supportIsFavorite, onNextMessage)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = supportMessage.text,
+                fontFamily = ThmanyahFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp,
+                lineHeight = 26.sp
+            )
+        }
+    }
+}
+
+/** The support card's action buttons: share as image, next message, favorite. */
+@Composable
+private fun HomeSupportActions(
+    supportMessage: SupportMessage,
+    supportIsFavorite: Boolean,
+    onNextMessage: () -> Unit
+) {
+    val context = LocalContext.current
+Row {
+    IconButton(onClick = { shareTipAsImage(context, supportMessage) }) {
+        Icon(
+            Icons.Default.Share,
+            contentDescription = "مشاركة الرسالة كصورة",
+            tint = brandInk()
+        )
+    }
+    IconButton(onClick = { onNextMessage() }) {
+        Icon(Icons.Default.Refresh, contentDescription = "رسالة أخرى", tint = brandInk())
+    }
+    IconButton(onClick = { SupportFavorites.toggle(context, supportMessage.id) }) {
+        Icon(
+            imageVector = if (supportIsFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+            contentDescription = if (supportIsFavorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
+            tint = brandInk()
+        )
+    }
+}
+}
+
+/** The focus-timer home card: the live countdown + today's sessions. */
+@Composable
+private fun HomeFocusCard(onOpenFocusTimer: () -> Unit) {
+    val context = LocalContext.current
+    val focusAccent = LibColors.Maroon
+    val focusState by FocusTimerEngine.state.collectAsStateWithLifecycle()
+    val focusTimeText = if (focusState.isIdle) {
+        String.format("%02d:%02d", focusState.timeLeftSec / SECONDS_PER_MINUTE, focusState.timeLeftSec % SECONDS_PER_MINUTE) + " — جاهز"
+    } else {
+        String.format("%02d:%02d", focusState.timeLeftSec / SECONDS_PER_MINUTE, focusState.timeLeftSec % SECONDS_PER_MINUTE)
+    }
+    LibCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = { onOpenFocusTimer() }
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = libGoldTint(),
+                modifier = Modifier.size(50.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Timer, contentDescription = null, tint = brandInk(), modifier = Modifier.size(26.dp))
+                }
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("مؤقت التركيز", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(focusTimeText, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = brandInk())
+                Text(
+                    "جلسات اليوم: ${focusState.sessionsToday} · تركيز اليوم: ${focusState.minutesToday} دقيقة",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                )
+            }
+            Button(
+                onClick = { FocusTimerEngine.toggle(context) },
+                colors = ButtonDefaults.buttonColors(containerColor = focusAccent),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Text(if (focusState.isRunning) "إيقاف مؤقت" else "بدء التركيز", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+        }
+    }
+}
 /**
  * Home header block (build 1.2.55, doctor's literal spec from his
  * device screenshot): the M logo alone in its row with the

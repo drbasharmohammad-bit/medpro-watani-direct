@@ -80,10 +80,14 @@ object ReaderScrollMath {
 
     /** The pages of spread [row] (one or two, in reading order). */
     fun spreadPagesForRow(row: Int, totalPages: Int): List<Int> {
-        if (totalPages <= 0 || row < 0) return emptyList()
         val first = row * 2
-        if (first >= totalPages) return emptyList()
-        return if (first + 1 < totalPages) listOf(first, first + 1) else listOf(first)
+        return if (totalPages <= 0 || row < 0 || first >= totalPages) {
+            emptyList()
+        } else if (first + 1 < totalPages) {
+            listOf(first, first + 1)
+        } else {
+            listOf(first)
+        }
     }
 
     /**

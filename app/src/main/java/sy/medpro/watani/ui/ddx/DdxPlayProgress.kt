@@ -99,15 +99,16 @@ object DdxPlayProgressStore {
         if (array == null) return emptyList()
         val out = mutableListOf<DdxListEntry>()
         for (i in 0 until array.length()) {
-            val obj = array.optJSONObject(i) ?: continue
-            val labelAr = obj.optString("l", "")
-            if (labelAr.isBlank()) continue
-            out += DdxListEntry(
-                keyEn = obj.optString("k", null)?.takeIf { it.isNotBlank() },
-                labelAr = labelAr,
-                labelEn = obj.optString("e", null)?.takeIf { it.isNotBlank() },
-                isFreeText = obj.optBoolean("f", false)
-            )
+            val obj = array.optJSONObject(i)
+            val labelAr = obj?.optString("l", "")
+            if (obj != null && !labelAr.isNullOrBlank()) {
+                out += DdxListEntry(
+                    keyEn = obj.optString("k", null)?.takeIf { it.isNotBlank() },
+                    labelAr = labelAr,
+                    labelEn = obj.optString("e", null)?.takeIf { it.isNotBlank() },
+                    isFreeText = obj.optBoolean("f", false)
+                )
+            }
         }
         return out
     }

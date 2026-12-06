@@ -37,7 +37,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonChapterDto
@@ -199,7 +197,6 @@ private fun DavChapterContent(model: DavChapterModel, data: DavLoadedChapter) {
     val state = davChapterState(store, lang, data)
     val stop = store.lastStop(lang)
     val resumeDest = davChapterResumeDest(stop, lang, state)
-    val scope = rememberCoroutineScope()
     val summaries = data.chapterDto.units.orEmpty()
     // Tablet 1.2.75: on expanded windows the chapter splits into
     // two panes — the units list (~360 dp) on one side and the
@@ -211,43 +208,13 @@ private fun DavChapterContent(model: DavChapterModel, data: DavLoadedChapter) {
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            LazyColumn(
-                modifier = Modifier.width(360.dp).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 20.dp)
-            ) {
-                if (summaries.size > 1) {
-                    item { DavSectionHeader(strings.chapterUnitsTitle, strings.chapterUnitsSub) }
-                }
-                items(summaries) { summary ->
-                    DavUnitRow(model = model, data = data, summary = summary)
-                }
-            }
+            DavChapterUnitsColumn(model = model, data = data)
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = 20.dp)
             ) {
-                item {
-                    DavHero(
-                        strings = strings,
-                        state = state,
-                        stopLabel = if (resumeDest != null) davStopLabel(stop) else null,
-                        hasBooklet = store.track.hasBooklets,
-                        onContinue = {
-                            model.onNavigate(resumeDest ?: DavDest.Unit(lang, state.continueUnitId, 0))
-                        },
-                        onBooklet = {
-                            val chapter = state.chapter
-                            if (chapter != null) {
-                                scope.launch {
-                                    val file = withContext(Dispatchers.IO) { store.loadBooklet(lang, chapter) }
-                                    if (file != null) model.onOpenPdf(file, strings.bookletTitle)
-                                }
-                            }
-                        }
-                    )
-                }
+                item { DavChapterHero(model = model, state = state, resumeDest = resumeDest, stop = stop) }
                 if (store.track.hasLayers) {
                     item { DavSectionHeader(strings.journeyTitle, strings.journeySub) }
                     item { DavJourneyRows(model, state, data.layers, davDones(state)) }
@@ -266,28 +233,7 @@ private fun DavChapterContent(model: DavChapterModel, data: DavLoadedChapter) {
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            DavHero(
-                strings = strings,
-                state = state,
-                stopLabel = if (resumeDest != null) davStopLabel(stop) else null,
-                // 1.2.73: a track without booklets (Wadih) shows
-                // no booklet chip — there is no booklet to open.
-                hasBooklet = store.track.hasBooklets,
-                onContinue = {
-                    model.onNavigate(resumeDest ?: DavDest.Unit(lang, state.continueUnitId, 0))
-                },
-                onBooklet = {
-                    val chapter = state.chapter
-                    if (chapter != null) {
-                        scope.launch {
-                            val file = withContext(Dispatchers.IO) { store.loadBooklet(lang, chapter) }
-                            if (file != null) model.onOpenPdf(file, strings.bookletTitle)
-                        }
-                    }
-                }
-            )
-        }
+        item { DavChapterHero(model = model, state = state, resumeDest = resumeDest, stop = stop) }
         // 1.2.73: the patient's-journey rows are the Davidson
         // layers (problems / skills / emergency drills) — a
         // track without layers (Wadih) has no journey rows and
@@ -597,11 +543,7 @@ private fun DavUnitRow(
             icon = Icons.Filled.MenuBook,
             title = summary.title ?: summary.chapterTitle ?: summary.id.orEmpty(),
             sub = strings.unitRowSub(totalBlocks),
-            chip = when {
-                isDone -> strings.doneChip(blocksRead, totalBlocks)
-                blocksRead > 0 || exitDone -> strings.inProgress
-                else -> strings.notStarted
-            },
+            chip = davUnitChip(strings, isDone, blocksRead, totalBlocks, exitDone),
             rowState = if (isDone) DavRowState.DONE else DavRowState.TODO
         )
     ) { model.onNavigate(DavDest.Unit(lang, summary.id.orEmpty(), startBlock)) }

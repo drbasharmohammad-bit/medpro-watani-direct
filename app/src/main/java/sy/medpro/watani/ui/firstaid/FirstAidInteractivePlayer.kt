@@ -108,18 +108,7 @@ private fun FaBranchingCase(case: FirstAidBranchingCaseDto, unitId: String?) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            FaChip("حالة متفرعة", faGoldTint(), faGoldText())
-            Text(
-                case.title ?: "حالة سريرية",
-                fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                fontSize = 15.5.sp, color = faHeading()
-            )
-            if (!case.setting.isNullOrBlank()) {
-                Text(
-                    case.setting, fontFamily = NotoSansArabicFontFamily,
-                    fontSize = 12.5.sp, lineHeight = 21.sp, color = faMuted()
-                )
-            }
+            FaBranchingHeader(case)
             if (done || steps.isEmpty()) {
                 Text(
                     "أكملت الحالة — كل الخطوات صحيحة.",
@@ -149,6 +138,23 @@ private fun FaBranchingCase(case: FirstAidBranchingCaseDto, unitId: String?) {
                 )
             }
         }
+    }
+}
+
+/** The branching case's header: its chip, title and setting. */
+@Composable
+private fun FaBranchingHeader(case: FirstAidBranchingCaseDto) {
+    FaChip("حالة متفرعة", faGoldTint(), faGoldText())
+    Text(
+        case.title ?: "حالة سريرية",
+        fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
+        fontSize = 15.5.sp, color = faHeading()
+    )
+    if (!case.setting.isNullOrBlank()) {
+        Text(
+            case.setting, fontFamily = NotoSansArabicFontFamily,
+            fontSize = 12.5.sp, lineHeight = 21.sp, color = faMuted()
+        )
     }
 }
 

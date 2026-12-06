@@ -35,6 +35,17 @@ import sy.medpro.watani.ui.theme.brandInk
  */
 private const val MINUTES_PER_HOUR = 60
 private const val MINUTES_PER_DAY = 1440
+/** Hours in a day (the time steppers wrap on it). */
+private const val HOURS_PER_DAY: Int = 24
+/** The minute stepper moves 15 minutes per tap forward...
+ * ...and 45 minutes per tap back (a bigger step back, so
+ * reaching an early time takes fewer taps). */
+private const val TIME_STEP_MINUTES: Int = 15
+private const val TIME_STEP_BACK_MINUTES: Int = 45
+/** Sleep hours are shown with one decimal: 6 minutes is a
+ * tenth of an hour, 10 tenths make an hour. */
+private const val MINUTES_PER_TENTH_HOUR: Float = 6f
+private const val TENTHS_PER_HOUR: Float = 10f
 private const val DEFAULT_WAKE_HOUR = 7
 private const val SLEEP_LOG_SHOWN_ENTRIES = 5
 
@@ -86,14 +97,14 @@ private fun BedtimeSettings(
     SelfCareStepper(
         label = "ساعة النوم",
         valueText = twoDigits(bedHour),
-        onDecrease = { onBedtimeChange((bedHour + 23) % 24, bedMinute) },
-        onIncrease = { onBedtimeChange((bedHour + 1) % 24, bedMinute) }
+        onDecrease = { onBedtimeChange((bedHour + HOURS_PER_DAY - 1) % HOURS_PER_DAY, bedMinute) },
+        onIncrease = { onBedtimeChange((bedHour + 1) % HOURS_PER_DAY, bedMinute) }
     )
     SelfCareStepper(
         label = "دقيقة النوم",
         valueText = twoDigits(bedMinute),
-        onDecrease = { onBedtimeChange(bedHour, (bedMinute + 45) % 60) },
-        onIncrease = { onBedtimeChange(bedHour, (bedMinute + 15) % 60) }
+        onDecrease = { onBedtimeChange(bedHour, (bedMinute + TIME_STEP_BACK_MINUTES) % MINUTES_PER_HOUR) },
+        onIncrease = { onBedtimeChange(bedHour, (bedMinute + TIME_STEP_MINUTES) % MINUTES_PER_HOUR) }
     )
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -197,5 +208,5 @@ internal fun sleepHours(bedHour: Int, bedMinute: Int, wakeHour: Int, wakeMinute:
     var wake = wakeHour * MINUTES_PER_HOUR + wakeMinute
     if (wake <= bed) wake += MINUTES_PER_DAY
     val minutes = wake - bed
-    return (minutes / 6f).roundToInt() / 10f
+    return (minutes / MINUTES_PER_TENTH_HOUR).roundToInt() / TENTHS_PER_HOUR
 }

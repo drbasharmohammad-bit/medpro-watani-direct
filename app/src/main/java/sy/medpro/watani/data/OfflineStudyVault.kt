@@ -419,6 +419,9 @@ object OfflineStudyVault {
         return ids?.contains(questionId) == true
     }
 
+    /** A question has 5 options (indices 0..4). */
+    private const val QUESTION_OPTION_COUNT: Int = 5
+
     /**
      * Record a first attempt. No-op when the question was already answered on
      * this device. Call from the quiz answer path next to
@@ -432,7 +435,7 @@ object OfflineStudyVault {
         selectedIndex: Int,
         isCorrect: Boolean,
     ) {
-        if (questionId.isBlank() || selectedIndex !in 0..4) return
+        if (questionId.isBlank() || selectedIndex !in 0 until QUESTION_OPTION_COUNT) return
         val prefs = answersPrefs(context, uid)
         val answered = prefs.getStringSet(KEY_ANSWERED_IDS, emptySet())?.toMutableSet()
             ?: mutableSetOf()

@@ -1,5 +1,7 @@
 package sy.medpro.watani.ui.osce
 
+import android.content.Context
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -292,41 +294,7 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
 
         val score = trainer.result
         if (score == null && expandedWidth) {
-            // Tablet 1.2.75: two panes — the placed sequence on
-            // the left, the step pool on the right — with the
-            // check button fixed below both panes.
-            item {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    androidx.compose.foundation.lazy.LazyColumn(
-                        modifier = Modifier.weight(1f).height(520.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        placedStepItems(
-                            placed = trainer.placed,
-                            total = trainer.total,
-                            onUnplace = { step -> trainer.unplace(step) }
-                        )
-                    }
-                    androidx.compose.foundation.lazy.LazyColumn(
-                        modifier = Modifier.weight(1f).height(520.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        poolStepItems(
-                            pool = trainer.pool,
-                            onPlace = { step -> trainer.place(step) }
-                        )
-                    }
-                }
-            }
-            item {
-                TrainerCheckButton(
-                    enabled = trainer.placed.size == trainer.total && trainer.total > 0,
-                    onCheck = { trainer.check(context) }
-                )
-            }
+            procedureOrderingExpanded(trainer, context)
         } else if (score == null) {
             placedStepItems(
                 placed = trainer.placed,
@@ -352,5 +320,46 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
                 TrainerResultActions(onRetry = { trainer.resetTrainer() }, onDone = onDone)
             }
         }
+    }
+}
+
+/** The expanded two-pane trainer: the placed sequence on the
+ * left, the step pool on the right, with the check button
+ * fixed below both panes. */
+private fun LazyListScope.procedureOrderingExpanded(trainer: ProcedureTrainerState, context: Context) {
+    // Tablet 1.2.75: two panes — the placed sequence on
+    // the left, the step pool on the right — with the
+    // check button fixed below both panes.
+    item {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            androidx.compose.foundation.lazy.LazyColumn(
+                modifier = Modifier.weight(1f).height(520.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                placedStepItems(
+                    placed = trainer.placed,
+                    total = trainer.total,
+                    onUnplace = { step -> trainer.unplace(step) }
+                )
+            }
+            androidx.compose.foundation.lazy.LazyColumn(
+                modifier = Modifier.weight(1f).height(520.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                poolStepItems(
+                    pool = trainer.pool,
+                    onPlace = { step -> trainer.place(step) }
+                )
+            }
+        }
+    }
+    item {
+        TrainerCheckButton(
+            enabled = trainer.placed.size == trainer.total && trainer.total > 0,
+            onCheck = { trainer.check(context) }
+        )
     }
 }

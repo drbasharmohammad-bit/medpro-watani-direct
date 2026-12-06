@@ -23,7 +23,12 @@ object BundledJsonContent {
 
     private val cache = mutableMapOf<String, List<*>>()
 
-    @Suppress("UNCHECKED_CAST")
+    // 1.2.74: the catch stays broad on purpose - Moshi parsing +
+    // asset IO throw several exception types (JsonDataException,
+    // IOException, ...); narrowing it would let a new failure mode
+    // crash the screen instead of logging. The failure is logged,
+    // never swallowed.
+    @Suppress("UNCHECKED_CAST", "TooGenericExceptionCaught")
     fun <T> loadList(context: Context, assetName: String, elementClass: Class<T>): List<T> {
         synchronized(cache) {
             (cache[assetName] as? List<T>)?.let { return it }

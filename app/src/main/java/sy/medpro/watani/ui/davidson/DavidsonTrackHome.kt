@@ -266,18 +266,7 @@ private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            DavDownloadRow(
-                downloading = data.downloading,
-                downloaded = data.downloaded,
-                strings = strings,
-                onDownload = data.onDownload,
-                progressText = if (data.downloading && data.downloadTotal > 0) {
-                    davDownloadProgressText(strings.ar, data.downloadDone, data.downloadTotal)
-                } else null,
-                failureText = if (data.downloadFailed) strings.downloadFailed else null
-            )
-        }
+        item { DavTrackDownloadItem(model = model, data = data) }
         item { DavSectionHeader(strings.courseMapTitle, strings.courseMapSub) }
         // Proposal 11 (build 1.2.58): the cumulative test
         // appears once at least one chapter is completed.
@@ -325,6 +314,23 @@ private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
         item { Spacer(Modifier.height(20.dp)) }
     }
     }
+}
+
+/** The track download row: progress while downloading, the
+ * failure note when the download failed. */
+@Composable
+private fun DavTrackDownloadItem(model: DavTrackModel, data: DavTrackData) {
+    val strings = model.strings
+    DavDownloadRow(
+        downloading = data.downloading,
+        downloaded = data.downloaded,
+        strings = strings,
+        onDownload = data.onDownload,
+        progressText = if (data.downloading && data.downloadTotal > 0) {
+            davDownloadProgressText(strings.ar, data.downloadDone, data.downloadTotal)
+        } else null,
+        failureText = if (data.downloadFailed) strings.downloadFailed else null
+    )
 }
 
 @Composable
@@ -426,4 +432,3 @@ private fun DavChapterCard(data: DavChapterCardData, strings: DavStrings, onClic
         }
     }
 }
-

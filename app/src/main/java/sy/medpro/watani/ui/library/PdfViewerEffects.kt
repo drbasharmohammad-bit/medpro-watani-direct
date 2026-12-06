@@ -17,16 +17,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.PdfTextEngine
 import sy.medpro.watani.data.PdfiumTextEngine
-import kotlin.math.abs
-
-/** (1.2.75, P1-1) Debounce between a highlight/bookmark change
- * and its backup upload — the fingerprint check inside the sync
- * makes no-change triggers no-ops, so this only paces real ones. */
-private const val READER_BACKUP_DEBOUNCE_MS = 15_000L
-
-/** (1.2.75, P1-1) The exact JSON of the last successfully
- * uploaded backup document — the upload fingerprint. */
-private const val READER_BACKUP_LAST_JSON_KEY = "reader_backup_last_json"
 
 // D16-G: reader effects moved verbatim from PdfViewerScreen
 // (Wave 5 / D-16); see PdfViewerBundles.kt.
@@ -134,80 +124,6 @@ internal fun PdfOpenScope.PdfBookOpenEffect() {
                 isLoading = false
             }
         }
-    }
-}
-
-internal fun PdfOpenScope.loadTextHighlightsOnOpen() {
-    try {
-        // Length-aware key first (1.2.50); the legacy
-        // bare-name key is read once and migrated
-        // forward by the save below, so existing
-        // highlights survive the key change.
-        val bookName = pdfFile.nameWithoutExtension
-        val newKey = ReaderMarkingKeys.textHighlightsKey(
-            bookName, pdfFile.length()
-        )
-        val legacyKey = ReaderMarkingKeys.legacyTextHighlightsKey(bookName)
-        val stored = prefs.getString(newKey, null)
-        val legacy = if (stored == null) {
-            prefs.getString(legacyKey, null)
-        } else {
-            null
-        }
-        (stored ?: legacy)?.let {
-            textHighlights = textHighlightAdapter?.fromJson(it) ?: emptyList()
-        }
-        if (legacy != null && textHighlights.isNotEmpty()) {
-            saveTextHighlights()
-        }
-        // (1.2.75, P0-4) Colour migration: highlights stored
-        // before the colour + note fields carry null for both. A
-        // null colour already draws as the default, and a null
-        // note legitimately means «no note» — only the colour is
-        // normalized here, once, so the backup payload and the
-        // export always see the explicit colour, and the
-        // migration never runs again for this book.
-        if (textHighlights.any { it.color == null }) {
-            textHighlights = textHighlights.map { th ->
-                th.copy(color = HighlightColor.keyOrDefault(th.color))
-            }
-            saveTextHighlights()
-        }
-    } catch (_: Exception) {
-        // Corrupt text-highlight JSON must never block opening the book.
-    }
-}
-
-/** Named bookmarks (1.2.75, P2-5): same length-aware key family
- * as the text highlights, so a re-downloaded booklet never
- * inherits another file's named bookmarks. A corrupt payload
- * degrades to an empty list, like every other reader payload. */
-internal fun namedBookmarksKey(nameWithoutExtension: String, fileLength: Long): String =
-    "namedbookmarks_${nameWithoutExtension}_$fileLength"
-
-internal fun PdfOpenScope.loadNamedBookmarksOnOpen() {
-    try {
-        val key = namedBookmarksKey(
-            pdfFile.nameWithoutExtension, pdfFile.length()
-        )
-        namedBookmarks = prefs.getString(key, null)?.let {
-            namedBookmarkAdapter?.fromJson(it)
-        } ?: emptyList()
-    } catch (_: Exception) {
-        namedBookmarks = emptyList()
-    }
-}
-
-/** Persists the named bookmarks of this book (1.2.75, P2-5). */
-internal fun PdfReaderScope.saveNamedBookmarks() {
-    val adapter = namedBookmarkAdapter ?: return
-    runCatching {
-        prefs.edit().putString(
-            namedBookmarksKey(
-                pdfFile.nameWithoutExtension, pdfFile.length()
-            ),
-            adapter.toJson(namedBookmarks)
-        ).apply()
     }
 }
 
@@ -364,54 +280,12 @@ internal fun PdfReaderScope.PdfEvictionEffect() {
                 val visibleItems = listState.layoutInfo.visibleItemsInfo
                 val firstVisible = visibleItems.firstOrNull()?.index ?: currentPage
                 val lastVisible = visibleItems.lastOrNull()?.index ?: currentPage
-                // (1.2.75, P2-1) In spread mode the visible items
-                // are ROWS: the keep window is the rows' pages.
-                val keep = if (spreadMode) {
-                    (firstVisible..lastVisible).flatMap { row ->
-                        val pages = ReaderScrollMath.spreadPagesForRow(row, totalPages)
-                        val extra = if (row > 0) ReaderScrollMath.spreadPagesForRow(row - 1, totalPages) else emptyList()
-                        val extraAfter = ReaderScrollMath.spreadPagesForRow(row + 1, totalPages)
-                        pages + extra + extraAfter
-                    }.toSet()
-                } else {
-                    (firstVisible - 1..lastVisible + 1).toSet()
-                }
+                val keep = computeKeepWindow(firstVisible, lastVisible)
                 bitmapCache.keys.filter { it !in keep }.forEach { key ->
-                    bitmapCache.remove(key)?.recycle()
-                    // The full-render and hi-res marks
-                    // die with their bitmap (1.2.50): a
-                    // page that comes back re-earns both
-                    // stages.
-                    fullResPages.remove(key)
-                    hiResApplied.remove(key)
-                    // (1.2.75, P2-2) A page's tiles die with it.
-                    tileCache.keys.filter { it.startsWith("$key:") }.forEach { tileKey ->
-                        tileCache.remove(tileKey)?.recycle()
-                    }
-                    tileGrids.remove(key)
+                    evictBitmapPage(key)
                 }
-                // (1.2.75, P0-2) Thumbnail eviction: keep the
-                // strip's neighbourhood (current page ±12) and
-                // the hard cap; a thumbnail that comes back
-                // re-renders cheaply from the THUMB stage.
-                val thumbKeep = (currentPage - 12..currentPage + 12).toSet()
-                thumbCache.keys.filter { it !in thumbKeep }.forEach { key ->
-                    thumbCache.remove(key)?.recycle()
-                }
-                while (thumbCache.size > ReaderPagePipeline.THUMB_CACHE_MAX) {
-                    val farthest = thumbCache.keys.maxByOrNull { abs(it - currentPage) } ?: break
-                    thumbCache.remove(farthest)?.recycle()
-                }
-                while (bitmapCache.size > READER_MAX_CACHED_BITMAPS) {
-                    val farthest = bitmapCache.keys.maxByOrNull { abs(it - currentPage) } ?: break
-                    bitmapCache.remove(farthest)?.recycle()
-                    fullResPages.remove(farthest)
-                    hiResApplied.remove(farthest)
-                    tileCache.keys.filter { it.startsWith("$farthest:") }.forEach { tileKey ->
-                        tileCache.remove(tileKey)?.recycle()
-                    }
-                    tileGrids.remove(farthest)
-                }
+                evictThumbnails()
+                enforceBitmapCap()
             }
         }
     }
@@ -441,33 +315,7 @@ internal fun PdfReaderScope.PdfHiResEffects() {
         }
     }
     LaunchedEffect(hiResTargetWidth) {
-        val target = hiResTargetWidth
-        // The live zoom is re-checked at execution time:
-        // a page turn resets it to 1x, and a stale target
-        // must not fire zoom renders at 1x.
-        if (target > 0 && zoom > ReaderRenderMath.HIRES_MIN_ZOOM) {
-            val visiblePages = listState.layoutInfo.visibleItemsInfo
-                .map { it.index }
-            for (page in (visiblePages + currentPage).distinct()) {
-                if (bitmapCache[page] != null && hiResApplied[page] != target) {
-                    val bmp = renderPageBitmap(
-                        page,
-                        ReaderRenderMath.FALLBACK_SCALE,
-                        targetWidthPx = target,
-                        maxPixels = ReaderRenderMath.HIRES_MAX_PIXELS
-                    )
-                    if (bmp != null) {
-                        val old = bitmapCache[page]
-                        bitmapCache[page] = bmp
-                        // The replaced bitmap is recycled only
-                        // after the sharper one has had a frame
-                        // on screen (1.2.50) — no swap flicker.
-                        recycleAfterFrame(old, page, bmp)
-                        hiResApplied[page] = target
-                    }
-                }
-            }
-        }
+        applyHiResToVisiblePages(hiResTargetWidth)
     }
     // (1.2.75, P2-2) Deep-zoom tiling: at TILE_MIN_ZOOM and above
     // the single hi-res bitmap is capped by HIRES_MAX_PIXELS and
@@ -478,29 +326,7 @@ internal fun PdfReaderScope.PdfHiResEffects() {
     // In spread mode the visible items are rows: their pages are
     // translated before tiling, exactly like the eviction window.
     LaunchedEffect(hiResTargetWidth) {
-        val target = hiResTargetWidth
-        if (target > 0 && zoom >= ReaderRenderMath.TILE_MIN_ZOOM) {
-            val visibleRows = listState.layoutInfo.visibleItemsInfo.map { it.index }
-            val visiblePages = if (spreadMode) {
-                visibleRows.flatMap { ReaderScrollMath.spreadPagesForRow(it, totalPages) }
-            } else {
-                visibleRows
-            }
-            for (page in (visiblePages + currentPage).distinct()) {
-                val sizePt = pageSizesPt.getOrNull(page) ?: continue
-                if (sizePt.widthPt <= 0 || sizePt.heightPt <= 0) continue
-                val fullHeight = (target.toLong() * sizePt.heightPt / sizePt.widthPt).toInt()
-                val grid = ReaderRenderMath.tileGrid(target, fullHeight)
-                tileGrids[page] = grid
-                for (tile in grid.allTiles()) {
-                    val key = "$page:${tile.col}:${tile.row}"
-                    if (tileCache[key] == null) {
-                        val bmp = renderPageTile(page, tile, grid.renderWidthPx, grid.renderHeightPx)
-                        if (bmp != null) tileCache[key] = bmp
-                    }
-                }
-            }
-        }
+        renderTilesForVisiblePages(hiResTargetWidth)
     }
 }
 
@@ -537,32 +363,26 @@ internal fun PdfReaderScope.undoLastTextHighlight() {
 
 // ── 1.2.75: clickable links, reading-session time, backup ──
 
-/** Loads the book's clickable links once the text layer is
- * ready (1.2.75, P2-6): a single background PDFBox walk, off the
- * main thread, stored in scope for the tap handler. A failure
- * yields an empty list — links are a convenience, never a reason
- * to fail the book. */
-@Composable
-internal fun PdfReaderScope.PdfLinksEffect() {
-    LaunchedEffect(textLayerState, totalPages) {
-        if (textLayerState == TextLayerState.READY && totalPages > 0 && pdfLinks.isEmpty()) {
-            pdfLinks = PdfTextEngine.extractLinks(context, pdfFile)
-        }
-    }
-}
-
 /** Reading-session clock (1.2.75, P2-4): every minute of this
  * reader session accrues to today's reading time, and the
  * remainder is flushed on dispose — so «دقائق اليوم» counts
  * real reading, not wall-clock since install. */
+/** Thumbnail eviction keeps the strip's neighbourhood
+ * (current page +/- this many pages). */
+private const val THUMBNAIL_KEEP_RADIUS: Int = 12
+/** The reading-session clock ticks once a minute. */
+private const val READING_SESSION_TICK_MS: Long = 60_000L
+/** Milliseconds per second (the tick's elapsed time). */
+private const val MILLIS_PER_SECOND: Long = 1000L
+
 @Composable
 internal fun PdfReaderScope.PdfReadingSessionEffect() {
     val tickHolder = remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
-            kotlinx.coroutines.delay(60_000L)
+            kotlinx.coroutines.delay(READING_SESSION_TICK_MS)
             val now = System.currentTimeMillis()
-            val elapsed = (now - tickHolder.value) / 1000L
+            val elapsed = (now - tickHolder.value) / MILLIS_PER_SECOND
             if (elapsed > 0) {
                 sy.medpro.watani.data.ReadingStats.noteReadingSeconds(context, elapsed)
             }
@@ -572,220 +392,10 @@ internal fun PdfReaderScope.PdfReadingSessionEffect() {
     DisposableEffect(Unit) {
         onDispose {
             val now = System.currentTimeMillis()
-            val elapsed = (now - tickHolder.value) / 1000L
+            val elapsed = (now - tickHolder.value) / MILLIS_PER_SECOND
             if (elapsed > 0) {
                 sy.medpro.watani.data.ReadingStats.noteReadingSeconds(context, elapsed)
             }
         }
     }
 }
-
-/**
- * Reader backup sync (1.2.75, P1-1): the student's highlights,
- * named + quick bookmarks and reading positions, per book, as one
- * versioned document on the gateway (PUT/GET /v1/reader/backup —
- * the student's own data, signed-in users only, no activation
- * gate, like /v1/user/me).
- *
- * Safety rules, mirroring the progress sync's «never overwrite
- * with less» discipline:
- * - the upload only fires when the local document actually changed
- *   since the last successful upload (fingerprint = the exact JSON
- *   string), so idle opens cost no network;
- * - the download is ADDITIVE: a remote book is restored only when
- *   this device has nothing for that book yet — a phone that
- *   already has highlights never has them overwritten by an older
- *   cloud copy, and a fresh phone restores everything;
- * - every failure is silent and best-effort: local data is the
- *   source of truth, the next trigger retries.
- */
-@Composable
-internal fun PdfReaderScope.PdfReaderBackupEffect() {
-    // Once per open: download first (additive restore), then
-    // upload the merged state when it differs.
-    LaunchedEffect(totalPages) {
-        if (totalPages > 0) syncReaderBackup(downloadFirst = true)
-    }
-    // Debounced upload after highlight/bookmark changes: the
-    // fingerprint check inside makes no-change triggers no-ops.
-    LaunchedEffect(textHighlights, namedBookmarks) {
-        kotlinx.coroutines.delay(READER_BACKUP_DEBOUNCE_MS)
-        syncReaderBackup(downloadFirst = false)
-    }
-}
-
-/** One backup round-trip (download-first or upload-only). */
-internal suspend fun PdfReaderScope.syncReaderBackup(downloadFirst: Boolean) {
-    val user = try {
-        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-    } catch (_: Exception) {
-        null
-    } ?: return
-    try {
-        if (downloadFirst) {
-            val remoteJson = sy.medpro.watani.data.WorkerActivationApi.getReaderBackup(user)
-            val remote = remoteJson?.let { ReaderBackupCodec.fromJson(it) }
-            if (remote != null) restoreReaderBackupAdditive(remote)
-        }
-        val doc = collectReaderBackup()
-        val json = ReaderBackupCodec.toJson(doc)
-        val lastJson = runCatching {
-            prefs.getString(READER_BACKUP_LAST_JSON_KEY, null)
-        }.getOrNull()
-        if (json != lastJson) {
-            val ok = sy.medpro.watani.data.WorkerActivationApi.putReaderBackup(user, json)
-            if (ok) {
-                runCatching {
-                    prefs.edit().putString(READER_BACKUP_LAST_JSON_KEY, json).apply()
-                }
-            }
-        }
-    } catch (_: Exception) {
-        // Silent best-effort: the next trigger retries.
-    }
-}
-
-/** Builds the backup document from this device's reader prefs:
- * every book that has highlights, bookmarks or a saved position.
- * Corrupt entries are skipped, never fatal. */
-internal fun PdfReaderScope.collectReaderBackup(): ReaderBackupCodec.BackupDoc {
-    val books = LinkedHashMap<String, ReaderBackupCodec.BackupBook>()
-    val highlightAdapter = textHighlightAdapter
-    val namedAdapter = namedBookmarkAdapter
-    val all = runCatching { prefs.all }.getOrNull().orEmpty()
-    fun bookFor(key: String): ReaderBackupCodec.BackupBook {
-        return books.getOrPut(key) {
-            val lastUnder = key.lastIndexOf('_')
-            val hasLengthSuffix = lastUnder > 0 &&
-                key.substring(lastUnder + 1).isNotEmpty() &&
-                key.substring(lastUnder + 1).all { it.isDigit() }
-            val name = if (hasLengthSuffix) key.substring(0, lastUnder) else key
-            val length = if (hasLengthSuffix) key.substring(lastUnder + 1).toLong() else 0L
-            ReaderBackupCodec.BackupBook(
-                key = key,
-                name = name,
-                fileLength = length,
-                highlights = emptyList(),
-                bookmarks = emptyList(),
-                namedBookmarks = emptyList(),
-                lastPage = 0,
-                totalPages = 0
-            )
-        }
-    }
-    for ((prefKey, value) in all) {
-        val raw = value as? String ?: continue
-        when {
-            prefKey.startsWith("texthighlights_") -> {
-                val key = prefKey.removePrefix("texthighlights_")
-                val list = runCatching { highlightAdapter?.fromJson(raw) }.getOrNull().orEmpty()
-                val prev = bookFor(key)
-                books[key] = prev.copy(highlights = list)
-            }
-            prefKey.startsWith("namedbookmarks_") -> {
-                val key = prefKey.removePrefix("namedbookmarks_")
-                val list = runCatching { namedAdapter?.fromJson(raw) }.getOrNull().orEmpty()
-                val prev = bookFor(key)
-                books[key] = prev.copy(namedBookmarks = list)
-            }
-            prefKey.startsWith("bookmarks_") -> {
-                val key = prefKey.removePrefix("bookmarks_")
-                val list = runCatching {
-                    org.json.JSONArray(raw).let { arr ->
-                        (0 until arr.length()).map { arr.optInt(it) }
-                    }
-                }.getOrNull().orEmpty()
-                val prev = bookFor(key)
-                books[key] = prev.copy(bookmarks = list)
-            }
-            prefKey.startsWith("last_page_") -> {
-                val key = prefKey.removePrefix("last_page_")
-                val page = raw.toIntOrNull() ?: continue
-                val prev = bookFor(key)
-                books[key] = prev.copy(lastPage = page)
-            }
-        }
-    }
-    // The open book's live state is fresher than its prefs row
-    // (saves are debounced through the same prefs, but the in-memory
-    // list is the newest truth while the reader is open).
-    val currentKey = ReaderMarkingKeys.textHighlightsKey(
-        pdfFile.nameWithoutExtension, pdfFile.length()
-    ).removePrefix("texthighlights_")
-    val current = books[currentKey]
-    if (current != null || textHighlights.isNotEmpty() || namedBookmarks.isNotEmpty()) {
-        val prev = current ?: ReaderBackupCodec.BackupBook(
-            key = currentKey,
-            name = pdfFile.nameWithoutExtension,
-            fileLength = pdfFile.length(),
-            highlights = emptyList(),
-            bookmarks = emptyList(),
-            namedBookmarks = emptyList(),
-            lastPage = 0,
-            totalPages = 0
-        )
-        books[currentKey] = prev.copy(
-            highlights = textHighlights,
-            namedBookmarks = namedBookmarks,
-            lastPage = currentPage,
-            totalPages = totalPages
-        )
-    }
-    return ReaderBackupCodec.BackupDoc(
-        version = ReaderBackupCodec.VERSION,
-        updatedAt = System.currentTimeMillis(),
-        books = books.values.toList()
-    )
-}
-
-/** Additive restore: a remote book lands only when this device
- * has nothing for that book yet (no highlights, no bookmarks, no
- * saved position). The open book's live state refreshes too, so a
- * fresh phone shows its restored highlights immediately. */
-internal fun PdfReaderScope.restoreReaderBackupAdditive(remote: ReaderBackupCodec.BackupDoc) {
-    val highlightAdapter = textHighlightAdapter
-    val namedAdapter = namedBookmarkAdapter
-    for (book in remote.books) {
-        val hasLocal = runCatching {
-            prefs.getString("texthighlights_${book.key}", null) != null ||
-                prefs.getString("namedbookmarks_${book.key}", null) != null ||
-                prefs.getString("bookmarks_${book.key}", null) != null ||
-                prefs.contains("last_page_${book.key}")
-        }.getOrNull() ?: false
-        if (hasLocal) continue
-        runCatching {
-            val editor = prefs.edit()
-            if (book.highlights.isNotEmpty() && highlightAdapter != null) {
-                editor.putString("texthighlights_${book.key}", highlightAdapter.toJson(book.highlights))
-            }
-            if (book.namedBookmarks.isNotEmpty() && namedAdapter != null) {
-                editor.putString("namedbookmarks_${book.key}", namedAdapter.toJson(book.namedBookmarks))
-            }
-            if (book.bookmarks.isNotEmpty()) {
-                editor.putString(
-                    "bookmarks_${book.key}",
-                    org.json.JSONArray(book.bookmarks).toString()
-                )
-            }
-            if (book.totalPages > 0) {
-                editor.putInt("last_page_${book.key}", book.lastPage.coerceIn(0, book.totalPages - 1))
-            }
-            editor.apply()
-        }
-        // The open book itself: adopt the restored highlights into
-        // the live state (its prefs row was empty, so the open
-        // effect loaded nothing for it).
-        val currentKey = ReaderMarkingKeys.textHighlightsKey(
-            pdfFile.nameWithoutExtension, pdfFile.length()
-        ).removePrefix("texthighlights_")
-        if (book.key == currentKey) {
-            if (textHighlights.isEmpty() && book.highlights.isNotEmpty()) {
-                textHighlights = book.highlights
-            }
-            if (namedBookmarks.isEmpty() && book.namedBookmarks.isNotEmpty()) {
-                namedBookmarks = book.namedBookmarks
-            }
-        }
-    }
-}
-

@@ -17,15 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BorderColor
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.FormatAlignJustify
 import androidx.compose.material.icons.filled.Print
@@ -33,7 +25,6 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -222,205 +213,7 @@ internal fun BoxScope.PdfToolsPanel(scope: PdfReaderScope) {
     }
 }
 
-@Composable
-internal fun PdfReaderScope.PdfToolsBookmarkToggleRow() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { toggleBookmark(currentPage) }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Default.Bookmark, null,
-            tint = if (currentPage in bookmarks) GoldAccent else Color.White,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            if (currentPage in bookmarks) "إزالة إشارة هذه الصفحة"
-            else "إشارة لهذه الصفحة",
-            color = Color.White, fontSize = 13.sp
-        )
-    }
-}
-
-@Composable
-internal fun PdfReaderScope.PdfToolsBookmarksListRow() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable {
-                showToolsPanel = false
-                exitTextHighlightMode()
-                showBookmarks = true
-            }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Default.MenuBook, null, tint = Color.White,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(10.dp))
-        Text("قائمة الفهارس", color = Color.White, fontSize = 13.sp)
-    }
-}
-
-@Composable
-internal fun PdfReaderScope.PdfToolsDisplayRow() {
-    // The three display modes stay untouched —
-    // this row is the old top-bar cycle button,
-    // moved behind the overflow button.
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { cycleDisplayMode() }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            when (displayMode) {
-                "WARM" -> Icons.Default.WbSunny
-                "NIGHT" -> Icons.Default.DarkMode
-                else -> Icons.Default.LightMode
-            },
-            null,
-            tint = if (displayMode == "NORMAL") Color.White else GoldAccent,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            "وضع العرض: " + when (displayMode) {
-                "WARM" -> "دافئ"
-                "NIGHT" -> "ليلي"
-                else -> "عادي"
-            },
-            color = Color.White, fontSize = 13.sp
-        )
-    }
-}
-
-@Composable
-internal fun PdfReaderScope.PdfToolsRecentsRow() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable {
-                showToolsPanel = false
-                exitTextHighlightMode()
-                showRecents = true
-            }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Default.History, null, tint = Color.White,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(10.dp))
-        Text("آخر الكتيّبات المفتوحة", color = Color.White, fontSize = 13.sp)
-    }
-}
-
-@Composable
-internal fun PdfReaderScope.PdfToolsOutlineRow() {
-    if (!textIndex?.outline.isNullOrEmpty()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable {
-                    showToolsPanel = false
-                    exitTextHighlightMode()
-                    showOutline = true
-                }
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                Icons.Default.List, null, tint = Color.White,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(Modifier.width(10.dp))
-            Text("فهرس الكتاب", color = Color.White, fontSize = 13.sp)
-        }
-    }
-}
-
-@Composable
-internal fun PdfReaderScope.PdfToolsFullscreenRow() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable {
-                showToolsPanel = false
-                exitTextHighlightMode()
-                isFullscreen = true
-                setSystemBarsVisible(false)
-                showBars = false
-            }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Default.Fullscreen, null, tint = Color.White,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(10.dp))
-        Text("ملء الشاشة", color = Color.White, fontSize = 13.sp)
-    }
-}
-
 // ── 1.2.75 tools-panel rows ──
-
-@Composable
-internal fun PdfReaderScope.PdfToolsThumbnailsRow() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { showThumbnails = !showThumbnails }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Default.GridView, null,
-            tint = if (showThumbnails) GoldAccent else Color.White,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            if (showThumbnails) "إخفاء المصغرات" else "مصغرات الصفحات",
-            color = Color.White, fontSize = 13.sp
-        )
-    }
-}
-
-@Composable
-internal fun PdfReaderScope.PdfToolsSpreadRow() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable {
-                // Spread and horizontal scroll are mutually
-                // exclusive: one layout axis at a time.
-                spreadMode = !spreadMode
-                if (spreadMode) horizontalScroll = false
-            }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Default.MenuBook, null,
-            tint = if (spreadMode) GoldAccent else Color.White,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            if (spreadMode) "عرض الصفحتين ✓" else "عرض صفحتين جنباً إلى جنب",
-            color = Color.White, fontSize = 13.sp
-        )
-    }
-}
 
 @Composable
 internal fun PdfReaderScope.PdfToolsHorizontalRow() {
@@ -650,11 +443,14 @@ private fun printPageBitmap(context: android.content.Context, bitmap: android.gr
 
 /** Shares one page bitmap as a PNG through the FileProvider
  * share_images/ cache dir (same route as the tip-share card). */
+/** PNG is lossless, so the quality is the maximum (100). */
+private const val PNG_QUALITY: Int = 100
+
 private fun sharePageBitmap(context: android.content.Context, bitmap: android.graphics.Bitmap, pageNumber: Int) {
     val dir = java.io.File(context.cacheDir, "share_images").apply { mkdirs() }
     val file = java.io.File(dir, "page_$pageNumber.png")
     java.io.FileOutputStream(file).use {
-        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, PNG_QUALITY, it)
     }
     val uri = androidx.core.content.FileProvider.getUriForFile(
         context, "${context.packageName}.fileprovider", file

@@ -30,11 +30,9 @@ object ConceptReadingProgress {
         val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(scrollKey(unitId), null)
         val parts = raw?.split(":")
-        val index = parts?.getOrNull(0)?.toIntOrNull()
-        val offset = parts?.getOrNull(1)?.toIntOrNull()
-        return if (parts?.size == 2 && index != null && index >= 0 &&
-            offset != null && offset >= 0
-        ) {
+        val index = parts?.getOrNull(0)?.toIntOrNull()?.takeIf { it >= 0 }
+        val offset = parts?.getOrNull(1)?.toIntOrNull()?.takeIf { it >= 0 }
+        return if (parts?.size == 2 && index != null && offset != null) {
             index to offset
         } else {
             null

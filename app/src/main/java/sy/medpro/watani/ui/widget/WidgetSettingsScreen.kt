@@ -68,6 +68,8 @@ import java.time.LocalDate
 
 // Wave5-C4 named constant (value unchanged).
 internal const val LANDMARK_GRID_COLUMNS = 3
+/** The widget preview card is wider than tall (2.2:1). */
+private const val WIDGET_PREVIEW_ASPECT_RATIO: Float = 2.2f
 
 /**
  * شاشة «إعدادات الويدجت» (بناء 1.2.25 — كما بنموذج الإعدادات
@@ -167,7 +169,7 @@ private fun WidgetPreviewCard(settings: WidgetSettings, currentIndex: Int?) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(2.2f)
+                .aspectRatio(WIDGET_PREVIEW_ASPECT_RATIO)
                 .clip(RoundedCornerShape(16.dp))
         ) {
             if (currentIndex != null) {
@@ -184,24 +186,7 @@ private fun WidgetPreviewCard(settings: WidgetSettings, currentIndex: Int?) {
                 modifier = Modifier.fillMaxSize()
                     .background(Color.Black.copy(alpha = (settings.dimPercent / 100f).coerceIn(0f, 1f)))
             )
-            Column(
-                modifier = Modifier.fillMaxSize().padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text("Med Pro", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                if (settings.showCountdown) {
-                    Text("العدّ التنازلي للامتحان", color = Color.White, fontSize = 12.sp)
-                }
-                if (settings.showQuestions) {
-                    Text("تقدّم الأسئلة", color = Color.White, fontSize = 12.sp)
-                }
-                if (settings.showGoals) {
-                    Text("أهداف اليوم", color = Color.White, fontSize = 12.sp)
-                }
-                if (settings.showFocus) {
-                    Text("دقائق التركيز", color = Color.White, fontSize = 12.sp)
-                }
-            }
+            WidgetPreviewLabels(settings)
         }
         if (settings.showButtons && settings.quickActions.isNotEmpty()) {
             Row(
@@ -225,6 +210,30 @@ private fun WidgetPreviewCard(settings: WidgetSettings, currentIndex: Int?) {
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
         )
+    }
+}
+
+/** The preview's overlay labels: the title plus one line per
+ * enabled widget element. */
+@Composable
+private fun WidgetPreviewLabels(settings: WidgetSettings) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text("Med Pro", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        if (settings.showCountdown) {
+            Text("العدّ التنازلي للامتحان", color = Color.White, fontSize = 12.sp)
+        }
+        if (settings.showQuestions) {
+            Text("تقدّم الأسئلة", color = Color.White, fontSize = 12.sp)
+        }
+        if (settings.showGoals) {
+            Text("أهداف اليوم", color = Color.White, fontSize = 12.sp)
+        }
+        if (settings.showFocus) {
+            Text("دقائق التركيز", color = Color.White, fontSize = 12.sp)
+        }
     }
 }
 

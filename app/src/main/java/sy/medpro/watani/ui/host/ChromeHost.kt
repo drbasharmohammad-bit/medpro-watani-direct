@@ -185,49 +185,7 @@ internal fun BottomBarHost(
 ) {
     if (state.readerFullscreen) return
     if (isExpandedWidth()) {
-        NavigationRail(
-            modifier = Modifier.fillMaxHeight(),
-            containerColor = if (state.girlMode) GirlBarGlass
-                else MaterialTheme.colorScheme.surface
-        ) {
-            val tabs = bottomBarTabsList()
-            tabs.forEach { (tab, label) ->
-                val selected = state.currentTab == tab
-                val badgeCount = when (tab) {
-                    AppTab.BANK -> state.savedMistakesCount
-                    AppTab.FIRSTAID -> state.faDueCount
-                    else -> 0
-                }
-                NavigationRailItem(
-                    selected = selected,
-                    onClick = { onSelectTab(tab) },
-                    icon = {
-                        Box {
-                            Image(
-                                painter = painterResource(sy.medpro.watani.ui.TabIcons.forTab(tab)),
-                                contentDescription = label,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            BottomBarBadge(badgeCount, state.girlMode)
-                        }
-                    },
-                    label = {
-                        Text(
-                            label,
-                            color = when {
-                                state.girlMode && selected -> GirlAccent
-                                state.girlMode -> GirlTabInactive
-                                selected -> LibColors.Maroon
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            maxLines = 1
-                        )
-                    },
-                    alwaysShowLabel = true
-                )
-            }
-        }
+        BottomBarRail(state, onSelectTab)
         return
     }
     Box(
@@ -289,6 +247,55 @@ internal fun BottomBarHost(
             val cellWidth = maxWidth / tabs.size
             BottomBarTabs(tabs, cellWidth, state, onSelectTab)
         }
+        }
+    }
+}
+
+/** The expanded-window navigation rail: the same tabs + badges
+ * as the floating bottom bar, in a rail. */
+@Composable
+private fun BottomBarRail(state: BottomBarState, onSelectTab: (AppTab) -> Unit) {
+    NavigationRail(
+        modifier = Modifier.fillMaxHeight(),
+        containerColor = if (state.girlMode) GirlBarGlass
+            else MaterialTheme.colorScheme.surface
+    ) {
+        val tabs = bottomBarTabsList()
+        tabs.forEach { (tab, label) ->
+            val selected = state.currentTab == tab
+            val badgeCount = when (tab) {
+                AppTab.BANK -> state.savedMistakesCount
+                AppTab.FIRSTAID -> state.faDueCount
+                else -> 0
+            }
+            NavigationRailItem(
+                selected = selected,
+                onClick = { onSelectTab(tab) },
+                icon = {
+                    Box {
+                        Image(
+                            painter = painterResource(sy.medpro.watani.ui.TabIcons.forTab(tab)),
+                            contentDescription = label,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        BottomBarBadge(badgeCount, state.girlMode)
+                    }
+                },
+                label = {
+                    Text(
+                        label,
+                        color = when {
+                            state.girlMode && selected -> GirlAccent
+                            state.girlMode -> GirlTabInactive
+                            selected -> LibColors.Maroon
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1
+                    )
+                },
+                alwaysShowLabel = true
+            )
         }
     }
 }

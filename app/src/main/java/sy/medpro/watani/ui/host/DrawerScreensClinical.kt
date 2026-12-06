@@ -39,37 +39,8 @@ internal fun TipsScreensHost(
     state: DrawerScreensState,
     actions: DrawerScreensActions
 ): Boolean {
-    val context = LocalContext.current
     when (title) {
-            "زوادة الطالب" -> {
-                // Build 1.2.53: the tips section
-                // switch gates the drawer screen
-                // itself, so every entry point
-                // (drawer, home card, subject
-                // strip, widget) is covered by
-                // this one render-point check.
-                val tipsDecision = sy.medpro.watani.data.SectionSwitchStore.decision(
-                    context,
-                    sy.medpro.watani.data.SectionKey.TIPS,
-                    sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
-                )
-                when (tipsDecision) {
-                    sy.medpro.watani.data.SectionSwitches.EntryDecision.ALLOW ->
-                        TipsRootScreen(
-                            onBack = { actions.onDrawerScreenChange(null); actions.onTipsSubjectChange(null) },
-                            initialSubject = state.tipsInitialSubject
-                        )
-                    else -> sy.medpro.watani.ui.tips.TipsLockedScreen(
-                        needsActivation = tipsDecision ==
-                            sy.medpro.watani.data.SectionSwitches.EntryDecision.NEEDS_ACTIVATION,
-                        onBack = { actions.onDrawerScreenChange(null); actions.onTipsSubjectChange(null) },
-                        onActivate = {
-                            actions.onDrawerScreenChange(null)
-                            actions.onShowActivationPrompt()
-                        }
-                    )
-                }
-            }
+            "زوادة الطالب" -> TipsStudentBranch(state, actions)
             // مركز الإعلانات (1.2.70، A2): مدخله من
             // الدرج الجانبي (مجموعة «الأدوات») حصرًا —
             // الدرج قائمة تنقّل قائمة بذاتها، فلا
@@ -94,6 +65,36 @@ internal fun TipsScreensHost(
         else -> return false
     }
     return true
+}
+
+/** The «student's provisions» branch: the tips section switch
+ * gates the drawer screen itself (build 1.2.53), so every entry
+ * point (drawer, home card, subject strip, widget) is covered
+ * by this one render-point check. */
+@Composable
+private fun TipsStudentBranch(state: DrawerScreensState, actions: DrawerScreensActions) {
+    val context = LocalContext.current
+    val tipsDecision = sy.medpro.watani.data.SectionSwitchStore.decision(
+        context,
+        sy.medpro.watani.data.SectionKey.TIPS,
+        sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
+    )
+    when (tipsDecision) {
+        sy.medpro.watani.data.SectionSwitches.EntryDecision.ALLOW ->
+            TipsRootScreen(
+                onBack = { actions.onDrawerScreenChange(null); actions.onTipsSubjectChange(null) },
+                initialSubject = state.tipsInitialSubject
+            )
+        else -> sy.medpro.watani.ui.tips.TipsLockedScreen(
+            needsActivation = tipsDecision ==
+                sy.medpro.watani.data.SectionSwitches.EntryDecision.NEEDS_ACTIVATION,
+            onBack = { actions.onDrawerScreenChange(null); actions.onTipsSubjectChange(null) },
+            onActivate = {
+                actions.onDrawerScreenChange(null)
+                actions.onShowActivationPrompt()
+            }
+        )
+    }
 }
 
 @Composable

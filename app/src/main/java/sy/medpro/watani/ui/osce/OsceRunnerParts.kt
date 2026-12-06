@@ -2,8 +2,6 @@ package sy.medpro.watani.ui.osce
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -199,31 +197,7 @@ internal fun OsceRunnerColumn(runner: OsceRunnerState, onExit: () -> Unit) {
         OsceRunnerHeader(station = runner.station, timeLeft = runner.timeLeft)
         Spacer(modifier = Modifier.height(14.dp))
         if (!runner.submitted && isExpandedWidth()) {
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    OsceRunnerInstructions(runner.station)
-                    OsceSubmitButton(onSubmit = { runner.submitted = true })
-                }
-                androidx.compose.foundation.lazy.LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 28.dp)
-                ) {
-                    osceChecklistItems(
-                        checklist = runner.checklist,
-                        checkedItems = runner.checkedItems,
-                        onToggle = { idx -> runner.toggle(idx) }
-                    )
-                }
-            }
+            OsceRunnerExpanded(runner)
             return
         }
         androidx.compose.foundation.lazy.LazyColumn(

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +22,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -263,8 +261,9 @@ internal fun VideoPlayerLifecycleEffect(
     }
 }
 
-
 private const val POSITION_SNAPSHOT_INTERVAL_MS = 2_000L
+/** The video surface is 16:9. */
+private const val VIDEO_ASPECT_RATIO: Float = 16f / 9f
 
 /** The screen's UI state holder (batch 5.6): every piece of
  * player chrome state, with the fullscreen/retry actions. */
@@ -359,74 +358,7 @@ internal fun VideoPlayerSurface(
     onBack: () -> Unit
 ) {
     if (isMediumWidth() && !ui.isFullscreen) {
-        Column(Modifier.fillMaxSize().background(Color.Black)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-            ) {
-                androidx.compose.ui.viewinterop.AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = { ctx -> createPlayerView(ctx, player) },
-                    update = { view -> view.player = player }
-                )
-                if (ui.showControls) {
-                    VideoPlayerTopBar(title = ui.title, onBack = onBack)
-                    VideoPlayerBottomBar(
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        controls = VideoPlayerControls(
-                            hasSubtitles = ui.hasSubtitles,
-                            subtitlesEnabled = ui.subtitlesEnabled,
-                            onToggleSubtitles = { ui.subtitlesEnabled = !ui.subtitlesEnabled },
-                            onFullscreen = { ui.enterFullscreen() },
-                            onHide = { ui.showControls = false }
-                        )
-                    )
-                }
-                if (ui.isBuffering && ui.playerErrorCode == null && ui.videoUri != null) {
-                    VideoPlayerBufferingIndicator()
-                }
-                val panelErrorCode = ui.playerErrorCode
-                if (panelErrorCode != null || ui.videoUri == null) {
-                    VideoPlayerErrorSurface(
-                        message = if (ui.videoUri == null) "تعذّر العثور على ملف الفيديو."
-                        else sy.medpro.watani.data.playbackErrorMessage(panelErrorCode ?: 0),
-                        canRetry = ui.videoUri != null,
-                        onRetry = { ui.retry(player) },
-                        onBack = onBack
-                    )
-                }
-            }
-            // Info panel below the video: the title (visible even
-            // when the overlay controls hide) plus the same
-            // subtitle/fullscreen actions as text buttons.
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    ui.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (ui.hasSubtitles) {
-                        OutlinedButton(onClick = { ui.subtitlesEnabled = !ui.subtitlesEnabled }) {
-                            Text(if (ui.subtitlesEnabled) "إيقاف الترجمة" else "تشغيل الترجمة")
-                        }
-                    }
-                    OutlinedButton(onClick = { ui.enterFullscreen() }) {
-                        Text("ملء الشاشة")
-                    }
-                }
-            }
-        }
+        VideoPlayerMediumLayout(player, ui, onBack)
         return
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {

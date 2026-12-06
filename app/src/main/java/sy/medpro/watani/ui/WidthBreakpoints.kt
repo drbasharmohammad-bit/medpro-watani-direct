@@ -60,54 +60,6 @@ object WidthBreakpoints {
 @Composable
 fun currentWindowWidth(): Dp = LocalConfiguration.current.screenWidthDp.dp
 
-/** This device is a tablet, by the strict shared rule in [DeviceInfo]. */
-@Composable
-fun isTablet(): Boolean {
-    val config = LocalConfiguration.current
-    return DeviceInfo.isTabletDevice(
-        config.smallestScreenWidthDp,
-        config.screenLayout and Configuration.SCREENLAYOUT_SIZE_MASK
-    )
-}
-
-/** Pure tablet-aware medium rule (the testable core of [isMediumWidth]). */
-fun isMediumForDevice(
-    width: Dp,
-    smallestWidthDp: Int,
-    screenLayoutSize: Int
-): Boolean =
-    DeviceInfo.isTabletDevice(smallestWidthDp, screenLayoutSize) ||
-        width >= WidthBreakpoints.MEDIUM
-
-/** Pure tablet-aware expanded rule (the testable core of [isExpandedWidth]). */
-fun isExpandedForDevice(
-    width: Dp,
-    smallestWidthDp: Int,
-    screenLayoutSize: Int
-): Boolean =
-    DeviceInfo.isTabletDevice(smallestWidthDp, screenLayoutSize) ||
-        width >= WidthBreakpoints.EXPANDED
-
-@Composable
-fun isMediumWidth(): Boolean {
-    val config = LocalConfiguration.current
-    return isMediumForDevice(
-        config.screenWidthDp.dp,
-        config.smallestScreenWidthDp,
-        config.screenLayout and Configuration.SCREENLAYOUT_SIZE_MASK
-    )
-}
-
-@Composable
-fun isExpandedWidth(): Boolean {
-    val config = LocalConfiguration.current
-    return isExpandedForDevice(
-        config.screenWidthDp.dp,
-        config.smallestScreenWidthDp,
-        config.screenLayout and Configuration.SCREENLAYOUT_SIZE_MASK
-    )
-}
-
 /**
  * Card-grid column count following the same breakpoints (build
  * 1.2.68 tablet-compat pass): phones keep the long-standing

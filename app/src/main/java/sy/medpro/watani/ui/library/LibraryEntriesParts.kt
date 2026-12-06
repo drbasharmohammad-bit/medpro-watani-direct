@@ -44,6 +44,12 @@ import sy.medpro.watani.ui.theme.MaroonDeep
 // LibraryScreen, split out of LibraryRoutes.kt (same package)
 // — verbatim moves; behaviour unchanged.
 
+// The entries builder's inputs (holder + input + callbacks +
+// navigation + today's stats + layout flag) are each a distinct
+// concern of this LazyListScope builder; there is no params object
+// to group them into, and the layout flag is hoisted because the
+// scope is not @Composable.
+@Suppress("LongParameterList")
 internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
     holder: LibraryScreenState,
     input: LibraryEntriesInput,
@@ -58,24 +64,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
     val context = holder.context
     val hasVideos = subjectsWithVideos.isNotEmpty()
     val courses = holder.courses
-    // Build 1.2.66 — the Davidson course's only entry: a card in
-    // this list, present ONLY when DavidsonAccess grants
-    // visibility for the signed-in account (owner-only while the
-    // section switch is HIDDEN); otherwise no card, no slot.
-    val davidsonEntryVisible = sy.medpro.watani.data.DavidsonAccess.isVisible(
-        sy.medpro.watani.data.SectionSwitchStore.state(
-            context, sy.medpro.watani.data.SectionKey.DAVIDSON
-        ),
-        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
-    )
-    // Wadih (1.2.73-private): same owner-only visibility as
-    // Davidson while its switch is HIDDEN.
-    val wadihEntryVisible = sy.medpro.watani.data.WadihAccess.isVisible(
-        sy.medpro.watani.data.SectionSwitchStore.state(
-            context, sy.medpro.watani.data.SectionKey.WADIH
-        ),
-        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
-    )
+    val courseVisibility = libraryCourseVisibility(context)
     // Tablet 1.2.75 + reading stats (P2-4 wiring): today's reading
     // strip first (full width, only once the student has read
     // anything today), then the entry cards two per row at ≥600 dp
@@ -97,7 +86,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
             )
         }
     }
-    libraryEntriesCourseSlots(entrySlots, courses.size, davidsonEntryVisible, wadihEntryVisible, callbacks, onNavigate)
+    libraryEntriesCourseSlots(entrySlots, courses.size, courseVisibility, callbacks, onNavigate)
     if (conceptState.loaded) {
         entrySlots.add {
             LibraryConceptsEntryCard(
@@ -174,11 +163,11 @@ private fun TodayReadingStrip(pages: Int, minutes: Int) {
 internal fun libraryEntriesCourseSlots(
     slots: MutableList<@Composable () -> Unit>,
     coursesCount: Int,
-    davidsonEntryVisible: Boolean,
-    wadihEntryVisible: Boolean,
+    courseVisibility: Pair<Boolean, Boolean>,
     callbacks: LibraryScreenCallbacks,
     onNavigate: (LibraryRoute) -> Unit
 ) {
+    val (davidsonEntryVisible, wadihEntryVisible) = courseVisibility
     if (coursesCount > 0) {
         slots.add {
             CoursesEntryCard(
@@ -197,6 +186,33 @@ internal fun libraryEntriesCourseSlots(
             WadihEntryCard(onClick = callbacks.onOpenWadih)
         }
     }
+}
+
+/** Whether the Davidson and Wadih course cards are visible:
+ * each is present ONLY when its access check grants visibility
+ * for the signed-in account (owner-only while its section
+ * switch is HIDDEN); otherwise no card, no slot. */
+private fun libraryCourseVisibility(context: android.content.Context): Pair<Boolean, Boolean> {
+    val email = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
+    // Build 1.2.66 — the Davidson course's only entry: a card in
+    // this list, present ONLY when DavidsonAccess grants
+    // visibility for the signed-in account (owner-only while the
+    // section switch is HIDDEN); otherwise no card, no slot.
+    val davidsonEntryVisible = sy.medpro.watani.data.DavidsonAccess.isVisible(
+        sy.medpro.watani.data.SectionSwitchStore.state(
+            context, sy.medpro.watani.data.SectionKey.DAVIDSON
+        ),
+        email
+    )
+    // Wadih (1.2.73-private): same owner-only visibility as
+    // Davidson while its switch is HIDDEN.
+    val wadihEntryVisible = sy.medpro.watani.data.WadihAccess.isVisible(
+        sy.medpro.watani.data.SectionSwitchStore.state(
+            context, sy.medpro.watani.data.SectionKey.WADIH
+        ),
+        email
+    )
+    return davidsonEntryVisible to wadihEntryVisible
 }
 
 // Build 1.2.53: the videos section switch (defaults to ACTIVATED

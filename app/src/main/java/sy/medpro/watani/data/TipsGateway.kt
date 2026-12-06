@@ -29,6 +29,9 @@ const val HTTP_SUCCESS_MIN: Int = 200
 const val HTTP_SUCCESS_MAX: Int = 299
 const val HTTP_UNAUTHORIZED: Int = 401
 const val NO_TOKEN_CODE: Int = -1
+/** Transport failure (no request was made): the -2 of the
+ * documented -1/-2 convention (no token / exception). */
+const val GATEWAY_EXCEPTION_CODE: Int = -2
 
 data class TipsGatewayReply(
     /** HTTP code; negative = no request was made / transport failure

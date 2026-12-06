@@ -40,6 +40,9 @@ import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.brandInk
 
+/** The share card is a 9:16 portrait card. */
+private const val GIRLS_CARD_ASPECT_RATIO: Float = 9f / 16f
+
 /**
  * «بطاقات تحفيزية» (1.2.75) — the surprise cards, Girl mode only.
  *
@@ -173,7 +176,7 @@ private fun DrawnCardPreview(phrase: GirlsPhrase?) {
             Image(
                 bitmap = it.asImageBitmap(),
                 contentDescription = "بطاقة تحفيزية: ${phrase.text}",
-                modifier = Modifier.fillMaxWidth().aspectRatio(9f / 16f)
+                modifier = Modifier.fillMaxWidth().aspectRatio(GIRLS_CARD_ASPECT_RATIO)
             )
         }
         Spacer(modifier = Modifier.height(8.dp))

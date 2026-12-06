@@ -1,6 +1,5 @@
 package sy.medpro.watani.ui.library
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,10 +9,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,16 +25,11 @@ import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,13 +40,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -285,85 +274,7 @@ internal fun BoxScope.PdfBookmarksPanel(scope: PdfReaderScope) {
                         }
                     }
                 }
-                // (1.2.75, P2-5) Named bookmarks, grouped by folder
-                // with their colour dot: the organized layer above
-                // the quick page-number bookmarks.
-                Text(
-                    "إشارات مسماة",
-                    color = Color.White, fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-                if (namedBookmarks.isEmpty()) {
-                    Text(
-                        "لا توجد إشارات مسماة بعد — أضف واحدة لهذه الصفحة",
-                        color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp
-                    )
-                } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.heightIn(max = 220.dp)
-                    ) {
-                        for ((folder, items) in namedBookmarks.groupBy { it.folderOrDefault }) {
-                            item(key = "folder:$folder") {
-                                Text(
-                                    folder,
-                                    color = GoldAccent, fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            items(items, key = { "nb:${it.page}:${it.title}" }) { nb ->
-                                Row(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            scrollToPage(nb.page, animate = true)
-                                            showBookmarks = false
-                                        }
-                                        .padding(vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Box(
-                                        Modifier
-                                            .size(10.dp)
-                                            .background(
-                                                highlightColorFor(nb.color, GoldAccent),
-                                                androidx.compose.foundation.shape.CircleShape
-                                            )
-                                    )
-                                    Column(Modifier.weight(1f)) {
-                                        Text(nb.title, color = Color.White, fontSize = 13.sp)
-                                        Text(
-                                            "صفحة ${nb.page + 1}",
-                                            color = Color.White.copy(alpha = 0.6f),
-                                            fontSize = 11.sp
-                                        )
-                                    }
-                                    IconButton(onClick = {
-                                        namedBookmarks = namedBookmarks - nb
-                                        saveNamedBookmarks()
-                                    }) {
-                                        Icon(
-                                            Icons.Default.Delete, null,
-                                            tint = Color.White.copy(alpha = 0.7f),
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                Button(
-                    onClick = {
-                        showBookmarks = false
-                        showNamedBookmarkDialog = true
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent),
-                    modifier = Modifier.fillMaxWidth().height(36.dp)
-                ) {
-                    Text("إضافة إشارة مسماة لهذه الصفحة", color = Color.Black, fontSize = 12.sp)
-                }
+                PdfNamedBookmarksSection()
             }
         }
     }
@@ -403,155 +314,12 @@ internal fun BoxScope.PdfSearchPanel(scope: PdfReaderScope) {
                         Icon(Icons.Default.Close, null, tint = Color.White)
                     }
                 }
-                // (1.2.75, P1-4) While the text layer is still being
-                // extracted page by page, the panel says how far it
-                // got — search and highlight arrive gradually
-                // instead of after one long whole-book wait.
-                if (textLayerState == TextLayerState.LOADING && textExtractTotal > 0) {
-                    Text(
-                        "جارٍ تجهيز نص الكتاب… $textExtractDone من $textExtractTotal صفحة",
-                        color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 11.sp
-                    )
-                }
-                // (1.2.75, P1-5) A scanned book has no text layer at
-                // all: the panel says so plainly instead of letting
-                // the empty search box look broken.
-                if (textLayerState == TextLayerState.UNAVAILABLE) {
-                    Text(
-                        "هذا الكتاب ممسوح ضوئياً — البحث والتظليل غير متاحين",
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 11.sp
-                    )
-                } else if (textIndex == null) {
-                    Text(
-                        "البحث في النصوص يدعم ملفات PDF بطبقة نصية محفوظة.",
-                        color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 10.sp
-                    )
-                } else if (searchQuery.isNotBlank()) {
-                                PdfSearchHitRow()
-                    // (1.2.75, P1-6) The current hit's context
-                    // snippet: the student sees WHY this result
-                    // matched — including a match that runs across
-                    // a page break — before jumping to it.
-                    val hit = searchHits.getOrNull(currentHitIndex)
-                    val snippet = hit?.let {
-                        textIndex?.let { idx ->
-                            sy.medpro.watani.data.PdfTextEngine.snippetFor(idx, it)
-                        }
-                    }
-                    if (hit != null && snippet != null) {
-                        Text(
-                            "صفحة ${hit.page + 1}" +
-                                (if (hit.crossesPages) " ← تمتد للصفحة ${hit.endPage + 1}" else "") +
-                                ": $snippet",
-                            color = Color.White.copy(alpha = 0.85f),
-                            fontSize = 11.sp
-                        )
-                    }
+                PdfSearchStatus(scope)
                 }
             }
         }
     }
     }
-}
-
-@Composable
-internal fun PdfReaderScope.PdfSearchHitRow() {
-    // Hit counter + prev/next walk (1.2.37):
-    // navigation itself is the effect on
-    // currentHitIndex above.
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            if (searchHits.isEmpty()) "لا نتائج"
-            else "${currentHitIndex + 1} من ${searchHits.size} نتيجة",
-            color = Color.White,
-            fontSize = 12.sp,
-            modifier = Modifier.weight(1f)
-        )
-        IconButton(
-            onClick = {
-                if (searchHits.isNotEmpty()) {
-                    currentHitIndex =
-                        (currentHitIndex - 1 + searchHits.size) % searchHits.size
-                }
-            },
-            enabled = searchHits.isNotEmpty()
-        ) {
-            Icon(Icons.Default.KeyboardArrowUp, null, tint = Color.White)
-        }
-        IconButton(
-            onClick = {
-                if (searchHits.isNotEmpty()) {
-                    currentHitIndex = (currentHitIndex + 1) % searchHits.size
-                }
-            },
-            enabled = searchHits.isNotEmpty()
-        ) {
-            Icon(Icons.Default.KeyboardArrowDown, null, tint = Color.White)
-        }
-    }
-}
-
-@Composable
-internal fun PdfReaderScope.PdfFullscreenExit() {
-    if (isFullscreen) {
-        Box(
-            Modifier.fillMaxSize().padding(16.dp),
-            contentAlignment = Alignment.TopStart
-        ) {
-            Button(
-                onClick = {
-                    isFullscreen = false
-                    setSystemBarsVisible(true)
-                    showBars = true
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Black.copy(alpha = 0.6f))
-            ) {
-                Text("خروج من ملء الشاشة", color = Color.White)
-            }
-        }
-    }
-}
-
-@Composable
-internal fun PdfViewerStatus(isLoading: Boolean, error: String?, onDeleteCorrupt: (() -> Unit)?) {
-    if (isLoading) {
-        // 1.2.47: labelled, so the black canvas never reads as a
-        // dead screen while the book opens.
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.height(14.dp))
-                Text("جارٍ فتح الكتاب…", color = Color.White, fontSize = 13.5.sp)
-            }
-        }
-    } else if (error != null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Default.Error, null, Modifier.size(64.dp), tint = MaterialTheme.colorScheme.error)
-                Spacer(Modifier.height(16.dp))
-                Text(error!!, color = Color.White, fontSize = 14.sp)
-                if (onDeleteCorrupt != null) {
-                    Spacer(Modifier.height(24.dp))
-                    Button(
-                        onClick = onDeleteCorrupt,
-                        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.height(48.dp)
-                    ) {
-                        Text("حذف النسخة التالفة وإعادة التحميل")
-                    }
-                }
-            }
-        }
-}
-
-}
 
 // ── 1.2.75 additions ──
 
@@ -587,32 +355,6 @@ internal fun BoxScope.PdfNoTextLayerBanner(scope: PdfReaderScope) {
 }
 
 /**
- * One lazy thumbnail (1.2.75, P0-2): the cached thumb when it
- * exists, otherwise a placeholder box that renders the THUMB
- * pipeline stage exactly once. Shared by the strip and the grid
- * dialog, so both stay lazy — a 500-page book renders thumbs
- * only for the pages the student actually looks at.
- */
-@Composable
-internal fun PdfReaderScope.PdfThumbImage(page: Int, modifier: Modifier = Modifier) {
-    val bmp = thumbCache[page]
-    if (bmp != null) {
-        Image(
-            bitmap = bmp.asImageBitmap(),
-            contentDescription = "صفحة ${page + 1}",
-            contentScale = ContentScale.Fit,
-            modifier = modifier.background(Color.White)
-        )
-    } else {
-        val stage = renderStage
-        LaunchedEffect(page) {
-            stage(page, ReaderPagePipeline.Stage.THUMB)?.let { thumbCache[page] = it }
-        }
-        Box(modifier.background(Color.White.copy(alpha = 0.15f)))
-    }
-}
-
-/**
  * The thumbnail strip (1.2.75, P0-2): a horizontal filmstrip
  * above the bottom bar, pages around the current one, tap to
  * jump; the current page carries a gold ring, and the «شبكة»
@@ -620,11 +362,15 @@ internal fun PdfReaderScope.PdfThumbImage(page: Int, modifier: Modifier = Modifi
  * [showThumbnails] is on (the tools panel toggles it).
  */
 @Composable
+/** The thumbnail strip shows this many pages on each side of
+ * the current page. */
+private const val THUMBNAIL_STRIP_RADIUS: Int = 8
+
 internal fun BoxScope.PdfThumbnailStrip(scope: PdfReaderScope) {
     with(scope) {
         if (showThumbnails) {
-            val first = (currentPage - 8).coerceAtLeast(0)
-            val last = (currentPage + 8).coerceAtMost(totalPages - 1)
+            val first = (currentPage - THUMBNAIL_STRIP_RADIUS).coerceAtLeast(0)
+            val last = (currentPage + THUMBNAIL_STRIP_RADIUS).coerceAtMost(totalPages - 1)
             Row(
                 Modifier
                     .align(Alignment.BottomCenter)

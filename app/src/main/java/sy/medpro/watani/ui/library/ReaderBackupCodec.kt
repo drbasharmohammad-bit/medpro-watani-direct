@@ -117,46 +117,73 @@ object ReaderBackupCodec {
     }
 
     private fun parseBook(o: JSONObject?): BackupBook? {
-        if (o == null) return null
-        val key = o.optString("key", "").takeIf { it.isNotBlank() } ?: return null
+        val key = o?.optString("key", "")?.takeIf { it.isNotBlank() } ?: return null
+        return BackupBook(
+            key = key,
+            name = o.optString("name", key),
+            fileLength = o.optLong("length", 0L),
+            highlights = parseHighlights(o.optJSONArray("highlights")),
+            bookmarks = parseBookmarkPages(o.optJSONArray("bookmarks")),
+            namedBookmarks = parseNamedBookmarks(o.optJSONArray("namedBookmarks")),
+            lastPage = o.optInt("lastPage", 0),
+            totalPages = o.optInt("totalPages", 0)
+        )
+    }
+
+    /** The book's highlights (each with its word rects); a missing
+     * or malformed entry is skipped, never fatal. */
+    private fun parseHighlights(harr: JSONArray?): List<TextHighlightDto> {
+        if (harr == null) return emptyList()
         val highlights = ArrayList<TextHighlightDto>()
-        val harr = o.optJSONArray("highlights")
-        if (harr != null) {
-            for (i in 0 until harr.length()) {
-                val hj = harr.optJSONObject(i) ?: continue
-                val rects = ArrayList<WordBox>()
-                val rarr = hj.optJSONArray("rects")
-                if (rarr != null) {
-                    for (j in 0 until rarr.length()) {
-                        val rj = rarr.optJSONObject(j) ?: continue
-                        rects += WordBox(
-                            text = rj.optString("text", ""),
-                            x0 = rj.optDouble("x0", 0.0).toFloat(),
-                            y0 = rj.optDouble("y0", 0.0).toFloat(),
-                            x1 = rj.optDouble("x1", 0.0).toFloat(),
-                            y1 = rj.optDouble("y1", 0.0).toFloat()
-                        )
-                    }
-                }
+        for (i in 0 until harr.length()) {
+            val hj = harr.optJSONObject(i)
+            if (hj != null) {
                 highlights += TextHighlightDto(
                     page = hj.optInt("page", 0),
-                    rects = rects,
+                    rects = parseHighlightRects(hj.optJSONArray("rects")),
                     text = hj.optString("text", ""),
                     color = hj.optString("color", "").takeIf { it.isNotBlank() },
                     note = hj.optString("note", "").takeIf { it.isNotBlank() }
                 )
             }
         }
-        val bookmarks = ArrayList<Int>()
-        val barr = o.optJSONArray("bookmarks")
-        if (barr != null) {
-            for (i in 0 until barr.length()) bookmarks += barr.optInt(i)
+        return highlights
+    }
+
+    /** One highlight's word rects (empty when the entry has none). */
+    private fun parseHighlightRects(rarr: JSONArray?): List<WordBox> {
+        if (rarr == null) return emptyList()
+        val rects = ArrayList<WordBox>()
+        for (j in 0 until rarr.length()) {
+            val rj = rarr.optJSONObject(j)
+            if (rj != null) {
+                rects += WordBox(
+                    text = rj.optString("text", ""),
+                    x0 = rj.optDouble("x0", 0.0).toFloat(),
+                    y0 = rj.optDouble("y0", 0.0).toFloat(),
+                    x1 = rj.optDouble("x1", 0.0).toFloat(),
+                    y1 = rj.optDouble("y1", 0.0).toFloat()
+                )
+            }
         }
+        return rects
+    }
+
+    /** The book's quick bookmarks (page numbers). */
+    private fun parseBookmarkPages(barr: JSONArray?): List<Int> {
+        if (barr == null) return emptyList()
+        val bookmarks = ArrayList<Int>()
+        for (i in 0 until barr.length()) bookmarks += barr.optInt(i)
+        return bookmarks
+    }
+
+    /** The book's named bookmarks; a malformed entry is skipped. */
+    private fun parseNamedBookmarks(narr: JSONArray?): List<NamedBookmarkDto> {
+        if (narr == null) return emptyList()
         val named = ArrayList<NamedBookmarkDto>()
-        val narr = o.optJSONArray("namedBookmarks")
-        if (narr != null) {
-            for (i in 0 until narr.length()) {
-                val nj = narr.optJSONObject(i) ?: continue
+        for (i in 0 until narr.length()) {
+            val nj = narr.optJSONObject(i)
+            if (nj != null) {
                 named += NamedBookmarkDto(
                     page = nj.optInt("page", 0),
                     title = nj.optString("title", ""),
@@ -165,15 +192,6 @@ object ReaderBackupCodec {
                 )
             }
         }
-        return BackupBook(
-            key = key,
-            name = o.optString("name", key),
-            fileLength = o.optLong("length", 0L),
-            highlights = highlights,
-            bookmarks = bookmarks,
-            namedBookmarks = named,
-            lastPage = o.optInt("lastPage", 0),
-            totalPages = o.optInt("totalPages", 0)
-        )
+        return named
     }
 }

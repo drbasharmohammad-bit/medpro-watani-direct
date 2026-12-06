@@ -234,4 +234,3 @@ internal fun PdfReaderScope.toggleZoom() {
     }
     pan = Offset.Zero
 }
-

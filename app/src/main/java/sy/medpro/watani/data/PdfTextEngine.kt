@@ -106,6 +106,10 @@ data class PdfLink(
     @Json(name = "uri") val uri: String? = null
 )
 
+// 1.2.75: the 14 functions ARE the text engine (normalize,
+// search, snippets, links, reflow, outline) - one engine, one
+// object; splitting it would scatter one pipeline.
+@Suppress("TooManyFunctions")
 object PdfTextEngine {
 
     private const val ARABIC_DIACRITIC_RANGE_START = 0x064B
@@ -402,10 +406,20 @@ object PdfTextEngine {
      */
     fun search(index: BookTextIndex, query: String): List<SearchHit> {
         val needle = normalize(query)
-        if (needle.isEmpty()) return emptyList()
-        // One global stream: for every word, its page, its index
-        // inside that page, and its char span in the stream.
-        data class WordSpan(val page: Int, val wordIndex: Int, val start: Int, val end: Int)
+        val stream = if (needle.isEmpty()) null else buildSearchStream(index)
+        return if (stream == null || stream.first.isEmpty()) {
+            emptyList()
+        } else {
+            findOccurrences(stream.first, stream.second, needle)
+        }
+    }
+
+    /** One word's place in the global search stream (see [search]). */
+    private data class WordSpan(val page: Int, val wordIndex: Int, val start: Int, val end: Int)
+
+    /** The global search stream: every word's page, its index inside
+     * that page, and its char span in the joined normalized text. */
+    private fun buildSearchStream(index: BookTextIndex): Pair<List<WordSpan>, String> {
         val spans = ArrayList<WordSpan>()
         val joined = StringBuilder()
         for (page in index.pages) {
@@ -416,36 +430,51 @@ object PdfTextEngine {
                 spans += WordSpan(page.page, wi, start, joined.length)
             }
         }
-        val text = joined.toString()
-        if (spans.isEmpty()) return emptyList()
+        return spans to joined.toString()
+    }
+
+    /** Every occurrence of [needle] in the stream as a [SearchHit]
+     * (overlaps included; a cross-page match carries its tail in
+     * [SearchHit.endPage]/[SearchHit.endWord]). The scan stops at
+     * the first span it cannot place - in practice never, since the
+     * stream covers the whole text; the flag keeps the loop free of
+     * jumps instead of three breaks. */
+    private fun findOccurrences(spans: List<WordSpan>, text: String, needle: String): List<SearchHit> {
         val hits = ArrayList<SearchHit>()
         var from = 0
-        while (from <= text.length - needle.length) {
+        var done = false
+        while (!done && from <= text.length - needle.length) {
             val at = text.indexOf(needle, from)
-            if (at < 0) break
-            val matchEnd = at + needle.length // exclusive
-            val first = spans.firstOrNull { it.end > at } ?: break
-            val last = spans.lastOrNull { it.start < matchEnd } ?: break
-            if (first.page == last.page) {
-                hits += SearchHit(
-                    page = first.page,
-                    wordStart = first.wordIndex,
-                    wordEnd = last.wordIndex
-                )
+            if (at < 0) {
+                done = true
             } else {
-                // Cross-page: the head page contributes its tail
-                // words (wordStart..last word of that page) and the
-                // tail page its head words (0..endWord).
-                val headLast = spans.filter { it.page == first.page }.maxOf { it.wordIndex }
-                hits += SearchHit(
-                    page = first.page,
-                    wordStart = first.wordIndex,
-                    wordEnd = headLast,
-                    endPage = last.page,
-                    endWord = last.wordIndex
-                )
+                val matchEnd = at + needle.length // exclusive
+                val first = spans.firstOrNull { it.end > at }
+                val last = spans.lastOrNull { it.start < matchEnd }
+                if (first == null || last == null) {
+                    done = true
+                } else if (first.page == last.page) {
+                    hits += SearchHit(
+                        page = first.page,
+                        wordStart = first.wordIndex,
+                        wordEnd = last.wordIndex
+                    )
+                    from = at + 1
+                } else {
+                    // Cross-page: the head page contributes its tail
+                    // words (wordStart..last word of that page) and the
+                    // tail page its head words (0..endWord).
+                    val headLast = spans.filter { it.page == first.page }.maxOf { it.wordIndex }
+                    hits += SearchHit(
+                        page = first.page,
+                        wordStart = first.wordIndex,
+                        wordEnd = headLast,
+                        endPage = last.page,
+                        endWord = last.wordIndex
+                    )
+                    from = at + 1
+                }
             }
-            from = at + 1
         }
         return hits
     }
@@ -505,40 +534,7 @@ object PdfTextEngine {
             document = PDDocument.load(file)
             val out = ArrayList<PdfLink>()
             for (i in 0 until document.numberOfPages) {
-                val page = document.getPage(i)
-                val crop = page.cropBox
-                if (crop.width <= 0f || crop.height <= 0f) continue
-                val annotations = try {
-                    page.annotations
-                } catch (_: Exception) {
-                    emptyList()
-                }
-                for (ann in annotations) {
-                    val link = ann as? com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
-                        ?: continue
-                    val rect = try {
-                        link.rectangle
-                    } catch (_: Exception) {
-                        null
-                    } ?: continue
-                    val destPage = resolveLinkPage(link, document)
-                    val uri = try {
-                        (link.action as? com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionURI)?.getURI()
-                            ?.trim()?.takeIf { it.isNotEmpty() }
-                    } catch (_: Exception) {
-                        null
-                    }
-                    if (destPage == null && uri == null) continue
-                    out += PdfLink(
-                        page = i,
-                        x0 = ((rect.lowerLeftX - crop.lowerLeftX) / crop.width).coerceIn(0f, 1f),
-                        y0 = ((crop.upperRightY - rect.upperRightY) / crop.height).coerceIn(0f, 1f),
-                        x1 = ((rect.upperRightX - crop.lowerLeftX) / crop.width).coerceIn(0f, 1f),
-                        y1 = ((crop.upperRightY - rect.lowerLeftY) / crop.height).coerceIn(0f, 1f),
-                        destPage = destPage?.takeIf { it in 0 until document.numberOfPages },
-                        uri = uri
-                    )
-                }
+                out += linksOnPage(document, i)
             }
             out
         } catch (_: Exception) {
@@ -551,17 +547,78 @@ object PdfTextEngine {
         }
     }
 
-    private fun resolveLinkPage(
-        link: com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink,
+    /** The links of one page (empty when the page has no usable
+     * crop box - a degenerate page contributes nothing). */
+    private fun linksOnPage(document: PDDocument, pageIndex: Int): List<PdfLink> {
+        val page = document.getPage(pageIndex)
+        val crop = page.cropBox
+        if (crop.width <= 0f || crop.height <= 0f) return emptyList()
+        val annotations = try {
+            page.annotations
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val out = ArrayList<PdfLink>()
+        for (ann in annotations) {
+            linkFromAnnotation(ann, pageIndex, crop, document)?.let { out += it }
+        }
+        return out
+    }
+
+    /** One annotation as a [PdfLink], or null when it is not a link,
+     * has no usable rectangle, or points nowhere. The coordinates
+     * are fractions of the crop box (0..1), as [PdfLink] documents. */
+    private fun linkFromAnnotation(
+        ann: com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation,
+        pageIndex: Int,
+        crop: com.tom_roush.pdfbox.pdmodel.common.PDRectangle,
         document: PDDocument
+    ): PdfLink? {
+        val link = ann as? com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
+        val rect = link?.let {
+            try {
+                it.rectangle
+            } catch (_: Exception) {
+                null
+            }
+        }
+        val destPage = if (link == null) null else resolveLinkPage(link)
+        val uri = if (link == null) {
+            null
+        } else {
+            try {
+                (link.action as? com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionURI)?.getURI()
+                    ?.trim()?.takeIf { it.isNotEmpty() }
+            } catch (_: Exception) {
+                null
+            }
+        }
+        val unusable = link == null || rect == null
+        val noTarget = destPage == null && uri == null
+        return if (unusable || noTarget) {
+            null
+        } else {
+            PdfLink(
+                page = pageIndex,
+                x0 = ((rect!!.lowerLeftX - crop.lowerLeftX) / crop.width).coerceIn(0f, 1f),
+                y0 = ((crop.upperRightY - rect.upperRightY) / crop.height).coerceIn(0f, 1f),
+                x1 = ((rect.upperRightX - crop.lowerLeftX) / crop.width).coerceIn(0f, 1f),
+                y1 = ((crop.upperRightY - rect.lowerLeftY) / crop.height).coerceIn(0f, 1f),
+                destPage = destPage?.takeIf { it in 0 until document.numberOfPages },
+                uri = uri
+            )
+        }
+    }
+
+    private fun resolveLinkPage(
+        link: com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
     ): Int? {
         return try {
             val dest = link.destination
                 ?: (link.action as? PDActionGoTo)?.destination
-                ?: return null
-            val pageDest = dest as? PDPageDestination ?: return null
-            val page = pageDest.retrievePageNumber()
-            if (page >= 0) page else null
+            val pageDest = dest as? PDPageDestination
+            val page = pageDest?.retrievePageNumber()
+            if (page != null && page >= 0) page else null
         } catch (_: Exception) {
             null
         }
@@ -577,12 +634,25 @@ object PdfTextEngine {
      * (no words, one line) yields one paragraph per line at most,
      * never an empty list for non-empty input.
      */
-    fun reflowParagraphs(words: List<WordBox>): List<String> {
+    /** A degenerate word (zero height) still counts as a line:
+     * the floor keeps the median from collapsing to zero. */
+    private const val MIN_LINE_HEIGHT: Float = 0.001f
+
+    /** A line break where the vertical centre jumps by more than
+     * this fraction of the median line height. */
+    private const val LINE_BREAK_CENTRE_FACTOR: Float = 0.6f
+
+    /** A paragraph break where the gap between two line tops exceeds
+     * this multiple of the median line gap. */
+    private const val PARAGRAPH_BREAK_FACTOR: Float = 1.6f
+
+    /** The words of one page grouped into lines: sort by vertical
+     * centre, then cut where the centre jumps by more than
+     * [LINE_BREAK_CENTRE_FACTOR] of the median line height. */
+    private fun groupIntoLines(words: List<WordBox>): List<List<WordBox>> {
         if (words.isEmpty()) return emptyList()
-        // Lines: sort by vertical centre, then cut where the centre
-        // jumps by more than half a line height.
         val sorted = words.sortedWith(compareBy({ (it.y0 + it.y1) / 2f }, { it.x0 }))
-        val lineHeight = sorted.map { (it.y1 - it.y0).coerceAtLeast(0.001f) }
+        val lineHeight = sorted.map { (it.y1 - it.y0).coerceAtLeast(MIN_LINE_HEIGHT) }
             .sorted()[sorted.size / 2]
         val lines = ArrayList<List<WordBox>>()
         var current = ArrayList<WordBox>()
@@ -590,7 +660,7 @@ object PdfTextEngine {
         for (w in sorted) {
             val centre = (w.y0 + w.y1) / 2f
             if (current.isNotEmpty() && !lastCentre.isNaN() &&
-                kotlin.math.abs(centre - lastCentre) > lineHeight * 0.6f
+                kotlin.math.abs(centre - lastCentre) > lineHeight * LINE_BREAK_CENTRE_FACTOR
             ) {
                 lines += current.sortedBy { it.x0 }
                 current = ArrayList()
@@ -599,12 +669,17 @@ object PdfTextEngine {
             lastCentre = centre
         }
         if (current.isNotEmpty()) lines += current.sortedBy { it.x0 }
+        return lines
+    }
+
+    fun reflowParagraphs(words: List<WordBox>): List<String> {
+        val lines = groupIntoLines(words)
         if (lines.isEmpty()) return emptyList()
         // Paragraphs: a gap between consecutive line tops larger
         // than 1.6x the median line height is a paragraph break.
         val gaps = lines.zipWithNext { a, b -> b.first().y0 - a.first().y0 }
         val medianGap = gaps.sorted().let { if (it.isEmpty()) 0f else it[it.size / 2] }
-        val breakAfter = medianGap * 1.6f
+        val breakAfter = medianGap * PARAGRAPH_BREAK_FACTOR
         val paragraphs = ArrayList<String>()
         val currentLines = StringBuilder(lines[0].joinToString(" ") { it.text })
         for (i in 1 until lines.size) {

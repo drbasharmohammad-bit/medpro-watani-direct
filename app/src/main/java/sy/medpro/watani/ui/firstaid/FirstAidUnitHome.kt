@@ -106,22 +106,13 @@ internal fun FaUnitHome(
     val unitId = meta?.id ?: ""
     val srsChanges by FirstAidSrs.changes.collectAsStateWithLifecycle()
     val unitDue = remember(srsChanges, state.progressTick, unitId) {
-        val keys = pack.flashcards.orEmpty().indices.map { FirstAidSrs.cardKey(unitId, it) }
-        FirstAidSrs.dueCount(context, keys)
+        faUnitDueCount(context, pack, unitId)
     }
 
     // Stage states from the account-bound progress store.
-    val preDone = remember(state.progressTick) { FirstAidProgressStages.isPrecheckDone(context, unitId) }
-    val trainDone = remember(state.progressTick) { FirstAidProgressStages.isTrainingDone(context, unitId) }
-    val exitFraction = remember(state.progressTick) { FirstAidProgressStages.exitBestFraction(context, unitId) }
-    val exitDone = exitFraction != null && exitFraction >= FirstAidProgressRules.EXIT_PASS_THRESHOLD
+    val progress = remember(state.progressTick) { faUnitStageProgress(context, unitId) }
 
-    val steps = faUnitSteps(
-        step = state.step,
-        isSession = state.isSession,
-        pack = pack,
-        progress = FaProgressSnapshot(preDone, trainDone, exitFraction, exitDone)
-    )
+    val steps = faUnitSteps(step = state.step, isSession = state.isSession, pack = pack, progress = progress)
     val systemBooklet = remember(links.index, meta?.section) {
         bookletForSystem(links.index, meta?.section, meta?.sectionEn)
     }

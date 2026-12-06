@@ -2,7 +2,6 @@ package sy.medpro.watani.ui.features
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,8 +25,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -41,12 +38,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
-import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.clinical.calcSpecs
 import sy.medpro.watani.ui.clinical.CalcSpec
@@ -54,10 +49,8 @@ import sy.medpro.watani.ui.clinical.scoreSpecIds
 import sy.medpro.watani.ui.clinical.BedsideClinicalTab
 import sy.medpro.watani.ui.clinical.BedsideDosingAndIcuSuiteScreen
 import sy.medpro.watani.ui.clinical.CALC_CATEGORY_TITLES
-import sy.medpro.watani.ui.clinical.calcCatalogCountOf
 import sy.medpro.watani.ui.clinical.calcCatalogEntries
 import sy.medpro.watani.ui.offline.OfflineClinicalCalculatorsScreen
-import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 
 // 1. ABG & Electrolytes Lab (مختبر غازات الدم)
@@ -67,17 +60,6 @@ fun AbgLabScreen(onBack: () -> Unit) {
     val inputs = remember { AbgInputState() }
     var selectedTab by remember { mutableIntStateOf(0) }
 
-    val anionGap = inputs.na - (inputs.cl + inputs.hco3)
-    val primaryDisorder = when {
-        inputs.ph < PH_ACIDOSIS_MAX ->
-            if (inputs.pco2 > PCO2_RESP_ACIDOSIS_MIN) "حماض تنفسي (Respiratory Acidosis)" else "حماض استقلابي (Metabolic Acidosis)"
-        inputs.ph > PH_ALKALOSIS_MIN ->
-            if (inputs.pco2 < PCO2_RESP_ALKALOSIS_MAX) "قلاء تنفسي (Respiratory Alkalosis)" else "قلاء استقلابي (Metabolic Alkalosis)"
-        else -> "درجة حموضة طبيعية (Normal pH)"
-    }
-    val anionGapStatus = if (anionGap > ANION_GAP_NORMAL_MAX) "حماض استقلابي ذو فجوة صواعدية مرتفعة (High Anion Gap HAGMA)"
-            else "حماض استقلابي طبيعي الفجوة (Normal Anion Gap / NAGMA)"
-
     DrawerScreenScaffold(title = "مختبر غازات الدم والشوارد (ABG Interpreter)", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             TabRow(selectedTabIndex = selectedTab, containerColor = MaterialTheme.colorScheme.surface) {
@@ -85,49 +67,7 @@ fun AbgLabScreen(onBack: () -> Unit) {
                 Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("اختبار الغازات (Quiz)", fontWeight = FontWeight.Bold) })
             }
             if (selectedTab == 0) {
-                // Tablet 1.2.75: on expanded windows the sliders sit
-                // left and the interpretation card right, instead of
-                // one stacked column — the student keeps the result
-                // visible while moving a slider.
-                if (isExpandedWidth()) {
-                    Row(modifier = Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Column(
-                            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            AbgHeaderCard()
-                            AbgSlidersCard(inputs)
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            AbgInterpretationCard(
-                                anionGap = anionGap,
-                                primaryDisorder = primaryDisorder,
-                                anionGapStatus = anionGapStatus,
-                                ph = inputs.ph
-                            )
-                        }
-                    }
-                } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp)
-                ) {
-                    item { AbgHeaderCard() }
-                    item { AbgSlidersCard(inputs) }
-                    item {
-                        AbgInterpretationCard(
-                            anionGap = anionGap,
-                            primaryDisorder = primaryDisorder,
-                            anionGapStatus = anionGapStatus,
-                            ph = inputs.ph
-                        )
-                    }
-                }
-                }
+                AbgAnalyzerTab(inputs)
             } else {
                 LabQuizTab(cases = abgQuizCases)
             }
@@ -371,23 +311,7 @@ private fun CalculatorsDirectoryScreen(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                 )
             }
-            item {
-                // Specialty bar: horizontally scrollable chips with the
-                // catalog count of each of the 10 specialties.
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    CALC_CATEGORIES.forEach { category ->
-                        FilterChip(
-                            selected = selectedCategory == category,
-                            onClick = { onSelectCategory(category) },
-                            label = { Text("$category (${calcCatalogCountOf(category)})", fontWeight = FontWeight.Bold) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaroonPrimary, selectedLabelColor = Color.White)
-                        )
-                    }
-                }
-            }
+            item { CalcCategoryChips(selectedCategory, onSelectCategory) }
             item {
                 Text(
                     "حاسبات $selectedCategory (${visibleEntries.size})",

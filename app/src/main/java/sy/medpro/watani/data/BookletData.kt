@@ -390,15 +390,18 @@ object ReadingStats {
         }
     }
 
+    /** Progress % are whole percents (0..100). */
+    private const val PERCENT_SCALE: Int = 100
+
     /** Book progress % (0..100) for the library display: the
      * [BookletProgress] fraction, resolving a catalog path to the
      * reader's file key when the direct key has no snapshot. */
     fun bookPercent(context: Context, path: String): Int {
         val direct = BookletProgress.fraction(context, path)
-        if (direct > 0f) return (direct * 100).toInt()
+        if (direct > 0f) return (direct * PERCENT_SCALE).toInt()
         return try {
             val fileKey = BookletDownloadManager.localFile(context, path).absolutePath
-            (BookletProgress.fraction(context, fileKey) * 100).toInt()
+            (BookletProgress.fraction(context, fileKey) * PERCENT_SCALE).toInt()
         } catch (_: Exception) {
             0
         }

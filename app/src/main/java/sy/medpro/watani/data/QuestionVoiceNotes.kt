@@ -57,11 +57,15 @@ const val VOICE_NOTE_MAX_BYTES: Long = 2L * 1024L * 1024L
 private const val VOICE_NOTE_SAMPLE_RATE_HZ: Int = 16000
 private const val VOICE_NOTE_BIT_RATE_BPS: Int = 32000
 
+/** Timer math units (the VoiceNoteTimer conversions below). */
+private const val MILLIS_PER_SECOND: Long = 1000L
+private const val SECONDS_PER_MINUTE: Int = 60
+
 /** Pure timer math (unit-testable off-device): whole seconds
  * elapsed, whole seconds remaining (never negative), whether the
  * cap is reached, and the "M:SS" label the UI shows. */
 object VoiceNoteTimer {
-    fun elapsedSeconds(elapsedMs: Long): Int = (elapsedMs / 1000L).toInt().coerceAtLeast(0)
+    fun elapsedSeconds(elapsedMs: Long): Int = (elapsedMs / MILLIS_PER_SECOND).toInt().coerceAtLeast(0)
 
     fun remainingSeconds(elapsedMs: Long): Int =
         (VOICE_NOTE_MAX_SECONDS - elapsedSeconds(elapsedMs)).coerceAtLeast(0)
@@ -70,7 +74,7 @@ object VoiceNoteTimer {
 
     fun format(seconds: Int): String {
         val s = seconds.coerceAtLeast(0)
-        return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
+        return "${s / SECONDS_PER_MINUTE}:${(s % SECONDS_PER_MINUTE).toString().padStart(2, '0')}"
     }
 }
 
@@ -131,6 +135,11 @@ data class VoiceNote(
  * outbox, so a note belongs to the signed-in student). No
  * network is involved anywhere in this class: nothing here
  * is ever uploaded. */
+// 1.2.74: the 11 functions ARE the store's API (dir, new file,
+// get, save, delete, list, load...) - they belong together;
+// splitting the store would scatter one local list across two
+// classes.
+@Suppress("TooManyFunctions")
 class VoiceNoteStore(private val context: Context) {
 
     fun notesDir(): File = File(context.filesDir, NOTES_DIR).apply { if (!exists()) mkdirs() }
@@ -221,6 +230,10 @@ class VoiceNoteStore(private val context: Context) {
  * long, or the file is missing/oversized) — the caller shows
  * the reason. The row is saved locally by [VoiceNoteStore.save];
  * it is never sent anywhere. */
+// 1.2.74: the 7 params ARE the note (its 5 identity fields + the
+// audio file + its duration); bundling them would hide the build
+// contract for no gain.
+@Suppress("LongParameterList")
 fun buildVoiceNote(
     questionKey: String,
     questionId: String,
@@ -230,23 +243,28 @@ fun buildVoiceNote(
     audioFile: File,
     durationSeconds: Int
 ): VoiceNote? {
-    if (durationSeconds < 1) return null
-    if (durationSeconds > VOICE_NOTE_MAX_SECONDS) return null
-    if (!audioFile.exists() || audioFile.length() <= 0L) return null
-    if (audioFile.length() > VOICE_NOTE_MAX_BYTES) return null
     val key = questionKey.trim().take(QUESTION_REPORT_MAX_KEY_CHARS)
-    if (key.isBlank()) return null
-    return VoiceNote(
-        questionKey = key,
-        questionId = questionId.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
-        sourcePath = sourcePath.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
-        subject = subject.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
-        title = title.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
-        fileName = audioFile.name,
-        durationSeconds = durationSeconds,
-        sizeBytes = audioFile.length(),
-        createdAt = System.currentTimeMillis()
-    )
+    val size = audioFile.length()
+    val valid = durationSeconds in 1..VOICE_NOTE_MAX_SECONDS &&
+        audioFile.exists() &&
+        size > 0L &&
+        size <= VOICE_NOTE_MAX_BYTES &&
+        key.isNotBlank()
+    return if (!valid) {
+        null
+    } else {
+        VoiceNote(
+            questionKey = key,
+            questionId = questionId.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
+            sourcePath = sourcePath.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
+            subject = subject.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
+            title = title.trim().take(QUESTION_REPORT_MAX_KEY_CHARS),
+            fileName = audioFile.name,
+            durationSeconds = durationSeconds,
+            sizeBytes = size,
+            createdAt = System.currentTimeMillis()
+        )
+    }
 }
 
 /**

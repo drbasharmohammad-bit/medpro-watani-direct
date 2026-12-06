@@ -84,6 +84,29 @@ const val FA_EXIT_TIME_SECONDS = 5 * 60
  * (merge phase 6). [onFinish] fires once when the result screen is
  * reached, with (correct, keyedTotal).
  */
+// 1.2.75: the 8 params ARE the player (content + the resume key +
+// the callbacks); the player is one entry point and its params are
+// its contract.
+/** The resume write (1.2.75 universal resume): the position is
+ * written on every advance and cleared the moment the quiz
+ * finishes — a finished quiz re-opens at its first question, like
+ * a finished unit re-opens at its home. */
+@Composable
+private fun FaQuizResumeEffect(resumeKey: String?, index: Int, correctCount: Int, finished: Boolean) {
+    val context = LocalContext.current
+    LaunchedEffect(index, correctCount, finished) {
+        val key = resumeKey
+        if (key != null) {
+            if (finished) {
+                FirstAidExerciseResume.clearQuizPosition(context, key)
+            } else {
+                FirstAidExerciseResume.recordQuizPosition(context, key, index, correctCount)
+            }
+        }
+    }
+}
+
+@Suppress("LongParameterList")
 @Composable
 fun FirstAidQuizPlayer(
     title: String,
@@ -120,19 +143,7 @@ fun FirstAidQuizPlayer(
     val remainingState = remember { mutableIntStateOf(timedSeconds ?: 0) }
     var remaining by remainingState
 
-    // The position is written on every advance and cleared the
-    // moment the quiz finishes — a finished quiz re-opens at its
-    // first question, like a finished unit re-opens at its home.
-    LaunchedEffect(index, correctCount, finished) {
-        val key = resumeKey
-        if (key != null) {
-            if (finished) {
-                FirstAidExerciseResume.clearQuizPosition(context, key)
-            } else {
-                FirstAidExerciseResume.recordQuizPosition(context, key, index, correctCount)
-            }
-        }
-    }
+    FaQuizResumeEffect(resumeKey, index, correctCount, finished)
 
     val keyedTotal = remember(items) { items.count { it.correctIndex != null } }
 

@@ -34,6 +34,17 @@ import java.time.LocalDate
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.brandInk
 
+/** Hours in a day / minutes in an hour (the reminder-time
+ * steppers wrap on them). */
+private const val HOURS_PER_DAY: Int = 24
+private const val MINUTES_PER_HOUR: Int = 60
+/** The minute stepper moves 15 minutes per tap forward and
+ * 45 minutes per tap back (same as the bedtime stepper). */
+private const val TIME_STEP_MINUTES: Int = 15
+private const val TIME_STEP_BACK_MINUTES: Int = 45
+/** Below 10 a time value is shown with a leading zero. */
+private const val TWO_DIGIT_THRESHOLD: Int = 10
+
 /**
  * Water tracker (self-care corner, 1.2.75): 250 ml per tap, 8-glass
  * goal (2 litres), a progress ring, and a daily reminder time.
@@ -54,7 +65,7 @@ internal fun SelfCareWaterSection() {
     val mlPerGlass = SelfCareStore.WATER_ML_PER_GLASS
 
     SelfCareSection(title = "الماء — ${glasses * mlPerGlass} مل من ${goal * mlPerGlass}") {
-        WaterProgressRow(glasses = glasses, goal = goal, mlPerGlass = mlPerGlass)
+        WaterProgressRow(glasses = glasses, goal = goal)
         Spacer(modifier = Modifier.height(12.dp))
         WaterAddRow(
             glasses = glasses,
@@ -74,7 +85,7 @@ internal fun SelfCareWaterSection() {
 }
 
 @Composable
-private fun WaterProgressRow(glasses: Int, goal: Int, mlPerGlass: Int) {
+private fun WaterProgressRow(glasses: Int, goal: Int) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -163,14 +174,14 @@ private fun WaterReminderRow(
         SelfCareStepper(
             label = "ساعة التذكير",
             valueText = twoDigits(hour),
-            onDecrease = { onTimeChange((hour + 23) % 24, minute) },
-            onIncrease = { onTimeChange((hour + 1) % 24, minute) }
+            onDecrease = { onTimeChange((hour + HOURS_PER_DAY - 1) % HOURS_PER_DAY, minute) },
+            onIncrease = { onTimeChange((hour + 1) % HOURS_PER_DAY, minute) }
         )
         SelfCareStepper(
             label = "دقيقة التذكير",
             valueText = twoDigits(minute),
-            onDecrease = { onTimeChange(hour, (minute + 45) % 60) },
-            onIncrease = { onTimeChange(hour, (minute + 15) % 60) }
+            onDecrease = { onTimeChange(hour, (minute + TIME_STEP_BACK_MINUTES) % MINUTES_PER_HOUR) },
+            onIncrease = { onTimeChange(hour, (minute + TIME_STEP_MINUTES) % MINUTES_PER_HOUR) }
         )
         Text(
             text = "سيصلك تذكير كل يوم الساعة ${twoDigits(hour)}:${twoDigits(minute)}.",
@@ -180,4 +191,4 @@ private fun WaterReminderRow(
     }
 }
 
-internal fun twoDigits(value: Int): String = if (value < 10) "0$value" else "$value"
+internal fun twoDigits(value: Int): String = if (value < TWO_DIGIT_THRESHOLD) "0$value" else "$value"

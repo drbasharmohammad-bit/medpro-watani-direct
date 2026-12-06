@@ -106,10 +106,13 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     // (1.2.75, P0-6) Brightness persists like the display mode:
     // the stored value seeds the session, and the popup saves on
     // release — a student who reads dim never re-dims every open.
+/** The reader never dims below this brightness. */
+private const val READER_MIN_BRIGHTNESS: Float = 0.3f
+
     var brightness by remember {
         mutableStateOf(
             runCatching { prefs.getFloat("reader_brightness", 1f) }.getOrNull()
-                ?.coerceIn(0.3f, 1f) ?: 1f
+                ?.coerceIn(READER_MIN_BRIGHTNESS, 1f) ?: 1f
         )
     }
     var showBars by remember { mutableStateOf(true) }

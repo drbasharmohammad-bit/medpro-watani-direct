@@ -25,6 +25,11 @@ import sy.medpro.watani.ui.widget.WidgetRouter
  * بتنبيه الأخطاء بربط عميق لجلسة المراجعة، ومنبّه دراسة بملء
  * الشاشة يتراجع للإشعار العادي عند غياب إذنه.
  */
+// 1.2.75: the 12 functions ARE the notifications API (channels,
+// reminders, review, focus timer, countdown, alarm) - one
+// object for the whole notification surface; splitting it would
+// scatter one channel family across several objects.
+@Suppress("TooManyFunctions")
 object StudyNotifications {
     const val CHANNEL_REMINDERS = "watani_reminders"
     const val CHANNEL_REVIEW = "watani_review"

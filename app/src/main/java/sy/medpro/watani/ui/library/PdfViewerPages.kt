@@ -1,14 +1,12 @@
 package sy.medpro.watani.ui.library
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -24,28 +22,20 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.PdfPagePoints
 import sy.medpro.watani.ui.WidthBreakpoints
-import kotlin.math.roundToInt
 
 // D16-G: the vertical page stack moved verbatim from
 // PdfViewerScreen (Wave 5 / D-16); see PdfViewerBundles.kt.
@@ -227,84 +217,11 @@ internal fun PdfReaderScope.PdfPagesColumn() {
     // enforce it): a spread row in a horizontal list would need
     // two scroll axes at once.
     if (horizontalScroll && !spreadMode) {
-        LazyRow(
-            state = listState,
-            userScrollEnabled = zoom <= ZOOM_PAN_THRESHOLD && !textHighlightMode && !multiTouch,
-            horizontalArrangement = Arrangement.spacedBy(READER_PAGE_GAP_DP.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .onSizeChanged { columnWidthPx = it.width }
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val observed = awaitPointerEvent(
-                                androidx.compose.ui.input.pointer.PointerEventPass.Initial
-                            )
-                            val downCount = observed.changes.count { it.pressed }
-                            pinchActive = downCount > 0
-                            multiTouch = downCount >= 2
-                        }
-                    }
-                }
-        ) {
-            items(count = totalPages, key = { it }) { page ->
-                androidx.compose.foundation.layout.Box(
-                    Modifier.fillParentMaxWidth()
-                ) {
-                    PdfPageItem(page)
-                }
-            }
-        }
+        PdfHorizontalPages()
         return
     }
     if (spreadMode) {
-        LazyColumn(
-            state = listState,
-            userScrollEnabled = zoom <= ZOOM_PAN_THRESHOLD && !textHighlightMode && !multiTouch,
-            verticalArrangement = Arrangement.spacedBy(READER_PAGE_GAP_DP.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .onSizeChanged { columnWidthPx = it.width }
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val observed = awaitPointerEvent(
-                                androidx.compose.ui.input.pointer.PointerEventPass.Initial
-                            )
-                            val downCount = observed.changes.count { it.pressed }
-                            pinchActive = downCount > 0
-                            multiTouch = downCount >= 2
-                        }
-                    }
-                }
-        ) {
-            items(
-                count = ReaderScrollMath.spreadRowCount(totalPages),
-                key = { it }
-            ) { row ->
-                val pages = ReaderScrollMath.spreadPagesForRow(row, totalPages)
-                androidx.compose.foundation.layout.Row(
-                    horizontalArrangement = Arrangement.spacedBy(READER_PAGE_GAP_DP.dp)
-                ) {
-                    for (page in pages) {
-                        androidx.compose.foundation.layout.Box(
-                            Modifier.weight(1f)
-                        ) {
-                            // Each page of the pair is half the
-                            // capped column (minus the seam): its
-                            // touch normalization must use that
-                            // half width, not the full column.
-                            PdfPageItem(page, widthPx = columnWidthPx / 2)
-                        }
-                    }
-                    // A lone last page keeps its half — the pair's
-                    // empty slot is left blank, never stretched.
-                    if (pages.size == 1) {
-                        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
+        PdfSpreadPages()
         return
     }
     LazyColumn(
@@ -406,197 +323,14 @@ internal fun PdfReaderScope.PdfPageItem(page: Int, widthPx: Int? = null) {
     }
 }
 
-@Composable
-internal fun PdfReaderScope.PdfPageRenderEffect(page: Int, renderAttempt: Int) {
-    LaunchedEffect(page, pdfiumDoc, renderAttempt) {
-        if (pdfiumDoc == null) return@LaunchedEffect
-        // Staged, bounded page resolution (1.2.50 —
-        // see ReaderPagePipeline): the FAST paint
-        // lands first so a downloaded book shows its
-        // page at once, then the FULL render swaps in
-        // over it. Every attempt is timeout-bounded
-        // and the chain terminates — the page always
-        // resolves to content or to the explicit
-        // failure state below, never to an eternal
-        // spinner (the pre-1.2.50 single fancy render
-        // could stall and fire neither exit).
-        if (bitmapCache[page] == null) {
-            val fast = renderStage(page, ReaderPagePipeline.Stage.FAST)
-            if (fast != null) {
-                bitmapCache[page] = fast
-                failedPages.remove(page)
-                if (!firstPagePainted) firstPagePainted = true
-            } else {
-                val full = renderStage(page, ReaderPagePipeline.Stage.FULL)
-                if (full != null) {
-                    bitmapCache[page] = full
-                    failedPages.remove(page)
-                    fullResPages[page] = true
-                    if (!firstPagePainted) firstPagePainted = true
-                } else {
-                    failedPages[page] = true
-                }
-            }
-        }
-        if (bitmapCache[page] != null && fullResPages[page] != true &&
-            failedPages[page] != true
-        ) {
-            val full = renderStage(page, ReaderPagePipeline.Stage.FULL)
-            if (full != null) {
-                val replaced = bitmapCache[page]
-                bitmapCache[page] = full
-                recycleAfterFrame(replaced, page, full)
-            }
-            // Landed or not, the full stage is not
-            // re-attempted for this cache lifetime:
-            // the fast paint stays rather than the
-            // page churning renders.
-            fullResPages[page] = true
-        }
-    }
-}
-
-@Composable
-internal fun PdfReaderScope.PdfPageContent(page: Int, bitmap: Bitmap, itemSize: IntSize) {
-    val pageImageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
-Box(
-    Modifier
-        .fillMaxSize()
-        // The page area carries the display
-        // mode's paper colour — black in
-        // night mode, warm paper in warm
-        // mode, white otherwise (1.2.52:
-        // PDFium fills the rendered bitmap's
-        // background white itself; this is
-        // the slot behind it, visible only
-        // if a fit ever letterboxes).
-        .background(
-            when {
-                nightMode -> Color.Black
-                warmMode -> sy.medpro.watani.ui.theme.ReaderWarmPaper
-                girlPaperMode -> sy.medpro.watani.ui.theme.GirlPaper
-                else -> Color.White
-            }
-        )
-                .then(pageTapModifier(page, bitmap, itemSize))
-                .then(selectionDragModifier(page, bitmap, itemSize))
-        ) {
-    Image(
-        bitmap = pageImageBitmap,
-        contentDescription = null,
-        contentScale = ContentScale.Fit,
-        // High-quality resampling (1.2.46):
-        // the default FilterQuality.Low hazed
-        // every fit of the page bitmap (down
-        // to phone widths, up on tablets).
-        filterQuality = FilterQuality.High,
-        // Display-mode filters apply ONLY to
-        // the page image (inversion at night,
-        // sepia when warm); markings drawn over
-        // it (the Canvas below) are never filtered.
-        colorFilter = pageColorFilter,
-        modifier = Modifier.fillMaxSize()
-    )
-        // (1.2.75, P2-2) Deep-zoom tiles draw OVER the base image,
-        // positioned by their fraction of the full render: a tile
-        // is sharper than the capped base bitmap exactly where the
-        // student is zoomed in, and a missing tile simply leaves
-        // that region at base sharpness.
-        PdfPageTiles(page, bitmap)
-        PdfPageMarkings(page, bitmap)
-    }
-}
-
-@Composable
-internal fun PdfReaderScope.PdfPageTiles(page: Int, baseBitmap: Bitmap) {
-    val grid = tileGrids[page] ?: return
-    // Snapshot the tiles of this page that have landed.
-    val tiles = grid.allTiles().mapNotNull { tile ->
-        tileCache["$page:${tile.col}:${tile.row}"]?.let { tile to it }
-    }
-    if (tiles.isEmpty()) return
-    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-        val fit = minOf(size.width / baseBitmap.width, size.height / baseBitmap.height)
-        val fittedW = baseBitmap.width * fit
-        val fittedH = baseBitmap.height * fit
-        val offX = (size.width - fittedW) / 2f
-        val offY = (size.height - fittedH) / 2f
-        for ((tile, bmp) in tiles) {
-            val image = bmp.asImageBitmap()
-            val dstLeft = offX + tile.x.toFloat() / grid.renderWidthPx * fittedW
-            val dstTop = offY + tile.y.toFloat() / grid.renderHeightPx * fittedH
-            val dstW = tile.width.toFloat() / grid.renderWidthPx * fittedW
-            val dstH = tile.height.toFloat() / grid.renderHeightPx * fittedH
-            drawImage(
-                image = image,
-                srcOffset = IntOffset.Zero,
-                srcSize = IntSize(bmp.width, bmp.height),
-                dstOffset = IntOffset(dstLeft.roundToInt(), dstTop.roundToInt()),
-                dstSize = IntSize(dstW.roundToInt(), dstH.roundToInt()),
-                // The display-mode filter applies to tiles exactly
-                // as to the base image (night inversion, warm sepia).
-                colorFilter = pageColorFilter,
-                filterQuality = FilterQuality.High
-            )
-        }
-    }
-}
-
 internal fun PdfReaderScope.pageTapModifier(page: Int, bitmap: Bitmap, itemSize: IntSize): Modifier {
     return Modifier.pointerInput(Unit) {
         detectTapGestures(
             onTap = { tapOff ->
-                // (1.2.75, P2-6) Clickable links: a tap on a link
-                // rect follows it — internal destination jumps in
-                // the reader, an external URI opens the browser —
-                // and never toggles the bars. Links never hijack
-                // the highlight session: inside it, taps keep
-                // their tap-to-delete meaning.
-                val n = if (!textHighlightMode) toNormalized(tapOff, bitmap, itemSize) else null
-                val link = n?.let {
-                    pdfLinks.firstOrNull { l ->
-                        l.page == page && it.x >= l.x0 && it.x <= l.x1 &&
-                            it.y >= l.y0 && it.y <= l.y1
-                    }
-                }
-                if (link != null) {
-                    val dest = link.destPage
-                    if (dest != null) {
-                        scrollToPage(dest, animate = true)
-                    } else if (link.uri != null) {
-                        runCatching {
-                            val intent = android.content.Intent(
-                                android.content.Intent.ACTION_VIEW,
-                                android.net.Uri.parse(link.uri)
-                            )
-                            context.startActivity(intent)
-                        }
-                    }
-                } else if (textHighlightMode) {
-                    // Tap-to-delete (1.2.38): a tap
-                    // ON an existing highlight of
-                    // this page deletes just that
-                    // one and saves at once. A tap
-                    // anywhere else never kills
-                    // the mode — but if the bars
-                    // were somehow hidden it
-                    // brings them (and the exit)
-                    // back.
-                    val n = toNormalized(tapOff, bitmap, itemSize)
-                    val hitIdx = textHighlights.indexOfLast { th ->
-                        th.page == page && th.rects.any { r ->
-                            n.x >= r.x0 && n.x <= r.x1 &&
-                                n.y >= r.y0 && n.y <= r.y1
-                        }
-                    }
-                    if (hitIdx >= 0) {
-                        textHighlights = textHighlights.toMutableList()
-                            .also { it.removeAt(hitIdx) }
-                        saveTextHighlights()
-                    } else if (!showBars) {
-                        showBars = true
-                    }
-                } else {
+                val followedLink = followLinkTap(tapOff, page, bitmap, itemSize)
+                if (!followedLink && textHighlightMode) {
+                    handleHighlightTap(tapOff, page, bitmap, itemSize)
+                } else if (!followedLink) {
                     if (!showBars) {
                         showBars = true
                         resetHideBarTimer()
@@ -687,72 +421,8 @@ internal fun PdfReaderScope.PdfReflowView() {
             )
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        androidx.compose.foundation.layout.Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            androidx.compose.material3.TextButton(
-                onClick = { reflowPage = (page - 1).coerceAtLeast(0) },
-                enabled = page > 0
-            ) {
-                androidx.compose.material3.Text("‹ السابقة")
-            }
-            androidx.compose.material3.Text(
-                "صفحة ${page + 1} من $totalPages — نص منساب",
-                fontSize = 12.sp,
-                color = if (nightMode) Color.White else Color.Black
-            )
-            androidx.compose.material3.TextButton(
-                onClick = { reflowPage = (page + 1).coerceAtMost(totalPages - 1) },
-                enabled = page < totalPages - 1
-            ) {
-                androidx.compose.material3.Text("التالية ›")
-            }
-        }
+        PdfReflowHeader(page)
         androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
-        when {
-            textLayerState == TextLayerState.LOADING -> {
-                androidx.compose.foundation.layout.Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    androidx.compose.material3.Text(
-                        "جارٍ تجهيز نص الكتاب…",
-                        color = if (nightMode) Color.White else Color.Black
-                    )
-                }
-            }
-            textLayerState == TextLayerState.UNAVAILABLE || paragraphs.isEmpty() -> {
-                androidx.compose.foundation.layout.Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    androidx.compose.material3.Text(
-                        "هذا الكتاب ممسوح ضوئياً — البحث والتظليل غير متاحين",
-                        color = if (nightMode) Color.White else Color.Black,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-                }
-            }
-            else -> {
-                androidx.compose.foundation.lazy.LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .widthIn(max = WidthBreakpoints.READING_MAX)
-                        .align(Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(paragraphs.size) { i ->
-                        androidx.compose.material3.Text(
-                            paragraphs[i],
-                            fontSize = 17.sp,
-                            lineHeight = 26.sp,
-                            color = if (nightMode) Color.White else Color.Black
-                        )
-                    }
-                }
-            }
-        }
+        PdfReflowContent(paragraphs)
     }
 }

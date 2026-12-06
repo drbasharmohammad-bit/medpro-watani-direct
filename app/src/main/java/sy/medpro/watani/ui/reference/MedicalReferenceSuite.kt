@@ -187,8 +187,18 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
-                                Text(alg.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface)
-                                Text(alg.specialty, fontSize = 12.sp, color = if (selected) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                Text(
+                                    alg.title,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    alg.specialty,
+                                    fontSize = 12.sp,
+                                    color = if (selected) Color.White.copy(alpha = 0.85f)
+                                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                )
                             }
                         }
                     }
@@ -300,34 +310,39 @@ private fun androidx.compose.foundation.lazy.LazyListScope.algorithmDetailItems(
                 }
             }
 
-            item {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("جدول التشخيص التفريقي السريري المعتمد:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                        Spacer(modifier = Modifier.height(8.dp))
-                        currentAlgorithm.ddxComparison.forEach { (cond, hallmark, action) ->
-                            Surface(
-                                color = brandInk().copy(alpha = 0.06f),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                            ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Text(cond, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
-                                    Text("العلامة المميزة: $hallmark", fontSize = 12.sp)
-                                    Text("الاستقصاء/التدبير الحاسم: $action", fontSize = 12.sp, color = successInk(), fontWeight = FontWeight.SemiBold)
-                                }
-                            }
+            algorithmDdxCard(currentAlgorithm)
+}
+
+/** The differential-diagnosis comparison table card. */
+private fun androidx.compose.foundation.lazy.LazyListScope.algorithmDdxCard(currentAlgorithm: ClinicalAlgorithmModel) {
+    item {
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("جدول التشخيص التفريقي السريري المعتمد:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                Spacer(modifier = Modifier.height(8.dp))
+                currentAlgorithm.ddxComparison.forEach { (cond, hallmark, action) ->
+                    Surface(
+                        color = brandInk().copy(alpha = 0.06f),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text(cond, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
+                            Text("العلامة المميزة: $hallmark", fontSize = 12.sp)
+                            Text("الاستقصاء/التدبير الحاسم: $action", fontSize = 12.sp, color = successInk(), fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
             }
+        }
+    }
 }
 
 @Composable
@@ -437,6 +452,10 @@ private fun FirstLineDrugCard(drug: FirstLineDrugModel) {
 }
 
 @Composable
+/** The quick-reference modal is 85% wide, at most 720 dp. */
+private const val MODAL_WIDTH_FRACTION: Float = 0.85f
+private val MODAL_MAX_WIDTH: androidx.compose.ui.unit.Dp = 720.dp
+
 fun QuickMedicalReferenceModal(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val labs = remember(context) { AccreditedMedicalData.normalLabs(context) }
@@ -444,7 +463,7 @@ fun QuickMedicalReferenceModal(onDismiss: () -> Unit) {
     // medium windows (85% width, max 720 dp) instead of the
     // narrow default dialog.
     AlertDialog(
-        modifier = if (isMediumWidth()) Modifier.fillMaxWidth(0.85f).widthIn(max = 720.dp) else Modifier,
+        modifier = if (isMediumWidth()) Modifier.fillMaxWidth(MODAL_WIDTH_FRACTION).widthIn(max = MODAL_MAX_WIDTH) else Modifier,
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {

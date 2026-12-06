@@ -137,16 +137,9 @@ private fun DavUnitBody(model: DavUnitModel, unit: DavidsonUnitDto) {
     var term by remember { mutableStateOf<DavidsonTermDto?>(null) }
     var checkChosen by remember(unitId) { mutableStateOf<Map<Int, Int>>(emptyMap()) }
     DavTrackReadingPosition(model, listState, blocks, unitId) { current = it }
-    val filled = if (blocks.isEmpty()) 0 else {
-        ((current + 1) * SEGMENTS + blocks.size - 1) / blocks.size
-    }
+    val filled = davFilledSegments(current, blocks.size)
     Column(modifier = Modifier.fillMaxSize()) {
-        DavPlayerTopBar(
-            strings = strings,
-            title = unit.chapterTitle ?: unitId,
-            subtitle = strings.unitRowTitle + " · " + strings.blockOf(current + 1, blocks.size),
-            onBack = onBack
-        )
+        DavUnitTopBar(strings, unit.chapterTitle ?: unitId, strings.unitRowTitle + " · " + strings.blockOf(current + 1, blocks.size), onBack)
         // Tablet 1.2.75: the reading column is capped at
         // READING_MAX (880 dp) and centred, so unit text never
         // stretches to ~1168 dp lines on a landscape tablet.
@@ -155,14 +148,7 @@ private fun DavUnitBody(model: DavUnitModel, unit: DavidsonUnitDto) {
             modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = WidthBreakpoints.READING_MAX)
-                .padding(horizontal = 16.dp)
-        ) {
-            DavSegments(filled = filled, total = SEGMENTS)
-        }
+        DavSegmentsBar(filled)
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -192,6 +178,27 @@ private fun DavUnitBody(model: DavUnitModel, unit: DavidsonUnitDto) {
         DavBottomBar(unit = unit, strings = strings, onNavigate = onNavigate)
     }
     term?.let { DavTermDialog(it, strings) { term = null } }
+}
+
+/** How many of the progress segments are filled for the current
+ * block: the (current + 1)th of [blockCount], rounded up. */
+private fun davFilledSegments(current: Int, blockCount: Int): Int {
+    return if (blockCount == 0) 0 else {
+        ((current + 1) * SEGMENTS + blockCount - 1) / blockCount
+    }
+}
+
+/** The progress segments bar above the reading column. */
+@Composable
+private fun DavSegmentsBar(filled: Int) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .widthIn(max = WidthBreakpoints.READING_MAX)
+            .padding(horizontal = 16.dp)
+    ) {
+        DavSegments(filled = filled, total = SEGMENTS)
+    }
 }
 
 /**
@@ -359,4 +366,10 @@ private fun DavBottomTile(spec: DavTileSpec, modifier: Modifier = Modifier, onCl
         Text(spec.label, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1)
         Text(spec.sub, fontSize = 11.sp, color = fg, maxLines = 1)
     }
+}
+
+/** The unit player's top bar: chapter title + «block x of y». */
+@Composable
+private fun DavUnitTopBar(strings: DavStrings, title: String, subtitle: String, onBack: () -> Unit) {
+    DavPlayerTopBar(strings = strings, title = title, subtitle = subtitle, onBack = onBack)
 }

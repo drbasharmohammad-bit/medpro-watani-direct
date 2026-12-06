@@ -54,6 +54,11 @@ private data class MoodOption(
     val tip: String
 )
 
+// 1.2.75: the 5 mood entries ARE the scale (level 1-5 with its
+// label, icon, display colour and tip); each colour is used
+// exactly once, so naming 5 one-off hex values would only
+// hide the table. The levels are the scale itself.
+@Suppress("MagicNumber")
 private val MOODS = listOf(
     MoodOption(
         1, "متعبة جداً", Icons.Filled.SentimentVeryDissatisfied, Color(0xFFB03A5F),

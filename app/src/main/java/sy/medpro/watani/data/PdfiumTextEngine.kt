@@ -50,6 +50,10 @@ data class PdfPagePoints(
  * corrupt file, an odd producer) returns null and the reader
  * simply runs without its text features for this book.
  */
+// 1.2.75: the 12 functions ARE the PDFium text engine (cache,
+// load, progressive load, per-page extraction, outline) - one
+// engine, one object; splitting it would scatter the pipeline.
+@Suppress("TooManyFunctions")
 object PdfiumTextEngine {
 
     /**
@@ -185,6 +189,11 @@ object PdfiumTextEngine {
      * policy as before); a single failed page contributes no words
      * instead of failing the book.
      */
+    // 1.2.75: the 6 params ARE the load (the source file + the
+    // open document + the page sizes + where to start + the
+    // progress callback); bundling them would hide the load
+    // contract for no gain.
+    @Suppress("LongParameterList")
     suspend fun loadProgressive(
         context: Context,
         file: File,

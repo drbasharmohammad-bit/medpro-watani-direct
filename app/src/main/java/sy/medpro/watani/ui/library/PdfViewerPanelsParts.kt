@@ -56,35 +56,56 @@ internal fun BoxScope.PdfHighlightPanel(scope: PdfReaderScope) {
                 }
         }
         if (isExpanded) {
-            Column(
-                Modifier
-                    .width(216.dp)
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 8.dp)
-                    .background(MaroonPrimary.copy(alpha = 0.95f), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(hint, color = Color.White, fontSize = 12.sp)
-                PdfHighlightColorPicker()
-                TextButton(onClick = { showTextHighlights = true }) {
-                    Text("المظللات (${textHighlights.size})", color = Color.White, fontSize = 12.sp)
-                }
-                TextButton(onClick = { undoLastTextHighlight() }) {
-                    Text(
-                        "تراجع",
-                        color = Color.White.copy(
-                            alpha = if (textHighlights.any { it.page == currentPage }) 1f else 0.4f
-                        ),
-                        fontSize = 12.sp
-                    )
-                }
-                TextButton(onClick = { exitTextHighlightMode() }) {
-                    Text("إنهاء ✓", color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            return@with
+            PdfHighlightSidePanel(scope, hint)
+        } else {
+            PdfHighlightTopRow(scope, hint)
         }
+    }
+    }
+}
+
+/** The highlight panel's wide-window shape (1.2.75, tablet 20):
+ * a small side panel at the screen's edge instead of the
+ * floating top bar — it never covers the page it annotates. */
+@Composable
+internal fun BoxScope.PdfHighlightSidePanel(scope: PdfReaderScope, hint: String) {
+    with(scope) {
+        Column(
+            Modifier
+                .width(216.dp)
+                .align(Alignment.CenterEnd)
+                .padding(end = 8.dp)
+                .background(MaroonPrimary.copy(alpha = 0.95f), RoundedCornerShape(14.dp))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(hint, color = Color.White, fontSize = 12.sp)
+            PdfHighlightColorPicker()
+            TextButton(onClick = { showTextHighlights = true }) {
+                Text("المظللات (${textHighlights.size})", color = Color.White, fontSize = 12.sp)
+            }
+            TextButton(onClick = { undoLastTextHighlight() }) {
+                Text(
+                    "تراجع",
+                    color = Color.White.copy(
+                        alpha = if (textHighlights.any { it.page == currentPage }) 1f else 0.4f
+                    ),
+                    fontSize = 12.sp
+                )
+            }
+            TextButton(onClick = { exitTextHighlightMode() }) {
+                Text("إنهاء ✓", color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** The highlight panel's narrow shape: a slim overlay row
+ * under the top bar — the hint, the saved-highlights list
+ * entry, undo, and the mode's ONE exit. */
+@Composable
+internal fun BoxScope.PdfHighlightTopRow(scope: PdfReaderScope, hint: String) {
+    with(scope) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -122,7 +143,6 @@ internal fun BoxScope.PdfHighlightPanel(scope: PdfReaderScope) {
                 Text("إنهاء ✓", color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
-    }
     }
 }
 

@@ -85,22 +85,7 @@ fun GuidedReaderScreen(
         }
     }
 
-    // Options for the pick steps, built once per strip.
-    val options = remember(strip.id) {
-        val hr = strip.hr ?: DEFAULT_HEART_RATE_BPM
-        val rateOptions = listOf(
-            hr,
-            hr + RATE_OPTION_STEP_UP_BPM,
-            (hr - RATE_OPTION_STEP_DOWN_BPM).coerceAtLeast(RATE_OPTION_MIN_BPM)
-        ).distinct().map { it.toString() }.shuffled()
-        val correctRhythm = guided?.rhythmAr ?: "نظم جيبي منتظم"
-        val rhythmOptions = (listOf(correctRhythm) + listOf("نظم جيبي منتظم", "رجفان أذيني", "تسرّع جيبي", "حصار أذيني بطيني كامل")
-            .filter { it != correctRhythm }).distinct().take(PICK_OPTION_COUNT).shuffled()
-        val correctAxis = guided?.axisAr ?: "محور طبيعي"
-        val axisOptions = (listOf(correctAxis) + listOf("محور طبيعي", "انحراف محور أيسر", "انحراف محور أيمن", "محور متطرّف")
-            .filter { it != correctAxis }).distinct().take(PICK_OPTION_COUNT).shuffled()
-        GuidedStepOptions(rateOptions, rhythmOptions, axisOptions)
-    }
+    val options = rememberGuidedStepOptions(strip)
 
     EcgSubScaffold(title = "القارئ الموجَّه", onBack = onBack) {
         Column(
@@ -130,6 +115,29 @@ fun GuidedReaderScreen(
                 GuidedPanel(ui, strip, options, store)
             }
         }
+    }
+}
+
+/** Options for the pick steps, built once per strip: the
+ * heart rate and its neighbours, the correct rhythm among
+ * distractors, and the correct axis among distractors. */
+@Composable
+private fun rememberGuidedStepOptions(strip: EcgStripDto): GuidedStepOptions {
+    val guided = strip.guided
+    return remember(strip.id) {
+        val hr = strip.hr ?: DEFAULT_HEART_RATE_BPM
+        val rateOptions = listOf(
+            hr,
+            hr + RATE_OPTION_STEP_UP_BPM,
+            (hr - RATE_OPTION_STEP_DOWN_BPM).coerceAtLeast(RATE_OPTION_MIN_BPM)
+        ).distinct().map { it.toString() }.shuffled()
+        val correctRhythm = guided?.rhythmAr ?: "نظم جيبي منتظم"
+        val rhythmOptions = (listOf(correctRhythm) + listOf("نظم جيبي منتظم", "رجفان أذيني", "تسرّع جيبي", "حصار أذيني بطيني كامل")
+            .filter { it != correctRhythm }).distinct().take(PICK_OPTION_COUNT).shuffled()
+        val correctAxis = guided?.axisAr ?: "محور طبيعي"
+        val axisOptions = (listOf(correctAxis) + listOf("محور طبيعي", "انحراف محور أيسر", "انحراف محور أيمن", "محور متطرّف")
+            .filter { it != correctAxis }).distinct().take(PICK_OPTION_COUNT).shuffled()
+        GuidedStepOptions(rateOptions, rhythmOptions, axisOptions)
     }
 }
 

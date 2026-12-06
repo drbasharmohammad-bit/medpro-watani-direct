@@ -25,6 +25,16 @@ package sy.medpro.watani.ui.girls
  * - segno boosts the error level (M→H/Q) when the data fits; this
  *   encoder always uses M, as specified.
  */
+// 1.2.75: MagicNumber is suppressed on this object on purpose -
+// the EC groups, alignment centres, format/version tables and
+// the mask/penalty formulas ARE ISO 18004 (Tables 9/C.1, Annexes
+// D/E, section 7.8.3); naming every table entry would hide the
+// standard behind invented names. The few literals that DO have
+// a meaning of their own are named below (BYTE_MASK, the finder
+// centre range, PERCENT_MULTIPLIER; 0x100 is GF_SIZE). The 22
+// private helpers are the encoder's steps - splitting the object
+// would scatter one spec algorithm across several classes.
+@Suppress("MagicNumber", "TooManyFunctions")
 object QrCodeEncoder {
 
     /** One encoded symbol: [size]×[size] modules, row-major. */
@@ -66,6 +76,13 @@ object QrCodeEncoder {
     private const val N4_STEP_POINTS = 10
     private const val N4_STEP_PERCENT = 5
     private const val N4_BALANCE_PERCENT = 50
+    /** A raw byte as an unsigned int (0-255). */
+    private const val BYTE_MASK = 0xFF
+    /** The finder pattern's solid 3x3 centre: rows/cols 2-4. */
+    private const val FINDER_CENTRE_START = 2
+    private const val FINDER_CENTRE_END = 4
+    /** Dark-module share is a percentage (0-100). */
+    private const val PERCENT_MULTIPLIER = 100.0
 
     /**
      * Error-correction groups per version (ISO 18004 Table 9, level M):
@@ -118,7 +135,7 @@ object QrCodeEncoder {
             gfExp[i] = x
             gfLog[x] = i
             x = x shl 1
-            if (x and 0x100 != 0) x = x xor GF_PRIMITIVE_POLY
+            if (x and GF_SIZE != 0) x = x xor GF_PRIMITIVE_POLY
         }
         for (i in GF_SIZE - 1 until GF_EXP_TABLE_SIZE) {
             gfExp[i] = gfExp[i - (GF_SIZE - 1)]
@@ -165,7 +182,7 @@ object QrCodeEncoder {
         }
 
         fun putBytes(data: ByteArray) {
-            for (b in data) put(b.toInt() and 0xFF, BITS_PER_CODEWORD)
+            for (b in data) put(b.toInt() and BYTE_MASK, BITS_PER_CODEWORD)
         }
 
         fun toBytes(): IntArray {
@@ -306,7 +323,8 @@ object QrCodeEncoder {
                 if (r !in 0 until size || c !in 0 until size) continue
                 if (dr in 0 until FINDER_SIZE && dc in 0 until FINDER_SIZE) {
                     val dark = dr == 0 || dr == FINDER_SIZE - 1 || dc == 0 || dc == FINDER_SIZE - 1 ||
-                        (dr in 2..4 && dc in 2..4)
+                        (dr in FINDER_CENTRE_START..FINDER_CENTRE_END &&
+                            dc in FINDER_CENTRE_START..FINDER_CENTRE_END)
                     m.set(r, c, dark)
                 } else {
                     m.set(r, c, false)
@@ -320,14 +338,34 @@ object QrCodeEncoder {
         val centres = alignmentCentres[version - 1]
         for (r in centres) {
             for (c in centres) {
-                if (r < FINDER_SIZE + 2 && c < FINDER_SIZE + 2) continue
-                if (r < FINDER_SIZE + 2 && c > size - FINDER_SIZE - 3) continue
-                if (r > size - FINDER_SIZE - 3 && c < FINDER_SIZE + 2) continue
-                for (dr in -2..2) {
-                    for (dc in -2..2) {
-                        m.set(r + dr, c + dc, maxOf(kotlin.math.abs(dr), kotlin.math.abs(dc)) != 1)
-                    }
-                }
+                if (overlapsFinder(r, c, size)) continue
+                stampAlignment(m, r, c)
+            }
+        }
+    }
+
+    /** Whether an alignment-pattern centre would overlap a finder
+     * pattern (with its separator): the three corners that carry
+     * finders. The +2 / -3 offsets are the ISO 18004 finder +
+     * separator geometry, covered by the object's MagicNumber
+     * suppression. */
+    private fun overlapsFinder(r: Int, c: Int, size: Int): Boolean {
+        val nearTop = r < FINDER_SIZE + 2
+        val nearLeft = c < FINDER_SIZE + 2
+        val nearBottom = r > size - FINDER_SIZE - 3
+        val nearRight = c > size - FINDER_SIZE - 3
+        val topLeft = nearTop && nearLeft
+        val topRight = nearTop && nearRight
+        val bottomLeft = nearBottom && nearLeft
+        return topLeft || topRight || bottomLeft
+    }
+
+    /** Stamps one 5x5 alignment pattern (ISO 18004 section 7.3.5):
+     * a dark ring with a dark centre, light ring between. */
+    private fun stampAlignment(m: MatrixBuilder, row: Int, col: Int) {
+        for (dr in -2..2) {
+            for (dc in -2..2) {
+                m.set(row + dr, col + dc, maxOf(kotlin.math.abs(dr), kotlin.math.abs(dc)) != 1)
             }
         }
     }
@@ -357,17 +395,32 @@ object QrCodeEncoder {
             if (col == TIMING_INDEX) col--
             val rows = if (upward) (size - 1 downTo 0) else (0 until size)
             for (r in rows) {
-                for (cc in intArrayOf(col, col - 1)) {
-                    if (m.get(r, cc) == null) {
-                        val bit = bitIndex < bits.size && bits[bitIndex]
-                        bitIndex++
-                        m.cells[r * size + cc] = bit
-                    }
-                }
+                bitIndex = placeDataColumnPair(m, bits, bitIndex, r, col)
             }
             upward = !upward
             col -= 2
         }
+    }
+
+    /** Places the two data bits of one row of a column pair (the
+     * zig-zag of ISO 18004 section 7.7.2); returns the next bit
+     * index. Function cells are left untouched. */
+    private fun placeDataColumnPair(
+        m: MatrixBuilder,
+        bits: BooleanArray,
+        bitIndex: Int,
+        r: Int,
+        col: Int
+    ): Int {
+        var index = bitIndex
+        for (cc in intArrayOf(col, col - 1)) {
+            if (m.get(r, cc) == null) {
+                val bit = index < bits.size && bits[index]
+                index++
+                m.cells[r * m.size + cc] = bit
+            }
+        }
+        return index
     }
 
     private fun maskBit(mask: Int, row: Int, col: Int): Boolean = when (mask) {
@@ -392,14 +445,7 @@ object QrCodeEncoder {
         var bestScore = Int.MAX_VALUE
         var bestCells: BooleanArray? = null
         for (mask in 0 until MASK_COUNT) {
-            val cells = BooleanArray(size * size)
-            for (r in 0 until size) {
-                for (c in 0 until size) {
-                    var dark = base.get(r, c) ?: false
-                    if (!base.isFunction[r * size + c] && maskBit(mask, r, c)) dark = !dark
-                    cells[r * size + c] = dark
-                }
-            }
+            val cells = maskCells(base, mask, size)
             val score = penalty(cells, size)
             if (score < bestScore) {
                 bestScore = score
@@ -410,6 +456,20 @@ object QrCodeEncoder {
         val cells = bestCells ?: BooleanArray(size * size)
         writeFormatInfo(cells, size, bestMask)
         return QrMatrix(size, cells)
+    }
+
+    /** The matrix with one mask applied (function modules are
+     * never masked, ISO 18004 section 7.8.2). */
+    private fun maskCells(base: MatrixBuilder, mask: Int, size: Int): BooleanArray {
+        val cells = BooleanArray(size * size)
+        for (r in 0 until size) {
+            for (c in 0 until size) {
+                var dark = base.get(r, c) ?: false
+                if (!base.isFunction[r * size + c] && maskBit(mask, r, c)) dark = !dark
+                cells[r * size + c] = dark
+            }
+        }
+        return cells
     }
 
     private fun writeFormatInfo(cells: BooleanArray, size: Int, mask: Int) {
@@ -455,21 +515,32 @@ object QrCodeEncoder {
         var score = 0
         for (isRow in listOf(true, false)) {
             for (i in 0 until size) {
-                var run = 1
-                var prev = cells[if (isRow) i * size else i]
-                for (j in 1 until size) {
-                    val cur = cells[if (isRow) i * size + j else j * size + i]
-                    if (cur == prev) {
-                        run++
-                    } else {
-                        if (run >= N1_RUN_MIN_LENGTH) score += N1_RUN_POINTS + (run - N1_RUN_MIN_LENGTH)
-                        run = 1
-                        prev = cur
-                    }
+                val line = BooleanArray(size) { j ->
+                    cells[if (isRow) i * size + j else j * size + i]
                 }
-                if (run >= N1_RUN_MIN_LENGTH) score += N1_RUN_POINTS + (run - N1_RUN_MIN_LENGTH)
+                score += scoreRunLine(line)
             }
         }
+        return score
+    }
+
+    /** N1 (ISO 18004 section 7.8.3.1): each run of 5+ same-colour
+     * modules in one row/column scores 3 + (run - 5). */
+    private fun scoreRunLine(line: BooleanArray): Int {
+        var score = 0
+        var run = 1
+        var prev = line[0]
+        for (j in 1 until line.size) {
+            val cur = line[j]
+            if (cur == prev) {
+                run++
+            } else {
+                if (run >= N1_RUN_MIN_LENGTH) score += N1_RUN_POINTS + (run - N1_RUN_MIN_LENGTH)
+                run = 1
+                prev = cur
+            }
+        }
+        if (run >= N1_RUN_MIN_LENGTH) score += N1_RUN_POINTS + (run - N1_RUN_MIN_LENGTH)
         return score
     }
 
@@ -496,19 +567,31 @@ object QrCodeEncoder {
                 val line = BooleanArray(size) { j ->
                     cells[if (isRow) i * size + j else j * size + i]
                 }
-                var start = 0
-                while (true) {
-                    val idx = findPatternInLine(line, pattern, start) ?: break
-                    val beforeLight = (maxOf(idx - N3_LIGHT_RUN, 0) until idx).none { line[it] }
-                    val afterEnd = minOf(idx + N3_PATTERN_LENGTH + N3_LIGHT_RUN, size)
-                    val afterLight = (idx + N3_PATTERN_LENGTH until afterEnd).none { line[it] }
-                    if (idx == 0 || idx == size - N3_PATTERN_LENGTH || beforeLight || afterLight) {
-                        score += N3_PATTERN_POINTS
-                        start = idx + N3_PATTERN_LENGTH
-                    } else {
-                        start = idx + N3_LIGHT_RUN
-                    }
-                }
+                score += scoreFinderLikeInLine(line, pattern, size)
+            }
+        }
+        return score
+    }
+
+    /** N3 (ISO 18004 section 7.8.3.3): each 1:1:3:1:1 finder-like
+     * pattern in one row/column scores 40 when it has a 4-module
+     * light run on either side - or sits flush against the symbol
+     * edge, which stands in for the light area. */
+    private fun scoreFinderLikeInLine(line: BooleanArray, pattern: BooleanArray, size: Int): Int {
+        var score = 0
+        var start = 0
+        while (true) {
+            val idx = findPatternInLine(line, pattern, start) ?: break
+            val beforeLight = (maxOf(idx - N3_LIGHT_RUN, 0) until idx).none { line[it] }
+            val afterEnd = minOf(idx + N3_PATTERN_LENGTH + N3_LIGHT_RUN, size)
+            val afterLight = (idx + N3_PATTERN_LENGTH until afterEnd).none { line[it] }
+            val atEdge = idx == 0 || idx == size - N3_PATTERN_LENGTH
+            val hasLightRun = beforeLight || afterLight
+            if (atEdge || hasLightRun) {
+                score += N3_PATTERN_POINTS
+                start = idx + N3_PATTERN_LENGTH
+            } else {
+                start = idx + N3_LIGHT_RUN
             }
         }
         return score
@@ -531,7 +614,7 @@ object QrCodeEncoder {
     private fun penaltyBalance(cells: BooleanArray, size: Int): Int {
         var dark = 0
         for (v in cells) if (v) dark++
-        val percent = dark * 100.0 / (size * size)
+        val percent = dark * PERCENT_MULTIPLIER / (size * size)
         var steps = 0
         while (kotlin.math.abs(percent - N4_BALANCE_PERCENT) >= N4_STEP_PERCENT + N4_STEP_PERCENT * steps) {
             steps++
