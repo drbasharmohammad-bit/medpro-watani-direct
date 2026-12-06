@@ -60,7 +60,6 @@ import sy.medpro.watani.ui.theme.DarkPrimaryLift
 import sy.medpro.watani.ui.library.LibGoldBar
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.TextOnDark
-import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.screenBackdrop
 import sy.medpro.watani.ui.theme.wataniDarkTheme
@@ -351,6 +350,8 @@ internal fun HomeSectionList(
     val prefix = if (bankSection == BankSection.WATANI) "questions/" else "uworld/"
     val targetTab = if (bankSection == BankSection.WATANI) AppTab.BANK else AppTab.UWORLD
     val tabFiles = state.manifest.files.filterKeys { it.startsWith(prefix) && it.endsWith(".json") }
+    // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+    val mediumWidth = isMediumWidth()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -386,6 +387,7 @@ internal fun HomeSectionList(
         downloads = state.manifest.downloads,
         downloadedMap = downloadedMap,
         targetTab = targetTab,
+        mediumWidth = mediumWidth,
         callbacks = HomeSectionCallbacks(
             onDownloadSection = state.actions.onDownloadSection,
             onOpenSubject = state.nav.onOpenSubject
@@ -400,13 +402,14 @@ internal fun LazyListScope.homeSectionItems(
     downloads: HomeDownloadState,
     downloadedMap: Map<String, DownloadedSectionEntity>,
     targetTab: AppTab,
-    callbacks: HomeSectionCallbacks
+    callbacks: HomeSectionCallbacks,
+    mediumWidth: Boolean
 ) {
     val onDownloadSection = callbacks.onDownloadSection
     val onOpenSubject = callbacks.onOpenSubject
     // Tablet 1.2.75: two subject cards per row at ≥600 dp
     // (chunked rows); one per row on phones, unchanged.
-    if (isMediumWidth()) {
+    if (mediumWidth) {
         val rows = entries.chunked(2)
         items(rows, key = { it.first().key }) { row ->
             Row(

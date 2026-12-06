@@ -275,6 +275,8 @@ internal fun SectionCardContent(
 
 @Composable
 fun UniversityTabContent(onOpenUniversity: (String, String) -> Unit) {
+    // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+    val mediumWidth = isMediumWidth()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -299,7 +301,7 @@ fun UniversityTabContent(onOpenUniversity: (String, String) -> Unit) {
 
         // Tablet 1.2.75: two university cards per row at ≥600 dp
         // (chunked rows); one per row on phones, unchanged.
-        if (isMediumWidth()) {
+        if (mediumWidth) {
             val rows = universitiesMap.entries.toList().chunked(2)
             items(rows, key = { it.first().key }) { row ->
                 Row(
@@ -489,6 +491,8 @@ fun TopicSelectionScreen(
                         if (session.year == null || session.name?.trim() == "دورات قديمة") 1 else 0
                     }
                 )
+                // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+                val mediumWidth = isMediumWidth()
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     // مدخل ثالث بمستوى مدخلي المادة (المواضيع/السنوات) — بأمر
                     // الدكتور: «باللغة الإنجليزية» يفتح شاردة المادة
@@ -641,7 +645,7 @@ fun TopicSelectionScreen(
                                 }
                             }
                         }
-                    } else if (isMediumWidth()) {
+                    } else if (mediumWidth) {
                     // Tablet 1.2.75: two topic cards per row at ≥600 dp.
                     val topicRows = topics.chunked(2)
                     items(topicRows, key = { it.first().name ?: "" }) { row ->

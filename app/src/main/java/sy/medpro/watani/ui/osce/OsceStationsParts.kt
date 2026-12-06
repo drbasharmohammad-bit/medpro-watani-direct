@@ -202,6 +202,8 @@ internal fun OsceScreenBody(
 
 @Composable
 internal fun OsceStationList(loadState: OsceLoadState, nav: OsceNavState) {
+    // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+    val mediumWidth = isMediumWidth()
     androidx.compose.foundation.lazy.LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -219,7 +221,7 @@ internal fun OsceStationList(loadState: OsceLoadState, nav: OsceNavState) {
 
         // Tablet 1.2.75: two station cards per row at ≥600 dp
         // (chunked rows); one per row on phones, unchanged.
-        if (isMediumWidth()) {
+        if (mediumWidth) {
             val rows = loadState.stations.chunked(2)
             items(rows, key = { it.first().id ?: it.first().title ?: "" }) { row ->
                 Row(

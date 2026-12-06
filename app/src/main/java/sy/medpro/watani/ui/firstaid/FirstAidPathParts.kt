@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import sy.medpro.watani.ui.isExpandedWidth
 import androidx.compose.runtime.remember
 import sy.medpro.watani.data.FirstAidIndexDto
 import sy.medpro.watani.data.FirstAidUnitSummaryDto
@@ -74,10 +73,10 @@ internal fun FaPathProgressCard(doneCount: Int, total: Int, currentSystemAr: Str
 
 /** The systems list of the path screen (wide = two columns, narrow =
  * one), extracted verbatim from FirstAidPathScreen in batch 5.4. */
-@Composable
 internal fun LazyListScope.faSystemItems(
     systems: List<sy.medpro.watani.data.FirstAidSystemDto>,
     wide: Boolean,
+    expanded: Boolean,
     context: FaPathContext,
     flags: FaPathFlags,
     callbacks: FaPathCallbacks
@@ -86,7 +85,7 @@ internal fun LazyListScope.faSystemItems(
     // one on phones — the Path destination already runs under
     // the wider CONTENT_MAX cap, so the third column has room.
     val columns = when {
-        isExpandedWidth() -> 3
+        expanded -> 3
         wide -> 2
         else -> 1
     }

@@ -356,6 +356,8 @@ private fun CalculatorsDirectoryScreen(
     val visibleEntries = remember(selectedCategory) {
         calcCatalogEntries.filter { it.categoryTitleAr == selectedCategory }
     }
+    // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+    val mediumWidth = isMediumWidth()
     DrawerScreenScaffold(title = "الحاسبات الطبية", onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
@@ -396,7 +398,7 @@ private fun CalculatorsDirectoryScreen(
             // Tablet 1.2.75: two columns at ≥600 dp (chunked rows
             // inside the LazyColumn, so the header and chips stay
             // above the grid); one column on phones, unchanged.
-            if (isMediumWidth()) {
+            if (mediumWidth) {
                 val rows = visibleEntries.chunked(2)
                 items(rows, key = { it.first().key }) { row ->
                     Row(

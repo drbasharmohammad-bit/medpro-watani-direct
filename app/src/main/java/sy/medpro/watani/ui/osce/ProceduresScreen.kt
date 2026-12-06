@@ -157,6 +157,8 @@ private fun ProceduresList(procedures: List<ProcedureDto>, onOpen: (ProcedureDto
     val context = LocalContext.current
     val changes by SkillsProgress.changes.collectAsStateWithLifecycle()
     val grouped = remember(procedures) { procedures.groupBy { it.category?.takeIf { c -> c.isNotBlank() } ?: "عام" } }
+    // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+    val mediumWidth = isMediumWidth()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -172,7 +174,7 @@ private fun ProceduresList(procedures: List<ProcedureDto>, onOpen: (ProcedureDto
             }
             // Tablet 1.2.75: two cards per row at ≥600 dp
             // (chunked rows inside each category group).
-            if (isMediumWidth()) {
+            if (mediumWidth) {
                 val rows = list.chunked(2)
                 items(rows, key = { it.first().id ?: it.first().ar ?: "" }) { row ->
                     Row(
@@ -276,6 +278,8 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
     val context = LocalContext.current
     val trainer = remember(procedure.id) { ProcedureTrainerState(procedure) }
     LaunchedEffect(procedure.id) { trainer.resetTrainer() }
+    // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+    val expandedWidth = isExpandedWidth()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -287,7 +291,7 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
         }
 
         val score = trainer.result
-        if (score == null && isExpandedWidth()) {
+        if (score == null && expandedWidth) {
             // Tablet 1.2.75: two panes — the placed sequence on
             // the left, the step pool on the right — with the
             // check button fixed below both panes.

@@ -39,11 +39,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.PdfPagePoints
 import sy.medpro.watani.ui.WidthBreakpoints
+import kotlin.math.roundToInt
 
 // D16-G: the vertical page stack moved verbatim from
 // PdfViewerScreen (Wave 5 / D-16); see PdfViewerBundles.kt.
@@ -527,10 +529,10 @@ internal fun PdfReaderScope.PdfPageTiles(page: Int, baseBitmap: Bitmap) {
             val dstH = tile.height.toFloat() / grid.renderHeightPx * fittedH
             drawImage(
                 image = image,
-                srcOffset = androidx.compose.ui.geometry.Offset.Zero,
-                srcSize = androidx.compose.ui.geometry.Size(bmp.width.toFloat(), bmp.height.toFloat()),
-                dstOffset = androidx.compose.ui.geometry.Offset(dstLeft, dstTop),
-                dstSize = androidx.compose.ui.geometry.Size(dstW, dstH),
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(bmp.width, bmp.height),
+                dstOffset = IntOffset(dstLeft.roundToInt(), dstTop.roundToInt()),
+                dstSize = IntSize(dstW.roundToInt(), dstH.roundToInt()),
                 // The display-mode filter applies to tiles exactly
                 // as to the base image (night inversion, warm sepia).
                 colorFilter = pageColorFilter,

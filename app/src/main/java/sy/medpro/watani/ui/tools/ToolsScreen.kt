@@ -207,6 +207,7 @@ fun ToolsScreen(
             item { Spacer(modifier = Modifier.height(4.dp)) }
         }
     }
+    }
 }
 
 
@@ -288,4 +289,3 @@ private fun ToolTile(
         }
         }
     }
-}

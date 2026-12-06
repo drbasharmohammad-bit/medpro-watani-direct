@@ -60,6 +60,8 @@ internal fun AnkiSubjectPicker(
 ) {
     val totalCards = state.allCards.size
     val totalUnmastered = state.allCards.count { it.id !in state.mastered }
+    // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+    val mediumWidth = isMediumWidth()
     Column(modifier = Modifier.fillMaxSize()) {
         Text("اختر مادة للمراجعة", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
         Spacer(modifier = Modifier.height(6.dp))
@@ -74,7 +76,7 @@ internal fun AnkiSubjectPicker(
                 AnkiDueCard(dueCount = state.dueCount, onDueSelected = onDueSelected)
             }
             // Tablet 1.2.75: two subject rows per row at ≥600 dp.
-            if (isMediumWidth()) {
+            if (mediumWidth) {
                 val rows = state.subjects.chunked(2)
                 items(rows, key = { it.first().name }) { row ->
                     Row(

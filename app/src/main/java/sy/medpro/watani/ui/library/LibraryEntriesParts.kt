@@ -1,6 +1,7 @@
 package sy.medpro.watani.ui.library
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,9 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import sy.medpro.watani.data.ReadingStats
-import sy.medpro.watani.ui.isMediumWidth
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -49,7 +48,9 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
     holder: LibraryScreenState,
     input: LibraryEntriesInput,
     callbacks: LibraryScreenCallbacks,
-    onNavigate: (LibraryRoute) -> Unit
+    onNavigate: (LibraryRoute) -> Unit,
+    todayStats: ReadingStats.TodayStats,
+    mediumWidth: Boolean
 ) {
     val subjectsWithVideos = input.subjectsWithVideos
     val conceptState = input.conceptState
@@ -79,7 +80,6 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
     // strip first (full width, only once the student has read
     // anything today), then the entry cards two per row at ≥600 dp
     // instead of one full-width card after another.
-    val todayStats = remember(context) { ReadingStats.today(context) }
     if (todayStats.pages > 0 || todayStats.minutes > 0) {
         item {
             TodayReadingStrip(pages = todayStats.pages, minutes = todayStats.minutes)
@@ -114,7 +114,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
         // wrong card.
         item { LibraryEntriesSpinner() }
     }
-    if (isMediumWidth()) {
+    if (mediumWidth) {
         val rows = entrySlots.chunked(2)
         items(rows.size) { rowIndex ->
             Row(

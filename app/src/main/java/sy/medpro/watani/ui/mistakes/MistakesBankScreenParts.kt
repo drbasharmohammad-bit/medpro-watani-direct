@@ -140,6 +140,8 @@ internal fun MistakesEmptyPane(padding: PaddingValues, onBack: () -> Unit) {
 @Composable
 internal fun MistakesDeckPane(state: MistakesBankScreenState, padding: PaddingValues, now: Long) {
     val context = LocalContext.current
+    // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+    val mediumWidth = isMediumWidth()
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -149,7 +151,7 @@ internal fun MistakesDeckPane(state: MistakesBankScreenState, padding: PaddingVa
         mistakesDeckTrainItem(state, context)
         mistakesSubjectChipsItem(state)
         // Tablet 1.2.75: two mistake cards per row at ≥600 dp.
-        if (isMediumWidth()) {
+        if (mediumWidth) {
             val rows = state.visibleDeck.chunked(2)
             items(rows, key = { it.first().key }) { row ->
                 Row(

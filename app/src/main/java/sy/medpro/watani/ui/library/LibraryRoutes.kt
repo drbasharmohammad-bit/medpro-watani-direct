@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -33,12 +34,14 @@ import sy.medpro.watani.data.BookletProgress
 import sy.medpro.watani.data.Course
 import sy.medpro.watani.data.LibraryItem
 import sy.medpro.watani.data.LibrarySubject
+import sy.medpro.watani.data.ReadingStats
 import sy.medpro.watani.data.conceptsCardKind
 import sy.medpro.watani.ui.concepts.ConceptUnitScreen
 import sy.medpro.watani.ui.concepts.ConceptUnitsState
 import sy.medpro.watani.ui.concepts.ConceptsEntryCard
 import sy.medpro.watani.ui.concepts.ConceptsSubjectsScreen
 import sy.medpro.watani.ui.concepts.ConceptsTopicsScreen
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.MaroonPrimary
 
 // Wave 5 cluster 5 batch 5.2: LibraryScreen's route branches,
@@ -289,12 +292,16 @@ internal fun LibraryEntriesContent(
         },
         modifier = Modifier.fillMaxSize()
     ) {
+        // Tablet 1.2.75: hoisted — libraryEntriesItems runs in
+        // LazyColumn's scope, which is not @Composable.
+        val todayStats = remember(holder.context) { ReadingStats.today(holder.context) }
+        val mediumWidth = isMediumWidth()
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            libraryEntriesItems(holder, input, callbacks, onNavigate)
+            libraryEntriesItems(holder, input, callbacks, onNavigate, todayStats, mediumWidth)
         }
     }
 }

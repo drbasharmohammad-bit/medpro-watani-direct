@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui
 
+import android.content.res.Configuration
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,5 +51,76 @@ class TabletBreakpointsTest {
         assertEquals(840.dp, WidthBreakpoints.EXPANDED)
         assertEquals(1120.dp, WidthBreakpoints.CONTENT_MAX)
         assertEquals(880.dp, WidthBreakpoints.READING_MAX)
+    }
+
+    // 1.2.75 small-tablet fix: a tablet gets the full tablet layout
+    // (NavigationRail, two-pane, 3-column grids, wide drawer) even
+    // when its portrait width is under 840 dp; a phone never does.
+
+    @Test
+    fun smallTabletGetsFullTabletLayoutInPortrait() {
+        // Owner's small tablet in portrait: 580 dp wide, smallest
+        // width 580 dp, Android reports a LARGE screen.
+        assertTrue(isExpandedForDevice(580.dp, 580, Configuration.SCREENLAYOUT_SIZE_LARGE))
+        assertTrue(isMediumForDevice(580.dp, 580, Configuration.SCREENLAYOUT_SIZE_LARGE))
+        assertEquals(3, gridColumnsForDevice(580.dp, 580, Configuration.SCREENLAYOUT_SIZE_LARGE))
+        assertEquals(
+            360.dp,
+            drawerWidthForDevice(580.dp, 580, Configuration.SCREENLAYOUT_SIZE_LARGE)
+        )
+    }
+
+    @Test
+    fun sevenInchTabletAt600dpGetsTabletLayout() {
+        assertTrue(isExpandedForDevice(600.dp, 600, Configuration.SCREENLAYOUT_SIZE_LARGE))
+        assertTrue(isMediumForDevice(600.dp, 600, Configuration.SCREENLAYOUT_SIZE_LARGE))
+        assertEquals(3, gridColumnsForDevice(600.dp, 600, Configuration.SCREENLAYOUT_SIZE_LARGE))
+    }
+
+    @Test
+    fun largePhoneKeepsPhoneLayout() {
+        // Landscape phone (~700 dp wide): medium by width only —
+        // never the expanded tablet layout.
+        assertTrue(isMediumForDevice(700.dp, 450, Configuration.SCREENLAYOUT_SIZE_NORMAL))
+        assertFalse(isExpandedForDevice(700.dp, 450, Configuration.SCREENLAYOUT_SIZE_NORMAL))
+        assertEquals(3, gridColumnsForDevice(700.dp, 450, Configuration.SCREENLAYOUT_SIZE_NORMAL))
+        // Drawer is 360 dp here too: medium by WIDTH (700 dp), exactly
+        // as before — the tablet rule changes nothing for phones.
+        assertEquals(
+            360.dp,
+            drawerWidthForDevice(700.dp, 450, Configuration.SCREENLAYOUT_SIZE_NORMAL)
+        )
+        // Portrait phone.
+        assertFalse(isMediumForDevice(360.dp, 360, Configuration.SCREENLAYOUT_SIZE_NORMAL))
+        assertFalse(isExpandedForDevice(360.dp, 360, Configuration.SCREENLAYOUT_SIZE_NORMAL))
+        assertEquals(2, gridColumnsForDevice(360.dp, 360, Configuration.SCREENLAYOUT_SIZE_NORMAL))
+        assertEquals(
+            300.dp,
+            drawerWidthForDevice(360.dp, 360, Configuration.SCREENLAYOUT_SIZE_NORMAL)
+        )
+    }
+
+    @Test
+    fun antiCheat_sizeLargeAloneDoesNotMakeATablet() {
+        // SIZE_LARGE below the 560 dp floor: phone layout.
+        assertFalse(isExpandedForDevice(450.dp, 450, Configuration.SCREENLAYOUT_SIZE_LARGE))
+        assertFalse(isMediumForDevice(450.dp, 450, Configuration.SCREENLAYOUT_SIZE_LARGE))
+        assertEquals(2, gridColumnsForDevice(450.dp, 450, Configuration.SCREENLAYOUT_SIZE_LARGE))
+        // Just under 600 dp without a large size class: phone layout.
+        assertFalse(isExpandedForDevice(580.dp, 580, Configuration.SCREENLAYOUT_SIZE_NORMAL))
+        assertFalse(isMediumForDevice(580.dp, 580, Configuration.SCREENLAYOUT_SIZE_NORMAL))
+        assertEquals(2, gridColumnsForDevice(580.dp, 580, Configuration.SCREENLAYOUT_SIZE_NORMAL))
+    }
+
+    @Test
+    fun largeTabletAndWideWindowsUnchanged() {
+        // Portrait large tablet (800 dp): expanded now (was not by
+        // width alone) — the small-tablet fix; 3 columns as before.
+        assertTrue(isExpandedForDevice(800.dp, 800, Configuration.SCREENLAYOUT_SIZE_XLARGE))
+        assertEquals(3, gridColumnsForDevice(800.dp, 800, Configuration.SCREENLAYOUT_SIZE_XLARGE))
+        assertTrue(isExpandedForDevice(1280.dp, 1280, Configuration.SCREENLAYOUT_SIZE_XLARGE))
+        assertEquals(4, gridColumnsForDevice(1280.dp, 1280, Configuration.SCREENLAYOUT_SIZE_XLARGE))
+        // Wide landscape phone still gets the expanded width rule.
+        assertTrue(isExpandedForDevice(900.dp, 411, Configuration.SCREENLAYOUT_SIZE_NORMAL))
     }
 }

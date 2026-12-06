@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.FirstAidIndexDto
 import sy.medpro.watani.data.FirstAidUnitSummaryDto
+import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
@@ -90,6 +91,8 @@ fun FirstAidPathScreen(
     val suggestedNextId = derived.suggestedNextId
     val currentSystemAr = derived.currentSystemAr
     val wide = isMediumWidth()
+    // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+    val expanded = isExpandedWidth()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(faScreenBackground()),
@@ -116,6 +119,7 @@ fun FirstAidPathScreen(
         faSystemItems(
             systems = index.systems.orEmpty(),
             wide = wide,
+            expanded = expanded,
             context = FaPathContext(step, index, byId, pathIds, sessionIds),
             flags = FaPathFlags(suggestedNextId, state.activated, state.freeUnitIds),
             callbacks = FaPathCallbacks(onOpenUnit, onOpenBooklet)

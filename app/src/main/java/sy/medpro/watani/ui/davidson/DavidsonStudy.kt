@@ -185,6 +185,8 @@ fun DavidsonCardsScreen(store: DavidsonStore, lang: String, unitId: String, onBa
     }
     Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         DavStudyHeader(title = strings.cardsHeading, onBack = onBack)
+        // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+        val mediumWidth = isMediumWidth()
         when {
             failed -> DavRetryBlock(strings.loadFailedUnit, strings.retry) { reloadTick++ }
             unit == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -196,7 +198,7 @@ fun DavidsonCardsScreen(store: DavidsonStore, lang: String, unitId: String, onBa
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Tablet 1.2.75: two flashcards per row at ≥600 dp.
-                if (isMediumWidth()) {
+                if (mediumWidth) {
                     val rows = unit!!.cards.orEmpty().chunked(2)
                     items(rows, key = { it.first().front ?: "" }) { row ->
                         Row(

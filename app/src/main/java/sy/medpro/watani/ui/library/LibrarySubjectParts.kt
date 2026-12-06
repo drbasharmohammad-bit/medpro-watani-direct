@@ -40,7 +40,6 @@ import sy.medpro.watani.data.LibraryItem
 import sy.medpro.watani.data.LibrarySubject
 import sy.medpro.watani.ui.CenteredContent
 import sy.medpro.watani.ui.WidthBreakpoints
-import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
@@ -233,23 +232,23 @@ internal fun subjectVideoGroups(
     return SubjectVideoGroups(linked, unlinked)
 }
 
-@Composable
 internal fun LazyListScope.subjectLinkedGroupItems(
     linked: List<IndexedValue<LibraryItem>>,
     rowState: SubjectVideosRowState,
-    callbacks: SubjectVideosCallbacks
+    callbacks: SubjectVideosCallbacks,
+    expandedWidth: Boolean
 ) {
     if (linked.isNotEmpty()) {
         item { LibraryGroupLabel("بترتيب فصول الكتاب") }
-        subjectVideoRowItems(linked, rowState, callbacks, linked = true)
+        subjectVideoRowItems(linked, rowState, callbacks, linked = true, expandedWidth = expandedWidth)
     }
 }
 
-@Composable
 internal fun LazyListScope.subjectUnlinkedGroupItems(
     unlinked: List<IndexedValue<LibraryItem>>,
     rowState: SubjectVideosRowState,
-    callbacks: SubjectVideosCallbacks
+    callbacks: SubjectVideosCallbacks,
+    expandedWidth: Boolean
 ) {
     if (unlinked.isNotEmpty()) {
         item {
@@ -258,7 +257,7 @@ internal fun LazyListScope.subjectUnlinkedGroupItems(
                 countText = "بلا كتيّب مقابل في الكتاب"
             )
         }
-        subjectVideoRowItems(unlinked, rowState, callbacks, linked = false)
+        subjectVideoRowItems(unlinked, rowState, callbacks, linked = false, expandedWidth = expandedWidth)
     }
 }
 
@@ -305,14 +304,14 @@ private fun SubjectVideoRowCard(
  * embedded list+player split is out of scope here — tapping a row
  * still opens the player screen.
  */
-@Composable
 private fun LazyListScope.subjectVideoRowItems(
     rows: List<IndexedValue<LibraryItem>>,
     rowState: SubjectVideosRowState,
     callbacks: SubjectVideosCallbacks,
-    linked: Boolean
+    linked: Boolean,
+    expandedWidth: Boolean
 ) {
-    if (isExpandedWidth()) {
+    if (expandedWidth) {
         val chunks = rows.chunked(2)
         items(chunks, key = { it.first().value.id ?: it.first().value.fileUrl ?: "" }) { chunk ->
             Row(
@@ -350,6 +349,8 @@ internal fun SubjectVideosList(
 ) {
     val videos = subject.videos.orEmpty()
     val bookletCount = videos.bookletPaths().size
+    // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+    val expandedWidth = isExpandedWidth()
     // Tablet 1.2.75: the subject page is centred under CONTENT_MAX;
     // the video rows pair up at ≥840 dp (see the group items).
     CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
@@ -392,8 +393,8 @@ internal fun SubjectVideosList(
                 )
             }
         }
-        subjectLinkedGroupItems(groups.linked, rowState, callbacks)
-        subjectUnlinkedGroupItems(groups.unlinked, rowState, callbacks)
+        subjectLinkedGroupItems(groups.linked, rowState, callbacks, expandedWidth)
+        subjectUnlinkedGroupItems(groups.unlinked, rowState, callbacks, expandedWidth)
         item { Spacer(Modifier.height(4.dp)) }
     }
     }

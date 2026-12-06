@@ -523,7 +523,7 @@ object PdfTextEngine {
                     } ?: continue
                     val destPage = resolveLinkPage(link, document)
                     val uri = try {
-                        (link.action as? com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionURI)?.uRI
+                        (link.action as? com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionURI)?.getURI()
                             ?.trim()?.takeIf { it.isNotEmpty() }
                     } catch (_: Exception) {
                         null

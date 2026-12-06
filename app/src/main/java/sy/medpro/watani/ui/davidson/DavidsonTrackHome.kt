@@ -255,6 +255,9 @@ private fun davMapSections(index: DavidsonIndexDto): List<Pair<String?, List<Dav
 @Composable
 private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
     val strings = model.strings
+    // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+    val mediumWidth = isMediumWidth()
+    val columns = gridColumns()
     // Tablet 1.2.75: the track map is centred under CONTENT_MAX and
     // the chapter cards flow in a grid (2/3/4 columns by width)
     // instead of one ~1248 dp strip per chapter.
@@ -292,8 +295,7 @@ private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
             if (sectionTitle != null) {
                 item { DavMapSectionTitle(sectionTitle) }
             }
-            if (isMediumWidth()) {
-                val columns = gridColumns()
+            if (mediumWidth) {
                 val rows = chapters.chunked(columns)
                 items(rows, key = { it.first().chapter?.toString() ?: it.first().chapterTitle ?: "" }) { row ->
                     Row(

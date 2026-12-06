@@ -618,7 +618,7 @@ private fun printPageBitmap(context: android.content.Context, bitmap: android.gr
                 callback?.onWriteFailed(null)
                 return
             }
-            val pdf = android.graphics.pdf.PrintedPdfDocument(context, attrs)
+            val pdf = android.print.pdf.PrintedPdfDocument(context, attrs)
             try {
                 val page = pdf.startPage(1)
                 val canvas = page.canvas

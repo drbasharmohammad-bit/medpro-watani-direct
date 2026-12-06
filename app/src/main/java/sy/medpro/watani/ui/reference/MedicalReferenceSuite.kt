@@ -335,6 +335,8 @@ fun FirstLineDrugsScreen(onBack: () -> Unit) {
     BackHandler { onBack() }
     val context = LocalContext.current
     val drugs = remember(context) { AccreditedMedicalData.firstLineDrugs(context) }
+    // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+    val mediumWidth = isMediumWidth()
     // 1.2.74: this screen had NO empty state — when the bundled
     // asset failed to load it rendered a bare white screen (the
     // DOC blank screen the owner reported). Same empty state as
@@ -369,7 +371,7 @@ fun FirstLineDrugsScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             // Tablet 1.2.75: two drug cards per row at ≥600 dp.
-            if (isMediumWidth()) {
+            if (mediumWidth) {
                 val rows = drugs.chunked(2)
                 items(rows, key = { it.first().conditionAr }) { row ->
                     Row(

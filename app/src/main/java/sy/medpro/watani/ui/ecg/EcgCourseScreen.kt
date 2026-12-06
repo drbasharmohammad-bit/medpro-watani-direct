@@ -377,6 +377,8 @@ private fun EcgPatternsScreen(
 ) {
     val patterns = envelope?.patterns ?: emptyList()
     val grouped = patterns.groupBy { it.category ?: "أنماط" }
+    // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
+    val expandedWidth = isExpandedWidth()
     EcgSubScaffold(title = "مكتبة الأنماط", onBack = onBack) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -394,7 +396,7 @@ private fun EcgPatternsScreen(
                     )
                 }
                 // Tablet 1.2.75: two pattern cards per row at ≥840 dp.
-                if (isExpandedWidth()) {
+                if (expandedWidth) {
                     val rows = list.chunked(2)
                     items(rows, key = { it.first().id ?: it.first().ar ?: "" }) { row ->
                         Row(
