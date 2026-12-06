@@ -43,9 +43,9 @@ internal const val STREAM_YEARS_FIELD = "years"
  * file fills (1.2.75 detekt cure): the maps used to be six
  * separate [SectionScan] constructor parameters, which put
  * the constructor over detekt's LongParameterList cap; they
- * now travel as one holder, so the constructor takes seven
- * parameters. A holder instance is never shared between
- * scans — each [SectionScan] owns fresh empty maps. */
+ * now travel as one holder. A holder instance is never
+ * shared between scans — each [SectionScan] owns fresh
+ * empty maps. */
 internal class SectionScanMaps(
     val arraySizes: MutableMap<String, Int> = mutableMapOf(),
     val nestedArraySums: MutableMap<String, Int> = mutableMapOf(),
@@ -55,16 +55,20 @@ internal class SectionScanMaps(
     val mapIntSums: MutableMap<String, Int> = mutableMapOf()
 )
 
-/** The counts one streaming pass over a section file collects. */
-internal class SectionScan(
-    var topIsObject: Boolean = false,
-    var topIsArray: Boolean = false,
-    var topArrayCount: Int = 0,
-    var topArrayAllObjects: Boolean = true,
-    var declaredCount: Int? = null,
-    var declaredTotal: Int? = null,
+/** The counts one streaming pass over a section file collects.
+ * Body properties, not constructor parameters: the only
+ * construction site is the no-arg `SectionScan()` in
+ * [scanSectionFile], and a 7-parameter constructor still trips
+ * detekt's LongParameterList (threshold 7, flagged at 7). */
+internal class SectionScan {
+    var topIsObject: Boolean = false
+    var topIsArray: Boolean = false
+    var topArrayCount: Int = 0
+    var topArrayAllObjects: Boolean = true
+    var declaredCount: Int? = null
+    var declaredTotal: Int? = null
     val maps: SectionScanMaps = SectionScanMaps()
-) {
+
     // Delegating views of [maps], so the existing readers keep
     // their `scan.arraySizes` / `scan.mapIntSums` … spellings
     // (and the KDoc links below keep resolving) — every view
