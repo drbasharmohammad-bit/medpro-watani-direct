@@ -146,7 +146,8 @@ internal fun QuestionOptionSide(
     if (!side.isAnswered) {
         IconButton(
             onClick = { onToggleRuleOut(side.optIndex) },
-            modifier = Modifier.size(32.dp)
+            // Tablet 1.2.75: 48 dp touch target (was 32 dp).
+            modifier = Modifier.size(48.dp)
         ) {
             Icon(
                 imageVector = if (side.isRuledOut) Icons.Default.Undo else Icons.Default.StrikethroughS,

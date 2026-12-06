@@ -40,6 +40,22 @@ import kotlin.math.abs
 // D16-G: the text-markings layer moved verbatim from
 // PdfViewerScreen (Wave 5 / D-16); see PdfViewerBundles.kt.
 
+/**
+ * The draw colour of one highlight colour key (1.2.75, P0-4):
+ * yellow = important, green = memorize, blue = exam question,
+ * pink = note. A null/unknown key draws as [fallback] — the
+ * girl-mode pink in girl mode, the historic yellow otherwise —
+ * so highlights stored before colours existed keep their exact
+ * old look.
+ */
+internal fun highlightColorFor(key: String?, fallback: Color): Color = when (key) {
+    HighlightColor.GREEN -> Color(0xFF4CAF50)
+    HighlightColor.BLUE -> Color(0xFF2196F3)
+    HighlightColor.PINK -> Color(0xFFE91E63)
+    HighlightColor.YELLOW -> Color(0xFFFFEB3B)
+    else -> fallback
+}
+
 @Composable
 internal fun PdfReaderScope.PdfPagePreparingState(page: Int, bitmap: Bitmap?): Boolean {
     // The labelled preparing state is gated behind
@@ -93,15 +109,24 @@ internal fun PdfReaderScope.PdfPageMarkings(page: Int, bitmap: Bitmap) {
             }
         }
         textHighlights.filter { it.page == page }.forEach { th ->
-            th.rects.forEach { r -> drawWordRect(r, highlightMarkColor, HIGHLIGHT_FILL_ALPHA) }
+            val color = highlightColorFor(th.color, highlightMarkColor)
+            th.rects.forEach { r -> drawWordRect(r, color, HIGHLIGHT_FILL_ALPHA) }
         }
         if (searchHits.isNotEmpty()) {
             val pageWords = textIndex?.pages?.firstOrNull { it.page == page }?.words.orEmpty()
             searchHits.withIndex()
-                .filter { it.value.page == page }
+                .filter { it.value.page == page || it.value.endPage == page }
                 .forEach { (hitIdx, hit) ->
                     val isCurrentHit = hitIdx == currentHitIndex
-                    for (wi in hit.wordStart..hit.wordEnd) {
+                    // (1.2.75, P1-6) A cross-page hit draws its head
+                    // words on the head page and its tail words
+                    // (0..endWord) on the tail page.
+                    val range = when (page) {
+                        hit.page -> hit.wordStart..hit.wordEnd
+                        hit.endPage -> 0..hit.endWord
+                        else -> IntRange.EMPTY
+                    }
+                    for (wi in range) {
                         pageWords.getOrNull(wi)?.let { w ->
                             if (isCurrentHit) {
                                 drawWordRect(w, sy.medpro.watani.ui.theme.ReaderSearchOrange, SEARCH_HIT_ALPHA, outline = true)
@@ -112,6 +137,19 @@ internal fun PdfReaderScope.PdfPageMarkings(page: Int, bitmap: Bitmap) {
                     }
                 }
         }
+        // (1.2.75, P2-6) Clickable links: a thin blue underline at
+        // the bottom of each link rect — visible enough to find,
+        // quiet enough not to fight the page.
+        pdfLinks.filter { it.page == page }.forEach { link ->
+            val left = offX + link.x0 * fittedW
+            val top = offY + link.y1 * fittedH - 2f
+            drawRect(
+                color = Color(0xFF2196F3),
+                topLeft = Offset(left, top),
+                size = Size((link.x1 - link.x0) * fittedW, 2f),
+                alpha = 0.65f
+            )
+        }
         if (page == selectionPage) {
             val s = selectionStart
             val e = selectionEnd
@@ -119,8 +157,11 @@ internal fun PdfReaderScope.PdfPageMarkings(page: Int, bitmap: Bitmap) {
                 val left = offX + minOf(s.x, e.x) * fittedW
                 val top = offY + minOf(s.y, e.y) * fittedH
                 val rectSize = Size(abs(e.x - s.x) * fittedW, abs(e.y - s.y) * fittedH)
+                // (1.2.75, P0-4) The live drag paints in the
+                // colour the student picked for the next highlight.
+                val liveColor = highlightColorFor(pendingHighlightColor, highlightMarkColor)
                 drawRect(
-                    color = highlightMarkColor, topLeft = Offset(left, top),
+                    color = liveColor, topLeft = Offset(left, top),
                     size = rectSize, alpha = 0.30f
                 )
                 drawRect(
@@ -227,12 +268,21 @@ if (s != null && e != null) {
     )
     if (matched.isNotEmpty()) {
         selectionMissed = false
-        textHighlights = textHighlights + TextHighlightDto(
+        val created = TextHighlightDto(
             page = page,
             rects = matched,
-            text = matched.joinToString(" ") { it.text }
+            text = matched.joinToString(" ") { it.text },
+            // (1.2.75, P0-4) The drag paints in the picked colour.
+            color = HighlightColor.keyOrDefault(pendingHighlightColor)
         )
+        textHighlights = textHighlights + created
         saveTextHighlights()
+        // (1.2.75, P0-3) The selection action menu opens on the
+        // highlight just made: copy / share / add-note / save-as-
+        // card — the student acts on the selection while it is
+        // still in front of him, instead of hunting for it later.
+        pendingSelectionHighlight = created
+        showSelectionMenu = true
     } else if (textLayerState == TextLayerState.READY) {
         selectionMissed = true
     }

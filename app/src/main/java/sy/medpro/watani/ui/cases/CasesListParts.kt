@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +38,7 @@ import sy.medpro.watani.ui.icons.SubjectIcon
 import sy.medpro.watani.ui.icons.subjectIconRes
 import androidx.compose.material.icons.filled.Lock
 import sy.medpro.watani.ui.theme.GoldAccent
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.lineColor
@@ -188,6 +190,37 @@ internal fun CasesListColumn(
     activated: Boolean,
     onCardClick: (ClinicalCaseDto, Int) -> Unit
 ) {
+    // Tablet 1.2.75: two case cards per row at ≥600 dp.
+    if (isMediumWidth()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 24.dp)
+        ) {
+            val rows = filteredCases.chunked(2)
+            items(rows, key = { it.first().value.id ?: it.first().value.title ?: "" }) { row ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    row.forEach { indexed ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            val caseItem = indexed.value
+                            val rankInFamily = familyRanks.getOrElse(indexed.index) { Int.MAX_VALUE }
+                            val locked = CaseAccessRules.isLockedRank(rankInFamily, activated)
+                            CaseListCard(
+                                caseItem = caseItem,
+                                locked = locked,
+                                onClick = { onCardClick(caseItem, rankInFamily) }
+                            )
+                        }
+                    }
+                    if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+        return
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(10.dp),

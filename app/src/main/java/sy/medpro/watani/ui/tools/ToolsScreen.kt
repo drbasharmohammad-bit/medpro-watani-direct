@@ -1,4 +1,6 @@
 package sy.medpro.watani.ui.tools
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.ui.gridColumns
 import sy.medpro.watani.ui.library.libGoldTint
 import sy.medpro.watani.ui.library.libAccentText
@@ -168,6 +170,9 @@ fun ToolsScreen(
     // windows — tiles never stretch into a widened phone layout.
     val toolColumns = gridColumns()
     Column(modifier = Modifier.fillMaxSize().background(libScreenBackground())) {
+        // Tablet 1.2.75: the tools grid is centred under CONTENT_MAX
+        // instead of stretching across a tablet.
+        CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -280,6 +285,7 @@ private fun ToolTile(
                     )
                 }
             }
+        }
         }
     }
 }

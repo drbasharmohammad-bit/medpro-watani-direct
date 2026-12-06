@@ -37,6 +37,7 @@ import com.google.firebase.auth.FirebaseAuth
 import org.json.JSONObject
 import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.CenteredContent
 import sy.medpro.watani.ui.theme.brandInk
 
 // Wave5-C4 named constants (values unchanged).
@@ -144,6 +145,9 @@ internal fun LeaderboardList(
     totalCorrect: Int,
     onRetry: () -> Unit
 ) {
+    // Tablet 1.2.75: the ranking list is capped at 720 dp and
+    // centred — rows no longer stretch edge to edge on a tablet.
+    CenteredContent(maxWidth = 720.dp) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -172,6 +176,7 @@ internal fun LeaderboardList(
                 LeaderboardUserRow(user)
             }
         }
+    }
     }
 }
 

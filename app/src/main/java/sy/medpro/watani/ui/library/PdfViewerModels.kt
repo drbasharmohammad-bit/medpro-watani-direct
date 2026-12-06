@@ -47,13 +47,71 @@ data class PdfAnnotationDto(
  * text for the highlights list. Persisted per book in prefs under
  * "texthighlights_<nameWithoutExtension>", separate from the freehand
  * strokes because the two markings are created and deleted apart.
+ *
+ * (1.2.75) [color] is one of [HighlightColor] keys ("yellow" is the
+ * historic single colour; null in stored JSON means the same — old
+ * highlights load with the default and are normalized + re-saved on
+ * first open, the PdfViewerEffects.kt:111-138 migration pattern).
+ * [note] is the student's own free-text note on the highlight.
  */
 @JsonClass(generateAdapter = true)
 data class TextHighlightDto(
     val page: Int,
     val rects: List<WordBox>,
-    val text: String
+    val text: String,
+    val color: String? = null,
+    val note: String? = null
 )
+
+/**
+ * Highlight colours (1.2.75, P0-4): four semantic colours. The key is
+ * what is stored; the label is what the student reads; the draw
+ * colour lives in PdfTextLayer.kt (highlightColorFor) so the model
+ * file stays free of Compose types.
+ */
+object HighlightColor {
+    const val YELLOW = "yellow"
+    const val GREEN = "green"
+    const val BLUE = "blue"
+    const val PINK = "pink"
+
+    /** The colour of a highlight whose stored key is null/unknown. */
+    const val DEFAULT = YELLOW
+
+    /** (key, Arabic label) in picker order. */
+    val ALL: List<Pair<String, String>> = listOf(
+        YELLOW to "مهم",
+        GREEN to "احفظه",
+        BLUE to "سؤال امتحان",
+        PINK to "ملاحظة"
+    )
+
+    fun label(key: String?): String =
+        ALL.firstOrNull { it.first == (key ?: DEFAULT) }?.second ?: "مهم"
+
+    fun keyOrDefault(key: String?): String =
+        if (ALL.any { it.first == key }) key!! else DEFAULT
+}
+
+/**
+ * A NAMED bookmark (1.2.75, P2-5): a page the student named, filed
+ * under a folder and tinted with a highlight colour. Stored per book
+ * (same length-aware key family as the text highlights) as a JSON
+ * array under "namedbookmarks_<name>_<length>". The old quick
+ * bookmarks (plain page numbers in PdfViewerHelpers.kt) are untouched
+ * — named bookmarks are an additional, organized layer, so old data
+ * keeps working exactly as before.
+ */
+@JsonClass(generateAdapter = true)
+data class NamedBookmarkDto(
+    val page: Int,
+    val title: String,
+    val color: String? = null,
+    val folder: String? = null
+) {
+    /** Display folder: the student's folder, or the shared default. */
+    val folderOrDefault: String get() = folder?.trim()?.takeIf { it.isNotEmpty() } ?: "عام"
+}
 
 /**
  * One entry of the reader's recent-books list (build 1.2.37):

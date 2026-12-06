@@ -86,14 +86,18 @@ fun DrawerScreenScaffold(title: String, onBack: () -> Unit, content: @Composable
 fun ProfileScreen(onBack: () -> Unit) {
     val state = rememberProfileScreenState()
     DrawerScreenScaffold(title = "الملف الشخصي", onBack = onBack) { padding ->
+        // Tablet 1.2.75: the profile form is capped at 560 dp and
+        // centred instead of stretching across a tablet.
+        Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier =
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp).padding(
+                Modifier.fillMaxSize().widthIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(16.dp).padding(
                     bottom = 16.dp
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             ProfileContent(state = state)
+        }
         }
     }
 }
@@ -115,7 +119,10 @@ fun ActivationScreen(onBack: () -> Unit, onActivationChanged: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
 
     DrawerScreenScaffold(title = "الاشتراك وتفعيل الحساب", onBack = onBack) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+        // Tablet 1.2.75: the activation form is capped at 560 dp
+        // and centred instead of stretching across a tablet.
+        Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        Column(modifier = Modifier.fillMaxSize().widthIn(max = 560.dp).padding(16.dp)) {
             ActivationStatusCard(isActivated = isActivated, statusMessage = statusMessage)
             Spacer(modifier = Modifier.height(20.dp))
             if (!isActivated) {
@@ -136,6 +143,7 @@ fun ActivationScreen(onBack: () -> Unit, onActivationChanged: () -> Unit = {}) {
                     ), onActivationChanged)
                 }
             }
+        }
         }
     }
 }

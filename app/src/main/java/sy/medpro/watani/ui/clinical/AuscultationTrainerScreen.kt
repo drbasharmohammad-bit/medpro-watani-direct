@@ -65,6 +65,9 @@ import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.ui.SlimSubBar
 import sy.medpro.watani.ui.SlimBarTitle
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.brandInk
 import java.io.File
 
@@ -256,6 +259,9 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
         }
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding).background(MaterialTheme.colorScheme.background)) {
+            // Tablet 1.2.75: the trainer content is centred under
+            // CONTENT_MAX instead of stretching across a tablet.
+            CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
             when {
                 state.isLoading -> AuscLoadingState(state)
                 state.envelope?.clips.isNullOrEmpty() -> AuscEmptyState(onRetry = { loadAuscPack(state, scope, context) })
@@ -265,6 +271,7 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
                     clips = state.envelope!!.clips!!,
                     onPlay = { playAuscClip(state, scope, context, it) }
                 )
+            }
             }
         }
     }
@@ -321,8 +328,40 @@ internal fun AuscLibraryTab(
     clips: List<AuscultationClipDto>,
     onPlay: (AuscultationClipDto) -> Unit
 ) {
+    // Tablet 1.2.75: two clip cards per row at ≥600 dp.
+    if (isMediumWidth()) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+            val rows = clips.chunked(2)
+            items(rows, key = { it.first().id ?: it.first().file ?: "" }) { row ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    row.forEach { clip ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            AuscClipCard(state = state, repo = repo, clip = clip, onPlay = onPlay)
+                        }
+                    }
+                    if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+        return
+    }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
         items(clips, key = { it.id ?: it.file ?: "" }) { clip ->
+            AuscClipCard(state = state, repo = repo, clip = clip, onPlay = onPlay)
+        }
+    }
+}
+
+@Composable
+private fun AuscClipCard(
+    state: AuscTrainerState,
+    repo: WataniRepository,
+    clip: AuscultationClipDto,
+    onPlay: (AuscultationClipDto) -> Unit
+) {
             val isPlaying = state.playingClipId == clip.id
             Card(
                 shape = RoundedCornerShape(12.dp),
@@ -374,8 +413,6 @@ internal fun AuscLibraryTab(
                 }
             }
         }
-    }
-}
 
 /** The quiz tab (batch 5.7 extraction, verbatim). */
 @Composable

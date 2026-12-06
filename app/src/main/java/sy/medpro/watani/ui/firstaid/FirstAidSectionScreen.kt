@@ -413,7 +413,12 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                         )
                     )
                 } else {
+                // Tablet 1.2.75: the Path destination gets the wider
+                // CONTENT_MAX cap (its system grid wants three
+                // columns); every other destination keeps READING_MAX.
                 FaReadingColumn(
+                    maxWidth = if (current is FaDest.Path) sy.medpro.watani.ui.WidthBreakpoints.CONTENT_MAX
+                        else sy.medpro.watani.ui.WidthBreakpoints.READING_MAX,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 20.dp)

@@ -94,10 +94,15 @@ internal suspend fun PdfRenderScope.renderStage(
             ReaderPagePipeline.fastTargetWidthPx(boxSize.width)
         ReaderPagePipeline.Stage.FULL ->
             ReaderRenderMath.baseTargetWidthPx(boxSize.width)
+        // (1.2.75, P0-2) Thumbnails are one fixed small size,
+        // independent of the box.
+        ReaderPagePipeline.Stage.THUMB ->
+            ReaderPagePipeline.thumbTargetWidthPx()
     }
     val budget = when (stage) {
         ReaderPagePipeline.Stage.FAST -> ReaderPagePipeline.FAST_MAX_PIXELS
         ReaderPagePipeline.Stage.FULL -> ReaderRenderMath.BASE_MAX_PIXELS
+        ReaderPagePipeline.Stage.THUMB -> ReaderPagePipeline.THUMB_MAX_PIXELS
     }
     return withTimeoutOrNull(ReaderPagePipeline.RENDER_TIMEOUT_MS) {
         renderPageBitmap(
@@ -106,6 +111,60 @@ internal suspend fun PdfRenderScope.renderStage(
             targetWidthPx = target,
             maxPixels = budget
         )
+    }
+}
+
+/**
+ * One tile of a deep-zoom tiled render (1.2.75, P2-2): renders
+ * [tile] of a [fullWidthPx] x [fullHeightPx] render of [page]
+ * into a tile-sized bitmap. The trick is the NEGATIVE destination
+ * offset: the page is drawn at full-render size, shifted so only
+ * this tile's region lands inside the small bitmap — the native
+ * rasterizer clips to the bitmap, so memory stays at tile size
+ * however deep the zoom. Null on any failure (the caller keeps
+ * the base bitmap for that region — a missing tile degrades to
+ * base sharpness, never to a blank page).
+ */
+internal suspend fun PdfRenderScope.renderPageTile(
+    page: Int,
+    tile: ReaderRenderMath.TileRect,
+    fullWidthPx: Int,
+    fullHeightPx: Int
+): Bitmap? {
+    val doc = pdfiumDoc as? PdfDocument ?: return null
+    return sy.medpro.watani.data.PdfiumGate.run {
+        withContext(renderDispatcher) {
+            synchronized(renderLock) {
+                try {
+                    val pg = doc.openPage(page)
+                    if (pg == null) {
+                        null
+                    } else {
+                        try {
+                            val pageWidthPt = pg.getPageWidthPoint()
+                            val pageHeightPt = pg.getPageHeightPoint()
+                            if (pageWidthPt <= 0 || pageHeightPt <= 0) {
+                                null
+                            } else {
+                                val bmp = Bitmap.createBitmap(
+                                    tile.width.coerceAtLeast(1),
+                                    tile.height.coerceAtLeast(1),
+                                    Bitmap.Config.ARGB_8888
+                                )
+                                pg.renderPageBitmap(
+                                    bmp, -tile.x, -tile.y, fullWidthPx, fullHeightPx
+                                )
+                                bmp
+                            }
+                        } finally {
+                            try { pg.close() } catch (_: Exception) {}
+                        }
+                    }
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }
     }
 }
 

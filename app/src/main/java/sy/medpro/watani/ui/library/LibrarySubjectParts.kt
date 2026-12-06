@@ -38,6 +38,9 @@ import sy.medpro.watani.data.BookletDownloadManager
 import sy.medpro.watani.data.BookletMeta
 import sy.medpro.watani.data.LibraryItem
 import sy.medpro.watani.data.LibrarySubject
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
+import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
@@ -230,6 +233,7 @@ internal fun subjectVideoGroups(
     return SubjectVideoGroups(linked, unlinked)
 }
 
+@Composable
 internal fun LazyListScope.subjectLinkedGroupItems(
     linked: List<IndexedValue<LibraryItem>>,
     rowState: SubjectVideosRowState,
@@ -237,37 +241,11 @@ internal fun LazyListScope.subjectLinkedGroupItems(
 ) {
     if (linked.isNotEmpty()) {
         item { LibraryGroupLabel("بترتيب فصول الكتاب") }
-        items(linked) { indexed ->
-            val item = indexed.value
-            val path = item.booklet?.takeIf { it.isNotBlank() }
-            LibraryVideoRow(
-                state = LibraryVideoRowState(
-                    item = item,
-                    downloadingIds = rowState.downloadingIds,
-                    downloadProgress = rowState.downloadingProgress[item.id ?: item.fileUrl ?: ""],
-                    downloadError = rowState.downloadErrors[item.id ?: item.fileUrl ?: ""],
-                    booklet = LibraryVideoRowBookletState(
-                        bookletMeta = path?.let { rowState.bookletMetas[it] },
-                        bookletDlState = path?.let { rowState.bookletStates[it] },
-                        bookletDownloaded = path != null &&
-                            (rowState.bookletStates[path] is BookletDlState.Downloaded ||
-                                BookletDownloadManager.isDownloaded(rowState.context, path)),
-                        bookletReadingFraction = path?.let { rowState.readingFractions[it] } ?: 0f
-                    )
-                ),
-                viewModel = rowState.viewModel,
-                onOpenReader = { file, url -> callbacks.onOpenReader(item, file, url) },
-                onOpenError = callbacks.onOpenError,
-                onBookletClick = {
-                    if (path != null) {
-                        callbacks.onBookletClick(BookletSheetRequest(item, rowState.subjectName, path))
-                    }
-                }
-            )
-        }
+        subjectVideoRowItems(linked, rowState, callbacks, linked = true)
     }
 }
 
+@Composable
 internal fun LazyListScope.subjectUnlinkedGroupItems(
     unlinked: List<IndexedValue<LibraryItem>>,
     rowState: SubjectVideosRowState,
@@ -280,26 +258,78 @@ internal fun LazyListScope.subjectUnlinkedGroupItems(
                 countText = "بلا كتيّب مقابل في الكتاب"
             )
         }
-        items(unlinked) { indexed ->
-            val item = indexed.value
-            LibraryVideoRow(
-                state = LibraryVideoRowState(
-                    item = item,
-                    downloadingIds = rowState.downloadingIds,
-                    downloadProgress = rowState.downloadingProgress[item.id ?: item.fileUrl ?: ""],
-                    downloadError = rowState.downloadErrors[item.id ?: item.fileUrl ?: ""],
-                    booklet = LibraryVideoRowBookletState(
-                        bookletMeta = null,
-                        bookletDlState = null,
-                        bookletDownloaded = false,
-                        bookletReadingFraction = 0f
-                    )
-                ),
-                viewModel = rowState.viewModel,
-                onOpenReader = { file, url -> callbacks.onOpenReader(item, file, url) },
-                onOpenError = callbacks.onOpenError,
-                onBookletClick = {}
+        subjectVideoRowItems(unlinked, rowState, callbacks, linked = false)
+    }
+}
+
+/** One video row of the subject page, extracted so the tablet grid
+ * can lay rows out two per row without duplicating the row body. */
+@Composable
+private fun SubjectVideoRowCard(
+    indexed: IndexedValue<LibraryItem>,
+    rowState: SubjectVideosRowState,
+    callbacks: SubjectVideosCallbacks,
+    linked: Boolean
+) {
+    val item = indexed.value
+    val path = if (linked) item.booklet?.takeIf { it.isNotBlank() } else null
+    LibraryVideoRow(
+        state = LibraryVideoRowState(
+            item = item,
+            downloadingIds = rowState.downloadingIds,
+            downloadProgress = rowState.downloadingProgress[item.id ?: item.fileUrl ?: ""],
+            downloadError = rowState.downloadErrors[item.id ?: item.fileUrl ?: ""],
+            booklet = LibraryVideoRowBookletState(
+                bookletMeta = path?.let { rowState.bookletMetas[it] },
+                bookletDlState = path?.let { rowState.bookletStates[it] },
+                bookletDownloaded = path != null &&
+                    (rowState.bookletStates[path] is BookletDlState.Downloaded ||
+                        BookletDownloadManager.isDownloaded(rowState.context, path)),
+                bookletReadingFraction = path?.let { rowState.readingFractions[it] } ?: 0f
             )
+        ),
+        viewModel = rowState.viewModel,
+        onOpenReader = { file, url -> callbacks.onOpenReader(item, file, url) },
+        onOpenError = callbacks.onOpenError,
+        onBookletClick = {
+            if (path != null) {
+                callbacks.onBookletClick(BookletSheetRequest(item, rowState.subjectName, path))
+            }
+        }
+    )
+}
+
+/**
+ * Tablet 1.2.75: the subject's video rows pair up two per row at
+ * ≥840 dp (chunked rows); one per row on narrower windows. A full
+ * embedded list+player split is out of scope here — tapping a row
+ * still opens the player screen.
+ */
+@Composable
+private fun LazyListScope.subjectVideoRowItems(
+    rows: List<IndexedValue<LibraryItem>>,
+    rowState: SubjectVideosRowState,
+    callbacks: SubjectVideosCallbacks,
+    linked: Boolean
+) {
+    if (isExpandedWidth()) {
+        val chunks = rows.chunked(2)
+        items(chunks, key = { it.first().value.id ?: it.first().value.fileUrl ?: "" }) { chunk ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(11.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                chunk.forEach { indexed ->
+                    Box(modifier = Modifier.weight(1f)) {
+                        SubjectVideoRowCard(indexed, rowState, callbacks, linked)
+                    }
+                }
+                if (chunk.size == 1) Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    } else {
+        items(rows, key = { it.value.id ?: it.value.fileUrl ?: "" }) { indexed ->
+            SubjectVideoRowCard(indexed, rowState, callbacks, linked)
         }
     }
 }
@@ -320,6 +350,9 @@ internal fun SubjectVideosList(
 ) {
     val videos = subject.videos.orEmpty()
     val bookletCount = videos.bookletPaths().size
+    // Tablet 1.2.75: the subject page is centred under CONTENT_MAX;
+    // the video rows pair up at ≥840 dp (see the group items).
+    CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
     LazyColumn(
         Modifier.fillMaxSize().background(libScreenBackground()),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
@@ -362,5 +395,6 @@ internal fun SubjectVideosList(
         subjectLinkedGroupItems(groups.linked, rowState, callbacks)
         subjectUnlinkedGroupItems(groups.unlinked, rowState, callbacks)
         item { Spacer(Modifier.height(4.dp)) }
+    }
     }
 }

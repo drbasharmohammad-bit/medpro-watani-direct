@@ -171,4 +171,25 @@ class ReaderPagePipelineTest {
             first
         )
     }
+
+    @Test
+    fun thumbStageIsTerminalAndCheaperThanFast() {
+        // THUMB is a navigation stage, not a reading stage: one
+        // fixed small size on every screen, a pixel budget below
+        // FAST, and a terminal chain — a failed thumbnail leaves
+        // its cell empty instead of failing the page.
+        assertEquals(180, ReaderPagePipeline.thumbTargetWidthPx())
+        assertTrue(
+            ReaderPagePipeline.THUMB_MAX_PIXELS <
+                ReaderPagePipeline.FAST_MAX_PIXELS
+        )
+        assertTrue(
+            ReaderPagePipeline.thumbTargetWidthPx() <
+                ReaderPagePipeline.fastTargetWidthPx(1080)
+        )
+        assertNull(ReaderPagePipeline.stageAfter(ReaderPagePipeline.Stage.THUMB))
+        // The thumb cache holds a strip's worth of pages, never a
+        // whole book.
+        assertTrue(ReaderPagePipeline.THUMB_CACHE_MAX in 1..64)
+    }
 }

@@ -25,10 +25,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.BADGE_COUNT_CAP
 import sy.medpro.watani.ui.SlimMainBar
+import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.GirlAccent
 import sy.medpro.watani.ui.theme.GirlBarGlass
@@ -78,6 +82,11 @@ internal fun ChromeHost(
     bottomBar: @Composable () -> Unit,
     content: @Composable () -> Unit
 ) {
+    // Tablet 1.2.75: on expanded (≥840 dp) windows the bottom bar
+    // is replaced by a side NavigationRail (see BottomBarHost) and
+    // the top bar hides to save vertical space — both keyed on
+    // WIDTH, never on orientation.
+    val expandedNav = isExpandedWidth()
     Scaffold(
         // Girl mode: the Scaffold itself
         // carries the models' pink gradient
@@ -105,17 +114,32 @@ internal fun ChromeHost(
             // slogan left the bar for good (it
             // lives on the sign-in screen only);
             // the old two-line 64dp block is gone.
-            if (!state.readerFullscreen && !state.isLandscape)
+            if (!state.readerFullscreen && !state.hideTopBar)
             SlimMainBar(
                 title = state.topBarTitle,
                 onMenuClick = onMenuClick
             )
         },
-        bottomBar = bottomBar,
+        bottomBar = { if (!expandedNav) bottomBar() },
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             GirlSprigs(state.girlMode)
-            content()
+            if (expandedNav) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    // The rail (80 dp, start edge) carries the
+                    // same seven tabs; the content takes the rest.
+                    Box(
+                        modifier = Modifier
+                            .width(80.dp)
+                            .fillMaxHeight()
+                    ) { bottomBar() }
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        content()
+                    }
+                }
+            } else {
+                content()
+            }
         }
     }
 }
@@ -148,18 +172,75 @@ private fun BoxScope.GirlSprigs(girlMode: Boolean) {
 }
 
 /** The floating bottom bar host (proposal 10 + the 1.2.67
- * Girl bars package). */
+ * Girl bars package). Tablet 1.2.75: on expanded (≥840 dp)
+ * windows this becomes a side NavigationRail (80 dp) instead —
+ * ChromeHost places it at the start edge and leaves the bottom
+ * slot empty. On narrower windows the bar stays floating, but
+ * capped at ~640 dp and centred, so its seven cells stop
+ * stretching across a tablet. */
 @Composable
 internal fun BottomBarHost(
     state: BottomBarState,
     onSelectTab: (AppTab) -> Unit
 ) {
-    if (!state.readerFullscreen)
+    if (state.readerFullscreen) return
+    if (isExpandedWidth()) {
+        NavigationRail(
+            modifier = Modifier.fillMaxHeight(),
+            containerColor = if (state.girlMode) GirlBarGlass
+                else MaterialTheme.colorScheme.surface
+        ) {
+            val tabs = bottomBarTabsList()
+            tabs.forEach { (tab, label) ->
+                val selected = state.currentTab == tab
+                val badgeCount = when (tab) {
+                    AppTab.BANK -> state.savedMistakesCount
+                    AppTab.FIRSTAID -> state.faDueCount
+                    else -> 0
+                }
+                NavigationRailItem(
+                    selected = selected,
+                    onClick = { onSelectTab(tab) },
+                    icon = {
+                        Box {
+                            Image(
+                                painter = painterResource(sy.medpro.watani.ui.TabIcons.forTab(tab)),
+                                contentDescription = label,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            BottomBarBadge(badgeCount, state.girlMode)
+                        }
+                    },
+                    label = {
+                        Text(
+                            label,
+                            color = when {
+                                state.girlMode && selected -> GirlAccent
+                                state.girlMode -> GirlTabInactive
+                                selected -> LibColors.Maroon
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1
+                        )
+                    },
+                    alwaysShowLabel = true
+                )
+            }
+        }
+        return
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+            .navigationBarsPadding(),
+        contentAlignment = Alignment.Center
+    ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
-                .navigationBarsPadding()
+                .widthIn(max = 640.dp)
                 // 1.2.67 Girl bars package: in
                 // Girl mode the floating bar is
                 // pink GLASS (GirlBarGlass) with
@@ -207,6 +288,7 @@ internal fun BottomBarHost(
             val tabs = bottomBarTabsList()
             val cellWidth = maxWidth / tabs.size
             BottomBarTabs(tabs, cellWidth, state, onSelectTab)
+        }
         }
     }
 }

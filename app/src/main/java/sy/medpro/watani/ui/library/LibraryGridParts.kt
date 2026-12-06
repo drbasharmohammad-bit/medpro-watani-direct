@@ -41,6 +41,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import sy.medpro.watani.ui.icons.LibrarySubjectIcon
 import sy.medpro.watani.ui.icons.librarySubjectIconRes
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
@@ -341,6 +343,8 @@ internal fun SubjectsGridList(
     data: SubjectsGridData,
     callbacks: SubjectsGridCallbacks
 ) {
+    // Tablet 1.2.75: the subjects grid is centred under CONTENT_MAX.
+    CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
     LazyColumn(
         Modifier.fillMaxSize().background(libScreenBackground()),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
@@ -373,5 +377,6 @@ internal fun SubjectsGridList(
             subjectsGridItems(subjects, data.subjectColumns, callbacks.onOpenSubject)
             item { Spacer(Modifier.height(4.dp)) }
         }
+    }
     }
 }

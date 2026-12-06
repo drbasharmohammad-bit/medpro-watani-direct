@@ -48,6 +48,7 @@ import sy.medpro.watani.data.OsceChecklistItem
 import sy.medpro.watani.data.OsceStation
 import sy.medpro.watani.data.PackDownloadManager
 import sy.medpro.watani.data.WataniRepository
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
 import sy.medpro.watani.ui.theme.MaroonPrimary
@@ -216,11 +217,33 @@ internal fun OsceStationList(loadState: OsceLoadState, nav: OsceNavState) {
             OsceIntroCard()
         }
 
-        items(loadState.stations, key = { it.id ?: it.title ?: "" }) { station ->
-            OsceStationRow(
-                station = station,
-                onClick = { nav.selectedStation = station }
-            )
+        // Tablet 1.2.75: two station cards per row at ≥600 dp
+        // (chunked rows); one per row on phones, unchanged.
+        if (isMediumWidth()) {
+            val rows = loadState.stations.chunked(2)
+            items(rows, key = { it.first().id ?: it.first().title ?: "" }) { row ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    row.forEach { station ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            OsceStationRow(
+                                station = station,
+                                onClick = { nav.selectedStation = station }
+                            )
+                        }
+                    }
+                    if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        } else {
+            items(loadState.stations, key = { it.id ?: it.title ?: "" }) { station ->
+                OsceStationRow(
+                    station = station,
+                    onClick = { nav.selectedStation = station }
+                )
+            }
         }
     }
 }

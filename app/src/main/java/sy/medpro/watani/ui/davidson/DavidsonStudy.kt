@@ -41,6 +41,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.DavidsonAccess
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.data.DavidsonCardDto
 import sy.medpro.watani.data.DavidsonCaseStepDto
 import sy.medpro.watani.data.DavidsonLayerDto
@@ -103,7 +106,8 @@ fun DavidsonLayerScreen(
             layer == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = brandInk())
             }
-            else -> LazyColumn(
+            else -> CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
+            LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -123,6 +127,7 @@ fun DavidsonLayerScreen(
                     )
                 }
                 item { Spacer(Modifier.height(16.dp)) }
+            }
             }
         }
     }
@@ -185,12 +190,32 @@ fun DavidsonCardsScreen(store: DavidsonStore, lang: String, unitId: String, onBa
             unit == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = brandInk())
             }
-            else -> LazyColumn(
+            else -> CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
+            LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(unit!!.cards.orEmpty()) { card -> DavFlashCard(card = card, strings = strings) }
+                // Tablet 1.2.75: two flashcards per row at ≥600 dp.
+                if (isMediumWidth()) {
+                    val rows = unit!!.cards.orEmpty().chunked(2)
+                    items(rows, key = { it.first().front ?: "" }) { row ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            row.forEach { card ->
+                                Box(modifier = Modifier.weight(1f)) {
+                                    DavFlashCard(card = card, strings = strings)
+                                }
+                            }
+                            if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                } else {
+                    items(unit!!.cards.orEmpty()) { card -> DavFlashCard(card = card, strings = strings) }
+                }
                 item { Spacer(Modifier.height(16.dp)) }
+            }
             }
         }
     }
@@ -248,7 +273,8 @@ fun DavidsonCaseScreen(
             unit == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = brandInk())
             }
-            else -> LazyColumn(
+            else -> CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
+            LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -276,6 +302,7 @@ fun DavidsonCaseScreen(
                     )
                 }
                 item { Spacer(Modifier.height(16.dp)) }
+            }
             }
         }
     }
@@ -390,6 +417,8 @@ private fun DavExitBody(store: DavidsonStore, lang: String, unit: DavidsonUnitDt
     val questions = unit.exitTest.orEmpty()
     var chosen by remember(unit.id) { mutableStateOf<List<Int?>>(List(questions.size) { null }) }
     var result by remember(unit.id) { mutableStateOf<String?>(null) }
+    // Tablet 1.2.75: the exit test reads at READING_MAX (880 dp).
+    CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -435,5 +464,6 @@ private fun DavExitBody(store: DavidsonStore, lang: String, unit: DavidsonUnitDt
             }
             Spacer(Modifier.height(20.dp))
         }
+    }
     }
 }

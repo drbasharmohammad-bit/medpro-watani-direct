@@ -7,18 +7,28 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -28,9 +38,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.PdfPagePoints
+import sy.medpro.watani.ui.WidthBreakpoints
 
 // D16-G: the vertical page stack moved verbatim from
 // PdfViewerScreen (Wave 5 / D-16); see PdfViewerBundles.kt.
@@ -45,10 +58,31 @@ import sy.medpro.watani.data.PdfPagePoints
 // pointer coordinates are layer-local (pre-transform),
 // exactly as they were inside the old per-page layer,
 // so the anchored-zoom math is unchanged.
+//
+// (1.2.75, tablet 5) The page column is CAPPED — 880dp
+// (READING_MAX) for a single page, 1120dp (CONTENT_MAX) for a
+// two-page spread — and centred, with the black canvas as dark
+// side margins. The cap holds in fullscreen too: a tablet page
+// never stretches to 1280dp of giant type again. columnWidthPx
+// and boxSize are measured from the CAPPED box, so page heights,
+// touch normalization and render targets all derive from the
+// width the student actually reads at.
 @Composable
 internal fun PdfReaderScope.PdfPagesViewport() {
-    Box(Modifier.fillMaxSize().onSizeChanged { boxSize = it }) {
-        PdfZoomLayer()
+    val cap = if (spreadMode) WidthBreakpoints.CONTENT_MAX else WidthBreakpoints.READING_MAX
+    Box(
+        Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth()
+                .widthIn(max = cap)
+                .onSizeChanged { boxSize = it }
+        ) {
+            PdfZoomLayer()
+        }
     }
 }
 
@@ -183,7 +217,95 @@ internal fun PdfReaderScope.applyPinchZoom(
 
 @Composable
 internal fun PdfReaderScope.PdfPagesColumn() {
-LazyColumn(
+    // (1.2.75, P2-1) Three layouts, one list state:
+    // - spread: rows of two pages (tablet landscape);
+    // - horizontal: one page per item in a LazyRow;
+    // - vertical: the historic page-under-page stack.
+    // Spread and horizontal are mutually exclusive (the toggles
+    // enforce it): a spread row in a horizontal list would need
+    // two scroll axes at once.
+    if (horizontalScroll && !spreadMode) {
+        LazyRow(
+            state = listState,
+            userScrollEnabled = zoom <= ZOOM_PAN_THRESHOLD && !textHighlightMode && !multiTouch,
+            horizontalArrangement = Arrangement.spacedBy(READER_PAGE_GAP_DP.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { columnWidthPx = it.width }
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val observed = awaitPointerEvent(
+                                androidx.compose.ui.input.pointer.PointerEventPass.Initial
+                            )
+                            val downCount = observed.changes.count { it.pressed }
+                            pinchActive = downCount > 0
+                            multiTouch = downCount >= 2
+                        }
+                    }
+                }
+        ) {
+            items(count = totalPages, key = { it }) { page ->
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillParentMaxWidth()
+                ) {
+                    PdfPageItem(page)
+                }
+            }
+        }
+        return
+    }
+    if (spreadMode) {
+        LazyColumn(
+            state = listState,
+            userScrollEnabled = zoom <= ZOOM_PAN_THRESHOLD && !textHighlightMode && !multiTouch,
+            verticalArrangement = Arrangement.spacedBy(READER_PAGE_GAP_DP.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { columnWidthPx = it.width }
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val observed = awaitPointerEvent(
+                                androidx.compose.ui.input.pointer.PointerEventPass.Initial
+                            )
+                            val downCount = observed.changes.count { it.pressed }
+                            pinchActive = downCount > 0
+                            multiTouch = downCount >= 2
+                        }
+                    }
+                }
+        ) {
+            items(
+                count = ReaderScrollMath.spreadRowCount(totalPages),
+                key = { it }
+            ) { row ->
+                val pages = ReaderScrollMath.spreadPagesForRow(row, totalPages)
+                androidx.compose.foundation.layout.Row(
+                    horizontalArrangement = Arrangement.spacedBy(READER_PAGE_GAP_DP.dp)
+                ) {
+                    for (page in pages) {
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.weight(1f)
+                        ) {
+                            // Each page of the pair is half the
+                            // capped column (minus the seam): its
+                            // touch normalization must use that
+                            // half width, not the full column.
+                            PdfPageItem(page, widthPx = columnWidthPx / 2)
+                        }
+                    }
+                    // A lone last page keeps its half — the pair's
+                    // empty slot is left blank, never stretched.
+                    if (pages.size == 1) {
+                        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        return
+    }
+    LazyColumn(
     state = listState,
     // Neighbours are composed (and so start
     // rendering) BEFORE they scroll in
@@ -238,7 +360,7 @@ LazyColumn(
 }
 
 @Composable
-internal fun PdfReaderScope.PdfPageItem(page: Int) {
+internal fun PdfReaderScope.PdfPageItem(page: Int, widthPx: Int? = null) {
     val bitmap = bitmapCache[page]
     val renderAttempt = pageRenderAttempts[page] ?: 0
     PdfPageRenderEffect(page, renderAttempt)
@@ -251,12 +373,17 @@ internal fun PdfReaderScope.PdfPageItem(page: Int) {
     // full-screen letterbox is gone; pages are the
     // layout now). itemSize is the same rect in
     // pixels, from the column's measured width.
+    // (1.2.75, P2-1) In a spread pair the slot is HALF the column:
+    // [widthPx] carries that half width, and the touch rect follows
+    // it — a tap on the right-hand page must not normalize against
+    // the full column.
+    val slotWidthPx = widthPx ?: columnWidthPx
     val sizePt = pageSizesPt.getOrNull(page)
         ?: pageSizesPt.firstOrNull()
         ?: PdfPagePoints(DEFAULT_PAGE_WIDTH_PT, DEFAULT_PAGE_HEIGHT_PT)
     val itemSize = IntSize(
-        columnWidthPx,
-        ReaderScrollMath.pageHeightPx(sizePt, columnWidthPx)
+        slotWidthPx,
+        ReaderScrollMath.pageHeightPx(sizePt, slotWidthPx)
     )
     Box(
         Modifier
@@ -368,7 +495,48 @@ Box(
         colorFilter = pageColorFilter,
         modifier = Modifier.fillMaxSize()
     )
+        // (1.2.75, P2-2) Deep-zoom tiles draw OVER the base image,
+        // positioned by their fraction of the full render: a tile
+        // is sharper than the capped base bitmap exactly where the
+        // student is zoomed in, and a missing tile simply leaves
+        // that region at base sharpness.
+        PdfPageTiles(page, bitmap)
         PdfPageMarkings(page, bitmap)
+    }
+}
+
+@Composable
+internal fun PdfReaderScope.PdfPageTiles(page: Int, baseBitmap: Bitmap) {
+    val grid = tileGrids[page] ?: return
+    // Snapshot the tiles of this page that have landed.
+    val tiles = grid.allTiles().mapNotNull { tile ->
+        tileCache["$page:${tile.col}:${tile.row}"]?.let { tile to it }
+    }
+    if (tiles.isEmpty()) return
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        val fit = minOf(size.width / baseBitmap.width, size.height / baseBitmap.height)
+        val fittedW = baseBitmap.width * fit
+        val fittedH = baseBitmap.height * fit
+        val offX = (size.width - fittedW) / 2f
+        val offY = (size.height - fittedH) / 2f
+        for ((tile, bmp) in tiles) {
+            val image = bmp.asImageBitmap()
+            val dstLeft = offX + tile.x.toFloat() / grid.renderWidthPx * fittedW
+            val dstTop = offY + tile.y.toFloat() / grid.renderHeightPx * fittedH
+            val dstW = tile.width.toFloat() / grid.renderWidthPx * fittedW
+            val dstH = tile.height.toFloat() / grid.renderHeightPx * fittedH
+            drawImage(
+                image = image,
+                srcOffset = androidx.compose.ui.geometry.Offset.Zero,
+                srcSize = androidx.compose.ui.geometry.Size(bmp.width.toFloat(), bmp.height.toFloat()),
+                dstOffset = androidx.compose.ui.geometry.Offset(dstLeft, dstTop),
+                dstSize = androidx.compose.ui.geometry.Size(dstW, dstH),
+                // The display-mode filter applies to tiles exactly
+                // as to the base image (night inversion, warm sepia).
+                colorFilter = pageColorFilter,
+                filterQuality = FilterQuality.High
+            )
+        }
     }
 }
 
@@ -376,7 +544,33 @@ internal fun PdfReaderScope.pageTapModifier(page: Int, bitmap: Bitmap, itemSize:
     return Modifier.pointerInput(Unit) {
         detectTapGestures(
             onTap = { tapOff ->
-                if (textHighlightMode) {
+                // (1.2.75, P2-6) Clickable links: a tap on a link
+                // rect follows it — internal destination jumps in
+                // the reader, an external URI opens the browser —
+                // and never toggles the bars. Links never hijack
+                // the highlight session: inside it, taps keep
+                // their tap-to-delete meaning.
+                val n = if (!textHighlightMode) toNormalized(tapOff, bitmap, itemSize) else null
+                val link = n?.let {
+                    pdfLinks.firstOrNull { l ->
+                        l.page == page && it.x >= l.x0 && it.x <= l.x1 &&
+                            it.y >= l.y0 && it.y <= l.y1
+                    }
+                }
+                if (link != null) {
+                    val dest = link.destPage
+                    if (dest != null) {
+                        scrollToPage(dest, animate = true)
+                    } else if (link.uri != null) {
+                        runCatching {
+                            val intent = android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse(link.uri)
+                            )
+                            context.startActivity(intent)
+                        }
+                    }
+                } else if (textHighlightMode) {
                     // Tap-to-delete (1.2.38): a tap
                     // ON an existing highlight of
                     // this page deletes just that
@@ -457,3 +651,106 @@ internal fun PdfReaderScope.selectionDragModifier(page: Int, bitmap: Bitmap, ite
     )
 }
 
+// ── Text reflow (1.2.75, P2-3) ──
+
+/**
+ * The reflow reading view: the current page's words as flowing
+ * text, in a centred reading column — no horizontal scrolling at
+ * any zoom, because there is no page image to pan. Navigation
+ * moves [reflowPage] only: the page stack is not composed in this
+ * mode, so its list state is re-landed on the reflow page when
+ * reflow turns off (see the tools-panel toggle in
+ * PdfViewerChrome.kt). While the text layer loads, or for a
+ * scanned book with no text layer at all, the view says so
+ * instead of showing an empty page.
+ */
+@Composable
+internal fun PdfReaderScope.PdfReflowView() {
+    val page = reflowPage.coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+    val words = textIndex?.pages?.firstOrNull { it.page == page }?.words.orEmpty()
+    val paragraphs = remember(words) {
+        if (words.isEmpty()) emptyList()
+        else sy.medpro.watani.data.PdfTextEngine.reflowParagraphs(words)
+    }
+    androidx.compose.foundation.layout.Column(
+        Modifier
+            .fillMaxSize()
+            .background(
+                when {
+                    nightMode -> Color.Black
+                    warmMode -> sy.medpro.watani.ui.theme.ReaderWarmPaper
+                    girlPaperMode -> sy.medpro.watani.ui.theme.GirlPaper
+                    else -> Color.White
+                }
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        androidx.compose.foundation.layout.Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            androidx.compose.material3.TextButton(
+                onClick = { reflowPage = (page - 1).coerceAtLeast(0) },
+                enabled = page > 0
+            ) {
+                androidx.compose.material3.Text("‹ السابقة")
+            }
+            androidx.compose.material3.Text(
+                "صفحة ${page + 1} من $totalPages — نص منساب",
+                fontSize = 12.sp,
+                color = if (nightMode) Color.White else Color.Black
+            )
+            androidx.compose.material3.TextButton(
+                onClick = { reflowPage = (page + 1).coerceAtMost(totalPages - 1) },
+                enabled = page < totalPages - 1
+            ) {
+                androidx.compose.material3.Text("التالية ›")
+            }
+        }
+        androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+        when {
+            textLayerState == TextLayerState.LOADING -> {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    androidx.compose.material3.Text(
+                        "جارٍ تجهيز نص الكتاب…",
+                        color = if (nightMode) Color.White else Color.Black
+                    )
+                }
+            }
+            textLayerState == TextLayerState.UNAVAILABLE || paragraphs.isEmpty() -> {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    androidx.compose.material3.Text(
+                        "هذا الكتاب ممسوح ضوئياً — البحث والتظليل غير متاحين",
+                        color = if (nightMode) Color.White else Color.Black,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
+            }
+            else -> {
+                androidx.compose.foundation.lazy.LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = WidthBreakpoints.READING_MAX)
+                        .align(Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(paragraphs.size) { i ->
+                        androidx.compose.material3.Text(
+                            paragraphs[i],
+                            fontSize = 17.sp,
+                            lineHeight = 26.sp,
+                            color = if (nightMode) Color.White else Color.Black
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

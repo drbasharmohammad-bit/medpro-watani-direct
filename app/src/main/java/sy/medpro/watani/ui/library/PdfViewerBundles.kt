@@ -14,6 +14,7 @@ import com.squareup.moshi.JsonAdapter
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import sy.medpro.watani.data.BookTextIndex
+import sy.medpro.watani.data.PdfLink
 import sy.medpro.watani.data.PdfPagePoints
 import sy.medpro.watani.data.SearchHit
 import java.io.File
@@ -114,6 +115,7 @@ internal class PdfOpenScope {
     var highlightAdapter: JsonAdapter<List<HighlightStrokeDto>>? = null
     var annotationAdapter: JsonAdapter<List<PdfAnnotationDto>>? = null
     var textHighlightAdapter: JsonAdapter<List<TextHighlightDto>>? = null
+    var namedBookmarkAdapter: JsonAdapter<List<NamedBookmarkDto>>? = null
     lateinit var loadBookmarks: () -> Unit
     lateinit var loadRecents: () -> Unit
     lateinit var saveTextHighlights: () -> Unit
@@ -123,6 +125,21 @@ internal class PdfOpenScope {
     var textHighlights: List<TextHighlightDto>
         get() = getTextHighlights()
         set(value) { setTextHighlights(value) }
+    lateinit var getNamedBookmarks: () -> List<NamedBookmarkDto>
+    lateinit var setNamedBookmarks: (List<NamedBookmarkDto>) -> Unit
+    var namedBookmarks: List<NamedBookmarkDto>
+        get() = getNamedBookmarks()
+        set(value) { setNamedBookmarks(value) }
+    // (1.2.75, P1-7 password) The password the student typed for a
+    // locked book (null = none yet) and how many open attempts have
+    // run: the open effect is keyed on the attempt count, so a
+    // retry re-opens with the new password; a password failure
+    // reports back through the two callbacks below instead of
+    // becoming the generic open error.
+    lateinit var getPassword: () -> String?
+    lateinit var getPasswordAttempt: () -> Int
+    lateinit var onPasswordNeeded: () -> Unit
+    lateinit var onPasswordRejected: () -> Unit
     lateinit var setParcelFd: (ParcelFileDescriptor?) -> Unit
     var parcelFd: ParcelFileDescriptor?
         get() = null
@@ -175,6 +192,15 @@ internal class PdfTextFxScope {
         get() = null
         set(value) { setTextIndex(value) }
     lateinit var loadPdfiumIndex: suspend (Any?) -> BookTextIndex?
+    // (1.2.75, P1-4 lazy extraction) The page the student is on —
+    // extraction starts there — and the progress reporter the lazy
+    // loader calls per finished page (done, total); the reader
+    // chrome shows it while extraction runs.
+    lateinit var getCurrentPage: () -> Int
+    val currentPage: Int
+        get() = getCurrentPage()
+    lateinit var setTextExtractProgress: (Int, Int) -> Unit
+    lateinit var loadPdfiumIndexProgressive: suspend (Any?, Int, (BookTextIndex, Int, Int) -> Unit) -> BookTextIndex?
 }
 
 /** Scope for the page-render pipeline helpers (PdfPageRender.kt). */
@@ -226,6 +252,9 @@ internal class PdfReaderScope {
     lateinit var renderStage: suspend (Int, ReaderPagePipeline.Stage) -> Bitmap?
     lateinit var recycleAfterFrame: (Bitmap?, Int, Bitmap) -> Unit
     lateinit var renderPageBitmapFn: suspend (Int, Float, Int, Int) -> Bitmap?
+    // (1.2.75, P2-2 tiling) One tile render: (page, tile, full
+    // render width px, full render height px) -> tile bitmap.
+    lateinit var renderTileFn: suspend (Int, ReaderRenderMath.TileRect, Int, Int) -> Bitmap?
 
     /** Delegates to the PdfRenderScope extension of the same name in
      * PdfPageRender.kt (wired by the parent through
@@ -238,6 +267,17 @@ internal class PdfReaderScope {
         targetWidthPx: Int = 0,
         maxPixels: Int = 0
     ): Bitmap? = renderPageBitmapFn(page, scaleFactor, targetWidthPx, maxPixels)
+
+    /** One tile of a deep-zoom tiled render (P2-2): the tile bitmap
+     * for [tile] of a [fullWidthPx] x [fullHeightPx] render of
+     * [page], or null when the tile could not be rendered (the
+     * caller keeps the base bitmap for that region). */
+    suspend fun renderPageTile(
+        page: Int,
+        tile: ReaderRenderMath.TileRect,
+        fullWidthPx: Int,
+        fullHeightPx: Int
+    ): Bitmap? = renderTileFn(page, tile, fullWidthPx, fullHeightPx)
     lateinit var getCurrentPage: () -> Int
     val currentPage: Int
         get() = getCurrentPage()
@@ -416,4 +456,162 @@ internal class PdfReaderScope {
     var firstPagePainted: Boolean
         get() = getFirstPagePainted()
         set(value) { setFirstPagePainted(value) }
+
+    // ── 1.2.75 reader state (wired by PdfViewerScreen exactly like
+    // the fields above; every new feature's state lives here so the
+    // extracted hosts keep reading the parent's state, never their
+    // own copy) ──
+    lateinit var context: Context
+    // P0-2 thumbnails: the lazy thumb cache (page -> bitmap) and
+    // the strip/grid visibility.
+    lateinit var thumbCache: SnapshotStateMap<Int, Bitmap>
+    lateinit var getShowThumbnails: () -> Boolean
+    lateinit var setShowThumbnails: (Boolean) -> Unit
+    var showThumbnails: Boolean
+        get() = getShowThumbnails()
+        set(value) { setShowThumbnails(value) }
+    lateinit var getShowThumbGrid: () -> Boolean
+    lateinit var setShowThumbGrid: (Boolean) -> Unit
+    var showThumbGrid: Boolean
+        get() = getShowThumbGrid()
+        set(value) { setShowThumbGrid(value) }
+    // P0-3 selection menu: the highlight the just-finished drag
+    // created, while its action menu is open.
+    lateinit var getPendingSelectionHighlight: () -> TextHighlightDto?
+    lateinit var setPendingSelectionHighlight: (TextHighlightDto?) -> Unit
+    var pendingSelectionHighlight: TextHighlightDto?
+        get() = getPendingSelectionHighlight()
+        set(value) { setPendingSelectionHighlight(value) }
+    lateinit var getShowSelectionMenu: () -> Boolean
+    lateinit var setShowSelectionMenu: (Boolean) -> Unit
+    var showSelectionMenu: Boolean
+        get() = getShowSelectionMenu()
+        set(value) { setShowSelectionMenu(value) }
+    // P0-1 flashcard: the highlight being saved as a card, the
+    // dialog visibility, and the front text the student edits.
+    lateinit var getPendingFlashcardHighlight: () -> TextHighlightDto?
+    lateinit var setPendingFlashcardHighlight: (TextHighlightDto?) -> Unit
+    var pendingFlashcardHighlight: TextHighlightDto?
+        get() = getPendingFlashcardHighlight()
+        set(value) { setPendingFlashcardHighlight(value) }
+    lateinit var getShowFlashcardDialog: () -> Boolean
+    lateinit var setShowFlashcardDialog: (Boolean) -> Unit
+    var showFlashcardDialog: Boolean
+        get() = getShowFlashcardDialog()
+        set(value) { setShowFlashcardDialog(value) }
+    lateinit var getFlashcardFront: () -> String
+    lateinit var setFlashcardFront: (String) -> Unit
+    var flashcardFront: String
+        get() = getFlashcardFront()
+        set(value) { setFlashcardFront(value) }
+    // P0-4 colours + note: the colour the next drag paints with,
+    // and the note editor's target + draft.
+    lateinit var getPendingHighlightColor: () -> String
+    lateinit var setPendingHighlightColor: (String) -> Unit
+    var pendingHighlightColor: String
+        get() = getPendingHighlightColor()
+        set(value) { setPendingHighlightColor(value) }
+    lateinit var getEditingNoteHighlight: () -> TextHighlightDto?
+    lateinit var setEditingNoteHighlight: (TextHighlightDto?) -> Unit
+    var editingNoteHighlight: TextHighlightDto?
+        get() = getEditingNoteHighlight()
+        set(value) { setEditingNoteHighlight(value) }
+    lateinit var getHighlightNoteDraft: () -> String
+    lateinit var setHighlightNoteDraft: (String) -> Unit
+    var highlightNoteDraft: String
+        get() = getHighlightNoteDraft()
+        set(value) { setHighlightNoteDraft(value) }
+    // P2-5 named bookmarks.
+    var namedBookmarkAdapter: JsonAdapter<List<NamedBookmarkDto>>? = null
+    // P2-5: the named-bookmark editor dialog (title + folder +
+    // colour for the current page).
+    lateinit var getShowNamedBookmarkDialog: () -> Boolean
+    lateinit var setShowNamedBookmarkDialog: (Boolean) -> Unit
+    var showNamedBookmarkDialog: Boolean
+        get() = getShowNamedBookmarkDialog()
+        set(value) { setShowNamedBookmarkDialog(value) }
+    // (1.2.75, P1-1 backup) The text-highlight adapter, so the
+    // backup collector can re-read the stored highlight JSON.
+    var textHighlightAdapter: JsonAdapter<List<TextHighlightDto>>? = null
+    lateinit var getNamedBookmarks: () -> List<NamedBookmarkDto>
+    lateinit var setNamedBookmarks: (List<NamedBookmarkDto>) -> Unit
+    var namedBookmarks: List<NamedBookmarkDto>
+        get() = getNamedBookmarks()
+        set(value) { setNamedBookmarks(value) }
+    // P2-1 spread + horizontal scroll; P2-3 reflow (its page is
+    // kept in step with the stack through scrollToPage).
+    lateinit var getSpreadMode: () -> Boolean
+    lateinit var setSpreadMode: (Boolean) -> Unit
+    var spreadMode: Boolean
+        get() = getSpreadMode()
+        set(value) { setSpreadMode(value) }
+    lateinit var getHorizontalScroll: () -> Boolean
+    lateinit var setHorizontalScroll: (Boolean) -> Unit
+    var horizontalScroll: Boolean
+        get() = getHorizontalScroll()
+        set(value) { setHorizontalScroll(value) }
+    lateinit var getReflowMode: () -> Boolean
+    lateinit var setReflowMode: (Boolean) -> Unit
+    var reflowMode: Boolean
+        get() = getReflowMode()
+        set(value) { setReflowMode(value) }
+    lateinit var getReflowPage: () -> Int
+    lateinit var setReflowPage: (Int) -> Unit
+    var reflowPage: Int
+        get() = getReflowPage()
+        set(value) { setReflowPage(value) }
+    // P2-2 tiling: tile bitmaps keyed "page:col:row".
+    lateinit var tileCache: SnapshotStateMap<String, Bitmap>
+    // P2-2 tiling: the tile grid each tiled page was rendered
+    // with (the draw code positions tiles from it).
+    lateinit var tileGrids: SnapshotStateMap<Int, ReaderRenderMath.TileGrid>
+    // P2-6 clickable links of this book (PDFBox walk, once per open).
+    lateinit var getPdfLinks: () -> List<PdfLink>
+    lateinit var setPdfLinks: (List<PdfLink>) -> Unit
+    var pdfLinks: List<PdfLink>
+        get() = getPdfLinks()
+        set(value) { setPdfLinks(value) }
+    // P1-4 extraction progress (done, total) for the chrome.
+    lateinit var getTextExtractDone: () -> Int
+    lateinit var setTextExtractDone: (Int) -> Unit
+    var textExtractDone: Int
+        get() = getTextExtractDone()
+        set(value) { setTextExtractDone(value) }
+    lateinit var getTextExtractTotal: () -> Int
+    lateinit var setTextExtractTotal: (Int) -> Unit
+    var textExtractTotal: Int
+        get() = getTextExtractTotal()
+        set(value) { setTextExtractTotal(value) }
+    // P1-7 password dialog state.
+    lateinit var getShowPasswordDialog: () -> Boolean
+    lateinit var setShowPasswordDialog: (Boolean) -> Unit
+    var showPasswordDialog: Boolean
+        get() = getShowPasswordDialog()
+        set(value) { setShowPasswordDialog(value) }
+    lateinit var getPasswordInput: () -> String
+    lateinit var setPasswordInput: (String) -> Unit
+    var passwordInput: String
+        get() = getPasswordInput()
+        set(value) { setPasswordInput(value) }
+    lateinit var getPasswordError: () -> Boolean
+    lateinit var setPasswordError: (Boolean) -> Unit
+    var passwordError: Boolean
+        get() = getPasswordError()
+        set(value) { setPasswordError(value) }
+    // P1-7: the open attempt counter — the dialog's confirm
+    // bumps it, which re-keys the open effect with the new
+    // password. (OpenScope reads the same counter; this is
+    // the reader-scope mirror the dialog writes through.)
+    lateinit var getPasswordAttempt: () -> Int
+    lateinit var setPasswordAttempt: (Int) -> Unit
+    var passwordAttempt: Int
+        get() = getPasswordAttempt()
+        set(value) { setPasswordAttempt(value) }
+    // (1.2.75, tablet 12/20) The window-width class the chrome
+    // reads: the outline dialog stays a dialog only below 840dp
+    // (above it, the side panel in PdfViewerScreen owns the
+    // outline), and the highlight panel becomes a side panel.
+    lateinit var getIsExpanded: () -> Boolean
+    val isExpanded: Boolean
+        get() = getIsExpanded()
 }

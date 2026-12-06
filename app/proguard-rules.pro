@@ -88,9 +88,16 @@
 -keep class sy.medpro.watani.ui.library.HighlightStrokeDto { *; }
 -keep class sy.medpro.watani.ui.library.PdfAnnotationDto { *; }
 -keep class sy.medpro.watani.ui.library.TextHighlightDto { *; }
+# (1.2.75) NamedBookmarkDto (P2-5, same reader surface) and PdfLink
+# (P2-6, data package — kept here explicitly beside the reader DTOs
+# rather than relying on the data.** package keep alone).
+-keep class sy.medpro.watani.ui.library.NamedBookmarkDto { *; }
+-keep class sy.medpro.watani.data.PdfLink { *; }
 -keep class sy.medpro.watani.ui.library.HighlightStrokeDtoJsonAdapter { *; }
 -keep class sy.medpro.watani.ui.library.PdfAnnotationDtoJsonAdapter { *; }
 -keep class sy.medpro.watani.ui.library.TextHighlightDtoJsonAdapter { *; }
+-keep class sy.medpro.watani.ui.library.NamedBookmarkDtoJsonAdapter { *; }
+-keep class sy.medpro.watani.data.PdfLinkJsonAdapter { *; }
 
 # PDFBox Android (build 1.2.37, text layer only): its JPXFilter
 # references the optional Gemalto JPEG2000 decoder, which is NOT

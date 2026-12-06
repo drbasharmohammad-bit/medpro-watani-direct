@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -49,6 +50,7 @@ import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonStore
 import sy.medpro.watani.data.DavidsonTermDto
 import sy.medpro.watani.data.DavidsonUnitDto
+import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.TextOnDark
@@ -145,12 +147,29 @@ private fun DavUnitBody(model: DavUnitModel, unit: DavidsonUnitDto) {
             subtitle = strings.unitRowTitle + " · " + strings.blockOf(current + 1, blocks.size),
             onBack = onBack
         )
-        Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+        // Tablet 1.2.75: the reading column is capped at
+        // READING_MAX (880 dp) and centred, so unit text never
+        // stretches to ~1168 dp lines on a landscape tablet.
+        // The top bar and bottom action bar stay full-width.
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = WidthBreakpoints.READING_MAX)
+                .padding(horizontal = 16.dp)
+        ) {
             DavSegments(filled = filled, total = SEGMENTS)
         }
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .widthIn(max = WidthBreakpoints.READING_MAX)
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "sp-top") { Spacer(Modifier.height(6.dp)) }
@@ -169,6 +188,7 @@ private fun DavUnitBody(model: DavUnitModel, unit: DavidsonUnitDto) {
             }
             davFinaleItems(unit = unit, strings = strings, lang = lang, unitId = unitId, onNavigate = onNavigate)
         }
+        } // end centred reading column
         DavBottomBar(unit = unit, strings = strings, onNavigate = onNavigate)
     }
     term?.let { DavTermDialog(it, strings) { term = null } }

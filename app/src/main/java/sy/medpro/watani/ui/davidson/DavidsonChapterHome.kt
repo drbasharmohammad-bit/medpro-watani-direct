@@ -5,13 +5,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -56,6 +59,9 @@ import sy.medpro.watani.data.DavidsonUnitDto
 import sy.medpro.watani.data.DavidsonUnitSummaryDto
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDark
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
+import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.brandInk
@@ -190,6 +196,68 @@ private fun DavChapterContent(model: DavChapterModel, data: DavLoadedChapter) {
     val stop = store.lastStop(lang)
     val resumeDest = davChapterResumeDest(stop, lang, state)
     val scope = rememberCoroutineScope()
+    val summaries = data.chapterDto.units.orEmpty()
+    // Tablet 1.2.75: on expanded windows the chapter splits into
+    // two panes — the units list (~360 dp) on one side and the
+    // hero + journey + kit on the other — instead of one long
+    // stacked column. On narrower windows the same content reads
+    // in a centred READING_MAX column.
+    if (isExpandedWidth()) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            LazyColumn(
+                modifier = Modifier.width(360.dp).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 20.dp)
+            ) {
+                if (summaries.size > 1) {
+                    item { DavSectionHeader(strings.chapterUnitsTitle, strings.chapterUnitsSub) }
+                }
+                items(summaries) { summary ->
+                    DavUnitRow(model = model, data = data, summary = summary)
+                }
+            }
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 20.dp)
+            ) {
+                item {
+                    DavHero(
+                        strings = strings,
+                        state = state,
+                        stopLabel = if (resumeDest != null) davStopLabel(stop) else null,
+                        hasBooklet = store.track.hasBooklets,
+                        onContinue = {
+                            model.onNavigate(resumeDest ?: DavDest.Unit(lang, state.continueUnitId, 0))
+                        },
+                        onBooklet = {
+                            val chapter = state.chapter
+                            if (chapter != null) {
+                                scope.launch {
+                                    val file = withContext(Dispatchers.IO) { store.loadBooklet(lang, chapter) }
+                                    if (file != null) model.onOpenPdf(file, strings.bookletTitle)
+                                }
+                            }
+                        }
+                    )
+                }
+                if (store.track.hasLayers) {
+                    item { DavSectionHeader(strings.journeyTitle, strings.journeySub) }
+                    item { DavJourneyRows(model, state, data.layers, davDones(state)) }
+                }
+                if (store.track.hasLayers) {
+                    item { DavSectionHeader(strings.kitTitle, strings.kitSub) }
+                    item { DavKitRow(strings = strings, state = state) }
+                }
+                item { Spacer(Modifier.height(20.dp)) }
+            }
+        }
+        return
+    }
+    CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -225,7 +293,6 @@ private fun DavChapterContent(model: DavChapterModel, data: DavLoadedChapter) {
             item { DavSectionHeader(strings.journeyTitle, strings.journeySub) }
             item { DavJourneyRows(model, state, data.layers, davDones(state)) }
         }
-        val summaries = data.chapterDto.units.orEmpty()
         if (summaries.size > 1) {
             item { DavSectionHeader(strings.chapterUnitsTitle, strings.chapterUnitsSub) }
             items(summaries) { summary ->
@@ -237,6 +304,7 @@ private fun DavChapterContent(model: DavChapterModel, data: DavLoadedChapter) {
             item { DavKitRow(strings = strings, state = state) }
         }
         item { Spacer(Modifier.height(20.dp)) }
+    }
     }
 }
 

@@ -73,12 +73,37 @@ data class BookTextIndex(
 
 /**
  * One search hit: the words [wordStart]..[wordEnd] (inclusive) of
- * [page] cover the matched phrase.
+ * [page] cover the matched phrase — and, when the phrase crosses a
+ * page break (1.2.75, P1-6), [endPage]/[endWord] cover its tail:
+ * the words 0..[endWord] of [endPage]. For a same-page hit
+ * [endPage] == [page] and [endWord] == [wordEnd], so every
+ * pre-1.2.75 construction keeps meaning exactly what it meant.
  */
 data class SearchHit(
     val page: Int,
     val wordStart: Int,
-    val wordEnd: Int
+    val wordEnd: Int,
+    val endPage: Int = page,
+    val endWord: Int = wordEnd
+) {
+    /** True when the matched phrase straddles a page break. */
+    val crossesPages: Boolean get() = endPage != page
+}
+
+/** One clickable PDF link (1.2.75, P2-6): a link annotation's rect
+ * as page fractions (the reader's normalized space), with either an
+ * internal destination page or an external URI — never both, and
+ * never neither (a link with no usable target is dropped at
+ * extraction, not carried around). */
+@JsonClass(generateAdapter = true)
+data class PdfLink(
+    @Json(name = "page") val page: Int,
+    @Json(name = "x0") val x0: Float,
+    @Json(name = "y0") val y0: Float,
+    @Json(name = "x1") val x1: Float,
+    @Json(name = "y1") val y1: Float,
+    @Json(name = "destPage") val destPage: Int? = null,
+    @Json(name = "uri") val uri: String? = null
 )
 
 object PdfTextEngine {
@@ -363,45 +388,236 @@ object PdfTextEngine {
     }
 
     /**
-     * Phrase search over the index (pure). Per page, the normalized
-     * words are joined with single spaces while an offset table maps
-     * every character range back to word indices; every occurrence of
-     * the normalized query as a substring (overlaps included) becomes
-     * one [SearchHit] whose word range covers the whole match, even
-     * when the match starts or ends inside a word. Pages are searched
-     * independently — a phrase split across a page break never hits.
+     * Phrase search over the index (pure). The normalized words of
+     * the WHOLE book are joined into one stream (pages in order,
+     * single spaces between words — the same folding as the query),
+     * so a phrase split across a page break matches (1.2.75, P1-6:
+     * the pre-1.2.75 contract searched pages independently and a
+     * split phrase never hit). Every occurrence of the normalized
+     * query as a substring (overlaps included) becomes one
+     * [SearchHit] whose word range covers the whole match, even
+     * when the match starts or ends inside a word; a cross-page
+     * match carries its tail in [SearchHit.endPage]/[SearchHit.endWord].
      * A query that normalizes to empty yields no hits.
      */
     fun search(index: BookTextIndex, query: String): List<SearchHit> {
         val needle = normalize(query)
         if (needle.isEmpty()) return emptyList()
-        val hits = ArrayList<SearchHit>()
+        // One global stream: for every word, its page, its index
+        // inside that page, and its char span in the stream.
+        data class WordSpan(val page: Int, val wordIndex: Int, val start: Int, val end: Int)
+        val spans = ArrayList<WordSpan>()
+        val joined = StringBuilder()
         for (page in index.pages) {
-            val words = page.words
-            if (words.isEmpty()) continue
-            val starts = IntArray(words.size)
-            val ends = IntArray(words.size)
-            val joined = StringBuilder()
-            for (i in words.indices) {
-                if (i > 0) joined.append(' ')
-                starts[i] = joined.length
-                joined.append(normalize(words[i].text))
-                ends[i] = joined.length
-            }
-            val text = joined.toString()
-            var from = 0
-            while (from <= text.length - needle.length) {
-                val at = text.indexOf(needle, from)
-                if (at < 0) break
-                val matchEnd = at + needle.length // exclusive
-                val wordStart = (words.indices).firstOrNull { ends[it] > at } ?: -1
-                val wordEnd = (words.indices).lastOrNull { starts[it] < matchEnd } ?: -1
-                if (wordStart >= 0 && wordEnd >= wordStart) {
-                    hits += SearchHit(page = page.page, wordStart = wordStart, wordEnd = wordEnd)
-                }
-                from = at + 1
+            for ((wi, w) in page.words.withIndex()) {
+                if (spans.isNotEmpty()) joined.append(' ')
+                val start = joined.length
+                joined.append(normalize(w.text))
+                spans += WordSpan(page.page, wi, start, joined.length)
             }
         }
+        val text = joined.toString()
+        if (spans.isEmpty()) return emptyList()
+        val hits = ArrayList<SearchHit>()
+        var from = 0
+        while (from <= text.length - needle.length) {
+            val at = text.indexOf(needle, from)
+            if (at < 0) break
+            val matchEnd = at + needle.length // exclusive
+            val first = spans.firstOrNull { it.end > at } ?: break
+            val last = spans.lastOrNull { it.start < matchEnd } ?: break
+            if (first.page == last.page) {
+                hits += SearchHit(
+                    page = first.page,
+                    wordStart = first.wordIndex,
+                    wordEnd = last.wordIndex
+                )
+            } else {
+                // Cross-page: the head page contributes its tail
+                // words (wordStart..last word of that page) and the
+                // tail page its head words (0..endWord).
+                val headLast = spans.filter { it.page == first.page }.maxOf { it.wordIndex }
+                hits += SearchHit(
+                    page = first.page,
+                    wordStart = first.wordIndex,
+                    wordEnd = headLast,
+                    endPage = last.page,
+                    endWord = last.wordIndex
+                )
+            }
+            from = at + 1
+        }
         return hits
+    }
+
+    /**
+     * A context snippet for one [SearchHit] (pure, 1.2.75 P1-6):
+     * up to [contextWords] words on each side of the match, with
+     * «…» marking where the page's text continues. A cross-page hit
+     * shows the tail of the head page, then the head of the tail
+     * page, joined the same way — the student reads the phrase in
+     * its sentence, not as a bare page number.
+     */
+    fun snippetFor(index: BookTextIndex, hit: SearchHit, contextWords: Int = 6): String {
+        val head = index.pages.firstOrNull { it.page == hit.page }?.words.orEmpty()
+        if (head.isEmpty()) return ""
+        val from = (hit.wordStart - contextWords).coerceAtLeast(0)
+        val to = (hit.wordEnd + contextWords).coerceAtMost(head.size - 1)
+        val parts = ArrayList<String>()
+        if (from > 0) parts += "…"
+        parts += head.subList(from, to + 1).joinToString(" ") { it.text }
+        if (hit.crossesPages) {
+            val tail = index.pages.firstOrNull { it.page == hit.endPage }?.words.orEmpty()
+            if (tail.isNotEmpty()) {
+                val tailTo = hit.endWord.coerceAtMost(tail.size - 1)
+                parts += tail.subList(0, tailTo + 1).joinToString(" ") { it.text }
+                if (tailTo < tail.size - 1) parts += "…"
+            }
+        } else if (to < head.size - 1) {
+            parts += "…"
+        }
+        return parts.joinToString(" ")
+    }
+
+    /**
+     * Clickable links of the book (pure PDFBox walk, 1.2.75 P2-6):
+     * every link annotation with a usable target — an internal
+     * destination page or an external URI. Rects are page fractions
+     * in the reader's normalized space (cropBox-relative, y from
+     * the top). Any failure (encrypted file, an odd producer)
+     * yields an empty list: links are a convenience, never a reason
+     * to fail the book. Runs on IO — the caller invokes it once,
+     * after the text index is ready, off the main thread.
+     */
+    suspend fun extractLinks(context: Context, file: File): List<PdfLink> =
+        withContext(Dispatchers.IO) {
+            try {
+                ensureResourceLoader(context)
+                extractLinksSync(file)
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+
+    private fun extractLinksSync(file: File): List<PdfLink> {
+        var document: PDDocument? = null
+        return try {
+            document = PDDocument.load(file)
+            val out = ArrayList<PdfLink>()
+            for (i in 0 until document.numberOfPages) {
+                val page = document.getPage(i)
+                val crop = page.cropBox
+                if (crop.width <= 0f || crop.height <= 0f) continue
+                val annotations = try {
+                    page.annotations
+                } catch (_: Exception) {
+                    emptyList()
+                }
+                for (ann in annotations) {
+                    val link = ann as? com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
+                        ?: continue
+                    val rect = try {
+                        link.rectangle
+                    } catch (_: Exception) {
+                        null
+                    } ?: continue
+                    val destPage = resolveLinkPage(link, document)
+                    val uri = try {
+                        (link.action as? com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionURI)?.uRI
+                            ?.trim()?.takeIf { it.isNotEmpty() }
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (destPage == null && uri == null) continue
+                    out += PdfLink(
+                        page = i,
+                        x0 = ((rect.lowerLeftX - crop.lowerLeftX) / crop.width).coerceIn(0f, 1f),
+                        y0 = ((crop.upperRightY - rect.upperRightY) / crop.height).coerceIn(0f, 1f),
+                        x1 = ((rect.upperRightX - crop.lowerLeftX) / crop.width).coerceIn(0f, 1f),
+                        y1 = ((crop.upperRightY - rect.lowerLeftY) / crop.height).coerceIn(0f, 1f),
+                        destPage = destPage?.takeIf { it in 0 until document.numberOfPages },
+                        uri = uri
+                    )
+                }
+            }
+            out
+        } catch (_: Exception) {
+            emptyList()
+        } finally {
+            try {
+                document?.close()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun resolveLinkPage(
+        link: com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink,
+        document: PDDocument
+    ): Int? {
+        return try {
+            val dest = link.destination
+                ?: (link.action as? PDActionGoTo)?.destination
+                ?: return null
+            val pageDest = dest as? PDPageDestination ?: return null
+            val page = pageDest.retrievePageNumber()
+            if (page >= 0) page else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Text reflow (pure, 1.2.75 P2-3): the words of one page as
+     * reading paragraphs. Words are grouped into lines by their
+     * vertical centre (a line is one row of glyphs); a new
+     * paragraph starts where the gap between two lines exceeds
+     * 1.6x the page's median line height (a blank line in the
+     * layout) — the same signal a human eye uses. Degenerate input
+     * (no words, one line) yields one paragraph per line at most,
+     * never an empty list for non-empty input.
+     */
+    fun reflowParagraphs(words: List<WordBox>): List<String> {
+        if (words.isEmpty()) return emptyList()
+        // Lines: sort by vertical centre, then cut where the centre
+        // jumps by more than half a line height.
+        val sorted = words.sortedWith(compareBy({ (it.y0 + it.y1) / 2f }, { it.x0 }))
+        val lineHeight = sorted.map { (it.y1 - it.y0).coerceAtLeast(0.001f) }
+            .sorted()[sorted.size / 2]
+        val lines = ArrayList<List<WordBox>>()
+        var current = ArrayList<WordBox>()
+        var lastCentre = Float.NaN
+        for (w in sorted) {
+            val centre = (w.y0 + w.y1) / 2f
+            if (current.isNotEmpty() && !lastCentre.isNaN() &&
+                kotlin.math.abs(centre - lastCentre) > lineHeight * 0.6f
+            ) {
+                lines += current.sortedBy { it.x0 }
+                current = ArrayList()
+            }
+            current += w
+            lastCentre = centre
+        }
+        if (current.isNotEmpty()) lines += current.sortedBy { it.x0 }
+        if (lines.isEmpty()) return emptyList()
+        // Paragraphs: a gap between consecutive line tops larger
+        // than 1.6x the median line height is a paragraph break.
+        val gaps = lines.zipWithNext { a, b -> b.first().y0 - a.first().y0 }
+        val medianGap = gaps.sorted().let { if (it.isEmpty()) 0f else it[it.size / 2] }
+        val breakAfter = medianGap * 1.6f
+        val paragraphs = ArrayList<String>()
+        val currentLines = StringBuilder(lines[0].joinToString(" ") { it.text })
+        for (i in 1 until lines.size) {
+            val gap = lines[i].first().y0 - lines[i - 1].first().y0
+            if (breakAfter > 0f && gap > breakAfter) {
+                paragraphs += currentLines.toString()
+                currentLines.clear()
+            } else {
+                currentLines.append(' ')
+            }
+            currentLines.append(lines[i].joinToString(" ") { it.text })
+        }
+        paragraphs += currentLines.toString()
+        return paragraphs.filter { it.isNotBlank() }
     }
 }

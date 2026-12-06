@@ -1,6 +1,7 @@
 package sy.medpro.watani.ui.widget
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,6 +59,7 @@ import sy.medpro.watani.data.WidgetSettings
 import sy.medpro.watani.data.WidgetSettingsMath
 import sy.medpro.watani.data.WidgetSettingsStore
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
+import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.WidgetGoldAccent
@@ -95,26 +97,134 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
     )
 
     DrawerScreenScaffold(title = "إعدادات الويدجت", onBack = onBack) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                "خصّص ويدجت الشاشة الرئيسية: الخلفية والوحدات والأزرار — كل تغيير يظهر على ويدجتك فورًا.",
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-            )
-
-            WidgetBackgroundCard(settings, currentIndex, dimDraft, { dimDraft = it }, { next -> apply(next) })
-            WidgetUnitsCard(settings, { next -> apply(next) })
-            WidgetCountdownStyleCard(settings, { next -> apply(next) })
-            WidgetQuickActionsCard(settings, { next -> apply(next) })
-
+        // Tablet 1.2.75: at ≥840 dp the live preview sits beside
+        // the settings instead of below them; phones keep the
+        // single scrolling column, unchanged.
+        if (isExpandedWidth()) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    WidgetSettingsColumn(settings, currentIndex, dimDraft, { dimDraft = it }, { next -> apply(next) })
+                }
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    WidgetPreviewCard(settings = settings, currentIndex = currentIndex)
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(padding)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                WidgetSettingsColumn(settings, currentIndex, dimDraft, { dimDraft = it }, { next -> apply(next) })
+            }
         }
+    }
+}
+
+/** The intro text + four settings cards, shared by both layouts. */
+@Composable
+private fun WidgetSettingsColumn(
+    settings: WidgetSettings,
+    currentIndex: Int?,
+    dimDraft: Float,
+    onDimDraftChange: (Float) -> Unit,
+    onApply: (WidgetSettings) -> Unit
+) {
+    Text(
+        "خصّص ويدجت الشاشة الرئيسية: الخلفية والوحدات والأزرار — كل تغيير يظهر على ويدجتك فورًا.",
+        fontSize = 13.sp,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+    )
+    WidgetBackgroundCard(settings, currentIndex, dimDraft, onDimDraftChange, onApply)
+    WidgetUnitsCard(settings, onApply)
+    WidgetCountdownStyleCard(settings, onApply)
+    WidgetQuickActionsCard(settings, onApply)
+}
+
+/**
+ * A live miniature of the home-screen widget, driven by the
+ * current settings: the chosen landmark (or plain maroon) with
+ * the dim level applied, the enabled units as rows, and the
+ * quick actions as pills. Not a pixel-faithful RemoteViews
+ * render — the real widget is drawn by the system — but it
+ * shows exactly what will appear and what will not.
+ */
+@Composable
+private fun WidgetPreviewCard(settings: WidgetSettings, currentIndex: Int?) {
+    SettingsCard(title = "معاينة الويدجت") {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(2.2f)
+                .clip(RoundedCornerShape(16.dp))
+        ) {
+            if (currentIndex != null) {
+                Image(
+                    painter = painterResource(LandmarkLibrary.all[currentIndex].drawableRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Box(modifier = Modifier.fillMaxSize().background(MaroonPrimary))
+            }
+            Box(
+                modifier = Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = (settings.dimPercent / 100f).coerceIn(0f, 1f)))
+            )
+            Column(
+                modifier = Modifier.fillMaxSize().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text("Med Pro", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                if (settings.showCountdown) {
+                    Text("العدّ التنازلي للامتحان", color = Color.White, fontSize = 12.sp)
+                }
+                if (settings.showQuestions) {
+                    Text("تقدّم الأسئلة", color = Color.White, fontSize = 12.sp)
+                }
+                if (settings.showGoals) {
+                    Text("أهداف اليوم", color = Color.White, fontSize = 12.sp)
+                }
+                if (settings.showFocus) {
+                    Text("دقائق التركيز", color = Color.White, fontSize = 12.sp)
+                }
+            }
+        }
+        if (settings.showButtons && settings.quickActions.isNotEmpty()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                settings.quickActions.take(WidgetSettingsMath.MAX_QUICK_ACTIONS).forEach { action ->
+                    Text(
+                        shortLabel(action),
+                        fontSize = 12.sp,
+                        color = brandInk(),
+                        modifier = Modifier
+                            .border(1.dp, lineColor(), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+        Text(
+            if (currentIndex != null) "المعلم المعروض: ${LandmarkLibrary.all[currentIndex].name}" else "الخلفية: عنابي سادة",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
     }
 }
 

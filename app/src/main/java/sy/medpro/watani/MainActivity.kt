@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.google.firebase.auth.FirebaseAuth
@@ -77,6 +78,7 @@ import sy.medpro.watani.ui.host.WidgetRouteEffect
 import sy.medpro.watani.ui.host.applySeasonalWindowEntry
 import sy.medpro.watani.ui.host.drawerTitleAction
 import sy.medpro.watani.ui.host.rememberUpdateRequired
+import sy.medpro.watani.ui.hideTopBarForWidth
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.theme.WataniTheme
 import sy.medpro.watani.ui.viewmodel.AppTab
@@ -680,12 +682,16 @@ class MainActivity : ComponentActivity() {
                                 currentTab = uiState.currentTab,
                                 actions = backNavActions
                             )
-                            // Landscape: students use tablets in landscape,
-                            // where vertical space is precious — the top bar
-                            // eats it. In landscape only the bottom bar
-                            // stays; the drawer still opens by edge swipe
-                            // (the drawer opens via the root edge-swipe strip).
-                            val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+                            // Tablet 1.2.75: the top bar is hidden
+                            // on WIDE windows only (≥840 dp — in
+                            // practice landscape tablets), where
+                            // vertical space is precious. The rule
+                            // keys on WIDTH, never on orientation:
+                            // a portrait tablet keeps its top bar
+                            // and a landscape phone keeps its own.
+                            val hideTopBar = hideTopBarForWidth(
+                                LocalConfiguration.current.screenWidthDp.dp
+                            )
                             val topBarTitle = when (uiState.currentTab) {
                                 AppTab.BANK -> "بنك الأسئلة"
                                 AppTab.CASES -> "المريض الافتراضي"
@@ -702,7 +708,7 @@ class MainActivity : ComponentActivity() {
                                     girlMode = girlMode,
                                     readerFullscreen = readerFullscreen,
                                     topBarTitle = topBarTitle,
-                                    isLandscape = isLandscape
+                                    hideTopBar = hideTopBar
                                 ),
                                 onMenuClick = { drawerOpen = true },
                                 bottomBar = {

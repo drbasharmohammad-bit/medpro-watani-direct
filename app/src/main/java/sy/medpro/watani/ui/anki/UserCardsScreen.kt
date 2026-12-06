@@ -228,8 +228,11 @@ private fun UserCardEditor(
 ) {
     var front by remember(initial) { mutableStateOf(initial?.front ?: "") }
     var back by remember(initial) { mutableStateOf(initial?.back ?: "") }
+    // Tablet 1.2.75: the card editor form is capped at 560 dp and
+    // centred instead of stretching across a tablet.
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().widthIn(max = 560.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
@@ -269,6 +272,7 @@ private fun UserCardEditor(
                 shape = MaterialTheme.shapes.medium
             ) { Text("إلغاء") }
         }
+    }
     }
 }
 

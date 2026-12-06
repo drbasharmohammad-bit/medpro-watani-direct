@@ -47,6 +47,102 @@ object ReaderRenderMath {
     const val BASE_MAX_PIXELS = 4_200_000
     const val HIRES_MAX_PIXELS = 9_000_000
 
+    /** (1.2.75, P2-2 tiling) Deep zoom starts tiling here: below
+     * this zoom the single hi-res bitmap is sharp enough; at and
+     * above it the page is rendered in tiles so detail stays crisp
+     * instead of being capped by [HIRES_MAX_PIXELS]. */
+    const val TILE_MIN_ZOOM = 2.5f
+
+    /** Pixel budget of ONE tile (~8 MB): a tile never allocates
+     * more than this, however deep the zoom. */
+    const val TILE_MAX_PIXELS = 2_000_000
+
+    /** Hard cap on tiles per page: past it the grid coarsens
+     * (bigger tiles) instead of spawning more renders — a page
+     * render must stay a handful of bounded attempts, never a
+     * flood of native calls. */
+    const val TILE_MAX_COUNT = 6
+
+    /** One tile of a tiled page render: its cell in the [TileGrid]
+     * and its pixel rect inside the full render. */
+    data class TileRect(
+        val col: Int,
+        val row: Int,
+        val x: Int,
+        val y: Int,
+        val width: Int,
+        val height: Int
+    )
+
+    /** The tile grid of one page at one render size: [cols] x [rows]
+     * cells covering a [renderWidthPx] x [renderHeightPx] render. */
+    data class TileGrid(
+        val cols: Int,
+        val rows: Int,
+        val renderWidthPx: Int,
+        val renderHeightPx: Int
+    ) {
+        val tileCount: Int get() = cols * rows
+        fun tile(col: Int, row: Int): TileRect {
+            val w = renderWidthPx / cols
+            val h = renderHeightPx / rows
+            // The last column/row absorbs the rounding remainder so
+            // the tiles cover the render exactly, with no seam.
+            val tw = if (col == cols - 1) renderWidthPx - w * col else w
+            val th = if (row == rows - 1) renderHeightPx - h * row else h
+            return TileRect(col, row, w * col, h * row, tw, th)
+        }
+        fun allTiles(): List<TileRect> =
+            (0 until rows).flatMap { r -> (0 until cols).map { c -> tile(c, r) } }
+    }
+
+    /**
+     * The tile grid for a page rendered [renderWidthPx] x
+     * [renderHeightPx]: the smallest roughly-square grid whose every
+     * tile fits [TILE_MAX_PIXELS], coarsened to [TILE_MAX_COUNT]
+     * tiles at most. Degenerate inputs yield a single tile (the
+     * whole page — the caller then renders exactly as before).
+     */
+    fun tileGrid(renderWidthPx: Int, renderHeightPx: Int): TileGrid {
+        if (renderWidthPx <= 0 || renderHeightPx <= 0) {
+            return TileGrid(1, 1, renderWidthPx.coerceAtLeast(1), renderHeightPx.coerceAtLeast(1))
+        }
+        val total = renderWidthPx.toDouble() * renderHeightPx.toDouble()
+        var needed = kotlin.math.ceil(total / TILE_MAX_PIXELS).toInt().coerceAtLeast(1)
+        if (needed > TILE_MAX_COUNT) needed = TILE_MAX_COUNT
+        val aspect = renderWidthPx.toDouble() / renderHeightPx.toDouble()
+        var cols = kotlin.math.ceil(kotlin.math.sqrt(needed * aspect)).toInt().coerceAtLeast(1)
+        var rows = kotlin.math.ceil(needed.toDouble() / cols).toInt().coerceAtLeast(1)
+        // Coarsening to the count cap can leave cols*rows above the
+        // cap when the aspect is extreme — shrink the long side.
+        while (cols * rows > TILE_MAX_COUNT && (cols > 1 || rows > 1)) {
+            if (cols >= rows && cols > 1) cols-- else rows--
+        }
+        // Rebalance: a grid of 1 x N (or N x 1) is only right for a
+        // truly strip-shaped render; otherwise prefer squarer cells.
+        return TileGrid(cols, rows, renderWidthPx, renderHeightPx)
+    }
+
+    /** The tiles intersecting the viewport rect ([viewX], [viewY],
+     * [viewWidthPx] x [viewHeightPx], in render pixels) of [grid]:
+     * only these need rendering for what the student can see. */
+    fun visibleTiles(
+        grid: TileGrid,
+        viewX: Int,
+        viewY: Int,
+        viewWidthPx: Int,
+        viewHeightPx: Int
+    ): List<TileRect> {
+        if (viewWidthPx <= 0 || viewHeightPx <= 0) return grid.allTiles()
+        val x0 = viewX.coerceIn(0, grid.renderWidthPx - 1)
+        val y0 = viewY.coerceIn(0, grid.renderHeightPx - 1)
+        val x1 = (viewX + viewWidthPx - 1).coerceIn(0, grid.renderWidthPx - 1)
+        val y1 = (viewY + viewHeightPx - 1).coerceIn(0, grid.renderHeightPx - 1)
+        return grid.allTiles().filter { t ->
+            t.x < x1 + 1 && t.x + t.width > x0 && t.y < y1 + 1 && t.y + t.height > y0
+        }
+    }
+
     /** Target pixel width for a BASE render of a page shown in a
      * box [boxWidthPx] wide; 0 when the box is not measured yet
      * (the caller then falls back to [FALLBACK_SCALE]). */

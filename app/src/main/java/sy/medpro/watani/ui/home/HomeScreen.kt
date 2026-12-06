@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.home
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.library.libGoldTint
 
 import androidx.compose.foundation.Image
@@ -295,28 +296,58 @@ fun UniversityTabContent(onOpenUniversity: (String, String) -> Unit) {
             Spacer(modifier = Modifier.height(8.dp))
         }
 
-        items(universitiesMap.entries.toList()) { (key, name) ->
-            LibCard(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { onOpenUniversity(key, name) }
-            ) {
+        // Tablet 1.2.75: two university cards per row at ≥600 dp
+        // (chunked rows); one per row on phones, unchanged.
+        if (isMediumWidth()) {
+            val rows = universitiesMap.entries.toList().chunked(2)
+            items(rows, key = { it.first().key }) { row ->
                 Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(libGoldTint()),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.AccountBalance, contentDescription = null, tint = LibColors.Maroon)
+                    row.forEach { (key, name) ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            UniversityTabCard(key, name, onOpenUniversity)
+                        }
                     }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(text = name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = libInk())
+                    if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
                 }
             }
+        } else {
+        items(universitiesMap.entries.toList()) { (key, name) ->
+            UniversityTabCard(key, name, onOpenUniversity)
+        }
+        }
+    }
+}
+
+/** One university card of [UniversityTabContent] (extracted for the
+ * tablet two-column grid — the same card in both layouts). */
+@Composable
+private fun UniversityTabCard(
+    key: String,
+    name: String,
+    onOpenUniversity: (String, String) -> Unit
+) {
+    LibCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = { onOpenUniversity(key, name) }
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(libGoldTint()),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.AccountBalance, contentDescription = null, tint = LibColors.Maroon)
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Text(text = name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = libInk())
         }
     }
 }
@@ -609,39 +640,62 @@ fun TopicSelectionScreen(
                                 }
                             }
                         }
+                    } else if (isMediumWidth()) {
+                    // Tablet 1.2.75: two topic cards per row at ≥600 dp.
+                    val topicRows = topics.chunked(2)
+                    items(topicRows, key = { it.first().name ?: "" }) { row ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            row.forEach { topic ->
+                                Box(modifier = Modifier.weight(1f)) {
+                                    TopicRowCard(topic.name ?: "موضوع", topic.questions?.size ?: 0) { onTopicClick(topic.name ?: "") }
+                                }
+                            }
+                            if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
                     } else {
                     items(topics) { topic ->
-                        LibCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 52.dp, max = 76.dp),
-                            onClick = { onTopicClick(topic.name ?: "") }
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    topic.name ?: "موضوع",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    maxLines = 2,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    "(${topic.questions?.size ?: 0} سؤال)",
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                )
-                            }
-                        }
+                        TopicRowCard(topic.name ?: "موضوع", topic.questions?.size ?: 0) { onTopicClick(topic.name ?: "") }
                     }
                     }
                 }
             }
+        }
+    }
+}
+
+/** One compact topic row card of [TopicSelectionScreen] (extracted
+ * for the tablet two-column grid — the same card in both layouts). */
+@Composable
+private fun TopicRowCard(name: String, questionCount: Int, onClick: () -> Unit) {
+    LibCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp, max = 76.dp),
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                name,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                "($questionCount سؤال)",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
         }
     }
 }

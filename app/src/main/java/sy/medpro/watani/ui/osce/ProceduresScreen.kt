@@ -35,7 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.ProcedureDto
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
+import sy.medpro.watani.ui.isExpandedWidth
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.skills.SkillsProgress
 import sy.medpro.watani.ui.theme.brandInk
 
@@ -166,15 +170,41 @@ private fun ProceduresList(procedures: List<ProcedureDto>, onOpen: (ProcedureDto
             item(key = "cat_$category") {
                 Text(category, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk(), modifier = Modifier.padding(top = 4.dp))
             }
-            items(list, key = { it.id ?: it.ar ?: "" }) { proc ->
-                val best = remember(changes, proc.id) {
-                    proc.id?.let { SkillsProgress.bestProcedurePercent(context, it) } ?: -1
+            // Tablet 1.2.75: two cards per row at ≥600 dp
+            // (chunked rows inside each category group).
+            if (isMediumWidth()) {
+                val rows = list.chunked(2)
+                items(rows, key = { it.first().id ?: it.first().ar ?: "" }) { row ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        row.forEach { proc ->
+                            val best = remember(changes, proc.id) {
+                                proc.id?.let { SkillsProgress.bestProcedurePercent(context, it) } ?: -1
+                            }
+                            Box(modifier = Modifier.weight(1f)) {
+                                ProcedureListRow(
+                                    proc = proc,
+                                    best = best,
+                                    onOpen = { onOpen(proc) }
+                                )
+                            }
+                        }
+                        if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
-                ProcedureListRow(
-                    proc = proc,
-                    best = best,
-                    onOpen = { onOpen(proc) }
-                )
+            } else {
+                items(list, key = { it.id ?: it.ar ?: "" }) { proc ->
+                    val best = remember(changes, proc.id) {
+                        proc.id?.let { SkillsProgress.bestProcedurePercent(context, it) } ?: -1
+                    }
+                    ProcedureListRow(
+                        proc = proc,
+                        best = best,
+                        onOpen = { onOpen(proc) }
+                    )
+                }
             }
         }
     }
@@ -209,6 +239,9 @@ private fun ProcedureDetail(
     onStartTrain: () -> Unit,
     onBackToList: () -> Unit
 ) {
+    // Tablet 1.2.75: the detail reads at READING_MAX (880 dp),
+    // centred — the bullet sections no longer stretch edge to edge.
+    CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -235,6 +268,7 @@ private fun ProcedureDetail(
             ProcedureDetailActions(onStartTrain = onStartTrain, onBackToList = onBackToList)
         }
     }
+    }
 }
 
 @Composable
@@ -253,7 +287,43 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
         }
 
         val score = trainer.result
-        if (score == null) {
+        if (score == null && isExpandedWidth()) {
+            // Tablet 1.2.75: two panes — the placed sequence on
+            // the left, the step pool on the right — with the
+            // check button fixed below both panes.
+            item {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    androidx.compose.foundation.lazy.LazyColumn(
+                        modifier = Modifier.weight(1f).height(520.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        placedStepItems(
+                            placed = trainer.placed,
+                            total = trainer.total,
+                            onUnplace = { step -> trainer.unplace(step) }
+                        )
+                    }
+                    androidx.compose.foundation.lazy.LazyColumn(
+                        modifier = Modifier.weight(1f).height(520.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        poolStepItems(
+                            pool = trainer.pool,
+                            onPlace = { step -> trainer.place(step) }
+                        )
+                    }
+                }
+            }
+            item {
+                TrainerCheckButton(
+                    enabled = trainer.placed.size == trainer.total && trainer.total > 0,
+                    onCheck = { trainer.check(context) }
+                )
+            }
+        } else if (score == null) {
             placedStepItems(
                 placed = trainer.placed,
                 total = trainer.total,

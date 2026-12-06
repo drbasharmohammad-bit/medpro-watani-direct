@@ -11,8 +11,9 @@ import org.junit.Test
  * exercised here; what these tests pin is the matching contract the
  * reader relies on: vocalized and unvocalized text meet after
  * normalization, a hit's word range covers the whole matched phrase
- * (even mid-word edges), every occurrence is reported, and a phrase
- * split across a page break never matches.
+ * (even mid-word edges), every occurrence is reported, and — since
+ * 1.2.75 (P1-6) — a phrase split across a page break DOES match,
+ * as one cross-page hit the reader draws on both pages.
  */
 class PdfTextEngineTest {
 
@@ -109,12 +110,24 @@ class PdfTextEngineTest {
     }
 
     @Test
-    fun searchNeverCrossesPageBoundaries() {
+    fun searchMatchesPhraseAcrossPageBreak() {
+        // (1.2.75, P1-6) The old contract — a split phrase never
+        // matches — is gone: the search runs over one global word
+        // stream, so «قصور القلب» straddling pages 0–1 is ONE hit
+        // whose head page contributes its tail words and whose tail
+        // page contributes its head words.
         val index = indexOf(
             page(0, "نهاية", "قصور"),
             page(1, "القلب", "بداية")
         )
-        assertTrue(PdfTextEngine.search(index, "قصور القلب").isEmpty())
+        assertEquals(
+            listOf(
+                SearchHit(page = 0, wordStart = 1, wordEnd = 1, endPage = 1, endWord = 0)
+            ),
+            PdfTextEngine.search(index, "قصور القلب")
+        )
+        val hit = PdfTextEngine.search(index, "قصور القلب").single()
+        assertTrue(hit.crossesPages)
         // Each half still finds its own page, with the page's number.
         assertEquals(
             listOf(SearchHit(page = 0, wordStart = 1, wordEnd = 1)),
@@ -124,6 +137,60 @@ class PdfTextEngineTest {
             listOf(SearchHit(page = 1, wordStart = 0, wordEnd = 0)),
             PdfTextEngine.search(index, "القلب")
         )
+    }
+
+    @Test
+    fun snippetForShowsContextAroundSamePageHit() {
+        val index = indexOf(page(0, "قبل", "قصور", "القلب", "بعد", "كلمات", "أخرى", "هنا"))
+        val hit = PdfTextEngine.search(index, "قصور القلب").single()
+        assertEquals(
+            "قبل قصور القلب بعد كلمات أخرى هنا",
+            PdfTextEngine.snippetFor(index, hit)
+        )
+        // A narrow window trims both sides and marks the cut.
+        assertEquals(
+            "قبل قصور القلب بعد …",
+            PdfTextEngine.snippetFor(index, hit, contextWords = 1)
+        )
+    }
+
+    @Test
+    fun snippetForJoinsBothPagesOfCrossPageHit() {
+        val index = indexOf(
+            page(0, "نهاية", "قصور"),
+            page(1, "القلب", "بداية")
+        )
+        val hit = PdfTextEngine.search(index, "قصور القلب").single()
+        assertTrue(hit.crossesPages)
+        assertEquals(
+            "نهاية قصور القلب …",
+            PdfTextEngine.snippetFor(index, hit)
+        )
+    }
+
+    @Test
+    fun reflowParagraphsGroupsLinesAndBreaksOnBlankLine() {
+        // Four lines, the last separated by a wide gap: the first
+        // three lines are one paragraph, the last its own.
+        fun w(text: String, x: Float, y: Float) =
+            WordBox(text = text, x0 = x, y0 = y, x1 = x + 0.1f, y1 = y + 0.05f)
+        val words = listOf(
+            w("سطر", 0f, 0f), w("أول", 0.2f, 0f),
+            w("سطر", 0f, 0.1f), w("ثان", 0.2f, 0.1f),
+            w("سطر", 0f, 0.2f), w("ثالث", 0.2f, 0.2f),
+            w("فقرة", 0f, 0.5f), w("جديدة", 0.2f, 0.5f)
+        )
+        assertEquals(
+            listOf("سطر أول سطر ثان سطر ثالث", "فقرة جديدة"),
+            PdfTextEngine.reflowParagraphs(words)
+        )
+    }
+
+    @Test
+    fun reflowParagraphsHandlesDegenerateInput() {
+        assertEquals(emptyList<String>(), PdfTextEngine.reflowParagraphs(emptyList()))
+        val one = listOf(WordBox(text = "كلمة", x0 = 0f, y0 = 0f, x1 = 0.1f, y1 = 0.05f))
+        assertEquals(listOf("كلمة"), PdfTextEngine.reflowParagraphs(one))
     }
 
     @Test

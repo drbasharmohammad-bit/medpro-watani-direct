@@ -142,8 +142,111 @@ object PdfiumTextEngine {
                 words = extractPageWords(document, index, size)
             )
         }
-        return BookTextIndex(pages = pages, outline = extractOutline(document))
+        return BookTextIndex(pages = pages, outline = extractOutlineSync(document))
     }
+
+    /**
+     * The words of ONE page (1.2.75, P1-4 lazy extraction): the same
+     * FPDFText read [extractPageWords] does, but as a single
+     * PdfiumGate acquisition — so a render queued behind it waits
+     * for one page, never for the whole book. The caller drives the
+     * order (visible page first) and the progress reporting.
+     */
+    suspend fun extractPage(
+        document: PdfDocument,
+        pageIndex: Int,
+        size: PdfPagePoints
+    ): List<WordBox> = PdfiumGate.run {
+        extractPageWords(document, pageIndex, size)
+    }
+
+    /** The document outline on its own (1.2.75, P1-4): cheap, so
+     * the lazy loader reports it before any page text — the outline
+     * button stops waiting on the whole book. */
+    suspend fun extractOutline(document: PdfDocument): List<OutlineItem> =
+        PdfiumGate.run { extractOutlineSync(document) }
+
+    /**
+     * Lazy, progressive load (1.2.75, P1-4): the replacement for
+     * the whole-book [load] inside the reader. The encrypted disk
+     * cache is still the fast path when present (reported whole at
+     * once); otherwise pages extract one gate acquisition at a
+     * time — [startPage] first, then the rest in order — and each
+     * finished page is reported through [onProgress] as a growing
+     * [BookTextIndex] (unextracted pages carry empty word lists,
+     * so search/highlight work on the pages that exist already).
+     * Between two page acquisitions the gate is free, so a visible
+     * page's render — which also takes the gate — interleaves
+     * instead of queueing behind a whole-book walk: the visible
+     * page always renders first, extraction never freezes it.
+     * The cache is written only once the walk completes, exactly
+     * as [load] wrote it. Null on ANY failure of the outline or
+     * the cache read (the caller then falls back to PDFBox, same
+     * policy as before); a single failed page contributes no words
+     * instead of failing the book.
+     */
+    suspend fun loadProgressive(
+        context: Context,
+        file: File,
+        document: PdfDocument,
+        pageSizes: List<PdfPagePoints>,
+        startPage: Int,
+        onProgress: (BookTextIndex, Int, Int) -> Unit
+    ): BookTextIndex? =
+        withContext(Dispatchers.IO) {
+            try {
+                val adapter = moshi.adapter(BookTextIndex::class.java)
+                val cached = cacheFile(context, file)
+                if (cached.isFile) {
+                    try {
+                        val text = SectionCacheCrypto.readText(context, cached)
+                        if (text != null) {
+                            adapter.fromJson(text)?.let {
+                                onProgress(it, pageSizes.size, pageSizes.size)
+                                return@withContext it
+                            }
+                        }
+                    } catch (_: Exception) {
+                        // Corrupt cache entry: fall through and re-extract.
+                    }
+                }
+                val total = pageSizes.size
+                if (total <= 0) return@withContext null
+                val outline = extractOutline(document)
+                val filled = arrayOfNulls<List<WordBox>>(total)
+                val order = ArrayList<Int>(total)
+                val start = startPage.coerceIn(0, total - 1)
+                order += start
+                for (i in 0 until total) if (i != start) order += i
+                var done = 0
+                for (page in order) {
+                    filled[page] = extractPage(document, page, pageSizes[page])
+                    done++
+                    val snapshot = BookTextIndex(
+                        pages = (0 until total).map { p ->
+                            PageText(page = p, words = filled[p].orEmpty())
+                        },
+                        outline = outline
+                    )
+                    onProgress(snapshot, done, total)
+                }
+                val extracted = BookTextIndex(
+                    pages = (0 until total).map { p ->
+                        PageText(page = p, words = filled[p].orEmpty())
+                    },
+                    outline = outline
+                )
+                try {
+                    cached.parentFile?.mkdirs()
+                    SectionCacheCrypto.writeText(cached, adapter.toJson(extracted))
+                } catch (_: Exception) {
+                    // An unwritable cache must not lose the extraction.
+                }
+                extracted
+            } catch (_: Exception) {
+                null
+            }
+        }
 
     /**
      * One page's words: open the page and its text page, read
@@ -236,7 +339,7 @@ object PdfiumTextEngine {
      * broken outline yields whatever was collected (usually
      * the empty list) instead of failing the index.
      */
-    private fun extractOutline(document: PdfDocument): List<OutlineItem> {
+    private fun extractOutlineSync(document: PdfDocument): List<OutlineItem> {
         val out = ArrayList<OutlineItem>()
         runCatching {
             flattenBookmarks(document.getTableOfContents(), 0, out)

@@ -45,7 +45,11 @@ import java.io.File
  * success it stays open for the document's lifetime (PDFium
  * reads through it) and closes after the document on dispose.
  */
-internal suspend fun openPdfBook(context: Context, pdfFile: File): OpenedBook {
+internal suspend fun openPdfBook(
+    context: Context,
+    pdfFile: File,
+    password: String? = null
+): OpenedBook {
     // (1.2.54): the open is a native FPDF entry too —
     // it takes the global PdfiumGate like every other
     // one, so a previous book's still-draining text
@@ -57,7 +61,16 @@ internal suspend fun openPdfBook(context: Context, pdfFile: File): OpenedBook {
         var handedOff = false
         try {
             val core = PdfiumCore(context)
-            val doc = core.newDocument(fd)
+            // (1.2.75, P1-7 password) A locked book makes the
+            // binding throw its password exception; the caller
+            // reads the failure's class name and prompts the
+            // student, then retries here with the typed password.
+            // The password itself is never stored anywhere.
+            val doc = if (password.isNullOrEmpty()) {
+                core.newDocument(fd)
+            } else {
+                core.newDocument(fd, password)
+            }
             val count = doc.getPageCount()
             val sizes = if (count > 0) {
                 // Page sizes in points (build
@@ -148,6 +161,30 @@ internal suspend fun closePdfBook(docToClose: Any?, fdToClose: ParcelFileDescrip
 }
 
 /**
+ * True when an open failure is the binding's password failure
+ * (1.2.75, P1-7): detected by the exception's class name, never by
+ * importing the binding's exception type — the check must keep
+ * compiling whatever the pinned binding ships. A password failure
+ * is the ONLY open failure that prompts the student; every other
+ * failure is the generic open error, as before.
+ */
+internal fun isPdfPasswordFailure(failure: Throwable): Boolean {
+    var current: Throwable? = failure
+    while (current != null) {
+        val name = current.javaClass.simpleName
+        if (name == "PdfPasswordException") return true
+        val message = current.message.orEmpty()
+        if (name.contains("Password", ignoreCase = true) &&
+            message.contains("password", ignoreCase = true)
+        ) {
+            return true
+        }
+        current = current.cause
+    }
+    return false
+}
+
+/**
  * The PDFium pass of the text-layer extraction (1.2.52),
  * moved verbatim from the text-layer effect in
  * PdfViewerEffects.kt: the document arrives as Any? (the
@@ -166,5 +203,29 @@ internal suspend fun loadPdfiumTextIndex(
     val doc = pdfiumDoc as? PdfDocument ?: return null
     return runCatching {
         PdfiumTextEngine.load(context, pdfFile, doc, pageSizesPt)
+    }.getOrNull()
+}
+
+/**
+ * The LAZY PDFium pass (1.2.75, P1-4): same document handling as
+ * [loadPdfiumTextIndex], but the extraction runs page by page
+ * through [PdfiumTextEngine.loadProgressive] — [startPage] first —
+ * reporting each finished page through [onProgress]. The caller
+ * keeps the whole-book [loadPdfiumTextIndex] path only as the
+ * fallback's complement (it is still the PDFBox fallback's
+ * trigger: a lazy pass that yields nothing usable still falls
+ * back, exactly as before).
+ */
+internal suspend fun loadPdfiumTextIndexProgressive(
+    context: Context,
+    pdfFile: File,
+    pdfiumDoc: Any?,
+    pageSizesPt: List<PdfPagePoints>,
+    startPage: Int,
+    onProgress: (BookTextIndex, Int, Int) -> Unit
+): BookTextIndex? {
+    val doc = pdfiumDoc as? PdfDocument ?: return null
+    return runCatching {
+        PdfiumTextEngine.loadProgressive(context, pdfFile, doc, pageSizesPt, startPage, onProgress)
     }.getOrNull()
 }

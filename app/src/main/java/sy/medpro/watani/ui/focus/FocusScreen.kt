@@ -170,17 +170,30 @@ fun FocusScreen() {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        if (maxWidth > maxHeight) {
+        // Tablet 1.2.75: the two-pane layout is chosen by WIDTH
+        // (≥840 dp) in either orientation, not by orientation
+        // alone — a portrait tablet gets the side-by-side panes
+        // too. A short landscape window keeps the two-pane layout
+        // as before (the ring would not fit stacked in 360 dp of
+        // height), so the old orientation case survives as a
+        // fallback, not as the rule.
+        val twoPanes = maxWidth >= 840.dp || maxWidth > maxHeight
+        if (twoPanes) {
             // الوضع الأفقي: لوحتان جنبًا إلى جنب. الحلقة تُقاس من
             // الارتفاع المتاح فتظهر كاملة بأرقامها، والتحكّم
             // والإحصاءات بلوحة تمرير مستقلة — لا قصّ ولا تغطية.
             // (يُلتقط الارتفاع هنا بنطاق القيود نفسه: داخل لامبدا
             // الصف لا يعود مستقبِل القيود الضمني متاحًا.)
+            // على التابلت العريض تكبر الحلقة حتى 320dp.
+            val ringMax = if (maxWidth >= 840.dp) 320.dp else FOCUS_RING_MAX_DP.dp
             val ringSize = (maxHeight - FOCUS_RING_HEADER_RESERVE_DP.dp)
-                .coerceIn(FOCUS_RING_MIN_DP.dp, FOCUS_RING_MAX_DP.dp)
+                .coerceIn(FOCUS_RING_MIN_DP.dp, ringMax)
             FocusLandscapePane(state, context, visuals.copy(ringSize = ringSize), callbacks, selectedSubject)
         } else {
-            FocusPortraitPane(state, context, visuals, callbacks, selectedSubject)
+            // Tablet 1.2.75: the portrait ring grows to ~320 dp on
+            // medium windows (≥600 dp) instead of 248 dp.
+            val portraitRing = if (maxWidth >= 600.dp) 320.dp else FOCUS_RING_MAX_DP.dp
+            FocusPortraitPane(state, context, visuals.copy(ringSize = portraitRing), callbacks, selectedSubject)
         }
     }
 }

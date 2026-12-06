@@ -87,4 +87,40 @@ class ReaderScrollMathTest {
     fun currentPageOfNothingVisibleIsTheStackStart() {
         assertEquals(0, ReaderScrollMath.currentPageFromVisible(emptyList()))
     }
+
+    // ---- Two-page spread (1.2.75, P2-1 / tablet 15) ----
+
+    @Test
+    fun spreadRowCountPairsPages() {
+        assertEquals(0, ReaderScrollMath.spreadRowCount(0))
+        assertEquals(1, ReaderScrollMath.spreadRowCount(1))
+        assertEquals(1, ReaderScrollMath.spreadRowCount(2))
+        assertEquals(3, ReaderScrollMath.spreadRowCount(5))
+        assertEquals(3, ReaderScrollMath.spreadRowCount(6))
+    }
+
+    @Test
+    fun spreadRowForPagePairsAdjacentPages() {
+        assertEquals(0, ReaderScrollMath.spreadRowForPage(0))
+        assertEquals(0, ReaderScrollMath.spreadRowForPage(1))
+        assertEquals(1, ReaderScrollMath.spreadRowForPage(2))
+        assertEquals(2, ReaderScrollMath.spreadRowForPage(5))
+    }
+
+    @Test
+    fun spreadPagesForRowListsOneOrTwoPages() {
+        assertEquals(listOf(0, 1), ReaderScrollMath.spreadPagesForRow(0, 5))
+        assertEquals(listOf(2, 3), ReaderScrollMath.spreadPagesForRow(1, 5))
+        // A lone last page gets a row of its own — never stretched.
+        assertEquals(listOf(4), ReaderScrollMath.spreadPagesForRow(2, 5))
+        assertEquals(emptyList<Int>(), ReaderScrollMath.spreadPagesForRow(3, 5))
+        assertEquals(emptyList<Int>(), ReaderScrollMath.spreadPagesForRow(0, 0))
+    }
+
+    @Test
+    fun spreadCurrentPageIsFirstPageOfDominantRow() {
+        val slices = listOf(VisibleSlice(0, 100), VisibleSlice(1, 500))
+        assertEquals(2, ReaderScrollMath.spreadCurrentPageFromVisible(slices, 5))
+        assertEquals(0, ReaderScrollMath.spreadCurrentPageFromVisible(emptyList(), 5))
+    }
 }

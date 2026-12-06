@@ -47,6 +47,10 @@ import sy.medpro.watani.data.DavidsonChapterDto
 import sy.medpro.watani.data.DavidsonIndexDto
 import sy.medpro.watani.data.DavidsonLayerDto
 import sy.medpro.watani.data.DavidsonStore
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
+import sy.medpro.watani.ui.gridColumns
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.RoseSurface
 import sy.medpro.watani.ui.theme.SuccessGreen
@@ -251,6 +255,10 @@ private fun davMapSections(index: DavidsonIndexDto): List<Pair<String?, List<Dav
 @Composable
 private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
     val strings = model.strings
+    // Tablet 1.2.75: the track map is centred under CONTENT_MAX and
+    // the chapter cards flow in a grid (2/3/4 columns by width)
+    // instead of one ~1248 dp strip per chapter.
+    CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -284,14 +292,36 @@ private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
             if (sectionTitle != null) {
                 item { DavMapSectionTitle(sectionTitle) }
             }
-            items(chapters) { chapterDto ->
-                val cardData = davChapterCardData(model.store, model.lang, strings, chapterDto, data.layers)
-                DavChapterCard(data = cardData, strings = strings) {
-                    cardData.chapter?.let { model.onNavigate(DavDest.Chapter(model.lang, it)) }
+            if (isMediumWidth()) {
+                val columns = gridColumns()
+                val rows = chapters.chunked(columns)
+                items(rows, key = { it.first().chapter?.toString() ?: it.first().chapterTitle ?: "" }) { row ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        row.forEach { chapterDto ->
+                            val cardData = davChapterCardData(model.store, model.lang, strings, chapterDto, data.layers)
+                            Box(modifier = Modifier.weight(1f)) {
+                                DavChapterCard(data = cardData, strings = strings) {
+                                    cardData.chapter?.let { model.onNavigate(DavDest.Chapter(model.lang, it)) }
+                                }
+                            }
+                        }
+                        repeat(columns - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+                    }
+                }
+            } else {
+                items(chapters) { chapterDto ->
+                    val cardData = davChapterCardData(model.store, model.lang, strings, chapterDto, data.layers)
+                    DavChapterCard(data = cardData, strings = strings) {
+                        cardData.chapter?.let { model.onNavigate(DavDest.Chapter(model.lang, it)) }
+                    }
                 }
             }
         }
         item { Spacer(Modifier.height(20.dp)) }
+    }
     }
 }
 

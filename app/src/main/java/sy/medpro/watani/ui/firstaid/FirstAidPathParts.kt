@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import sy.medpro.watani.ui.isExpandedWidth
 import androidx.compose.runtime.remember
 import sy.medpro.watani.data.FirstAidIndexDto
 import sy.medpro.watani.data.FirstAidUnitSummaryDto
@@ -73,6 +74,7 @@ internal fun FaPathProgressCard(doneCount: Int, total: Int, currentSystemAr: Str
 
 /** The systems list of the path screen (wide = two columns, narrow =
  * one), extracted verbatim from FirstAidPathScreen in batch 5.4. */
+@Composable
 internal fun LazyListScope.faSystemItems(
     systems: List<sy.medpro.watani.data.FirstAidSystemDto>,
     wide: Boolean,
@@ -80,19 +82,28 @@ internal fun LazyListScope.faSystemItems(
     flags: FaPathFlags,
     callbacks: FaPathCallbacks
 ) {
-    if (wide) {
-        items(systems.chunked(2).size) { pairIndex ->
+    // Tablet 1.2.75: three columns at ≥840 dp, two at ≥600 dp,
+    // one on phones — the Path destination already runs under
+    // the wider CONTENT_MAX cap, so the third column has room.
+    val columns = when {
+        isExpandedWidth() -> 3
+        wide -> 2
+        else -> 1
+    }
+    if (columns > 1) {
+        val rows = systems.chunked(columns)
+        items(rows.size) { rowIndex ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                systems.chunked(2)[pairIndex].forEach { system ->
+                rows[rowIndex].forEach { system ->
                     Box(modifier = Modifier.weight(1f)) {
                         FaSystemBlock(context, flags, system, callbacks)
                     }
                 }
-                if (systems.chunked(2)[pairIndex].size == 1) {
+                repeat(columns - rows[rowIndex].size) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }

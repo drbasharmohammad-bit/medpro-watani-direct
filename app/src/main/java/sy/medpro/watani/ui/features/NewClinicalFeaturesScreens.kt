@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -45,6 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
+import sy.medpro.watani.ui.isExpandedWidth
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.clinical.calcSpecs
 import sy.medpro.watani.ui.clinical.CalcSpec
 import sy.medpro.watani.ui.clinical.scoreSpecIds
@@ -82,6 +85,32 @@ fun AbgLabScreen(onBack: () -> Unit) {
                 Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("اختبار الغازات (Quiz)", fontWeight = FontWeight.Bold) })
             }
             if (selectedTab == 0) {
+                // Tablet 1.2.75: on expanded windows the sliders sit
+                // left and the interpretation card right, instead of
+                // one stacked column — the student keeps the result
+                // visible while moving a slider.
+                if (isExpandedWidth()) {
+                    Row(modifier = Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(
+                            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            AbgHeaderCard()
+                            AbgSlidersCard(inputs)
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            AbgInterpretationCard(
+                                anionGap = anionGap,
+                                primaryDisorder = primaryDisorder,
+                                anionGapStatus = anionGapStatus,
+                                ph = inputs.ph
+                            )
+                        }
+                    }
+                } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -97,6 +126,7 @@ fun AbgLabScreen(onBack: () -> Unit) {
                             ph = inputs.ph
                         )
                     }
+                }
                 }
             } else {
                 LabQuizTab(cases = abgQuizCases)
@@ -363,21 +393,48 @@ private fun CalculatorsDirectoryScreen(
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
-            items(visibleEntries, key = { it.key }) { entry ->
-                val title = entry.titleAr ?: specsById[entry.key]?.titleAr ?: entry.key
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    modifier = Modifier.fillMaxWidth().clickable { onOpenTool(entry.key) }
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(entry.shortDescriptionAr, fontSize = 13.sp, lineHeight = 20.sp)
+            // Tablet 1.2.75: two columns at ≥600 dp (chunked rows
+            // inside the LazyColumn, so the header and chips stay
+            // above the grid); one column on phones, unchanged.
+            if (isMediumWidth()) {
+                val rows = visibleEntries.chunked(2)
+                items(rows, key = { it.first().key }) { row ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        row.forEach { entry ->
+                            val title = entry.titleAr ?: specsById[entry.key]?.titleAr ?: entry.key
+                            Box(modifier = Modifier.weight(1f)) {
+                                CalcDirectoryCard(title, entry.shortDescriptionAr) { onOpenTool(entry.key) }
+                            }
+                        }
+                        if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
                     }
                 }
+            } else {
+            items(visibleEntries, key = { it.key }) { entry ->
+                val title = entry.titleAr ?: specsById[entry.key]?.titleAr ?: entry.key
+                CalcDirectoryCard(title, entry.shortDescriptionAr) { onOpenTool(entry.key) }
             }
+            }
+        }
+    }
+}
+
+/** One calculator directory card (title + one-line description). */
+@Composable
+private fun CalcDirectoryCard(title: String, description: String, onOpen: () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth().clickable { onOpen() }
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(description, fontSize = 13.sp, lineHeight = 20.sp)
         }
     }
 }

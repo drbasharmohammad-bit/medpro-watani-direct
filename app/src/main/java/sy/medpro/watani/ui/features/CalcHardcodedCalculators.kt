@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.lineColor
 
@@ -72,16 +75,55 @@ internal fun HardcodedCalcDetailScreen(toolKey: String, onBack: () -> Unit) {
 
 @Composable
 private fun ScoreResultCard(scoreText: String, band: String, action: String) {
+    // Tablet 1.2.75: the result card is capped at 720 dp and centred
+    // instead of stretching across a tablet.
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f)),
         border = BorderStroke(1.dp, lineColor()),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("النتيجة: $scoreText", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = brandInk())
             Text("التصنيف: $band", fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(action, fontSize = 13.sp, lineHeight = 20.sp)
+        }
+    }
+    }
+}
+
+/** One check row's data, so [CheckRowsGrid] can lay rows out. */
+private class CheckRowSpec(
+    val label: String,
+    val points: String,
+    val checked: Boolean,
+    val onToggle: (Boolean) -> Unit
+)
+
+/**
+ * Tablet 1.2.75: the check rows of the hardcoded scores render two
+ * per row at ≥600 dp (chunked rows) and one per row on phones —
+ * the same rows, the same order, the same state.
+ */
+@Composable
+private fun CheckRowsGrid(specs: List<CheckRowSpec>) {
+    if (isMediumWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            specs.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { spec ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            CheckRow(spec.label, spec.points, spec.checked, spec.onToggle)
+                        }
+                    }
+                    if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    } else {
+        specs.forEach { spec ->
+            CheckRow(spec.label, spec.points, spec.checked, spec.onToggle)
         }
     }
 }
@@ -126,9 +168,9 @@ private fun WellsDvtCalculator() {
     val twoTier = if (score >= 2) "مرجح (Likely)" else "غير مرجح (Unlikely)"
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("معيار Wells لخثار الأوردة العميقة (Wells DVT) — اختر الموجود لدى المريض:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-        labels.forEachIndexed { idx, (label, pts) ->
-            CheckRow(label, if (pts >= 0) "+$pts" else "$pts", checked[idx]) { checked[idx] = it }
-        }
+        CheckRowsGrid(labels.mapIndexed { idx, (label, pts) ->
+            CheckRowSpec(label, if (pts >= 0) "+$pts" else "$pts", checked[idx]) { checked[idx] = it }
+        })
         ScoreResultCard("$score", "$band — النموذج ثنائي المستوى: $twoTier", action)
         Text(
             "المصدر: Wells et al., Lancet 1997 / Wells 2003 (ثلاثي المستوى: ≤0 منخفض، 1-2 متوسط، ≥3 مرتفع؛ ثنائي " +
@@ -161,10 +203,10 @@ private fun WellsPeCalculator() {
     val twoTier = if (score > WELLS_PE_TWO_TIER_THRESHOLD) "مرجح (Likely)" else "غير مرجح (Unlikely)"
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("معيار Wells للانصمام الرئوي (Wells PE) — اختر الموجود لدى المريض:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-        labels.forEachIndexed { idx, (label, pts) ->
+        CheckRowsGrid(labels.mapIndexed { idx, (label, pts) ->
             val ptsText = if (pts % 1.0 == 0.0) "+${pts.toInt()}" else "+$pts"
-            CheckRow(label, ptsText, checked[idx]) { checked[idx] = it }
-        }
+            CheckRowSpec(label, ptsText, checked[idx]) { checked[idx] = it }
+        })
         ScoreResultCard(scoreText, "$band — النموذج ثنائي المستوى: $twoTier", action)
         Text(
             "المصدر: Wells et al., Thromb Haemost 2000 (ثلاثي المستوى: <2 منخفض، 2-6 متوسط، >6 مرتفع؛ ثنائي المستوى: " +
@@ -205,24 +247,43 @@ private fun GcsCalculator() {
     val total = if (eye != null && verbal != null && motor != null) eye!! + verbal!! + motor!! else null
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("مقياس غلاسكو للغيبوبة (GCS) — اختر أفضل استجابة في كل محور:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-        GcsRadioGroup("الاستجابة العينية (1-4)", listOf("لا يفتح عينيه (1)", "للألم (2)", "للصوت (3)", "تلقائيًا (4)"), eye ?: 0) { eye = it }
-        GcsRadioGroup(
-            "الاستجابة اللفظية (1-5)",
-            listOf("لا استجابة (1)", "أصوات غير مفهومة (2)", "كلمات غير مناسبة (3)", "مرتبك (4)", "موجه (5)"),
-            verbal ?: 0
-        ) { verbal = it }
-        GcsRadioGroup(
-            "الاستجابة الحركية (1-6)",
-            listOf(
-                "لا استجابة (1)",
-                "بسط (2)",
-                "انثناء شاذ (3)",
-                "انسحاب من الألم (4)",
-                "يحدد الألم (5)",
-                "يطيع الأوامر (6)"
-            ),
-            motor ?: 0
-        ) { motor = it }
+        // Tablet 1.2.75: the three GCS axes sit side by side at
+        // ≥600 dp instead of one long stacked column.
+        val eyeGroup: @Composable () -> Unit = {
+            GcsRadioGroup("الاستجابة العينية (1-4)", listOf("لا يفتح عينيه (1)", "للألم (2)", "للصوت (3)", "تلقائيًا (4)"), eye ?: 0) { eye = it }
+        }
+        val verbalGroup: @Composable () -> Unit = {
+            GcsRadioGroup(
+                "الاستجابة اللفظية (1-5)",
+                listOf("لا استجابة (1)", "أصوات غير مفهومة (2)", "كلمات غير مناسبة (3)", "مرتبك (4)", "موجه (5)"),
+                verbal ?: 0
+            ) { verbal = it }
+        }
+        val motorGroup: @Composable () -> Unit = {
+            GcsRadioGroup(
+                "الاستجابة الحركية (1-6)",
+                listOf(
+                    "لا استجابة (1)",
+                    "بسط (2)",
+                    "انثناء شاذ (3)",
+                    "انسحاب من الألم (4)",
+                    "يحدد الألم (5)",
+                    "يطيع الأوامر (6)"
+                ),
+                motor ?: 0
+            ) { motor = it }
+        }
+        if (isMediumWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Box(modifier = Modifier.weight(1f)) { eyeGroup() }
+                Box(modifier = Modifier.weight(1f)) { verbalGroup() }
+                Box(modifier = Modifier.weight(1f)) { motorGroup() }
+            }
+        } else {
+            eyeGroup()
+            verbalGroup()
+            motorGroup()
+        }
         if (total != null) {
             val (band, action) = when (total) {
                 in GCS_MILD_MIN..GCS_MILD_MAX -> "إصابة خفيفة" to "مراقبة وتصوير حسب الموجودات؛ إعادة التقييم المتكررة."
@@ -254,12 +315,16 @@ private fun ChaCalculator() {
     val recommendation = chaRecommendation(female, score)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("مقياس CHA2DS2-VASc (رجفان أذيني) — اختر الموجود لدى المريض:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-        CheckRow("قصور قلب احتقاني أو خلل وظيفة بطين أيسر (C)" , "+1", chf) { chf = it }
-        CheckRow("ارتفاع ضغط الدم (H)", "+1", htn) { htn = it }
-        CheckRow("داء سكري (D)", "+1", dm) { dm = it }
-        CheckRow("سكتة دماغية أو نوبة إقفارية عابرة أو انصمام جهازي سابق (S2)", "+2", stroke) { stroke = it }
-        CheckRow("مرض وعائي (احتشاء سابق أو مرض شرياني محيطي أو لويحة أبهرية) (V)", "+1", vascular) { vascular = it }
-        CheckRow("الجنس أنثى (Sc)", "+1", female) { female = it }
+        CheckRowsGrid(
+            listOf(
+                CheckRowSpec("قصور قلب احتقاني أو خلل وظيفة بطين أيسر (C)", "+1", chf) { chf = it },
+                CheckRowSpec("ارتفاع ضغط الدم (H)", "+1", htn) { htn = it },
+                CheckRowSpec("داء سكري (D)", "+1", dm) { dm = it },
+                CheckRowSpec("سكتة دماغية أو نوبة إقفارية عابرة أو انصمام جهازي سابق (S2)", "+2", stroke) { stroke = it },
+                CheckRowSpec("مرض وعائي (احتشاء سابق أو مرض شرياني محيطي أو لويحة أبهرية) (V)", "+1", vascular) { vascular = it },
+                CheckRowSpec("الجنس أنثى (Sc)", "+1", female) { female = it }
+            )
+        )
         Text("الفئة العمرية (A):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
         Row(modifier = Modifier.fillMaxWidth().clickable { ageGroup = 0 }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected = ageGroup == 0, onClick = { ageGroup = 0 })

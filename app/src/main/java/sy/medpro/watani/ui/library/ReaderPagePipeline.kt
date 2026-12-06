@@ -54,12 +54,26 @@ object ReaderPagePipeline {
      * enough to read, small enough to land immediately. */
     const val FAST_MAX_PIXELS = 700_000
 
+    /** (1.2.75, P0-2 thumbnails) A thumbnail never renders wider
+     * than this, on any screen — it is a navigation aid, not a
+     * reading surface — and its pixel budget keeps a whole strip
+     * of them cheaper than one fast paint. */
+    const val THUMB_TARGET_MAX_WIDTH_PX = 180
+    const val THUMB_MAX_PIXELS = 120_000
+
+    /** How many thumbnails the strip/grid keeps in memory: small
+     * bitmaps, but a 500-page book must still not hold them all. */
+    const val THUMB_CACHE_MAX = 32
+
     /** The fast paint never renders wider than this, on any
      * screen — the full stage carries the real resolution. */
     const val FAST_TARGET_MAX_WIDTH_PX = 900
 
-    /** The two render stages of a page, in order. */
-    enum class Stage { FAST, FULL }
+    /** The three render stages of a page, in order. THUMB is the
+     * navigation stage (P0-2): it renders through the same bounded
+     * attempt as FAST/FULL, but it is terminal — a failed thumbnail
+     * simply leaves that cell empty instead of failing the page. */
+    enum class Stage { FAST, FULL, THUMB }
 
     /** Target pixel width for the FAST paint of a page shown
      * in a box [boxWidthPx] wide; 0 when unmeasured (the
@@ -67,11 +81,16 @@ object ReaderPagePipeline {
     fun fastTargetWidthPx(boxWidthPx: Int): Int =
         if (boxWidthPx > 0) minOf(boxWidthPx, FAST_TARGET_MAX_WIDTH_PX) else 0
 
+    /** Target pixel width for a THUMB render: fixed, independent
+     * of the box — thumbnails are one size everywhere. */
+    fun thumbTargetWidthPx(): Int = THUMB_TARGET_MAX_WIDTH_PX
+
     /** The stage that follows a failed [stage], or null when
      * the chain is exhausted and the page must resolve to
      * its failure state. */
     fun stageAfter(stage: Stage): Stage? = when (stage) {
         Stage.FAST -> Stage.FULL
         Stage.FULL -> null
+        Stage.THUMB -> null
     }
 }

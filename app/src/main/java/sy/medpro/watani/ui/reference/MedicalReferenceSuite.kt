@@ -8,10 +8,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -52,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.BundledJsonContent
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
+import sy.medpro.watani.ui.isExpandedWidth
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
 import sy.medpro.watani.ui.theme.MaroonPrimary
@@ -156,6 +161,50 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
         title = "خوارزميات التدبير السريري والتشخيص التفريقي",
         onBack = onBack
     ) { padding ->
+        // Tablet 1.2.75: at ≥840 dp the algorithm list sits in a
+        // 360 dp left pane and the detail scrolls on the right;
+        // narrower windows keep the chip row + single column.
+        if (isExpandedWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(padding)
+            ) {
+                LazyColumn(
+                    modifier = Modifier.width(360.dp).fillMaxHeight().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    items(algorithms, key = { it.id }) { alg ->
+                        val selected = currentAlgorithm.id == alg.id
+                        Card(
+                            onClick = { selectedAlgorithm = alg },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (selected) MaroonPrimary else MaterialTheme.colorScheme.surface
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(alg.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface)
+                                Text(alg.specialty, fontSize = 12.sp, color = if (selected) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                            }
+                        }
+                    }
+                }
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    algorithmDetailItems(currentAlgorithm)
+                }
+            }
+        } else {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -187,6 +236,18 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
                 }
             }
 
+            algorithmDetailItems(currentAlgorithm)
+        }
+    }
+}
+}
+
+/**
+ * The algorithm detail (hero card, steps, red flags, ddx table) as
+ * lazy-list items — shared by the narrow single column and the
+ * expanded two-pane detail pane (tablet 1.2.75).
+ */
+private fun androidx.compose.foundation.lazy.LazyListScope.algorithmDetailItems(currentAlgorithm: ClinicalAlgorithmModel) {
             item {
                 Card(
                     shape = RoundedCornerShape(18.dp),
@@ -267,8 +328,6 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
                     }
                 }
             }
-        }
-    }
 }
 
 @Composable
@@ -309,7 +368,33 @@ fun FirstLineDrugsScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            items(drugs) { drug ->
+            // Tablet 1.2.75: two drug cards per row at ≥600 dp.
+            if (isMediumWidth()) {
+                val rows = drugs.chunked(2)
+                items(rows, key = { it.first().conditionAr }) { row ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        row.forEach { drug ->
+                            Box(modifier = Modifier.weight(1f)) {
+                                FirstLineDrugCard(drug = drug)
+                            }
+                        }
+                        if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            } else {
+                items(drugs) { drug ->
+                    FirstLineDrugCard(drug = drug)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FirstLineDrugCard(drug: FirstLineDrugModel) {
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -347,16 +432,17 @@ fun FirstLineDrugsScreen(onBack: () -> Unit) {
                         Text("المرجع: ${drug.sourceRef}", fontSize = 11.sp, color = goldInk())
                     }
                 }
-            }
-        }
-    }
 }
 
 @Composable
 fun QuickMedicalReferenceModal(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val labs = remember(context) { AccreditedMedicalData.normalLabs(context) }
+    // Tablet 1.2.75: the labs dialog is wider and taller on
+    // medium windows (85% width, max 720 dp) instead of the
+    // narrow default dialog.
     AlertDialog(
+        modifier = if (isMediumWidth()) Modifier.fillMaxWidth(0.85f).widthIn(max = 720.dp) else Modifier,
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -367,7 +453,7 @@ fun QuickMedicalReferenceModal(onDismiss: () -> Unit) {
         },
         text = {
             LazyColumn(
-                modifier = Modifier.heightIn(max = 380.dp),
+                modifier = Modifier.heightIn(max = if (isMediumWidth()) 560.dp else 380.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(labs) { lab ->

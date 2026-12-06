@@ -135,12 +135,14 @@ internal class WidgetRouteActions(
 )
 
 /** The scaffold chrome facts (Girl mode / reader fullscreen /
- * top-bar title / landscape), read by value. */
+ * top-bar title / wide-window top-bar rule), read by value. */
 internal class ChromeState(
     val girlMode: Boolean,
     val readerFullscreen: Boolean,
     val topBarTitle: String,
-    val isLandscape: Boolean
+    /** Tablet 1.2.75: hide the top bar on expanded (≥840 dp) windows
+     * only — keyed on WIDTH, never on orientation. */
+    val hideTopBar: Boolean
 )
 
 /** The bottom-bar facts (selected tab / badge counts / Girl mode). */

@@ -274,6 +274,137 @@ object BookletProgress {
     }
 }
 
+/**
+ * Reading stats (1.2.75, P2-4): pages read today, reading time
+ * today, and per-book progress. Book progress itself already lives
+ * in [BookletProgress] (fraction + snapshot, keyed by the host's
+ * catalog path) — this object adds the DAILY counters the reader
+ * chrome and the library display read:
+ *
+ * - [todayPages]: distinct pages opened today, across books
+ *   (a page re-read counts once — it is «pages read», not turns);
+ * - [todayMinutes]: accumulated reading seconds today, in minutes;
+ * - [pagesTodayForBook]: today's distinct pages of one book
+ *   (key = the reader's absolute file path, the only key the
+ *   reader itself knows; the library display resolves its catalog
+ *   path to the same key through [BookletDownloadManager.localFile]).
+ *
+ * Storage is one SharedPreferences file ("reading_stats") with a
+ * day rollover: the first write of a new day clears yesterday's
+ * counters. All writes are best-effort; a corrupt store degrades
+ * to zeros, never to a crash.
+ */
+object ReadingStats {
+
+    private const val PREFS_NAME = "reading_stats"
+    private const val KEY_DATE = "today_date"
+    private const val KEY_PAGES = "today_pages"
+    private const val KEY_SECONDS = "today_seconds"
+    private const val KEY_TOTAL_SECONDS = "total_seconds"
+
+    /** Today's distinct pages + minutes, for the reader chrome. */
+    data class TodayStats(val pages: Int, val minutes: Int)
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private fun todayKey(): String {
+        val cal = java.util.Calendar.getInstance()
+        return "%04d-%02d-%02d".format(
+            cal.get(java.util.Calendar.YEAR),
+            cal.get(java.util.Calendar.MONTH) + 1,
+            cal.get(java.util.Calendar.DAY_OF_MONTH)
+        )
+    }
+
+    private fun pageEntry(bookKey: String, page: Int): String = "$bookKey#$page"
+
+    /** Clears yesterday's counters on first use of a new day. */
+    private fun rolloverIfNeeded(context: Context) {
+        try {
+            val prefs = prefs(context)
+            val today = todayKey()
+            if (prefs.getString(KEY_DATE, null) != today) {
+                prefs.edit()
+                    .putString(KEY_DATE, today)
+                    .putStringSet(KEY_PAGES, emptySet())
+                    .putLong(KEY_SECONDS, 0L)
+                    .apply()
+            }
+        } catch (_: Exception) {
+            // Best-effort, like BookletProgress.
+        }
+    }
+
+    /** One page read: records the (book, page) pair for today. */
+    fun notePageRead(context: Context, bookKey: String, page: Int) {
+        if (bookKey.isBlank() || page < 0) return
+        rolloverIfNeeded(context)
+        try {
+            val prefs = prefs(context)
+            val pages = prefs.getStringSet(KEY_PAGES, emptySet()).orEmpty().toMutableSet()
+            if (pages.add(pageEntry(bookKey, page))) {
+                prefs.edit().putStringSet(KEY_PAGES, pages).apply()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Reading time: adds [seconds] to today and to the lifetime total. */
+    fun noteReadingSeconds(context: Context, seconds: Long) {
+        if (seconds <= 0) return
+        rolloverIfNeeded(context)
+        try {
+            val prefs = prefs(context)
+            prefs.edit()
+                .putLong(KEY_SECONDS, prefs.getLong(KEY_SECONDS, 0L) + seconds)
+                .putLong(KEY_TOTAL_SECONDS, prefs.getLong(KEY_TOTAL_SECONDS, 0L) + seconds)
+                .apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Today's distinct pages + minutes across all books. */
+    fun today(context: Context): TodayStats {
+        rolloverIfNeeded(context)
+        return try {
+            val prefs = prefs(context)
+            TodayStats(
+                pages = prefs.getStringSet(KEY_PAGES, emptySet()).orEmpty().size,
+                minutes = (prefs.getLong(KEY_SECONDS, 0L) / 60L).toInt()
+            )
+        } catch (_: Exception) {
+            TodayStats(0, 0)
+        }
+    }
+
+    /** Today's distinct pages of one book (key = absolute file path). */
+    fun pagesTodayForBook(context: Context, bookKey: String): Int {
+        if (bookKey.isBlank()) return 0
+        rolloverIfNeeded(context)
+        return try {
+            prefs(context).getStringSet(KEY_PAGES, emptySet()).orEmpty()
+                .count { it.startsWith("$bookKey#") }
+        } catch (_: Exception) {
+            0
+        }
+    }
+
+    /** Book progress % (0..100) for the library display: the
+     * [BookletProgress] fraction, resolving a catalog path to the
+     * reader's file key when the direct key has no snapshot. */
+    fun bookPercent(context: Context, path: String): Int {
+        val direct = BookletProgress.fraction(context, path)
+        if (direct > 0f) return (direct * 100).toInt()
+        return try {
+            val fileKey = BookletDownloadManager.localFile(context, path).absolutePath
+            (BookletProgress.fraction(context, fileKey) * 100).toInt()
+        } catch (_: Exception) {
+            0
+        }
+    }
+}
+
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): T4 documented keep — download failure settles a visible Failed state with the exception message.
 @Suppress("TooGenericExceptionCaught")
 object BookletDownloadManager {

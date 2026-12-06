@@ -53,6 +53,8 @@ import sy.medpro.watani.ui.theme.lineColor
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.errorInk
 import sy.medpro.watani.ui.theme.goldInk
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.ui.theme.screenBackdrop
 import sy.medpro.watani.ui.theme.successInk
 
@@ -290,7 +292,8 @@ fun DavidsonZubdaScreen(store: DavidsonStore, lang: String, unitId: String, onBa
             unit == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = brandInk())
             }
-            else -> LazyColumn(
+            else -> CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
+            LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -302,6 +305,7 @@ fun DavidsonZubdaScreen(store: DavidsonStore, lang: String, unitId: String, onBa
                     ) { term = it }
                 }
                 item { Spacer(Modifier.height(16.dp)) }
+            }
             }
         }
     }

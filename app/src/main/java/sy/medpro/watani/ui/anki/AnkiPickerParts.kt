@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.ui.icons.SubjectIcon
 import sy.medpro.watani.ui.icons.subjectIconRes
 import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.errorInk
 
@@ -72,13 +73,36 @@ internal fun AnkiSubjectPicker(
             item {
                 AnkiDueCard(dueCount = state.dueCount, onDueSelected = onDueSelected)
             }
-            items(state.subjects) { subject ->
-                AnkiSubjectRow(
-                    subject = subject,
-                    mastered = state.mastered,
-                    dueCount = state.dueCountBySubject[subject.name] ?: 0,
-                    onClick = { onSubjectSelected(subject.name) }
-                )
+            // Tablet 1.2.75: two subject rows per row at ≥600 dp.
+            if (isMediumWidth()) {
+                val rows = state.subjects.chunked(2)
+                items(rows, key = { it.first().name }) { row ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        row.forEach { subject ->
+                            Box(modifier = Modifier.weight(1f)) {
+                                AnkiSubjectRow(
+                                    subject = subject,
+                                    mastered = state.mastered,
+                                    dueCount = state.dueCountBySubject[subject.name] ?: 0,
+                                    onClick = { onSubjectSelected(subject.name) }
+                                )
+                            }
+                        }
+                        if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            } else {
+                items(state.subjects) { subject ->
+                    AnkiSubjectRow(
+                        subject = subject,
+                        mastered = state.mastered,
+                        dueCount = state.dueCountBySubject[subject.name] ?: 0,
+                        onClick = { onSubjectSelected(subject.name) }
+                    )
+                }
             }
             item {
                 AnkiMixedCard(

@@ -10,9 +10,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -33,6 +36,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.squareup.moshi.Types
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
@@ -41,6 +45,7 @@ import kotlinx.coroutines.launch
 import sy.medpro.watani.data.BookTextIndex
 import sy.medpro.watani.data.PdfPagePoints
 import sy.medpro.watani.data.SearchHit
+import sy.medpro.watani.ui.isExpandedWidth
 import java.util.concurrent.Executors
 
 /** Hard cap on simultaneously held page bitmaps (build 1.2.37):
@@ -130,8 +135,20 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     val onOpenRecent = args.onOpenRecent
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    // Moved above the brightness state (1.2.75, P0-6): the stored
+    // brightness seeds the session, so prefs must exist first.
+    val prefs = remember { context.getSharedPreferences("watani_library_${getFirebaseUid()}", Context.MODE_PRIVATE) }
     var totalPages by remember { mutableStateOf(0) }
     var savedPage by remember { mutableStateOf(0) }
+    // (1.2.75, P1-7 password) A locked book: the typed password
+    // (kept in memory only, never stored), the retry count that
+    // re-keys the open effect, and the dialog state. A wrong
+    // password on a retry marks the dialog, it never becomes the
+    // generic open error.
+    var passwordInput by remember { mutableStateOf("") }
+    var passwordAttempt by remember { mutableStateOf(0) }
+    var showPasswordDialog by remember { mutableStateOf(false) }
+    var passwordError by remember { mutableStateOf(false) }
     // The open PDFium document (1.2.52) and its page sizes in
     // points, in page order: the sizes lay out the vertical
     // stack (each page's height follows its aspect ratio) and
@@ -146,7 +163,15 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     var parcelFd by remember { mutableStateOf<ParcelFileDescriptor?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    var brightness by remember { mutableStateOf(1f) }
+    // (1.2.75, P0-6) Brightness persists like the display mode:
+    // the stored value seeds the session, and the popup saves on
+    // release — a student who reads dim never re-dims every open.
+    var brightness by remember {
+        mutableStateOf(
+            runCatching { prefs.getFloat("reader_brightness", 1f) }.getOrNull()
+                ?.coerceIn(0.3f, 1f) ?: 1f
+        )
+    }
     var showBars by remember { mutableStateOf(true) }
     var showBookmarks by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
@@ -197,7 +222,12 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
         setSystemBarsVisible(false)
         onFullscreenChange?.invoke(true)
     }
-    val prefs = remember { context.getSharedPreferences("watani_library_${getFirebaseUid()}", Context.MODE_PRIVATE) }
+
+    // (1.2.75, P1-7) A password retry re-opens the book: show the
+    // loading state while the retry runs, not the black canvas.
+    LaunchedEffect(passwordAttempt) {
+        if (passwordAttempt > 0) isLoading = true
+    }
 
     // Dedicated single-thread render dispatcher (1.2.50): every
     // engine call of this reader (open + page renders) runs
@@ -256,6 +286,52 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     }
     var textHighlights by remember { mutableStateOf<List<TextHighlightDto>>(emptyList()) }
 
+    // (1.2.75) Named bookmarks (P2-5): same crash armor as the
+    // marking adapters — a bad adapter never blocks opening.
+    val namedBookmarkAdapter = remember {
+        runCatching {
+            sy.medpro.watani.security.NetworkFactory.moshi
+                .adapter<List<NamedBookmarkDto>>(
+                    Types.newParameterizedType(List::class.java, NamedBookmarkDto::class.java)
+                )
+        }.getOrNull()
+    }
+    var namedBookmarks by remember { mutableStateOf<List<NamedBookmarkDto>>(emptyList()) }
+    var showNamedBookmarkDialog by remember { mutableStateOf(false) }
+    // P0-2 thumbnails: the lazy thumb cache (page -> bitmap).
+    val thumbCache = remember { mutableStateMapOf<Int, Bitmap>() }
+    var showThumbnails by remember { mutableStateOf(false) }
+    var showThumbGrid by remember { mutableStateOf(false) }
+    // P0-3 selection menu: the highlight the just-finished drag made.
+    var pendingSelectionHighlight by remember { mutableStateOf<TextHighlightDto?>(null) }
+    var showSelectionMenu by remember { mutableStateOf(false) }
+    // P0-1 flashcard: the highlight being saved as a card.
+    var pendingFlashcardHighlight by remember { mutableStateOf<TextHighlightDto?>(null) }
+    var showFlashcardDialog by remember { mutableStateOf(false) }
+    var flashcardFront by remember { mutableStateOf("") }
+    // P0-4 colours + note: the colour the next drag paints with
+    // (girl mode still defaults to its pink — set just below, next
+    // to the girl-mode colour itself), and the note editor.
+    var pendingHighlightColor by remember { mutableStateOf(HighlightColor.YELLOW) }
+    var editingNoteHighlight by remember { mutableStateOf<TextHighlightDto?>(null) }
+    var highlightNoteDraft by remember { mutableStateOf("") }
+    // P2-1 spread + horizontal scroll; P2-3 reflow. The spread
+    // starts ON for a wide landscape window (the tablet's natural
+    // reading shape) and stays a toggle everywhere else.
+    val isExpanded = isExpandedWidth()
+    var spreadMode by remember { mutableStateOf(isExpanded && isLandscape) }
+    var horizontalScroll by remember { mutableStateOf(false) }
+    var reflowMode by remember { mutableStateOf(false) }
+    var reflowPage by remember { mutableStateOf(0) }
+    // P2-2 tiling: tile bitmaps keyed "page:col:row".
+    val tileCache = remember { mutableStateMapOf<String, Bitmap>() }
+    val tileGrids = remember { mutableStateMapOf<Int, ReaderRenderMath.TileGrid>() }
+    // P2-6 clickable links of this book.
+    var pdfLinks by remember { mutableStateOf<List<sy.medpro.watani.data.PdfLink>>(emptyList()) }
+    // P1-4 extraction progress (done, total) for the chrome.
+    var textExtractDone by remember { mutableStateOf(0) }
+    var textExtractTotal by remember { mutableStateOf(0) }
+
     // Text-highlight mode state lives in the OUTER scope (1.2.38) so
     // the chrome auto-hide can consult it. Root cause of the «إنهاء
     // doesn't stop the mode» defect: the mode flag and the chrome
@@ -308,6 +384,11 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
     val girlReader = sy.medpro.watani.ui.theme.wataniGirlTheme()
     val girlPaperMode = girlReader && displayMode == "NORMAL"
     val highlightMarkColor = if (girlReader) sy.medpro.watani.ui.theme.GirlPetalMid else sy.medpro.watani.ui.theme.ReaderHighlightYellow
+    // (1.2.75, P0-4) Girl mode keeps its pink highlighter as the
+    // default colour; the colour picker can still change it.
+    LaunchedEffect(girlReader) {
+        if (girlReader) pendingHighlightColor = HighlightColor.PINK
+    }
     @Suppress("MagicNumber") val nightColorFilter = remember { // D4: the 255f offsets ARE the published inversion matrix
         ColorFilter.colorMatrix(
             ColorMatrix(
@@ -410,6 +491,18 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
         this.loadPdfiumIndex = { doc ->
             loadPdfiumTextIndex(context, pdfFile, doc, pageSizesPt)
         }
+        // (1.2.75, P1-4) Lazy extraction starts at the page the
+        // student is on; the current page is only known once the
+        // stack exists, so the getter reads the saved page until
+        // the stack reports its own.
+        this.getCurrentPage = { savedPage }
+        this.setTextExtractProgress = { done, total ->
+            textExtractDone = done
+            textExtractTotal = total
+        }
+        this.loadPdfiumIndexProgressive = { doc, startPage, onProgress ->
+            loadPdfiumTextIndexProgressive(context, pdfFile, doc, pageSizesPt, startPage, onProgress)
+        }
     }
     textFxScope.PdfTextLayerEffect()
     val openScope = PdfOpenScope().apply {
@@ -420,14 +513,27 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
         this.highlightAdapter = highlightAdapter
         this.annotationAdapter = annotationAdapter
         this.textHighlightAdapter = textHighlightAdapter
+        this.namedBookmarkAdapter = namedBookmarkAdapter
         this.loadBookmarks = { with(outerScope) { loadBookmarks() } }
         this.loadRecents = { with(outerScope) { loadRecents() } }
         this.saveTextHighlights = { with(outerScope) { saveTextHighlights() } }
         this.recordRecent = { page, total -> with(outerScope) { recordRecent(page, total) } }
         this.getTextHighlights = { textHighlights }
         this.setTextHighlights = { textHighlights = it }
+        this.getNamedBookmarks = { namedBookmarks }
+        this.setNamedBookmarks = { namedBookmarks = it }
         this.setParcelFd = { parcelFd = it }
-        this.openBook = { openPdfBook(context, pdfFile) }
+        // (1.2.75, P1-7) The open carries the typed password (or
+        // null); a password failure surfaces the prompt (first
+        // attempt) or the wrong-password mark (retry).
+        this.openBook = { openPdfBook(context, pdfFile, passwordInput.ifBlank { null }) }
+        this.getPassword = { passwordInput.ifBlank { null } }
+        this.getPasswordAttempt = { passwordAttempt }
+        this.onPasswordNeeded = { showPasswordDialog = true }
+        this.onPasswordRejected = {
+            passwordError = true
+            showPasswordDialog = true
+        }
         this.applyOpenedBook = { book ->
             unpackOpenedBook(
                 book, pdfDocSlot,
@@ -520,14 +626,30 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
             // progress callback all follow — is the page occupying
             // the largest visible slice of the viewport
             // (ReaderScrollMath, from the list's own layout info).
+            // (1.2.75, P2-1) In spread mode the items are ROWS of
+            // two pages: the stack starts at the saved page's row
+            // and the current page is that row's first page.
             val listState = rememberLazyListState(
-                initialFirstVisibleItemIndex = savedPage
+                initialFirstVisibleItemIndex = if (spreadMode) {
+                    ReaderScrollMath.spreadRowForPage(savedPage)
+                } else {
+                    savedPage
+                }
             )
             val currentPage by remember {
                 derivedStateOf {
-                    val info = listState.layoutInfo
-                    ReaderScrollMath.currentPageFromVisible(
-                        info.visibleItemsInfo.map { item ->
+                    // (1.2.75, P2-3) In reflow mode the page stack
+                    // is not composed, so its layout info is empty
+                    // — the reflow page IS the current page, and
+                    // the stack is re-landed on it when reflow
+                    // turns off. Without this branch, entering
+                    // reflow would read currentPage as 0 and the
+                    // page-turn effect would save position 0.
+                    if (reflowMode) {
+                        reflowPage
+                    } else {
+                        val info = listState.layoutInfo
+                        val slices = info.visibleItemsInfo.map { item ->
                             val visiblePx = (
                                 minOf(
                                     item.offset + item.size,
@@ -536,7 +658,12 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
                                 ).coerceAtLeast(0)
                             ReaderScrollMath.VisibleSlice(item.index, visiblePx)
                         }
-                    )
+                        if (spreadMode) {
+                            ReaderScrollMath.spreadCurrentPageFromVisible(slices, totalPages)
+                        } else {
+                            ReaderScrollMath.currentPageFromVisible(slices)
+                        }
+                    }
                 }
             }
             ReaderStateProbe(showBars = showBars, currentPage = currentPage) // D-03 seam (see ReaderStateProbe.kt)
@@ -736,14 +863,97 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
                 this.setTextHighlights = { textHighlights = it }
                 this.getFirstPagePainted = { firstPagePainted }
                 this.setFirstPagePainted = { firstPagePainted = it }
+                // (1.2.75) New reader state, wired like the rest.
+                this.context = context
+                this.thumbCache = thumbCache
+                this.getShowThumbnails = { showThumbnails }
+                this.setShowThumbnails = { showThumbnails = it }
+                this.getShowThumbGrid = { showThumbGrid }
+                this.setShowThumbGrid = { showThumbGrid = it }
+                this.getPendingSelectionHighlight = { pendingSelectionHighlight }
+                this.setPendingSelectionHighlight = { pendingSelectionHighlight = it }
+                this.getShowSelectionMenu = { showSelectionMenu }
+                this.setShowSelectionMenu = { showSelectionMenu = it }
+                this.getPendingFlashcardHighlight = { pendingFlashcardHighlight }
+                this.setPendingFlashcardHighlight = { pendingFlashcardHighlight = it }
+                this.getShowFlashcardDialog = { showFlashcardDialog }
+                this.setShowFlashcardDialog = { showFlashcardDialog = it }
+                this.getFlashcardFront = { flashcardFront }
+                this.setFlashcardFront = { flashcardFront = it }
+                this.getPendingHighlightColor = { pendingHighlightColor }
+                this.setPendingHighlightColor = { pendingHighlightColor = it }
+                this.getEditingNoteHighlight = { editingNoteHighlight }
+                this.setEditingNoteHighlight = { editingNoteHighlight = it }
+                this.getHighlightNoteDraft = { highlightNoteDraft }
+                this.setHighlightNoteDraft = { highlightNoteDraft = it }
+                this.namedBookmarkAdapter = namedBookmarkAdapter
+                this.getShowNamedBookmarkDialog = { showNamedBookmarkDialog }
+                this.setShowNamedBookmarkDialog = { showNamedBookmarkDialog = it }
+                this.textHighlightAdapter = textHighlightAdapter
+                this.getIsExpanded = { isExpanded }
+                this.getNamedBookmarks = { namedBookmarks }
+                this.setNamedBookmarks = { namedBookmarks = it }
+                this.getSpreadMode = { spreadMode }
+                this.setSpreadMode = { spreadMode = it }
+                this.getHorizontalScroll = { horizontalScroll }
+                this.setHorizontalScroll = { horizontalScroll = it }
+                this.getReflowMode = { reflowMode }
+                this.setReflowMode = { reflowMode = it }
+                this.getReflowPage = { reflowPage }
+                this.setReflowPage = { reflowPage = it }
+                this.tileCache = tileCache
+                this.tileGrids = tileGrids
+                this.getPdfLinks = { pdfLinks }
+                this.setPdfLinks = { pdfLinks = it }
+                this.getTextExtractDone = { textExtractDone }
+                this.setTextExtractDone = { textExtractDone = it }
+                this.getTextExtractTotal = { textExtractTotal }
+                this.setTextExtractTotal = { textExtractTotal = it }
+                this.getShowPasswordDialog = { showPasswordDialog }
+                this.setShowPasswordDialog = { showPasswordDialog = it }
+                this.getPasswordInput = { passwordInput }
+                this.setPasswordInput = { passwordInput = it }
+                this.getPasswordError = { passwordError }
+                this.setPasswordError = { passwordError = it }
+                this.getPasswordAttempt = { passwordAttempt }
+                this.setPasswordAttempt = { passwordAttempt = it }
+                this.renderTileFn = { page, tile, fullWidth, fullHeight ->
+                    with(renderScope) { renderPageTile(page, tile, fullWidth, fullHeight) }
+                }
             }
             readerScope.PdfPageTurnEffects()
             readerScope.PdfSearchEffects()
             readerScope.PdfEvictionEffect()
             readerScope.PdfHiResEffects()
-            readerScope.PdfPagesViewport()
-            PdfViewerChrome(readerScope)
-            readerScope.PdfViewerDialogs()
+            readerScope.PdfLinksEffect()
+            readerScope.PdfReadingSessionEffect()
+            readerScope.PdfReaderBackupEffect()
+            // (1.2.75, tablet 12) On a wide window the outline is a
+            // permanent 300dp side panel instead of the popup
+            // dialog: the reader keeps its page column and the
+            // outline stays open beside it. Everywhere else the
+            // layout is exactly the single-column reader as before.
+            // (P2-3) In reflow mode the page stack is replaced by
+            // the flowing-text view of the current page.
+            if (isExpanded && showOutline) {
+                Row(Modifier.fillMaxSize()) {
+                    PdfOutlineSidePanel(
+                        readerScope,
+                        Modifier.width(300.dp).fillMaxHeight()
+                    )
+                    Box(Modifier.weight(1f)) {
+                        if (reflowMode) readerScope.PdfReflowView()
+                        else readerScope.PdfPagesViewport()
+                        PdfViewerChrome(readerScope)
+                        readerScope.PdfViewerDialogs()
+                    }
+                }
+            } else {
+                if (reflowMode) readerScope.PdfReflowView()
+                else readerScope.PdfPagesViewport()
+                PdfViewerChrome(readerScope)
+                readerScope.PdfViewerDialogs()
+            }
         }
     }
 }

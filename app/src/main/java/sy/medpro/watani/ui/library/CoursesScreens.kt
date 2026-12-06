@@ -213,7 +213,8 @@ fun CourseDetailScreen(
             opened = opened,
             viewModel = viewModel,
             onClose = { openLesson = null },
-            onReaderFullscreenChange = onReaderFullscreenChange
+            onReaderFullscreenChange = onReaderFullscreenChange,
+            onOpenLesson = { openLesson = it }
         )
         return
     }
@@ -314,8 +315,10 @@ private fun OpenLessonView(
     opened: OpenLesson,
     viewModel: LibraryViewModel,
     onClose: () -> Unit,
-    onReaderFullscreenChange: ((Boolean) -> Unit)?
+    onReaderFullscreenChange: ((Boolean) -> Unit)?,
+    onOpenLesson: (OpenLesson) -> Unit = {}
 ) {
+    val context = LocalContext.current
     if (opened.isPdf) {
         PdfViewerScreen(
             PdfViewerArgs(
@@ -331,7 +334,39 @@ private fun OpenLessonView(
                 onClose()
                 onReaderFullscreenChange?.invoke(false)
             },
-            onFullscreenChange = onReaderFullscreenChange
+            onFullscreenChange = onReaderFullscreenChange,
+            // (1.2.75, P0-5) Course-lesson progress, like the
+            // booklet host (LibraryRoutes.kt): every page turn
+            // records under the lesson's catalog id, so the
+            // course card and the reading stats share one
+            // progress key for this lesson.
+            onProgress = { page, total ->
+                sy.medpro.watani.data.BookletProgress.record(
+                    context, opened.item.id ?: opened.file.absolutePath, page, total
+                )
+            },
+            // A recent entry names only a file, never its lesson
+            // — so a recent from ANOTHER lesson cannot be
+            // reopened here: opening it with this lesson's item
+            // would record its progress under the wrong id and
+            // make «delete corrupt» delete the wrong file. Only
+            // this lesson's own file reopens with its own item
+            // (the recents dialog already jumps inside the
+            // current book itself, so this fires only if a future
+            // dialog change routes a same-book tap through here);
+            // other recents stay ignored rather than opening
+            // with the wrong item.
+            onOpenRecent = { file, title ->
+                if (file.exists() && file.absolutePath == opened.file.absolutePath) {
+                    onOpenLesson(
+                        OpenLesson(
+                            file, title,
+                            file.name.endsWith(".pdf", ignoreCase = true),
+                            opened.item
+                        )
+                    )
+                }
+            }
             )
         )
     } else {

@@ -102,4 +102,72 @@ class ReaderRenderMathTest {
             0.001f
         )
     }
+
+    // ---- Tiling for sharp deep zoom (1.2.75, P2-2) ----
+
+    @Test
+    fun smallRenderIsOneTile() {
+        // 1200x1600 is under one tile's budget: no tiling at all,
+        // the caller renders exactly as before.
+        val grid = ReaderRenderMath.tileGrid(1200, 1600)
+        assertEquals(1, grid.tileCount)
+        assertEquals(1, grid.cols)
+        assertEquals(1, grid.rows)
+        val tile = grid.tile(0, 0)
+        assertEquals(0, tile.x)
+        assertEquals(0, tile.y)
+        assertEquals(1200, tile.width)
+        assertEquals(1600, tile.height)
+    }
+
+    @Test
+    fun largeRenderSplitsIntoBoundedTiles() {
+        // 3000x4000 = 12M px: six tiles of exactly the 2M px
+        // budget each, 3 columns x 2 rows.
+        val grid = ReaderRenderMath.tileGrid(3000, 4000)
+        assertEquals(6, grid.tileCount)
+        assertEquals(3, grid.cols)
+        assertEquals(2, grid.rows)
+        for (tile in grid.allTiles()) {
+            assertTrue(tile.width * tile.height <= ReaderRenderMath.TILE_MAX_PIXELS)
+        }
+        // The tiles cover the render exactly, with no seam: every
+        // row sums to the full width, every column to the full height.
+        for (row in 0 until grid.rows) {
+            val rowWidth = (0 until grid.cols).sumOf { grid.tile(it, row).width }
+            assertEquals(3000, rowWidth)
+        }
+        for (col in 0 until grid.cols) {
+            val colHeight = (0 until grid.rows).sumOf { grid.tile(col, it).height }
+            assertEquals(4000, colHeight)
+        }
+    }
+
+    @Test
+    fun tileCountNeverExceedsTheCap() {
+        // An absurd 12000x16000 render must coarsen to the cap
+        // instead of spawning a flood of native renders.
+        val grid = ReaderRenderMath.tileGrid(12000, 16000)
+        assertTrue(grid.tileCount <= ReaderRenderMath.TILE_MAX_COUNT)
+    }
+
+    @Test
+    fun degenerateRenderIsOneTile() {
+        val grid = ReaderRenderMath.tileGrid(0, 100)
+        assertEquals(1, grid.tileCount)
+    }
+
+    @Test
+    fun visibleTilesIntersectTheViewportOnly() {
+        val grid = ReaderRenderMath.tileGrid(3000, 4000)
+        // Top-left quarter of the page: only the first tile.
+        val topLeft = ReaderRenderMath.visibleTiles(grid, 0, 0, 1000, 2000)
+        assertEquals(listOf(grid.tile(0, 0)), topLeft)
+        // Bottom-right corner: only the last tile.
+        val bottomRight = ReaderRenderMath.visibleTiles(grid, 2500, 3500, 500, 500)
+        assertEquals(listOf(grid.tile(2, 1)), bottomRight)
+        // A degenerate viewport renders everything (the caller
+        // cannot know what is visible yet).
+        assertEquals(6, ReaderRenderMath.visibleTiles(grid, 0, 0, 0, 0).size)
+    }
 }

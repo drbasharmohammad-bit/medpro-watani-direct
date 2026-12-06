@@ -819,4 +819,38 @@ object WorkerActivationApi {
         return out
     }
 
+    // --- Reader backup endpoints (1.2.75, P1-1) ---
+    // PUT /v1/reader/backup + GET /v1/reader/backup — signed-in
+    // users only (no activation gate, like /v1/user/me). One
+    // versioned document per uid, whole-document LWW by
+    // updatedAt; the client uploads only when its local JSON
+    // differs from the last uploaded one, and restores
+    // ADDITIVELY (a remote book restores only when this device
+    // has nothing for that book). Body shape mirrors the
+    // logbook: { data: <BackupDoc object>, updatedAt: <ms> }.
+    // PUT returns true only on 200 + ok:true.
+    suspend fun putReaderBackup(user: FirebaseUser, json: String): Boolean {
+        return try {
+            val doc = JSONObject(json)
+            val body = JSONObject().apply {
+                put("data", doc)
+                put("updatedAt", System.currentTimeMillis())
+            }
+            val res = putToWorker(user, "/v1/reader/backup", body)
+            if (res.code != 200 || res.body.isNullOrBlank()) return false
+            JSONObject(res.body).optBoolean("ok", false)
+        } catch (_: Exception) { false }
+    }
+
+    // GET /v1/reader/backup — returns the stored BackupDoc as a
+    // JSON string, or null when nothing is stored / the call
+    // failed (the caller treats null as "nothing to restore").
+    suspend fun getReaderBackup(user: FirebaseUser): String? {
+        val res = getFromWorker(user, "/v1/reader/backup")
+        if (res.code != 200 || res.body.isNullOrBlank()) return null
+        return try {
+            JSONObject(res.body).optJSONObject("data")?.toString()
+        } catch (_: Exception) { null }
+    }
+
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -219,6 +220,9 @@ internal fun LibrarySearchField(
     placeholder: String,
     modifier: Modifier = Modifier
 ) {
+    // Tablet 1.2.75: the search field is capped at 560 dp and
+    // centred instead of stretching across a tablet.
+    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
@@ -248,8 +252,9 @@ internal fun LibrarySearchField(
             focusedTextColor = libInk(),
             unfocusedTextColor = libInk()
         ),
-        modifier = modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp)
     )
+    }
 }
 
 @Composable

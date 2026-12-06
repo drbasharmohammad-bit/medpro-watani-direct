@@ -49,6 +49,7 @@ import sy.medpro.watani.data.MistakesBank
 import sy.medpro.watani.data.MistakesSrs
 import sy.medpro.watani.data.getCorrectIndices
 import sy.medpro.watani.ui.quiz.QuestionCard
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.errorInk
@@ -147,8 +148,26 @@ internal fun MistakesDeckPane(state: MistakesBankScreenState, padding: PaddingVa
         mistakesDeckStatsItem(state, now)
         mistakesDeckTrainItem(state, context)
         mistakesSubjectChipsItem(state)
-        items(state.visibleDeck, key = { it.key }) { entry ->
-            MistakeDeckCard(state, entry, now)
+        // Tablet 1.2.75: two mistake cards per row at ≥600 dp.
+        if (isMediumWidth()) {
+            val rows = state.visibleDeck.chunked(2)
+            items(rows, key = { it.first().key }) { row ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    row.forEach { entry ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            MistakeDeckCard(state, entry, now)
+                        }
+                    }
+                    if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        } else {
+            items(state.visibleDeck, key = { it.key }) { entry ->
+                MistakeDeckCard(state, entry, now)
+            }
         }
         mistakesMasteredItems(state)
         item {

@@ -22,6 +22,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import sy.medpro.watani.data.ReadingStats
+import sy.medpro.watani.ui.isMediumWidth
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -72,8 +75,21 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
         ),
         com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
     )
-    if (hasVideos) {
+    // Tablet 1.2.75 + reading stats (P2-4 wiring): today's reading
+    // strip first (full width, only once the student has read
+    // anything today), then the entry cards two per row at ≥600 dp
+    // instead of one full-width card after another.
+    val todayStats = remember(context) { ReadingStats.today(context) }
+    if (todayStats.pages > 0 || todayStats.minutes > 0) {
         item {
+            TodayReadingStrip(pages = todayStats.pages, minutes = todayStats.minutes)
+        }
+    }
+    // The entry cards as slots, so the layout can pair them without
+    // duplicating any card body.
+    val entrySlots = mutableListOf<@Composable () -> Unit>()
+    if (hasVideos) {
+        entrySlots.add {
             VideosEntryCard(
                 totalVideos = subjectsWithVideos.sumOf { it.videos?.size ?: 0 },
                 subjectsCount = subjectsWithVideos.size,
@@ -81,9 +97,9 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
             )
         }
     }
-    libraryEntriesCourseItems(courses.size, davidsonEntryVisible, wadihEntryVisible, callbacks, onNavigate)
+    libraryEntriesCourseSlots(entrySlots, courses.size, davidsonEntryVisible, wadihEntryVisible, callbacks, onNavigate)
     if (conceptState.loaded) {
-        item {
+        entrySlots.add {
             LibraryConceptsEntryCard(
                 conceptState = conceptState,
                 panel = panel,
@@ -98,10 +114,65 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
         // wrong card.
         item { LibraryEntriesSpinner() }
     }
+    if (isMediumWidth()) {
+        val rows = entrySlots.chunked(2)
+        items(rows.size) { rowIndex ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                rows[rowIndex].forEach { slot ->
+                    Box(modifier = Modifier.weight(1f)) { slot() }
+                }
+                if (rows[rowIndex].size == 1) Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    } else {
+        entrySlots.forEach { slot ->
+            item { slot() }
+        }
+    }
+}
+
+/** Today's reading strip (1.2.75 P2-4 wiring): pages read today +
+ * reading minutes today, from [ReadingStats] — the reader records
+ * both while the student reads. */
+@Composable
+private fun TodayReadingStrip(pages: Int, minutes: Int) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "قراءتي اليوم",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    "$pages صفحة · $minutes دقيقة قراءة",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                )
+            }
+        }
+    }
 }
 
 
-internal fun LazyListScope.libraryEntriesCourseItems(
+/** The course entry cards as slots for [libraryEntriesItems]'s
+ * grid (same cards, same order — appended, not emitted, so the
+ * caller can pair them two per row on tablets). */
+internal fun libraryEntriesCourseSlots(
+    slots: MutableList<@Composable () -> Unit>,
     coursesCount: Int,
     davidsonEntryVisible: Boolean,
     wadihEntryVisible: Boolean,
@@ -109,7 +180,7 @@ internal fun LazyListScope.libraryEntriesCourseItems(
     onNavigate: (LibraryRoute) -> Unit
 ) {
     if (coursesCount > 0) {
-        item {
+        slots.add {
             CoursesEntryCard(
                 coursesCount = coursesCount,
                 onClick = { onNavigate(LibraryRoute.Courses) }
@@ -117,12 +188,12 @@ internal fun LazyListScope.libraryEntriesCourseItems(
         }
     }
     if (davidsonEntryVisible) {
-        item {
+        slots.add {
             DavidsonEntryCard(onClick = callbacks.onOpenDavidson)
         }
     }
     if (wadihEntryVisible) {
-        item {
+        slots.add {
             WadihEntryCard(onClick = callbacks.onOpenWadih)
         }
     }

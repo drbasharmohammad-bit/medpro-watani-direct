@@ -79,6 +79,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -89,6 +90,7 @@ import android.content.Context
 import androidx.compose.animation.core.animateFloatAsState
 import sy.medpro.watani.ICON_RASTER_SIZE_PX
 import sy.medpro.watani.Z_INDEX_LAYER_PANEL
+import sy.medpro.watani.ui.drawerWidthForWidth
 import sy.medpro.watani.ui.theme.GirlAccent
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
@@ -121,7 +123,9 @@ internal fun BoxScope.DrawerHost(
     ) {
         Box(
             modifier = Modifier
-                .width(300.dp)
+                // Tablet 1.2.75: a wider sheet (360 dp) on
+                // medium windows and up; 300 dp on phones.
+                .width(drawerWidthForWidth(LocalConfiguration.current.screenWidthDp.dp))
                 .fillMaxHeight()
                 .shadow(12.dp)
                 .background(MaterialTheme.colorScheme.surface)

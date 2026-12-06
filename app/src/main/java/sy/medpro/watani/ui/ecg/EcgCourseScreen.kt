@@ -50,6 +50,7 @@ import sy.medpro.watani.ui.SlimSubBar
 import sy.medpro.watani.ui.SlimBarTitle
 import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.ui.clinical.AuscultationTrainerScreen
+import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.theme.brandInk
 
 internal data class UnitEntry(
@@ -391,32 +392,55 @@ private fun EcgPatternsScreen(
                         modifier = Modifier.padding(top = 6.dp)
                     )
                 }
-                items(list) { pattern ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            pattern.id?.let { onOpenPattern(it) }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                    ) {
+                // Tablet 1.2.75: two pattern cards per row at ≥840 dp.
+                if (isExpandedWidth()) {
+                    val rows = list.chunked(2)
+                    items(rows, key = { it.first().id ?: it.first().ar ?: "" }) { row ->
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(pattern.ar ?: "", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Text(
-                                    listOfNotNull(pattern.en, pattern.level?.let { "مستوى $it" }).joinToString(" • "),
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            row.forEach { pattern ->
+                                Box(modifier = Modifier.weight(1f)) {
+                                    EcgPatternCard(pattern = pattern, onOpenPattern = onOpenPattern)
+                                }
                             }
-                            Icon(Icons.Default.Favorite, contentDescription = null, tint = brandInk())
+                            if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
                         }
+                    }
+                } else {
+                    items(list) { pattern ->
+                        EcgPatternCard(pattern = pattern, onOpenPattern = onOpenPattern)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EcgPatternCard(pattern: EcgPatternDto, onOpenPattern: (String) -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable {
+            pattern.id?.let { onOpenPattern(it) }
+        },
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(pattern.ar ?: "", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(
+                    listOfNotNull(pattern.en, pattern.level?.let { "مستوى $it" }).joinToString(" • "),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(Icons.Default.Favorite, contentDescription = null, tint = brandInk())
         }
     }
 }

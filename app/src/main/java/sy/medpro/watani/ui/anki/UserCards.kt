@@ -9,13 +9,32 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-/** A flashcard authored by the student (doctor's order 27 Nov 2026). */
+/** A flashcard authored by the student (doctor's order 27 Nov 2026).
+ * (1.2.75, P0-1 «ظلِّل ← احفظ»): a card made from a book highlight
+ * also carries its source — [sourceBook] (the book title as shown
+ * in the reader) and [sourcePage] (ZERO-based page, like the
+ * reader's own numbering) — so the cards screen can show «بطاقاتي
+ * من الكتب» with a button back to the exact page. Both are null for
+ * hand-written cards, and for cards stored before 1.2.75. */
 data class UserCard(
     val id: String,
     val front: String,
     val back: String,
-    val createdAtMillis: Long
-)
+    val createdAtMillis: Long,
+    val sourceBook: String? = null,
+    val sourcePage: Int? = null
+) {
+    /** True when this card came from a book highlight. */
+    val isFromBook: Boolean get() = sourceBook != null
+
+    /** «الكتاب • صفحة N» (1-based page for display), or null for a
+     * hand-written card. */
+    fun sourceLabel(): String? =
+        sourceBook?.let { book ->
+            val page = sourcePage?.let { " • صفحة ${it + 1}" } ?: ""
+            "$book$page"
+        }
+}
 
 /**
  * Student-authored flashcards store: per-account SharedPreferences
@@ -56,22 +75,36 @@ object UserCards {
                         id = o.optString("id"),
                         front = o.optString("front"),
                         back = o.optString("back"),
-                        createdAtMillis = o.optLong("created", 0L)
+                        createdAtMillis = o.optLong("created", 0L),
+                        // 1.2.75: absent in cards stored before the
+                        // book-source fields existed — optString("") /
+                        // a missing page read back as null, so old
+                        // cards load exactly as before.
+                        sourceBook = o.optString("book", "").takeIf { it.isNotBlank() },
+                        sourcePage = o.optInt("page", -1).takeIf { it >= 0 }
                     )
                 }
         }
     }
 
+    /** Only the cards made from book highlights (P0-1), newest
+     * first — the «بطاقاتي من الكتب» section of the cards screen. */
+    fun listFromBooks(context: Context): List<UserCard> =
+        list(context).filter { it.isFromBook }
+
     private fun save(context: Context, cards: List<UserCard>) {
         val arr = JSONArray()
         for (c in cards) {
-            arr.put(
-                JSONObject()
-                    .put("id", c.id)
-                    .put("front", c.front)
-                    .put("back", c.back)
-                    .put("created", c.createdAtMillis)
-            )
+            val obj = JSONObject()
+                .put("id", c.id)
+                .put("front", c.front)
+                .put("back", c.back)
+                .put("created", c.createdAtMillis)
+            // 1.2.75: the book source is written only for book
+            // cards — hand-written cards keep the exact old shape.
+            if (c.sourceBook != null) obj.put("book", c.sourceBook)
+            if (c.sourcePage != null) obj.put("page", c.sourcePage)
+            arr.put(obj)
         }
         prefs(context).edit().putString(KEY, arr.toString()).apply()
         _changes.value = _changes.value + 1
@@ -83,6 +116,33 @@ object UserCards {
             front = front.trim(),
             back = back.trim(),
             createdAtMillis = System.currentTimeMillis()
+        )
+        save(context, list(context) + card)
+        return card
+    }
+
+    /**
+     * «ظلِّل ← احفظ» (1.2.75, P0-1): one highlight becomes a review
+     * card — [front] is the student's question/term, [back] the
+     * highlighted text — with its book + page attached. Scheduling
+     * is the same as every hand-written card: the card enters FSRS
+     * on its first grade in the study session (FsrsStore), so no
+     * scheduling state is written here.
+     */
+    fun addFromBook(
+        context: Context,
+        front: String,
+        back: String,
+        book: String,
+        page: Int
+    ): UserCard {
+        val card = UserCard(
+            id = "u" + UUID.randomUUID().toString().replace("-", "").take(ID_RANDOM_CHARS),
+            front = front.trim(),
+            back = back.trim(),
+            createdAtMillis = System.currentTimeMillis(),
+            sourceBook = book,
+            sourcePage = page.coerceAtLeast(0)
         )
         save(context, list(context) + card)
         return card

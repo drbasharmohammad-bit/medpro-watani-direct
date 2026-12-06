@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.ReminderSettings
+import sy.medpro.watani.ui.CenteredContent
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.lineColor
@@ -75,6 +76,9 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
     NotificationTimePickerDialog(state)
 
     DrawerScreenScaffold(title = "الإشعارات والتذكير", onBack = onBack) { padding ->
+        // Tablet 1.2.75: the toggles are capped at 720 dp and
+        // centred instead of stretching across a tablet.
+        CenteredContent(maxWidth = 720.dp) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -93,6 +97,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.error
                 )
             }
+        }
         }
     }
 }

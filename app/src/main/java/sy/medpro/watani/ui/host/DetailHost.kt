@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import sy.medpro.watani.ui.cases.CasePlayerScreen
+import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.quiz.QuizScreen
 import sy.medpro.watani.ui.quiz.UworldLangToggle
 import sy.medpro.watani.ui.viewmodel.MainViewModel
@@ -178,6 +179,10 @@ Box(modifier = Modifier.fillMaxSize()) {
         }
     )
     if (screen.english.isNotEmpty()) {
+        // Tablet 1.2.75: the toggle sits just below the 52 dp top
+        // bar (64 dp); on expanded windows the top bar is hidden,
+        // so it floats near the top instead of in empty space.
+        val toggleTop = if (isExpandedWidth()) 8.dp else 64.dp
         UworldLangToggle(
             langAr = screen.uwLangAr,
             onToggleLang = { ar ->
@@ -185,7 +190,7 @@ Box(modifier = Modifier.fillMaxSize()) {
             },
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 64.dp, end = 16.dp)
+                .padding(top = toggleTop, end = 16.dp)
         )
     }
 }

@@ -1,6 +1,11 @@
 package sy.medpro.watani.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -13,8 +18,9 @@ import androidx.compose.ui.unit.dp
  * reserved for genuinely wide windows (≥ 840 dp), which in practice
  * means landscape tablets or very large portrait ones. Phones in
  * either orientation stay below 600 dp and keep the exact phone
- * layouts. (The landscape chrome rule — bottom bar only, drawer by
- * edge swipe — lives in MainActivity and is untouched by this.)
+ * layouts. (The top-bar rule — hidden on wide windows only — lives
+ * in MainActivity and follows the same width rule, never
+ * orientation.)
  */
 object WidthBreakpoints {
     /** ≥ this width: two-column grids, governed content widths. */
@@ -51,9 +57,46 @@ private const val GRID_COLUMNS_PHONE = 2
 private const val GRID_COLUMNS_MEDIUM = 3
 private const val GRID_COLUMNS_EXPANDED = 4
 
-@Composable
-fun gridColumns(): Int = when {
-    isExpandedWidth() -> GRID_COLUMNS_EXPANDED
-    isMediumWidth() -> GRID_COLUMNS_MEDIUM
+/** Pure width → column count (the testable core of [gridColumns]). */
+fun gridColumnsForWidth(width: Dp): Int = when {
+    width >= WidthBreakpoints.EXPANDED -> GRID_COLUMNS_EXPANDED
+    width >= WidthBreakpoints.MEDIUM -> GRID_COLUMNS_MEDIUM
     else -> GRID_COLUMNS_PHONE
+}
+
+@Composable
+fun gridColumns(): Int = gridColumnsForWidth(currentWindowWidth())
+
+/** Pure width → drawer sheet width: 360 dp on tablets, 300 dp on phones. */
+fun drawerWidthForWidth(width: Dp): Dp =
+    if (width >= WidthBreakpoints.MEDIUM) 360.dp else 300.dp
+
+/** Pure width → top-bar visibility: hidden only on expanded (≥840 dp)
+ * windows, so a portrait tablet keeps its top bar and a landscape
+ * phone keeps its own — width, never orientation. */
+fun hideTopBarForWidth(width: Dp): Boolean = width >= WidthBreakpoints.EXPANDED
+
+/**
+ * The unified content wrapper (tablet pass 1.2.75, item 1): centers
+ * [content] under a width cap instead of letting it stretch across
+ * a tablet. Defaults to [WidthBreakpoints.CONTENT_MAX] (1120 dp)
+ * for lists; pass [WidthBreakpoints.READING_MAX] (880 dp) for
+ * reading, 720 dp for narrow lists and 560 dp for forms. The
+ * wrapper itself is full-width, so it can sit directly under any
+ * screen root; on phones the cap never binds and nothing changes.
+ */
+@Composable
+fun CenteredContent(
+    maxWidth: Dp = WidthBreakpoints.CONTENT_MAX,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().widthIn(max = maxWidth)) {
+            content()
+        }
+    }
 }

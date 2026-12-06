@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
@@ -35,6 +36,7 @@ import sy.medpro.watani.ui.clinical.clinicalScoreDefinitions
 import sy.medpro.watani.ui.clinical.evaluateCalcSpec
 import sy.medpro.watani.ui.clinical.evaluateScoreSpec
 import sy.medpro.watani.ui.clinical.scoreSpecIds
+import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 
@@ -178,14 +180,33 @@ private fun ScoreSpecBlock(spec: CalcSpec) {
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("قيّم البنود — اختر واحدًا لكل بند:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
-        ScoreItemsList(def = def, values = values, selections = selections)
-        ScoreOutcomeSurface(
-            outcome = outcome,
-            answered = answered,
-            required = required,
-            remaining = remaining,
-            partialHint = def.partialHint
-        )
+        // Tablet 1.2.75: on expanded windows the items sit left and
+        // the live result right, instead of one ~1088 dp column.
+        if (isExpandedWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ScoreItemsList(def = def, values = values, selections = selections)
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ScoreOutcomeSurface(
+                        outcome = outcome,
+                        answered = answered,
+                        required = required,
+                        remaining = remaining,
+                        partialHint = def.partialHint
+                    )
+                }
+            }
+        } else {
+            ScoreItemsList(def = def, values = values, selections = selections)
+            ScoreOutcomeSurface(
+                outcome = outcome,
+                answered = answered,
+                required = required,
+                remaining = remaining,
+                partialHint = def.partialHint
+            )
+        }
     }
 }
 
@@ -232,6 +253,20 @@ private fun NumericSpecBlock(spec: CalcSpec) {
         else -> null
     }
 
+    // Tablet 1.2.75: on expanded windows the inputs sit left and
+    // the result right, instead of one ~1088 dp column.
+    if (isExpandedWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("جرّب بنفسك — أدخل القيم:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
+                NumericSpecInputRows(spec = spec, values = values)
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                NumericOutcomeSurfaces(outcome = outcome, errorText = errorText)
+            }
+        }
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("جرّب بنفسك — أدخل القيم:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
         NumericSpecInputRows(spec = spec, values = values)
@@ -280,7 +315,10 @@ internal fun NumericTextInput(
         onValueChange = onValueChange,
         label = { Text("${input.labelAr} (${input.unit})") },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.fillMaxWidth(),
+        // Tablet 1.2.75: a single-number field never needs ~1088 dp;
+        // cap it at 520 dp (the review's accepted alternative to
+        // two-fields-per-row, which lives in CalcNumericParts).
+        modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp),
         shape = RoundedCornerShape(12.dp),
         singleLine = true
     )

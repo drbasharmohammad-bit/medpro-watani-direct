@@ -55,8 +55,10 @@ import sy.medpro.watani.data.QuestionReportsSync
 import sy.medpro.watani.data.QuizSectionSpan
 import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.data.UworldStatsDto
+import sy.medpro.watani.ui.CenteredContent
 import sy.medpro.watani.ui.SlimBarTitle
 import sy.medpro.watani.ui.SlimSubBar
+import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.ui.reference.QuickMedicalReferenceModal
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.brandInk
@@ -402,7 +404,13 @@ internal fun QuizScreenScaffold(
                 if (args.questions.isEmpty()) {
                     QuizEmptyState(callbacks.onRetrySection)
                 } else {
-                    QuizQuestionList(session, args, meta, callbacks)
+                    // Tablet 1.2.75: the question list is capped at
+                    // the reading width (880 dp) and centred — on a
+                    // wide tablet the lines no longer stretch past
+                    // ~800 dp. Phones are unaffected (cap never binds).
+                    CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
+                        QuizQuestionList(session, args, meta, callbacks)
+                    }
                 }
             }
         }

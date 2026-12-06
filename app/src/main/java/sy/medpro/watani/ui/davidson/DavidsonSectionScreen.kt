@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.DavTrack
 import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.DavidsonStore
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.library.PdfViewerArgs
 import sy.medpro.watani.ui.library.PdfViewerScreen
 import sy.medpro.watani.ui.theme.GoldAccent
@@ -179,11 +180,28 @@ private fun DavidsonTracksHome(onOpenTrack: (String) -> Unit) {
             fontSize = 14.sp,
             color = davMuted()
         )
-        DavidsonTrackCard("Davidson — English", "The book's own English text, chapter by chapter.") {
-            onOpenTrack(DavidsonAccess.LANG_EN)
-        }
-        DavidsonTrackCard("دافيدسون — العربية", "ترجمة محتوى الكتاب، فصلًا فصلًا.") {
-            onOpenTrack(DavidsonAccess.LANG_AR)
+        // Tablet 1.2.75: the two language tracks sit side by side
+        // at ≥600 dp instead of two full-width stacked cards.
+        if (isMediumWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(modifier = Modifier.weight(1f)) {
+                    DavidsonTrackCard("Davidson — English", "The book's own English text, chapter by chapter.") {
+                        onOpenTrack(DavidsonAccess.LANG_EN)
+                    }
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    DavidsonTrackCard("دافيدسون — العربية", "ترجمة محتوى الكتاب، فصلًا فصلًا.") {
+                        onOpenTrack(DavidsonAccess.LANG_AR)
+                    }
+                }
+            }
+        } else {
+            DavidsonTrackCard("Davidson — English", "The book's own English text, chapter by chapter.") {
+                onOpenTrack(DavidsonAccess.LANG_EN)
+            }
+            DavidsonTrackCard("دافيدسون — العربية", "ترجمة محتوى الكتاب، فصلًا فصلًا.") {
+                onOpenTrack(DavidsonAccess.LANG_AR)
+            }
         }
     }
 }

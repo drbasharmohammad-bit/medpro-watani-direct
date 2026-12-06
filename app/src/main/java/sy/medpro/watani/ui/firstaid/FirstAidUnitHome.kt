@@ -5,8 +5,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sy.medpro.watani.data.FirstAidBookletDto
+import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.data.FirstAidIndexDto
 import sy.medpro.watani.data.FirstAidIntegrationDto
 import sy.medpro.watani.data.FirstAidUnitLinkDto
@@ -123,6 +126,38 @@ internal fun FaUnitHome(
         bookletForSystem(links.index, meta?.section, meta?.sectionEn)
     }
     val unitLinks = links.integration?.byUnit?.get(unitId).orEmpty()
+
+    // Tablet 1.2.75: on expanded windows the stage timeline sits
+    // in a fixed 280 dp side pane while the header, bank, booklet,
+    // flashcards, links and topics scroll in the main pane.
+    if (isExpandedWidth()) {
+        Row(
+            modifier = Modifier.fillMaxSize().background(faReadingBackground()),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            LazyColumn(
+                modifier = Modifier.width(280.dp).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(11.dp),
+                contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
+            ) {
+                faUnitFlowItem(steps, actions.onStage)
+            }
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(11.dp),
+                contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
+            ) {
+                faUnitHeaderItem(state, unitId, nav)
+                faUnitBankItem(bankActionLabel, actions.onBankAction)
+                faUnitBookletItem(systemBooklet, actions.onOpenBooklet)
+                faUnitFlashcardsItem(pack, unitDue, actions.onStage)
+                faUnitLinksItem(unitLinks, nav)
+                faUnitTopicsItem(pack)
+                item { Spacer(modifier = Modifier.height(8.dp)) }
+            }
+        }
+        return
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(faReadingBackground()),

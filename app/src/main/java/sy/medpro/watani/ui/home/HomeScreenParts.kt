@@ -60,6 +60,7 @@ import sy.medpro.watani.ui.theme.DarkPrimaryLift
 import sy.medpro.watani.ui.library.LibGoldBar
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.TextOnDark
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.screenBackdrop
 import sy.medpro.watani.ui.theme.wataniDarkTheme
@@ -403,6 +404,44 @@ internal fun LazyListScope.homeSectionItems(
 ) {
     val onDownloadSection = callbacks.onDownloadSection
     val onOpenSubject = callbacks.onOpenSubject
+    // Tablet 1.2.75: two subject cards per row at ≥600 dp
+    // (chunked rows); one per row on phones, unchanged.
+    if (isMediumWidth()) {
+        val rows = entries.chunked(2)
+        items(rows, key = { it.first().key }) { row ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                row.forEach { (path, entry) ->
+                    val downloadedEntity = downloadedMap[path]
+                    val isDownloaded = isSectionUpToDate(downloadedEntity, entry)
+                    val isDownloading = downloads.downloadingPaths.contains(path)
+                    val subjectDisplayName = path.substringAfterLast("/").substringBeforeLast(".json")
+                    Box(modifier = Modifier.weight(1f)) {
+                        SectionCardContent(
+                            state = SectionCardState(
+                                path = path,
+                                displayName = subjectDisplayName,
+                                entry = entry,
+                                download = SectionDownloadState(
+                                    isDownloaded = isDownloaded,
+                                    isDownloading = isDownloading,
+                                    downloadProgress = downloads.downloadingProgress[path],
+                                    bundleProgressText = downloads.bundleProgressByPath[path]?.let {
+                                        sy.medpro.watani.data.bundlePhaseText(it)
+                                    }
+                                )
+                            ),
+                            onDownloadClick = { onDownloadSection(path, entry) },
+                            onOpenClick = { onOpenSubject(path, subjectDisplayName, targetTab) }
+                        )
+                    }
+                }
+                if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    } else {
     items(entries) { (path, entry) ->
     val downloadedEntity = downloadedMap[path]
     val isDownloaded = isSectionUpToDate(downloadedEntity, entry)
@@ -426,6 +465,7 @@ internal fun LazyListScope.homeSectionItems(
         onDownloadClick = { onDownloadSection(path, entry) },
         onOpenClick = { onOpenSubject(path, subjectDisplayName, targetTab) }
     )
+    }
     }
 }
 

@@ -61,4 +61,41 @@ object ReaderScrollMath {
         slices.maxWithOrNull(
             compareBy<VisibleSlice> { it.visiblePx }.thenBy { -it.page }
         )?.page ?: 0
+
+    // ── Two-page spread (1.2.75, P2-1 / tablet 15) ──
+    // In spread mode the LazyColumn's items are ROWS of two pages,
+    // so an item index is a row, not a page. These are the pure
+    // mappings between the two numberings; the viewport translates
+    // its visible rows through them, and every scrollToItem call
+    // goes through scrollToPage (PdfViewerEffects.kt) instead of
+    // addressing the list directly.
+
+    /** Rows in a spread stack of [totalPages] pages (a lone last
+     * page gets a row of its own). */
+    fun spreadRowCount(totalPages: Int): Int =
+        if (totalPages <= 0) 0 else (totalPages + 1) / 2
+
+    /** The spread row holding [page]. */
+    fun spreadRowForPage(page: Int): Int = (page / 2).coerceAtLeast(0)
+
+    /** The pages of spread [row] (one or two, in reading order). */
+    fun spreadPagesForRow(row: Int, totalPages: Int): List<Int> {
+        if (totalPages <= 0 || row < 0) return emptyList()
+        val first = row * 2
+        if (first >= totalPages) return emptyList()
+        return if (first + 1 < totalPages) listOf(first, first + 1) else listOf(first)
+    }
+
+    /**
+     * The current page of a spread stack from its visible ROW
+     * slices ([VisibleSlice.page] is the row index here): the
+     * first page of the row occupying the largest visible slice.
+     */
+    fun spreadCurrentPageFromVisible(
+        rowSlices: List<VisibleSlice>,
+        totalPages: Int
+    ): Int {
+        val row = currentPageFromVisible(rowSlices)
+        return spreadPagesForRow(row, totalPages).firstOrNull() ?: 0
+    }
 }

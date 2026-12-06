@@ -57,6 +57,9 @@ import sy.medpro.watani.data.FocusTimerEngine
 import sy.medpro.watani.data.OfflineStudyVault
 import sy.medpro.watani.data.SupportFavorites
 import sy.medpro.watani.data.SupportMessages
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
+import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.share.shareTipAsImage
 import androidx.compose.ui.draw.shadow
 import sy.medpro.watani.ui.library.LibAppLogo
@@ -120,7 +123,280 @@ fun HomeDashboardScreen(
     // off when the system asks for reduced motion.
     val homeListState = rememberLazyListState()
     val reduceMotion = remember { systemReduceMotion(context) }
+    // Tablet 1.2.75: the home cards as slots, so the ≥840 dp layout
+    // can pair them two per row (countdown + readiness, tips +
+    // support, focus + review) while phones keep the single column
+    // — each card's body is written once, here.
+    val expandedHome = isExpandedWidth()
+    val hasReviewDue = stats.savedMistakes.size + stats.wrongFlashcardIds.size > 0
+    val countdownSlot: @Composable () -> Unit = {
+        ExamCountdownCard()
+    
+    }
+    val readinessSlot: @Composable () -> Unit = {
+        // Readiness — compact card (1.2.51, doctor's device
+        // report: the hero block shouted over the whole home).
+        // SAME content as the old hero, proportional size:
+        // the continue state («تابع من حيث توقفت» + play), the
+        // answered-question count, and the progress bar with
+        // its percent. The decorative gold chip is gone — one
+        // accent moment per card, not three competing ones.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(4.dp, RoundedCornerShape(20.dp), clip = false)
+                .clip(RoundedCornerShape(20.dp))
+                // Girl (models): a light translucent-white
+                // card with maroon ink, not the maroon hero.
+                .readinessBackground(girl)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = girlText(girl, "تابعي من حيث توقفتِ", "تابع من حيث توقفت"),
+                            color = girlColor(girl, GirlAccent, LibColors.GoldSoft),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+                        Text(
+                            text = girlText(girl, "جاهزيتكِ للامتحان الوطني", "جاهزيتك للامتحان الوطني"),
+                            fontFamily = NotoKufiFontFamily,
+                            color = girlColor(girl, LibColors.Maroon, Color.White),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = readinessSubText(girl, totalAns),
+                            color = girlColor(girl, GirlSoftText, Color.White.copy(alpha = 0.85f)),
+                            fontSize = 12.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .playCircleBackground(girl),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            tint = girlColor(girl, GirlIvory, LibColors.MaroonDeep),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LibGoldBar(
+                        fraction = progressVal,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = if (totalAns == 0) "—" else "$accuracy%",
+                        color = girlColor(girl, LibColors.Maroon, LibColors.GoldSoft),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+        }
+    
+    }
+    val tipsSlot: @Composable () -> Unit = {
+        // «زوادة الطالب» (1.2.51): home entry card — tips from
+        // fellow students, per subject and section.
+        LibCard(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { onOpenTips() }
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = libGoldTint(),
+                    modifier = Modifier.size(50.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Default.Lightbulb,
+                            contentDescription = null,
+                            tint = brandInk(),
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "زوادة الطالب",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        color = brandInk()
+                    )
+                    Text(
+                        girlText(
+                            girl,
+                            "نصائح زميلاتك وزملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضيفي زوادتك أنتِ أيضًا.",
+                            "نصائح زملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضف زوادتك أنت أيضًا."
+                        ),
+                        fontSize = 12.sp,
+                        color = libMuted()
+                    )
+                }
+            }
+        }
+    
+    }
+    val supportSlot: @Composable () -> Unit = {
+        val supportMessage = SupportMessages.all[
+            (SupportMessages.dailyIndex() + supportOffset) % SupportMessages.all.size
+        ]
+        val supportIsFavorite = supportFavorites.contains(supportMessage.id)
+        LibCard(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { onOpenSupport() }
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        color = libGoldTint(),
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Text(
+                            text = SupportMessages.categoryTitle(supportMessage.categoryId),
+                            color = brandInk(),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                    Row {
+                        IconButton(onClick = { shareTipAsImage(context, supportMessage) }) {
+                            Icon(
+                                Icons.Default.Share,
+                                contentDescription = "مشاركة الرسالة كصورة",
+                                tint = brandInk()
+                            )
+                        }
+                        IconButton(onClick = { supportOffset++ }) {
+                            Icon(Icons.Default.Refresh, contentDescription = "رسالة أخرى", tint = brandInk())
+                        }
+                        IconButton(onClick = { SupportFavorites.toggle(context, supportMessage.id) }) {
+                            Icon(
+                                imageVector = if (supportIsFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = if (supportIsFavorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
+                                tint = brandInk()
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = supportMessage.text,
+                    fontFamily = ThmanyahFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    lineHeight = 26.sp
+                )
+            }
+        }
+    
+    }
+    val focusSlot: @Composable () -> Unit = {
+        val focusAccent = LibColors.Maroon
+        val focusState by FocusTimerEngine.state.collectAsStateWithLifecycle()
+        val focusTimeText = if (focusState.isIdle) {
+            String.format("%02d:%02d", focusState.timeLeftSec / SECONDS_PER_MINUTE, focusState.timeLeftSec % SECONDS_PER_MINUTE) + " — جاهز"
+        } else {
+            String.format("%02d:%02d", focusState.timeLeftSec / SECONDS_PER_MINUTE, focusState.timeLeftSec % SECONDS_PER_MINUTE)
+        }
+        LibCard(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { onOpenFocusTimer() }
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = libGoldTint(),
+                    modifier = Modifier.size(50.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Timer, contentDescription = null, tint = brandInk(), modifier = Modifier.size(26.dp))
+                    }
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("مؤقت التركيز", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(focusTimeText, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = brandInk())
+                    Text(
+                        "جلسات اليوم: ${focusState.sessionsToday} · تركيز اليوم: ${focusState.minutesToday} دقيقة",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                    )
+                }
+                Button(
+                    onClick = { FocusTimerEngine.toggle(context) },
+                    colors = ButtonDefaults.buttonColors(containerColor = focusAccent),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Text(if (focusState.isRunning) "إيقاف مؤقت" else "بدء التركيز", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
+        }
+    
+    }
+    val reviewSlot: @Composable () -> Unit = {
+            val reviewAccent = LibColors.Maroon
+            val reviewCount = stats.savedMistakes.size + stats.wrongFlashcardIds.size
+            LibCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.FactCheck, contentDescription = null, tint = brandInk(), modifier = Modifier.size(22.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("مراجعة مستحقة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = girlText(
+                            girl,
+                            "لديكِ $reviewCount عنصرًا بانتظار المراجعة: " +
+                                "${stats.savedMistakes.size} من الأخطاء المحفوظة و${stats.wrongFlashcardIds.size} من البطاقات الخاطئة.",
+                            "لديك $reviewCount عنصرًا بانتظار المراجعة: " +
+                                "${stats.savedMistakes.size} من الأخطاء المحفوظة و${stats.wrongFlashcardIds.size} من البطاقات الخاطئة."
+                        ),
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = onOpenReviewDue,
+                        colors = ButtonDefaults.buttonColors(containerColor = reviewAccent),
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth().height(46.dp)
+                    ) {
+                        Text(girlText(girl, "ابدئي المراجعة", "ابدأ المراجعة"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                }
+            }
+        
+    }
     Box(modifier = Modifier.fillMaxSize()) {
+    CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
     LazyColumn(
         state = homeListState,
         modifier = Modifier
@@ -151,284 +427,62 @@ fun HomeDashboardScreen(
             )
         }
 
-        item {
-            ExamCountdownCard()
-        }
-
-        // Girl mode: the models' rose divider (home only).
-        roseDividerItem(girl)
-
-        item {
-            // Readiness — compact card (1.2.51, doctor's device
-            // report: the hero block shouted over the whole home).
-            // SAME content as the old hero, proportional size:
-            // the continue state («تابع من حيث توقفت» + play), the
-            // answered-question count, and the progress bar with
-            // its percent. The decorative gold chip is gone — one
-            // accent moment per card, not three competing ones.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(4.dp, RoundedCornerShape(20.dp), clip = false)
-                    .clip(RoundedCornerShape(20.dp))
-                    // Girl (models): a light translucent-white
-                    // card with maroon ink, not the maroon hero.
-                    .readinessBackground(girl)
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
-            ) {
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = girlText(girl, "تابعي من حيث توقفتِ", "تابع من حيث توقفت"),
-                                color = girlColor(girl, GirlAccent, LibColors.GoldSoft),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp
-                            )
-                            Text(
-                                text = girlText(girl, "جاهزيتكِ للامتحان الوطني", "جاهزيتك للامتحان الوطني"),
-                                fontFamily = NotoKufiFontFamily,
-                                color = girlColor(girl, LibColors.Maroon, Color.White),
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = readinessSubText(girl, totalAns),
-                                color = girlColor(girl, GirlSoftText, Color.White.copy(alpha = 0.85f)),
-                                fontSize = 12.sp
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .playCircleBackground(girl),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.PlayArrow,
-                                contentDescription = null,
-                                tint = girlColor(girl, GirlIvory, LibColors.MaroonDeep),
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        LibGoldBar(
-                            fraction = progressVal,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = if (totalAns == 0) "—" else "$accuracy%",
-                            color = girlColor(girl, LibColors.Maroon, LibColors.GoldSoft),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
-                        )
-                    }
+        if (expandedHome) {
+            item {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(modifier = Modifier.weight(1f)) { countdownSlot() }
+                    Box(modifier = Modifier.weight(1f)) { readinessSlot() }
                 }
             }
+        } else {
+            item { countdownSlot() }
+            item { readinessSlot() }
         }
 
+        roseDividerItem(girl)
 
-        item {
+item {
             MyDayGoalsCard()
         }
 
-        item {
-            // «زوادة الطالب» (1.2.51): home entry card — tips from
-            // fellow students, per subject and section.
-            LibCard(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { onOpenTips() }
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = libGoldTint(),
-                        modifier = Modifier.size(50.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.Lightbulb,
-                                contentDescription = null,
-                                tint = brandInk(),
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "زوادة الطالب",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
-                            color = brandInk()
-                        )
-                        Text(
-                            girlText(
-                                girl,
-                                "نصائح زميلاتك وزملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضيفي زوادتك أنتِ أيضًا.",
-                                "نصائح زملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضف زوادتك أنت أيضًا."
-                            ),
-                            fontSize = 12.sp,
-                            color = libMuted()
-                        )
-                    }
-                }
-            }
-        }
-
-
-        item {
-            val supportMessage = SupportMessages.all[
-                (SupportMessages.dailyIndex() + supportOffset) % SupportMessages.all.size
-            ]
-            val supportIsFavorite = supportFavorites.contains(supportMessage.id)
-            LibCard(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { onOpenSupport() }
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            color = libGoldTint(),
-                            shape = MaterialTheme.shapes.small
-                        ) {
-                            Text(
-                                text = SupportMessages.categoryTitle(supportMessage.categoryId),
-                                color = brandInk(),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                        Row {
-                            IconButton(onClick = { shareTipAsImage(context, supportMessage) }) {
-                                Icon(
-                                    Icons.Default.Share,
-                                    contentDescription = "مشاركة الرسالة كصورة",
-                                    tint = brandInk()
-                                )
-                            }
-                            IconButton(onClick = { supportOffset++ }) {
-                                Icon(Icons.Default.Refresh, contentDescription = "رسالة أخرى", tint = brandInk())
-                            }
-                            IconButton(onClick = { SupportFavorites.toggle(context, supportMessage.id) }) {
-                                Icon(
-                                    imageVector = if (supportIsFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                    contentDescription = if (supportIsFavorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
-                                    tint = brandInk()
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = supportMessage.text,
-                        fontFamily = ThmanyahFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        lineHeight = 26.sp
-                    )
-                }
-            }
-        }
-
-        item {
-            val focusAccent = LibColors.Maroon
-            val focusState by FocusTimerEngine.state.collectAsStateWithLifecycle()
-            val focusTimeText = if (focusState.isIdle) {
-                String.format("%02d:%02d", focusState.timeLeftSec / SECONDS_PER_MINUTE, focusState.timeLeftSec % SECONDS_PER_MINUTE) + " — جاهز"
-            } else {
-                String.format("%02d:%02d", focusState.timeLeftSec / SECONDS_PER_MINUTE, focusState.timeLeftSec % SECONDS_PER_MINUTE)
-            }
-            LibCard(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { onOpenFocusTimer() }
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = libGoldTint(),
-                        modifier = Modifier.size(50.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Timer, contentDescription = null, tint = brandInk(), modifier = Modifier.size(26.dp))
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("مؤقت التركيز", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Text(focusTimeText, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = brandInk())
-                        Text(
-                            "جلسات اليوم: ${focusState.sessionsToday} · تركيز اليوم: ${focusState.minutesToday} دقيقة",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                        )
-                    }
-                    Button(
-                        onClick = { FocusTimerEngine.toggle(context) },
-                        colors = ButtonDefaults.buttonColors(containerColor = focusAccent),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
-                        Text(if (focusState.isRunning) "إيقاف مؤقت" else "بدء التركيز", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                }
-            }
-        }
-
-        if (stats.savedMistakes.size + stats.wrongFlashcardIds.size > 0) {
+        if (expandedHome) {
             item {
-                val reviewAccent = LibColors.Maroon
-                val reviewCount = stats.savedMistakes.size + stats.wrongFlashcardIds.size
-                LibCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.FactCheck, contentDescription = null, tint = brandInk(), modifier = Modifier.size(22.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("مراجعة مستحقة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = girlText(
-                                girl,
-                                "لديكِ $reviewCount عنصرًا بانتظار المراجعة: " +
-                                    "${stats.savedMistakes.size} من الأخطاء المحفوظة و${stats.wrongFlashcardIds.size} من البطاقات الخاطئة.",
-                                "لديك $reviewCount عنصرًا بانتظار المراجعة: " +
-                                    "${stats.savedMistakes.size} من الأخطاء المحفوظة و${stats.wrongFlashcardIds.size} من البطاقات الخاطئة."
-                            ),
-                            fontSize = 13.sp,
-                            lineHeight = 20.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Button(
-                            onClick = onOpenReviewDue,
-                            colors = ButtonDefaults.buttonColors(containerColor = reviewAccent),
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth().height(46.dp)
-                        ) {
-                            Text(girlText(girl, "ابدئي المراجعة", "ابدأ المراجعة"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        }
-                    }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(modifier = Modifier.weight(1f)) { tipsSlot() }
+                    Box(modifier = Modifier.weight(1f)) { supportSlot() }
                 }
             }
+        } else {
+            item { tipsSlot() }
+            item { supportSlot() }
         }
 
-        item {
+        if (hasReviewDue) {
+            if (expandedHome) {
+                item {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) { focusSlot() }
+                        Box(modifier = Modifier.weight(1f)) { reviewSlot() }
+                    }
+                }
+            } else {
+                item { focusSlot() }
+                item { reviewSlot() }
+            }
+        } else {
+            item { focusSlot() }
+        }
+
+item {
             LibCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.padding(14.dp),
@@ -466,6 +520,7 @@ fun HomeDashboardScreen(
         // من بنك الدعم v2 بتدوير epochDay، مع تقديم يدوي وقلب مفضلة.
         // بطاقة البومودورو: العدّاد الحي من محرك المؤقت المشترك نفسه.
         // بطاقة المراجعة المستحقة — شرطية: لا تُرسم عند صفر العناصر.
+}
     }
     if (girl && !reduceMotion && !homeListState.isScrollInProgress) {
         FallingPetals(modifier = Modifier.fillMaxSize())

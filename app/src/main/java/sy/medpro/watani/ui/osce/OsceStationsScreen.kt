@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.OsceStation
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 
 internal const val DEFAULT_STATION_SECONDS = 300
@@ -97,6 +99,10 @@ internal fun OsceStationDetailScreen(
     onStartExam: () -> Unit,
     onBack: () -> Unit
 ) {
+    // Tablet 1.2.75: the station detail reads at READING_MAX
+    // (880 dp), centred — scenario and instructions no longer
+    // stretch to ~1088 dp lines.
+    CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -121,6 +127,7 @@ internal fun OsceStationDetailScreen(
         item {
             OsceStartExamButton(onStartExam)
         }
+    }
     }
 }
 

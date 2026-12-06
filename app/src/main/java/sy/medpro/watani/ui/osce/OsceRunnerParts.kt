@@ -2,6 +2,8 @@ package sy.medpro.watani.ui.osce
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 import sy.medpro.watani.data.OsceChecklistItem
 import sy.medpro.watani.data.OsceStation
+import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
@@ -73,12 +76,15 @@ internal fun OsceRunnerHeader(station: OsceStation, timeLeft: Int) {
         ) {
             val mins = timeLeft / SECONDS_PER_MINUTE
             val secs = timeLeft % SECONDS_PER_MINUTE
+            // Tablet 1.2.75: a bigger countdown on wide windows —
+            // the student reads the remaining time at a glance.
+            val timerSize = if (isExpandedWidth()) 20.sp else 14.sp
             Text(
                 text = String.format(Locale.US, "%02d:%02d", mins, secs),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                fontSize = timerSize,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
             )
         }
     }
@@ -180,17 +186,51 @@ internal fun OsceRunnerColumn(runner: OsceRunnerState, onExit: () -> Unit) {
         }
     }
 
-    androidx.compose.foundation.lazy.LazyColumn(
+    // Tablet 1.2.75: the header (station title + countdown) is a
+    // FIXED header above the scrolling content — it never scrolls
+    // away while the student ticks the checklist. On expanded
+    // windows the run splits into two panes: instructions +
+    // submit on the left, checklist on the right.
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 28.dp)
+            .padding(16.dp)
     ) {
-        item {
-            OsceRunnerHeader(station = runner.station, timeLeft = runner.timeLeft)
+        OsceRunnerHeader(station = runner.station, timeLeft = runner.timeLeft)
+        Spacer(modifier = Modifier.height(14.dp))
+        if (!runner.submitted && isExpandedWidth()) {
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    OsceRunnerInstructions(runner.station)
+                    OsceSubmitButton(onSubmit = { runner.submitted = true })
+                }
+                androidx.compose.foundation.lazy.LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 28.dp)
+                ) {
+                    osceChecklistItems(
+                        checklist = runner.checklist,
+                        checkedItems = runner.checkedItems,
+                        onToggle = { idx -> runner.toggle(idx) }
+                    )
+                }
+            }
+            return
         }
-
+        androidx.compose.foundation.lazy.LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 28.dp)
+        ) {
         if (!runner.submitted) {
             item {
                 OsceRunnerInstructions(runner.station)
@@ -221,6 +261,7 @@ internal fun OsceRunnerColumn(runner: OsceRunnerState, onExit: () -> Unit) {
             item {
                 OsceExitButton(onExit)
             }
+        }
         }
     }
 }

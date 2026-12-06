@@ -164,9 +164,16 @@ fun FaPrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> 
 /** Centered, width-governed content column (WideLayout contract:
  * reading content caps at READING_MAX and centers on wide windows). */
 @Composable
-fun FaReadingColumn(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun FaReadingColumn(
+    modifier: Modifier = Modifier,
+    // Tablet 1.2.75: the cap is a parameter now — READING_MAX (880 dp)
+    // for reading, CONTENT_MAX (1120 dp) for the Path destination,
+    // whose system cards want the wider grid.
+    maxWidth: androidx.compose.ui.unit.Dp = sy.medpro.watani.ui.WidthBreakpoints.READING_MAX,
+    content: @Composable () -> Unit
+) {
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Column(modifier = Modifier.widthIn(max = sy.medpro.watani.ui.WidthBreakpoints.READING_MAX)) {
+        Column(modifier = Modifier.widthIn(max = maxWidth)) {
             content()
         }
     }
