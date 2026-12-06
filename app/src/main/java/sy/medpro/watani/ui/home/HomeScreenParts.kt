@@ -54,6 +54,7 @@ import sy.medpro.watani.data.isSectionUpToDate
 import sy.medpro.watani.ui.viewmodel.AppTab
 import sy.medpro.watani.ui.cases.CasesScreen
 import sy.medpro.watani.ui.PremiumListSkeleton
+import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.library.libMuted
 import sy.medpro.watani.ui.theme.DarkPrimaryLift

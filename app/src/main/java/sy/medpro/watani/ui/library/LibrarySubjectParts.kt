@@ -40,6 +40,7 @@ import sy.medpro.watani.data.LibraryItem
 import sy.medpro.watani.data.LibrarySubject
 import sy.medpro.watani.ui.CenteredContent
 import sy.medpro.watani.ui.WidthBreakpoints
+import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
