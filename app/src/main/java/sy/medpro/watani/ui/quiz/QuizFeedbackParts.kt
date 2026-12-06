@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
@@ -60,6 +61,7 @@ import sy.medpro.watani.data.QUESTION_REPORT_MAX_COMMENT_CHARS
 import sy.medpro.watani.data.QuestionReportReason
 import sy.medpro.watani.data.QuestionReportsStore
 import sy.medpro.watani.data.QuestionReportsSync
+import sy.medpro.watani.data.TextNoteStore
 import sy.medpro.watani.data.VoiceNotePlayer
 import sy.medpro.watani.data.VoiceNoteRecorder
 import sy.medpro.watani.data.VoiceNoteStore
@@ -71,10 +73,10 @@ import sy.medpro.watani.ui.theme.brandInk
 import java.io.File
 
 /**
- * «إبلاغ» + «ملاحظة صوتية» على السؤال (1.2.74): two small
- * header buttons next to Share/Favorite — deliberately
- * unobtrusive (same 32dp icon buttons), they never disturb
- * answering the question.
+ * «إبلاغ» + «ملاحظة صوتية» + «ملاحظة كتابية» على السؤال
+ * (1.2.74 + 1.2.76): three small header buttons next to
+ * Share/Favorite — deliberately unobtrusive (same 32dp icon
+ * buttons), they never disturb answering the question.
  *
  * - Report: a dialog with the five reasons + an optional short
  *   comment. The report is stored on the server (never
@@ -88,6 +90,9 @@ import java.io.File
  *   student can play it, re-record it, or delete it. The audio
  *   is AAC mono ~480 KB for a full 2 minutes and NEVER leaves
  *   the device — no upload, no server row.
+ * - Written note (1.2.76): LOCAL-ONLY, same rule — the student
+ *   types a short note (max 500 characters) on the question.
+ *   The note icon shows the same dot when a note exists.
  */
 
 @Composable
@@ -99,8 +104,13 @@ internal fun QuestionFeedbackButtons(feedback: QuestionFeedbackContext) {
     // recorded something here. Refreshed when the dialog closes
     // or a note is saved/deleted inside it.
     var hasNote by remember(feedback.questionKey) { mutableStateOf(store.hasNote(feedback.questionKey)) }
+    // 1.2.76: the written note, same pattern — its own store,
+    // its own dot on its own button, refreshed the same way.
+    val textStore = remember(feedback.questionKey) { TextNoteStore(context) }
+    var hasTextNote by remember(feedback.questionKey) { mutableStateOf(textStore.hasNote(feedback.questionKey)) }
     var showReport by remember(feedback.questionKey) { mutableStateOf(false) }
     var showVoiceNote by remember(feedback.questionKey) { mutableStateOf(false) }
+    var showTextNote by remember(feedback.questionKey) { mutableStateOf(false) }
     IconButton(
         onClick = { showReport = true },
         modifier = Modifier.size(32.dp)
@@ -134,6 +144,28 @@ internal fun QuestionFeedbackButtons(feedback: QuestionFeedbackContext) {
             )
         }
     }
+    Spacer(modifier = Modifier.width(4.dp))
+    Box(modifier = Modifier.size(32.dp)) {
+        IconButton(
+            onClick = { showTextNote = true },
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.NoteAlt,
+                contentDescription = if (hasTextNote) "ملاحظة كتابية محفوظة على هذا السؤال" else "ملاحظة كتابية على هذا السؤال",
+                tint = brandInk(),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        if (hasTextNote) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .align(Alignment.TopEnd)
+                    .background(brandInk(), shape = CircleShape)
+            )
+        }
+    }
     if (showReport) {
         QuestionReportDialog(feedback = feedback, onDismiss = { showReport = false })
     }
@@ -145,6 +177,16 @@ internal fun QuestionFeedbackButtons(feedback: QuestionFeedbackContext) {
                 showVoiceNote = false
             },
             onNoteChanged = { hasNote = store.hasNote(feedback.questionKey) }
+        )
+    }
+    if (showTextNote) {
+        QuestionTextNoteDialog(
+            feedback = feedback,
+            onDismiss = {
+                hasTextNote = textStore.hasNote(feedback.questionKey)
+                showTextNote = false
+            },
+            onNoteChanged = { hasTextNote = textStore.hasNote(feedback.questionKey) }
         )
     }
 }

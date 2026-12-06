@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,9 +64,13 @@ internal fun QuestionCardHeader(
     questionNumber: Int,
     subjectLabel: String,
     timeSpentSeconds: Int?,
-    // 1.2.74 «إبلاغ» + «ملاحظة صوتية»: null hides both buttons —
-    // the mistakes bank re-uses the card without feedback.
-    feedback: QuestionFeedbackContext? = null
+    // 1.2.74 «إبلاغ» + «ملاحظة صوتية» (+ 1.2.76 bookmark):
+    // null hides all feedback buttons — the mistakes bank
+    // re-uses the card without feedback.
+    feedback: QuestionFeedbackContext? = null,
+    // 1.2.76 «حفظ السؤال»: the bookmark toggle needs the card's
+    // direction for the saved snapshot.
+    ltr: Boolean = false
 ) {
     val context = LocalContext.current
     // Account binding: favorites live per account, never in one shared store.
@@ -75,43 +80,57 @@ internal fun QuestionCardHeader(
     var favList by remember(favUid) { mutableStateOf(favPrefs.getStringSet("fav_list", emptySet()) ?: emptySet()) }
     val qId = question.id ?: question.text ?: "سؤال $questionNumber"
     val isFav = favList.contains(qId)
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                color = brandInk(),
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Text(
-                    text = "سؤال $questionNumber",
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                )
+    // 1.2.76: the meta chips (time + session) moved to their own
+    // row under the header — the header gained two 32dp buttons
+    // (written note + bookmark) and the chips no longer fit on
+    // one row with them on a narrow phone.
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    color = brandInk(),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "سؤال $questionNumber",
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                QuestionShareButton(question, subjectLabel)
+                Spacer(modifier = Modifier.width(4.dp))
+                QuestionFavButton(isFav) {
+                    val next = if (isFav) favList - qId else favList + qId
+                    favPrefs.edit().putStringSet("fav_list", next).apply()
+                    favList = next
+                }
+                // 1.2.74: small flag + mic buttons, same 32dp size as
+                // Share/Favorite — unobtrusive, they never disturb
+                // answering the question. 1.2.76 adds the written
+                // note (inside the feedback cluster) and the
+                // bookmark toggle right before it.
+                if (feedback != null) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    QuestionBookmarkButton(question, feedback, ltr)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    QuestionFeedbackButtons(feedback)
+                }
             }
         }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            QuestionShareButton(question, subjectLabel)
-            Spacer(modifier = Modifier.width(4.dp))
-            QuestionFavButton(isFav) {
-                val next = if (isFav) favList - qId else favList + qId
-                favPrefs.edit().putStringSet("fav_list", next).apply()
-                favList = next
+        if (timeSpentSeconds != null || !question.session.isNullOrEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                QuestionMetaChips(question, timeSpentSeconds)
             }
-            // 1.2.74: small flag + mic buttons, same 32dp size as
-            // Share/Favorite — unobtrusive, they never disturb
-            // answering the question.
-            if (feedback != null) {
-                Spacer(modifier = Modifier.width(4.dp))
-                QuestionFeedbackButtons(feedback)
-            }
-            Spacer(modifier = Modifier.width(4.dp))
-            QuestionMetaChips(question, timeSpentSeconds)
         }
     }
 }
@@ -276,7 +295,8 @@ internal data class QuestionCardBodyData(
     val girl: Boolean,
     val dark: Boolean,
     val figureRepo: WataniRepository,
-    // 1.2.74: null hides the report + voice-note buttons.
+    // 1.2.74: null hides the report + voice-note buttons (1.2.76:
+    // also the written note + bookmark).
     val feedback: QuestionFeedbackContext? = null
 )
 
@@ -310,7 +330,7 @@ internal fun QuestionCardBody(
     var explanationTab by androidx.compose.runtime.saveable.rememberSaveable(question.id) { mutableStateOf(0) }
     val hasZubda = !question.zubda.isNullOrBlank()
 
-    QuestionCardHeader(question, data.questionNumber, data.subjectLabel, data.timeSpentSeconds, data.feedback)
+    QuestionCardHeader(question, data.questionNumber, data.subjectLabel, data.timeSpentSeconds, data.feedback, ltr = data.ltr)
 
     Spacer(modifier = Modifier.height(12.dp))
 

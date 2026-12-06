@@ -15,6 +15,7 @@ import sy.medpro.watani.ui.drawer.WeakPointsScreen
 import sy.medpro.watani.ui.drawer.WrongAnswersScreen
 import sy.medpro.watani.ui.logbook.LogbookScreen
 import sy.medpro.watani.ui.mistakes.MistakesBankScreen
+import sy.medpro.watani.ui.saved.SavedQuestionsScreen
 import sy.medpro.watani.ui.viewmodel.MainViewModel
 
 /** Drawer-screen dispatch host: tries each screen family in
@@ -87,6 +88,7 @@ internal fun StudyScreensHost(title: String, state: DrawerScreensState, actions:
             "مؤقت التركيز" -> FocusTimerScreen(onBack = { actions.onDrawerScreenChange(null) })
             "الإنجازات والأوسمة" -> BadgesScreen(onBack = { actions.onDrawerScreenChange(null) })
             "المفضلة" -> FavoritesScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "أسئلتي المحفوظة" -> SavedQuestionsScreen(onBack = { actions.onDrawerScreenChange(null) })
             "ملاحظاتي" -> MyNotesScreen(onBack = { actions.onDrawerScreenChange(null) })
             "سجلّ حالاتي" -> LogbookScreen(onBack = { actions.onDrawerScreenChange(null) })
         else -> return false

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
@@ -250,6 +251,7 @@ internal val drawerGroups = listOf(
         "مؤقت التركيز",
         "الإنجازات والأوسمة",
         "المفضلة",
+        "أسئلتي المحفوظة",
         "ملاحظاتي",
         "سجلّ حالاتي",
         "زوادة الطالب",
@@ -403,6 +405,7 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "مؤقت التركيز" to Icons.Default.Timer,
     "الإنجازات والأوسمة" to Icons.Default.WorkspacePremium,
     "المفضلة" to Icons.Default.Favorite,
+    "أسئلتي المحفوظة" to Icons.Default.Bookmark,
     "ملاحظاتي" to Icons.Default.NoteAlt,
     "سجلّ حالاتي" to Icons.Default.Assignment,
     "زوادة الطالب" to Icons.Default.Lightbulb,
