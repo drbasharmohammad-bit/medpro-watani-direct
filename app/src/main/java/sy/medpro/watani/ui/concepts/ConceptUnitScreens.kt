@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lightbulb
@@ -38,13 +38,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.debounce
 import sy.medpro.watani.data.ConceptUnitDto
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.data.conceptImageRelativePath
@@ -200,10 +201,33 @@ private fun ConceptUnitContent(
     bankQids: Set<String>,
     onOpenQuestionById: (String) -> Unit
 ) {
-    // 1.2.31: the unit page's scroll is saveable — the doctor's
-    // exact complaint: open the source question, come back, and
-    // land where you were on THIS page, not at its top.
-    val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    // 1.2.75 universal resume: the unit page's scroll is DURABLE
+    // now, not just rememberSaveable — the doctor's exact
+    // complaint (1.2.31: open the source question, come back, and
+    // land where you were on THIS page, not at its top) worked
+    // only while the page stayed on the back stack; leaving the
+    // unit and re-opening it always restarted at the top. The
+    // Davidson pattern: the list state is seeded from the saved
+    // position, and a debounced tracker writes it back.
+    val context = LocalContext.current
+    val savedScroll = remember(unit.id) {
+        ConceptReadingProgress.readingScroll(context, unit.id.orEmpty())
+    }
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = savedScroll?.first ?: 0,
+        initialFirstVisibleItemScrollOffset = savedScroll?.second ?: 0
+    )
+    LaunchedEffect(listState, unit.id) {
+        snapshotFlow {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }
+            .debounce(ConceptReadingProgress.SCROLL_DEBOUNCE_MS)
+            .collect { (index, offset) ->
+                ConceptReadingProgress.recordReadingScroll(
+                    context, unit.id.orEmpty(), index, offset
+                )
+            }
+    }
     LazyColumn(
         state = listState,
         modifier = Modifier

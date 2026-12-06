@@ -19,11 +19,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import kotlinx.coroutines.flow.debounce
 import sy.medpro.watani.data.ClinicalCaseDto
 import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
@@ -178,6 +180,29 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
     BackHandler { onBack() }
     val context = androidx.compose.ui.platform.LocalContext.current
     val state = remember(caseItem, de) { CasePlayerState(context, caseItem, de) }
+
+    // 1.2.75 universal resume: every reveal / asked question /
+    // diagnosis choice is saved (debounced) so leaving the case
+    // mid-run and coming back restores it; revealing the diagnosis
+    // clears the saved run, so the next open starts a fresh run
+    // (the completion itself already lives in the vault).
+    LaunchedEffect(state) {
+        snapshotFlow {
+            CaseProgressSnapshot(
+                revealedHistory = state.revealedHistory,
+                revealedExams = state.revealedExams,
+                revealedTests = state.revealedTests,
+                askedQuestions = state.askedQuestions,
+                selectedDiagnosis = state.selectedDiagnosis,
+                earlyDiagnosis = state.earlyDiagnosis,
+                finished = state.showExplanation
+            )
+        }
+            .debounce(CASE_PROGRESS_DEBOUNCE_MS)
+            .collect { snapshot ->
+                if (snapshot.finished) state.clearProgress() else state.saveProgress()
+            }
+    }
 
     LaunchedEffect(state.showExplanation) {
         if (state.showExplanation) {

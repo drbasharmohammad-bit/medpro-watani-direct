@@ -504,6 +504,11 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                                     subtitle = "بنوك Step 2 المطبوعة — صفحات ${isolateLtrRun(test.sourcePages ?: "—")}",
                                     items = test.questions.orEmpty()
                                         .mapIndexed { i, q -> q.toFaQuizItem(i) },
+                                    // 1.2.75: a printed-bank test resumes
+                                    // at its question, keyed by the test
+                                    // name + its source pages (two books
+                                    // can carry a test of the same name).
+                                    resumeKey = "bank:${test.test ?: "test"}:${test.sourcePages ?: ""}",
                                     onWrong = { item ->
                                         FirstAidMistakeWiring.recordWrong(
                                             context = context,

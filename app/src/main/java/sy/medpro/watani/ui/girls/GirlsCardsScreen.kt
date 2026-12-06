@@ -1,0 +1,186 @@
+package sy.medpro.watani.ui.girls
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
+import sy.medpro.watani.ui.library.LibCard
+import sy.medpro.watani.ui.library.LibColors
+import sy.medpro.watani.ui.theme.brandInk
+
+/**
+ * «بطاقات تحفيزية» (1.2.75) — the surprise cards, Girl mode only.
+ *
+ * She never previews a card before sharing: one tap draws a random
+ * phrase she has NOT seen yet (see [GirlsCardStore]), the rendered
+ * card appears, and she shares it as an image. When all 100 have
+ * been seen the set resets and the surprise starts over. The preview
+ * below IS the exact bitmap that gets shared — rendered by
+ * [GirlsCardRenderer], never a separate Compose mock-up.
+ */
+@Composable
+fun GirlsCardsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val changes by GirlsCardStore.changes.collectAsStateWithLifecycle()
+    var current by remember { mutableStateOf<GirlsPhrase?>(null) }
+    val seenCount = remember(changes) { GirlsCardStore.seenCount(context) }
+
+    DrawerScreenScaffold(title = "بطاقات تحفيزية", onBack = onBack) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Text(
+                    text = "اضغطي زر المفاجأة، فتظهر لكِ بطاقة تحفيزية لم تريها من قبل — شاركيها مع صديقاتك.",
+                    fontSize = 14.sp,
+                    lineHeight = 22.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                )
+            }
+            item {
+                Text(
+                    text = "شاهدتِ $seenCount من ${GirlsPhrases.all.size} بطاقات",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = brandInk()
+                )
+            }
+            item {
+                DrawnCardPreview(phrase = current)
+            }
+            item {
+                GirlsCardsActions(
+                    hasCard = current != null,
+                    onDraw = { current = GirlsCardStore.drawNext(context) },
+                    onShare = { current?.let { shareGirlsCardAsImage(context, it) } },
+                    onReset = {
+                        GirlsCardStore.reset(context)
+                        current = null
+                    }
+                )
+            }
+        }
+    }
+}
+
+/** The draw / share / reset buttons under the card preview. */
+@Composable
+private fun GirlsCardsActions(
+    hasCard: Boolean,
+    onDraw: () -> Unit,
+    onShare: () -> Unit,
+    onReset: () -> Unit
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Button(
+            onClick = onDraw,
+            colors = ButtonDefaults.buttonColors(containerColor = LibColors.Maroon),
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth().height(52.dp)
+        ) {
+            Text(
+                text = if (hasCard) "بطاقة مفاجئة أخرى" else "بطاقة مفاجئة",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp
+            )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = onShare,
+            enabled = hasCard,
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth().height(52.dp)
+        ) {
+            Text("مشاركة البطاقة", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+        TextButton(onClick = onReset) {
+            Text("ابدئي من جديد", fontSize = 13.sp)
+        }
+    }
+}
+
+/** The drawn card, rendered off the main thread exactly as shared. */
+@Composable
+private fun DrawnCardPreview(phrase: GirlsPhrase?) {
+    val context = LocalContext.current
+    if (phrase == null) {
+        LibCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "بطاقتكِ المفاجئة ستظهر هنا",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = brandInk(),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "مئة بطاقة بانتظارك — كل ضغطة تكشف واحدة جديدة لم تريها من قبل.",
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+        return
+    }
+    val bitmap by produceState<Bitmap?>(null, phrase) {
+        value = withContext(Dispatchers.Default) {
+            GirlsCardRenderer.render(context, phrase)
+        }
+    }
+    val family = GirlsDesigns.familyForPhrase(phrase.id)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        bitmap?.let {
+            Image(
+                bitmap = it.asImageBitmap(),
+                contentDescription = "بطاقة تحفيزية: ${phrase.text}",
+                modifier = Modifier.fillMaxWidth().aspectRatio(9f / 16f)
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "عائلة ${family.nameAr} • بطاقة ${phrase.id} من ${GirlsPhrases.all.size}",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+        )
+    }
+}

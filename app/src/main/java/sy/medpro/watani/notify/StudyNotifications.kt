@@ -40,6 +40,8 @@ object StudyNotifications {
     const val ID_FOCUS_LIVE = 4105
     private const val ID_COUNTDOWN = 4106
     private const val ID_QUESTION = 4107
+    private const val ID_WATER = 4108
+    private const val ID_BEDTIME = 4109
 
     private const val REQ_CHALLENGE = 8101
     private const val REQ_MISTAKES_REVIEW = 8102
@@ -107,6 +109,24 @@ object StudyNotifications {
             .setAutoCancel(true)
             .build()
         StudyNotificationPlumbing.notifyChecked(context, ID_QUESTION, notification)
+    }
+
+    /** Girls self-care (1.2.75): daily water reminder at the
+     * student's chosen time — a gentle nudge to drink. */
+    fun postWaterReminder(context: Context) {
+        StudyNotificationPlumbing.post(
+            context, CHANNEL_REMINDERS, ID_WATER, "تذكير شرب الماء",
+            "حان وقت كوب ماء — جسمك وعقلك بيحتاجوه للتركيز. اشربي كوباً الآن."
+        )
+    }
+
+    /** Girls self-care (1.2.75): bedtime reminder at the
+     * bedtime the student set — sleep is part of studying. */
+    fun postBedtimeReminder(context: Context) {
+        StudyNotificationPlumbing.post(
+            context, CHANNEL_REMINDERS, ID_BEDTIME, "موعد النوم",
+            "حان موعد نومك — نوم كافي الليلة يعني تركيز أفضل بكرا. تصبحين على خير."
+        )
     }
 
     /**

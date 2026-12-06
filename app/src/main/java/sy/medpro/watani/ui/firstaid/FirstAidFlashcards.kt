@@ -45,11 +45,20 @@ import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 fun FirstAidFlashcardsPlayer(
     title: String,
     cards: List<FaDeckCard>,
+    // 1.2.75 universal resume: when non-null, the card index is
+    // saved on every grade and restored on re-entry (a unit deck
+    // passes "unit:<unitId>"). Null keeps the old start-at-zero
+    // behaviour — the due review passes none, because its list
+    // is rebuilt from today's due set.
+    resumeKey: String? = null,
     onClose: () -> Unit,
     onDeckFinished: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    var index by remember(cards) { mutableIntStateOf(0) }
+    var index by remember(cards, resumeKey) {
+        val saved = resumeKey?.let { FirstAidExerciseResume.flashcardIndex(context, it) } ?: 0
+        mutableIntStateOf(saved.coerceIn(0, (cards.size - 1).coerceAtLeast(0)))
+    }
     var flipped by remember(cards) { mutableStateOf(false) }
     var finished by remember(cards) { mutableStateOf(false) }
 
@@ -57,10 +66,17 @@ fun FirstAidFlashcardsPlayer(
         val card = cards[index]
         FirstAidSrs.recordReview(context, card.unitId, card.cardIndex, correct = correct)
         if (index < cards.lastIndex) {
-            index++
+            val next = index + 1
+            index = next
             flipped = false
+            if (resumeKey != null) {
+                FirstAidExerciseResume.recordFlashcardIndex(context, resumeKey, next)
+            }
         } else {
             finished = true
+            if (resumeKey != null) {
+                FirstAidExerciseResume.clearFlashcardIndex(context, resumeKey)
+            }
             onDeckFinished()
         }
     }

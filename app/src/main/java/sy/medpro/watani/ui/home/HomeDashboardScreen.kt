@@ -1,6 +1,8 @@
 package sy.medpro.watani.ui.home
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import sy.medpro.watani.ui.girls.GirlsCardsHomeCard
+import sy.medpro.watani.ui.girls.SelfCareHomeCard
 import sy.medpro.watani.ui.library.libGoldTint
 import sy.medpro.watani.ui.library.libGreenText
 
@@ -89,7 +91,12 @@ fun HomeDashboardScreen(
     onOpenSupport: () -> Unit = {},
     onOpenFocusTimer: () -> Unit = {},
     onOpenReviewDue: () -> Unit = {},
-    onOpenTips: () -> Unit = {}
+    onOpenTips: () -> Unit = {},
+    // Girls (1.2.75): wired by the tab host to the drawer screens
+    // «بطاقات تحفيزية» / «ركن العناية»; no-op until then, so the
+    // cards below never dead-tap from another entry point.
+    onOpenGirlsCards: () -> Unit = {},
+    onOpenSelfCare: () -> Unit = {}
 ) {
     val context = LocalContext.current
     // بطاقة الدعم: تقديم فهرس الرسالة اليومية بذاكرة الجلسة (يُصفَّر مع
@@ -313,6 +320,15 @@ fun HomeDashboardScreen(
         }
     
     }
+    // Girls (1.2.75): the two Girl-mode cards — motivational surprise
+    // cards and the self-care corner. The slots are defined for every
+    // mode but only placed in the list when Girl mode is on.
+    val girlsCardsSlot: @Composable () -> Unit = {
+        GirlsCardsHomeCard(onClick = { onOpenGirlsCards() })
+    }
+    val selfCareSlot: @Composable () -> Unit = {
+        SelfCareHomeCard(onClick = { onOpenSelfCare() })
+    }
     val focusSlot: @Composable () -> Unit = {
         val focusAccent = LibColors.Maroon
         val focusState by FocusTimerEngine.state.collectAsStateWithLifecycle()
@@ -461,6 +477,26 @@ item {
         } else {
             item { tipsSlot() }
             item { supportSlot() }
+        }
+
+        // Girls (1.2.75): the two Girl-mode cards, directly under the
+        // tips/support row; phones keep the single column, tablets pair
+        // them two per row like the other home rows.
+        if (girl) {
+            if (expandedHome) {
+                item {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) { girlsCardsSlot() }
+                        Box(modifier = Modifier.weight(1f)) { selfCareSlot() }
+                    }
+                }
+            } else {
+                item { girlsCardsSlot() }
+                item { selfCareSlot() }
+            }
         }
 
         if (hasReviewDue) {

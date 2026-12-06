@@ -69,7 +69,8 @@ val universitiesMap = mapOf(
     "homs" to "جامعة حمص",
     "hama" to "جامعة حماة",
     "idlib" to "جامعة إدلب",
-    "tartus" to "جامعة طرطوس"
+    "tartus" to "جامعة طرطوس",
+    "private" to "جامعة خاصة"
 )
 
 enum class BankSection(val title: String) {

@@ -8,7 +8,11 @@ import androidx.compose.runtime.setValue
 import com.google.firebase.auth.FirebaseAuth
 import sy.medpro.watani.data.ClinicalCaseDto
 
-internal class CasePlayerState(context: Context, val caseItem: ClinicalCaseDto, val de: Boolean) {
+internal class CasePlayerState(
+    private val context: Context,
+    val caseItem: ClinicalCaseDto,
+    val de: Boolean
+) {
     // Account binding: favorites live per account, never in one shared store.
     val favUid: String? = FirebaseAuth.getInstance().currentUser?.uid
     private val favPrefsName = if (favUid.isNullOrBlank()) "watani_favorites" else "watani_favorites_$favUid"
@@ -18,16 +22,22 @@ internal class CasePlayerState(context: Context, val caseItem: ClinicalCaseDto, 
     val cId: String = caseItem.id ?: caseItem.title ?: localized(de, "حالة", "Fall")
     val isFav: Boolean get() = favList.contains(cId)
 
-    var revealedHistory by mutableStateOf(setOf<Int>())
-    var revealedExams by mutableStateOf(setOf<Int>())
-    var revealedTests by mutableStateOf(setOf<Int>())
-    var selectedDiagnosis by mutableStateOf<String?>(null)
+    // 1.2.75 universal resume: the in-progress run restores from
+    // the store (a finished case returns null and starts fresh —
+    // see CaseProgressStore). The player content saves on every
+    // change through saveProgress() below.
+    private val savedProgress: CaseProgress? = CaseProgressStore.load(context, cId)
+
+    var revealedHistory by mutableStateOf(savedProgress?.revealedHistory ?: emptySet())
+    var revealedExams by mutableStateOf(savedProgress?.revealedExams ?: emptySet())
+    var revealedTests by mutableStateOf(savedProgress?.revealedTests ?: emptySet())
+    var selectedDiagnosis by mutableStateOf<String?>(savedProgress?.selectedDiagnosis)
     var showExplanation by mutableStateOf(false)
 
     // ---- Virtual-patient upgrade (schema v2) state ----
     val isV2: Boolean = caseItem.isUpgradedCase()
-    var askedQuestions by mutableStateOf(setOf<String>())
-    var earlyDiagnosis by mutableStateOf(false)
+    var askedQuestions by mutableStateOf(savedProgress?.askedQuestions ?: emptySet())
+    var earlyDiagnosis by mutableStateOf(savedProgress?.earlyDiagnosis ?: false)
     var pendingDiagnosis by mutableStateOf<String?>(null)
 
     val correctDiagnosisText: String = caseItem.correctDiagnosis?.toString() ?: ""
@@ -47,6 +57,33 @@ internal class CasePlayerState(context: Context, val caseItem: ClinicalCaseDto, 
         val next = if (isFav) favList - cId else favList + cId
         favPrefs.edit().putStringSet("fav_list", next).apply()
         favList = next
+    }
+
+    /** Writes the current in-progress run to the store. Called
+     * by the player content on every change (snapshotFlow); the
+     * finished flag rides along so a finished run is never
+     * restored — see [clearProgress]. */
+    fun saveProgress() {
+        CaseProgressStore.save(
+            context, cId,
+            CaseProgress(
+                revealedHistory = revealedHistory,
+                revealedExams = revealedExams,
+                revealedTests = revealedTests,
+                askedQuestions = askedQuestions,
+                selectedDiagnosis = selectedDiagnosis,
+                earlyDiagnosis = earlyDiagnosis,
+                finished = showExplanation
+            )
+        )
+    }
+
+    /** Wipes this case's saved run: the player calls it the
+     * moment the diagnosis is revealed, so the next open starts
+     * a fresh run (the completion itself already lives in the
+     * study vault). */
+    fun clearProgress() {
+        CaseProgressStore.clear(context, cId)
     }
 
     // Soft diagnosis gate (v2 only): the diagnosis button is always

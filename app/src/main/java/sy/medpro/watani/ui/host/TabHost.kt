@@ -71,6 +71,8 @@ private fun HomeTabHost(state: TabHostState, actions: TabHostActions) {
         onOpenFocusTimer = { actions.onOpenDrawerScreen("مؤقت التركيز") },
         onOpenReviewDue = { actions.openToolOrDrawer("المراجعة الذكية Anki") },
         onOpenTips = { actions.onOpenDrawerScreen("زوادة الطالب") },
+        onOpenGirlsCards = { actions.onOpenDrawerScreen("بطاقات تحفيزية") },
+        onOpenSelfCare = { actions.onOpenDrawerScreen("ركن العناية") },
     )
 }
 

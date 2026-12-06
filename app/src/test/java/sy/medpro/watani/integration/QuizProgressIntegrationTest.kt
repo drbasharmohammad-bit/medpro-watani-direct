@@ -172,6 +172,41 @@ class QuizProgressIntegrationTest {
         }
     }
 
+    @Test
+    fun scrollPositionSurvivesLeavingAndReturning() {
+        // 1.2.75 universal resume: scroll to Q3 (item 3 — the
+        // header card is item 0) and let the debounced scroll
+        // tracker save it; leaving and returning must land back
+        // on that same question, not at the top.
+        composeHarness(sourcePath = "questions/القلبية-position.json")
+        composeRule.onNode(hasScrollAction())
+            .performScrollToIndex(Q3_ITEM_INDEX)
+        IntegrationTestSupport.pumpSettle(composeRule)
+        val quizKey = sy.medpro.watani.data.QuizProgressKeys.quizKey(
+            "questions/القلبية-position.json", SUBJECT, TITLE
+        )
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
+            sy.medpro.watani.data.QuizProgressStore.load(context, quizKey)
+                ?.lastQuestionKey == "id:TST-QP-3"
+        }
+
+        leaveQuiz()
+        returnToQuiz()
+
+        // The restore is asynchronous (disk read off the main
+        // thread) and scrolls the list back to Q3: its stem is
+        // composed and visible again.
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
+            composeRule.onAllNodesWithText(STEM3, substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        // The restore must not clobber the position it read.
+        IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
+            sy.medpro.watani.data.QuizProgressStore.load(context, quizKey)
+                ?.lastQuestionKey == "id:TST-QP-3"
+        }
+    }
+
     // -----------------------------------------------------------------
 
     private fun composeHarness(sourcePath: String) {

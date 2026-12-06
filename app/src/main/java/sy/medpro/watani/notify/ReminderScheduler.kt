@@ -65,12 +65,18 @@ object ReminderScheduler {
     const val ACTION_MISTAKES = "sy.medpro.watani.action.MISTAKES_FIRE"
     const val ACTION_QUESTION = "sy.medpro.watani.action.QUESTION_FIRE"
     const val ACTION_SNOOZE = "sy.medpro.watani.action.REMINDER_SNOOZE"
+    // Girls self-care (1.2.75): daily water + bedtime reminders,
+    // each with its own time from SelfCareStore.
+    const val ACTION_WATER = "sy.medpro.watani.action.WATER_FIRE"
+    const val ACTION_BEDTIME = "sy.medpro.watani.action.BEDTIME_FIRE"
 
     private const val REQUEST_FIRE = 7001
     private const val REQUEST_MIDNIGHT = 7002
     private const val REQUEST_MISTAKES = 7003
     private const val REQUEST_QUESTION = 7004
     private const val REQUEST_SNOOZE = 7005
+    private const val REQUEST_WATER = 7006
+    private const val REQUEST_BEDTIME = 7007
 
     private fun fireIntent(context: Context, action: String, requestCode: Int): PendingIntent {
         val intent = Intent(context, ReminderReceiver::class.java).setAction(action)
@@ -137,6 +143,31 @@ object ReminderScheduler {
                 ACTION_QUESTION, REQUEST_QUESTION,
                 enabled = config.questionEnabled,
                 hour = config.questionHour, minute = config.questionMinute
+            ),
+            now = now, zone = zone
+        )
+        // Girls self-care (1.2.75): water reminder at its own
+        // time, bedtime reminder at the bedtime itself — both
+        // read from SelfCareStore, both re-planted here so they
+        // survive reboot / app update like the other alarms.
+        val selfCare = sy.medpro.watani.ui.girls.SelfCareStore
+        scheduleDaily(
+            alarmManager, appContext,
+            DailyAlarm(
+                ACTION_WATER, REQUEST_WATER,
+                enabled = selfCare.waterReminderEnabled(appContext),
+                hour = selfCare.waterReminderHour(appContext),
+                minute = selfCare.waterReminderMinute(appContext)
+            ),
+            now = now, zone = zone
+        )
+        scheduleDaily(
+            alarmManager, appContext,
+            DailyAlarm(
+                ACTION_BEDTIME, REQUEST_BEDTIME,
+                enabled = selfCare.bedtimeReminderEnabled(appContext),
+                hour = selfCare.bedtimeHour(appContext),
+                minute = selfCare.bedtimeMinute(appContext)
             ),
             now = now, zone = zone
         )

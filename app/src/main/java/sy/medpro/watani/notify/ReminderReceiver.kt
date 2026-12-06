@@ -49,6 +49,24 @@ class ReminderReceiver : BroadcastReceiver() {
                 ReminderScheduler.rescheduleAll(appContext)
             }
             ReminderScheduler.ACTION_QUESTION -> handleQuestionAlarm(appContext)
+            ReminderScheduler.ACTION_WATER -> {
+                // Girls self-care (1.2.75): daily water reminder
+                // at the student's chosen time.
+                val selfCare = sy.medpro.watani.ui.girls.SelfCareStore
+                if (selfCare.waterReminderEnabled(appContext)) {
+                    StudyNotifications.postWaterReminder(appContext)
+                }
+                ReminderScheduler.rescheduleAll(appContext)
+            }
+            ReminderScheduler.ACTION_BEDTIME -> {
+                // Girls self-care (1.2.75): bedtime reminder at
+                // the bedtime the student set.
+                val selfCare = sy.medpro.watani.ui.girls.SelfCareStore
+                if (selfCare.bedtimeReminderEnabled(appContext)) {
+                    StudyNotifications.postBedtimeReminder(appContext)
+                }
+                ReminderScheduler.rescheduleAll(appContext)
+            }
             ReminderScheduler.ACTION_SNOOZE -> {
                 // تأجيل المنبّه القوي: إعادة نشر تذكير الدراسة مرة
                 // واحدة بنفس سطحه المختار، بلا مساس بالجدولة اليومية.

@@ -95,6 +95,42 @@ fun FirstAidUnitPlayer(
     // student can act on).
     val load = remember(state.unitId) { FaUnitLoadSession() }
 
+    // 1.2.75 universal resume: re-opening a unit lands on the
+    // stage the student was in — the Davidson reading-block
+    // pattern, per unit. A unit never opened, or already DONE,
+    // starts at its home ("start at 0 when not started or
+    // done"); a stored stage name that no longer exists is
+    // ignored the same way.
+    LaunchedEffect(state.unitId) {
+        val stored = FirstAidUnitResume.unitStage(context, state.unitId)
+        val stage = stored?.let { runCatching { FaStage.valueOf(it) }.getOrNull() }
+        val done = FirstAidProgress.isUnitDone(
+            context, state.step, state.unitId, state.isSession
+        )
+        if (stage != null && stage != FaStage.HOME && !done) {
+            load.stage = stage
+        }
+    }
+
+    // Every stage change is recorded — including the return to
+    // HOME, so a student who went back to the unit home and
+    // left re-opens at the home, not mid-stage.
+    LaunchedEffect(load.stage) {
+        FirstAidUnitResume.recordUnitStage(context, state.unitId, load.stage.name)
+    }
+
+    // The moment the unit completes, its resume is cleared: the
+    // next open starts at the unit home, and the reference
+    // scroll with it. progressTick bumps on every progress mark
+    // (precheck / training / exit / flashcards), so the check
+    // re-runs exactly when completion can have happened.
+    LaunchedEffect(load.progressTick) {
+        if (FirstAidProgress.isUnitDone(context, state.step, state.unitId, state.isSession)) {
+            FirstAidUnitResume.clearUnitStage(context, state.unitId)
+            FirstAidUnitResume.clearReferenceScroll(context, state.unitId)
+        }
+    }
+
     LaunchedEffect(state.unitId, load.loadAttempt) {
         load.loadFailed = false
         val loaded = repo.getFirstAidUnit(state.step, state.unitId)

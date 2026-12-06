@@ -17,6 +17,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +57,33 @@ fun GuidedReaderScreen(
     onBack: () -> Unit
 ) {
     val guided = strip.guided
-    val ui = remember(strip.id) { GuidedReaderState() }
+    // 1.2.75 universal resume: the five-step read resumes at the
+    // step the student reached; a finished read starts over.
+    val ui = remember(strip.id) {
+        GuidedReaderState().also { state ->
+            val stripId = strip.id
+            val saved = stripId?.let { store.guidedStep(it) } ?: 0
+            state.step = if (stripId != null && store.isGuidedDone(stripId)) {
+                0
+            } else {
+                saved.coerceIn(0, LAST_STEP_INDEX)
+            }
+        }
+    }
+
+    // Every step advance is saved; the finish (see
+    // GuidedStepCard: markGuidedDone + finished = true) clears
+    // the saved step with it.
+    LaunchedEffect(ui.step, ui.finished) {
+        val stripId = strip.id
+        if (stripId != null) {
+            if (ui.finished) {
+                store.clearGuidedStep(stripId)
+            } else {
+                store.recordGuidedStep(stripId, ui.step)
+            }
+        }
+    }
 
     // Options for the pick steps, built once per strip.
     val options = remember(strip.id) {

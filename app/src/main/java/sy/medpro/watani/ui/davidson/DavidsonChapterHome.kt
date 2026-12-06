@@ -106,7 +106,11 @@ private data class DavChapterState(
     val title: String?,
     val offlineReady: Boolean,
     val unitIds: List<String>,
-    val continueUnitId: String
+    val continueUnitId: String,
+    // 1.2.75: the continue unit's own progress, so its journey
+    // row resumes at the saved block (see DavJourneyRows).
+    val continueBlocksRead: Int,
+    val continueIsDone: Boolean
 )
 
 /**
@@ -348,6 +352,14 @@ private class DavChapterCalc(
         return if (total > 0) (store.readingBlock(lang, summary.id.orEmpty()) + 1).coerceIn(0, total) else 0
     }
 
+    /** Whether a unit is finished: its exit passed and every
+     * block read — a unit with no blocks counts as done once
+     * its exit passed (same rule as DavUnitRow below). */
+    fun isDone(summary: DavidsonUnitSummaryDto): Boolean {
+        val total = blocksOf(summary)
+        return summary.id.orEmpty() in done && (total == 0 || readOf(summary) >= total)
+    }
+
     val totalBlocks: Int get() = summaries.sumOf { blocksOf(it) }
     val blocksRead: Int get() = summaries.sumOf { readOf(it) }
     val caseTotal: Int get() = data.units.sumOf { it.case?.steps?.size ?: 0 }
@@ -365,6 +377,7 @@ private class DavChapterCalc(
 private fun davChapterState(store: DavidsonStore, lang: String, data: DavLoadedChapter): DavChapterState {
     val chapterDto = data.chapterDto
     val calc = DavChapterCalc(store, lang, data)
+    val continueSummary = calc.summaries.firstOrNull { it.id.orEmpty() == calc.continueUnitId }
     val problems = davSeenComponent(store, lang, DavidsonAccess.PROBLEMS_FILE, data.layers, chapterDto.chapter)
     val skills = davSeenComponent(store, lang, DavidsonAccess.SKILLS_FILE, data.layers, chapterDto.chapter)
     val drills = davDrillComponent(store, lang, data.layers, chapterDto.chapter)
@@ -395,7 +408,9 @@ private fun davChapterState(store: DavidsonStore, lang: String, data: DavLoadedC
         title = chapterDto.chapterTitle ?: data.units.firstOrNull()?.chapterTitle,
         offlineReady = data.downloaded,
         unitIds = calc.unitIds,
-        continueUnitId = calc.continueUnitId
+        continueUnitId = calc.continueUnitId,
+        continueBlocksRead = continueSummary?.let { calc.readOf(it) } ?: 0,
+        continueIsDone = continueSummary?.let { calc.isDone(it) } ?: false
     )
 }
 
@@ -491,6 +506,13 @@ private fun DavJourneyRows(
     val lang = model.lang
     val strings = model.strings
     val onNavigate = model.onNavigate
+    // 1.2.75: the journey's unit row resumes the continue unit
+    // where the student stopped — the saved block while it is in
+    // progress, 0 when not started or finished (same rule as
+    // DavUnitRow below).
+    val continueBlock = if (state.continueBlocksRead > 0 && !state.continueIsDone) {
+        model.store.readingBlock(lang, state.continueUnitId)
+    } else 0
     val currentIdx = dones.indexOfFirst { !it }
     fun rowState(i: Int): DavRowState = when {
         dones[i] -> DavRowState.DONE
@@ -528,7 +550,7 @@ private fun DavJourneyRows(
                 },
                 rowState = rowState(2)
             )
-        ) { onNavigate(DavDest.Unit(lang, state.continueUnitId, 0)) }
+        ) { onNavigate(DavDest.Unit(lang, state.continueUnitId, continueBlock)) }
         DavJourneyRow(
             DavJourneyRowData(
                 icon = Icons.Filled.Flag,
@@ -564,6 +586,12 @@ private fun DavUnitRow(
     }
     val exitDone = summary.id?.let { it in store.doneUnits(lang) } == true
     val isDone = exitDone && (totalBlocks == 0 || blocksRead >= totalBlocks)
+    // 1.2.75: resume an in-progress unit at its saved block
+    // instead of jumping back to the first block; not-started
+    // and finished units still open at block 0.
+    val startBlock = if (blocksRead > 0 && !isDone) {
+        store.readingBlock(lang, summary.id.orEmpty())
+    } else 0
     DavJourneyRow(
         DavJourneyRowData(
             icon = Icons.Filled.MenuBook,
@@ -576,7 +604,7 @@ private fun DavUnitRow(
             },
             rowState = if (isDone) DavRowState.DONE else DavRowState.TODO
         )
-    ) { model.onNavigate(DavDest.Unit(lang, summary.id.orEmpty(), 0)) }
+    ) { model.onNavigate(DavDest.Unit(lang, summary.id.orEmpty(), startBlock)) }
 }
 
 @Composable

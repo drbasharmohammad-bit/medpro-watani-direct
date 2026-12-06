@@ -13,12 +13,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.flow.debounce
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -133,6 +138,10 @@ internal fun FaStageContent(
     cards = input.pack.flashcards.orEmpty().mapIndexed { i, card ->
         FaDeckCard(input.unitId, i, card.front.orEmpty(), card.back.orEmpty())
     },
+    // 1.2.75: the unit deck resumes at its card; the due review
+    // (FirstAidSubScreens) passes no key — its list is rebuilt
+    // from today's due set, so an index could point elsewhere.
+    resumeKey = "unit:${input.unitId}",
     onClose = callbacks.onClose,
     onDeckFinished = onFlashcardsDone
 )
@@ -151,24 +160,45 @@ internal fun FaQuizStagePrecheck(input: FaStageInput, callbacks: FaStageCallback
     title = "اختبار المدخل",
     subtitle = input.title,
     items = input.pack.precheck.orEmpty().mapIndexed { i, q -> q.toFaQuizItem(i) },
+    // 1.2.75: the precheck resumes at its question.
+    resumeKey = "${input.unitId}:pre",
     onWrong = callbacks.onWrong,
     onFinish = { _, _ -> callbacks.onPrecheckDone() },
     onClose = callbacks.onClose
 )
 }
 
-/** The reference stage, verbatim. */
+/** The reference stage: the unit's long reading text, with its
+ * scroll position saved and restored (1.2.75) — the reference
+ * is one long item, so the pixel offset IS the position. */
 @Composable
 internal fun FaReferenceStage(
     input: FaStageInput,
     mediaFiles: Map<String, File>,
     callbacks: FaStageCallbacks
 ) {
+    val context = LocalContext.current
+    val listState = rememberLazyListState()
+    LaunchedEffect(input.unitId) {
+        val saved = FirstAidUnitResume.referenceScroll(context, input.unitId)
+        if (saved != null) listState.scrollToItem(saved.first, saved.second)
+    }
+    LaunchedEffect(listState, input.unitId) {
+        snapshotFlow {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }
+            .debounce(FA_SCROLL_DEBOUNCE_MS)
+            .collect { (index, offset) ->
+                FirstAidUnitResume.recordReferenceScroll(
+                    context, input.unitId, index, offset
+                )
+            }
+    }
     Column(
     modifier = Modifier.fillMaxSize().background(faReadingBackground())
 ) {
     FaScreenHeader(title = "مرجع الوحدة", subtitle = input.title, onBack = callbacks.onClose)
-    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+    LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
         item {
             FaCard(modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
@@ -194,6 +224,8 @@ internal fun FaQuizStageTraining(input: FaStageInput, callbacks: FaStageCallback
     title = if (input.isSession) "جلسة التكامل" else "تدريب الوحدة",
     subtitle = input.title,
     items = input.pack.quiz.orEmpty().mapIndexed { i, q -> q.toFaQuizItem(i) },
+    // 1.2.75: the training resumes at its question.
+    resumeKey = "${input.unitId}:train",
     onWrong = callbacks.onWrong,
     onFinish = { _, _ -> callbacks.onTrainingDone() },
     onClose = callbacks.onClose
@@ -208,6 +240,8 @@ internal fun FaQuizStageExit(input: FaStageInput, callbacks: FaStageCallbacks) {
     subtitle = "${input.title} • ${FA_EXIT_TIME_SECONDS / SECONDS_PER_MINUTE} دقائق • النجاح من 60%",
     items = input.pack.exitcheck.orEmpty().mapIndexed { i, q -> q.toFaQuizItem(i) },
     timedSeconds = FA_EXIT_TIME_SECONDS,
+    // 1.2.75: deliberately NO resumeKey — a timed check
+    // restarts from its first question with a fresh timer.
     onWrong = callbacks.onWrong,
     onFinish = { correct, total -> callbacks.onExitRecorded(correct, total) },
     onClose = callbacks.onClose
@@ -219,7 +253,13 @@ internal fun FaQuizStageExit(input: FaStageInput, callbacks: FaStageCallbacks) {
 internal fun FaInteractiveStage(input: FaStageInput, callbacks: FaStageCallbacks) {
     val interactive = input.pack.interactive
     if (interactive != null) {
-        FirstAidInteractivePlayer(interactive = interactive, onClose = callbacks.onClose)
+        FirstAidInteractivePlayer(
+            interactive = interactive,
+            // 1.2.75: branching cases resume at their step,
+            // keyed by this unit.
+            unitId = input.unitId,
+            onClose = callbacks.onClose
+        )
     } else {
         Column(modifier = Modifier.fillMaxSize().background(faReadingBackground())) {
             FaScreenHeader(title = "التفاعليات", subtitle = input.title, onBack = callbacks.onClose)

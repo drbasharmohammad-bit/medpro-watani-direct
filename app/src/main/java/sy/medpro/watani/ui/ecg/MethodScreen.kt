@@ -7,20 +7,29 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.debounce
 import sy.medpro.watani.data.EcgEnvelope
 import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.data.EcgMethodLessonDto
+
+/** The method-lesson scroll tracker's quiet period (ms) — one
+ * saved position per pause instead of one disk write per
+ * scrolled pixel (1.2.75 universal resume). */
+private const val METHOD_SCROLL_DEBOUNCE_MS = 500L
 
 /**
  * «منهج القراءة المنهجية» (build 1.2.5): the long-form reading
@@ -34,6 +43,7 @@ import sy.medpro.watani.data.EcgMethodLessonDto
 @Composable
 fun MethodCourseScreen(
     envelope: EcgEnvelope?,
+    store: EcgProgressStore,
     onOpenStrip: (String) -> Unit,
     onBack: () -> Unit
 ) {
@@ -45,6 +55,7 @@ fun MethodCourseScreen(
         MethodLessonDetail(
             envelope = envelope,
             lesson = selected,
+            store = store,
             onOpenStrip = onOpenStrip,
             onBack = { selectedLessonId = null }
         )
@@ -66,6 +77,7 @@ fun MethodCourseScreen(
 private fun MethodLessonDetail(
     envelope: EcgEnvelope?,
     lesson: EcgMethodLessonDto,
+    store: EcgProgressStore,
     onOpenStrip: (String) -> Unit,
     onBack: () -> Unit
 ) {
@@ -75,9 +87,31 @@ private fun MethodLessonDetail(
     // interactive local checkboxes, nothing persisted).
     var checked by remember(lesson.id) { mutableStateOf<Set<Int>>(emptySet()) }
 
+    // 1.2.75 universal resume: the long-form lesson's scroll is
+    // durable — the Davidson pattern: the list state is seeded
+    // from the saved position, and a debounced tracker writes
+    // it back. (The self-check boxes above stay local-only by
+    // the parent spec; only the reading position persists.)
+    val lessonId = lesson.id.orEmpty()
+    val savedScroll = remember(lesson.id) { store.methodLessonScroll(lessonId) }
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = savedScroll?.first ?: 0,
+        initialFirstVisibleItemScrollOffset = savedScroll?.second ?: 0
+    )
+    LaunchedEffect(listState, lesson.id) {
+        snapshotFlow {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }
+            .debounce(METHOD_SCROLL_DEBOUNCE_MS)
+            .collect { (index, offset) ->
+                store.recordMethodLessonScroll(lessonId, index, offset)
+            }
+    }
+
     EcgSubScaffold(title = lesson.title ?: "درس", onBack = onBack) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().widthIn(max = WidthBreakpoints.READING_MAX)
                 .align(Alignment.TopCenter).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

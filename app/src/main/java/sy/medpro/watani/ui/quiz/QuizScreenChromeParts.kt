@@ -133,6 +133,11 @@ internal fun QuizResetDialog(session: QuizSessionState) {
                     session.ruledOutMap = emptyMap()
                     session.questionTimes = emptyMap()
                     session.questionOrder = null
+                    // 1.2.75: the saved scroll position goes with
+                    // the answers — without this the persist effect
+                    // would re-save the old position into the
+                    // freshly cleared record on the next change.
+                    session.lastVisibleQuestionKey = null
                     scope.launch {
                         kotlinx.coroutines.withContext(Dispatchers.IO) {
                             sy.medpro.watani.data.QuizProgressStore.clear(context, session.keys.quizKey)

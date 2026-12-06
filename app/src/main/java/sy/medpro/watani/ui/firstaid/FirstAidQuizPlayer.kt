@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,16 +90,49 @@ fun FirstAidQuizPlayer(
     subtitle: String,
     items: List<FaQuizItem>,
     timedSeconds: Int? = null,
+    // 1.2.75 universal resume: when non-null, the question
+    // index + correct-so-far are saved on every advance and
+    // restored on re-entry (precheck / training / printed-bank
+    // tests). Null keeps the old start-at-zero behaviour — the
+    // timed exit check passes none on purpose.
+    resumeKey: String? = null,
     onWrong: (FaQuizItem) -> Unit = {},
     onFinish: (correct: Int, keyedTotal: Int) -> Unit = { _, _ -> },
     onClose: () -> Unit
 ) {
-    var index by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val savedPosition = remember(resumeKey) {
+        resumeKey?.let { FirstAidExerciseResume.quizPosition(context, it) }
+    }
+    // A re-downloaded pack can be shorter than the saved index:
+    // the saved place is coerced into the current list, never
+    // past its end.
+    var index by remember(resumeKey) {
+        mutableIntStateOf(
+            (savedPosition?.first ?: 0).coerceIn(0, (items.size - 1).coerceAtLeast(0))
+        )
+    }
     var selected by remember { mutableStateOf<Int?>(null) }
-    var correctCount by remember { mutableIntStateOf(0) }
+    var correctCount by remember(resumeKey) {
+        mutableIntStateOf((savedPosition?.second ?: 0).coerceAtLeast(0))
+    }
     var finished by remember { mutableStateOf(false) }
     val remainingState = remember { mutableIntStateOf(timedSeconds ?: 0) }
     var remaining by remainingState
+
+    // The position is written on every advance and cleared the
+    // moment the quiz finishes — a finished quiz re-opens at its
+    // first question, like a finished unit re-opens at its home.
+    LaunchedEffect(index, correctCount, finished) {
+        val key = resumeKey
+        if (key != null) {
+            if (finished) {
+                FirstAidExerciseResume.clearQuizPosition(context, key)
+            } else {
+                FirstAidExerciseResume.recordQuizPosition(context, key, index, correctCount)
+            }
+        }
+    }
 
     val keyedTotal = remember(items) { items.count { it.correctIndex != null } }
 

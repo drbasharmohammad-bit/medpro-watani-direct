@@ -18,6 +18,8 @@ import sy.medpro.watani.ui.drawer.MedicalCalculatorsScreen
 import sy.medpro.watani.ui.ecg.EcgCourseScreen
 import sy.medpro.watani.ui.features.EmergencyRoomScreen
 import sy.medpro.watani.ui.features.NightShiftSimulatorScreen
+import sy.medpro.watani.ui.girls.GirlsCardsScreen
+import sy.medpro.watani.ui.girls.SelfCareScreen
 import sy.medpro.watani.ui.offline.EponymsAtlasScreen
 import sy.medpro.watani.ui.offline.SmartStudyPlannerScreen
 import sy.medpro.watani.ui.osce.OsceStationsScreen
@@ -79,6 +81,12 @@ internal fun TipsScreensHost(
             "إعدادات الويدجت" -> sy.medpro.watani.ui.widget.WidgetSettingsScreen(onBack = { actions.onDrawerScreenChange(null) })
             "الحالات الألمانية" -> GermanCasesScreen(onBack = { actions.onDrawerScreenChange(null) })
             "الدعم النفسي" -> SupportScreen(onBack = { actions.onDrawerScreenChange(null) })
+            // Girls section (1.2.75): motivational share cards +
+            // self-care corner — Girl mode only (the home cards
+            // that open them are hidden unless the Girl theme
+            // is on); both screens are local-only, no server.
+            "بطاقات تحفيزية" -> GirlsCardsScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "ركن العناية" -> SelfCareScreen(onBack = { actions.onDrawerScreenChange(null) })
             "سياسة الخصوصية والشروط" -> PrivacyPolicyScreen(onBack = { actions.onDrawerScreenChange(null) })
             "التواصل" -> ContactScreen(onBack = { actions.onDrawerScreenChange(null) })
             "التواصل مع الإدارة" -> ContactScreen(onBack = { actions.onDrawerScreenChange(null) })

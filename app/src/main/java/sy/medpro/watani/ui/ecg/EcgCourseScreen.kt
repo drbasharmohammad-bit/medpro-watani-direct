@@ -200,6 +200,7 @@ private fun EcgDestDispatchA(
         EcgDest.METHOD -> EcgMethodScreen(envelope, store, onBack = stepBack)
         EcgDest.METHOD_COURSE -> MethodCourseScreen(
             envelope = envelope,
+            store = store,
             onOpenStrip = { stripId -> navState.push(EcgDest.GUIDED, stripId = stripId) },
             onBack = stepBack
         )

@@ -100,6 +100,7 @@ fun QuizScreen(
     val session = rememberQuizSessionState(questions, sourcePath, subjectName, title)
     QuizInitEffect(session)
     QuizRestoreEffect(session)
+    QuizScrollPositionEffect(session)
     QuizPersistEffect(session)
     QuizTimerEffect(session, questions)
     QuizExitSyncEffect(session)

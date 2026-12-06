@@ -66,7 +66,12 @@ fun VideoPlayerScreen(
     val subtitleUri: Uri? = request.subtitleUri
     // Resume state (1.2.31): saveable per video; the holder is
     // seeded from these and every snapshot writes back to both.
-    var savedPositionMs by rememberSaveable(videoUri) { mutableLongStateOf(0L) }
+    // 1.2.75: the seed ALSO reads the durable position (see
+    // VideoResumeStore) — saveable alone survived a process
+    // death but not leaving the video and coming back later.
+    var savedPositionMs by rememberSaveable(videoUri) {
+        mutableLongStateOf(VideoResumeStore.position(context, videoUri))
+    }
     var savedPlayWhenReady by rememberSaveable(videoUri) { mutableStateOf(true) }
     val ui = remember(request) {
         VideoPlayerUiState(
@@ -88,6 +93,10 @@ fun VideoPlayerScreen(
                 if (pos > 0L) {
                     ui.savedPositionMs = pos
                     savedPositionMs = pos
+                    // 1.2.75: the durable copy, every snapshot
+                    // (2 s while playing) — this is what a later
+                    // re-open resumes from.
+                    VideoResumeStore.recordPosition(context, videoUri, pos)
                 }
                 ui.savedPlayWhenReady = playWhenReady
                 savedPlayWhenReady = playWhenReady
@@ -95,6 +104,8 @@ fun VideoPlayerScreen(
             onEndedReset = {
                 ui.savedPositionMs = 0L
                 savedPositionMs = 0L
+                // A finished video re-opens from the beginning.
+                VideoResumeStore.clearPosition(context, videoUri)
             }
         )
     )

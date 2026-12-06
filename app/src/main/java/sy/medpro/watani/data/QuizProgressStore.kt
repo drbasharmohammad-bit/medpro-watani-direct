@@ -28,12 +28,68 @@ import org.json.JSONObject
  *
  * Pure core ([QuizProgressKeys] + [QuizProgressBook]) is
  * unit-tested; the store half is a thin persistence shell.
+ *
+ * 1.2.75 universal resume: [QuizProgress.lastQuestionKey] is
+ * the key (never the index) of the last question the student
+ * was looking at — the same identity the answers use, so a
+ * shuffled order or a language switch can never misplace it.
+ * The screen restores the scroll to that question when the
+ * quiz re-opens ([QuizPositionKeys] maps between a question
+ * key and its LazyColumn item index: the stats header is
+ * item 0, so every question sits one past its display
+ * position).
  */
 data class QuizProgress(
     val answers: Map<String, Int> = emptyMap(),
     val ruledOut: Map<String, Set<Int>> = emptyMap(),
-    val updatedAt: Long = 0L
+    val updatedAt: Long = 0L,
+    val lastQuestionKey: String? = null
 )
+
+/**
+ * The scroll position of a quiz, in question-key terms.
+ * Pure (unit-tested): `displayOrder` is the presented order
+ * (original indices), `questionKeys` the per-question keys in
+ * ORIGINAL order — the same two lists the screen derives.
+ */
+object QuizPositionKeys {
+
+    /** The LazyColumn item index of a question key, or -1 when
+     * the key is null or no longer in this quiz (a question
+     * removed by a bank update: the screen then stays at the
+     * top instead of jumping to a stranger). */
+    fun listIndexForQuestionKey(
+        displayOrder: List<Int>,
+        questionKeys: List<String>,
+        questionKey: String?
+    ): Int {
+        val originalIndex = if (questionKey.isNullOrBlank()) {
+            -1
+        } else {
+            questionKeys.indexOf(questionKey)
+        }
+        val displayPosition = if (originalIndex < 0) {
+            -1
+        } else {
+            displayOrder.indexOf(originalIndex)
+        }
+        // Item 0 is the stats header; questions follow it.
+        return if (displayPosition < 0) -1 else displayPosition + 1
+    }
+
+    /** The question key at a LazyColumn item index, or null for
+     * the stats header (item 0) and anything out of range. */
+    fun questionKeyForListIndex(
+        displayOrder: List<Int>,
+        questionKeys: List<String>,
+        listIndex: Int
+    ): String? {
+        val displayPosition = listIndex - 1
+        if (displayPosition !in displayOrder.indices) return null
+        val originalIndex = displayOrder[displayPosition]
+        return questionKeys.getOrNull(originalIndex)
+    }
+}
 
 object QuizProgressKeys {
 
@@ -186,6 +242,7 @@ object QuizProgressStore {
                     .put("answers", answers)
                     .put("ruledOut", ruledOut)
                     .put("updatedAt", progress.updatedAt)
+                    .put("lastQuestionKey", progress.lastQuestionKey)
             )
         }
         return JSONObject().put("quizzes", quizzes).toString()
@@ -225,7 +282,11 @@ object QuizProgressStore {
                 out[quizKey] = QuizProgress(
                     answers = answers,
                     ruledOut = ruledOut,
-                    updatedAt = entry.optLong("updatedAt", 0L)
+                    updatedAt = entry.optLong("updatedAt", 0L),
+                    // Absent on pre-1.2.75 books: plain null, the
+                    // quiz then opens at the top exactly as before.
+                    lastQuestionKey = entry.optString("lastQuestionKey", null)
+                        ?.takeIf { it.isNotBlank() }
                 )
             }
         }

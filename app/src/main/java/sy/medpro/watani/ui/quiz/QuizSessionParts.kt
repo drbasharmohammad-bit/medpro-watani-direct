@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import sy.medpro.watani.data.OfflineStudyVault
@@ -59,7 +60,13 @@ internal class QuizUiStates(
     val highlight: MutableState<Boolean>,
     val reference: MutableState<Boolean>,
     val restored: MutableState<Boolean>,
-    val reset: MutableState<Boolean>
+    val reset: MutableState<Boolean>,
+    // 1.2.75 universal resume: the key of the last question the
+    // student was looking at (never an index — see
+    // QuizProgress.lastQuestionKey). The scroll effect below
+    // keeps it current; the persist effect saves it with the
+    // answers, so one record carries the whole sitting.
+    val position: MutableState<String?>
 )
 
 internal class QuizDerivedKeys(
@@ -91,6 +98,7 @@ internal class QuizSessionState(
     var showReferenceSheet by ui.reference
     var progressRestored by ui.restored
     var showResetConfirm by ui.reset
+    var lastVisibleQuestionKey by ui.position
 }
 
 @Composable
@@ -127,17 +135,18 @@ internal fun rememberQuizSessionState(
     // their order is structural, and the button is not rendered.
     val orderState = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<List<Int>?>(null) }
     val resetState = remember { mutableStateOf(false) }
+    val positionState = remember { mutableStateOf<String?>(null) }
     val derived = rememberQuizDerived(
         questions,
         QuizAnswerStates(answersState, ruledOutState, timesState, orderState),
-        QuizUiStates(timerState, highlightState, referenceState, restoredState, resetState),
+        QuizUiStates(timerState, highlightState, referenceState, restoredState, resetState, positionState),
         QuizSourceMeta(sourcePath, subjectName, title)
     )
     val listState = rememberLazyListState()
     return QuizSessionState(
         core = QuizSessionCore(context, scope, recordMutex, conceptState, listState),
         answers = QuizAnswerStates(answersState, ruledOutState, timesState, orderState),
-        ui = QuizUiStates(timerState, highlightState, referenceState, restoredState, resetState),
+        ui = QuizUiStates(timerState, highlightState, referenceState, restoredState, resetState, positionState),
         keys = derived.first,
         stats = derived.second
     )
@@ -172,8 +181,56 @@ internal fun QuizRestoreEffect(session: QuizSessionState) {
                 if (index >= 0 && index !in mergedRuledOut) mergedRuledOut[index] = indices
             }
             session.ruledOutMap = mergedRuledOut
+            // 1.2.75 universal resume: land exactly where the
+            // student stopped. The key maps through the PRESENTED
+            // order, so a shuffled sitting still lands on the
+            // same question; an unknown key (a question removed
+            // by a bank update) stays at the top.
+            val savedKey = saved.lastQuestionKey
+            if (!savedKey.isNullOrBlank()) {
+                session.lastVisibleQuestionKey = savedKey
+                val listIndex = sy.medpro.watani.data.QuizPositionKeys
+                    .listIndexForQuestionKey(
+                        session.keys.displayOrder,
+                        session.keys.questionKeys,
+                        savedKey
+                    )
+                if (listIndex >= 0) {
+                    session.core.listState.scrollToItem(listIndex)
+                }
+            }
         }
         session.progressRestored = true
+    }
+}
+
+/**
+ * 1.2.75 universal resume: the scroll tracker. The first
+ * visible list item maps back to its question key (the stats
+ * header is item 0 and maps to nothing) and, debounced so a
+ * fling writes once instead of per frame, becomes the
+ * sitting's saved position — the persist effect below writes
+ * it to disk together with the answers.
+ */
+@Composable
+internal fun QuizScrollPositionEffect(session: QuizSessionState) {
+    val listState = session.core.listState
+    // Keyed on the presented order as well as the list state:
+    // «خلط الأسئلة» rebuilds displayOrder, and the mapping
+    // from a visible item back to its question must follow the
+    // NEW order, not the one captured when the effect launched.
+    val displayOrder = session.keys.displayOrder
+    val questionKeys = session.keys.questionKeys
+    LaunchedEffect(listState, displayOrder, questionKeys) {
+        androidx.compose.runtime.snapshotFlow { listState.firstVisibleItemIndex }
+            .debounce(SCROLL_POSITION_DEBOUNCE_MS)
+            .collect { listIndex ->
+                val key = sy.medpro.watani.data.QuizPositionKeys
+                    .questionKeyForListIndex(displayOrder, questionKeys, listIndex)
+                if (key != null && key != session.lastVisibleQuestionKey) {
+                    session.lastVisibleQuestionKey = key
+                }
+            }
     }
 }
 
@@ -183,12 +240,23 @@ internal fun QuizPersistEffect(session: QuizSessionState) {
     // Persist on every change once the restore has run (saves are
     // gated so the pre-restore empty state can never clobber the
     // stored sitting, and an all-empty state writes nothing — the
-    // reset button's clear() is therefore final).
-    LaunchedEffect(session.selectedAnswers, session.ruledOutMap, session.progressRestored) {
+    // reset button's clear() is therefore final). The scroll
+    // position rides in the SAME record as the answers (1.2.75):
+    // a student who only scrolled — no answer yet — still
+    // resumes where they stopped, and the two can never disagree.
+    LaunchedEffect(
+        session.selectedAnswers,
+        session.ruledOutMap,
+        session.lastVisibleQuestionKey,
+        session.progressRestored
+    ) {
         if (!session.progressRestored) return@LaunchedEffect
-        if (session.selectedAnswers.isEmpty() && session.ruledOutMap.isEmpty()) return@LaunchedEffect
+        if (session.selectedAnswers.isEmpty() && session.ruledOutMap.isEmpty() &&
+            session.lastVisibleQuestionKey == null
+        ) return@LaunchedEffect
         val answersSnapshot = session.selectedAnswers
         val ruledOutSnapshot = session.ruledOutMap
+        val positionSnapshot = session.lastVisibleQuestionKey
         kotlinx.coroutines.withContext(Dispatchers.IO) {
             sy.medpro.watani.data.QuizProgressStore.save(
                 context,
@@ -199,7 +267,8 @@ internal fun QuizPersistEffect(session: QuizSessionState) {
                     },
                     ruledOut = ruledOutSnapshot.entries.associate { (index, indices) ->
                         session.keys.questionKeys[index] to indices
-                    }
+                    },
+                    lastQuestionKey = positionSnapshot
                 )
             )
         }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +42,10 @@ import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 @Composable
 fun FirstAidInteractivePlayer(
     interactive: FirstAidInteractiveDto,
+    // 1.2.75: the unit hosting these exercises — branching
+    // cases resume at their step, keyed by this unit. Null
+    // (no host) keeps the old start-at-zero behaviour.
+    unitId: String? = null,
     onClose: () -> Unit
 ) {
     val branching = interactive.branchingCases.orEmpty()
@@ -58,7 +63,7 @@ fun FirstAidInteractivePlayer(
             )
         }
         branching.forEach { case ->
-            item { FaBranchingCase(case) }
+            item { FaBranchingCase(case, unitId) }
         }
         ordering.forEach { exercise ->
             item { FaOrderingExercise(exercise) }
@@ -81,11 +86,23 @@ fun FirstAidInteractivePlayer(
  * feedback and lets the student retry, the correct pick shows the
  * step's feedback_correct and advances. */
 @Composable
-private fun FaBranchingCase(case: FirstAidBranchingCaseDto) {
+private fun FaBranchingCase(case: FirstAidBranchingCaseDto, unitId: String?) {
+    val context = LocalContext.current
     val steps = case.steps.orEmpty()
-    var stepIndex by remember(case.id) { mutableIntStateOf(0) }
-    var picked by remember(case.id) { mutableStateOf<Int?>(null) }
-    var done by remember(case.id) { mutableStateOf(false) }
+    // 1.2.75: the case resumes at its step (keyed by unit + case
+    // id); a finished case clears its saved step and starts over.
+    val resumeKey = unitId?.let { "$it:${case.id}" }
+    val savedStep = remember(resumeKey) {
+        resumeKey?.let { FirstAidExerciseResume.branchingStep(context, it) } ?: 0
+    }
+    // Keyed on the resume key (unit + case), not the case id
+    // alone: two units could carry a case of the same id, and
+    // the step belongs to THIS unit's case.
+    var stepIndex by remember(resumeKey) {
+        mutableIntStateOf(savedStep.coerceIn(0, (steps.size - 1).coerceAtLeast(0)))
+    }
+    var picked by remember(resumeKey) { mutableStateOf<Int?>(null) }
+    var done by remember(resumeKey) { mutableStateOf(false) }
     FaCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -116,10 +133,17 @@ private fun FaBranchingCase(case: FirstAidBranchingCaseDto) {
                     onPick = { picked = it },
                     onAdvance = {
                         if (stepIndex < steps.lastIndex) {
-                            stepIndex++
+                            val next = stepIndex + 1
+                            stepIndex = next
                             picked = null
+                            if (resumeKey != null) {
+                                FirstAidExerciseResume.recordBranchingStep(context, resumeKey, next)
+                            }
                         } else {
                             done = true
+                            if (resumeKey != null) {
+                                FirstAidExerciseResume.clearBranchingStep(context, resumeKey)
+                            }
                         }
                     }
                 )

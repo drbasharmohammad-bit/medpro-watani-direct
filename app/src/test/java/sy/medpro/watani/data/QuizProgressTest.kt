@@ -116,4 +116,43 @@ class QuizProgressTest {
         }
         assertTrue(book.containsKey("quiz-$total"))
     }
+
+    @Test
+    fun bookUpsertKeepsTheSavedScrollPosition() {
+        val progress = QuizProgress(
+            answers = mapOf("id:A" to 2),
+            lastQuestionKey = "id:B",
+            updatedAt = 10L
+        )
+        val book = QuizProgressBook.upsert(emptyMap(), "quiz-1", progress)
+        assertEquals("id:B", book["quiz-1"]?.lastQuestionKey)
+        // A later answer-only save keeps the position when the
+        // caller carries it (the screen always does).
+        val newer = progress.copy(answers = mapOf("id:A" to 1), updatedAt = 11L)
+        assertEquals("id:B", QuizProgressBook.upsert(book, "quiz-1", newer)["quiz-1"]?.lastQuestionKey)
+    }
+
+    @Test
+    fun positionKeysMapThroughThePresentedOrder() {
+        // Shuffled sitting: display position 0 shows original
+        // question 2, position 1 shows original 0, and so on.
+        val displayOrder = listOf(2, 0, 3, 1)
+        val questionKeys = listOf("id:A", "id:B", "id:C", "id:D")
+        // Item 0 is the stats header; Q at display position 0
+        // (original 2, key id:C) is list item 1.
+        assertEquals(1, QuizPositionKeys.listIndexForQuestionKey(displayOrder, questionKeys, "id:C"))
+        assertEquals("id:C", QuizPositionKeys.questionKeyForListIndex(displayOrder, questionKeys, 1))
+        // The last display position maps to the last list item.
+        assertEquals(4, QuizPositionKeys.listIndexForQuestionKey(displayOrder, questionKeys, "id:B"))
+        assertEquals("id:B", QuizPositionKeys.questionKeyForListIndex(displayOrder, questionKeys, 4))
+        // The header maps to no question.
+        assertNull(QuizPositionKeys.questionKeyForListIndex(displayOrder, questionKeys, 0))
+        // A key that left the quiz (bank update) stays at the top.
+        assertEquals(-1, QuizPositionKeys.listIndexForQuestionKey(displayOrder, questionKeys, "id:ZZZ"))
+        assertEquals(-1, QuizPositionKeys.listIndexForQuestionKey(displayOrder, questionKeys, null))
+        assertEquals(-1, QuizPositionKeys.listIndexForQuestionKey(displayOrder, questionKeys, "  "))
+        // Out-of-range list indices map to nothing.
+        assertNull(QuizPositionKeys.questionKeyForListIndex(displayOrder, questionKeys, 5))
+        assertNull(QuizPositionKeys.questionKeyForListIndex(displayOrder, questionKeys, -1))
+    }
 }
