@@ -6,6 +6,9 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import sy.medpro.watani.data.WordBox
 
 /**
@@ -15,7 +18,12 @@ import sy.medpro.watani.data.WordBox
  * per book. The codec is deliberately tolerant: a malformed book
  * is skipped, a wholly malformed document returns null instead of
  * throwing, so a corrupt cloud copy can never wipe local data.
+ *
+ * Runs under Robolectric (the repository-suite pattern): the codec is
+ * org.json, which is an Android-framework stub on the plain JVM.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class ReaderBackupCodecTest {
 
     private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()

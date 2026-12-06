@@ -173,6 +173,11 @@ class QuizProgressIntegrationTest {
     }
 
     @Test
+    // Short viewport (the class-level h1280dp fits this 4-question
+    // list entirely, so it cannot scroll and no position is ever
+    // recorded): at h400dp Q3 can become the first visible item,
+    // which is what the tracker saves and the restore returns to.
+    @Config(qualifiers = "w800dp-h400dp")
     fun scrollPositionSurvivesLeavingAndReturning() {
         // 1.2.75 universal resume: scroll to Q3 (item 3 — the
         // header card is item 0) and let the debounced scroll

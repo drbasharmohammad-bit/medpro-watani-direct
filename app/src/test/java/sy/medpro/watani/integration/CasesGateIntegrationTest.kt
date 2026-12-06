@@ -111,7 +111,10 @@ class CasesGateIntegrationTest {
                 CasesScreen(cases = cases(TWELVE), onCaseClick = { clicked = it })
             }
         }
-        composeRule.onNode(hasScrollAction()).performScrollToIndex(ELEVENTH_INDEX)
+        // The medium-width layout pairs cases two per row, so the
+        // eleventh case (flat index 10) sits in row 5 — the list
+        // holds 6 rows, not 12 items.
+        composeRule.onNode(hasScrollAction()).performScrollToIndex(ELEVENTH_ROW)
         composeRule.onNodeWithText("حالة اختبار 11").performClick()
         // The gate intercepts: activation prompt, no case opened.
         // (The prompt reads FirebaseAuth at composition — the dummy
@@ -125,6 +128,6 @@ class CasesGateIntegrationTest {
         const val LOCK_DESCRIPTION = "حالة للمفعّلين"
         const val ELEVEN = 11
         const val TWELVE = 12
-        const val ELEVENTH_INDEX = 10
+        const val ELEVENTH_ROW = 5
     }
 }
