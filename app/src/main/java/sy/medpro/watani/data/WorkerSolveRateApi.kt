@@ -43,25 +43,24 @@ object WorkerSolveRateApi {
     // a count — because a retried chunk can mix already-stored and new entries,
     // and the client must drop exactly the resolved ones.
     suspend fun postAnswers(user: FirebaseUser, answers: List<JSONObject>): List<String>? {
-        val result: List<String>? = if (answers.isEmpty()) {
-            emptyList()
-        } else {
-            val body = JSONObject().apply {
-                put("answers", org.json.JSONArray(answers))
-            }
-            val res = WorkerGatewayTransport.postToWorker(user, "/v1/answers", body)
-            if (res.code != HTTP_OK || res.body.isNullOrBlank()) {
-                null
-            } else {
-                try {
-                    val arr = JSONObject(res.body).optJSONArray("resolvedIds")
-                    arr?.let { (0 until it.length()).mapNotNull { i -> it.optString(i).takeIf { s -> s.isNotBlank() } } }
-                } catch (_: Exception) {
-                    null
-                }
-            }
+        if (answers.isEmpty()) return emptyList()
+        return submitAnswers(user, answers)
+    }
+
+    /** One /v1/answers call: null when the call failed / was rejected
+     * (the caller keeps the entries queued). */
+    private suspend fun submitAnswers(user: FirebaseUser, answers: List<JSONObject>): List<String>? {
+        val body = JSONObject().apply {
+            put("answers", org.json.JSONArray(answers))
         }
-        return result
+        val res = WorkerGatewayTransport.postToWorker(user, "/v1/answers", body)
+        if (res.code != HTTP_OK || res.body.isNullOrBlank()) return null
+        return try {
+            val arr = JSONObject(res.body).optJSONArray("resolvedIds")
+            if (arr == null) null else (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotBlank() } }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     // GET /v1/questions/stats?ids=... — activated users only. At most 100 ids
