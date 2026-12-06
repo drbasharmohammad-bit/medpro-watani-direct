@@ -37,6 +37,7 @@ internal const val STREAM_TOPICS_FIELD = "topics"
 internal const val STREAM_SESSIONS_FIELD = "sessions"
 internal const val STREAM_SUBJECTS_FIELD = "subjects"
 internal const val STREAM_SECTIONS_FIELD = "sections"
+internal const val STREAM_YEARS_FIELD = "years"
 
 /** The counts one streaming pass over a section file collects. */
 internal class SectionScan(
