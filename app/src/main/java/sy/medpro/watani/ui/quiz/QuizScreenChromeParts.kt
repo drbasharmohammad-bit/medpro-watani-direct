@@ -75,10 +75,11 @@ internal fun QuizScreenTopBar(
     session: QuizSessionState,
     title: String,
     questionCount: Int,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    eyeProtection: EyeProtectionState
 ) {
     // Slim chrome (1.2.7): 48dp sub-bar; same title lines and
-    // the same two action buttons, just tighter type.
+    // the same action buttons, just tighter type.
     SlimSubBar(
         onBack = onBack,
         actions = {
@@ -96,6 +97,9 @@ internal fun QuizScreenTopBar(
                     tint = MaterialTheme.colorScheme.onPrimary
                 )
             }
+            // 1.2.77 «حماية العينين» (20-20-20): toggle in the top
+            // bar, so it is visible in every section and every quiz.
+            EyeProtectionButton(eyeProtection)
         }
     ) {
         Column {
@@ -374,7 +378,8 @@ internal fun QuizScreenScaffold(
     session: QuizSessionState,
     args: QuizScreenArgs,
     meta: QuizScreenMeta,
-    callbacks: QuizScreenCallbacks
+    callbacks: QuizScreenCallbacks,
+    eyeProtection: EyeProtectionState
 ) {
     // 1.2.74: flush any pending question reports left by an
     // earlier offline submit. The flush is a pure local read
@@ -387,36 +392,44 @@ internal fun QuizScreenScaffold(
         QuestionReportsSync.flushPending(flushContext)
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Scaffold(
-            topBar = {
-                QuizScreenTopBar(session, args.title, args.questions.size, callbacks.onBack)
-            }
-        ) { padding ->
-            if (session.showReferenceSheet) {
-                QuickMedicalReferenceModal(onDismiss = { session.showReferenceSheet = false })
-            }
+        // 1.2.77: the eye-break overlay is a Box sibling ON TOP of
+        // the Scaffold (not a navigation destination) — it covers
+        // the top bar too, and the sitting underneath is untouched.
+        Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+                topBar = {
+                    QuizScreenTopBar(session, args.title, args.questions.size, callbacks.onBack, eyeProtection)
+                }
+            ) { padding ->
+                if (session.showReferenceSheet) {
+                    QuickMedicalReferenceModal(onDismiss = { session.showReferenceSheet = false })
+                }
 
-            if (session.showResetConfirm) {
-                QuizResetDialog(session)
-            }
+                if (session.showResetConfirm) {
+                    QuizResetDialog(session)
+                }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .background(studySurface())
-            ) {
-                if (args.questions.isEmpty()) {
-                    QuizEmptyState(callbacks.onRetrySection)
-                } else {
-                    // Tablet 1.2.75: the question list is capped at
-                    // the reading width (880 dp) and centred — on a
-                    // wide tablet the lines no longer stretch past
-                    // ~800 dp. Phones are unaffected (cap never binds).
-                    CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
-                        QuizQuestionList(session, args, meta, callbacks)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .background(studySurface())
+                ) {
+                    if (args.questions.isEmpty()) {
+                        QuizEmptyState(callbacks.onRetrySection)
+                    } else {
+                        // Tablet 1.2.75: the question list is capped at
+                        // the reading width (880 dp) and centred — on a
+                        // wide tablet the lines no longer stretch past
+                        // ~800 dp. Phones are unaffected (cap never binds).
+                        CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
+                            QuizQuestionList(session, args, meta, callbacks)
+                        }
                     }
                 }
+            }
+            if (eyeProtection.isBreakVisible) {
+                EyeProtectionBreakOverlay(eyeProtection)
             }
         }
     }
