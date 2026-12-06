@@ -91,6 +91,11 @@ private fun MainViewModel.downloadGateBlocks(path: String): Boolean {
 
 internal fun MainViewModel.downloadSectionBody(path: String, entry: ManifestFileEntry) {
     if (downloadGateBlocks(path)) return
+    // 1.2.75: a second tap while this path is already downloading
+    // is a no-op — two coroutines must never interleave writes
+    // to the same .tmp file (including a tap landing during a
+    // retry backoff).
+    if (uiStateFlow.value.downloadingPaths.contains(path)) return
     // Unified pair download (doctor's spec 23 Nov 2026,
     // all-or-nothing): a university subject whose years twin
     // exists in the manifest downloads BOTH files as ONE
@@ -111,23 +116,36 @@ internal fun MainViewModel.downloadSectionBody(path: String, entry: ManifestFile
                 downloadError = null
             )
         }
-        val result = runSectionDownload(path, entry, twin)
-        result.fold(
-            onSuccess = { _ ->
-                // Bundle rule: a section download is not complete until
-                // its explanations are on the device too.
-                val prefetchError = prefetchExplanations(path)
-                // 1.2.70 O3: for uworld sections the bundle also
-                // includes the enrichment FIGURES — the section
-                // is not complete until every uwenrich_media
-                // file its enrichment payload lists is on disk.
-                val mediaError = if (prefetchError == null) {
-                    prefetchUworldMedia(path)
-                } else null
-                applyDownloadSuccess(path, activePaths, prefetchError, mediaError)
-            },
-            onFailure = { error -> applyDownloadFailure(activePaths, error) }
-        )
+        try {
+            val result = runSectionDownload(path, entry, twin)
+            result.fold(
+                onSuccess = { _ ->
+                    // Bundle rule: a section download is not complete until
+                    // its explanations are on the device too.
+                    val prefetchError = prefetchExplanations(path)
+                    // 1.2.70 O3: for uworld sections the bundle also
+                    // includes the enrichment FIGURES — the section
+                    // is not complete until every uwenrich_media
+                    // file its enrichment payload lists is on disk.
+                    val mediaError = if (prefetchError == null) {
+                        prefetchUworldMedia(path)
+                    } else null
+                    applyDownloadSuccess(path, activePaths, prefetchError, mediaError)
+                },
+                onFailure = { error -> applyDownloadFailure(activePaths, error) }
+            )
+        } finally {
+            // 1.2.75: the spinner clears even when the download
+            // dies with an Error (not an Exception) — the fold's
+            // success/failure updates already cleared these paths,
+            // so this is a no-op on the normal path.
+            uiStateFlow.update {
+                it.copy(
+                    downloadingPaths = it.downloadingPaths - activePaths,
+                    downloadingProgress = it.downloadingProgress - activePaths
+                )
+            }
+        }
     }
 }
 

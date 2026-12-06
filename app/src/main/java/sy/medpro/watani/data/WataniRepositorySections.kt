@@ -33,11 +33,23 @@ internal class DownloadSectionPairBackup(
     val previousSubjectEntity: DownloadedSectionEntity?
 )
 
+/** Resume safety (1.2.75, pure — unit-tested): a temp file may be
+ * resumed ONLY when its sidecar carries a non-blank ETag AND its
+ * stored total matches the manifest entry's size. A total of 0 or
+ * less means the sidecar never learned one; the ETag alone still
+ * validates the resume then. A null entry size (manifest without
+ * one) cannot contradict the sidecar, so it passes too. */
+internal fun isSectionResumeSafe(meta: AppUpdate.PartMeta?, entrySize: Long?): Boolean =
+    meta != null &&
+        !meta.etag.isNullOrBlank() &&
+        (meta.total <= 0L || entrySize == null || meta.total == entrySize)
+
 /** Batch 5.1 extraction child of executeSectionFetch: the resume
  * sidecar checks, the ranged request and the 416 restart. Returns
  * the live response plus the bytes already on disk. */
 internal fun WataniRepository.executeSectionFetchHeader(
     path: String,
+    entry: ManifestFileEntry,
     tempFile: File,
     baseRequest: okhttp3.Request
 ): Pair<okhttp3.Response, Long> {
@@ -51,6 +63,18 @@ internal fun WataniRepository.executeSectionFetchHeader(
     if (!tempFile.exists()) SectionResumeMeta.delete(metaFile)
     var existingBytes = if (tempFile.exists()) tempFile.length() else 0L
     if (meta != null && meta.url != path) {
+        tempFile.delete()
+        SectionResumeMeta.delete(metaFile)
+        meta = null
+        existingBytes = 0L
+    }
+    // D6 (hardened, 1.2.75): a resume is safe only when the
+    // sidecar carries a non-blank ETag AND its stored total
+    // matches the manifest entry's size. Otherwise the temp
+    // may belong to a republished file — discard it and start
+    // from zero instead of splicing blindly.
+    val resumable = isSectionResumeSafe(meta, entry.size)
+    if (!resumable && tempFile.exists()) {
         tempFile.delete()
         SectionResumeMeta.delete(metaFile)
         meta = null
@@ -115,7 +139,10 @@ internal fun WataniRepository.executeSectionFetchException(
                 )
             }
         !resp.isSuccessful && resp.code != WataniRepository.HTTP_PARTIAL_CONTENT -> Result.failure(
-            Exception("فشل التحميل — تأكد من اتصال الإنترنت أو صحة الرابط.")
+            // 1.2.75: the HTTP status rides in the message so a
+            // 404, 429 or 500 is diagnosable from a screenshot
+            // alone — the banner shows the Arabic reason as-is.
+            Exception("فشل التحميل (${resp.code}) — تأكد من اتصال الإنترنت أو صحة الرابط.")
         )
         else -> copySectionBodyToTemp(state, onProgress)
     }

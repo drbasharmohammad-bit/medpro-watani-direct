@@ -132,7 +132,7 @@ internal fun WataniSectionDownloadRepository.executeSectionFetch(
         onProgress: (Float) -> Unit,
         isTestHostFetch: Boolean = false
     ): Result<Unit> {
-        val (resp, existingBytes) = host.executeSectionFetchHeader(path, tempFile, baseRequest)
+        val (resp, existingBytes) = host.executeSectionFetchHeader(path, entry, tempFile, baseRequest)
         val state = CopySectionBodyToTempState(resp, path, tempFile, existingBytes, entry)
         return host.executeSectionFetchException(resp, path, state, onProgress, isTestHostFetch)
     }
