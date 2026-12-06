@@ -136,7 +136,7 @@ internal fun QuestionFeedbackButtons(feedback: QuestionFeedbackContext) {
         contentDescription = if (hasTextNote) "ملاحظة كتابية محفوظة على هذا السؤال" else "ملاحظة كتابية على هذا السؤال",
         hasDot = hasTextNote,
         onClick = { showTextNote = true }
-    }
+    )
     if (showReport) {
         QuestionReportDialog(feedback = feedback, onDismiss = { showReport = false })
     }
