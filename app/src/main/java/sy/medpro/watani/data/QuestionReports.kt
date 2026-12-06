@@ -54,6 +54,11 @@ const val QUESTION_REPORT_MAX_COMMENT_CHARS: Int = 500
 /** Maximum question-key length the server accepts. */
 const val QUESTION_REPORT_MAX_KEY_CHARS: Int = 200
 
+/** The question-text snippet shown with a report is capped at the
+ * same 200 chars, so the owner can recognise the question even when
+ * its key is a fallback. */
+const val QUESTION_REPORT_SNIPPET_MAX_CHARS: Int = 200
+
 data class QuestionReport(
     /** Local idempotency id (a fresh UUID per report). */
     val localId: String,
@@ -101,23 +106,26 @@ data class QuestionReport(
         fun fromJson(obj: JSONObject): QuestionReport? {
             val localId = obj.optString("localId", "")
             val questionKey = obj.optString("questionKey", "")
-            if (localId.isBlank() || questionKey.isBlank()) return null
-            val reason = QuestionReportReason.fromServerValue(obj.optString("reason", "")) ?: return null
-            return QuestionReport(
-                localId = localId,
-                questionKey = questionKey,
-                questionId = obj.optString("questionId", ""),
-                sourcePath = obj.optString("sourcePath", ""),
-                subject = obj.optString("subject", ""),
-                title = obj.optString("title", ""),
-                questionTextSnippet = obj.optString("questionTextSnippet", ""),
-                reason = reason,
-                comment = obj.optString("comment", ""),
-                appVersion = obj.optString("appVersion", ""),
-                deviceId = obj.optString("deviceId", ""),
-                createdAt = obj.optLong("createdAt", 0L),
-                sent = obj.optBoolean("sent", false)
-            )
+            val reason = QuestionReportReason.fromServerValue(obj.optString("reason", ""))
+            return if (localId.isBlank() || questionKey.isBlank() || reason == null) {
+                null
+            } else {
+                QuestionReport(
+                    localId = localId,
+                    questionKey = questionKey,
+                    questionId = obj.optString("questionId", ""),
+                    sourcePath = obj.optString("sourcePath", ""),
+                    subject = obj.optString("subject", ""),
+                    title = obj.optString("title", ""),
+                    questionTextSnippet = obj.optString("questionTextSnippet", ""),
+                    reason = reason,
+                    comment = obj.optString("comment", ""),
+                    appVersion = obj.optString("appVersion", ""),
+                    deviceId = obj.optString("deviceId", ""),
+                    createdAt = obj.optLong("createdAt", 0L),
+                    sent = obj.optBoolean("sent", false)
+                )
+            }
         }
     }
 }
@@ -223,6 +231,10 @@ class WorkerQuestionReportsGateway : QuestionReportsGateway {
 /** Builds a report from the card context (pure apart from the
  * device id + app version reads). The comment is trimmed to the
  * server cap here so the dialog never submits an over-long one. */
+// 1.2.74: the 9 params ARE the report (its 8 fields + the context
+// for the device id + app version); bundling them into a params
+// object would hide the build contract for no gain.
+@Suppress("LongParameterList")
 fun buildQuestionReport(
     questionKey: String,
     questionId: String,
@@ -271,7 +283,7 @@ object QuestionReportsSync {
             val reply = try {
                 gateway.submit(report)
             } catch (_: Exception) {
-                TipsGatewayReply(-2)
+                TipsGatewayReply(GATEWAY_EXCEPTION_CODE)
             }
             if (reply.isSuccess) {
                 current = QuestionReportsOutboxLogic.markSent(current, report.localId)

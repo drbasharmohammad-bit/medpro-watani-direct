@@ -90,6 +90,9 @@ object OfflineStudyVault {
     private const val DAYS_WINDOW_MIN = 7
     private const val DAYS_WINDOW_MAX = 180
     private const val DAILY_HOURS_MAX = 16
+    /** A bank question has 5 options (A–E); the first-attempt record
+     * only accepts a 0-based index into them. */
+    private const val QUESTION_OPTION_COUNT = 5
     // Account binding (Oct 2026 — the doctor's bug report): progress used
     // to live in ONE store shared by every account on the device, so a
     // second Google account inherited the first account's points, and the
@@ -432,7 +435,7 @@ object OfflineStudyVault {
         selectedIndex: Int,
         isCorrect: Boolean,
     ) {
-        if (questionId.isBlank() || selectedIndex !in 0..4) return
+        if (questionId.isBlank() || selectedIndex !in 0 until QUESTION_OPTION_COUNT) return
         val prefs = answersPrefs(context, uid)
         val answered = prefs.getStringSet(KEY_ANSWERED_IDS, emptySet())?.toMutableSet()
             ?: mutableSetOf()

@@ -271,29 +271,76 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
     }
 }
 
+/** The DOC empty state (1.2.74): when the bundled asset fails to load
+ * this screen used to render a bare white screen (the DOC blank screen
+ * the owner reported). Same empty state as the algorithms screen. */
+@Composable
+private fun FirstLineDrugsEmptyState(onBack: () -> Unit) {
+    DrawerScreenScaffold(
+        title = "دليل الخطوط العلاجية الأولى والأدوية الأساسية (DOC)",
+        onBack = onBack
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp)
+        ) {
+            Text("لا محتوى متاحاً حالياً.")
+        }
+    }
+}
+
+/** One DOC drug card: condition + specialty, the first-line drug,
+ * alternatives, warnings and the source reference. */
+@Composable
+private fun FirstLineDrugCard(drug: FirstLineDrugModel) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(drug.conditionAr, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk(), modifier = Modifier.weight(1f))
+                Surface(color = brandInk().copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp)) {
+                    Text(drug.specialty, color = brandInk(), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Surface(
+                color = successInk().copy(alpha = 0.1f),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(10.dp)) {
+                    Text("خط العلاج الأول (Drug of Choice):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = successInk())
+                    Text(drug.firstLineDrug, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(drug.mechanismOrDose, fontSize = 12.sp)
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text("• البديل / الحالات الخاصة: ${drug.alternativeOrAllergy}", fontSize = 12.sp)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text("• تحذير ومضاد استطباب: ${drug.pregnancyOrContraindication}", fontSize = 12.sp, color = errorInk(), fontWeight = FontWeight.SemiBold)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text("المرجع: ${drug.sourceRef}", fontSize = 11.sp, color = goldInk())
+        }
+    }
+}
+
 @Composable
 fun FirstLineDrugsScreen(onBack: () -> Unit) {
     BackHandler { onBack() }
     val context = LocalContext.current
     val drugs = remember(context) { AccreditedMedicalData.firstLineDrugs(context) }
-    // 1.2.74: this screen had NO empty state — when the bundled
-    // asset failed to load it rendered a bare white screen (the
-    // DOC blank screen the owner reported). Same empty state as
-    // the algorithms screen above.
     if (drugs.isEmpty()) {
-        DrawerScreenScaffold(
-            title = "دليل الخطوط العلاجية الأولى والأدوية الأساسية (DOC)",
-            onBack = onBack
-        ) { padding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp)
-            ) {
-                Text("لا محتوى متاحاً حالياً.")
-            }
-        }
+        FirstLineDrugsEmptyState(onBack)
         return
     }
     DrawerScreenScaffold(
@@ -310,43 +357,7 @@ fun FirstLineDrugsScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             items(drugs) { drug ->
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(drug.conditionAr, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk(), modifier = Modifier.weight(1f))
-                            Surface(color = brandInk().copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp)) {
-                                Text(drug.specialty, color = brandInk(), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Surface(
-                            color = successInk().copy(alpha = 0.1f),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text("خط العلاج الأول (Drug of Choice):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = successInk())
-                                Text(drug.firstLineDrug, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                Text(drug.mechanismOrDose, fontSize = 12.sp)
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text("• البديل / الحالات الخاصة: ${drug.alternativeOrAllergy}", fontSize = 12.sp)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("• تحذير ومضاد استطباب: ${drug.pregnancyOrContraindication}", fontSize = 12.sp, color = errorInk(), fontWeight = FontWeight.SemiBold)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("المرجع: ${drug.sourceRef}", fontSize = 11.sp, color = goldInk())
-                    }
-                }
+                FirstLineDrugCard(drug)
             }
         }
     }

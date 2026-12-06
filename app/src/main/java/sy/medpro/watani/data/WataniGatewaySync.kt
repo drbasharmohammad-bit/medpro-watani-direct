@@ -172,11 +172,11 @@ object WataniGatewaySync {
         if (!WorkerActivationApi.isActivated(context)) return
         val pending = OfflineStudyVault.takePendingAnswers(context, user.uid)
         if (pending.isEmpty()) return
-        // The server takes ≤ 200 per call; the queue is drained in chunks and
+        // The server takes ≤ MAX_ANSWERS_PER_CALL per call; the queue is drained in chunks and
         // each chunk is dropped only after its own successful reply.
-        for (chunk in pending.chunked(200)) {
-            val resolved = WorkerActivationApi.postAnswers(user, chunk) ?: return
-            if (resolved.isEmpty()) return
+        for (chunk in pending.chunked(WorkerSolveRateApi.MAX_ANSWERS_PER_CALL)) {
+            val resolved = WorkerActivationApi.postAnswers(user, chunk)
+            if (resolved.isNullOrEmpty()) break
             // Drop exactly the ids the server resolved (stored now, stored
             // earlier, or owner-blocked). A retried chunk may mix already-stored
             // entries with new ones — dropping by count would drop the wrong

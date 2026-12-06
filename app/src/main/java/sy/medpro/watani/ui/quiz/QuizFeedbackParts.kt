@@ -90,19 +90,6 @@ import java.io.File
  *   the device — no upload, no server row.
  */
 
-/** Everything the feedback buttons need about the question they
- * sit on. Built in QuizQuestionItemBody; null (the default) hides
- * both buttons — the mistakes bank re-uses QuestionCard without
- * feedback, unchanged. */
-data class QuestionFeedbackContext(
-    val questionKey: String,
-    val questionId: String,
-    val sourcePath: String,
-    val subject: String,
-    val title: String,
-    val questionTextSnippet: String
-)
-
 @Composable
 internal fun QuestionFeedbackButtons(feedback: QuestionFeedbackContext) {
     val context = LocalContext.current
@@ -167,6 +154,10 @@ internal fun QuestionFeedbackButtons(feedback: QuestionFeedbackContext) {
 private enum class ReportSendState { IDLE, SENDING, SENT, SAVED_PENDING }
 
 @Composable
+// 1.2.74: the dialog's branches ARE the dialog (five reasons + the
+// comment field + the send states); splitting it would scatter one
+// dialog across several composables for no gain.
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 private fun QuestionReportDialog(feedback: QuestionFeedbackContext, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -290,11 +281,20 @@ private fun QuestionReportDialog(feedback: QuestionFeedbackContext, onDismiss: (
     )
 }
 
+/** The recording countdown tick: how often the dialog re-reads the
+ * recorder's elapsed time while recording. */
+private const val VOICE_NOTE_TICK_MS: Long = 200L
+
 // ─── Voice-note dialog ────────────────────────────────────────
 
 private enum class VoiceNoteStage { IDLE, RECORDING, REVIEW, SAVED, EXISTING, FAILED_START, DENIED }
 
 @Composable
+// 1.2.74: a recording state machine (idle / recording / review /
+// saved / existing / failed / denied) with a countdown, a player
+// and a recorder — its branches are the machine itself, not
+// extractable logic; splitting it would scatter the state.
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 private fun QuestionVoiceNoteDialog(
     feedback: QuestionFeedbackContext,
     onDismiss: () -> Unit,
@@ -343,7 +343,7 @@ private fun QuestionVoiceNoteDialog(
                 )
                 break
             }
-            delay(200)
+            delay(VOICE_NOTE_TICK_MS)
         }
     }
 

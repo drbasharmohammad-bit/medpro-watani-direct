@@ -69,6 +69,10 @@ import sy.medpro.watani.ui.theme.wataniGirlTheme
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
+// 1.2.74: the 11 params ARE the screen (content + callbacks + the
+// optional enrichment / stats / retry); the screen is one entry
+// point and its params are its contract.
+@Suppress("LongParameterList")
 fun QuizScreen(
     title: String,
     questions: List<QuestionDto>,
@@ -271,6 +275,10 @@ internal fun ExplanationTabChip(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+// 1.2.74: the 17 params ARE the card (the question + its state +
+// the optional enrichment / feedback / callbacks); splitting the
+// card would scatter one question across several composables.
+@Suppress("LongParameterList")
 fun QuestionCard(
     questionNumber: Int,
     question: QuestionDto,
