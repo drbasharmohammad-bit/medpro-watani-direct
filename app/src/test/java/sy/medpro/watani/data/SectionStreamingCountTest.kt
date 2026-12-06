@@ -66,7 +66,7 @@ class SectionStreamingCountTest {
             "firstaid/step1bank/links.json" to
                 """{"version":"1","units":{"u":["q1","q2"]},"sections":{"s":["q3"]}}""",
             "firstaid/step2bank_links.json" to
-                """{"version":"1","units":{"u":["q1"]},"sections":{"s":["q2","q3"]}}""",
+                """{"version":"1","units":{"u":[{"id":"q1"}]},"sections":{"s":[{"id":"q2"},{"id":"q3"}]}}""",
             "firstaid/step1bank/an.json" to
                 """{"version":"1","count":2,"questions":[{"id":"1"},{"id":"2"}]}""",
             "firstaid/index_step1.json" to

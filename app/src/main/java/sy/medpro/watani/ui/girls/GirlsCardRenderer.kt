@@ -60,6 +60,14 @@ object GirlsCardRenderer {
     private const val BRAND_TEXT_SIZE_PX = 30f
     private const val BRAND_GAP_PX = 16f
 
+    /** The thin gold line under the phrase (v3 calm/simple previews:
+     * 120px wide, 2px high, 56px below the phrase, in the family
+     * accent colour, centred). */
+    private const val DIVIDER_WIDTH_PX = 120f
+    private const val DIVIDER_HEIGHT_PX = 2f
+    private const val DIVIDER_GAP_PX = 56f
+    private const val DIVIDER_CORNER_PX = 2f
+
     /** Arabic phrase: Thmanyah Serif Display Black first, then its
      * Regular cut, then Thmanyah Sans Bold, then Noto Sans Arabic. */
     private fun arabicTypeface(context: Context): Typeface {
@@ -98,6 +106,7 @@ object GirlsCardRenderer {
         canvas.translate(SIDE_PADDING_PX, phraseTop)
         layout.draw(canvas)
         canvas.restore()
+        drawDivider(canvas, phraseTop + layout.height, family.accent.toArgb())
 
         drawQrBlock(canvas, context, family.text.toArgb(), isArabic)
         return bitmap
@@ -146,6 +155,20 @@ object GirlsCardRenderer {
                 .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
         }
         return builder.build()
+    }
+
+    /**
+     * The thin gold line under the phrase: centred, in the family
+     * accent colour (each v3 preview uses its own family's accent).
+     */
+    private fun drawDivider(canvas: Canvas, phraseBottom: Float, accentColor: Int) {
+        val top = phraseBottom + DIVIDER_GAP_PX
+        val left = (WIDTH - DIVIDER_WIDTH_PX) / 2f
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accentColor }
+        canvas.drawRoundRect(
+            RectF(left, top, left + DIVIDER_WIDTH_PX, top + DIVIDER_HEIGHT_PX),
+            DIVIDER_CORNER_PX, DIVIDER_CORNER_PX, paint
+        )
     }
 
     /**

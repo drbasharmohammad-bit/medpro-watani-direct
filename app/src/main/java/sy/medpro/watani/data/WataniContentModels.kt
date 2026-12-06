@@ -401,7 +401,7 @@ fun safeText(value: String?): String = value ?: ""
  */
 @Suppress("UNCHECKED_CAST")
 fun safeOptionTexts(options: List<String>?): List<String> =
-    (options as List<String?>)?.map { it ?: "" } ?: emptyList()
+    (options as? List<String?>)?.map { it ?: "" } ?: emptyList()
 
 @JsonClass(generateAdapter = true)
 data class OsceEnvelope(

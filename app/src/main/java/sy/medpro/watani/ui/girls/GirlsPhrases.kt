@@ -115,8 +115,8 @@ object GirlsPhrases {
         GirlsPhraseLanguage.ARABIC to "كل صعوبة درس، وكل درس قوة",
         GirlsPhraseLanguage.ENGLISH to "Nothing is impossible for a determined heart",
         // المجموعة 9: الوردة والأنوثة (81–90)
-        GirlsPhraseLanguage.ARABIC to "وردةٌ تحمل مشرطاً وقلباً",
-        GirlsPhraseLanguage.ENGLISH to "A rose with a scalpel and a heart",
+        GirlsPhraseLanguage.ARABIC to "وردةٌ تنمو بين صفحات الطب",
+        GirlsPhraseLanguage.ENGLISH to "A rose growing among the pages of medicine",
         GirlsPhraseLanguage.ARABIC to "أنوثتي قوتي، لا ضعفي",
         GirlsPhraseLanguage.ENGLISH to "Bloom where you are planted",
         GirlsPhraseLanguage.ARABIC to "رقة الوردة، وصلابة الطبيبة",
