@@ -5,7 +5,8 @@ package sy.medpro.watani.ui.girls
  *
  * Source of truth: `~/workspace/medpro-watani/girls-cards/PHRASES.md`
  * — exactly 100 phrases, 50 Arabic + 50 English, 5 AR + 5 EN per theme,
- * 10 themes. The ids here (1–100) match the numbering in that file, and
+ * 10 themes. Group 9 is now «الطبيبة السورية» (21 new Syrian-doctor
+ * phrases, owner order 2026-12-06; femininity/rose phrases removed). The ids here (1–100) match the numbering in that file, and
  * the theme of phrase [id] is the design family `(id - 1) / 10` in
  * [GirlsDesigns]. Original writing for Syrian medical students; no
  * internal bank or programming wording anywhere.
@@ -29,10 +30,10 @@ object GirlsPhrases {
         // المجموعة 1: هوية الطبيبة (1–10)
         GirlsPhraseLanguage.ARABIC to "أنا لستُ فتاة عادية، أنا طبيبة",
         GirlsPhraseLanguage.ENGLISH to "I'm not just a girl, I'm a doctor",
-        GirlsPhraseLanguage.ARABIC to "سأوقّع يوماً ما: الدكتورة...",
+        GirlsPhraseLanguage.ARABIC to "بيدي السورية، سأشفي وأبني",
         GirlsPhraseLanguage.ENGLISH to "My white coat is already waiting for me",
         GirlsPhraseLanguage.ARABIC to "لقب \"دكتورة\" ليس حلماً، إنه موعد",
-        GirlsPhraseLanguage.ENGLISH to "I wear ambition like a second skin",
+        GirlsPhraseLanguage.ENGLISH to "The women of Syria do not give up — neither do I",
         GirlsPhraseLanguage.ARABIC to "أنا لا أدرس الطب، أنا أصنع طبيبة",
         GirlsPhraseLanguage.ENGLISH to "One day, 'Doctor' will be my name",
         GirlsPhraseLanguage.ARABIC to "ستُناديكِ الممرضة يوماً: \"دكتورة\"",
@@ -46,8 +47,8 @@ object GirlsPhrases {
         GirlsPhraseLanguage.ENGLISH to "I chase my dream one page at a time",
         GirlsPhraseLanguage.ARABIC to "سأصل، مهما طال الطريق",
         GirlsPhraseLanguage.ENGLISH to "The white coat is my dream, the exam is my road",
-        GirlsPhraseLanguage.ARABIC to "الحلم الذي لا يفارقني يستحق التعب",
-        GirlsPhraseLanguage.ENGLISH to "My dream has a deadline: the exam day",
+        GirlsPhraseLanguage.ARABIC to "أنا فخر سوريا القادم",
+        GirlsPhraseLanguage.ENGLISH to "Proud to be a Syrian woman in medicine",
         // المجموعة 3: التعب والاجتهاد (21–30)
         GirlsPhraseLanguage.ARABIC to "لا أخاف التعب، أخاف الندم",
         GirlsPhraseLanguage.ENGLISH to "Today's effort is tomorrow's title",
@@ -57,18 +58,18 @@ object GirlsPhrases {
         GirlsPhraseLanguage.ENGLISH to "Sweat now, pride later",
         GirlsPhraseLanguage.ARABIC to "كل ساعة دراسة تقرّبني من هدفي",
         GirlsPhraseLanguage.ENGLISH to "I study while others sleep — that is my edge",
-        GirlsPhraseLanguage.ARABIC to "اجتهادي اليوم هو نجاحي غداً",
+        GirlsPhraseLanguage.ARABIC to "من قلب سوريا، إلى قلب الطب",
         GirlsPhraseLanguage.ENGLISH to "The books are heavy, but my dream is heavier",
         // المجموعة 4: القوة والصبر (31–40)
-        GirlsPhraseLanguage.ARABIC to "قوية كوردةٍ تثبت وسط العاصفة",
+        GirlsPhraseLanguage.ARABIC to "أنا سورية، وقوتي من صمود بلدي",
         GirlsPhraseLanguage.ENGLISH to "Strong women heal the world",
         GirlsPhraseLanguage.ARABIC to "لا تستسلمي، أنتِ أقرب مما تظنين",
         GirlsPhraseLanguage.ENGLISH to "I bend, I never break",
         GirlsPhraseLanguage.ARABIC to "أنا لا أنكسر، أنا أزهر",
         GirlsPhraseLanguage.ENGLISH to "Stronger than the hardest question",
         GirlsPhraseLanguage.ARABIC to "أنا أقوى مما أظن",
-        GirlsPhraseLanguage.ENGLISH to "My patience outlasts every exam",
-        GirlsPhraseLanguage.ARABIC to "قوتي في استمراري",
+        GirlsPhraseLanguage.ENGLISH to "From Syria, with healing hands",
+        GirlsPhraseLanguage.ARABIC to "طبيبة سورية، وعزيمتي سورية",
         GirlsPhraseLanguage.ENGLISH to "Storms don't scare roses that know their roots",
         // المجموعة 5: النجاح في الامتحان الوطني (41–50)
         GirlsPhraseLanguage.ARABIC to "سأجتاز الوطني، وأرفع رأس أهلي",
@@ -87,10 +88,10 @@ object GirlsPhrases {
         GirlsPhraseLanguage.ARABIC to "الغد يحمل لي ثوباً أبيض",
         GirlsPhraseLanguage.ENGLISH to "Tomorrow wears a white coat",
         GirlsPhraseLanguage.ARABIC to "سأكون الطبيبة التي يحتاجها وطني",
-        GirlsPhraseLanguage.ENGLISH to "The future belongs to those who prepare today",
+        GirlsPhraseLanguage.ENGLISH to "I am Syria's daughter and medicine's future",
         GirlsPhraseLanguage.ARABIC to "أنا أبني مستقبلي بيدي",
         GirlsPhraseLanguage.ENGLISH to "My future self is already proud of me",
-        GirlsPhraseLanguage.ARABIC to "سأكتب قصتي بنفسي",
+        GirlsPhraseLanguage.ARABIC to "سوريةٌ أنا، وطبيبةٌ سأكون",
         GirlsPhraseLanguage.ENGLISH to "Every chapter I finish builds my tomorrow",
         // المجموعة 7: الثقة بالنفس (61–70)
         GirlsPhraseLanguage.ARABIC to "أنا قادرة، وسأثبت ذلك",
@@ -102,7 +103,7 @@ object GirlsPhrases {
         GirlsPhraseLanguage.ARABIC to "ثقتي لا تهزها صعوبة سؤال",
         GirlsPhraseLanguage.ENGLISH to "I stand tall in my own story",
         GirlsPhraseLanguage.ARABIC to "أنا أعرف ما أريد، وسأصل إليه",
-        GirlsPhraseLanguage.ENGLISH to "Believe in yourself, future doctor",
+        GirlsPhraseLanguage.ENGLISH to "Syrian, strong, and soon to be Doctor",
         // المجموعة 8: التحدي (71–80)
         GirlsPhraseLanguage.ARABIC to "التحدي صعب، وأنا أصعب",
         GirlsPhraseLanguage.ENGLISH to "The challenge is hard. I am harder.",
@@ -114,17 +115,17 @@ object GirlsPhrases {
         GirlsPhraseLanguage.ENGLISH to "Obstacles are just exams in disguise",
         GirlsPhraseLanguage.ARABIC to "كل صعوبة درس، وكل درس قوة",
         GirlsPhraseLanguage.ENGLISH to "Nothing is impossible for a determined heart",
-        // المجموعة 9: الوردة والأنوثة (81–90)
-        GirlsPhraseLanguage.ARABIC to "وردةٌ تنمو بين صفحات الطب",
-        GirlsPhraseLanguage.ENGLISH to "A rose growing among the pages of medicine",
-        GirlsPhraseLanguage.ARABIC to "أنوثتي قوتي، لا ضعفي",
-        GirlsPhraseLanguage.ENGLISH to "Bloom where you are planted",
-        GirlsPhraseLanguage.ARABIC to "رقة الوردة، وصلابة الطبيبة",
-        GirlsPhraseLanguage.ENGLISH to "I bloom where I am planted — even in hospitals",
-        GirlsPhraseLanguage.ARABIC to "كالوردة، أزهر رغم كل شيء",
-        GirlsPhraseLanguage.ENGLISH to "Elegance is my armour, knowledge is my sword",
-        GirlsPhraseLanguage.ARABIC to "وردةٌ بثوبٍ أبيض",
-        GirlsPhraseLanguage.ENGLISH to "I bloom through everything",
+        // المجموعة 9: الطبيبة السورية (81–90)
+        GirlsPhraseLanguage.ARABIC to "أنا طبيبة سورية، وتميّزي من نساء سوريا",
+        GirlsPhraseLanguage.ENGLISH to "A Syrian woman, a future doctor",
+        GirlsPhraseLanguage.ARABIC to "سوريا أنجبت طبيباتٍ يصنعن الفرق",
+        GirlsPhraseLanguage.ENGLISH to "From the women of Syria, I rise",
+        GirlsPhraseLanguage.ARABIC to "من نساء سوريا، أرفع راية الطب",
+        GirlsPhraseLanguage.ENGLISH to "Syria raised me to heal",
+        GirlsPhraseLanguage.ARABIC to "أنا ابنة سوريا، وطبيبة المستقبل",
+        GirlsPhraseLanguage.ENGLISH to "I carry Syria in my heart and medicine in my hands",
+        GirlsPhraseLanguage.ARABIC to "نساء سوريا لا يستسلمن، وأنا منهن",
+        GirlsPhraseLanguage.ENGLISH to "A Syrian doctor in the making",
         // المجموعة 10: النور والأمل (91–100)
         GirlsPhraseLanguage.ARABIC to "النور في نهاية النفق قريب",
         GirlsPhraseLanguage.ENGLISH to "Keep shining",
