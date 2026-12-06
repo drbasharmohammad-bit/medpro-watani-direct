@@ -20,10 +20,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.FormatAlignJustify
-import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -199,14 +197,15 @@ internal fun BoxScope.PdfToolsPanel(scope: PdfReaderScope) {
             PdfToolsRecentsRow()
             PdfToolsOutlineRow()
             // (1.2.75) Reading-layout rows: thumbnails, spread,
-            // horizontal scroll, reflow, reading stats, print and
-            // share of the current page.
+            // horizontal scroll, reflow and reading stats.
+            // (1.2.76) Print / share of the current page were
+            // removed entirely by the owner's order — no row,
+            // no code path.
             PdfToolsThumbnailsRow()
             PdfToolsSpreadRow()
             PdfToolsHorizontalRow()
             PdfToolsReflowRow()
             PdfToolsReadingStatsRow()
-            PdfToolsPrintShareRows()
             PdfToolsFullscreenRow()
         }
     }
@@ -303,167 +302,4 @@ internal fun PdfReaderScope.PdfToolsReadingStatsRow() {
             color = Color.White, fontSize = 13.sp
         )
     }
-}
-
-/**
- * Print / share the current page (1.2.75, P2-7): two rows over
- * the page bitmap that is already on screen — no re-render.
- * Printing uses the framework PrintManager directly (no new
- * dependency: androidx.print is not in the app); sharing writes
- * the page PNG into the FileProvider share_images/ cache dir,
- * the same route the tip-share card uses.
- */
-@Composable
-internal fun PdfReaderScope.PdfToolsPrintShareRows() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable {
-                val bmp = bitmapCache[currentPage]
-                if (bmp == null) {
-                    android.widget.Toast.makeText(
-                        context, "الصفحة لم تكتمل بعد — جرّب بعد لحظة",
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    showToolsPanel = false
-                    runCatching {
-                        printPageBitmap(context, bmp, "صفحة ${currentPage + 1} — $title")
-                    }
-                }
-            }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Default.Print, null, tint = Color.White,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(10.dp))
-        Text("طباعة هذه الصفحة", color = Color.White, fontSize = 13.sp)
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable {
-                val bmp = bitmapCache[currentPage]
-                if (bmp == null) {
-                    android.widget.Toast.makeText(
-                        context, "الصفحة لم تكتمل بعد — جرّب بعد لحظة",
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    showToolsPanel = false
-                    runCatching {
-                        sharePageBitmap(context, bmp, currentPage + 1)
-                    }
-                }
-            }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Default.Share, null, tint = Color.White,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(10.dp))
-        Text("مشاركة هذه الصفحة كصورة", color = Color.White, fontSize = 13.sp)
-    }
-}
-
-/**
- * Framework-only printing (no androidx.print dependency): one
- * photo page with the bitmap fitted and centred. A failed write
- * reports back through the adapter callback; the print UI itself
- * is the system's.
- */
-private fun printPageBitmap(context: android.content.Context, bitmap: android.graphics.Bitmap, jobName: String) {
-    val printManager =
-        context.getSystemService(android.content.Context.PRINT_SERVICE) as? android.print.PrintManager
-            ?: return
-    var attributes: android.print.PrintAttributes? = null
-    val adapter = object : android.print.PrintDocumentAdapter() {
-        override fun onLayout(
-            oldAttributes: android.print.PrintAttributes?,
-            newAttributes: android.print.PrintAttributes?,
-            cancellationSignal: android.os.CancellationSignal?,
-            callback: android.print.PrintDocumentAdapter.LayoutResultCallback?,
-            extras: android.os.Bundle?
-        ) {
-            attributes = newAttributes
-            callback?.onLayoutFinished(
-                android.print.PrintDocumentInfo.Builder(jobName)
-                    .setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_PHOTO)
-                    .setPageCount(1)
-                    .build(),
-                newAttributes != null
-            )
-        }
-
-        override fun onWrite(
-            pages: Array<out android.print.PageRange>,
-            destination: android.os.ParcelFileDescriptor,
-            cancellationSignal: android.os.CancellationSignal?,
-            callback: android.print.PrintDocumentAdapter.WriteResultCallback?
-        ) {
-            val attrs = attributes
-            if (attrs == null) {
-                callback?.onWriteFailed(null)
-                return
-            }
-            val pdf = android.print.pdf.PrintedPdfDocument(context, attrs)
-            try {
-                val page = pdf.startPage(1)
-                val canvas = page.canvas
-                val pageW = canvas.width.toFloat()
-                val pageH = canvas.height.toFloat()
-                val scale = minOf(pageW / bitmap.width, pageH / bitmap.height)
-                val w = bitmap.width * scale
-                val h = bitmap.height * scale
-                canvas.drawBitmap(
-                    bitmap, null,
-                    android.graphics.RectF(
-                        (pageW - w) / 2f, (pageH - h) / 2f,
-                        (pageW + w) / 2f, (pageH + h) / 2f
-                    ),
-                    null
-                )
-                pdf.finishPage(page)
-                pdf.writeTo(java.io.FileOutputStream(destination.fileDescriptor))
-                callback?.onWriteFinished(arrayOf(android.print.PageRange.ALL_PAGES))
-            } catch (_: Exception) {
-                callback?.onWriteFailed(null)
-            } finally {
-                pdf.close()
-            }
-        }
-    }
-    printManager.print(jobName, adapter, null)
-}
-
-/** Shares one page bitmap as a PNG through the FileProvider
- * share_images/ cache dir (same route as the tip-share card). */
-/** PNG is lossless, so the quality is the maximum (100). */
-private const val PNG_QUALITY: Int = 100
-
-private fun sharePageBitmap(context: android.content.Context, bitmap: android.graphics.Bitmap, pageNumber: Int) {
-    val dir = java.io.File(context.cacheDir, "share_images").apply { mkdirs() }
-    val file = java.io.File(dir, "page_$pageNumber.png")
-    java.io.FileOutputStream(file).use {
-        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, PNG_QUALITY, it)
-    }
-    val uri = androidx.core.content.FileProvider.getUriForFile(
-        context, "${context.packageName}.fileprovider", file
-    )
-    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-        type = "image/png"
-        putExtra(android.content.Intent.EXTRA_STREAM, uri)
-        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    context.startActivity(
-        android.content.Intent.createChooser(intent, "مشاركة الصفحة").apply {
-            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    )
 }

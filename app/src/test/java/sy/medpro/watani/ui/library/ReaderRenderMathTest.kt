@@ -152,6 +152,34 @@ class ReaderRenderMathTest {
     }
 
     @Test
+    fun tileGridShapeChangesWithZoomSoTileKeysMustNotIgnoreSize() {
+        // (1.2.76) A tile cache keyed only by (page, col, row)
+        // is unsound: the grid's shape changes with the zoom.
+        // A 720px-wide phone at 2.5x tiles 2x2, at 3x it tiles
+        // 3x2 — so tile (1, 0) is a different pixel rect at
+        // each zoom (x=1170 w=1170 at 2.5x, x=936 w=936 at 3x),
+        // and a tile cached at one zoom drawn at the other's
+        // rect shows shifted, wrong content (the zoom-in tile
+        // jump). Tiles must be evicted when the grid changes.
+        val low = ReaderRenderMath.tileGrid(
+            ReaderRenderMath.hiResTargetWidthPx(720, 2.5f),
+            (ReaderRenderMath.hiResTargetWidthPx(720, 2.5f).toLong() * a4HeightPt / a4WidthPt).toInt()
+        )
+        val high = ReaderRenderMath.tileGrid(
+            ReaderRenderMath.hiResTargetWidthPx(720, 3.0f),
+            (ReaderRenderMath.hiResTargetWidthPx(720, 3.0f).toLong() * a4HeightPt / a4WidthPt).toInt()
+        )
+        assertEquals(2, low.cols)
+        assertEquals(2, low.rows)
+        assertEquals(3, high.cols)
+        assertEquals(2, high.rows)
+        assertEquals(1170, low.tile(1, 0).x)
+        assertEquals(1170, low.tile(1, 0).width)
+        assertEquals(936, high.tile(1, 0).x)
+        assertEquals(936, high.tile(1, 0).width)
+    }
+
+    @Test
     fun degenerateRenderIsOneTile() {
         val grid = ReaderRenderMath.tileGrid(0, 100)
         assertEquals(1, grid.tileCount)

@@ -26,6 +26,15 @@ internal fun PdfReaderScope.computeKeepWindow(firstVisible: Int, lastVisible: In
     }
 }
 
+/** Evicts one page's tiles (cache + grid) without touching its
+ * base bitmap. */
+internal fun PdfReaderScope.evictPageTiles(page: Int) {
+    tileCache.keys.filter { it.startsWith("$page:") }.forEach { tileKey ->
+        tileCache.remove(tileKey)?.recycle()
+    }
+    tileGrids.remove(page)
+}
+
 /** Evicts one page's bitmap and everything that dies with it: the
  * full-render and hi-res marks (1.2.50) and the page's tiles
  * (1.2.75, P2-2). A page that comes back re-earns all of them. */
@@ -38,10 +47,7 @@ internal fun PdfReaderScope.evictBitmapPage(key: Int) {
     fullResPages.remove(key)
     hiResApplied.remove(key)
     // (1.2.75, P2-2) A page's tiles die with it.
-    tileCache.keys.filter { it.startsWith("$key:") }.forEach { tileKey ->
-        tileCache.remove(tileKey)?.recycle()
-    }
-    tileGrids.remove(key)
+    evictPageTiles(key)
 }
 
 /** Thumbnail eviction (1.2.75, P0-2): keep the strip's
@@ -148,6 +154,18 @@ internal suspend fun PdfReaderScope.renderTilesForPage(page: Int, target: Int) {
     if (sizePt != null && sizePt.widthPt > 0 && sizePt.heightPt > 0) {
         val fullHeight = (target.toLong() * sizePt.heightPt / sizePt.widthPt).toInt()
         val grid = ReaderRenderMath.tileGrid(target, fullHeight)
+        // (1.2.76) A tile is only valid for the grid it was
+        // rendered for: the grid's shape changes with the zoom
+        // (2x2 at 2.5x, 3x2 at 3x on a 720px phone), so a tile
+        // cached under (page, col, row) from another zoom level
+        // would be drawn at the new grid's rect — shifted, wrong
+        // content — the zoom-in tile jump. Evict the page's
+        // tiles when the grid changes, so the base bitmap (never
+        // wrong, only less sharp) covers the page until the new
+        // tiles land; an unchanged grid keeps its tiles.
+        if (tileGrids[page] != null && tileGrids[page] != grid) {
+            evictPageTiles(page)
+        }
         tileGrids[page] = grid
         for (tile in grid.allTiles()) {
             renderTile(page, tile, grid)

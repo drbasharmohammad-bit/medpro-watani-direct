@@ -311,11 +311,28 @@ internal fun PdfReaderScope.PdfHiResEffects() {
     LaunchedEffect(zoom, boxSize, pinchActive) {
         if (!pinchActive) {
             kotlinx.coroutines.delay(READER_HIRES_DEBOUNCE_MS)
-            hiResTargetWidth = ReaderRenderMath.hiResTargetWidthPx(boxSize.width, zoom)
+            // (1.2.76) A pinch that started during the settle
+            // must not earn a render: re-check the gate after
+            // the delay, not only before it.
+            if (!pinchActive) {
+                hiResTargetWidth = ReaderRenderMath.hiResTargetWidthPx(boxSize.width, zoom)
+            }
         }
     }
-    LaunchedEffect(hiResTargetWidth) {
-        applyHiResToVisiblePages(hiResTargetWidth)
+    // (1.2.76) The passes re-fire when the pinch ends
+    // (pinchActive is a key), so a pass aborted by a new pinch
+    // is re-run on the settle instead of being dropped — and
+    // they run only while the target still matches the live
+    // zoom, so a stale target never swaps bitmaps in
+    // mid-gesture (the remaining zoom flicker: a render that
+    // started during a settle kept swapping bitmaps even after
+    // the student started pinching again).
+    LaunchedEffect(hiResTargetWidth, pinchActive) {
+        if (!pinchActive && hiResTargetWidth > 0 &&
+            hiResTargetWidth == ReaderRenderMath.hiResTargetWidthPx(boxSize.width, zoom)
+        ) {
+            applyHiResToVisiblePages(hiResTargetWidth)
+        }
     }
     // (1.2.75, P2-2) Deep-zoom tiling: at TILE_MIN_ZOOM and above
     // the single hi-res bitmap is capped by HIRES_MAX_PIXELS and
@@ -325,8 +342,12 @@ internal fun PdfReaderScope.PdfHiResEffects() {
     // blanks the page, it only leaves that region at base sharpness.
     // In spread mode the visible items are rows: their pages are
     // translated before tiling, exactly like the eviction window.
-    LaunchedEffect(hiResTargetWidth) {
-        renderTilesForVisiblePages(hiResTargetWidth)
+    LaunchedEffect(hiResTargetWidth, pinchActive) {
+        if (!pinchActive && hiResTargetWidth > 0 &&
+            hiResTargetWidth == ReaderRenderMath.hiResTargetWidthPx(boxSize.width, zoom)
+        ) {
+            renderTilesForVisiblePages(hiResTargetWidth)
+        }
     }
 }
 

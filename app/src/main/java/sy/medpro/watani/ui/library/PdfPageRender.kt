@@ -176,12 +176,19 @@ internal suspend fun PdfRenderScope.renderPageTile(
  * replacement has had a frame on screen (1.2.50):
  * recycling the old bitmap in the same instant as
  * the swap could blank the page for a frame — one
- * of the visible zoom flicker sources. If the slot
- * has moved on by then, the bitmap is left to the
- * cache's own eviction/dispose recycling. */
+ * of the visible zoom flicker sources. (1.2.76) Two
+ * frames, not one: the swap lands on a background
+ * thread and composition is async, so a single frame
+ * can pass before the new bitmap is actually drawn —
+ * recycling the old one then blanks the page for a
+ * frame. The extra frame costs ~16ms of retention
+ * and nothing else. If the slot has moved on by then,
+ * the bitmap is left to the cache's own
+ * eviction/dispose recycling. */
 internal fun PdfRenderScope.recycleAfterFrame(replaced: Bitmap?, page: Int, current: Bitmap) {
     if (replaced == null || replaced === current) return
     coroutineScope.launch {
+        withFrameNanos { }
         withFrameNanos { }
         if (bitmapCache[page] === current) {
             try { replaced.recycle() } catch (_: Exception) {}
