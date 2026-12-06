@@ -61,8 +61,17 @@ LaunchedEffect(yearsPath, isDownloaded) {
 // the screen kept showing the download prompt
 // forever and the download looked broken.
 LaunchedEffect(screen.path, isDownloaded) {
-    if (isDownloaded && state.activeSubjectEnvelope == null) {
-        actions.onSubjectEnvelope(viewModel.getSubjectEnvelope(screen.path))
+    if (isDownloaded) {
+        // 1.2.77 (lag fix 1): the lightweight index renders the
+        // topic list instantly with no full parse — the envelope
+        // is fetched only when no index exists for these bytes
+        // (first entry after a fresh download; that parse builds
+        // the index for the next entry, and the explanation
+        // prefetch warms the envelope in the background anyway).
+        val index = viewModel.loadSubjectIndex(screen.path)
+        if (index == null && state.activeSubjectEnvelope == null) {
+            actions.onSubjectEnvelope(viewModel.getSubjectEnvelope(screen.path))
+        }
     }
 }
 }
@@ -126,6 +135,9 @@ internal fun TopicSelectionContent(
 TopicSelectionScreen(
     subjectName = screen.subjectName,
     subjectEnvelope = state.activeSubjectEnvelope,
+    // 1.2.77 (lag fix 1): the lightweight topic index renders the
+    // list instantly when the full envelope has not been parsed.
+    subjectIndex = state.uiState.subjectIndex,
     downloaded = isDownloaded,
     isDownloading = state.uiState.downloadingPaths.contains(screen.path),
     downloadProgress = state.uiState.downloadingProgress[screen.path] ?: 0f,

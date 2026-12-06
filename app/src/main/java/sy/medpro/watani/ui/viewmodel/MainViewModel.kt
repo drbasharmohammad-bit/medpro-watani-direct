@@ -29,6 +29,7 @@ import sy.medpro.watani.data.ManifestFileEntry
 import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.SectionIndex
 import sy.medpro.watani.data.SubjectEnvelope
+import sy.medpro.watani.data.SubjectIndexEntry
 import sy.medpro.watani.data.UworldStatsDto
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.data.WorkerActivationApi
@@ -210,7 +211,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // شاردتها ويُعرَض بالحالة فقط إن وُجد بالمانيفست — لغير
         // عائلة الجامعات يرجع yearsPathFor بـnull فلا أثر إطلاقًا.
         val yearsPath = yearsPathFor(path)?.takeIf { uiStateFlow.value.files.containsKey(it) }
-        uiStateFlow.update { it.copy(subjectYearsPath = yearsPath) }
+        // 1.2.77 (lag fix 1): the previous subject's lightweight
+        // index must not flash on the new subject's screen — the
+        // topic effect loads this subject's own index right after.
+        uiStateFlow.update { it.copy(subjectYearsPath = yearsPath, subjectIndex = null) }
         viewModelScope.launch {
             navigateTo(ScreenState.TopicSelection(path, subjectName))
         }
@@ -747,7 +751,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 1.2.77 (lag fix 1): loads the persisted lightweight index for
+     * [path] into [UiState.subjectIndex] and returns it — null when
+     * no index was built from the bytes the registry currently
+     * holds (never parsed, or re-downloaded since). A synchronous
+     * prefs read, main-safe exactly like the session-counts index
+     * read the «دورة كاملة» list already does on Main.
+     */
+    fun loadSubjectIndex(path: String): SubjectIndexEntry? {
+        val index = repository.subjectIndexEntry(path)
+        uiStateFlow.update { it.copy(subjectIndex = index) }
+        return index
+    }
+
+    /**
+     * 1.2.77 (lag fix 1): the topic screen renders from the
+     * lightweight subject index, so the warm calls from
+     * MainActivity / the topic host must NOT pay a full parse when
+     * the index already serves the screen — they get null fast and
+     * the screen reads the index. The full envelope still parses
+     * (through the repository, with in-flight dedup) when no index
+     * exists, and on every quiz open through the repository calls
+     * below — the only places that need the questions themselves.
+     */
     suspend fun getSubjectEnvelope(path: String): SubjectEnvelope? {
+        if (repository.subjectIndexEntry(path) != null) return null
         return repository.getSubjectEnvelope(path)
     }
 

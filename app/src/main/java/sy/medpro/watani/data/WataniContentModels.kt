@@ -34,6 +34,41 @@ data class SessionCountsIndexEntry(
 )
 
 /**
+ * Lightweight subject index (1.2.77, lag fix 1): everything the
+ * topic screen needs to render — topic names + question counts +
+ * session names/years + counts — and nothing else (no question
+ * text, no explanations). Persisted by [WataniPackRepository] the
+ * first time a shard's envelope is parsed, stamped with the
+ * registry hash of the parsed bytes exactly like
+ * [SessionCountsIndexEntry]: a re-download swaps the hash and the
+ * stale index is dropped on read, so the screen never renders
+ * names/counts of bytes that are no longer on disk. A few KB per
+ * subject; the topic screen reads it with a synchronous prefs
+ * read and renders instantly, with no full parse — the full
+ * envelope parses only when a quiz opens.
+ */
+@JsonClass(generateAdapter = true)
+data class SubjectIndexEntry(
+    @Json(name = "subject_name") val subjectName: String?,
+    @Json(name = "topics") val topics: List<SubjectIndexTopic>?,
+    @Json(name = "sessions") val sessions: List<SubjectIndexSession>?
+)
+
+@JsonClass(generateAdapter = true)
+data class SubjectIndexTopic(
+    @Json(name = "name") val name: String?,
+    @Json(name = "count") val count: Int
+)
+
+@JsonClass(generateAdapter = true)
+data class SubjectIndexSession(
+    @Json(name = "id") val id: String?,
+    @Json(name = "name") val name: String?,
+    @Json(name = "year") val year: Any?,
+    @Json(name = "count") val count: Int
+)
+
+/**
  * Manifest-hash fix (Nov 2026): decides whether a downloaded section is
  * up to date against the CURRENT manifest [entry].
  *
