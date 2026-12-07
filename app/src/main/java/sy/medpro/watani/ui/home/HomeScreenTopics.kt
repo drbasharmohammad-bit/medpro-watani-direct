@@ -94,6 +94,10 @@ fun TopicSelectionScreen(
     // تنزيل المادة موحّد كل-أو-لا-شيء (الملفان معًا).
     yearsEnvelope: sy.medpro.watani.data.YearsEnvelope? = null,
     onYearClick: (Int, String) -> Unit = { _, _ -> },
+    // 1.2.78: years-only subject — the screen opens straight into
+    // the years view (no topics exist: the subject has no shard),
+    // and the topics/years toggle is hidden.
+    startInYears: Boolean = false,
     // «زوادة الطالب» (1.2.51): strip inside the bank subject page —
     // opens the tips section on THIS subject. Null = no strip (every
     // non-national-bank caller keeps its exact previous behaviour).
@@ -124,7 +128,7 @@ fun TopicSelectionScreen(
     // `remember` reset the toggle on return from a session quiz, so
     // the student who came from «حسب السنوات» landed back on the
     // topics view (a lost step state).
-    var byYears by androidx.compose.runtime.saveable.rememberSaveable(subjectName) { mutableStateOf(false) }
+    var byYears by androidx.compose.runtime.saveable.rememberSaveable(subjectName) { mutableStateOf(startInYears) }
     // مصدرا وضع «حسب السنوات» بالمبدّل نفسه: جلسات الشاردة
     // (sessions[] — مواد الوطني) أو سنوات ملف السنوات المستقل
     // (مواد الجامعات). عند توفر سنوات الملف المستقل تُعرَض هي
@@ -204,13 +208,17 @@ fun TopicSelectionScreen(
                         }
                     }
                 }
-            } else if (subjectEnvelope == null && subjectIndex == null) {
+            } else if (subjectEnvelope == null && subjectIndex == null && (!startInYears || yearsEnvelope == null)) {
                 // 1.2.77 (lag fix 1): downloaded, but neither the
                 // envelope nor the lightweight index is ready yet —
                 // the section IS downloaded, so this is a loading
                 // state, never a download prompt: the old branch
                 // showed «القسم غير محمل» + a download button here
                 // while the parse was still running.
+                // 1.2.78: a years-only subject has no subject
+                // envelope or index by construction — once its
+                // years envelope lands it renders the year rows,
+                // so the loading state waits on that envelope only.
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Center,
@@ -305,7 +313,10 @@ fun TopicSelectionScreen(
                             Spacer(modifier = Modifier.height(4.dp))
                         }
                     }
-                    if (hasYearsView) {
+                    // 1.2.78: a years-only subject has no topics —
+                    // the toggle would only lead to an empty list,
+                    // so it is hidden and the years view stands alone.
+                    if (hasYearsView && !startInYears) {
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilterChip(

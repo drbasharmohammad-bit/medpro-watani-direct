@@ -27,14 +27,16 @@ import sy.medpro.watani.ui.theme.brandInk
 internal fun LazyListScope.universitySubjectItems(
     state: UniversitySubjectsState,
     univFiles: Map<String, ManifestFileEntry>,
+    yearsOnlyFiles: Map<String, ManifestFileEntry>,
     onDownloadSection: (String, ManifestFileEntry) -> Unit,
-    onOpenSubject: (String, String) -> Unit
+    onOpenSubject: (String, String) -> Unit,
+    onOpenYearsSubject: (String, String) -> Unit
 ) {
     // 1.2.75: a university with no subjects in the manifest yet
     // (the private university, until its first files are uploaded
     // to dawrat_jami3at/private/) shows a coming-soon state
     // instead of an empty list.
-    if (univFiles.isEmpty()) {
+    if (univFiles.isEmpty() && yearsOnlyFiles.isEmpty()) {
         item { UniversitySubjectsEmptyState() }
         return
     }
@@ -70,6 +72,36 @@ internal fun LazyListScope.universitySubjectItems(
             ),
             onDownloadClick = { onDownloadSection(path, entry) },
             onOpenClick = { onOpenSubject(path, subjectName) }
+        )
+    }
+    // 1.2.78: years-only subjects — no parent shard, so no pair
+    // verdict and no pair download: the row IS the years file
+    // (yearsPathFor returns null for it, so both the download and
+    // the downloaded verdict are single-file, exactly as before).
+    // Tapping one opens the years view directly.
+    items(yearsOnlyFiles.entries.toList()) { (path, entry) ->
+        val isDownloaded = sy.medpro.watani.data.isSectionPairUpToDate(
+            path, files, downloadedSections
+        )
+        val isDownloading = downloadingPaths.contains(path)
+        val subjectName = path.substringAfterLast("/").substringBeforeLast(".json")
+
+        SectionCardContent(
+            state = SectionCardState(
+                path = path,
+                displayName = subjectName,
+                entry = entry,
+                download = SectionDownloadState(
+                    isDownloaded = isDownloaded,
+                    isDownloading = isDownloading,
+                    downloadProgress = downloadingProgress[path],
+                    bundleProgressText = bundleProgressByPath[path]?.let {
+                        sy.medpro.watani.data.bundlePhaseText(it)
+                    }
+                )
+            ),
+            onDownloadClick = { onDownloadSection(path, entry) },
+            onOpenClick = { onOpenYearsSubject(path, subjectName) }
         )
     }
 }

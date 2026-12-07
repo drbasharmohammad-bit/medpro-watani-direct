@@ -290,7 +290,7 @@ internal fun HomeBankContent(state: HomeScreenState) {
     val downloadedMap = state.manifest.downloads.downloadedSections.associateBy { it.sectionPath }
     when (state.bankSection) {
         BankSection.CASES -> HomeCasesContent(state, downloadedMap)
-        BankSection.UNIVERSITIES -> UniversityTabContent(onOpenUniversity = state.nav.onOpenUniversity)
+        BankSection.UNIVERSITIES -> UniversityTabContent(files = state.manifest.files, onOpenUniversity = state.nav.onOpenUniversity)
         BankSection.WATANI, BankSection.UWORLD -> HomeSectionList(state, state.bankSection, downloadedMap)
     }
 }

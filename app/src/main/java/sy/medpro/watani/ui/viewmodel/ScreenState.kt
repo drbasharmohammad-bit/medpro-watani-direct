@@ -9,7 +9,15 @@ import sy.medpro.watani.data.UworldStatsDto
 
 sealed class ScreenState {
     object Home : ScreenState()
-    data class TopicSelection(val path: String, val subjectName: String) : ScreenState()
+    data class TopicSelection(
+        val path: String,
+        val subjectName: String,
+        /** 1.2.78: years-only subject — [path] IS the years file
+         * (`dawrat_jami3at/<uni>_years/<subject>.json`) with no
+         * parent shard, so the screen opens straight into the
+         * years view with a null subject envelope. */
+        val startInYears: Boolean = false
+    ) : ScreenState()
     data class UniversitySubjects(val universityKey: String, val universityName: String) : ScreenState()
     data class Quiz(
         val title: String,

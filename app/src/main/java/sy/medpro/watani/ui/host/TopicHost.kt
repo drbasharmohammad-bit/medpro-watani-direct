@@ -34,8 +34,17 @@ val isDownloaded = sy.medpro.watani.data.isSectionPairUpToDate(
 // ViewModel resolved for this subject
 // (null for every other family and
 // for subjects without a years file).
-val yearsPath = state.uiState.subjectYearsPath
-    ?.takeIf { it == sy.medpro.watani.data.yearsPathFor(screen.path) }
+// 1.2.78: a years-only subject's path
+// IS its years file — the twin lookup
+// (yearsPathFor) returns null for it,
+// so the years path is the subject
+// path itself.
+val yearsPath = if (screen.startInYears) {
+    screen.path
+} else {
+    state.uiState.subjectYearsPath
+        ?.takeIf { it == sy.medpro.watani.data.yearsPathFor(screen.path) }
+}
     return TopicFlags(isDownloaded, yearsPath)
 }
 
@@ -61,7 +70,10 @@ LaunchedEffect(yearsPath, isDownloaded) {
 // the screen kept showing the download prompt
 // forever and the download looked broken.
 LaunchedEffect(screen.path, isDownloaded) {
-    if (isDownloaded) {
+    // 1.2.78: a years-only subject has no subject shard — no index
+    // and no subject envelope exist for its path, so neither is
+    // loaded (the years envelope above is its only content).
+    if (!screen.startInYears && isDownloaded) {
         // 1.2.77 (lag fix 1): the lightweight index renders the
         // topic list instantly with no full parse — the envelope
         // is fetched only when no index exists for these bytes
@@ -158,6 +170,9 @@ TopicSelectionScreen(
     // (بلا مواضيع — تصحيح الدكتور
     // 23 Nov 2026).
     yearsEnvelope = state.activeYearsEnvelope.takeIf { yearsPath != null && state.activeYearsPath == yearsPath },
+    // 1.2.78: a years-only subject opens straight into the years
+    // view (its path IS the years file; no subject envelope).
+    startInYears = screen.startInYears,
     onYearClick = callbacks.onYearClick,
     onBack = { viewModel.goBack() },
     // المدخل الثالث «باللغة الإنجليزية»: توأم

@@ -63,7 +63,11 @@ import sy.medpro.watani.ui.library.libMuted
 import sy.medpro.watani.ui.theme.screenBackdrop
 import sy.medpro.watani.ui.viewmodel.AppTab
 
-val universitiesMap = mapOf(
+/** The Arabic display names of the known universities (1.2.78:
+ * the home list itself is now derived from the manifest —
+ * [universitiesFromManifest] — so these names are only the
+ * labels for keys the manifest actually contains). */
+private val knownUniversityNames = mapOf(
     "damascus" to "جامعة دمشق",
     "aleppo" to "جامعة حلب",
     "lattakia" to "جامعة اللاذقية",
@@ -73,6 +77,37 @@ val universitiesMap = mapOf(
     "tartus" to "جامعة طرطوس",
     "private" to "جامعة خاصة"
 )
+
+/** Manifest-driven university list (1.2.78): the university keys
+ * are the second path segment of files under `dawrat_jami3at/*/`,
+ * excluding any segment ending in `_years` and excluding
+ * `doctorate` / `doctorate_years` — the owner refused a
+ * doctorate section, so doctorate files stay in the manifest but
+ * never surface as a university. Known keys keep their Arabic
+ * names above, in that order; any unknown future folder follows,
+ * sorted, with a readable title derived from its key. */
+fun universitiesFromManifest(
+    files: Map<String, ManifestFileEntry>
+): List<Pair<String, String>> {
+    val keys = files.keys.mapNotNull { path ->
+        val parts = path.split("/")
+        if (parts.size >= 2 && parts[0] == "dawrat_jami3at") parts[1] else null
+    }.filter { key ->
+        !key.endsWith("_years") && key != "doctorate" && key != "doctorate_years"
+    }.toSet()
+    val known = knownUniversityNames.keys.filter { it in keys }
+    val unknown = (keys - knownUniversityNames.keys).sorted()
+    return (known + unknown).map { key ->
+        key to (knownUniversityNames[key] ?: universityTitleFromKey(key))
+    }
+}
+
+/** Readable title for a university folder key with no known Arabic
+ * name: `new_uni` → `New Uni`. */
+private fun universityTitleFromKey(key: String): String =
+    key.split('_', '-').joinToString(" ") { part ->
+        part.replaceFirstChar { it.uppercaseChar() }
+    }
 
 enum class BankSection(val title: String) {
     WATANI("البنك"),
@@ -275,9 +310,17 @@ internal fun SectionCardContent(
 }
 
 @Composable
-fun UniversityTabContent(onOpenUniversity: (String, String) -> Unit) {
+fun UniversityTabContent(
+    files: Map<String, ManifestFileEntry>,
+    onOpenUniversity: (String, String) -> Unit
+) {
     // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
     val mediumWidth = isMediumWidth()
+    // 1.2.78: the university list is derived from the manifest,
+    // never hardcoded — a new university folder appears here as
+    // soon as its first file is published, and `doctorate` never
+    // does (see universitiesFromManifest).
+    val universities = universitiesFromManifest(files)
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -303,7 +346,7 @@ fun UniversityTabContent(onOpenUniversity: (String, String) -> Unit) {
         // Tablet 1.2.75: two university cards per row at ≥600 dp
         // (chunked rows); one per row on phones, unchanged.
         if (mediumWidth) {
-            val rows = universitiesMap.entries.toList().chunked(2)
+            val rows = universities.chunked(2)
             items(rows, key = { it.first().key }) { row ->
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -318,7 +361,7 @@ fun UniversityTabContent(onOpenUniversity: (String, String) -> Unit) {
                 }
             }
         } else {
-        items(universitiesMap.entries.toList()) { (key, name) ->
+        items(universities) { (key, name) ->
             UniversityTabCard(key, name, onOpenUniversity)
         }
         }
@@ -362,6 +405,10 @@ fun UniversitySubjectsScreen(
     state: UniversitySubjectsState,
     onDownloadSection: (String, ManifestFileEntry) -> Unit,
     onOpenSubject: (String, String) -> Unit,
+    // 1.2.78: years-only subjects — rows for subjects that exist
+    // only as a years file open the years view directly (the path
+    // IS the years file; see TopicSelection startInYears).
+    onOpenYearsSubject: (String, String) -> Unit,
     onBack: () -> Unit,
     onBankSectionsShown: () -> Unit = {}
 ) {
@@ -374,6 +421,14 @@ fun UniversitySubjectsScreen(
     LaunchedEffect(universityKey) { onBankSectionsShown() }
     val prefix = "dawrat_jami3at/$universityKey/"
     val univFiles = files.filterKeys { it.startsWith(prefix) && it.endsWith(".json") }
+    // 1.2.78: years-only subjects — a subject that exists ONLY as a
+    // years file (`<uni>_years/<subject>.json`, same file name as no
+    // parent `<uni>/<subject>.json`) still gets its own row.
+    val yearsPrefix = "dawrat_jami3at/${universityKey}_years/"
+    val yearsOnlyFiles = files.filterKeys { it.startsWith(yearsPrefix) && it.endsWith(".json") }
+        .filterKeys { yearsPath ->
+            univFiles.keys.none { it.substringAfterLast("/") == yearsPath.substringAfterLast("/") }
+        }
 
     Scaffold(
         topBar = {
@@ -393,14 +448,14 @@ fun UniversitySubjectsScreen(
         ) {
             item {
                 Text(
-                    text = "مقررات وأسئلة $universityName (${univFiles.size})",
+                    text = "مقررات وأسئلة $universityName (${univFiles.size + yearsOnlyFiles.size})",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
-            universitySubjectItems(state, univFiles, onDownloadSection, onOpenSubject)
+            universitySubjectItems(state, univFiles, yearsOnlyFiles, onDownloadSection, onOpenSubject, onOpenYearsSubject)
         }
     }
 }

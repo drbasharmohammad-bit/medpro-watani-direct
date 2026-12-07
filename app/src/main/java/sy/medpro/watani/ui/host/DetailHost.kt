@@ -87,6 +87,18 @@ UniversitySubjectsScreen(
             viewModel.openSubject(path, name)
         }
     },
+    // 1.2.78: years-only subject — no subject shard exists, so the
+    // subject envelope is cleared (never warmed from the years
+    // file) and the years envelope IS the content; the screen
+    // opens straight into the years view.
+    onOpenYearsSubject = { path, name ->
+        state.coroutineScope.launch {
+            actions.onSubjectEnvelope(null)
+            actions.onYearsEnvelope(viewModel.getYearsEnvelope(path))
+            actions.onYearsPath(path)
+            viewModel.openSubject(path, name, startInYears = true)
+        }
+    },
     onBack = { viewModel.goBack() },
     onBankSectionsShown = { viewModel.refreshInstalledBanksInBackground() }
 )

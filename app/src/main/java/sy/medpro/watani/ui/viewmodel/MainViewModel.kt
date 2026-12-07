@@ -214,17 +214,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun openSubject(path: String, subjectName: String) {
+    fun openSubject(path: String, subjectName: String, startInYears: Boolean = false) {
         // «حسب السنوات»: مسار ملف سنوات المادة يُحسب من مسار
         // شاردتها ويُعرَض بالحالة فقط إن وُجد بالمانيفست — لغير
         // عائلة الجامعات يرجع yearsPathFor بـnull فلا أثر إطلاقًا.
-        val yearsPath = yearsPathFor(path)?.takeIf { uiStateFlow.value.files.containsKey(it) }
+        // 1.2.78: مادة السنوات فقط مسارها هو ملف سنواتها نفسه —
+        // yearsPathFor يرجع null له، فمسار السنوات هو مسار المادة.
+        val yearsPath = if (startInYears) {
+            path.takeIf { uiStateFlow.value.files.containsKey(it) }
+        } else {
+            yearsPathFor(path)?.takeIf { uiStateFlow.value.files.containsKey(it) }
+        }
         // 1.2.77 (lag fix 1): the previous subject's lightweight
         // index must not flash on the new subject's screen — the
         // topic effect loads this subject's own index right after.
         uiStateFlow.update { it.copy(subjectYearsPath = yearsPath, subjectIndex = null) }
         viewModelScope.launch {
-            navigateTo(ScreenState.TopicSelection(path, subjectName))
+            navigateTo(ScreenState.TopicSelection(path, subjectName, startInYears))
         }
         // Silent bundle completion (no separate user action): a section
         // opened from an older download has questions but possibly no
@@ -237,7 +243,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // non-cancellation failure to its return value internally, and
             // the old generic catch also swallowed the CancellationException
             // the callee deliberately rethrows (convention §1.1/4).
-            prefetchExplanations(path)
+            // 1.2.78: a years-only subject has no subject shard, so
+            // there is nothing to prefetch explanations for.
+            if (!startInYears) prefetchExplanations(path)
         }
     }
 
