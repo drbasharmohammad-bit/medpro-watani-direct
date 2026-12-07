@@ -2,6 +2,8 @@ package sy.medpro.watani.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
+import java.io.IOException
 
 /**
  * Lightweight topic-index family of [WataniPackRepository], moved
@@ -36,7 +38,18 @@ fun WataniPackRepository.subjectIndexEntry(path: String): SubjectIndexEntry? {
             moshi.adapter(SubjectIndexEntry::class.java)
                 .fromJson(raw.substringAfter('\n'))
         }
-    } catch (e: Exception) {
+    } catch (e: IOException) {
+        // Catch convention (docs/CATCH_CONVENTION.md §1.1): read-only
+        // index lookup — a corrupt/unreadable entry falls back to the
+        // full envelope (callers render that state); logged so a
+        // corrupt entry is visible, never silently masked. Moshi
+        // parse failures surface as IOException (JsonDataException).
+        Log.w("WataniSubjectIndex", "subject index unreadable for $path", e)
+        null
+    } catch (e: ClassCastException) {
+        // A prefs value stored under this key with another type:
+        // same fallback as a corrupt entry, logged.
+        Log.w("WataniSubjectIndex", "subject index unreadable for $path", e)
         null
     }
 }
@@ -72,6 +85,9 @@ internal fun WataniPackRepository.persistSubjectIndex(
         )
         val json = moshi.adapter(SubjectIndexEntry::class.java).toJson(entry)
         subjectIndexPrefs().edit().putString(path, "$registryHash\n$json").apply()
-    } catch (_: Exception) {
+    } catch (e: IOException) {
+        // Best-effort persist: a failure only means the next topic
+        // entry falls back to the full envelope; logged, never silent.
+        Log.w("WataniSubjectIndex", "could not persist subject index for $path", e)
     }
 }

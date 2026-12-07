@@ -38,7 +38,11 @@ import kotlinx.coroutines.withContext
  * bank-getter, concepts-status and question-lookup families
  * live on as same-package extension functions in the sibling
  * WataniPackRepository*.kt files; this class keeps only its
- * state and the core envelope/cache/index members.
+ * state and the core envelope/cache/index members. The two
+ * light index families moved out the same way in 1.2.77 — the
+ * topic index to WataniSubjectIndex.kt (run 47718306762) and
+ * the session-count index to WataniSessionCountsIndex.kt
+ * (run 47720864793).
  */
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S14/T24:
 // cache-read family returns null = «unavailable» (callers render that state); other sites convert to Result.failure
@@ -145,7 +149,9 @@ class WataniPackRepository internal constructor(
                 // Build the light session-count index from the same
                 // parse (1.2.48, performance item 3), so the «دورة
                 // كاملة» list never has to parse this body again
-                // just to count its sessions.
+                // just to count its sessions. Lives in
+                // WataniSessionCountsIndex.kt as an extension
+                // function (TooManyFunctions cure).
                 persistSessionCountsIndex(path, registryHash, parsed)
                 // 1.2.77 (lag fix 1): the lightweight topic index
                 // (names + counts only) from the same parse, so the
@@ -157,53 +163,6 @@ class WataniPackRepository internal constructor(
             parsed
         } catch (e: Exception) {
             null
-        }
-    }
-
-    private val sessionCountsPrefs by lazy {
-        context.getSharedPreferences(WataniRepository.SESSION_COUNTS_PREFS, Context.MODE_PRIVATE)
-    }
-
-    /** The persisted light session-count index for the shard at
-     * [path] — subject name + per-session question counts, in shard
-     * order — or null when no entry was built from the bytes the
-     * downloaded-sections registry currently holds for the path
-     * (never downloaded, hash moved on, or the entry is unreadable).
-     * Cheap and synchronous: two prefs reads, no file I/O, no parse
-     * of the shard body. */
-    fun sessionCountsIndexEntry(path: String): SessionCountsIndexEntry? {
-        val registryHash = host.downloadedSectionsState.value
-            .firstOrNull { it.sectionPath == path }?.hash
-        return try {
-            val raw = registryHash?.let { sessionCountsPrefs.getString(path, null) }
-            if (raw == null || raw.substringBefore('\n') != registryHash) {
-                null
-            } else {
-                moshi.adapter(SessionCountsIndexEntry::class.java)
-                    .fromJson(raw.substringAfter('\n'))
-            }
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    /** Builds/persists the session-count index for a freshly parsed
-     * subject [envelope], stamped with the registry [registryHash]
-     * of the bytes it was parsed from. Best-effort: a failure here
-     * only means the next list build falls back to the envelope. */
-    private fun persistSessionCountsIndex(
-        path: String,
-        registryHash: String,
-        envelope: SubjectEnvelope
-    ) {
-        try {
-            val entry = SessionCountsIndexEntry(
-                subjectName = envelope.subjectName,
-                counts = SectionIndex.sessionCounts(envelope)
-            )
-            val json = moshi.adapter(SessionCountsIndexEntry::class.java).toJson(entry)
-            sessionCountsPrefs.edit().putString(path, "$registryHash\n$json").apply()
-        } catch (_: Exception) {
         }
     }
 
