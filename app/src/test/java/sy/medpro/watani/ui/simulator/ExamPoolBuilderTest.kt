@@ -149,11 +149,11 @@ class ExamPoolBuilderTest {
                 q("blank-stem", "القلبية", stem = "   "),
                 q("no-options", "القلبية", options = emptyList()),
                 q("bad-key", "القلبية", correctIndex = 7),
-                q("other-scope", "الجلدية")
+                q("other-scope", "الجراحة العامة")
             ),
-            ExamScope.BLOCK_2
+            ExamScope.BLOCK_1
         )
-        assertEquals(emptyList<String>(), pool.map { it.id })
+        assertEquals(listOf("ok"), pool.map { it.id })
     }
 
     @Test

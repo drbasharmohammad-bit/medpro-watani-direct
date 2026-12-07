@@ -230,6 +230,15 @@ object ExamPoolBuilder {
             ?.let { "id:$it" }
             ?: ("stem:" + MistakeKeys.stemHash(question.stem))
 
+    /** The F-08 hygiene rule, factored out of the pool loop
+     * (1.2.71 detekt pass): a usable question has a non-blank
+     * stem, at least [MIN_OPTIONS] options and its correct index
+     * inside them. */
+    private fun isUsable(candidate: ExamPoolQuestion): Boolean =
+        candidate.stem.isNotBlank() &&
+            candidate.options.size >= MIN_OPTIONS &&
+            candidate.correctIndex in candidate.options.indices
+
     /** The real pass rule: [correct] of [total] passes when it
      * reaches 60% — the per-block pass mark of the national
      * exam. Cross-multiplied so no rounding decides a pass. */
