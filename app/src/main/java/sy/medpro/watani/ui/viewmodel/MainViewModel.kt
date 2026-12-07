@@ -3,7 +3,6 @@ package sy.medpro.watani.ui.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -27,7 +26,6 @@ import sy.medpro.watani.data.DawraSubjectSessions
 import sy.medpro.watani.data.DownloadedSectionEntity
 import sy.medpro.watani.data.FullDawraLock
 import sy.medpro.watani.data.ManifestFileEntry
-import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.SectionIndex
 import sy.medpro.watani.data.SubjectEnvelope
 import sy.medpro.watani.data.SubjectIndexEntry

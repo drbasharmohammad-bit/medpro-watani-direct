@@ -108,24 +108,27 @@ internal fun MainViewModel.fetchStatsInBackground(
  * openSessionQuiz and openYearQuiz.
  */
 internal suspend fun MainViewModel.quizEntryAllowed(path: String): Boolean {
-    if (!WorkerActivationApi.requiresActivation(path)) return true
     // M8: the device gate applies at quiz entry — 1.2.77 reads the
     // verdict cached at app start (gateDecision), not a fresh
     // Main-thread evaluation per tap; a debugger attached
     // mid-session is caught at the next app start. The quiz only
     // opens restricted bank content, so the gate applies whenever
-    // the path is restricted.
-    val gate = gateDecision()
-    if (!gate.allowed) {
-        uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
-        return false
+    // the path is restricted. A null gate means the path needs no
+    // activation at all, so the gate is never evaluated for it.
+    val gate = if (WorkerActivationApi.requiresActivation(path)) gateDecision() else null
+    return when {
+        gate == null -> true
+        !gate.allowed -> {
+            uiStateFlow.update { it.copy(gateMessage = gate.userMessage) }
+            false
+        }
+        // M4: re-check activation too — an expired token with no
+        // network fetch yet must not keep opening quizzes offline
+        // from files downloaded under the old activation.
+        !WorkerActivationApi.isActivated(getApplication<Application>().applicationContext) -> {
+            activationPromptRequestsFlow.tryEmit(Unit)
+            false
+        }
+        else -> true
     }
-    // M4: re-check activation too — an expired token with no
-    // network fetch yet must not keep opening quizzes offline
-    // from files downloaded under the old activation.
-    if (!WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)) {
-        activationPromptRequestsFlow.tryEmit(Unit)
-        return false
-    }
-    return true
 }
