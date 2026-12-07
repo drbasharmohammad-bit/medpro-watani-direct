@@ -78,6 +78,15 @@ private val knownUniversityNames = mapOf(
     "private" to "جامعة خاصة"
 )
 
+/** Universities with no published files yet that must still appear
+ * in the home list: `private` (جامعة خاصة) shows the coming-soon
+ * state ("تظهر قريباً") until its first files are uploaded to
+ * `dawrat_jami3at/private/`. Without this, the manifest-driven
+ * list would drop it entirely — it is the only known university
+ * with no manifest files (verified against the live manifest,
+ * 2026-12-08: all other seven have files). */
+private val permanentUniversities = setOf("private")
+
 /** Manifest-driven university list (1.2.78): the university keys
  * are the second path segment of files under `dawrat_jami3at/*/`,
  * excluding any segment ending in `_years` and excluding
@@ -85,7 +94,9 @@ private val knownUniversityNames = mapOf(
  * doctorate section, so doctorate files stay in the manifest but
  * never surface as a university. Known keys keep their Arabic
  * names above, in that order; any unknown future folder follows,
- * sorted, with a readable title derived from its key. */
+ * sorted, with a readable title derived from its key. The one
+ * exception is [permanentUniversities]: `private` stays in the
+ * list even with no files yet, showing the coming-soon state. */
 fun universitiesFromManifest(
     files: Map<String, ManifestFileEntry>
 ): List<Pair<String, String>> {
@@ -95,7 +106,7 @@ fun universitiesFromManifest(
     }.filter { key ->
         !key.endsWith("_years") && key != "doctorate" && key != "doctorate_years"
     }.toSet()
-    val known = knownUniversityNames.keys.filter { it in keys }
+    val known = knownUniversityNames.keys.filter { it in keys || it in permanentUniversities }
     val unknown = (keys - knownUniversityNames.keys).sorted()
     return (known + unknown).map { key ->
         key to (knownUniversityNames[key] ?: universityTitleFromKey(key))
