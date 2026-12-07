@@ -103,7 +103,7 @@ private val TOOL_GROUPS = listOf(
             ToolEntry("غرفة الطوارئ", "مناوبة إسعافية تفاعلية بحالات متغيرة",
                 Icons.Default.Emergency, LibColors.MaroonDeep, "غرفة الطوارئ"),
             ToolEntry(
-                "محاكاة الامتحان", "اختبار كامل بعدد الأسئلة والتوقيت الحقيقيين ونتيجة فورية",
+                "محاكاة الامتحان", "محاكاة كاملة للامتحان الوطني: كتلتان × 120 سؤالاً بساعتين لكل كتلة ونتيجة فورية",
                 Icons.Default.AssignmentTurnedIn, LibColors.Maroon, "محاكاة الامتحان"
             ),
             ToolEntry("محطات OSCE", "محطات فحص سريري تفاعلية", Icons.Default.FactCheck, LibColors.Green, "محطات OSCE"),

@@ -12,11 +12,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
+import sy.medpro.watani.data.DawraSessionQuestionDto
 import sy.medpro.watani.data.SubjectEnvelope
+import sy.medpro.watani.data.dawraYear
 import sy.medpro.watani.data.getCorrectIndices
+import sy.medpro.watani.data.isNamedDawra
+import sy.medpro.watani.data.mergedDawraExplanation
 import sy.medpro.watani.data.safeOptionTexts
 import sy.medpro.watani.ui.SlimSubBar
 import sy.medpro.watani.ui.SlimBarTitle
@@ -24,26 +30,45 @@ import sy.medpro.watani.ui.reference.QuickMedicalReferenceModal
 import sy.medpro.watani.ui.theme.GoldAccent
 import java.io.File
 
-// Wave5-C4 named constants (values unchanged).
-internal const val DEFAULT_TIMER_MINUTES = 15
-internal const val TIMER_OPTION_MINUTES_SHORT = 10
-internal const val TIMER_OPTION_MINUTES_LONG = 30
+// Wave5-C4 named constants (values unchanged where kept).
+// 1.2.78: the 10/15/30-minute timer options are gone — the real
+// exam runs 120 minutes per block (240 for the full exam), so the
+// timer is derived from the exam kind, never picked by the student.
 internal const val SECONDS_PER_MINUTE = 60
 internal const val TICK_MILLIS = 1000L
 internal const val PERCENT_FACTOR = 100
 internal const val RULED_OUT_ALPHA = 0.45f
 
+/** One downloaded past session, replayable as a real exam. */
+data class DownloadedSession(val name: String, val count: Int)
+
 /**
- * Builds one sitting (1.2.71, diagnosis items B-1/B-2/B-3/B-6):
+ * The cache-file prefix of a standalone dawra session file:
+ * [sy.medpro.watani.data.WataniSectionDownloadRepository.getSectionFile]
+ * stores manifest path `dawrat_sessions/<session>.json` as
+ * `dawrat_sessions_<session>.json.json` in sections_cache.
+ */
+private const val DAWRA_CACHE_PREFIX = "dawrat_sessions_"
+private const val DAWRA_CACHE_SUFFIX = ".json.json"
+
+/**
+ * Builds one sitting from the downloaded shards (1.2.71,
+ * diagnosis items B-1/B-2/B-3/B-6):
  * reads the downloaded section cache, maps every envelope
  * question to an [ExamPoolQuestion] candidate, then lets
- * [ExamPoolBuilder] apply the chip's EXPLICIT scope, dedupe and
- * the exam-size sample — or the option-shuffled built-in
+ * [ExamPoolBuilder] apply the block's EXPLICIT scope, dedupe and
+ * the real exam size — or the option-shuffled built-in
  * fallback when nothing relevant is downloaded. Runs on IO
  * (called inside withContext): the old code did this whole read
  * + Moshi parse synchronously inside the Start button's onClick
  * on the main thread — with the full banks downloaded that froze
  * the tap for seconds.
+ *
+ * 1.2.78: [size] is the REAL size (120 for one block, 240 for
+ * the full exam) — the old hard 15-question cap is gone. A
+ * full exam is built as 120 block-1 + 120 block-2 questions
+ * (see [ExamSessionState.startExam]), never as 240 from one
+ * mixed pool, so the two real blocks keep their real weights.
  */
 // 1.2.71 detekt pass: the pool walk is one cohesive IO pass
 // over every downloaded envelope (per-family parse branches in
@@ -52,14 +77,60 @@ internal const val RULED_OUT_ALPHA = 0.45f
 // here and recorded as debt in RELEASE_1_2_71.md.
 // C3: a question-bank file is a JSON envelope that belongs to none of
 // the excluded families (cases / guide / osce ride their own sections).
+// 1.2.78: standalone dawra files are bare lists, not envelopes —
+// they are excluded here (the replay path reads them directly).
 private fun isQuestionBankFile(name: String): Boolean =
     name.endsWith(".json") && !name.contains("cases") &&
-        !name.contains("guide") && !name.contains("osce")
+        !name.contains("guide") && !name.contains("osce") &&
+        !name.startsWith(DAWRA_CACHE_PREFIX)
 
 @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
 internal fun buildExamQuestions(
     context: android.content.Context,
-    scope: ExamScope
+    scope: ExamScope,
+    size: Int
+): List<ExamPoolQuestion> {
+    val pool = ExamPoolBuilder.buildPool(readShardCandidates(context), scope)
+    return if (pool.isEmpty()) {
+        ExamPoolBuilder.fallbackExam(kotlin.random.Random.Default)
+    } else {
+        ExamPoolBuilder.takeExam(pool, size, kotlin.random.Random.Default)
+    }
+}
+
+/**
+ * The full exam from the downloaded shards (1.2.78): one
+ * cache scan, then 120 block-1 + 120 block-2 questions, so
+ * the two real blocks keep their real weights instead of one
+ * mixed 240 draw. The fallback fires only when BOTH blocks
+ * are empty; a half-downloaded bank serves the block that is
+ * there and the report tells the student the exam is
+ * incomplete.
+ */
+internal fun buildFullExamQuestions(
+    context: android.content.Context
+): List<ExamPoolQuestion> {
+    val candidates = readShardCandidates(context)
+    val first = ExamPoolBuilder.takeExam(
+        ExamPoolBuilder.buildPool(candidates, ExamScope.BLOCK_1),
+        ExamPoolBuilder.BLOCK_QUESTIONS, kotlin.random.Random.Default
+    )
+    val second = ExamPoolBuilder.takeExam(
+        ExamPoolBuilder.buildPool(candidates, ExamScope.BLOCK_2),
+        ExamPoolBuilder.BLOCK_QUESTIONS, kotlin.random.Random.Default
+    )
+    val combined = first + second
+    return if (combined.isEmpty()) {
+        ExamPoolBuilder.fallbackExam(kotlin.random.Random.Default)
+    } else {
+        combined
+    }
+}
+
+/** The shard candidates: every usable question of every
+ * downloaded subject envelope, before scope and dedup. */
+private fun readShardCandidates(
+    context: android.content.Context
 ): List<ExamPoolQuestion> {
     val candidates = mutableListOf<ExamPoolQuestion>()
     val dir = File(context.filesDir, "sections_cache")
@@ -95,18 +166,107 @@ internal fun buildExamQuestions(
                     }
                 }
             } catch (_: Exception) {
-                // A file that is not a subject envelope (e.g. the
-                // «دورة كاملة» arrays) contributes nothing — the
-                // same skip the old inline parser applied.
+                // A file that is not a subject envelope contributes
+                // nothing — the same skip the old inline parser
+                // applied.
             }
         }
     }
-    val pool = ExamPoolBuilder.buildPool(candidates, scope)
-    return if (pool.isEmpty()) {
-        ExamPoolBuilder.fallbackExam(kotlin.random.Random.Default)
-    } else {
-        ExamPoolBuilder.takeExam(pool, kotlin.random.Random.Default)
+    return candidates
+}
+
+/**
+ * One past session's exam (1.2.78, the replay path): reads the
+ * downloaded standalone file `dawrat_sessions/<session>.json`
+ * from the section cache, converts its unified records to pool
+ * questions, and serves them in the file's own order — the real
+ * exam order, never shuffled. [block] null serves the whole
+ * session (240 questions); 1 or 2 serves that block alone
+ * (120). Empty when the file is absent or unreadable.
+ */
+internal fun buildSessionExam(
+    context: android.content.Context,
+    sessionName: String,
+    block: Int?
+): List<ExamPoolQuestion> {
+    val file = File(
+        File(context.filesDir, "sections_cache"),
+        DAWRA_CACHE_PREFIX + sessionName.trim() + DAWRA_CACHE_SUFFIX
+    )
+    val records = readDawraSessionRecords(context, file) ?: return emptyList()
+    val questions = records.map { it.toExamPoolQuestion() }
+    return ExamPoolBuilder.sessionExam(questions, block)
+}
+
+/** The downloaded past sessions replayable as a real exam:
+ * named dawrat (see [isNamedDawra]) whose standalone file
+ * holds a single session's worth of questions (200–300 —
+ * the archival bundles are excluded by count). Newest first. */
+internal fun listDownloadedSessions(
+    context: android.content.Context
+): List<DownloadedSession> {
+    val dir = File(context.filesDir, "sections_cache")
+    if (!dir.exists() || !dir.isDirectory) return emptyList()
+    val sessions = mutableListOf<DownloadedSession>()
+    dir.listFiles()?.forEach { file ->
+        val name = file.name
+        if (!name.startsWith(DAWRA_CACHE_PREFIX) || !name.endsWith(DAWRA_CACHE_SUFFIX)) {
+            return@forEach
+        }
+        val sessionName = name
+            .removePrefix(DAWRA_CACHE_PREFIX)
+            .removeSuffix(DAWRA_CACHE_SUFFIX)
+            .trim()
+        if (!isNamedDawra(sessionName)) return@forEach
+        val count = readDawraSessionRecords(context, file)?.size ?: return@forEach
+        if (count in ExamPoolBuilder.MIN_REPLAYABLE_SESSION_QUESTIONS..
+            ExamPoolBuilder.MAX_REPLAYABLE_SESSION_QUESTIONS
+        ) {
+            sessions += DownloadedSession(sessionName, count)
+        }
     }
+    return sessions.sortedWith(
+        compareByDescending<DownloadedSession> { dawraYear(it.name) ?: 0 }
+            .thenByDescending { it.name }
+    )
+}
+
+/** Parses one standalone dawra file's records (the same
+ * Moshi list adapter [sy.medpro.watani.data.WataniPackRepository]
+ * uses for [DawraSessionQuestionDto]); null when absent or
+ * unreadable. */
+private fun readDawraSessionRecords(
+    context: android.content.Context,
+    file: File
+): List<DawraSessionQuestionDto>? {
+    return try {
+        val text = sy.medpro.watani.data.SectionCacheCrypto.readText(context, file)
+            ?: return null
+        val moshi = sy.medpro.watani.security.NetworkFactory.moshi
+        val listType = com.squareup.moshi.Types.newParameterizedType(
+            List::class.java, DawraSessionQuestionDto::class.java
+        )
+        moshi.adapter<List<DawraSessionQuestionDto>>(listType).fromJson(text)
+    } catch (_: Exception) {
+        null
+    }
+}
+
+/** Converts one unified dawra record to a pool question — the
+ * pipeline's own mapping (see [sy.medpro.watani.data.DawraSessionQuestionDto.toQuestionDto]):
+ * text = question, correct = correct_index, explanation = the
+ * merged explanation string. A record with no usable key gets
+ * correctIndex -1 and is dropped by the F-08 filter. */
+private fun DawraSessionQuestionDto.toExamPoolQuestion(): ExamPoolQuestion {
+    val opts = safeOptionTexts(options)
+    return ExamPoolQuestion(
+        id = id,
+        specialty = subject?.trim().orEmpty(),
+        stem = question ?: "",
+        options = opts,
+        correctIndex = correctIndex ?: -1,
+        explanation = mergedDawraExplanation(this)
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,6 +274,14 @@ internal fun buildExamQuestions(
 fun ExamSimulatorScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val state = remember { ExamSessionState(context) }
+    val scope = rememberCoroutineScope()
+
+    // 1.2.78: refresh the replayable-session list every time
+    // the setup screen is entered, so a session downloaded
+    // from «الدورات» appears without restarting the screen.
+    LaunchedEffect(state.mode) {
+        if (state.mode == "SETUP") state.loadSessions(scope)
+    }
 
     // Back-navigation fix (1.2.22): the system back button steps
     // exactly like the top-bar back — from RUNNING/REPORT it returns

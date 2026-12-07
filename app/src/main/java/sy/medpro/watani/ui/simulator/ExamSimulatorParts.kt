@@ -112,7 +112,7 @@ internal fun ExamSetupHero() {
                 Column {
                     Text("بيئة محاكاة الامتحان الطبي الموحد", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Text(
-                        "توقيت معياري • شطب الخيارات • القيم المخبرية • تقرير تحليلي",
+                        "كتلتان × 120 سؤالاً بساعتين • النجاح 60% في كل كتلة • تقرير تحليلي",
                         color = Color.White.copy(alpha = 0.8f),
                         fontSize = 12.sp
                     )
@@ -132,48 +132,124 @@ internal fun ExamSetupCard(state: ExamSessionState) {
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("تخصيص جلسة المحاكاة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
-            ExamSpecialtyChips(state = state)
-            ExamTimerChips(state = state)
+            ExamKindChips(state = state)
+            ExamDurationInfo(state = state)
+            if (state.examKind == ExamKind.PAST_SESSION) {
+                ExamSessionPicker(state = state)
+            }
             Spacer(modifier = Modifier.height(8.dp))
             ExamStartButton(state = state, onStart = { state.startExam(scope) })
         }
     }
 }
 
+/** The real exam kinds (1.2.78): one block, the full exam,
+ * or a replay of a downloaded past session — the old
+ * «الباطنة والجراحة» / «الأطفال والنسائية» chips did not
+ * match the real blocks at all. */
 @Composable
-internal fun ExamSpecialtyChips(state: ExamSessionState) {
-    Text("نطاق الاختصاصات:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-    val specs = listOf("شامل - جميع الاختصاصات", "الباطنة والجراحة", "الأطفال والنسائية")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        specs.forEach { sp ->
-            FilterChip(
-                selected = state.selectedSpecialty == sp,
-                onClick = { state.selectedSpecialty = sp },
-                label = { Text(sp, fontSize = 11.sp) }
-            )
+internal fun ExamKindChips(state: ExamSessionState) {
+    Text("نوع الامتحان:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    val kinds = listOf(
+        ExamKind.BLOCK_1 to "الكتلة الأولى",
+        ExamKind.BLOCK_2 to "الكتلة الثانية",
+        ExamKind.FULL_EXAM to "دورة كاملة",
+        ExamKind.PAST_SESSION to "دورة سابقة"
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        kinds.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { (kind, label) ->
+                    FilterChip(
+                        selected = state.examKind == kind,
+                        onClick = { state.examKind = kind },
+                        label = { Text(label, fontSize = 11.sp) }
+                    )
+                }
+            }
         }
     }
+    Text(
+        when (state.examKind) {
+            ExamKind.BLOCK_1 -> "120 سؤالاً • ساعتان — باطنة وأطفال وجلدية"
+            ExamKind.BLOCK_2 -> "120 سؤالاً • ساعتان — نسائية وتوليد وجراحة وعينية وأذنية"
+            ExamKind.FULL_EXAM -> "240 سؤالاً • 4 ساعات — الكتلتان معاً"
+            ExamKind.PAST_SESSION -> "جلسة سابقة كاملة بأسئلتها الحقيقية وترتيبها"
+        },
+        fontSize = 12.sp,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+    )
 }
 
+/** The real timing (1.2.78): the timer is the exam's real
+ * duration, never a 10/15/30-minute pick — the old chips
+ * were the fake part of the simulation. */
 @Composable
-internal fun ExamTimerChips(state: ExamSessionState) {
-    Text("الزمن المخصص للجلسة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf(TIMER_OPTION_MINUTES_SHORT, DEFAULT_TIMER_MINUTES, TIMER_OPTION_MINUTES_LONG).forEach { mins ->
-            FilterChip(
-                selected = state.timerMinutes == mins,
-                onClick = { state.timerMinutes = mins },
-                label = { Text("$mins دقيقة", fontSize = 12.sp) }
-            )
+internal fun ExamDurationInfo(state: ExamSessionState) {
+    Text("الزمن الحقيقي للجلسة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    val minutes = state.kindMinutes()
+    val hours = minutes / SECONDS_PER_MINUTE
+    Text(
+        if (hours > 1) "$hours ساعات ($minutes دقيقة)" else "$minutes دقيقة",
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Bold,
+        color = brandInk()
+    )
+    Text(
+        "الصيغة الحقيقية: كتلتان، كل كتلة 120 سؤالاً في ساعتين، والنجاح 60% في كل كتلة.",
+        fontSize = 12.sp,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+    )
+}
+
+/** The past-session picker (1.2.78): the downloaded sessions
+ * replayable as a real exam, and which part of the chosen
+ * session to sit. */
+@Composable
+internal fun ExamSessionPicker(state: ExamSessionState) {
+    Text("اختر الدورة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    if (state.sessionsLoading) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("جارٍ البحث عن الدورات المنزّلة…", fontSize = 12.sp)
+        }
+    } else if (state.downloadedSessions.isEmpty()) {
+        Text(
+            "لا توجد دورة منزّلة — نزّل دورة كاملة من قسم «الدورات» أولاً.",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+        )
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.downloadedSessions.forEach { session ->
+                FilterChip(
+                    selected = state.selectedSession == session.name,
+                    onClick = { state.selectedSession = session.name },
+                    label = { Text("${session.name} (${session.count} سؤالاً)", fontSize = 11.sp) }
+                )
+            }
+        }
+        Text("نطاق الدورة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0 to "الدورة كاملة", 1 to "الكتلة الأولى فقط", 2 to "الكتلة الثانية فقط").forEach { (block, label) ->
+                FilterChip(
+                    selected = state.pastSessionBlock == block,
+                    onClick = { state.pastSessionBlock = block },
+                    label = { Text(label, fontSize = 11.sp) }
+                )
+            }
         }
     }
 }
 
 @Composable
 internal fun ExamStartButton(state: ExamSessionState, onStart: () -> Unit) {
+    val canStart = !state.buildingExam &&
+        !(state.examKind == ExamKind.PAST_SESSION && state.selectedSession == null)
     Button(
         onClick = onStart,
-        enabled = !state.buildingExam,
+        enabled = canStart,
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp),

@@ -55,6 +55,27 @@ internal fun ExamReportColumn(state: ExamSessionState, padding: PaddingValues) {
         state.answers[idx] == state.activeQuestions[idx].correctIndex
     }
     val percent = if (state.activeQuestions.isEmpty()) 0 else (correctCount * PERCENT_FACTOR) / state.activeQuestions.size
+    // 1.2.78: per-block scores — the real pass rule is 60% in
+    // EACH block, so the report grades every block the sitting
+    // actually contained (a block with no questions is omitted).
+    val blockStats = listOf(1, 2).mapNotNull { block ->
+        val indices = state.activeQuestions.indices.filter { idx ->
+            ExamPoolBuilder.blockOfSubject(state.activeQuestions[idx].specialty) == block
+        }
+        if (indices.isEmpty()) null else {
+            val correct = indices.count { idx ->
+                state.answers[idx] == state.activeQuestions[idx].correctIndex
+            }
+            ExamBlockStat(
+                block = block,
+                correct = correct,
+                total = indices.size,
+                percent = ExamPoolBuilder.blockPercent(correct, indices.size),
+                passed = ExamPoolBuilder.isPass(correct, indices.size)
+            )
+        }
+    }
+    val overallPassed = blockStats.isNotEmpty() && blockStats.all { it.passed }
 
     // 1.2.67 Girl celebration: the report is a RESULT
     // surface (the session is finished) — in Girl mode
@@ -65,7 +86,9 @@ internal fun ExamReportColumn(state: ExamSessionState, padding: PaddingValues) {
             state = state,
             padding = padding,
             correctCount = correctCount,
-            percent = percent
+            percent = percent,
+            blockStats = blockStats,
+            overallPassed = overallPassed
         )
         if (wataniGirlTheme()) {
             GirlCelebrationPetals(
@@ -76,12 +99,23 @@ internal fun ExamReportColumn(state: ExamSessionState, padding: PaddingValues) {
     }
 }
 
+/** One block's result in the report (1.2.78). */
+internal data class ExamBlockStat(
+    val block: Int,
+    val correct: Int,
+    val total: Int,
+    val percent: Int,
+    val passed: Boolean
+)
+
 @Composable
 internal fun ExamReportList(
     state: ExamSessionState,
     padding: PaddingValues,
     correctCount: Int,
-    percent: Int
+    percent: Int,
+    blockStats: List<ExamBlockStat>,
+    overallPassed: Boolean
 ) {
     LazyColumn(
         modifier = Modifier
@@ -95,7 +129,12 @@ internal fun ExamReportList(
             ExamReportSummaryCard(
                 correctCount = correctCount,
                 totalCount = state.activeQuestions.size,
-                percent = percent
+                percent = percent,
+                blockStats = blockStats,
+                overallPassed = overallPassed,
+                isSampleExam = state.isSampleExam,
+                servedShort = state.activeQuestions.size < state.examTarget,
+                examTarget = state.examTarget
             )
         }
 
@@ -117,7 +156,16 @@ internal fun ExamReportList(
 }
 
 @Composable
-internal fun ExamReportSummaryCard(correctCount: Int, totalCount: Int, percent: Int) {
+internal fun ExamReportSummaryCard(
+    correctCount: Int,
+    totalCount: Int,
+    percent: Int,
+    blockStats: List<ExamBlockStat>,
+    overallPassed: Boolean,
+    isSampleExam: Boolean,
+    servedShort: Boolean,
+    examTarget: Int
+) {
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaroonDeep),
@@ -135,6 +183,41 @@ internal fun ExamReportSummaryCard(correctCount: Int, totalCount: Int, percent: 
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = 14.sp
             )
+            // 1.2.78: the real verdict — 60% in EACH block.
+            // Shown only when the sitting's questions map to
+            // real blocks (the sample fallback has no blocks).
+            if (blockStats.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    if (overallPassed) "ناجح ✓ — تجاوزت 60% في كل كتلة" else "راسب ✗ — إحدى الكتل دون 60%",
+                    color = if (overallPassed) Color.White else GoldAccent,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                blockStats.forEach { stat ->
+                    Text(
+                        "الكتلة ${if (stat.block == 1) "الأولى" else "الثانية"}: ${stat.correct} من ${stat.total} (${stat.percent}%) — ${if (stat.passed) "ناجح ✓" else "راسب ✗"}",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 13.sp
+                    )
+                }
+            }
+            if (isSampleExam) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "هذه أسئلة عينة فقط — نزّل البنوك لتحصل على امتحان حقيقي كامل.",
+                    color = GoldAccent,
+                    fontSize = 12.sp
+                )
+            } else if (servedShort) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "الامتحان غير مكتمل: $totalCount من $examTarget سؤالاً — نزّل باقي البنوك.",
+                    color = GoldAccent,
+                    fontSize = 12.sp
+                )
+            }
         }
     }
 }

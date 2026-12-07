@@ -4,30 +4,48 @@ import kotlin.random.Random
 import sy.medpro.watani.data.MistakeKeys
 
 /**
- * Exam-simulator pool construction (build 1.2.71) — the pure core
- * extracted from ExamSimulatorScreen so the diagnosis fixes are
- * unit-testable:
+ * Exam-simulator pool construction — the pure core of the
+ * simulator, unit-testable.
  *
- *  - B-2 (scope): the specialty chips used to substring-match the
- *    subject NAME. No bank subject is named with «باطنة», so the
- *    «الباطنة والجراحة» chip silently built a surgery-only exam,
- *    and «الأطفال والنسائية» never matched «التوليد» (its name
- *    carries no «نسائية»), so obstetrics silently vanished.
- *    Scopes are now explicit subject-name sets, verified against
- *    the banks' real subject names (national + university
- *    variants).
- *  - B-3 (duplicates): the pool used to take every parsed copy —
- *    the same question entered once per downloaded file (the
- *    Arabic bank and its English twin share question ids; the
- *    same stem recurs across bank files), so one exam could ask
- *    the same question twice. The pool now dedupes by question
- *    id, falling back to the normalized stem hash.
- *  - B-6 (fallback): the five built-in sample questions all carry
- *    their correct answer at index 0 in authored order, and the
- *    old code served them unshuffled — whenever the fallback
- *    fired, EVERY correct answer was the first option. The
- *    fallback now shuffles each sample's options and remaps its
- *    correct index.
+ * THE REAL NATIONAL EXAM FORMAT (build 1.2.78 — the fix that
+ * makes the simulator a real full exam instead of 15 questions
+ * in 15 minutes):
+ *
+ *  - The Syrian national unified medical exam (الامتحان الطبي
+ *    الموحد) is TWO blocks (كتلتين), 120 questions each, 2 hours
+ *    per block — 240 questions / 4 hours for the full exam.
+ *    Pass mark: 60% in EACH block.
+ *  - Sources: (1) the national bank itself — the 15 single-session
+ *    files under dawrat_sessions/ hold 234–247 questions each
+ *    (mode 240; the complete تشرين 2021 session is exactly 240
+ *    unique questions), and their per-subject composition splits
+ *    exactly 120 / 120 by the block rule below (verified on
+ *    تشرين 2021: block 1 = 72 internal + 36 pediatrics + 12
+ *    dermatology; block 2 = 48 OB/GYN + 48 surgery + 12
+ *    ophthalmology + 12 ENT). (2) The National Authority for
+ *    Quality and Accreditation's official announcement
+ *    (SANA / الهيئة الوطنية للجودة والاعتمادية): «تستمر كل جلسة
+ *    ساعتين، وتتضمن 120 سؤالاً» — each session lasts two hours
+ *    and holds 120 questions; the exam runs over two days.
+ *    (3) MedBOSS FAQ: «يقسم إلى كتلتين، كل كتلة مؤلفة من
+ *    120 سؤال. الكتلة الأولى تشمل الداخليات والأطفال والجلدية.
+ *    الكتلة الثانية تشمل النسائية والتوليد والجراحات والعينية
+ *    والأذنية. ويجب الحصول على محصلة 60% في الكتلتين للنجاح».
+ *
+ * 1.2.71 fixes preserved verbatim (scope / dedup / fallback
+ * shuffle / off-main-thread read — the read itself lives in
+ * ExamSimulatorScreen and is unchanged):
+ *  - B-2 (scope): scopes are explicit subject-name sets,
+ *    verified against the banks' real subject names. The old
+ *    «الباطنة والجراحة» / «الأطفال والنسائية» chips did not
+ *    match the real blocks at all (surgery is block 2, pediatrics
+ *    is block 1), so they are replaced by the real blocks.
+ *  - B-3 (duplicates): the pool dedupes by question id,
+ *    falling back to the normalized stem hash.
+ *  - B-6 (fallback): the five built-in sample questions all
+ *    carry their correct answer at index 0 in authored order;
+ *    the fallback shuffles each sample's options and remaps
+ *    its correct index.
  */
 data class ExamPoolQuestion(
     val id: String?,
@@ -38,45 +56,97 @@ data class ExamPoolQuestion(
     val explanation: String
 )
 
-enum class ExamScope { ALL, INTERNAL_AND_SURGERY, PEDS_AND_OBGYN }
+/** The real blocks of the national exam (see the file header). */
+enum class ExamScope { BLOCK_1, BLOCK_2, FULL_EXAM }
+
+/** A session split by its real blocks (see [ExamPoolBuilder.splitSessionByBlock]). */
+data class BlockSplit(
+    val block1: List<ExamPoolQuestion>,
+    val block2: List<ExamPoolQuestion>,
+    val unassigned: List<ExamPoolQuestion>
+)
 
 object ExamPoolBuilder {
 
-    const val EXAM_SIZE = 15
+    /** One real block (كتلة): 120 questions. */
+    const val BLOCK_QUESTIONS = 120
+
+    /** The full national exam (دورة كاملة): two blocks. */
+    const val FULL_EXAM_QUESTIONS = 240
+
+    /** Real time per block: 2 hours. */
+    const val BLOCK_MINUTES = 120
+
+    /** Real time for the full exam: two blocks. */
+    const val FULL_EXAM_MINUTES = 240
+
+    /** The real pass mark: 60% in each block. */
+    const val PASS_PERCENT = 60
+
+    /**
+     * A downloaded session file is replayable as a real past
+     * exam only when it holds a single session's worth of
+     * questions: the 15 single-session files hold 234–247
+     * questions, while the archival bundles hold 182 (partial
+     * شباط 2019) to 1,578 questions and are not one exam.
+     */
+    const val MIN_REPLAYABLE_SESSION_QUESTIONS = 200
+    const val MAX_REPLAYABLE_SESSION_QUESTIONS = 300
 
     /** Internal-medicine subject names across the banks: the
      * national bank's own names plus the university variants the
      * free-bank alias table also knows (قلبية / باطنة قلبية /
-     * كلية / أمراض الكلية الباطنة). Surgery is decided by the
-     * «جراح» discriminator every surgical subject carries. */
+     * كلية / أمراض الكلية الباطنة) and the display variants the
+     * built-in samples use («الباطنة القلبية»). Neurology and
+     * psychiatry sit in block 1 with internal medicine (the
+     * bank's تشرين 2021 composition counts them in the
+     * block-1 72). */
     private val INTERNAL_SUBJECTS = setOf(
-        "القلبية", "قلبية", "باطنة قلبية",
-        "الصدرية",
+        "القلبية", "قلبية", "باطنة قلبية", "الباطنة القلبية",
+        "الصدرية", "الباطنة الصدرية",
         "الهضمية والكبد", "الهضمية",
         "الكلية والشوارد", "كلية", "أمراض الكلية الباطنة",
         "الغدية والسكري",
         "الدموية",
         "الخمجية", "الإنتانية",
         "العصبية",
-        "الرثوية"
+        "الرثوية",
+        "الطب النفسي"
     )
 
-    private val PEDS_SUBJECTS = setOf(
-        "الأطفال 1", "الأطفال 2", "أطفال", "الأطفال", "جراحة الأطفال"
+    /** Medical pediatrics only — pediatric SURGERY («جراحة
+     * الأطفال») is surgery and belongs to block 2. */
+    private val PEDS_MEDICAL_SUBJECTS = setOf(
+        "الأطفال 1", "الأطفال 2", "أطفال", "الأطفال", "طب الأطفال"
     )
 
     private val OBGYN_SUBJECTS = setOf(
-        "التوليد", "توليد", "طب التوليد", "النسائية", "الأمراض النسائية"
+        "التوليد", "توليد", "طب التوليد", "النسائية", "الأمراض النسائية",
+        "النسائية والتوليد"
     )
 
     fun scopeMatches(scope: ExamScope, subjectName: String): Boolean {
         val name = subjectName.trim()
         return when (scope) {
-            ExamScope.ALL -> true
-            ExamScope.INTERNAL_AND_SURGERY ->
-                name in INTERNAL_SUBJECTS || name.contains("جراح")
-            ExamScope.PEDS_AND_OBGYN ->
-                name in PEDS_SUBJECTS || name in OBGYN_SUBJECTS
+            ExamScope.BLOCK_1 ->
+                name in INTERNAL_SUBJECTS || name in PEDS_MEDICAL_SUBJECTS ||
+                    name == "الجلدية"
+            ExamScope.BLOCK_2 ->
+                name in OBGYN_SUBJECTS || name.contains("جراح") ||
+                    name == "العينية" || name == "الأذنية"
+            ExamScope.FULL_EXAM -> true
+        }
+    }
+
+    /** The real block a subject belongs to (1 or 2), or null
+     * when the subject is in neither block (a non-exam subject
+     * such as an archival bucket). */
+    fun blockOfSubject(subjectName: String): Int? {
+        val name = subjectName.trim()
+        return when {
+            scopeMatches(ExamScope.BLOCK_1, name) -> 1
+            scopeMatches(ExamScope.BLOCK_2, name) -> 2
+            else -> null
         }
     }
 
@@ -94,28 +164,81 @@ object ExamPoolBuilder {
         val pool = mutableListOf<ExamPoolQuestion>()
         for (candidate in candidates) {
             if (scopeMatches(scope, candidate.specialty) && isUsable(candidate)) {
-                val identity = candidate.id?.trim()?.takeIf { it.isNotEmpty() }
-                    ?.let { "id:$it" }
-                    ?: ("stem:" + MistakeKeys.stemHash(candidate.stem))
-                if (seen.add(identity)) pool += candidate
+                if (seen.add(identityOf(candidate))) pool += candidate
             }
         }
         return pool
     }
 
-    /** The F-08 hygiene rule, factored out of the pool loop
-     * (1.2.71 detekt pass): a usable question has a non-blank
-     * stem, at least [MIN_OPTIONS] options and its correct index
-     * inside them. */
-    private fun isUsable(candidate: ExamPoolQuestion): Boolean =
-        candidate.stem.isNotBlank() &&
-            candidate.options.size >= MIN_OPTIONS &&
-            candidate.correctIndex in candidate.options.indices
-
     /** One sitting: the whole pool when it fits, else a random
-     * sample of [EXAM_SIZE]. */
-    fun takeExam(pool: List<ExamPoolQuestion>, random: Random): List<ExamPoolQuestion> =
-        if (pool.size <= EXAM_SIZE) pool else pool.shuffled(random).take(EXAM_SIZE)
+     * sample of [size] — 120 for one block, 240 for the full
+     * exam. A short pool is served whole and the caller reports
+     * the shortfall (the student is told the exam is incomplete
+     * because banks are missing, never silently padded). */
+    fun takeExam(pool: List<ExamPoolQuestion>, size: Int, random: Random): List<ExamPoolQuestion> =
+        if (pool.size <= size) pool else pool.shuffled(random).take(size)
+
+    /**
+     * One past session's exam (the replay path): the session
+     * file's questions, deduplicated and F-08 filtered, in the
+     * file's own order — a replay serves the real exam order,
+     * never a shuffle. [block] null serves the whole session
+     * (240 questions); 1 or 2 serves that block alone (120).
+     */
+    fun sessionExam(questions: List<ExamPoolQuestion>, block: Int?): List<ExamPoolQuestion> {
+        val seen = mutableSetOf<String>()
+        val out = mutableListOf<ExamPoolQuestion>()
+        for (question in questions) {
+            if (!isUsable(question)) continue
+            if (!seen.add(identityOf(question))) continue
+            if (block == null || blockOfSubject(question.specialty) == block) out += question
+        }
+        return out
+    }
+
+    /**
+     * Splits one session's questions into its real blocks by
+     * subject (the replay path): block 1 = internal + medical
+     * pediatrics + dermatology, block 2 = OB/GYN + surgery +
+     * ophthalmology + ENT. Order inside each block is the
+     * session file's own order — a replay serves the real exam
+     * order, never a shuffle. [unassigned] holds questions
+     * whose subject is in neither block (empty for every real
+     * national session: all 27 subjects map).
+     */
+    fun splitSessionByBlock(questions: List<ExamPoolQuestion>): BlockSplit {
+        val block1 = mutableListOf<ExamPoolQuestion>()
+        val block2 = mutableListOf<ExamPoolQuestion>()
+        val unassigned = mutableListOf<ExamPoolQuestion>()
+        val seen = mutableSetOf<String>()
+        for (question in questions) {
+            if (!isUsable(question)) continue
+            if (!seen.add(identityOf(question))) continue
+            when (blockOfSubject(question.specialty)) {
+                1 -> block1 += question
+                2 -> block2 += question
+                else -> unassigned += question
+            }
+        }
+        return BlockSplit(block1, block2, unassigned)
+    }
+
+    /** The dedup identity (B-3): the question id, falling back
+     * to the normalized stem hash when the record has no id. */
+    private fun identityOf(question: ExamPoolQuestion): String =
+        question.id?.trim()?.takeIf { it.isNotEmpty() }
+            ?.let { "id:$it" }
+            ?: ("stem:" + MistakeKeys.stemHash(question.stem))
+
+    /** The real pass rule: [correct] of [total] passes when it
+     * reaches 60% — the per-block pass mark of the national
+     * exam. Cross-multiplied so no rounding decides a pass. */
+    fun isPass(correct: Int, total: Int): Boolean =
+        total > 0 && correct * PERCENT_FACTOR >= PASS_PERCENT * total
+
+    /** One block's score as a whole percent (0 when empty). */
+    fun blockPercent(correct: Int, total: Int): Int =
+        if (total <= 0) 0 else (correct * PERCENT_FACTOR) / total
 
     /** The built-in samples, in authored order (correct = index 0). */
     fun sampleQuestions(): List<ExamPoolQuestion> = SAMPLE_QUESTIONS
@@ -124,6 +247,8 @@ object ExamPoolBuilder {
      * The fallback sitting (B-6): the samples with each question's
      * options shuffled and its correct index remapped, so the
      * correct answer is no longer predictably the first option.
+     * Serves ONLY when nothing is downloaded at all — and the
+     * screen labels it a sample, never a real exam.
      */
     fun fallbackExam(random: Random): List<ExamPoolQuestion> =
         SAMPLE_QUESTIONS.map { question ->
@@ -135,6 +260,7 @@ object ExamPoolBuilder {
         }
 
     private const val MIN_OPTIONS = 2
+    private const val PERCENT_FACTOR = 100
 }
 
 /**
