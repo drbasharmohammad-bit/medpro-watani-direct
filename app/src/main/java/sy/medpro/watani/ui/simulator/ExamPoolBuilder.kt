@@ -186,12 +186,16 @@ object ExamPoolBuilder {
      * never a shuffle. [block] null serves the whole session
      * (240 questions); 1 or 2 serves that block alone (120).
      */
+    /** Whether [question] belongs to [block] (null = the whole session). */
+    private fun belongsToBlock(question: ExamPoolQuestion, block: Int?): Boolean =
+        block == null || blockOfSubject(question.specialty) == block
+
     fun sessionExam(questions: List<ExamPoolQuestion>, block: Int?): List<ExamPoolQuestion> {
         val seen = mutableSetOf<String>()
         val out = mutableListOf<ExamPoolQuestion>()
         for (question in questions) {
             if (isUsable(question) && seen.add(identityOf(question)) &&
-                (block == null || blockOfSubject(question.specialty) == block)
+                belongsToBlock(question, block)
             ) {
                 out += question
             }
