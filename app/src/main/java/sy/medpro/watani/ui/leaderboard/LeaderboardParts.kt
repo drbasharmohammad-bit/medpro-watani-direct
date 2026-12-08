@@ -144,6 +144,7 @@ internal class LeaderboardLoadState {
  * rule); the ranking list below it is the old per-student
  * list, kept by owner order (2026-12-08 04:43 EST) beside
  * the new board, not instead of it. */
+@Suppress("LongParameterList")
 @Composable
 internal fun LeaderboardList(
     loadState: LeaderboardLoadState,
