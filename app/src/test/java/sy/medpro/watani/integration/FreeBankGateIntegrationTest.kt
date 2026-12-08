@@ -163,7 +163,11 @@ class FreeBankGateIntegrationTest {
         }
         for (path in listOf(
             "dawrat_jami3at/damascus/الجراحة العامة.json",
-            "dawrat_jami3at/damascus_years/القلبية.json",
+            // NOTE: a damascus_years twin of a free subject (e.g. القلبية)
+            // is already open by the 1.2.47 free-subjects rule (pinned by
+            // quizGateRuleOpensFreeSubjectsAndKeepsTheRestLocked), so the
+            // window-isolation check below uses a NON-free subject.
+            "dawrat_jami3at/damascus_years/الجراحة العامة.json",
             "uworld/2025.json",
             "library.json",
             "books/كتاب القلب.pdf",
