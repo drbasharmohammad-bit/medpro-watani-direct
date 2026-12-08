@@ -129,7 +129,7 @@ internal fun WataniRepository.executeSectionFetchException(
                 Result.failure(
                     Exception("فشل التحميل من مضيف الاختبار — تحقق من الاتصال وحاول مجددًا.")
                 )
-            } else if (WorkerActivationApi.requiresActivation(path) ||
+            } else if (WorkerActivationApi.requiresActivation(context, path) ||
                 WorkerActivationApi.isActivated(context)
             ) {
                 Result.failure(gatewayAuthFailure(context))

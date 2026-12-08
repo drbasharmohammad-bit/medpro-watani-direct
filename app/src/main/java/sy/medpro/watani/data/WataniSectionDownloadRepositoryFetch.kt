@@ -34,7 +34,7 @@ internal fun WataniSectionDownloadRepository.fetchSectionToTemp(
         // partial file to keep). 1.2.47: the gate guards content that
         // requires activation — the free-bank subjects are free
         // content and download without it, like any free section.
-        val gateFailure = if (WorkerActivationApi.requiresActivation(path)) {
+        val gateFailure = if (WorkerActivationApi.requiresActivation(context, path)) {
             val gate = sy.medpro.watani.ui.security.RestrictedContentGate.check(context)
             // 1.2.67: a gate refusal is a decision, not network
             // weather — marked terminal so SectionDownloadRetry

@@ -108,7 +108,7 @@ private suspend fun MainViewModel.runSectionDownload(
 private fun MainViewModel.downloadGateBlocks(path: String): Boolean {
     val dawraLocked = FullDawraLock.isLocked && path.startsWith(DAWRA_SESSIONS_PREFIX)
     val needsActivation = !dawraLocked &&
-        WorkerActivationApi.requiresActivation(path) &&
+        WorkerActivationApi.requiresActivation(getApplication<Application>().applicationContext, path) &&
         !WorkerActivationApi.isActivated(getApplication<Application>().applicationContext)
     when {
         dawraLocked -> uiStateFlow.update { it.copy(downloadError = FullDawraLock.LOCK_MESSAGE) }

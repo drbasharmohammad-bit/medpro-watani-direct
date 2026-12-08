@@ -1,9 +1,15 @@
 package sy.medpro.watani.data
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.security.MessageDigest
 
 /**
@@ -16,8 +22,25 @@ import java.security.MessageDigest
  * table mirrors the worker gateway's own test table
  * (watani-api/test_activation_gateway.mjs, section 9), so the app
  * and the gateway cannot drift apart silently.
+ *
+ * Build 1.2.79: the suite runs under Robolectric now — the gate
+ * under test ([WorkerActivationApi.requiresActivation]) takes a
+ * Context since the payment-mode / free-national extensions, and
+ * the new stores start empty (paid, no window) so the 1.2.47
+ * matrix below is the paid baseline.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class FreeBankSubjectsTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Before
+    fun setUp() {
+        PaymentModeStore.clear(context)
+        FreeNationalStore.clear(context)
+        MaintenanceStore.clear(context)
+    }
 
     private companion object {
         /** Mirrors FreeBankSubjects.SHARD_HASH_HEX_LENGTH. */
@@ -87,7 +110,7 @@ class FreeBankSubjectsTest {
     fun freeSubjectFilesAreFreeInEveryBank() {
         for (path in freePaths) {
             assertTrue("expected free: $path", FreeBankSubjects.isFreeBankPath(path))
-            assertFalse("expected no activation: $path", WorkerActivationApi.requiresActivation(path))
+            assertFalse("expected no activation: $path", WorkerActivationApi.requiresActivation(context, path))
         }
     }
 
@@ -101,7 +124,7 @@ class FreeBankSubjectsTest {
         // (cases.json is the only entry that is not restricted at all).
         val restrictedLocked = lockedPaths - listOf("cases.json")
         for (path in restrictedLocked) {
-            assertTrue("expected activation required: $path", WorkerActivationApi.requiresActivation(path))
+            assertTrue("expected activation required: $path", WorkerActivationApi.requiresActivation(context, path))
         }
     }
 

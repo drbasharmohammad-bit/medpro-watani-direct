@@ -105,6 +105,9 @@ internal class BackNavActions(
 /** The pre-content gate facts (update floor / splash / session /
  * one-time name ask), read from MainActivity state by value. */
 internal class GateBranchState(
+    /** Build 1.2.79 — maintenance wins over every other branch:
+     * while true the whole app is the maintenance screen. */
+    val maintenance: Boolean = false,
     val updateRequired: Boolean,
     val showSplash: Boolean,
     val currentUser: com.google.firebase.auth.FirebaseUser?,
@@ -115,7 +118,10 @@ internal class GateBranchState(
 internal class GateBranchActions(
     val onSplashDone: () -> Unit,
     val onSignedIn: () -> Unit,
-    val onNameGatePassed: () -> Unit
+    val onNameGatePassed: () -> Unit,
+    /** Build 1.2.79 — the maintenance screen's «إعادة المحاولة»:
+     * re-runs the config fetch and re-reads the stored flag. */
+    val onMaintenanceRetry: () -> Unit = {}
 )
 
 /** The gate-dialog + activation-prompt writes (MainActivity-owned). */

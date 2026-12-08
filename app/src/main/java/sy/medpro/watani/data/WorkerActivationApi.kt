@@ -742,7 +742,8 @@ object WorkerActivationApi {
     fun fetchExamDateAsync(onResult: (String?) -> Unit) = WorkerAppConfig.fetchExamDateAsync(onResult)
     fun fetchContactLinksAsync(onResult: (Map<String, String>?) -> Unit) = WorkerAppConfig.fetchContactLinksAsync(onResult)
     fun isRestrictedPath(path: String): Boolean = WorkerContentGate.isRestrictedPath(path)
-    fun requiresActivation(path: String): Boolean = WorkerContentGate.requiresActivation(path)
+    fun requiresActivation(context: Context, path: String): Boolean =
+        WorkerContentGate.requiresActivation(context, path)
     fun buildGatewayUrl(rel: String): String = WorkerContentGate.buildGatewayUrl(rel)
     fun validateDecodedPath(decoded: String): Boolean = WorkerContentGate.validateDecodedPath(decoded)
 

@@ -76,20 +76,40 @@ object WorkerContentGate {
 
     /**
      * True when opening/fetching [path] requires an ACTIVATION
-     * (build 1.2.47, the doctor's free-subjects policy): restricted
-     * paths are activation-gated EXCEPT the free-bank subjects
-     * ([FreeBankSubjects] — القلبية / التوليد / الكلية والشوارد in
-     * every bank plus their explanation shards), which any
-     * SIGNED-IN student may open and download with no activation.
-     * Every consumer that used to ask [isRestrictedPath] to decide
-     * "must this student be activated?" asks this instead; the
-     * places that classify content for STORAGE (encryption at rest)
-     * keep [isRestrictedPath] — free files stay encrypted on the
+     * (build 1.2.47, the doctor's free-subjects policy, extended
+     * in 1.2.79): restricted paths are activation-gated EXCEPT
+     * the paths a signed-in student may open with no activation
+     * ([isFreeForSignedIn] — the free-bank subjects, the whole
+     * app while `paymentMode` is 'free', and the national bank
+     * inside the free-national window). Every consumer that used
+     * to ask [isRestrictedPath] to decide "must this student be
+     * activated?" asks this instead; the places that classify
+     * content for STORAGE (encryption at rest) keep
+     * [isRestrictedPath] — free files stay encrypted on the
      * device exactly like the rest of the bank.
      */
-    fun requiresActivation(path: String): Boolean {
+    fun requiresActivation(context: Context, path: String): Boolean {
         val rel = normalizeRelativePath(path)
-        return isRestrictedPath(rel) && !FreeBankSubjects.isFreeBankPath(rel)
+        return isRestrictedPath(rel) && !isFreeForSignedIn(context, rel)
+    }
+
+    /**
+     * True when a SIGNED-IN student may open [rel] with no
+     * activation (1.2.79): a free-bank subject
+     * ([FreeBankSubjects]), the whole app while the stored
+     * payment mode is 'free' ([PaymentModeStore] — the gateway
+     * enforces the same rule server-side), or a national-bank
+     * path inside the free-national window ([FreeNationalStore]
+     * + [FreeNationalWindow]). The fetch layer falls back to the
+     * student's Firebase ID token for exactly these paths; a
+     * signed-OUT student still gets no request (the free
+     * subjects are for registered students, per the order).
+     */
+    fun isFreeForSignedIn(context: Context, rel: String): Boolean {
+        if (FreeBankSubjects.isFreeBankPath(rel)) return true
+        if (PaymentModeStore.isFree(context)) return true
+        if (FreeNationalStore.isActive(context) && FreeNationalWindow.isNationalBankPath(rel)) return true
+        return false
     }
 
     private fun encodeRelativePath(rel: String): String =
@@ -129,9 +149,12 @@ object WorkerContentGate {
      * Returns null ONLY when the path is restricted and no usable token
      * exists (expired + refresh failed, or never activated) — callers
      * must then show the activation prompt instead of fetching.
-     * Exception (1.2.47): the free-bank subjects ([FreeBankSubjects])
-     * fall back to the signed-in student's Firebase ID token when no
-     * activation token exists, and return null only when signed out.
+     * Exception (1.2.47, extended in 1.2.79): the free paths
+     * ([isFreeForSignedIn] — the free-bank subjects, the whole
+     * app while `paymentMode` is 'free', and the national bank
+     * inside the free-national window) fall back to the signed-in
+     * student's Firebase ID token when no activation token exists,
+     * and return null only when signed out.
      *
      * Call only from a background thread: a restricted fetch with an
      * expired token performs one blocking refresh here.
@@ -174,15 +197,18 @@ object WorkerContentGate {
                 resolved = true
             }
         }
-        // Free-bank subjects (1.2.47): no activation token — a
-        // signed-in student's Firebase ID token is the credential
-        // instead. The gateway's /v1/content accepts it ONLY for
-        // the FreeBankSubjects paths (its own mirror list); for
+        // Free paths (1.2.47, extended in 1.2.79): no activation
+        // token — a signed-in student's Firebase ID token is the
+        // credential instead. The gateway's /v1/content accepts it
+        // ONLY for the free paths (its own mirror lists); for
         // every other restricted path a missing activation token
         // still returns null here and the caller prompts. A
         // signed-OUT student gets null on free paths too: the free
         // subjects are for registered students, per the order.
-        if (!resolved && FreeBankSubjects.isFreeBankPath(rel)) {
+        // 1.2.79: the same fallback now covers the whole app
+        // while `paymentMode` is 'free' and the national bank
+        // inside the free-national window ([isFreeForSignedIn]).
+        if (!resolved && isFreeForSignedIn(context, rel)) {
             val idToken = firebaseIdTokenBlocking()
             if (idToken != null) {
                 result = Request.Builder()

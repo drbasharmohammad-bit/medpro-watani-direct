@@ -115,7 +115,7 @@ internal suspend fun MainViewModel.quizEntryAllowed(path: String): Boolean {
     // opens restricted bank content, so the gate applies whenever
     // the path is restricted. A null gate means the path needs no
     // activation at all, so the gate is never evaluated for it.
-    val gate = if (WorkerActivationApi.requiresActivation(path)) gateDecision() else null
+    val gate = if (WorkerActivationApi.requiresActivation(getApplication<Application>().applicationContext, path)) gateDecision() else null
     return when {
         gate == null -> true
         !gate.allowed -> {

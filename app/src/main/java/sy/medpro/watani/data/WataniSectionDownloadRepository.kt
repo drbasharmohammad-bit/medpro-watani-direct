@@ -411,7 +411,7 @@ class WataniSectionDownloadRepository internal constructor(
         host.saveDownloadedSection(entity)
         // Gentle lease: a successful restricted download is a
         // successful server verification.
-        if (WorkerActivationApi.requiresActivation(staged.path)) {
+        if (WorkerActivationApi.requiresActivation(context, staged.path)) {
             WorkerActivationApi.noteServerVerified(context)
         }
         // «زوادة الطالب» (1.2.51): a full national-bank subject

@@ -77,6 +77,7 @@ import sy.medpro.watani.ui.host.WidgetRouteActions
 import sy.medpro.watani.ui.host.WidgetRouteEffect
 import sy.medpro.watani.ui.host.applySeasonalWindowEntry
 import sy.medpro.watani.ui.host.drawerTitleAction
+import sy.medpro.watani.ui.host.rememberMaintenance
 import sy.medpro.watani.ui.host.rememberUpdateRequired
 import sy.medpro.watani.ui.hideTopBarForWidth
 import sy.medpro.watani.ui.theme.ThemeMode
@@ -347,6 +348,11 @@ class MainActivity : ComponentActivity() {
                 // the effect below runs once per cold start, which is
                 // the app's config fetch point.
                 val updateRequired = rememberUpdateRequired(context)
+                // Build 1.2.79 — maintenance gate: same config
+                // fetch point as the min-version gate above; the
+                // stored flag decides offline, and the retry on
+                // the maintenance screen re-runs the fetch.
+                val maintenance = rememberMaintenance(context)
                 // Privacy consent (build 1.2.29, doctor's correction):
                 // NO gate stands here anymore — the 1.2.28 blocking
                 // consent screen was removed the same day it shipped.
@@ -408,6 +414,7 @@ class MainActivity : ComponentActivity() {
                     applyTabGate(context, tab, tabGateEffects)
                 GateBranchesHost(
                     state = GateBranchState(
+                        maintenance = maintenance.active,
                         updateRequired = updateRequired,
                         showSplash = showSplash,
                         currentUser = currentUser,
@@ -416,7 +423,8 @@ class MainActivity : ComponentActivity() {
                     actions = GateBranchActions(
                         onSplashDone = { showSplash = false },
                         onSignedIn = { currentUser = FirebaseAuth.getInstance().currentUser },
-                        onNameGatePassed = { nameGatePassed = true }
+                        onNameGatePassed = { nameGatePassed = true },
+                        onMaintenanceRetry = maintenance.onRetry
                     )
                 ) {
                     val contextForSync = androidx.compose.ui.platform.LocalContext.current

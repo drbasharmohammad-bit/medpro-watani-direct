@@ -33,6 +33,16 @@ internal fun sectionKeyOf(tab: AppTab): SectionKey? = when (tab) {
     else -> null
 }
 
+/** Build 1.2.79 — the Library carve-out predicate: a signed-in
+ * student enters the Library tab during the free-national
+ * window, or while the stored payment mode is 'free'. Signed
+ * out, the tab stays activation-gated exactly as before. */
+private fun libraryCarveOutApplies(context: Context): Boolean {
+    if (com.google.firebase.auth.FirebaseAuth.getInstance().currentUser == null) return false
+    if (sy.medpro.watani.data.PaymentModeStore.isFree(context)) return true
+    return sy.medpro.watani.data.FreeNationalStore.isActive(context)
+}
+
 /**
  * The pure gate decision behind requestTab (extracted so the
  * local function keeps a single return): the section switches
@@ -77,7 +87,27 @@ internal fun tabGateDecision(context: Context, tab: AppTab, isActivated: Boolean
     } else {
         val sectionKey = sectionKeyOf(tab)
         if (sectionKey != null) {
-            when (SectionSwitchStore.decision(context, sectionKey, isActivated)) {
+            // Build 1.2.79 — the free-national-month carve-out:
+            // when the Library switch would refuse a non-activated
+            // student, the tab still opens during the free window
+            // (or while paymentMode is 'free') — but ONLY for a
+            // signed-in student. The carve-out opens the TAB
+            // entry alone: videos keep their own VIDEOS switch
+            // gate, Davidson/Wadih keep their owner-aware gates,
+            // and books/HLS stay fetch-gated (contentRequest
+            // returns null without a token); the concepts card is
+            // the only thing that opens freely, and concepts.json
+            // itself is not a restricted path at all.
+            val switchDecision = SectionSwitchStore.decision(context, sectionKey, isActivated)
+            val effectiveDecision =
+                if (tab == AppTab.LIBRARY && switchDecision == SectionSwitches.EntryDecision.NEEDS_ACTIVATION &&
+                    libraryCarveOutApplies(context)
+                ) {
+                    SectionSwitches.EntryDecision.ALLOW
+                } else {
+                    switchDecision
+                }
+            when (effectiveDecision) {
                 SectionSwitches.EntryDecision.LOCKED ->
                     decision = TabGateDecision(TabGateOutcome.LOCKED, SectionSwitches.LOCKED_MESSAGE)
                 SectionSwitches.EntryDecision.NEEDS_ACTIVATION ->

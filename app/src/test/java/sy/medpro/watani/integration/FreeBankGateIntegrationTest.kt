@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -21,6 +22,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import sy.medpro.watani.data.FirstAidBookletDto
 import sy.medpro.watani.data.FirstAidSystemDto
+import sy.medpro.watani.data.FreeNationalStore
+import sy.medpro.watani.data.FreeNationalWindow
+import sy.medpro.watani.data.MaintenanceStore
+import sy.medpro.watani.data.PaymentModeStore
 import sy.medpro.watani.data.RestrictedInventory
 import sy.medpro.watani.data.WataniApi
 import sy.medpro.watani.data.WataniRepository
@@ -60,6 +65,25 @@ import java.security.MessageDigest
  *     real opener (the doctor's screenshot defect).
  *  5. A book file that cannot be opened lands on the reader's
  *     explicit error state — never a silent black screen.
+ *  6. Build 1.2.79 — the payment mode: while the stored mode is
+ *     'free', every restricted path opens at the gate; the fetch
+ *     still fails closed with no credential at all (signed out
+ *     means no request), and flipping back to 'paid' re-locks
+ *     everything.
+ *  7. Build 1.2.79 — the free-national window: only the national
+ *     bank (questions/, questions_en/, national explanation
+ *     shards + the layer index) opens, university banks / UWorld
+ *     / books / library stay locked, and an ended window closes
+ *     again by itself.
+ *  8. Build 1.2.79 — the stores learn only valid config values:
+ *     a bogus paymentMode or a missing field leaves the stored
+ *     value untouched; maintenance learns true/false exactly.
+ *
+ * The Library tab carve-out's signed-in positive path (a
+ * signed-in student entering the Library during the window)
+ * cannot run under Robolectric — there is no Firebase user in
+ * the harness — so it is an owner device check on the 1.2.79
+ * test build, not a test here.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w800dp-h1600dp")
@@ -74,6 +98,9 @@ class FreeBankGateIntegrationTest {
     fun setUp() {
         IntegrationTestSupport.ensureFirebaseApp(context)
         IntegrationTestSupport.clearLocalState(context)
+        PaymentModeStore.clear(context)
+        FreeNationalStore.clear(context)
+        MaintenanceStore.clear(context)
         context.getSharedPreferences("watani_downloaded_sections", Context.MODE_PRIVATE)
             .edit().clear().commit()
     }
@@ -81,16 +108,112 @@ class FreeBankGateIntegrationTest {
     @Test
     fun quizGateRuleOpensFreeSubjectsAndKeepsTheRestLocked() {
         // The exact function MainViewModel's quiz gates consult.
-        assertFalse(WorkerActivationApi.requiresActivation("questions/القلبية.json"))
-        assertFalse(WorkerActivationApi.requiresActivation("questions/التوليد.json"))
-        assertFalse(WorkerActivationApi.requiresActivation("dawrat_jami3at/damascus/كلية.json"))
-        assertFalse(WorkerActivationApi.requiresActivation("dawrat_jami3at/damascus_years/قلبية.json"))
-        assertFalse(WorkerActivationApi.requiresActivation("dawrat_jami3at/aleppo/باطنة قلبية.json"))
-        assertTrue(WorkerActivationApi.requiresActivation("questions/الجراحة العامة.json"))
-        assertTrue(WorkerActivationApi.requiresActivation("questions/الغدية والسكري.json"))
-        assertTrue(WorkerActivationApi.requiresActivation("uworld/2025.json"))
-        assertTrue(WorkerActivationApi.requiresActivation("library.json"))
-        assertTrue(WorkerActivationApi.requiresActivation("dawrat_sessions/شباط 2019.json"))
+        assertFalse(WorkerActivationApi.requiresActivation(context, "questions/القلبية.json"))
+        assertFalse(WorkerActivationApi.requiresActivation(context, "questions/التوليد.json"))
+        assertFalse(WorkerActivationApi.requiresActivation(context, "dawrat_jami3at/damascus/كلية.json"))
+        assertFalse(WorkerActivationApi.requiresActivation(context, "dawrat_jami3at/damascus_years/قلبية.json"))
+        assertFalse(WorkerActivationApi.requiresActivation(context, "dawrat_jami3at/aleppo/باطنة قلبية.json"))
+        assertTrue(WorkerActivationApi.requiresActivation(context, "questions/الجراحة العامة.json"))
+        assertTrue(WorkerActivationApi.requiresActivation(context, "questions/الغدية والسكري.json"))
+        assertTrue(WorkerActivationApi.requiresActivation(context, "uworld/2025.json"))
+        assertTrue(WorkerActivationApi.requiresActivation(context, "library.json"))
+        assertTrue(WorkerActivationApi.requiresActivation(context, "dawrat_sessions/شباط 2019.json"))
+    }
+
+    @Test
+    fun freePaymentModeOpensEveryRestrictedPathAtTheGate() {
+        PaymentModeStore.updateFromConfig(context, JSONObject().put("paymentMode", "free"))
+        assertTrue(PaymentModeStore.isFree(context))
+        for (path in listOf(
+            "questions/الجراحة العامة.json",
+            "questions_en/الغدية والسكري.json",
+            "dawrat_jami3at/damascus/الجراحة العامة.json",
+            "explanations/الغدية والسكري.json",
+            "uworld/2025.json",
+            "library.json",
+            "books/كتاب القلب.pdf",
+            "dawrat_sessions/شباط 2019.json"
+        )) {
+            assertFalse("free mode opens: $path", WorkerActivationApi.requiresActivation(context, path))
+        }
+        // The fetch still fails closed with no credential at all:
+        // signed out means no request, even in free mode.
+        assertNull(WorkerActivationApi.contentRequest(context, "questions/الجراحة العامة.json"))
+        // Flipping back to 'paid' re-locks everything.
+        PaymentModeStore.updateFromConfig(context, JSONObject().put("paymentMode", "paid"))
+        assertFalse(PaymentModeStore.isFree(context))
+        assertTrue(WorkerActivationApi.requiresActivation(context, "questions/الجراحة العامة.json"))
+        assertTrue(WorkerActivationApi.requiresActivation(context, "uworld/2025.json"))
+    }
+
+    @Test
+    fun freeNationalWindowOpensOnlyTheNationalBank() {
+        FreeNationalStore.updateFromConfig(
+            context,
+            JSONObject().put("freeNationalUntil", System.currentTimeMillis() + ONE_HOUR_MS)
+        )
+        assertTrue(FreeNationalStore.isActive(context))
+        for (path in listOf(
+            "questions/الجراحة العامة.json",
+            "questions_en/الغدية والسكري.json",
+            "explanations/الجراحة العامة.json",
+            "explanations/index.json"
+        )) {
+            assertFalse("window opens: $path", WorkerActivationApi.requiresActivation(context, path))
+        }
+        for (path in listOf(
+            "dawrat_jami3at/damascus/الجراحة العامة.json",
+            "dawrat_jami3at/damascus_years/القلبية.json",
+            "uworld/2025.json",
+            "library.json",
+            "books/كتاب القلب.pdf",
+            "dawrat_sessions/شباط 2019.json"
+        )) {
+            assertTrue("window keeps locked: $path", WorkerActivationApi.requiresActivation(context, path))
+        }
+        // The fetch still fails closed with no credential at all.
+        assertNull(WorkerActivationApi.contentRequest(context, "questions/الجراحة العامة.json"))
+        // An ended window closes again by itself — no release.
+        FreeNationalStore.updateFromConfig(
+            context,
+            JSONObject().put("freeNationalUntil", System.currentTimeMillis() - EXPIRED_BY_MS)
+        )
+        assertFalse(FreeNationalStore.isActive(context))
+        assertTrue(WorkerActivationApi.requiresActivation(context, "questions/الجراحة العامة.json"))
+        assertFalse(
+            "the free-bank subject stays free after the window",
+            WorkerActivationApi.requiresActivation(context, "questions/القلبية.json")
+        )
+    }
+
+    @Test
+    fun storesLearnOnlyValidConfigValues() {
+        // A bogus paymentMode is refused; the stored value stays paid.
+        PaymentModeStore.updateFromConfig(context, JSONObject().put("paymentMode", "bogus"))
+        assertFalse(PaymentModeStore.isFree(context))
+        assertEquals("paid", PaymentModeStore.current(context))
+        // A config without the field leaves the stored value untouched.
+        PaymentModeStore.updateFromConfig(context, JSONObject().put("paymentMode", "free"))
+        PaymentModeStore.updateFromConfig(context, JSONObject())
+        assertTrue(PaymentModeStore.isFree(context))
+        PaymentModeStore.clear(context)
+        // Maintenance learns true/false exactly; a missing field
+        // leaves the stored value untouched.
+        MaintenanceStore.updateFromConfig(context, JSONObject().put("maintenance", true))
+        assertTrue(MaintenanceStore.isActive(context))
+        MaintenanceStore.updateFromConfig(context, JSONObject())
+        assertTrue(MaintenanceStore.isActive(context))
+        MaintenanceStore.updateFromConfig(context, JSONObject().put("maintenance", false))
+        assertFalse(MaintenanceStore.isActive(context))
+        // The national window learns only non-negative values.
+        FreeNationalStore.updateFromConfig(context, JSONObject().put("freeNationalUntil", -5L))
+        assertEquals(0L, FreeNationalStore.currentUntilMs(context))
+        FreeNationalStore.updateFromConfig(context, JSONObject())
+        assertEquals(0L, FreeNationalStore.currentUntilMs(context))
+        assertFalse(FreeNationalStore.isActive(context))
+        // The pure window predicate agrees with the store.
+        assertTrue(FreeNationalWindow.isActive(System.currentTimeMillis() + ONE_MINUTE_MS))
+        assertFalse(FreeNationalWindow.isActive(0L))
     }
 
     @Test
@@ -234,5 +357,9 @@ class FreeBankGateIntegrationTest {
 
     private companion object {
         const val WAIT_MS = 10_000L
+        /** Window durations for the 1.2.79 gate-matrix tests. */
+        const val ONE_HOUR_MS = 3_600_000L
+        const val ONE_MINUTE_MS = 60_000L
+        const val EXPIRED_BY_MS = 1_000L
     }
 }

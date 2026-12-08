@@ -116,7 +116,7 @@ object RestrictedInventory {
         )
         val editor = dlPrefs.edit()
         for (key in dlPrefs.all.keys) {
-            if (WorkerActivationApi.requiresActivation(key)) editor.remove(key)
+            if (WorkerActivationApi.requiresActivation(context, key)) editor.remove(key)
         }
         try {
             editor.apply()

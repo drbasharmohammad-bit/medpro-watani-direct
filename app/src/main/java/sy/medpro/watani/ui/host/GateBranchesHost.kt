@@ -18,6 +18,16 @@ internal fun GateBranchesHost(
 ) {
     val context = LocalContext.current
     when {
+        // Build 1.2.79 — maintenance FIRST, before the update
+        // floor: while the gateway says the app is under
+        // maintenance, nobody reaches any other branch.
+        state.maintenance -> {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            sy.medpro.watani.ui.security.MaintenanceScreen(
+                onRetry = actions.onMaintenanceRetry
+            )
+        }
+        }
         state.updateRequired -> {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             sy.medpro.watani.ui.security.UpdateRequiredScreen()
