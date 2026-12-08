@@ -1,6 +1,7 @@
 package sy.medpro.watani.ui.leaderboard
 
-import org.json.JSONObject
+import com.squareup.moshi.Types
+import sy.medpro.watani.security.NetworkFactory
 import java.util.Locale
 
 // 1.2.78 — لوحة «الطبيبات ضد الأطباء»: المنطق الخالص للّوحة
@@ -41,19 +42,25 @@ data class DoctorsBoardData(
 )
 
 /**
- * تحليل دفاعي لجسم GET /v1/board/weekly: كل حقل عبر
- * optInt/optString بقيم افتراضية؛ null إن لم يكن الجسم صالحًا
+ * تحليل دفاعي لجسم GET /v1/board/weekly: كل حقل يُقرأ
+ * بأمان مع قيم افتراضية؛ null إن لم يكن الجسم صالحًا
  * أو ok != true.
+ *
+ * بلا org.json هنا عمدًا: JSONObject صنف Android ويرمي
+ * «Stub!» في اختبارات JVM الوحدوية (فشلت 4 اختبارات
+ * parseDoctorsBoard في بناء 47962625384). التحليل عبر
+ * Moshi المشترك (plainMoshi — محولات مدمجة فقط، بلا
+ * انعكاس) فيبقى هذا الملف منطقًا خالصًا يُختبَر بلا محاكي.
  */
 fun parseDoctorsBoard(body: String?): DoctorsBoardData? {
     if (body.isNullOrBlank()) return null
-    val root = runCatching { JSONObject(body) }.getOrNull() ?: return null
-    if (!root.optBoolean("ok", false)) return null
-    val femalePoints = root.optJSONObject("female")?.optInt("points", 0) ?: 0
-    val malePoints = root.optJSONObject("male")?.optInt("points", 0) ?: 0
-    val rawStatus = root.optString("status", "in_progress")
-    val leaderRaw = root.optString("leader", "").ifBlank { null }
-    val gapRaw = root.optInt("gap", -1)
+    val root = runCatching { boardJsonAdapter.fromJson(body) }.getOrNull() ?: return null
+    if (!root["ok"].asBool(false)) return null
+    val femalePoints = root.nestedPoints("female")
+    val malePoints = root.nestedPoints("male")
+    val rawStatus = root["status"]?.toString() ?: "in_progress"
+    val leaderRaw = root["leader"]?.toString()?.ifBlank { null }
+    val gapRaw = root["gap"].asInt(-1)
     val gap = if (gapRaw >= 0) gapRaw else kotlin.math.abs(femalePoints - malePoints)
     val leader = when {
         femalePoints == malePoints -> null
@@ -61,7 +68,7 @@ fun parseDoctorsBoard(body: String?): DoctorsBoardData? {
         femalePoints > malePoints -> GENDER_FEMALE
         else -> GENDER_MALE
     }
-    val shares = computeShares(femalePoints, malePoints, root.optInt("femaleShare", -1))
+    val shares = computeShares(femalePoints, malePoints, root["femaleShare"].asInt(-1))
     return DoctorsBoardData(
         femalePoints = femalePoints,
         malePoints = malePoints,
@@ -70,9 +77,39 @@ fun parseDoctorsBoard(body: String?): DoctorsBoardData? {
         gap = gap,
         leader = leader,
         status = boardStatusOf(rawStatus, femalePoints, malePoints),
-        endsInSeconds = root.optLong("endsInSeconds", 0L),
-        isPreviousWeek = root.optBoolean("isPreviousWeek", false)
+        endsInSeconds = root["endsInSeconds"].asLong(0L),
+        isPreviousWeek = root["isPreviousWeek"].asBool(false)
     )
+}
+
+/** محول Moshi لجسم اللوحة (خريطة عامة؛ الأعداد تعود Double). */
+private val boardJsonAdapter = NetworkFactory.plainMoshi.adapter<Map<String, Any>>(
+    Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
+)
+
+/** قراءة دفاعية لقيمة JSON (كما optInt/optLong/optBoolean): أعداد أو نصوص رقمية. */
+private fun Any?.asInt(default: Int): Int = when (this) {
+    is Number -> toInt()
+    is String -> toIntOrNull() ?: default
+    else -> default
+}
+
+private fun Any?.asLong(default: Long): Long = when (this) {
+    is Number -> toLong()
+    is String -> toLongOrNull() ?: default
+    else -> default
+}
+
+private fun Any?.asBool(default: Boolean): Boolean = when (this) {
+    is Boolean -> this
+    is String -> equals("true", ignoreCase = true)
+    else -> default
+}
+
+/** نقاط فريق من كائن متداخل {"points": N}؛ 0 عند غيابه أو تلفه. */
+private fun Map<String, Any>.nestedPoints(key: String): Int {
+    val nested = this[key] as? Map<*, *> ?: return 0
+    return nested["points"].asInt(0)
 }
 
 /**
