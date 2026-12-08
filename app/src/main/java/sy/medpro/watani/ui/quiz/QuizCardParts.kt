@@ -6,6 +6,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -55,6 +57,7 @@ import kotlinx.coroutines.launch
 import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.data.WataniRepository
+import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.featuredCardBackground
 
@@ -407,4 +410,24 @@ internal fun QuestionCardBody(
             )
         )
     }
+}
+
+// 1.2.80: the question screen's light signature — one thin gold
+// gradient strip across the card's top edge (theme gold only,
+// fading out; NOT a gold frame, and no second gold border
+// anywhere). It marks the stem area apart from the options
+// below it.
+@Composable
+internal fun QuestionCardGoldStrip() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(4.dp)
+            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(GoldAccent, GoldAccent.copy(alpha = 0.4f))
+                )
+            )
+    )
 }

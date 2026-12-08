@@ -137,10 +137,6 @@ private val LibraryRouteSaver = androidx.compose.runtime.saveable.Saver<LibraryR
     }
 )
 
-/** Stable route key of a subject: its catalog id, else its name. */
-internal fun LibrarySubject.routeKey(): String =
-    id?.takeIf { it.isNotBlank() } ?: name?.takeIf { it.isNotBlank() } ?: ""
-
 /** Distinct non-blank booklet paths of a video list, in order. */
 internal fun List<LibraryItem>.bookletPaths(): List<String> =
     mapNotNull { it.booklet?.takeIf { p -> p.isNotBlank() } }.distinct()

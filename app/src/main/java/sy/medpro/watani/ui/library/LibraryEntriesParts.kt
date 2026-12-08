@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.ConceptsCardKind
@@ -72,11 +73,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
 ) {
     val subjectsWithVideos = input.subjectsWithVideos
     val conceptState = input.conceptState
-    val panel = input.panel
     val context = holder.context
     val hasVideos = subjectsWithVideos.isNotEmpty()
-    val courses = holder.courses
-    val courseVisibility = libraryCourseVisibility(context)
     // Tablet 1.2.75 + reading stats (P2-4 wiring): today's reading
     // strip first (full width, only once the student has read
     // anything today), then the entry cards two per row at ≥600 dp
@@ -98,12 +96,12 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
             )
         }
     }
-    libraryEntriesCourseSlots(entrySlots, courses.size, courseVisibility, callbacks, onNavigate)
+    libraryEntriesCourseSlots(entrySlots, holder.courses.size, libraryCourseVisibility(context), callbacks, onNavigate)
     if (conceptState.loaded) {
         entrySlots.add {
             LibraryConceptsEntryCard(
                 conceptState = conceptState,
-                panel = panel,
+                panel = input.panel,
                 imagesComplete = holder.conceptsImagesComplete,
                 onNavigate = onNavigate,
                 onRetryCheck = { holder.conceptsRefreshKey++ }
@@ -139,13 +137,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
     // anything today, a clear empty state with a nudge. No new
     // data source: only counts this list already holds.
     if (hasVideos || conceptState.loaded) {
-        item {
-            LibraryEntriesTail(
-                subjectsWithVideos = subjectsWithVideos,
-                conceptState = conceptState,
-                todayStats = todayStats
-            )
-        }
+        item { LibraryEntriesTail(subjectsWithVideos = subjectsWithVideos, conceptState = conceptState, todayStats = todayStats) }
     }
 }
 
@@ -278,32 +270,6 @@ private fun libraryCourseVisibility(context: android.content.Context): Pair<Cour
     return davidsonVisibility to wadihVisibility
 }
 
-// Build 1.2.53: the videos section switch (defaults to ACTIVATED
-// == today's behaviour inside the activation-gated library).
-internal fun onVideosEntryClick(
-    context: android.content.Context,
-    holder: LibraryScreenState,
-    callbacks: LibraryScreenCallbacks,
-    onNavigate: (LibraryRoute) -> Unit
-) {
-    when (sy.medpro.watani.data.SectionSwitchStore.decision(
-        context,
-        sy.medpro.watani.data.SectionKey.VIDEOS,
-        sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
-    )) {
-        sy.medpro.watani.data.SectionSwitches.EntryDecision.ALLOW ->
-            onNavigate(LibraryRoute.Videos)
-        sy.medpro.watani.data.SectionSwitches.EntryDecision.LOCKED ->
-            holder.openError = sy.medpro.watani.data.SectionSwitches.LOCKED_MESSAGE
-        // 1.2.71 paywall package: NEEDS_ACTIVATION
-        // opens the payment page (the Library
-        // model — this very section's tab gate),
-        // never a message-only dead end.
-        sy.medpro.watani.data.SectionSwitches.EntryDecision.NEEDS_ACTIVATION ->
-            callbacks.onRequireActivation()
-    }
-}
-
 
 @Composable
 internal fun LibraryEntriesSpinner() {
@@ -337,6 +303,43 @@ internal fun LibraryConceptsEntryCard(
     onNavigate: (LibraryRoute) -> Unit,
     onRetryCheck: () -> Unit
 ) {
+    // The server count, once: the DOWNLOAD branch used it twice
+    // (subtitle + button label) and the ENTRY branch's "new
+    // topics" check needs the same non-null value.
+    val serverCount = conceptState.serverCount ?: 0
+    // The download progress bar is identical in the ENTRY,
+    // COMPLETE_IMAGES and DOWNLOAD branches — one shared slot
+    // instead of three copies.
+    val downloadProgress: @Composable () -> Unit = {
+        if (panel.downloading) {
+            Spacer(modifier = Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = { panel.progress },
+                modifier = Modifier.fillMaxWidth(),
+                color = GoldAccent,
+                trackColor = Color.White.copy(alpha = 0.25f)
+            )
+        }
+    }
+    // The gold download/update button is the same in the three
+    // branches — only the labels, width, size and leading icon
+    // differ (ENTRY has no icon and is not full-width).
+    val conceptsGoldButton: @Composable (String, String, Modifier, TextUnit, @Composable () -> Unit) -> Unit =
+        { busyLabel, idleLabel, buttonModifier, labelSize, icon ->
+            Button(
+                onClick = panel.onDownloadClick,
+                enabled = !panel.downloading,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = GoldAccent,
+                    contentColor = MaroonDeep
+                ),
+                shape = RoundedCornerShape(10.dp),
+                modifier = buttonModifier
+            ) {
+                icon()
+                Text(if (panel.downloading) busyLabel else idleLabel, fontSize = labelSize)
+            }
+        }
     when (conceptsCardKind(
         hasPack = conceptState.hasPack,
         serverKnown = conceptState.serverKnown,
@@ -348,56 +351,30 @@ internal fun LibraryConceptsEntryCard(
                 "${conceptState.subjectCount} مادة، مرتّبة بأسئلة البنك أولًا",
             onClick = { onNavigate(LibraryRoute.ConceptsSubjects) },
             showArrow = true,
-            action = if (conceptState.updateAvailable) {
-                {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.NewReleases,
-                            contentDescription = null,
-                            tint = GoldAccent,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            if (conceptState.serverCount != null &&
-                                conceptState.serverCount > conceptState.unitCount
-                            ) {
-                                "أُضيفت مواضيع جديدة — صار المحتوى ${conceptState.serverCount} موضوعًا"
-                            } else {
-                                "توجد إضافة جديدة للمحتوى"
-                            },
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Button(
-                            onClick = panel.onDownloadClick,
-                            enabled = !panel.downloading,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = GoldAccent,
-                                contentColor = MaroonDeep
-                            ),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(
-                                if (panel.downloading) "جارٍ التحديث..." else "حدّث الآن",
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-                    if (panel.downloading) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        LinearProgressIndicator(
-                            progress = { panel.progress },
-                            modifier = Modifier.fillMaxWidth(),
-                            color = GoldAccent,
-                            trackColor = Color.White.copy(alpha = 0.25f)
-                        )
-                    }
+            showAction = conceptState.updateAvailable,
+            action = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.NewReleases,
+                        contentDescription = null,
+                        tint = GoldAccent,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        if (serverCount > conceptState.unitCount) {
+                            "أُضيفت مواضيع جديدة — صار المحتوى $serverCount موضوعًا"
+                        } else {
+                            "توجد إضافة جديدة للمحتوى"
+                        },
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier.weight(1f)
+                    )
+                    conceptsGoldButton("جارٍ التحديث...", "حدّث الآن", Modifier, 13.sp) {}
                 }
-            } else {
-                null
+                downloadProgress()
             }
         )
         // مثبّتة وحديثة لكن صورها ناقصة (1.2.71):
@@ -409,28 +386,12 @@ internal fun LibraryConceptsEntryCard(
             onClick = { onNavigate(LibraryRoute.ConceptsSubjects) },
             showArrow = true,
             action = {
-                Button(
-                    onClick = panel.onDownloadClick,
-                    enabled = !panel.downloading,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = GoldAccent,
-                        contentColor = MaroonDeep
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                conceptsGoldButton("جارٍ استكمال الصور...", "استكمال الصور", Modifier.fillMaxWidth(), 14.sp) {
                     Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (panel.downloading) "جارٍ استكمال الصور..." else "استكمال الصور", fontSize = 14.sp)
                 }
                 if (panel.downloading) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { panel.progress },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = GoldAccent,
-                        trackColor = Color.White.copy(alpha = 0.25f)
-                    )
+                    downloadProgress()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (panel.imagesTotal > 0) {
                             Text(
@@ -465,42 +426,17 @@ internal fun LibraryConceptsEntryCard(
         // بطاقة تحميل صريحة — التحميل مرة واحدة ثم
         // يعمل القسم بلا إنترنت.
         ConceptsCardKind.DOWNLOAD -> MaroonConceptsCard(
-            subtitle = "شرح المفاهيم الأهم في الدورات — ${conceptState.serverCount ?: 0} موضوعًا. " +
+            subtitle = "شرح المفاهيم الأهم في الدورات — $serverCount موضوعًا. " +
                 "حمّلها مرة واحدة وادرسها بعدها بلا إنترنت.",
             onClick = null,
             showArrow = false,
             action = {
-                Button(
-                    onClick = panel.onDownloadClick,
-                    enabled = !panel.downloading,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = GoldAccent,
-                        contentColor = MaroonDeep
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                conceptsGoldButton("جارٍ تحميل المواضيع...", "تحميل المواضيع ($serverCount)", Modifier.fillMaxWidth(), 14.sp) {
                     Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        if (panel.downloading) {
-                            "جارٍ تحميل المواضيع..."
-                        } else {
-                            "تحميل المواضيع (${conceptState.serverCount ?: 0})"
-                        },
-                        fontSize = 14.sp
-                    )
                 }
-                if (panel.downloading) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { panel.progress },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = GoldAccent,
-                        trackColor = Color.White.copy(alpha = 0.25f)
-                    )
-                }
-                if (panel.failed && !panel.downloading) {
+                downloadProgress()
+                if (panel.failed) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         "تعذّر التحميل — تحقق من الاتصال وحاول مجددًا.",
@@ -546,7 +482,8 @@ private fun MaroonConceptsCard(
     subtitle: String,
     onClick: (() -> Unit)?,
     showArrow: Boolean,
-    action: (@Composable () -> Unit)? = null
+    action: (@Composable () -> Unit)? = null,
+    showAction: Boolean = true
 ) {
     Card(
         modifier = Modifier
@@ -589,7 +526,7 @@ private fun MaroonConceptsCard(
                     )
                 }
             }
-            if (action != null) {
+            if (action != null && showAction) {
                 Spacer(modifier = Modifier.height(12.dp))
                 action()
             }

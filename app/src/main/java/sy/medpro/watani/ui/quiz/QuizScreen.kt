@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -61,7 +59,6 @@ import sy.medpro.watani.ui.explanation.explanationContentOf
 import sy.medpro.watani.ui.explanation.explanationKeyOf
 import sy.medpro.watani.ui.explanation.rememberExplanationState
 import sy.medpro.watani.ui.theme.GirlCelebrationPetals
-import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.featuredCardBackground
@@ -354,22 +351,7 @@ fun QuestionCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // 1.2.80: the question screen's light signature — one
-            // thin gold gradient strip across the card's top edge
-            // (theme gold only, fading out; NOT a gold frame, and
-            // no second gold border anywhere). It marks the stem
-            // area apart from the options below it.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(GoldAccent, GoldAccent.copy(alpha = 0.4f))
-                        )
-                    )
-            )
+            QuestionCardGoldStrip()
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                 QuestionCardBody(
                     data = QuestionCardBodyData(

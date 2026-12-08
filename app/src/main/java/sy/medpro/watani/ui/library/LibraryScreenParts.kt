@@ -265,6 +265,10 @@ internal fun LibraryRoute.isConceptsRoute(): Boolean =
 internal fun LibraryRoute.isCoursesRoute(): Boolean =
     this is LibraryRoute.Courses || this is LibraryRoute.CourseDetail
 
+/** Stable route key of a subject: its catalog id, else its name. */
+internal fun LibrarySubject.routeKey(): String =
+    id?.takeIf { it.isNotBlank() } ?: name?.takeIf { it.isNotBlank() } ?: ""
+
 // Everything the route dispatch reads, bundled so the host
 // stays a slim caller (the concepts pair travels together).
 internal class LibraryConceptsInput(
@@ -289,3 +293,29 @@ internal class LibraryEntriesInput(
     val conceptState: ConceptUnitsState,
     val panel: ConceptsPanelState
 )
+
+// Build 1.2.53: the videos section switch (defaults to ACTIVATED
+// == today's behaviour inside the activation-gated library).
+internal fun onVideosEntryClick(
+    context: android.content.Context,
+    holder: LibraryScreenState,
+    callbacks: LibraryScreenCallbacks,
+    onNavigate: (LibraryRoute) -> Unit
+) {
+    when (sy.medpro.watani.data.SectionSwitchStore.decision(
+        context,
+        sy.medpro.watani.data.SectionKey.VIDEOS,
+        sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
+    )) {
+        sy.medpro.watani.data.SectionSwitches.EntryDecision.ALLOW ->
+            onNavigate(LibraryRoute.Videos)
+        sy.medpro.watani.data.SectionSwitches.EntryDecision.LOCKED ->
+            holder.openError = sy.medpro.watani.data.SectionSwitches.LOCKED_MESSAGE
+        // 1.2.71 paywall package: NEEDS_ACTIVATION
+        // opens the payment page (the Library
+        // model — this very section's tab gate),
+        // never a message-only dead end.
+        sy.medpro.watani.data.SectionSwitches.EntryDecision.NEEDS_ACTIVATION ->
+            callbacks.onRequireActivation()
+    }
+}
