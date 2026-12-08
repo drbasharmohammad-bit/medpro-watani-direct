@@ -69,7 +69,7 @@ internal fun FaIntegrationScreen(
                 fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp, color = faMuted(),
                 modifier = Modifier.padding(top = 12.dp)
             )
-            return
+            return@Column
         }
         val sessions1 = integration.integrationSessions?.step1.orEmpty()
         val sessions2 = integration.integrationSessions?.step2.orEmpty()
