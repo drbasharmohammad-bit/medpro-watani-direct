@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -226,7 +227,14 @@ fun SignInGate(
 
     LaunchedEffect(Unit) { state.shown = true }
 
-    Box(
+    // Tablet fit (1.2.78, owner's tablet report): on wide-but-short
+    // screens (tablets in landscape) the full-size hero (428dp) plus
+    // the 452dp sheet total ~926dp, so the form is cut off mid-sheet
+    // and the Google button sits below the fold. Compact the hero on
+    // those screens only; tall screens (phones/tablets in portrait)
+    // keep the exact layout as before. The scroll stays as a safety
+    // net for very short screens / large fonts.
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(
@@ -237,15 +245,16 @@ fun SignInGate(
                 )
             )
     ) {
+        val compactSignIn = maxWidth >= 600.dp && maxHeight < 900.dp
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            SignInHero(state.shown, context)
-            SignInDivider(state.shown)
-            SignInSheet(state, env, existingUser, dark)
+            SignInHero(state.shown, context, compactSignIn)
+            SignInDivider(state.shown, compactSignIn)
+            SignInSheet(state, env, existingUser, dark, compactSignIn)
         }
     }
 }
@@ -255,10 +264,10 @@ fun SignInGate(
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S11/T22: sign-in logo decode, same pattern as S1.
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 @Composable
-private fun SignInHero(shown: Boolean, context: android.content.Context) {
+private fun SignInHero(shown: Boolean, context: android.content.Context, compact: Boolean = false) {
     AnimatedVisibility(visible = shown, enter = signInEntrance(0, ENTRANCE_INITIAL_SCALE)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(if (compact) 8.dp else 48.dp))
             // The official app logo (the launcher icon itself —
             // the fixed white M + gold plus on maroon).
             // Rasterized from the installed application icon so
@@ -266,8 +275,8 @@ private fun SignInHero(shown: Boolean, context: android.content.Context) {
             // painterResource on a mipmap can resolve to the
             // anydpi XML.
             val appIconBitmap = rememberSignInAppIcon(context)
-            SignInLogoBox(appIconBitmap)
-            Spacer(modifier = Modifier.height(20.dp))
+            SignInLogoBox(appIconBitmap, compact)
+            Spacer(modifier = Modifier.height(if (compact) 10.dp else 20.dp))
             Text(
                 "Med Pro",
                 fontFamily = ThmanyahFontFamily,
@@ -282,10 +291,10 @@ private fun SignInHero(shown: Boolean, context: android.content.Context) {
 /** The hairline divider with a centre diamond (batch 5.7
  * extraction, verbatim). */
 @Composable
-private fun SignInDivider(shown: Boolean) {
+private fun SignInDivider(shown: Boolean, compact: Boolean = false) {
     AnimatedVisibility(visible = shown, enter = signInEntrance(ENTRANCE_DELAY_1_MS, ENTRANCE_INITIAL_SCALE)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(if (compact) 8.dp else 18.dp))
             // Hairline divider with a centre diamond.
             Box(contentAlignment = Alignment.Center) {
                 Box(
@@ -309,7 +318,7 @@ private fun SignInDivider(shown: Boolean) {
                         .background(GoldAccent)
                 )
             }
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(if (compact) 12.dp else 26.dp))
         }
     }
 }
@@ -320,13 +329,14 @@ private fun SignInSheet(
     state: SignInGateState,
     env: SignInEnv,
     existingUser: FirebaseUser?,
-    dark: Boolean
+    dark: Boolean,
+    compact: Boolean = false
 ) {
     AnimatedVisibility(visible = state.shown, enter = signInEntrance(ENTRANCE_DELAY_2_MS, ENTRANCE_INITIAL_SCALE_SMALL)) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 452.dp),
+                .heightIn(min = if (compact) 0.dp else 452.dp),
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 16.dp
@@ -339,7 +349,7 @@ private fun SignInSheet(
                     modifier = Modifier
                         .widthIn(max = 560.dp)
                         .fillMaxWidth()
-                        .padding(horizontal = 28.dp, vertical = 26.dp),
+                        .padding(horizontal = 28.dp, vertical = if (compact) 20.dp else 26.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(

@@ -343,13 +343,13 @@ internal fun rememberSignInAppIcon(context: android.content.Context): androidx.c
 /** The hero's logo box: gold halo + icon (or fallback tile)
  * (batch 5.7 detekt cure: extracted verbatim from [SignInHero]). */
 @Composable
-internal fun SignInLogoBox(appIconBitmap: androidx.compose.ui.graphics.ImageBitmap?) {
+internal fun SignInLogoBox(appIconBitmap: androidx.compose.ui.graphics.ImageBitmap?, compact: Boolean = false) {
     Box(contentAlignment = Alignment.Center) {
         // Premium-gold halo behind the logo (brand
         // accent only — never a yellow UI surface).
         Box(
             modifier = Modifier
-                .size(300.dp)
+                .size(if (compact) 140.dp else 300.dp)
                 .background(
                     Brush.radialGradient(
                         listOf(
@@ -365,7 +365,7 @@ internal fun SignInLogoBox(appIconBitmap: androidx.compose.ui.graphics.ImageBitm
                 bitmap = appIconBitmap,
                 contentDescription = "شعار Med Pro",
                 modifier = Modifier
-                    .size(112.dp)
+                    .size(if (compact) 88.dp else 112.dp)
                     .shadow(18.dp, RoundedCornerShape(28.dp))
                     .clip(RoundedCornerShape(28.dp))
                     .border(
@@ -375,7 +375,7 @@ internal fun SignInLogoBox(appIconBitmap: androidx.compose.ui.graphics.ImageBitm
                     )
             )
         } else {
-            SignInLogoFallbackBox()
+            SignInLogoFallbackBox(compact)
         }
     }
 }
@@ -384,10 +384,10 @@ internal fun SignInLogoBox(appIconBitmap: androidx.compose.ui.graphics.ImageBitm
  * be rasterized (batch 5.7 detekt cure: extracted verbatim from
  * [SignInHero]). */
 @Composable
-internal fun SignInLogoFallbackBox() {
+internal fun SignInLogoFallbackBox(compact: Boolean = false) {
     Box(
         modifier = Modifier
-            .size(112.dp)
+            .size(if (compact) 88.dp else 112.dp)
             .shadow(18.dp, RoundedCornerShape(28.dp))
             .clip(RoundedCornerShape(28.dp))
             .background(MaroonInk)
