@@ -59,7 +59,7 @@ import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDark
 import sy.medpro.watani.ui.CenteredContent
 import sy.medpro.watani.ui.WidthBreakpoints
-import sy.medpro.watani.ui.isExpandedWidth
+import sy.medpro.watani.ui.twoPaneForWidth
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.TextOnDark
 import sy.medpro.watani.ui.theme.brandInk
@@ -203,7 +203,7 @@ private fun DavChapterContent(model: DavChapterModel, data: DavLoadedChapter) {
     // hero + journey + kit on the other — instead of one long
     // stacked column. On narrower windows the same content reads
     // in a centred READING_MAX column.
-    if (isExpandedWidth()) {
+    if (twoPaneForWidth(360.dp)) {
         Row(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)

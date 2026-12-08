@@ -154,6 +154,7 @@ fun DavidsonTrackScreen(
             index = refreshed.index; layers = refreshed.layers; downloaded = refreshed.downloaded
         }
     }
+    CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
     Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -182,6 +183,7 @@ fun DavidsonTrackScreen(
                 )
             )
         }
+    }
     }
 }
 

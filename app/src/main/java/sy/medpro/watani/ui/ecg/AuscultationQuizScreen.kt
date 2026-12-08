@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.PackDownloadManager
 import sy.medpro.watani.data.WataniRepository
@@ -74,6 +76,7 @@ fun AuscultationQuizScreen(store: EcgProgressStore, onBack: () -> Unit) {
     }
 
     EcgSubScaffold(title = "اختبار الإصغاء", onBack = onBack) {
+        CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -84,6 +87,7 @@ fun AuscultationQuizScreen(store: EcgProgressStore, onBack: () -> Unit) {
                 state.finished -> AuscQuizFinishedPane(state)
                 else -> AuscQuizRoundPane(state, onPlay = { state.playCurrent(scope) }, onBack = onBack)
             }
+        }
         }
     }
 }

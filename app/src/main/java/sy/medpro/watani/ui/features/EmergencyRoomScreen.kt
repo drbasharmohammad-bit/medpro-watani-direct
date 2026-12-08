@@ -41,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.theme.GoldAccent
@@ -734,6 +736,7 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
         // pre-1.2.48 scrolling Column composed every one of them
         // up front. Each state branch now emits lazy items, so
         // only what is near the viewport is composed.
+        CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
@@ -744,6 +747,7 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
                 state.caseIndex < 0 -> erCaseListItems(state, erCases, visibleCases, specialtyOrder, onOpenNightShift)
                 else -> erActiveCaseItem(state, visibleCases)
             }
+        }
         }
     }
 }

@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import androidx.compose.ui.unit.sp
 import java.io.File
 import kotlinx.coroutines.launch
@@ -106,6 +108,7 @@ fun CoursesListScreen(
     onCourseClick: (Course) -> Unit,
     onBack: () -> Unit
 ) {
+    CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
     Column(modifier = Modifier.fillMaxSize()) {
         CoursesTopBar(title = "الكورسات", onBack = onBack)
         LazyColumn(
@@ -117,6 +120,7 @@ fun CoursesListScreen(
                 CourseCard(course = course, onClick = { onCourseClick(course) })
             }
         }
+    }
     }
 }
 

@@ -35,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.DosingDrillDto
 import sy.medpro.watani.data.safeOptionTexts
@@ -83,7 +85,9 @@ fun DosingDrillsScreen(onBack: () -> Unit) {
                 .background(MaterialTheme.colorScheme.background)
                 .padding(padding)
         ) {
-            DosingScreenBody(loadState, session, context, coroutineScope)
+            CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
+                DosingScreenBody(loadState, session, context, coroutineScope)
+            }
         }
     }
 }

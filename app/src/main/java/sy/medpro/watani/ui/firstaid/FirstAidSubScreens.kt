@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,6 +56,7 @@ internal fun FaIntegrationScreen(
     onOpenUnit: (Int, String) -> Unit,
     onOpenLinkedUnit: (Int, String) -> Unit
 ) {
+    CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
     Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
         FaScreenHeader(
             title = "طبقة التكامل",
@@ -89,6 +92,7 @@ internal fun FaIntegrationScreen(
             }
             item { Spacer(modifier = Modifier.height(8.dp)) }
         }
+    }
     }
 }
 
@@ -160,6 +164,7 @@ internal fun FaBanksList(
     onBack: () -> Unit,
     onOpenTest: (Int) -> Unit
 ) {
+    CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
     Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
         FaScreenHeader(
             title = "بنوك الكتاب المطبوعة — Step 2",
@@ -195,6 +200,7 @@ internal fun FaBanksList(
             }
             item { Spacer(modifier = Modifier.height(8.dp)) }
         }
+    }
     }
 }
 

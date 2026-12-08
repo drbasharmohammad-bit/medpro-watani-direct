@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.unit.dp
 import com.squareup.moshi.JsonAdapter
 import com.squareup.moshi.Types
+import sy.medpro.watani.ui.twoPaneForWidth
 
 // D16-G follow-up (1.2.75, C1 file-length split): the pieces of
 // PdfViewerScreen that outgrew the 800-line cap — the uid helper, the
@@ -219,7 +220,7 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
         // layout is exactly the single-column reader as before.
         // (P2-3) In reflow mode the page stack is replaced by
         // the flowing-text view of the current page.
-        if (isExpanded && showOutline) {
+        if (twoPaneForWidth(300.dp) && showOutline) {
             Row(Modifier.fillMaxSize()) {
                 PdfOutlineSidePanel(
                     scope,

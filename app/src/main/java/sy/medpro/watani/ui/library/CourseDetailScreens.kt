@@ -12,6 +12,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.CourseLogic
 import sy.medpro.watani.data.LibraryItem
@@ -33,6 +35,7 @@ fun CourseDetailContent(
     onOpenLesson: (LibraryItem, Boolean) -> Unit,
     onRequireActivation: () -> Unit = {}
 ) {
+    CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
     Column(modifier = Modifier.fillMaxSize()) {
         CoursesTopBar(title = state.course.title ?: "كورس", onBack = onBack)
         CourseLessonsList(
@@ -56,6 +59,7 @@ fun CourseDetailContent(
                 color = GoldAccent
             )
         }
+    }
     }
 }
 

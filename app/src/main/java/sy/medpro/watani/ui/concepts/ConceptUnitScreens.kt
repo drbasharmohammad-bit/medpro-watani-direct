@@ -44,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.debounce
 import sy.medpro.watani.data.ConceptUnitDto
@@ -151,6 +153,7 @@ private fun ConceptUnitScreenContent(
                 .background(MaterialTheme.colorScheme.background)
                 .padding(padding)
         ) {
+            CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
             when {
                 unit != null -> ConceptUnitContent(
                     unit = unit,
@@ -190,6 +193,7 @@ private fun ConceptUnitScreenContent(
                     }
                 }
                 else -> PremiumListSkeleton(caption = "جاري تحميل الوحدة...")
+            }
             }
         }
     }

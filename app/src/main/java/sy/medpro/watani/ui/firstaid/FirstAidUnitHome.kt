@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sy.medpro.watani.data.FirstAidBookletDto
-import sy.medpro.watani.ui.isExpandedWidth
+import sy.medpro.watani.ui.twoPaneForWidth
 import sy.medpro.watani.data.FirstAidIndexDto
 import sy.medpro.watani.data.FirstAidIntegrationDto
 import sy.medpro.watani.data.FirstAidUnitLinkDto
@@ -121,7 +121,7 @@ internal fun FaUnitHome(
     // Tablet 1.2.75: on expanded windows the stage timeline sits
     // in a fixed 280 dp side pane while the header, bank, booklet,
     // flashcards, links and topics scroll in the main pane.
-    if (isExpandedWidth()) {
+    if (twoPaneForWidth(280.dp)) {
         Row(
             modifier = Modifier.fillMaxSize().background(faReadingBackground()),
             horizontalArrangement = Arrangement.spacedBy(16.dp)

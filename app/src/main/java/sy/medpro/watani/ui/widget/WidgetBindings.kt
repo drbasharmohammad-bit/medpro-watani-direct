@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import sy.medpro.watani.MainActivity
@@ -36,8 +37,11 @@ internal object WidgetBindings {
      * launcher. Before, the photo relied on clipToOutline in the
      * host process (not applied to the ImageView content on the
      * doctor's launcher) and the overlay had no clipping at all.
-     * Any bitmap failure falls back to the pre-1.2.27 resource
-     * path rather than breaking the widget. */
+     * Any bitmap failure hides the photo (the maroon gradient
+     * root is the designed fallback) rather than breaking the
+     * widget — never the raw unclipped resource, whose square
+     * corners would poke outside the corner arc on launchers
+     * that ignore clipToOutline (1.2.78, B2). */
     internal fun bindBackground(
         views: RemoteViews,
         context: Context,
@@ -58,12 +62,10 @@ internal object WidgetBindings {
         )
         if (photo != null) {
             views.setImageViewBitmap(R.id.widget_photo, photo)
+            views.setViewVisibility(R.id.widget_photo, View.VISIBLE)
         } else {
-            views.setImageViewResource(
-                R.id.widget_photo, LandmarkLibrary.all[index].drawableRes
-            )
+            views.setViewVisibility(R.id.widget_photo, View.GONE)
         }
-        views.setViewVisibility(R.id.widget_photo, View.VISIBLE)
         views.setImageViewBitmap(
             R.id.widget_overlay,
             WidgetOverlay.bitmap(data.settings.dimPercent, widthPx, heightPx, radiusPx)
@@ -83,12 +85,32 @@ internal object WidgetBindings {
      * shows instead (a count-down Chronometer past its base
      * would render negative garbage).
      */
-    internal fun bindChronometer(views: RemoteViews, data: WidgetData) {
+    internal fun bindChronometer(
+        views: RemoteViews,
+        data: WidgetData,
+        sizeDp: Pair<Int, Int>? = null
+    ) {
         if (data.remainingMillis <= 0L) {
             views.setViewVisibility(R.id.widget_days_row, View.GONE)
             views.setViewVisibility(R.id.widget_chip, View.GONE)
             views.setViewVisibility(R.id.widget_expired, View.VISIBLE)
             return
+        }
+        // 1.2.78 (B1b): safety net for a shrunken countdown widget —
+        // the days number (54sp) and the HH:MM:SS chip (23sp) are
+        // fixed sizes, so on a narrow/short placement they clip at
+        // the edges. Shrink both before binding when the instance
+        // reports a compact size. Thresholds from the layout math
+        // (widget_countdown.xml, 14dp padding each side): the chip
+        // needs 8 monospace chars at 23sp (~110dp) + 24dp chip
+        // padding = ~134dp, so a width under 165dp clips it; the
+        // days row needs ~121dp at 54sp for two digits, so three
+        // digits (days >= 100) always take the small size.
+        val compact = sizeDp != null &&
+            (sizeDp.first < 165 || sizeDp.second < 170 || data.days >= 100)
+        if (compact) {
+            views.setTextViewTextSize(R.id.widget_days, TypedValue.COMPLEX_UNIT_SP, 40f)
+            views.setTextViewTextSize(R.id.widget_chrono, TypedValue.COMPLEX_UNIT_SP, 18f)
         }
         views.setViewVisibility(R.id.widget_expired, View.GONE)
         views.setTextViewText(R.id.widget_days, data.days.toString())

@@ -58,6 +58,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.FocusEvent
 import sy.medpro.watani.data.FocusMode
@@ -165,6 +167,7 @@ fun FocusScreen() {
         }
     )
 
+    CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -195,6 +198,7 @@ fun FocusScreen() {
             val portraitRing = if (maxWidth >= 600.dp) 320.dp else FOCUS_RING_MAX_DP.dp
             FocusPortraitPane(state, context, visuals.copy(ringSize = portraitRing), callbacks, selectedSubject)
         }
+    }
     }
 }
 

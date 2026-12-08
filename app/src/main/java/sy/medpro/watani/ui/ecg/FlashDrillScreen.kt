@@ -12,6 +12,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import sy.medpro.watani.data.EcgEnvelope
@@ -52,6 +54,7 @@ fun FlashDrillScreen(
     }
 
     EcgSubScaffold(title = "تدريب اللمحات", onBack = onBack) {
+        CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -73,6 +76,7 @@ fun FlashDrillScreen(
                 return@Column
             }
             DrillQuestionPane(state, q)
+        }
         }
     }
 }

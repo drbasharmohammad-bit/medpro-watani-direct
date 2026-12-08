@@ -42,6 +42,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.SupportFavorites
 import sy.medpro.watani.data.SupportMessage
@@ -78,6 +80,7 @@ fun SupportScreen(onBack: () -> Unit) {
     }
 
     DrawerScreenScaffold(title = "رسائل دعم وطمأنينة", onBack = onBack) { padding ->
+        CenteredContent(maxWidth = 720.dp) {
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp),
@@ -106,6 +109,7 @@ fun SupportScreen(onBack: () -> Unit) {
         // تذييل التنويه الثابت: خارج قائمة الرسائل، مرئي دائمًا أسفل
         // الشاشة أثناء التصفّح (لا يُكتشف إلا بنهاية التمرير).
         SupportDisclaimerFooter()
+        }
         }
     }
 }

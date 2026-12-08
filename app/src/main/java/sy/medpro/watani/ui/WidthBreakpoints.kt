@@ -61,6 +61,23 @@ object WidthBreakpoints {
 fun currentWindowWidth(): Dp = LocalConfiguration.current.screenWidthDp.dp
 
 /**
+ * Two-pane splits need real content width, not just the tablet
+ * flag: a 600 dp portrait tablet is "expanded" (rail) but its
+ * content is only ~520 dp — a 360 dp fixed column would leave
+ * ~110 dp for the main pane. Two panes only when the main pane
+ * keeps >= 360 dp after the rail, the fixed column and gaps.
+ * This restores the original >=840 dp design intent for splits
+ * while the rail itself stays on all tablets (doctor's order).
+ */
+@Composable
+fun twoPaneForWidth(fixedColumn: Dp): Boolean {
+    if (!isExpandedWidth()) return false
+    val window = currentWindowWidth()
+    val rail = 80.dp // NavigationRail width in ChromeHost
+    return window - rail - fixedColumn - 32.dp >= 360.dp
+}
+
+/**
  * Card-grid column count following the same breakpoints (build
  * 1.2.68 tablet-compat pass): phones keep the long-standing
  * 2-column rows; medium windows (tablets, ≥600 dp) get 3 and

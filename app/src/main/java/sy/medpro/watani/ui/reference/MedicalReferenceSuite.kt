@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.BundledJsonContent
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
-import sy.medpro.watani.ui.isExpandedWidth
+import sy.medpro.watani.ui.twoPaneForWidth
 import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
@@ -164,7 +164,7 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
         // Tablet 1.2.75: at ≥840 dp the algorithm list sits in a
         // 360 dp left pane and the detail scrolls on the right;
         // narrower windows keep the chip row + single column.
-        if (isExpandedWidth()) {
+        if (twoPaneForWidth(360.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxSize()

@@ -177,10 +177,17 @@ object Widgets {
             null
         }
         val fallback = WidgetShapeMath.fallbackSizeDp(kind)
-        val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
-        val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
-        return (if (width > 0) width else fallback.first) to
-            (if (height > 0) height else fallback.second)
+        val minW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+        val minH = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+        val maxW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0) ?: 0
+        val maxH = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
+        // 1.2.78 (B3): size bitmaps to the LARGEST size in the
+        // reported range — MIN-only sizing built 110 dp bitmaps
+        // that upscaled ~3x blurry on tablets/landscape.
+        // Memory stays capped by MAX_BITMAP_SIDE_PX in bitmapSizePx.
+        val width = maxOf(minW, maxW).takeIf { it > 0 } ?: fallback.first
+        val height = maxOf(minH, maxH).takeIf { it > 0 } ?: fallback.second
+        return width to height
     }
 
     internal const val KIND_COUNTDOWN = 0
@@ -225,7 +232,7 @@ object Widgets {
         WidgetBindings.bindBackground(views, context, data, sizeDp)
         if (data.settings.showCountdown) {
             views.setViewVisibility(R.id.widget_days_row, View.VISIBLE)
-            WidgetBindings.bindChronometer(views, data)
+            WidgetBindings.bindChronometer(views, data, sizeDp)
         } else {
             views.setViewVisibility(R.id.widget_days_row, View.GONE)
             views.setViewVisibility(R.id.widget_chip, View.GONE)

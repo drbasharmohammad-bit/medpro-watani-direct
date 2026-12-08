@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.ManifestFileEntry
 import sy.medpro.watani.data.listDawrat
@@ -196,6 +198,7 @@ fun FullDawraListScreen(
                 .background(libScreenBackground())
                 .padding(16.dp)
         ) {
+            CenteredContent(maxWidth = 720.dp) {
             when {
                 state.loading && dawrat.isEmpty() -> DawraListLoading()
                 dawrat.isEmpty() -> DawraListEmpty(inputsEmpty = state.inputs.isEmpty())
@@ -212,6 +215,7 @@ fun FullDawraListScreen(
                         }
                     }
                 }
+            }
             }
         }
     }
@@ -244,6 +248,7 @@ fun FullDawraDetailScreen(
             }
         }
     ) { padding ->
+        CenteredContent(maxWidth = 720.dp) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -262,6 +267,7 @@ fun FullDawraDetailScreen(
                     onStart = onStart
                 )
             )
+        }
         }
     }
 }

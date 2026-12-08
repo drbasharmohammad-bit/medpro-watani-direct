@@ -40,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import sy.medpro.watani.ui.CenteredContent
+import sy.medpro.watani.ui.WidthBreakpoints
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
@@ -204,6 +206,7 @@ internal fun DdxTrainerContent(
             modifier = Modifier.fillMaxSize().padding(padding)
                 .background(MaterialTheme.colorScheme.background)
         ) {
+            CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
             when {
                 pack.isLoading -> DdxLoadingState(pack)
                 selectedCase != null -> {
@@ -222,6 +225,7 @@ internal fun DdxTrainerContent(
                     filters = filters,
                     callbacks = listCallbacks
                 )
+            }
             }
         }
     }
