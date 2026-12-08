@@ -42,9 +42,16 @@ suspend fun WataniMediaDownloadRepository.downloadAuscultationAr(): Result<Auscu
                 ?: Exception("auscultation_ar unavailable")
         )
     }
+    // The validated text is read exactly once, inside the
+    // protected block below, and reused for the encrypted
+    // store — the temp file is never read a second time, so
+    // it cannot vanish between two reads (1.2.77 ENOENT
+    // fatal at the old second readText, line 60).
+    var jsonString: String? = null
     val parsed = try {
-        val jsonString = tempFile.readText(Charsets.UTF_8)
-        moshi.adapter(AuscultationArEnvelope::class.java).fromJson(jsonString)
+        val text = tempFile.readText(Charsets.UTF_8)
+        jsonString = text
+        moshi.adapter(AuscultationArEnvelope::class.java).fromJson(text)
     } catch (e: Exception) {
         null
     }
@@ -57,8 +64,11 @@ suspend fun WataniMediaDownloadRepository.downloadAuscultationAr(): Result<Auscu
     }
     // Phase-2 hardening: validated plaintext is stored
     // encrypted through the central section write point.
-    val jsonString = tempFile.readText(Charsets.UTF_8)
-    if (!host.writeSectionText("auscultation_ar.json", jsonString)) {
+    // Reuses the text read (and validated) above — no
+    // second read of the temp file.
+    val validatedText = jsonString
+        ?: return@withContext Result.failure(Exception("محتوى ملف الوصف العربي غير مطابق"))
+    if (!host.writeSectionText("auscultation_ar.json", validatedText)) {
         if (tempFile.exists()) tempFile.delete()
         return@withContext Result.failure(Exception("تعذر حفظ ملف الوصف العربي"))
     }
