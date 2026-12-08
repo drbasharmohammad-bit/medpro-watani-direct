@@ -65,8 +65,14 @@ adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/dark_firstaid.p
 adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/girl_firstaid.png theme_screenshots/girl_firstaid.png 2>/dev/null || true
 adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/dark_library.png theme_screenshots/dark_library.png 2>/dev/null || true
 adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/girl_library.png theme_screenshots/girl_library.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/light_profile_top.png theme_screenshots/light_profile_top.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/light_profile_fields.png theme_screenshots/light_profile_fields.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/dark_profile_top.png theme_screenshots/dark_profile_top.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/dark_profile_fields.png theme_screenshots/dark_profile_fields.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/girl_profile_top.png theme_screenshots/girl_profile_top.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/girl_profile_fields.png theme_screenshots/girl_profile_fields.png 2>/dev/null || true
 # Fallback for any file the pull missed: run-as with the same path.
-for f in dark_dav_track.png girl_dav_track.png dark_dav_chapter.png girl_dav_chapter.png dark_tools.png girl_tools.png dark_cases.png girl_cases.png dark_concepts.png girl_concepts.png dark_cards.png girl_cards.png dark_firstaid.png girl_firstaid.png dark_library.png girl_library.png; do
+for f in dark_dav_track.png girl_dav_track.png dark_dav_chapter.png girl_dav_chapter.png dark_tools.png girl_tools.png dark_cases.png girl_cases.png dark_concepts.png girl_concepts.png dark_cards.png girl_cards.png dark_firstaid.png girl_firstaid.png dark_library.png girl_library.png light_profile_top.png light_profile_fields.png dark_profile_top.png dark_profile_fields.png girl_profile_top.png girl_profile_fields.png; do
   size=$(stat -c%s "theme_screenshots/$f" 2>/dev/null || echo 0)
   if [ "$size" -lt 1000 ]; then
     adb exec-out run-as sy.medpro.watani cat /storage/emulated/0/Android/data/sy.medpro.watani/files/$f > theme_screenshots/$f 2>/dev/null || true

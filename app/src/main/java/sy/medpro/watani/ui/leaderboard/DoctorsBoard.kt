@@ -59,6 +59,19 @@ val DoctorsMaleBlueLight = Color(0xFFE9F1FC)
 val DoctorsMaleBlueSoft = Color(0xFFD2E3F8)
 val DoctorsMaleName = Color(0xFF0F4C9E)
 val DoctorsMalePoints = Color(0xFF0A3A75)
+// 1.2.78 — بدائل الوضع الليلي لحبتي الجنس في الملف الشخصي: الألوان
+// الفاتحة أعلاه لا تقرأ على البطاقات الفحمية (وردي فاتح على
+// #1F1F1F ساطع بلا تباين نص)، فهذه نسخ داكنة من نفس الهوية —
+// خلفيات وردية/زرقاء كاتمة ونص فاتح. النص الفاتح يقيس 9.76 و7.68
+// (وردي) و9.79 و7.17 (أزرق) على الخلفيتين الداكنتين — فوق حد
+// WCAG AA ‏4.5:1 (مثبت باختبار ProfileRedesignTest). الحدود تبقى
+// DoctorsFemalePink / DoctorsMaleBlue نفسها في كل الأوضاع.
+val DoctorsFemalePinkLightDark = Color(0xFF3D222C)
+val DoctorsFemalePinkSoftDark = Color(0xFF5A2C3C)
+val DoctorsFemaleNameDark = Color(0xFFF7C9D6)
+val DoctorsMaleBlueLightDark = Color(0xFF1D2A3D)
+val DoctorsMaleBlueSoftDark = Color(0xFF27405E)
+val DoctorsMaleNameDark = Color(0xFFBDD7F5)
 val DoctorsGoldLight = Color(0xFFD4AF37)
 val DoctorsGoldDark = Color(0xFFB8860B)
 val DoctorsCrownGold = Color(0xFFC9A227)

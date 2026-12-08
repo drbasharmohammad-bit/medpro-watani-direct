@@ -7,10 +7,18 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -28,7 +36,13 @@ import sy.medpro.watani.ui.davidson.DavChapterModel
 import sy.medpro.watani.ui.davidson.DavStrings
 import sy.medpro.watani.ui.davidson.DavidsonChapterScreen
 import sy.medpro.watani.ui.davidson.DavidsonTrackScreen
+import sy.medpro.watani.ui.drawer.GenderPromptCard
+import sy.medpro.watani.ui.drawer.ProfileAccountDetailsCard
+import sy.medpro.watani.ui.drawer.ProfileEditCallbacks
+import sy.medpro.watani.ui.drawer.ProfileHeroSection
+import sy.medpro.watani.ui.drawer.ProfileLeaderboardCard
 import sy.medpro.watani.ui.firstaid.FirstAidSectionScreen
+import sy.medpro.watani.ui.leaderboard.GENDER_FEMALE
 import sy.medpro.watani.ui.library.LibraryScreen
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.theme.WataniTheme
@@ -337,6 +351,90 @@ class ThemeCoverageProofTest {
         }
         Thread.sleep(FA_SETTLE_MS)
         shoot(shotName)
+    }
+
+    // ---------------- Profile redesign (1.2.78) ----------------
+    // The redesigned signed-in profile (reminder card + hero +
+    // stats + accuracy, «حسابي» card, fields + gender pills +
+    // save) rendered under the real WataniTheme in LIGHT, DARK and
+    // GIRL with sample data (invented names/numbers, never real
+    // student data). Two shots per mode: the top (reminder card +
+    // hero + stats) and the fields (scrolled to the save button:
+    // fields + gender pills + save).
+
+    @Test
+    fun profile_light_top() = profile(ThemeMode.LIGHT, "light_profile_top", top = true)
+
+    @Test
+    fun profile_light_fields() = profile(ThemeMode.LIGHT, "light_profile_fields", top = false)
+
+    @Test
+    fun profile_dark_top() = profile(ThemeMode.DARK, "dark_profile_top", top = true)
+
+    @Test
+    fun profile_dark_fields() = profile(ThemeMode.DARK, "dark_profile_fields", top = false)
+
+    @Test
+    fun profile_girl_top() = profile(ThemeMode.GIRL, "girl_profile_top", top = true)
+
+    @Test
+    fun profile_girl_fields() = profile(ThemeMode.GIRL, "girl_profile_fields", top = false)
+
+    private fun profile(mode: ThemeMode, shotName: String, top: Boolean) {
+        composeRule.setContent {
+            WataniTheme(mode = mode) {
+                ProofRoot(mode) { ProfileProofContent() }
+            }
+        }
+        composeRule.waitUntilAtLeastOneExists(hasText("د. ليلى حسن", substring = true), 10_000)
+        if (!top) {
+            composeRule.onNode(hasScrollAction())
+                .performScrollToNode(hasText("حفظ الاسم والجامعة والجنس"))
+            composeRule.waitUntilAtLeastOneExists(hasText("حفظ الاسم والجامعة والجنس"), 10_000)
+        }
+        shoot(shotName)
+    }
+
+    @Composable
+    private fun ProfileProofContent() {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            GenderPromptCard(
+                selectedGender = "",
+                isSavingProfile = false,
+                profileSaveMessage = null,
+                onGenderChange = {},
+                onSave = {},
+                onDismiss = {}
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            ProfileHeroSection(
+                userName = "د. ليلى حسن",
+                email = "laila.h@example.com",
+                university = "جامعة دمشق",
+                totalAnswered = 620,
+                totalCorrect = 498
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            ProfileAccountDetailsCard(totalAnswered = 620, totalCorrect = 498)
+            Spacer(modifier = Modifier.height(16.dp))
+            ProfileLeaderboardCard(
+                displayName = "د. ليلى حسن",
+                university = "جامعة دمشق",
+                gender = GENDER_FEMALE,
+                isSavingProfile = false,
+                profileSaveMessage = null,
+                callbacks = ProfileEditCallbacks(
+                    onDisplayNameChange = {},
+                    onUniversityChange = {},
+                    onGenderChange = {},
+                    onSave = {}
+                )
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
     }
 
     private companion object {
