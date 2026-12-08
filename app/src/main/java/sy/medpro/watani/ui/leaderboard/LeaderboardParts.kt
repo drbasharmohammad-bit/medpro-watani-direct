@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.leaderboard
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,12 +31,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
 import org.json.JSONObject
 import sy.medpro.watani.data.WorkerActivationApi
+import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.CenteredContent
 import sy.medpro.watani.ui.theme.brandInk
@@ -157,9 +160,12 @@ internal fun LeaderboardList(
     // Tablet 1.2.75: the ranking list is capped at 720 dp and
     // centred — rows no longer stretch edge to edge on a tablet.
     CenteredContent(maxWidth = 720.dp) {
+    // 1.2.80 — حشوة وتباعد أقل حتى يبدأ «ترتيب الطلاب»
+    // ضمن أول شاشة (بطاقتا الفريقين نفسهما في DoctorsBoard.kt،
+    // خارج نطاق هذا الملف — انظر تقرير التسليم).
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier.fillMaxSize().padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             LeaderboardHeader()
@@ -209,12 +215,18 @@ internal fun LeaderboardList(
 @Composable
 internal fun LeaderboardHeader() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = brandInk(), modifier = Modifier.size(32.dp))
+        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = brandInk(), modifier = Modifier.size(28.dp))
         Spacer(modifier = Modifier.width(8.dp))
         Text("لوحة الصدارة", style = MaterialTheme.typography.titleLarge, color = brandInk(), fontWeight = FontWeight.Bold)
     }
-    Spacer(modifier = Modifier.height(4.dp))
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(6.dp))
+    // 1.2.80 — توقيع ذهبي خفيف: شريط قصير بتدرّج الثيم
+    // الموجود (LibColors.GoldBrush)، بلا إطار وبلا ألوان جديدة.
+    Box(
+        modifier = Modifier.width(56.dp).height(4.dp)
+            .clip(RoundedCornerShape(50.dp)).background(LibColors.GoldBrush)
+    )
+    Spacer(modifier = Modifier.height(6.dp))
 }
 
 @Composable
@@ -225,7 +237,7 @@ internal fun LeaderboardPointsCard(totalCorrect: Int) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -257,7 +269,7 @@ internal fun LeaderboardEmptyState(
                 Text("لوحة الصدارة للمفعّلين فقط", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                 Text(
                     "فعّل حسابك من «الاشتراك وتفعيل الحساب» باللوحة الجانبية لعرض ترتيبك بين زملائك.",
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 14.sp
                 )
             }
@@ -265,14 +277,14 @@ internal fun LeaderboardEmptyState(
                 Text("سجّل دخولك بحساب Google لعرض الصدارة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
                 Text(
                     "الصدارة متاحة للطلاب المسجّلين بحساب Google.",
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 14.sp
                 )
             }
             else -> {
                 Text(
                     text = errorMessage ?: "لا توجد بيانات حالياً في لوحة الصدارة",
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 14.sp
                 )
             }
@@ -328,7 +340,7 @@ internal fun LeaderboardUserRow(user: LeaderboardUser) {
                 Column {
                     Text(user.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     if (user.university.isNotBlank()) {
-                        Text(user.university, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                        Text(user.university, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }

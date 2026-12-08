@@ -49,6 +49,8 @@ import androidx.compose.ui.zIndex
 import sy.medpro.watani.Z_INDEX_LAYER_BADGE
 import sy.medpro.watani.Z_INDEX_LAYER_CARD
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,8 +63,8 @@ import sy.medpro.watani.ui.theme.GirlAccent
 import sy.medpro.watani.ui.theme.GirlBarGlass
 import sy.medpro.watani.ui.theme.GirlPetalDeep
 import sy.medpro.watani.ui.theme.GirlRoseDeep
+import sy.medpro.watani.ui.theme.GirlSoftText
 import sy.medpro.watani.ui.theme.GirlSurfaceVariant
-import sy.medpro.watani.ui.theme.GirlTabInactive
 import sy.medpro.watani.ui.theme.RoseSprig
 import sy.medpro.watani.ui.theme.RoseSprigCornerSize
 import sy.medpro.watani.ui.theme.RoseSprigMiniSize
@@ -278,7 +280,7 @@ private fun BottomBarRail(state: BottomBarState, onSelectTab: (AppTab) -> Unit) 
                             contentDescription = label,
                             modifier = Modifier.size(24.dp)
                         )
-                        BottomBarBadge(badgeCount, state.girlMode)
+                        BottomBarBadge(badgeCount, state.girlMode, tab)
                     }
                 },
                 label = {
@@ -286,11 +288,14 @@ private fun BottomBarRail(state: BottomBarState, onSelectTab: (AppTab) -> Unit) 
                         label,
                         color = when {
                             state.girlMode && selected -> GirlAccent
-                            state.girlMode -> GirlTabInactive
+                            // 1.2.80: التسمية غير المختارة بلون نص
+                            // كامل (GirlSoftText بدل الوردي الباهت
+                            // GirlTabInactive) حتى تُقرأ لا أن تُلمَّح.
+                            state.girlMode -> GirlSoftText
                             selected -> LibColors.Maroon
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> MaterialTheme.colorScheme.onSurface
                         },
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1
                     )
                 },
@@ -300,13 +305,16 @@ private fun BottomBarRail(state: BottomBarState, onSelectTab: (AppTab) -> Unit) 
     }
 }
 
-/** The fixed seven bottom-bar tabs (1.2.66). */
+/** The fixed seven bottom-bar tabs (1.2.66).
+ * 1.2.80: كل التبويبات لها تسمية عربية قصيرة — «الإسعاف» هي
+ * التسمية العربية لقسم First Aid (اسمه التجاري داخل التطبيق)؛
+ * باقي التسميات هي الموجودة أصلًا في التطبيق. */
 private fun bottomBarTabsList(): List<Pair<AppTab, String>> = listOf(
     AppTab.HOME to "الرئيسية",
     AppTab.BANK to "بنك",
     AppTab.CASES to "المريض",
     AppTab.LIBRARY to "المكتبة",
-    AppTab.FIRSTAID to "First Aid",
+    AppTab.FIRSTAID to "الإسعاف",
     AppTab.LEADERBOARD to "الصدارة",
     AppTab.TOOLS to "أدوات"
 )
@@ -411,7 +419,7 @@ private fun RowScope.BottomBarCell(
                     contentDescription = cell.label,
                     modifier = Modifier.size(24.dp)
                 )
-                BottomBarBadge(cell.badgeCount, cell.girlMode)
+                BottomBarBadge(cell.badgeCount, cell.girlMode, cell.tab)
             }
             Text(
                 cell.label,
@@ -420,11 +428,15 @@ private fun RowScope.BottomBarCell(
                     // active, soft
                     // rose-grey idle.
                     cell.girlMode && cell.selected -> GirlAccent
-                    cell.girlMode -> GirlTabInactive
+                    // 1.2.80: التسمية غير المختارة بلون نص كامل
+                    // (GirlSoftText بدل GirlTabInactive الباهت؛
+                    // وonSurface بدل onSurfaceVariant) + وزن Medium،
+                    // حتى تُقرأ التسميات السبع لا أن تُلمَّح.
+                    cell.girlMode -> GirlSoftText
                     cell.selected -> LibColors.Maroon
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> MaterialTheme.colorScheme.onSurface
                 },
-                fontWeight = if (cell.selected) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (cell.selected) FontWeight.Bold else FontWeight.Medium,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
@@ -432,9 +444,19 @@ private fun RowScope.BottomBarCell(
     }
 }
 
+/** شارة عدّاد الشريط السفلي (1.2.80): الرقم وحده لا يفسّر نفسه،
+ * فالوصف الصوتي يسمّي ما يعدّه — بنك: أخطاء محفوظة للمراجعة
+ * (OfflineStudyVault.savedMistakes، بحد أقصى 50 سؤالًا محفوظًا)؛
+ * First Aid: بطاقات SRS مستحقة للمراجعة اليوم. منطق العدّ بلا
+ * أي تغيير؛ التوضيح عرضي/صوتي فقط. */
 @Composable
-private fun BoxScope.BottomBarBadge(count: Int, girlMode: Boolean) {
+private fun BoxScope.BottomBarBadge(count: Int, girlMode: Boolean, tab: AppTab) {
     if (count > 0) {
+        val description = when (tab) {
+            AppTab.BANK -> "أخطاء محفوظة للمراجعة: $count"
+            AppTab.FIRSTAID -> "مراجعات مستحقة اليوم: $count"
+            else -> ""
+        }
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -448,6 +470,7 @@ private fun BoxScope.BottomBarBadge(count: Int, girlMode: Boolean) {
                 // not the red-leaning
                 // accent.
                 .background(if (girlMode) GirlRoseDeep else LibColors.Maroon)
+                .semantics(mergeDescendants = true) { contentDescription = description }
                 .padding(horizontal = 4.dp, vertical = 1.dp)
         ) {
             Text(

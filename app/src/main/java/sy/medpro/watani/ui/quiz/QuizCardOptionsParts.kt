@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,7 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.StrikethroughS
+import androidx.compose.material.icons.filled.NotInterested
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -105,11 +106,12 @@ internal fun QuestionOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .alpha(if (isRuledOut) RULED_OUT_ALPHA else 1f)
             .clickable(enabled = !state.isAnswered) { callbacks.onOptionSelected(optIndex) }
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 QuestionOptionRadio(isSelected, state.girl)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -149,10 +151,16 @@ internal fun QuestionOptionSide(
             // Tablet 1.2.75: 48 dp touch target (was 32 dp).
             modifier = Modifier.size(48.dp)
         ) {
+            // 1.2.80: the old StrikethroughS read as a grey «S»
+            // beside every option — a slashed circle says
+            // «exclude this option» at a glance. The behaviour
+            // is unchanged: tap to rule out (the option text
+            // itself also gains its line-through), tap again
+            // (Undo) to restore it.
             Icon(
-                imageVector = if (side.isRuledOut) Icons.Default.Undo else Icons.Default.StrikethroughS,
-                contentDescription = "شطب واستبعاد الخيار",
-                tint = if (side.isRuledOut) brandInk() else MaterialTheme.colorScheme.onSurface.copy(alpha = RULED_OUT_ALPHA),
+                imageVector = if (side.isRuledOut) Icons.Default.Undo else Icons.Default.NotInterested,
+                contentDescription = if (side.isRuledOut) "إلغاء شطب الخيار" else "شطب واستبعاد الخيار",
+                tint = if (side.isRuledOut) brandInk() else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -166,7 +174,7 @@ internal fun QuestionOptionSide(
                 text = "$choicePct٪",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
@@ -213,6 +221,12 @@ internal fun optionBackgroundColor(state: QuestionOptionState, isSelected: Boole
         state.isAnswered && isCorrectOpt -> LibColors.Green.copy(alpha = 0.10f)
         state.isAnswered && isSelected && !isCorrectOpt -> ErrorRed.copy(alpha = 0.10f)
         isSelected && state.girl -> GirlAccent.copy(alpha = 0.10f)
+        // 1.2.80: the selected option shades the WHOLE row, not
+        // just the radio dot — a maroon wash in light mode, the
+        // lifted burgundy in dark mode (raw maroon is 1.25:1
+        // on the dark surface, same reason as the border).
+        isSelected && state.dark -> DarkPrimaryLift.copy(alpha = 0.20f)
+        isSelected -> LibColors.Maroon.copy(alpha = 0.10f)
         else -> MaterialTheme.colorScheme.surface
     }
 }

@@ -349,7 +349,7 @@ fun UniversityTabContent(
             Text(
                 text = "اختر الجامعة للاطلاع على مقررات وأسئلة كل جامعة",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = SECONDARY_TEXT_ALPHA)
+                color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(modifier = Modifier.height(8.dp))
         }

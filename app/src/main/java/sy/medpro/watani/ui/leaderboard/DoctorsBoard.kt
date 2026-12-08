@@ -242,9 +242,9 @@ private fun DoctorsBoardContent(data: DoctorsBoardData) {
                 showCrown = isBoardWinner(data, GENDER_MALE)
             )
         }
-        Spacer(modifier = Modifier.height(28.dp))
-        DoctorsSplitBar(femaleShare = data.femaleShare, maleShare = data.maleShare)
         Spacer(modifier = Modifier.height(14.dp))
+        DoctorsSplitBar(femaleShare = data.femaleShare, maleShare = data.maleShare)
+        Spacer(modifier = Modifier.height(8.dp))
         when (data.status) {
             DoctorsBoardStatus.IN_PROGRESS -> {
                 val gapLine = boardGapLine(data)
@@ -329,17 +329,17 @@ private fun DoctorsTeamCard(
             modifier = Modifier.fillMaxWidth()
         ) {
             Box(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(background).padding(vertical = 26.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(background).padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(name, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, color = nameColor)
                     Text(
                         formatBoardPoints(points),
-                        fontSize = 54.sp,
+                        fontSize = 36.sp,
                         fontWeight = FontWeight.Black,
                         color = pointsColor,
-                        lineHeight = 60.sp
+                        lineHeight = 40.sp
                     )
                     Text("نقطة", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = nameColor.copy(alpha = 0.7f))
                 }

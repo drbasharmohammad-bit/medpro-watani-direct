@@ -75,7 +75,7 @@ internal fun SubjectsGridHeader(onBackToEntries: () -> Unit, onToggleSearch: () 
             Text(
                 "فيديوهات المواد وكتيّباتها في مكان واحد",
                 fontFamily = NotoSansArabicFontFamily,
-                fontSize = 12.5.sp, color = libMuted()
+                fontSize = 12.5.sp, color = libMutedStrong()
             )
         }
         LibIconButton(
@@ -114,7 +114,7 @@ internal fun SubjectsSearchResultRow(subject: LibrarySubject, video: LibraryItem
                 Text(
                     subject.name ?: "",
                     fontFamily = NotoSansArabicFontFamily,
-                    fontSize = 12.sp, color = libMuted(),
+                    fontSize = 12.sp, color = libMutedStrong(),
                     modifier = Modifier.padding(top = 3.dp)
                 )
             }
@@ -131,7 +131,7 @@ internal fun LazyListScope.subjectsSearchItems(
             Text(
                 "لا فيديوهات مطابقة لبحثك",
                 fontFamily = NotoSansArabicFontFamily,
-                fontSize = 13.sp, color = libMuted(),
+                fontSize = 13.sp, color = libMutedStrong(),
                 modifier = Modifier.padding(vertical = 24.dp)
             )
         }
@@ -205,7 +205,7 @@ internal fun LazyListScope.subjectsSectionTitleItem() {
             Text(
                 "مرتّبة حسب المنهج",
                 fontFamily = NotoSansArabicFontFamily,
-                fontSize = 12.sp, color = libMuted()
+                fontSize = 12.sp, color = libMutedStrong()
             )
         }
     }
@@ -306,7 +306,7 @@ internal fun SubjectGridCardMeta(videosCount: Int, bookletCount: Int) {
     Text(
         metaText,
         fontFamily = NotoSansArabicFontFamily,
-        fontSize = 12.sp, color = libMuted(),
+        fontSize = 12.sp, color = libMutedStrong(),
         modifier = Modifier.padding(top = 8.dp)
     )
 }

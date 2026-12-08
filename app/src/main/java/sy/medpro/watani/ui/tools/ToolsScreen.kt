@@ -170,6 +170,14 @@ fun ToolsScreen(
     // windows — tiles never stretch into a widened phone layout.
     val toolColumns = gridColumns()
     Column(modifier = Modifier.fillMaxSize().background(libScreenBackground())) {
+        // 1.2.80: توقيع ذهبي خفيف أعلى الشاشة — شريط رفيع بتدرّج
+        // الذهبي الموجود في الثيم فقط، بلا إطار وبلا ألوان جديدة.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .background(LibColors.GoldBrush)
+        )
         // Tablet 1.2.75: the tools grid is centred under CONTENT_MAX
         // instead of stretching across a tablet.
         CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
@@ -177,6 +185,14 @@ fun ToolsScreen(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // 1.2.80: حدّ الاستخدام المجاني يظهر مرة واحدة هنا،
+            // أعلى الشاشة — بدل تكرار «متبقّي N» في كل بلاطة.
+            // الحد نفسه ومنطقه بلا أي تغيير؛ للمفعّلين لا يظهر شيء.
+            if (!gate.activated) {
+                item(key = "free_limit_banner") {
+                    FreeLimitBanner(gate.freeLimit)
+                }
+            }
             TOOL_GROUPS.forEach { group ->
                 item(key = "header_${group.header}") {
                     Text(
@@ -222,6 +238,27 @@ private fun toolAccentInk(accent: Color): Color = when (accent) {
     else -> accent
 }
 
+/** شريط حدّ الاستخدام المجاني (1.2.80): يذكر الحد مرة واحدة فقط
+ * أعلى شاشة الأدوات — القيمة من البوابة نفسها (قد يعدّلها المالك
+ * من لوحة التحكم بلا تحديث)، والمنطق كله بلا تغيير. */
+@Composable
+private fun FreeLimitBanner(freeLimit: Int) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .background(libGoldTint(), RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = "التجربة المجانية: $freeLimit استخدامات لكل أداة — فعّل اشتراكك للمتابعة بلا حدود",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = libGoldText()
+        )
+    }
+}
+
 @Composable
 private fun ToolTile(
     tool: ToolEntry,
@@ -229,9 +266,11 @@ private fun ToolTile(
     modifier: Modifier = Modifier,
     gate: ToolGateUiState = ToolGateUiState()
 ) {
-    // بوابة الأدوات (1.2.54): لغير المفعّل تعرض البلاطة المتبقّي من
-    // الاستخدامات المجانية، وقفلًا ذهبيًا عند نفادها (النقر نفسه يوجّه
-    // لشاشة التفعيل من المعالج). المفعّل لا يرى أي شارة.
+    // بوابة الأدوات (1.2.54): لغير المفعّل تعرض البلاطة قفلًا ذهبيًا
+    // عند نفاد استخداماتها المجانية فقط (النقر نفسه يوجّه لشاشة
+    // التفعيل من المعالج)؛ حدّ الاستخدامات يظهر مرة واحدة في شريط
+    // أعلى الشاشة (1.2.80) بدل تكرار «متبقّي N» في كل بلاطة.
+    // المفعّل لا يرى أي شارة.
     val def = sy.medpro.watani.data.ToolGate.byTitle(tool.target)
     val decision = def?.let {
         sy.medpro.watani.data.ToolGate.decide(gate.counts[it.id] ?: 0, gate.freeLimit, gate.activated)
@@ -258,31 +297,26 @@ private fun ToolTile(
                 tool.subtitle,
                 fontSize = 11.5.sp,
                 lineHeight = 16.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                // 1.2.80: وصف البلاطة بلون النص الكامل بدل المتغير
+                // الخافت (#8A7A6E ≈ 4:1 على الأبيض، دون حد 4.5:1)؛
+                // التسلسل يبقى بالحجم والوزن لا بالخفوت.
+                color = MaterialTheme.colorScheme.onSurface
             )
-            if (!gate.activated && decision != null) {
+            if (!gate.activated && locked) {
                 Spacer(modifier = Modifier.height(8.dp))
-                if (locked) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Lock,
-                            contentDescription = null,
-                            tint = libGoldText(),
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            "للمفعّلين — فعّل اشتراكك للمتابعة",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = libGoldText()
-                        )
-                    }
-                } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = libGoldText(),
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        "متبقّي ${decision.remainingFree} من الاستخدامات المجانية",
+                        "للمفعّلين — فعّل اشتراكك للمتابعة",
                         fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontWeight = FontWeight.Bold,
+                        color = libGoldText()
                     )
                 }
             }

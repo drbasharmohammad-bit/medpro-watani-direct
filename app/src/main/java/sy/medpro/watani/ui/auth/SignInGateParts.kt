@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -214,11 +213,12 @@ internal fun SignInActions(
  * verbatim). */
 @Composable
 internal fun SignInGoogleBlock(state: SignInGateState, env: SignInEnv) {
-    // Google's branding guidelines, literally:
-    // white surface, neutral border, official
-    // multicolour "G" at the start side, label
-    // centred. The button owns the loading
-    // state so its shell never changes shape.
+    // Filled maroon (owner approval 2026-12-08, limited
+    // exception to the "sign-in screen stays as-is" rule):
+    // full MaroonPrimary surface, white label, official
+    // multicolour "G" at the start side, label centred.
+    // The button owns the loading state so its shell
+    // never changes shape.
     Button(
         onClick = { launchGoogleSignIn(state, env) },
         // Consent gate (1.2.29): the button
@@ -232,12 +232,11 @@ internal fun SignInGoogleBlock(state: SignInGateState, env: SignInEnv) {
             .height(56.dp)
             .alpha(if (state.consentChecked) 1f else DIMMED_ALPHA),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.White,
-            contentColor = sy.medpro.watani.ui.theme.DarkMaroonSurface,
-            disabledContainerColor = Color.White,
-            disabledContentColor = sy.medpro.watani.ui.theme.DarkMaroonSurface
+            containerColor = MaroonPrimary,
+            contentColor = Color.White,
+            disabledContainerColor = MaroonPrimary,
+            disabledContentColor = Color.White
         ),
-        border = BorderStroke(1.dp, sy.medpro.watani.ui.theme.GoogleButtonBorder),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp,
             pressedElevation = 0.dp,
@@ -264,7 +263,7 @@ private fun SignInGoogleButtonContent(state: SignInGateState) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
-                    color = MaroonPrimary,
+                    color = Color.White,
                     strokeWidth = 2.5.dp
                 )
                 Spacer(modifier = Modifier.width(10.dp))
@@ -273,7 +272,7 @@ private fun SignInGoogleButtonContent(state: SignInGateState) {
                     fontFamily = TajawalFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp,
-                    color = sy.medpro.watani.ui.theme.DarkMaroonSurface
+                    color = Color.White
                 )
             }
         } else {
@@ -282,7 +281,7 @@ private fun SignInGoogleButtonContent(state: SignInGateState) {
                 fontFamily = TajawalFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
-                color = sy.medpro.watani.ui.theme.DarkMaroonSurface
+                color = Color.White
             )
             Icon(
                 painter = painterResource(R.drawable.ic_google_g),

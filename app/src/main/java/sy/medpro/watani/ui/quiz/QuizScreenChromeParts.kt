@@ -108,7 +108,7 @@ internal fun QuizScreenTopBar(
                 text = "عدد الأسئلة: $questionCount • وضع التدريب السريري المتقدم",
                 fontSize = 10.sp,
                 lineHeight = 13.sp,
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.95f),
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
@@ -182,7 +182,7 @@ internal fun QuizEmptyState(onRetrySection: (() -> Unit)?) {
         Text(
             "هذا الموضوع أو الجلسة غير موجود في النسخة المحمّلة على جهازك — " +
                 "قد يكون القسم حُدّث أو لم يكتمل تحميله.",
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.9f),
             fontSize = 13.5.sp,
             lineHeight = 20.sp
         )

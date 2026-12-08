@@ -226,7 +226,7 @@ internal fun LibraryVideoRowTexts(item: LibraryItem, isDownloaded: Boolean, modi
             Text(
                 item.description!!,
                 fontFamily = NotoSansArabicFontFamily,
-                fontSize = 12.sp, color = libMuted(), maxLines = 2
+                fontSize = 12.sp, color = libMutedStrong(), maxLines = 2
             )
         }
         Row(
@@ -237,9 +237,9 @@ internal fun LibraryVideoRowTexts(item: LibraryItem, isDownloaded: Boolean, modi
             Text(
                 libSizeText(item.size),
                 fontFamily = NotoSansArabicFontFamily,
-                fontSize = 12.sp, color = libMuted()
+                fontSize = 12.sp, color = libMutedStrong()
             )
-            Text("·", fontSize = 12.sp, color = libMuted())
+            Text("·", fontSize = 12.sp, color = libMutedStrong())
             if (isDownloaded) {
                 Text(
                     "محمّل على الجهاز",
@@ -250,7 +250,7 @@ internal fun LibraryVideoRowTexts(item: LibraryItem, isDownloaded: Boolean, modi
                 Text(
                     "مشاهدة مباشرة أو تنزيل",
                     fontFamily = NotoSansArabicFontFamily,
-                    fontSize = 12.sp, color = libMuted()
+                    fontSize = 12.sp, color = libMutedStrong()
                 )
             }
         }
@@ -279,7 +279,7 @@ internal fun LibraryVideoRowAction(
                 Text(
                     "${(downloadProgress * PERCENT_FACTOR).toInt()}٪",
                     fontFamily = NotoSansArabicFontFamily,
-                    fontSize = 11.sp, color = libMuted()
+                    fontSize = 11.sp, color = libMutedStrong()
                 )
             } else {
                 CircularProgressIndicator(
@@ -341,7 +341,7 @@ internal fun LibraryVideoRowBookletStrip(state: LibraryVideoRowState, onBookletC
                 state.bookletMeta?.title?.takeIf { it.isNotBlank() }
                     ?: state.item.title ?: "",
                 fontFamily = NotoSansArabicFontFamily,
-                fontSize = 11.5.sp, color = libMuted(), maxLines = 1, overflow = TextOverflow.Ellipsis
+                fontSize = 11.5.sp, color = libMutedStrong(), maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
         val pages = state.bookletMeta?.pages
@@ -405,7 +405,7 @@ internal fun LibraryBookletStripProgress(state: LibraryVideoRowState) {
             Text(
                 "${(dlProgress.coerceIn(0f, 1f) * PERCENT_FACTOR).toInt()}٪",
                 fontFamily = NotoSansArabicFontFamily,
-                fontSize = 11.sp, color = libMuted()
+                fontSize = 11.sp, color = libMutedStrong()
             )
         }
     } else if (state.bookletReadingFraction > 0f) {

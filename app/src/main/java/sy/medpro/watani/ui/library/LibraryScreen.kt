@@ -1,6 +1,7 @@
 package sy.medpro.watani.ui.library
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LibraryBooks
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -230,7 +232,7 @@ internal fun LibrarySearchField(
         placeholder = {
             Text(
                 placeholder, fontFamily = NotoSansArabicFontFamily,
-                fontSize = 13.sp, color = libMuted()
+                fontSize = 13.sp, color = libMutedStrong()
             )
         },
         leadingIcon = {
@@ -491,6 +493,82 @@ fun WadihEntryCard(onClick: () -> Unit) {
     }
 }
 
+/** Build 1.2.80 — the LOCKED course entry card: the same
+ * maroon/gold card as [DavidsonEntryCard]/[WadihEntryCard],
+ * rendered when the section switch is HIDDEN for this account
+ * (a non-owner student) instead of hiding the course entirely.
+ * Display-only: no arrow, no content opens — the tap routes to
+ * the screen's existing activation prompt ([onRequireActivation],
+ * the same callback the videos entry uses for NEEDS_ACTIVATION)
+ * and touches no gate. */
+@Suppress("LongMethod") // the ConceptsEntryCard precedent: one
+// card, one cohesive visual unit in the library design language.
+@Composable
+fun LockedCourseEntryCard(
+    title: String,
+    subtitle: String,
+    onRequireActivation: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onRequireActivation() },
+        colors = CardDefaults.cardColors(containerColor = MaroonDeep),
+        elevation = CardDefaults.cardElevation(2.dp),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Default.MenuBook,
+                    contentDescription = null,
+                    tint = GoldAccent,
+                    modifier = Modifier.size(30.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        subtitle,
+                        fontSize = 12.sp,
+                        color = Color.White.copy(alpha = 0.85f),
+                        lineHeight = 17.sp
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(GoldAccent.copy(alpha = 0.18f))
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = GoldAccent,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        "يُفتح بالتفعيل",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = GoldAccent
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** The Library empty state (unchanged from 1.2.13): shown when
  * neither section has content on the device yet. */
 @Composable
@@ -524,7 +602,7 @@ internal fun LibraryEmptyState(onReload: () -> Unit) {
             Text(
                 "سيظهر هنا عند إضافة فيديوهات جديدة",
                 fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -539,7 +617,7 @@ internal fun LibraryEmptyState(onReload: () -> Unit) {
             Text(
                 "اسحب للأسفل للتحقق من جديد",
                 fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f)
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
             )
         }
     }

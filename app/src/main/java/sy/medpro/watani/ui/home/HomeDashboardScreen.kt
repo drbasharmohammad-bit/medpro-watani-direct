@@ -41,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -50,9 +51,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
@@ -147,25 +148,29 @@ fun HomeDashboardScreen(
     val tipsSlot: @Composable () -> Unit = {
         // «زوادة الطالب» (1.2.51): home entry card — tips from
         // fellow students, per subject and section.
+        // 1.2.80: سطران + «اقرأ المزيد» يوسّع النص في مكانه
+        // (بدون شاشة جديدة)؛ زر التوسيع الداخلي يستهلك النقرة
+        // فلا يفتح شاشة النصائح.
+        var tipsExpanded by remember { mutableStateOf(false) }
         LibCard(
             modifier = Modifier.fillMaxWidth(),
             onClick = { onOpenTips() }
         ) {
             Row(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
                     shape = CircleShape,
                     color = libGoldTint(),
-                    modifier = Modifier.size(50.dp)
+                    modifier = Modifier.size(44.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Default.Lightbulb,
                             contentDescription = null,
                             tint = brandInk(),
-                            modifier = Modifier.size(26.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
@@ -177,15 +182,18 @@ fun HomeDashboardScreen(
                         fontSize = 17.sp,
                         color = brandInk()
                     )
-                    Text(
-                        girlText(
-                            girl,
-                            "نصائح زميلاتك وزملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضيفي زوادتك أنتِ أيضًا.",
-                            "نصائح زملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضف زوادتك أنت أيضًا."
-                        ),
-                        fontSize = 12.sp,
-                        color = libMuted()
-                    )
+                    TipsDescription(girl, tipsExpanded)
+                    TextButton(
+                        onClick = { tipsExpanded = !tipsExpanded },
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text(
+                            if (tipsExpanded) "عرض أقل" else "اقرأ المزيد",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = brandInk()
+                        )
+                    }
                 }
             }
         }
@@ -204,7 +212,7 @@ fun HomeDashboardScreen(
             val reviewAccent = LibColors.Maroon
             val reviewCount = stats.savedMistakes.size + stats.wrongFlashcardIds.size
             LibCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.FactCheck, contentDescription = null, tint = brandInk(), modifier = Modifier.size(22.dp))
                         Spacer(modifier = Modifier.width(8.dp))
@@ -221,7 +229,7 @@ fun HomeDashboardScreen(
                         ),
                         fontSize = 13.sp,
                         lineHeight = 20.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(
@@ -346,7 +354,7 @@ item {
 item {
             LibCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -365,7 +373,7 @@ item {
                             // be shown to users (it also renders mangled RTL).
                             text = "الفهرس متزامن مع الخادم الرسمي للبنك",
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -390,6 +398,23 @@ item {
 }
 
 
+/** «زوادة الطالب» (1.2.80): النص مختصر إلى سطرين افتراضيًا
+ * مع «اقرأ المزيد» يوسّعه في مكانه — النص نفسه بلا تغيير. */
+@Composable
+private fun TipsDescription(girl: Boolean, expanded: Boolean) {
+    Text(
+        girlText(
+            girl,
+            "نصائح زميلاتك وزملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضيفي زوادتك أنتِ أيضًا.",
+            "نصائح زملائك في كل مادة — الأشيع، النقاط المهمة، ربطات الذاكرة وفخاخ الامتحان. أضف زوادتك أنت أيضًا."
+        ),
+        fontSize = 12.sp,
+        color = libMuted(),
+        maxLines = if (expanded) Int.MAX_VALUE else 2,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
 /** The readiness home card: «continue where you stopped»,
  * the answered count and the progress bar with its percent. */
 @Composable
@@ -409,7 +434,7 @@ private fun HomeReadinessCard(girl: Boolean, totalAns: Int, accuracy: Int, progr
             // Girl (models): a light translucent-white
             // card with maroon ink, not the maroon hero.
             .readinessBackground(girl)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Column {
             HomeReadinessHeader(girl, totalAns)
@@ -491,7 +516,7 @@ private fun HomeSupportCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = { onOpenSupport() }
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -568,16 +593,16 @@ private fun HomeFocusCard(onOpenFocusTimer: () -> Unit) {
         onClick = { onOpenFocusTimer() }
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
                 shape = CircleShape,
                 color = libGoldTint(),
-                modifier = Modifier.size(50.dp)
+                modifier = Modifier.size(44.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Timer, contentDescription = null, tint = brandInk(), modifier = Modifier.size(26.dp))
+                    Icon(Icons.Default.Timer, contentDescription = null, tint = brandInk(), modifier = Modifier.size(24.dp))
                 }
             }
             Spacer(modifier = Modifier.width(14.dp))
@@ -587,7 +612,7 @@ private fun HomeFocusCard(onOpenFocusTimer: () -> Unit) {
                 Text(
                     "جلسات اليوم: ${focusState.sessionsToday} · تركيز اليوم: ${focusState.minutesToday} دقيقة",
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             Button(

@@ -267,7 +267,7 @@ internal fun DawraResultRows(rows: List<Triple<String, Int, Int>>) {
                 "$correct صحيحة من $answered مُجابة ($pct%)",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
             )
         }
     }

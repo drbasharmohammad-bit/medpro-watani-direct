@@ -97,7 +97,15 @@ import java.io.File
  */
 
 @Composable
-internal fun QuestionFeedbackButtons(feedback: QuestionFeedbackContext) {
+internal fun QuestionFeedbackButtons(
+    feedback: QuestionFeedbackContext,
+    // 1.2.80: optional hook fired when any of the three buttons is
+    // tapped — the question card's overflow menu passes a lambda
+    // that closes the menu, so the dialog it opens is not left
+    // sitting behind an open menu. Default no-op: every other
+    // call site is unaffected.
+    onButtonClick: () -> Unit = {}
+) {
     val context = LocalContext.current
     val store = remember(feedback.questionKey) { VoiceNoteStore(context) }
     // A dot on the mic when this question already has a saved
@@ -113,7 +121,7 @@ internal fun QuestionFeedbackButtons(feedback: QuestionFeedbackContext) {
     var showVoiceNote by remember(feedback.questionKey) { mutableStateOf(false) }
     var showTextNote by remember(feedback.questionKey) { mutableStateOf(false) }
     IconButton(
-        onClick = { showReport = true },
+        onClick = { onButtonClick(); showReport = true },
         modifier = Modifier.size(32.dp)
     ) {
         Icon(
@@ -128,14 +136,14 @@ internal fun QuestionFeedbackButtons(feedback: QuestionFeedbackContext) {
         icon = Icons.Default.Mic,
         contentDescription = if (hasNote) "ملاحظة صوتية محفوظة على هذا السؤال" else "ملاحظة صوتية على هذا السؤال",
         hasDot = hasNote,
-        onClick = { showVoiceNote = true }
+        onClick = { onButtonClick(); showVoiceNote = true }
     )
     Spacer(modifier = Modifier.width(4.dp))
     FeedbackDotButton(
         icon = Icons.Default.NoteAlt,
         contentDescription = if (hasTextNote) "ملاحظة كتابية محفوظة على هذا السؤال" else "ملاحظة كتابية على هذا السؤال",
         hasDot = hasTextNote,
-        onClick = { showTextNote = true }
+        onClick = { onButtonClick(); showTextNote = true }
     )
     if (showReport) {
         QuestionReportDialog(feedback = feedback, onDismiss = { showReport = false })

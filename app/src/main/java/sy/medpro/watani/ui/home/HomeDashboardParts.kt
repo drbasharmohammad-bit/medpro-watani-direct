@@ -134,9 +134,16 @@ internal fun CountdownCardBody(
     theme: CountdownThemeFacts,
     onPick: () -> Unit
 ) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    // 1.2.80 — بطل الشاشة الوحيد: حشوة أعمق قليلًا من البطاقات
+    // تحته، وشريط ذهبي رفيع بتدرّج الثيم الموجود تحت الرأس.
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)) {
         CountdownHeader(target = target, dark = theme.dark, girl = theme.girl, countdownInk = theme.countdownInk)
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(10.dp))
+        Box(
+            modifier = Modifier.fillMaxWidth().height(3.dp)
+                .clip(RoundedCornerShape(50.dp)).background(LibColors.GoldBrush)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
         when {
             target == null -> CountdownNoTarget(
                 girl = theme.girl,
@@ -223,13 +230,13 @@ internal fun CountdownHeader(target: Long?, dark: Boolean, girl: Boolean, countd
             Text(
                 "العد التنازلي للامتحان الوطني",
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
+                fontSize = 18.sp,
                 color = countdownInk
             )
             Text(
                 "يُحفظ على جهازك ويعمل دون إنترنت",
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -240,7 +247,7 @@ internal fun CountdownNoTarget(girl: Boolean, onPick: () -> Unit) {
     Text(
         girlText(girl, "حدّدي تاريخ امتحانكِ ليبدأ العدّ التنازلي.", "حدد تاريخ امتحانك ليبدأ العد التنازلي."),
         fontSize = 13.sp,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+        color = MaterialTheme.colorScheme.onSurface
     )
     Spacer(modifier = Modifier.height(12.dp))
     Button(
@@ -303,8 +310,8 @@ internal fun CountdownRunning(target: Long, now: Long, countdownInk: Color, onPi
         )
     Text(
         "تاريخ الامتحان: ${sy.medpro.watani.data.CountdownDigits.eastern(dateText)}",
-        fontSize = 12.sp,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+        fontSize = 13.sp,
+        color = MaterialTheme.colorScheme.onSurface
     )
     Spacer(modifier = Modifier.height(12.dp))
     OutlinedButton(
@@ -332,8 +339,8 @@ private fun CountdownUnit(modifier: Modifier = Modifier, value: String, label: S
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(vertical = 10.dp)
         ) {
-            Text(value, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = digitColor)
-            Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+            Text(value, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = digitColor)
+            Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

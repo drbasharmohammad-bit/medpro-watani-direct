@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -60,6 +61,7 @@ import sy.medpro.watani.ui.explanation.explanationContentOf
 import sy.medpro.watani.ui.explanation.explanationKeyOf
 import sy.medpro.watani.ui.explanation.rememberExplanationState
 import sy.medpro.watani.ui.theme.GirlCelebrationPetals
+import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.featuredCardBackground
@@ -148,7 +150,7 @@ internal fun DawraSectionHeader(subjectName: String, count: Int) {
             Text(
                 text = "$count سؤال",
                 fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.85f)
+                color = Color.White.copy(alpha = 0.95f)
             )
         }
     }
@@ -346,35 +348,55 @@ fun QuestionCard(
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        // 1.2.80: deeper elevation (was 3.dp) so the question
+        // card lifts off the flat option rows inside it.
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            QuestionCardBody(
-                data = QuestionCardBodyData(
-                    questionNumber = questionNumber,
-                    question = question,
-                    options = safeOptions,
-                    selectedOption = selectedOption,
-                    correctIndices = correctIndices,
-                    isAnswered = isAnswered,
-                    ruledOutIndices = ruledOutIndices,
-                    highlightKeywords = highlightKeywords,
-                    ltr = ltr,
-                    timeSpentSeconds = timeSpentSeconds,
-                    subjectLabel = subjectLabel,
-                    enrichment = enrichment,
-                    conceptUnitId = conceptUnitId,
-                    structuredContent = structuredContent,
-                    explanationState = explanationState,
-                    girl = girl,
-                    dark = dark,
-                    figureRepo = figureRepo,
-                    feedback = feedback
-                ),
-                optionCallbacks = QuestionOptionCallbacks(onToggleRuleOut, onOptionSelected),
-                onOpenConceptUnit = onOpenConceptUnit
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // 1.2.80: the question screen's light signature — one
+            // thin gold gradient strip across the card's top edge
+            // (theme gold only, fading out; NOT a gold frame, and
+            // no second gold border anywhere). It marks the stem
+            // area apart from the options below it.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(GoldAccent, GoldAccent.copy(alpha = 0.4f))
+                        )
+                    )
             )
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                QuestionCardBody(
+                    data = QuestionCardBodyData(
+                        questionNumber = questionNumber,
+                        question = question,
+                        options = safeOptions,
+                        selectedOption = selectedOption,
+                        correctIndices = correctIndices,
+                        isAnswered = isAnswered,
+                        ruledOutIndices = ruledOutIndices,
+                        highlightKeywords = highlightKeywords,
+                        ltr = ltr,
+                        timeSpentSeconds = timeSpentSeconds,
+                        subjectLabel = subjectLabel,
+                        enrichment = enrichment,
+                        conceptUnitId = conceptUnitId,
+                        structuredContent = structuredContent,
+                        explanationState = explanationState,
+                        girl = girl,
+                        dark = dark,
+                        figureRepo = figureRepo,
+                        feedback = feedback
+                    ),
+                    optionCallbacks = QuestionOptionCallbacks(onToggleRuleOut, onOptionSelected),
+                    onOpenConceptUnit = onOpenConceptUnit
+                )
+            }
         }
     }
 }

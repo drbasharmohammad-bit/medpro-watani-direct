@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,7 +22,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -103,24 +108,22 @@ internal fun QuestionCardHeader(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                QuestionShareButton(question, subjectLabel)
-                Spacer(modifier = Modifier.width(4.dp))
                 QuestionFavButton(isFav) {
                     val next = if (isFav) favList - qId else favList + qId
                     favPrefs.edit().putStringSet("fav_list", next).apply()
                     favList = next
                 }
-                // 1.2.74: small flag + mic buttons, same 32dp size as
-                // Share/Favorite — unobtrusive, they never disturb
-                // answering the question. 1.2.76 adds the written
-                // note (inside the feedback cluster) and the
-                // bookmark toggle right before it.
+                // 1.2.76: the bookmark toggle sits next to the
+                // heart — the two one-tap saves stay visible.
                 if (feedback != null) {
                     Spacer(modifier = Modifier.width(4.dp))
                     QuestionBookmarkButton(question, feedback)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    QuestionFeedbackButtons(feedback)
                 }
+                // 1.2.80: share + report + notes moved into the
+                // overflow menu — the header keeps two saves and
+                // one menu button instead of six icons.
+                Spacer(modifier = Modifier.width(4.dp))
+                QuestionCardOverflowButton(question, subjectLabel, feedback)
             }
         }
         if (timeSpentSeconds != null || !question.session.isNullOrEmpty()) {
@@ -132,25 +135,68 @@ internal fun QuestionCardHeader(
     }
 }
 
+/**
+ * 1.2.80: the card's overflow menu — share + the feedback
+ * cluster (report, voice note, written note) behind one
+ * «خيارات إضافية» button, so the header shows two saves and
+ * one menu instead of six icons. Same actions, same behaviour,
+ * new place only: share still renders the image card, and the
+ * feedback buttons still open their own dialogs (their state
+ * lives in [QuestionFeedbackButtons]). Tapping a feedback
+ * button closes the menu first (via the onButtonClick hook),
+ * so no dialog is left sitting behind an open menu.
+ */
 @Composable
-internal fun QuestionShareButton(question: QuestionDto, subjectLabel: String) {
+internal fun QuestionCardOverflowButton(
+    question: QuestionDto,
+    subjectLabel: String,
+    feedback: QuestionFeedbackContext?
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val shareScope = rememberCoroutineScope()
-    IconButton(
-        onClick = {
-            shareScope.launch(Dispatchers.IO) {
-                shareQuestionAsImage(context, question, subjectLabel)
+    Box {
+        IconButton(
+            onClick = { menuExpanded = true },
+            modifier = Modifier.size(48.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = "خيارات إضافية",
+                tint = brandInk(),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text("مشاركة السؤال") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = null,
+                        tint = brandInk()
+                    )
+                },
+                onClick = {
+                    menuExpanded = false
+                    shareScope.launch(Dispatchers.IO) {
+                        shareQuestionAsImage(context, question, subjectLabel)
+                    }
+                }
+            )
+            if (feedback != null) {
+                HorizontalDivider()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    QuestionFeedbackButtons(feedback, onButtonClick = { menuExpanded = false })
+                }
             }
-        },
-        // Tablet 1.2.75: 48 dp touch target (was 32 dp).
-        modifier = Modifier.size(48.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Default.Share,
-            contentDescription = "مشاركة السؤال",
-            tint = brandInk(),
-            modifier = Modifier.size(20.dp)
-        )
+        }
     }
 }
 
@@ -164,7 +210,7 @@ internal fun QuestionFavButton(isFav: Boolean, onToggle: () -> Unit) {
         Icon(
             imageVector = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
             contentDescription = "إضافة للمفضلة",
-            tint = if (isFav) Color.Red else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+            tint = if (isFav) Color.Red else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
             modifier = Modifier.size(20.dp)
         )
     }
