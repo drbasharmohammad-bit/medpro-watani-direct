@@ -416,12 +416,12 @@ private fun DoctorsSplitBar(femaleShare: Int, maleShare: Int) {
     Row(
         modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50.dp))
     ) {
-        Box(
-            modifier = Modifier.weight(femaleShare.toFloat()).fillMaxHeight().background(DoctorsFemalePink)
-        )
-        Box(
-            modifier = Modifier.weight(maleShare.toFloat()).fillMaxHeight().background(DoctorsMaleBlue)
-        )
+        for ((isFemale, weight) in splitBarSegments(femaleShare, maleShare)) {
+            Box(
+                modifier = Modifier.weight(weight).fillMaxHeight()
+                    .background(if (isFemale) DoctorsFemalePink else DoctorsMaleBlue)
+            )
+        }
     }
     Spacer(modifier = Modifier.height(8.dp))
     Row(

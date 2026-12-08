@@ -161,4 +161,28 @@ class DoctorsBoardLogicTest {
         val tie = final.copy(status = DoctorsBoardStatus.TIE, leader = null)
         assertEquals(false, isBoardWinner(tie, GENDER_FEMALE))
     }
+
+    @Test
+    fun oneSidedWeekParsesWithZeroShare() {
+        // حالة الانهيار (بلاغ المالك 2026-12-08): فريق واحد بلا
+        // نقاط إطلاقًا — الخادم يرسل 0/100، والتحليل يقبلها.
+        val body = """{"ok":true,"status":"in_progress","female":{"points":0},""" +
+            """"male":{"points":500},"femaleShare":0,"maleShare":100,"gap":500,"leader":"male","endsInSeconds":302400}"""
+        val data = parseDoctorsBoard(body)!!
+        assertEquals(0, data.femaleShare)
+        assertEquals(100, data.maleShare)
+        assertEquals(500, data.gap)
+        assertEquals(GENDER_MALE, data.leader)
+    }
+
+    @Test
+    fun splitBarDropsZeroWeightSegment() {
+        // الجانب الصفري يُسقَط فلا يصل weight(0) إلى Compose أبدًا.
+        assertEquals(listOf(false to 100f), splitBarSegments(0, 100))
+        assertEquals(listOf(true to 100f), splitBarSegments(100, 0))
+        assertEquals(listOf(true to 50f, false to 50f), splitBarSegments(50, 50))
+        assertEquals(listOf(true to 30f, false to 70f), splitBarSegments(30, 70))
+        // دفاعي فقط (المجموع 100 دائمًا): بلا نسبتين تُعاد 50/50.
+        assertEquals(listOf(true to 50f, false to 50f), splitBarSegments(0, 0))
+    }
 }
