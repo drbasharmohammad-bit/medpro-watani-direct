@@ -933,7 +933,9 @@ internal fun ProfileSignInSection(
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
             shape = MaterialTheme.shapes.medium
         ) {
-            Text("تسجيل الدخول بحساب Google (اختياري)", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            // 1.2.78 (قرار المالك 19:43): الدخول بحساب Google فقط —
+            // كلمة «(اختياري)» حُذفت من نص الزر.
+            Text("تسجيل الدخول بحساب Google", fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
     if (signInError != null) {
