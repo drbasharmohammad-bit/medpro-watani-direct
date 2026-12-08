@@ -104,9 +104,9 @@ internal class ProfileScreenState(
     private val statsState: State<OfflineStudyStats>
 ) {
     val isSignedIn: Boolean = firebaseUser != null
-    val userName: String = firebaseUser?.displayName ?: "زائر"
-    // 1.2.78 (قرار المالك 19:30): الدخول بحساب Google فقط — لا دخول
-    // زائر ولا تصفح مجاني؛ نص «الدخول اختياري» القديم حُذف.
+    val userName: String = firebaseUser?.displayName ?: firebaseUser?.email ?: "مستخدم"
+    // 1.2.78 (قرار المالك 19:30): الدخول بحساب Google فقط؛
+    // نص «الدخول اختياري» القديم حُذف.
     val email: String = firebaseUser?.email ?: "غير مسجل الدخول — سجّل دخولك بحساب Google"
     val stats: OfflineStudyStats get() = statsState.value
     var displayName by mutableStateOf(prefs.getString("display_name", firebaseUser?.displayName ?: "") ?: "")
@@ -287,9 +287,8 @@ internal fun ProfileAccountCard(isSignedIn: Boolean, totalAnswered: Int, totalCo
             if (isSignedIn) {
                 Text("الحالة: متصل بنجاح ✓")
             } else {
-                // 1.2.78 (قرار المالك 19:30): الدخول بحساب Google فقط —
-                // لا دخول زائر ولا تصفح مجاني؛ النص القديم «اختياري —
-                // التصفح المجاني متاح بدونه» حُذف.
+                // 1.2.78 (قرار المالك 19:30): الدخول بحساب Google فقط؛
+                // النص القديم «اختياري — التصفح المجاني متاح بدونه» حُذف.
                 Text("الحالة: غير مسجل الدخول — تسجيل الدخول بحساب Google مطلوب")
             }
             Text("إجمالي النقاط المكتسبة: ${totalCorrect * XP_PER_CORRECT_ANSWER} XP")
@@ -396,7 +395,7 @@ internal fun ProfileHeroSection(
 
 @Composable
 private fun ProfileHeroAvatar(userName: String) {
-    val initial = userName.takeIf { it.isNotBlank() && it != "زائر" }?.firstOrNull()?.toString()
+    val initial = userName.takeIf { it.isNotBlank() }?.firstOrNull()?.toString()
     Box(
         modifier = Modifier
             .size(92.dp)
