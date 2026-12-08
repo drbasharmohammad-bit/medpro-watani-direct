@@ -1,5 +1,5 @@
 @file:Suppress("MagicNumber")
-// 1.2.78 — لوحة «الطبيبات ضد الأطباء»: ألوان الفريقين وأحجام
+// 1.2.78 — لوحة الصدارة: ألوان الفريقين وأحجام
 // البطاقات رموز تصميم من النموذج المعتمد v3 (وردي/أزرق وذهبي)،
 // فالأرقام السحرية هنا هي تعريف الرموز نفسها (نمط Color.kt).
 
@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -72,8 +71,6 @@ val DoctorsFemaleNameDark = Color(0xFFF7C9D6)
 val DoctorsMaleBlueLightDark = Color(0xFF1D2A3D)
 val DoctorsMaleBlueSoftDark = Color(0xFF27405E)
 val DoctorsMaleNameDark = Color(0xFFBDD7F5)
-val DoctorsGoldLight = Color(0xFFD4AF37)
-val DoctorsGoldDark = Color(0xFFB8860B)
 val DoctorsCrownGold = Color(0xFFC9A227)
 val DoctorsCrownBase = Color(0xFFA8841C)
 
@@ -161,10 +158,10 @@ internal fun DoctorsBoardSection(
                 }
             }
             loadState.needsSignIn -> {
-                DoctorsBoardNote("سجّل دخولك بحساب Google لعرض لوحة الطبيبات ضد الأطباء")
+                DoctorsBoardNote("سجّل دخولك بحساب Google لعرض لوحة الصدارة")
             }
             loadState.notActivated -> {
-                DoctorsBoardNote("لوحة الطبيبات ضد الأطباء للمفعّلين فقط")
+                DoctorsBoardNote("لوحة الصدارة للمفعّلين فقط")
             }
             loadState.data == null -> {
                 Column(
@@ -218,63 +215,32 @@ private fun DoctorsBoardNote(text: String) {
     )
 }
 
-/** جسم اللوحة: العنوان، الفريقان عموديًا، الشريط، ثم سطر الحالة. */
+/** جسم اللوحة: الفريقان عموديًا، الشريط، ثم سطر الحالة. */
 @Suppress("LongMethod")
 @Composable
 private fun DoctorsBoardContent(data: DoctorsBoardData) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "الطبيبات ضد الأطباء",
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Black,
-            color = brandInk(),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Text(
-            text = "الجولة الأسبوعية",
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(34.dp)) {
-                DoctorsTeamCard(
-                    name = "الطبيبات",
-                    points = data.femalePoints,
-                    background = Brush.verticalGradient(
-                        listOf(DoctorsFemalePinkLight, DoctorsFemalePinkSoft)
-                    ),
-                    nameColor = DoctorsFemaleName,
-                    pointsColor = DoctorsFemalePoints,
-                    showCrown = isBoardWinner(data, GENDER_FEMALE)
-                )
-                DoctorsTeamCard(
-                    name = "الأطباء",
-                    points = data.malePoints,
-                    background = Brush.verticalGradient(
-                        listOf(DoctorsMaleBlueLight, DoctorsMaleBlueSoft)
-                    ),
-                    nameColor = DoctorsMaleName,
-                    pointsColor = DoctorsMalePoints,
-                    showCrown = isBoardWinner(data, GENDER_MALE)
-                )
-            }
-            // شارة VS الذهبية بين البطاقتين (تتداخل معهما).
-            Box(
-                modifier = Modifier.align(Alignment.Center)
-                    .size(58.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(listOf(DoctorsGoldLight, DoctorsGoldDark))
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("VS", color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp)
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            DoctorsTeamCard(
+                name = "الطبيبات",
+                points = data.femalePoints,
+                background = Brush.verticalGradient(
+                    listOf(DoctorsFemalePinkLight, DoctorsFemalePinkSoft)
+                ),
+                nameColor = DoctorsFemaleName,
+                pointsColor = DoctorsFemalePoints,
+                showCrown = isBoardWinner(data, GENDER_FEMALE)
+            )
+            DoctorsTeamCard(
+                name = "الأطباء",
+                points = data.malePoints,
+                background = Brush.verticalGradient(
+                    listOf(DoctorsMaleBlueLight, DoctorsMaleBlueSoft)
+                ),
+                nameColor = DoctorsMaleName,
+                pointsColor = DoctorsMalePoints,
+                showCrown = isBoardWinner(data, GENDER_MALE)
+            )
         }
         Spacer(modifier = Modifier.height(28.dp))
         DoctorsSplitBar(femaleShare = data.femaleShare, maleShare = data.maleShare)

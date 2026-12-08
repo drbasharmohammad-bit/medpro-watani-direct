@@ -2,7 +2,9 @@ package sy.medpro.watani.ui.leaderboard
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -13,27 +15,29 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import sy.medpro.watani.data.OfflineStudyVault
+import sy.medpro.watani.ui.theme.brandInk
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LeaderboardScreen(onOpenProfile: (() -> Unit)? = null) {
     val context = LocalContext.current
-    // 1.2.78 — لوحة «الطبيبات ضد الأطباء»: حالة تحميل مستقلة
-    // (تُعاد مع كل سحب للتحديث). قائمة الأفراد المرتبة أُلغيت
-    // بأمر المالك، فلا جلب لـ /v1/leaderboard هنا بعد الآن.
+    val loadState = remember { LeaderboardLoadState() }
+    // 1.2.78 — لوحة الصدارة: حالة تحميل مستقلة
+    // عن قائمة الصدارة (تُعاد مع كل سحب للتحديث).
     val boardLoadState = remember { DoctorsBoardLoadState() }
     var reloadTrigger by remember { mutableStateOf(0) }
     // تُعاد قراءته مع كل تحديث (سحب/إعادة محاولة) حتى يختفي
     // سطر «لم تحدد جنسك» فور تحديده من الملف الشخصي.
     val userGender = remember(reloadTrigger) { localBoardGender(context) }
     var isRefreshing by remember { mutableStateOf(false) }
-    LaunchedEffect(boardLoadState.isLoading) {
-        if (!boardLoadState.isLoading) isRefreshing = false
+    LaunchedEffect(loadState.isLoading) {
+        if (!loadState.isLoading) isRefreshing = false
     }
 
     // Your-points header (Nov 2026 leaderboard fix): the server list
@@ -47,6 +51,7 @@ fun LeaderboardScreen(onOpenProfile: (() -> Unit)? = null) {
     }
 
     LaunchedEffect(reloadTrigger) {
+        loadState.load()
         boardLoadState.load()
     }
 
@@ -56,13 +61,20 @@ fun LeaderboardScreen(onOpenProfile: (() -> Unit)? = null) {
             onRefresh = { isRefreshing = true; reloadTrigger++ },
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
         ) {
-            LeaderboardList(
-                boardLoadState = boardLoadState,
-                userGender = userGender,
-                onOpenProfile = onOpenProfile,
-                totalCorrect = vaultStats.totalCorrect,
-                onRetry = { reloadTrigger++ }
-            )
+            if (loadState.isLoading) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = brandInk())
+                }
+            } else {
+                LeaderboardList(
+                    loadState = loadState,
+                    boardLoadState = boardLoadState,
+                    userGender = userGender,
+                    onOpenProfile = onOpenProfile,
+                    totalCorrect = vaultStats.totalCorrect,
+                    onRetry = { reloadTrigger++ }
+                )
+            }
         }
     }
 }

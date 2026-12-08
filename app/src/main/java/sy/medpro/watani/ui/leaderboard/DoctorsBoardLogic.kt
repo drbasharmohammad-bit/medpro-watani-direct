@@ -13,7 +13,7 @@ const val GENDER_MALE = "male"
 
 private const val SECONDS_PER_HOUR = 3600L
 private const val SECONDS_PER_DAY = 86400L
-private const val PERCENT_TOTAL = 100
+internal const val PERCENT_TOTAL = 100
 private const val ARABIC_DUAL_FEW_MIN = 3
 private const val ARABIC_FEW_MAX = 10
 
@@ -108,23 +108,6 @@ fun computeShares(femalePoints: Int, malePoints: Int, serverFemaleShare: Int): P
             femaleShare to (PERCENT_TOTAL - femaleShare)
         }
     }
-
-/**
- * مقاطع شريط التقسيم الوردي/الأزرق: كل مقطع (أنثى؟، وزن).
- * الجانب الصفري يُسقَط — Compose يرمي IllegalArgumentException
- * على weight(0)، فأسبوعٌ بفريق واحد (0/100) كان يُسقط التطبيق
- * لحظة وصول البيانات (بلاغ المالك 2026-12-08 04:20 EST).
- * القائمة الفارغة مستحيلة (المجموع 100 دائمًا) لكنها تُعاد
- * 50/50 دفاعيًا. النسبتان المعروضتان تحت الشريط تبقيان كما
- * أرسلهما الخادم تمامًا (0% / 100%).
- */
-fun splitBarSegments(femaleShare: Int, maleShare: Int): List<Pair<Boolean, Float>> {
-    val segments = listOf(true to femaleShare.toFloat(), false to maleShare.toFloat())
-        .filter { it.second > 0 }
-    if (segments.isNotEmpty()) return segments
-    val equalWeight = (PERCENT_TOTAL / 2).toFloat()
-    return listOf(true to equalWeight, false to equalWeight)
-}
 
 /** تنسيق النقاط بأرقام غربية مع فواصل الآلاف: 12480 ← "12,480". */
 fun formatBoardPoints(points: Int): String = String.format(Locale.US, "%,d", points)
