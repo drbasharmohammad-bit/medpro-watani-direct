@@ -21,7 +21,10 @@ import sy.medpro.watani.R
  * ⛔ قاعدة الدكتور (16 نوفمبر 14:43، بعد تجربة الجهاز): لا
  * معالم دينية في التدوير أبدًا — لا جامع ولا كنيسة ولا دير؛
  * تراث سوري غير ديني فقط (قلاع، آثار، أسواق وخانات، بيوت
- * قديمة، طبيعة). اختبار وحدة في WidgetV3LogicTest يحرسها.
+ * قديمة، طبيعة). الاستثناء الوحيد بأمر الدكتور نفسه
+ * (7 كانون الأول 2026، «اضيفه»): الجامع الأموي — دمشق.
+ * اختبار وحدة في WidgetV3LogicTest يحرس القاعدة
+ * والاستثناء معًا.
  */
 internal data class Landmark(val name: String, val drawableRes: Int)
 
@@ -57,6 +60,10 @@ internal object LandmarkLibrary {
         Landmark("قلعة مصياف", R.drawable.widget_bg_masyaf),
         Landmark("محطة الحجاز — دمشق", R.drawable.widget_bg_hejaz_station),
         Landmark("كسب — الجبل والبحر", R.drawable.widget_bg_kessab),
-        Landmark("برج صافيتا", R.drawable.widget_bg_safita)
+        Landmark("برج صافيتا", R.drawable.widget_bg_safita),
+        // الاستثناء الوحيد بأمر الدكتور نفسه (7 كانون الأول 2026،
+        // «اضيفه»): الجامع الأموي — أيقونة دمشق الأشهر، والمعلم
+        // السوري الأبرز الغائب عن المجموعة.
+        Landmark("الجامع الأموي — دمشق", R.drawable.widget_bg_umayyad_mosque)
     )
 }

@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import sy.medpro.watani.R
 import sy.medpro.watani.ui.viewmodel.AppTab
 import sy.medpro.watani.ui.widget.LandmarkLibrary
 import sy.medpro.watani.ui.widget.WidgetDestination
@@ -62,15 +63,23 @@ class WidgetV3LogicTest {
     }
 
     @Test
-    fun landmarkLibraryHasThirtyNonReligiousEntries() {
-        // Doctor's absolute rule (16 Nov 14:43, after his device
-        // trial): NO religious landmarks in the rotation — no
-        // mosque, no church, no monastery. Syrian heritage only.
+    fun landmarkLibraryHasThirtyOneEntriesWithUmayyadException() {
+        // Doctor's rule (16 Nov 14:43, after his device trial):
+        // NO religious landmarks in the rotation — no mosque, no
+        // church, no monastery. Syrian heritage only. ONE explicit
+        // exception, ordered by the doctor himself (7 Dec 2026,
+        // «اضيفه»): the Umayyad Mosque of Damascus, the city's
+        // most iconic landmark. The guard below still bans every
+        // other religious name.
         val all = LandmarkLibrary.all
-        assertEquals(30, all.size)
-        assertEquals(30, all.map { it.drawableRes }.toSet().size)
+        assertEquals(31, all.size)
+        assertEquals(31, all.map { it.drawableRes }.toSet().size)
+        val umayyad = all.filter { it.name == "الجامع الأموي — دمشق" }
+        assertEquals(1, umayyad.size)
+        assertEquals(R.drawable.widget_bg_umayyad_mosque, umayyad[0].drawableRes)
         val banned = listOf("جامع", "مسجد", "كنيسة", "كاتدرائية", "التكية", "مئذنة", "الأموي", "سمعان", "صيدنايا")
         for (landmark in all) {
+            if (landmark.name == "الجامع الأموي — دمشق") continue
             for (word in banned) {
                 assertTrue(
                     "religious landmark leaked into rotation: ${landmark.name}",
