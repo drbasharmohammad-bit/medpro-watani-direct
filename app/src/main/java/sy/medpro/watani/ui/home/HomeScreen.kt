@@ -358,7 +358,7 @@ fun UniversityTabContent(
         // (chunked rows); one per row on phones, unchanged.
         if (mediumWidth) {
             val rows = universities.chunked(2)
-            items(rows, key = { it.first().key }) { row ->
+            items(rows, key = { it.first().first }) { row ->
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth()
