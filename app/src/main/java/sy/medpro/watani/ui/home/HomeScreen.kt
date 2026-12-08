@@ -88,7 +88,7 @@ private val knownUniversityNames = mapOf(
 private val permanentUniversities = setOf("private")
 
 /** Manifest-driven university list (1.2.78): the university keys
- * are the second path segment of files under `dawrat_jami3at/*/`,
+ * are the second path segment of files under `dawrat_jami3at/<key>/`,
  * excluding any segment ending in `_years` and excluding
  * `doctorate` / `doctorate_years` — the owner refused a
  * doctorate section, so doctorate files stay in the manifest but
