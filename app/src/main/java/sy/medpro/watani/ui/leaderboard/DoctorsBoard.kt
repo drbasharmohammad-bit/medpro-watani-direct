@@ -76,8 +76,8 @@ fun localBoardGender(context: Context): String? {
 }
 
 /**
- * حالة تحميل اللوحة، على نمط LeaderboardLoadState: جلب
- * GET /v1/board/weekly ونتائجه الخمس.
+ * حالة تحميل اللوحة: جلب GET /v1/board/weekly ونتائجه
+ * (تحميل، خطأ وإعادة محاولة، يحتاج تسجيل دخول، غير مفعّل).
  */
 internal class DoctorsBoardLoadState {
     var data by mutableStateOf<DoctorsBoardData?>(null)
