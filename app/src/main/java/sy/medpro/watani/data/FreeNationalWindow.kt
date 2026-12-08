@@ -76,13 +76,22 @@ object FreeNationalWindow {
         val rel = rawPath.trim().trimStart('/').substringBefore('?').substringBefore('#')
         if (rel == "explanations/index.json") return true
         val segments = rel.split('/').filter { it.isNotEmpty() }
-        if (segments.size != NATIONAL_PATH_SEGMENTS) return false
-        val head = segments.first()
-        if (head != "questions" && head != "questions_en" && head != "explanations") return false
-        val name = segments.last()
-        if (!name.endsWith(".json")) return false
-        return name.removeSuffix(".json") in NATIONAL_SUBJECTS
+        return segments.size == NATIONAL_PATH_SEGMENTS && isNationalSubjectFile(segments)
     }
+
+    /** A two-segment national file: a questions/questions_en/
+     * explanations head plus a `<subject>.json` name from the 27. */
+    private fun isNationalSubjectFile(segments: List<String>): Boolean {
+        val head = segments.firstOrNull()
+        val name = segments.lastOrNull()
+        return isNationalHead(head) && isNationalFileName(name)
+    }
+
+    private fun isNationalHead(head: String?): Boolean =
+        head == "questions" || head == "questions_en" || head == "explanations"
+
+    private fun isNationalFileName(name: String?): Boolean =
+        name != null && name.endsWith(".json") && name.removeSuffix(".json") in NATIONAL_SUBJECTS
 
     private const val NATIONAL_PATH_SEGMENTS = 2
 }

@@ -106,10 +106,10 @@ object WorkerContentGate {
      * subjects are for registered students, per the order).
      */
     fun isFreeForSignedIn(context: Context, rel: String): Boolean {
-        if (FreeBankSubjects.isFreeBankPath(rel)) return true
-        if (PaymentModeStore.isFree(context)) return true
-        if (FreeNationalStore.isActive(context) && FreeNationalWindow.isNationalBankPath(rel)) return true
-        return false
+        val nationalOpen = FreeNationalStore.isActive(context) &&
+            FreeNationalWindow.isNationalBankPath(rel)
+        return FreeBankSubjects.isFreeBankPath(rel) ||
+            PaymentModeStore.isFree(context) || nationalOpen
     }
 
     private fun encodeRelativePath(rel: String): String =

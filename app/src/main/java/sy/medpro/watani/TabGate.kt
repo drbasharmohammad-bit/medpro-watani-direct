@@ -38,9 +38,9 @@ internal fun sectionKeyOf(tab: AppTab): SectionKey? = when (tab) {
  * window, or while the stored payment mode is 'free'. Signed
  * out, the tab stays activation-gated exactly as before. */
 private fun libraryCarveOutApplies(context: Context): Boolean {
-    if (com.google.firebase.auth.FirebaseAuth.getInstance().currentUser == null) return false
-    if (sy.medpro.watani.data.PaymentModeStore.isFree(context)) return true
-    return sy.medpro.watani.data.FreeNationalStore.isActive(context)
+    val signedIn = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null
+    return signedIn && (sy.medpro.watani.data.PaymentModeStore.isFree(context) ||
+        sy.medpro.watani.data.FreeNationalStore.isActive(context))
 }
 
 /**
