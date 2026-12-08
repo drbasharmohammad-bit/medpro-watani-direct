@@ -24,6 +24,14 @@ import sy.medpro.watani.data.WidgetShapeMath
  */
 internal object WidgetBindings {
 
+    // 1.2.78 — compact-widget thresholds (named, was MagicNumber):
+    // the chip needs ~134dp, the days row ~121dp at 54sp (see bindChronometer).
+    private const val COMPACT_MAX_WIDTH_DP = 165
+    private const val COMPACT_MAX_HEIGHT_DP = 170
+    private const val COMPACT_DAYS_COUNT = 100
+    private const val COMPACT_DAYS_TEXT_SP = 40f
+    private const val COMPACT_CHRONO_TEXT_SP = 18f
+
     // ------------------------- bindings -------------------------
 
     /** Photo plus the generated blend overlay. Plain mode hides
@@ -107,10 +115,10 @@ internal object WidgetBindings {
         // days row needs ~121dp at 54sp for two digits, so three
         // digits (days >= 100) always take the small size.
         val compact = sizeDp != null &&
-            (sizeDp.first < 165 || sizeDp.second < 170 || data.days >= 100)
+            (sizeDp.first < COMPACT_MAX_WIDTH_DP || sizeDp.second < COMPACT_MAX_HEIGHT_DP || data.days >= COMPACT_DAYS_COUNT)
         if (compact) {
-            views.setTextViewTextSize(R.id.widget_days, TypedValue.COMPLEX_UNIT_SP, 40f)
-            views.setTextViewTextSize(R.id.widget_chrono, TypedValue.COMPLEX_UNIT_SP, 18f)
+            views.setTextViewTextSize(R.id.widget_days, TypedValue.COMPLEX_UNIT_SP, COMPACT_DAYS_TEXT_SP)
+            views.setTextViewTextSize(R.id.widget_chrono, TypedValue.COMPLEX_UNIT_SP, COMPACT_CHRONO_TEXT_SP)
         }
         views.setViewVisibility(R.id.widget_expired, View.GONE)
         views.setTextViewText(R.id.widget_days, data.days.toString())

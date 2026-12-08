@@ -1,7 +1,5 @@
 package sy.medpro.watani.ui.leaderboard
 
-import com.squareup.moshi.Types
-import sy.medpro.watani.security.NetworkFactory
 import java.util.Locale
 
 // 1.2.78 — لوحة «الطبيبات ضد الأطباء»: المنطق الخالص للّوحة
@@ -18,7 +16,6 @@ private const val SECONDS_PER_DAY = 86400L
 private const val PERCENT_TOTAL = 100
 private const val ARABIC_DUAL_FEW_MIN = 3
 private const val ARABIC_FEW_MAX = 10
-private const val ARABIC_MANY_MIN = 11
 
 /** حالة الجولة كما يرسلها الخادم. */
 enum class DoctorsBoardStatus {
@@ -53,9 +50,10 @@ data class DoctorsBoardData(
  * انعكاس) فيبقى هذا الملف منطقًا خالصًا يُختبَر بلا محاكي.
  */
 fun parseDoctorsBoard(body: String?): DoctorsBoardData? {
-    if (body.isNullOrBlank()) return null
-    val root = runCatching { boardJsonAdapter.fromJson(body) }.getOrNull() ?: return null
-    if (!root["ok"].asBool(false)) return null
+    val root = body?.takeIf { it.isNotBlank() }
+        ?.let { runCatching { boardJsonAdapter.fromJson(it) }.getOrNull() }
+        ?.takeIf { it["ok"].asBool(false) }
+        ?: return null
     val femalePoints = root.nestedPoints("female")
     val malePoints = root.nestedPoints("male")
     val rawStatus = root["status"]?.toString() ?: "in_progress"
@@ -82,36 +80,6 @@ fun parseDoctorsBoard(body: String?): DoctorsBoardData? {
     )
 }
 
-/** محول Moshi لجسم اللوحة (خريطة عامة؛ الأعداد تعود Double). */
-private val boardJsonAdapter = NetworkFactory.plainMoshi.adapter<Map<String, Any>>(
-    Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
-)
-
-/** قراءة دفاعية لقيمة JSON (كما optInt/optLong/optBoolean): أعداد أو نصوص رقمية. */
-private fun Any?.asInt(default: Int): Int = when (this) {
-    is Number -> toInt()
-    is String -> toIntOrNull() ?: default
-    else -> default
-}
-
-private fun Any?.asLong(default: Long): Long = when (this) {
-    is Number -> toLong()
-    is String -> toLongOrNull() ?: default
-    else -> default
-}
-
-private fun Any?.asBool(default: Boolean): Boolean = when (this) {
-    is Boolean -> this
-    is String -> equals("true", ignoreCase = true)
-    else -> default
-}
-
-/** نقاط فريق من كائن متداخل {"points": N}؛ 0 عند غيابه أو تلفه. */
-private fun Map<String, Any>.nestedPoints(key: String): Int {
-    val nested = this[key] as? Map<*, *> ?: return 0
-    return nested["points"].asInt(0)
-}
-
 /**
  * حالة الجولة من نص الخادم: "final" و"tie" حرفيًا، وكل شيء
  * آخر جولة جارية. النتيجة النهائية بنقطتين متساويتين تعادل
@@ -129,15 +97,17 @@ fun boardStatusOf(rawStatus: String, femalePoints: Int, malePoints: Int): Doctor
  * النسبتان المئويتان: نسبة الخادم إن أرسلها (0..100)، وإلا
  * تُحسبان من النقاط؛ بلا نقاط إطلاقًا 50/50.
  */
-fun computeShares(femalePoints: Int, malePoints: Int, serverFemaleShare: Int): Pair<Int, Int> {
-    if (serverFemaleShare in 0..PERCENT_TOTAL) {
-        return serverFemaleShare to (PERCENT_TOTAL - serverFemaleShare)
+fun computeShares(femalePoints: Int, malePoints: Int, serverFemaleShare: Int): Pair<Int, Int> =
+    when {
+        serverFemaleShare in 0..PERCENT_TOTAL ->
+            serverFemaleShare to (PERCENT_TOTAL - serverFemaleShare)
+        femalePoints + malePoints <= 0 -> PERCENT_TOTAL / 2 to PERCENT_TOTAL / 2
+        else -> {
+            val total = femalePoints + malePoints
+            val femaleShare = (femalePoints * PERCENT_TOTAL + total / 2) / total
+            femaleShare to (PERCENT_TOTAL - femaleShare)
+        }
     }
-    val total = femalePoints + malePoints
-    if (total <= 0) return PERCENT_TOTAL / 2 to PERCENT_TOTAL / 2
-    val femaleShare = (femalePoints * PERCENT_TOTAL + total / 2) / total
-    return femaleShare to (PERCENT_TOTAL - femaleShare)
-}
 
 /** تنسيق النقاط بأرقام غربية مع فواصل الآلاف: 12480 ← "12,480". */
 fun formatBoardPoints(points: Int): String = String.format(Locale.US, "%,d", points)
@@ -175,10 +145,12 @@ fun formatBoardCountdown(endsInSeconds: Long): String {
  * (لا سطر فارق حينها).
  */
 fun boardGapLine(data: DoctorsBoardData): String? {
-    if (data.status != DoctorsBoardStatus.IN_PROGRESS) return null
-    if (data.gap <= 0 || data.leader == null) return null
+    return if (data.status != DoctorsBoardStatus.IN_PROGRESS || data.gap <= 0 || data.leader == null) {
+        null
+    } else {
     val side = if (data.leader == GENDER_FEMALE) "الطبيبات" else "الأطباء"
-    return "الفارق الحالي: ${formatBoardPoints(data.gap)} نقطة لصالح $side"
+    "الفارق الحالي: ${formatBoardPoints(data.gap)} نقطة لصالح $side"
+    }
 }
 
 /** عنوان النتيجة النهائية: «فازت الطبيبات هذا الأسبوع» / «فاز الأطباء هذا الأسبوع». */

@@ -219,6 +219,7 @@ private fun DoctorsBoardNote(text: String) {
 }
 
 /** جسم اللوحة: العنوان، الفريقان عموديًا، الشريط، ثم سطر الحالة. */
+@Suppress("LongMethod")
 @Composable
 private fun DoctorsBoardContent(data: DoctorsBoardData) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -344,6 +345,7 @@ private fun DoctorsBoardContent(data: DoctorsBoardData) {
 }
 
 /** بطاقة فريق: الاسم، مجموع النقاط، «نقطة» — والتاج فوق الفائز فقط. */
+@Suppress("LongParameterList")
 @Composable
 private fun DoctorsTeamCard(
     name: String,

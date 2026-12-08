@@ -1,3 +1,4 @@
+@file:Suppress("TooManyFunctions") // 1.2.78: وحدة الترويسة والإحصاءات المتماسكة (11 دالة صغيرة مقصودة) بعد قسمة C1.
 package sy.medpro.watani.ui.drawer
 
 // 1.2.78 — رأس الملف الشخصي وبطاقة الإحصاءات وشريط الدقة،
@@ -53,9 +54,12 @@ import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.lineColor
 import sy.medpro.watani.ui.theme.wataniGirlTheme
 
+/** حد النسبة المئوية — ثابت مسمّى بدل الرقم السحري. */
+private const val PERCENT_MAX = 100
+
 /** دقة الإجابة ٪ — صفر أسئلة مجابة يعطي 0٪ (بلا قسمة على صفر). */
 internal fun profileAccuracyPercent(totalCorrect: Int, totalAnswered: Int): Int =
-    if (totalAnswered <= 0) 0 else (totalCorrect * 100 / totalAnswered).coerceIn(0, 100)
+    if (totalAnswered <= 0) 0 else (totalCorrect * PERCENT_MAX / totalAnswered).coerceIn(0, PERCENT_MAX)
 
 /**
  * 1.2.78 — تدرج الترويسة: عنابي داكن بطبيعته في الفاتح والليلي
@@ -248,7 +252,7 @@ private fun ProfileAccuracyBar(totalAnswered: Int, totalCorrect: Int) {
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(percent / 100f)
+                    .fillMaxWidth(percent / PERCENT_MAX.toFloat())
                     .height(8.dp)
                     .background(
                         Brush.horizontalGradient(listOf(GoldAccent, GoldAccentDark)),

@@ -66,6 +66,7 @@ data class BlockSplit(
     val unassigned: List<ExamPoolQuestion>
 )
 
+@Suppress("TooManyFunctions")
 object ExamPoolBuilder {
 
     /** One real block (كتلة): 120 questions. */
@@ -189,9 +190,11 @@ object ExamPoolBuilder {
         val seen = mutableSetOf<String>()
         val out = mutableListOf<ExamPoolQuestion>()
         for (question in questions) {
-            if (!isUsable(question)) continue
-            if (!seen.add(identityOf(question))) continue
-            if (block == null || blockOfSubject(question.specialty) == block) out += question
+            if (isUsable(question) && seen.add(identityOf(question)) &&
+                (block == null || blockOfSubject(question.specialty) == block)
+            ) {
+                out += question
+            }
         }
         return out
     }
@@ -212,12 +215,12 @@ object ExamPoolBuilder {
         val unassigned = mutableListOf<ExamPoolQuestion>()
         val seen = mutableSetOf<String>()
         for (question in questions) {
-            if (!isUsable(question)) continue
-            if (!seen.add(identityOf(question))) continue
-            when (blockOfSubject(question.specialty)) {
-                1 -> block1 += question
-                2 -> block2 += question
-                else -> unassigned += question
+            if (isUsable(question) && seen.add(identityOf(question))) {
+                when (blockOfSubject(question.specialty)) {
+                    1 -> block1 += question
+                    2 -> block2 += question
+                    else -> unassigned += question
+                }
             }
         }
         return BlockSplit(block1, block2, unassigned)

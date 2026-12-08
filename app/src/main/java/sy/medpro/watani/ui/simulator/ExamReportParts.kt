@@ -108,6 +108,7 @@ internal data class ExamBlockStat(
     val passed: Boolean
 )
 
+@Suppress("LongParameterList")
 @Composable
 internal fun ExamReportList(
     state: ExamSessionState,
@@ -155,6 +156,7 @@ internal fun ExamReportList(
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 internal fun ExamReportSummaryCard(
     correctCount: Int,
@@ -196,8 +198,10 @@ internal fun ExamReportSummaryCard(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 blockStats.forEach { stat ->
+                    val blockLabel = if (stat.block == 1) "الأولى" else "الثانية"
+                    val resultLabel = if (stat.passed) "ناجح ✓" else "راسب ✗"
                     Text(
-                        "الكتلة ${if (stat.block == 1) "الأولى" else "الثانية"}: ${stat.correct} من ${stat.total} (${stat.percent}%) — ${if (stat.passed) "ناجح ✓" else "راسب ✗"}",
+                        "الكتلة $blockLabel: ${stat.correct} من ${stat.total} (${stat.percent}%) — $resultLabel",
                         color = Color.White.copy(alpha = 0.85f),
                         fontSize = 13.sp
                     )

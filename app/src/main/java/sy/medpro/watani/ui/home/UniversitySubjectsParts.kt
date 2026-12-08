@@ -24,6 +24,7 @@ import sy.medpro.watani.ui.theme.brandInk
 /** The subject rows of [UniversitySubjectsScreen] (detekt cure,
  * batch 5.3 follow-up): the per-entry pair verdict and the
  * section card, verbatim from the host. */
+@Suppress("LongParameterList")
 internal fun LazyListScope.universitySubjectItems(
     state: UniversitySubjectsState,
     univFiles: Map<String, ManifestFileEntry>,

@@ -1,3 +1,4 @@
+@file:Suppress("TooManyFunctions") // 1.2.78: ملف الملف الشخصي (16 دالة) بعد قسمة C1 — التقسيم الإضافي يشتت الواجهات المترابطة.
 package sy.medpro.watani.ui.drawer
 
 import android.content.Context
@@ -128,6 +129,7 @@ internal fun rememberProfileScreenState(): ProfileScreenState {
     }
 }
 
+@Suppress("LongMethod")
 @Composable
 internal fun ProfileContent(state: ProfileScreenState) {
     // 1.2.78 — مزامنة الجنس من الخادم عند فتح الملف (أجهزة
@@ -375,6 +377,7 @@ internal class ProfileEditCallbacks(
  * والحفظ والرسائل، وزر الحفظ وملاحظة الخصوصية خارج البطاقة كما في
  * النموذج المعتمد (الملاحظة بنصها الحالي حرفيًا).
  */
+@Suppress("LongParameterList")
 @Composable
 internal fun ProfileLeaderboardCard(
     displayName: String,
@@ -470,6 +473,7 @@ internal fun GenderPills(selectedGender: String, onGenderChange: (String) -> Uni
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun GenderPill(
     label: String,
@@ -512,6 +516,7 @@ private fun GenderPill(
  * كما هي حرفيًا. internal (لا private) حتى يصوّرها اختبار إثبات
  * السمة في كل الأوضاع الثلاثة.
  */
+@Suppress("LongParameterList")
 @Composable
 internal fun GenderPromptCard(
     selectedGender: String,
@@ -640,6 +645,7 @@ internal fun ProfileSaveArea(isSavingProfile: Boolean, profileSaveMessage: Strin
     }
 }
 
+@Suppress("LongParameterList")
 internal class ProfileSaveRequest(
     val user: FirebaseUser,
     val displayName: String,

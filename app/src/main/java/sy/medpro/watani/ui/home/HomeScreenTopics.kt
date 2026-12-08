@@ -66,7 +66,7 @@ import sy.medpro.watani.ui.theme.screenBackdrop
 // them. The new years code itself is extracted (yearSummaryRows)
 // and passes cleanly; the suppression is scoped to this one
 // legacy function rather than editing the baseline.
-@Suppress("LongMethod", "CyclomaticComplexMethod", "LongParameterList")
+@Suppress("LongMethod", "CyclomaticComplexMethod", "LongParameterList", "ComplexCondition")
 fun TopicSelectionScreen(
     subjectName: String,
     subjectEnvelope: SubjectEnvelope?,

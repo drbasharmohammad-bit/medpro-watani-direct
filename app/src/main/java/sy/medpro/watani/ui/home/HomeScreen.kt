@@ -410,6 +410,7 @@ private fun UniversityTabCard(
     }
 }
 
+@Suppress("LongParameterList")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UniversitySubjectsScreen(

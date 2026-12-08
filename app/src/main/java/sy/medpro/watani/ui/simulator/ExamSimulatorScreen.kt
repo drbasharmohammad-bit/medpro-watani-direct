@@ -129,6 +129,7 @@ internal fun buildFullExamQuestions(
 
 /** The shard candidates: every usable question of every
  * downloaded subject envelope, before scope and dedup. */
+@Suppress("NestedBlockDepth")
 private fun readShardCandidates(
     context: android.content.Context
 ): List<ExamPoolQuestion> {
