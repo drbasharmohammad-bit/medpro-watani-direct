@@ -48,7 +48,9 @@ internal fun TabContentHost(
         AppTab.BANK, AppTab.UNIVERSITIES, AppTab.UWORLD ->
             BankTabHost(tab, viewModel, state, actions, callbacks)
         AppTab.CASES -> CasesTabHost(viewModel, state)
-        AppTab.LEADERBOARD -> LeaderboardScreen()
+        AppTab.LEADERBOARD -> LeaderboardScreen(
+            onOpenProfile = { actions.onOpenDrawerScreen("الملف الشخصي") }
+        )
         AppTab.LIBRARY -> LibraryTabHost(viewModel, state, actions)
         AppTab.FIRSTAID -> FirstAidSectionScreen(
             onReaderFullscreenChange = actions.onReaderFullscreenChange

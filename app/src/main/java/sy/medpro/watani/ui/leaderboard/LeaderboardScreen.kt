@@ -25,10 +25,16 @@ import sy.medpro.watani.ui.theme.brandInk
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LeaderboardScreen() {
+fun LeaderboardScreen(onOpenProfile: (() -> Unit)? = null) {
     val context = LocalContext.current
     val loadState = remember { LeaderboardLoadState() }
+    // 1.2.78 — لوحة «الطبيبات ضد الأطباء»: حالة تحميل مستقلة
+    // عن قائمة الصدارة (تُعاد مع كل سحب للتحديث).
+    val boardLoadState = remember { DoctorsBoardLoadState() }
     var reloadTrigger by remember { mutableStateOf(0) }
+    // تُعاد قراءته مع كل تحديث (سحب/إعادة محاولة) حتى يختفي
+    // سطر «لم تحدد جنسك» فور تحديده من الملف الشخصي.
+    val userGender = remember(reloadTrigger) { localBoardGender(context) }
     var isRefreshing by remember { mutableStateOf(false) }
     LaunchedEffect(loadState.isLoading) {
         if (!loadState.isLoading) isRefreshing = false
@@ -46,6 +52,7 @@ fun LeaderboardScreen() {
 
     LaunchedEffect(reloadTrigger) {
         loadState.load()
+        boardLoadState.load()
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -61,6 +68,9 @@ fun LeaderboardScreen() {
             } else {
                 LeaderboardList(
                     loadState = loadState,
+                    boardLoadState = boardLoadState,
+                    userGender = userGender,
+                    onOpenProfile = onOpenProfile,
                     totalCorrect = vaultStats.totalCorrect,
                     onRetry = { reloadTrigger++ }
                 )

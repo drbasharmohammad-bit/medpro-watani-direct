@@ -142,6 +142,9 @@ internal class LeaderboardLoadState {
 @Composable
 internal fun LeaderboardList(
     loadState: LeaderboardLoadState,
+    boardLoadState: DoctorsBoardLoadState,
+    userGender: String?,
+    onOpenProfile: (() -> Unit)?,
     totalCorrect: Int,
     onRetry: () -> Unit
 ) {
@@ -160,6 +163,17 @@ internal fun LeaderboardList(
             item {
                 LeaderboardPointsCard(totalCorrect = totalCorrect)
             }
+        }
+
+        // 1.2.78 — لوحة «الطبيبات ضد الأطباء»: موضع واحد فقط،
+        // أعلى الشاشة تحت بطاقة نقاطك وفوق قائمة الأسماء.
+        item {
+            DoctorsBoardSection(
+                loadState = boardLoadState,
+                userGender = userGender,
+                onRetry = onRetry,
+                onOpenProfile = onOpenProfile
+            )
         }
 
         if (loadState.users.isEmpty()) {
