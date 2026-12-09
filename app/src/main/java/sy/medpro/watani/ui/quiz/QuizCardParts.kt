@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,7 +56,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.QuestionDto
+import sy.medpro.watani.data.TextNoteStore
 import sy.medpro.watani.data.UworldEnrichDto
+import sy.medpro.watani.data.VoiceNoteStore
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.brandInk
@@ -143,11 +146,19 @@ internal fun QuestionCardHeader(
  * cluster (report, voice note, written note) behind one
  * «خيارات إضافية» button, so the header shows two saves and
  * one menu instead of six icons. Same actions, same behaviour,
- * new place only: share still renders the image card, and the
- * feedback buttons still open their own dialogs (their state
- * lives in [QuestionFeedbackButtons]). Tapping a feedback
- * button closes the menu first (via the onButtonClick hook),
- * so no dialog is left sitting behind an open menu.
+ * new place only: share still renders the image card.
+ *
+ * 1.2.80-fix: the feedback dialogs' state (which dialog is
+ * open + the saved-note dots) lives HERE, above the menu —
+ * never inside the DropdownMenu's Popup. In 1.2.80 it lived in
+ * [QuestionFeedbackButtons] inside the menu, so tapping a
+ * button closed the menu and destroyed the dialog state before
+ * it opened — and composing an AlertDialog inside a Popup that
+ * closes in the same frame crashed the app (BadTokenException).
+ * The dialogs now render as siblings of the menu in
+ * [QuestionFeedbackDialogs]; menu items only close the menu
+ * and set which dialog opens. The dots re-read their stores
+ * whenever a dialog closes or a note changes (dotsVersion).
  */
 @Composable
 internal fun QuestionCardOverflowButton(
@@ -156,8 +167,24 @@ internal fun QuestionCardOverflowButton(
     feedback: QuestionFeedbackContext?
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    var visibleDialog by remember(feedback?.questionKey) { mutableStateOf<FeedbackDialog?>(null) }
+    var dotsVersion by remember(feedback?.questionKey) { mutableIntStateOf(0) }
     val context = LocalContext.current
     val shareScope = rememberCoroutineScope()
+    val voiceStore = remember(feedback?.questionKey) { VoiceNoteStore(context) }
+    val textStore = remember(feedback?.questionKey) { TextNoteStore(context) }
+    val hasNote = remember(feedback?.questionKey, dotsVersion) {
+        feedback?.let { voiceStore.hasNote(it.questionKey) } == true
+    }
+    val hasTextNote = remember(feedback?.questionKey, dotsVersion) {
+        feedback?.let { textStore.hasNote(it.questionKey) } == true
+    }
+    val onShare: () -> Unit = {
+        menuExpanded = false
+        shareScope.launch(Dispatchers.IO) {
+            shareQuestionAsImage(context, question, subjectLabel)
+        }
+    }
     Box {
         IconButton(
             onClick = { menuExpanded = true },
@@ -174,31 +201,63 @@ internal fun QuestionCardOverflowButton(
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false }
         ) {
-            DropdownMenuItem(
-                text = { Text("مشاركة السؤال") },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Share,
-                        contentDescription = null,
-                        tint = brandInk()
-                    )
-                },
-                onClick = {
-                    menuExpanded = false
-                    shareScope.launch(Dispatchers.IO) {
-                        shareQuestionAsImage(context, question, subjectLabel)
-                    }
-                }
+            QuestionOverflowMenuContent(
+                hasFeedback = feedback != null,
+                hasNote = hasNote,
+                hasTextNote = hasTextNote,
+                onFeedbackClick = { dialog -> menuExpanded = false; visibleDialog = dialog },
+                onShare = onShare
             )
-            if (feedback != null) {
-                HorizontalDivider()
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                ) {
-                    QuestionFeedbackButtons(feedback, onButtonClick = { menuExpanded = false })
-                }
-            }
+        }
+        if (feedback != null) {
+            QuestionFeedbackDialogs(
+                feedback = feedback,
+                visibleDialog = visibleDialog,
+                onDialogDismiss = { visibleDialog = null; dotsVersion++ },
+                onNoteChanged = { dotsVersion++ }
+            )
+        }
+    }
+}
+
+/** 1.2.80-fix: the overflow menu's items, extracted so
+ * [QuestionCardOverflowButton] stays under detekt's LongMethod
+ * cap after the dialog state moved above the menu. The share
+ * item and the feedback row behave exactly as before; the
+ * feedback buttons only report taps — the dialogs live at
+ * card level in [QuestionFeedbackDialogs]. */
+@Composable
+private fun QuestionOverflowMenuContent(
+    hasFeedback: Boolean,
+    hasNote: Boolean,
+    hasTextNote: Boolean,
+    onFeedbackClick: (FeedbackDialog) -> Unit,
+    onShare: () -> Unit
+) {
+    DropdownMenuItem(
+        text = { Text("مشاركة السؤال") },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Share,
+                contentDescription = null,
+                tint = brandInk()
+            )
+        },
+        onClick = onShare
+    )
+    if (hasFeedback) {
+        HorizontalDivider()
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+        ) {
+            QuestionFeedbackButtons(
+                hasNote = hasNote,
+                hasTextNote = hasTextNote,
+                onReportClick = { onFeedbackClick(FeedbackDialog.REPORT) },
+                onVoiceNoteClick = { onFeedbackClick(FeedbackDialog.VOICE_NOTE) },
+                onTextNoteClick = { onFeedbackClick(FeedbackDialog.TEXT_NOTE) }
+            )
         }
     }
 }

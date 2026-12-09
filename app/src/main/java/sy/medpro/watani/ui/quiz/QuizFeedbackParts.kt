@@ -62,7 +62,6 @@ import sy.medpro.watani.data.QUESTION_REPORT_MAX_COMMENT_CHARS
 import sy.medpro.watani.data.QuestionReportReason
 import sy.medpro.watani.data.QuestionReportsStore
 import sy.medpro.watani.data.QuestionReportsSync
-import sy.medpro.watani.data.TextNoteStore
 import sy.medpro.watani.data.VoiceNotePlayer
 import sy.medpro.watani.data.VoiceNoteRecorder
 import sy.medpro.watani.data.VoiceNoteStore
@@ -96,32 +95,29 @@ import java.io.File
  *   The note icon shows the same dot when a note exists.
  */
 
+/**
+ * 1.2.80-fix: buttons only — the three dialogs' state used to
+ * live here, but this composable's only call site is INSIDE the
+ * question card's DropdownMenu, so closing the menu destroyed
+ * the dialog state (the dialog never opened) and composing an
+ * AlertDialog inside a Popup that closes in the same frame
+ * crashed the app (BadTokenException). The state now lives in
+ * [QuestionCardOverflowButton] and the dialogs render at card
+ * level in [QuestionFeedbackDialogs]; these buttons only report
+ * taps through their callbacks. The saved-note dots arrive as
+ * plain values, refreshed by the owner when a dialog closes or
+ * a note is saved/deleted.
+ */
 @Composable
 internal fun QuestionFeedbackButtons(
-    feedback: QuestionFeedbackContext,
-    // 1.2.80: optional hook fired when any of the three buttons is
-    // tapped — the question card's overflow menu passes a lambda
-    // that closes the menu, so the dialog it opens is not left
-    // sitting behind an open menu. Default no-op: every other
-    // call site is unaffected.
-    onButtonClick: () -> Unit = {}
+    hasNote: Boolean,
+    hasTextNote: Boolean,
+    onReportClick: () -> Unit,
+    onVoiceNoteClick: () -> Unit,
+    onTextNoteClick: () -> Unit
 ) {
-    val context = LocalContext.current
-    val store = remember(feedback.questionKey) { VoiceNoteStore(context) }
-    // A dot on the mic when this question already has a saved
-    // (local) voice note — the student sees at a glance that he
-    // recorded something here. Refreshed when the dialog closes
-    // or a note is saved/deleted inside it.
-    var hasNote by remember(feedback.questionKey) { mutableStateOf(store.hasNote(feedback.questionKey)) }
-    // 1.2.76: the written note, same pattern — its own store,
-    // its own dot on its own button, refreshed the same way.
-    val textStore = remember(feedback.questionKey) { TextNoteStore(context) }
-    var hasTextNote by remember(feedback.questionKey) { mutableStateOf(textStore.hasNote(feedback.questionKey)) }
-    var showReport by remember(feedback.questionKey) { mutableStateOf(false) }
-    var showVoiceNote by remember(feedback.questionKey) { mutableStateOf(false) }
-    var showTextNote by remember(feedback.questionKey) { mutableStateOf(false) }
     IconButton(
-        onClick = { onButtonClick(); showReport = true },
+        onClick = onReportClick,
         modifier = Modifier.size(32.dp)
     ) {
         Icon(
@@ -136,38 +132,15 @@ internal fun QuestionFeedbackButtons(
         icon = Icons.Default.Mic,
         contentDescription = if (hasNote) "ملاحظة صوتية محفوظة على هذا السؤال" else "ملاحظة صوتية على هذا السؤال",
         hasDot = hasNote,
-        onClick = { onButtonClick(); showVoiceNote = true }
+        onClick = onVoiceNoteClick
     )
     Spacer(modifier = Modifier.width(4.dp))
     FeedbackDotButton(
         icon = Icons.Default.NoteAlt,
         contentDescription = if (hasTextNote) "ملاحظة كتابية محفوظة على هذا السؤال" else "ملاحظة كتابية على هذا السؤال",
         hasDot = hasTextNote,
-        onClick = { onButtonClick(); showTextNote = true }
+        onClick = onTextNoteClick
     )
-    if (showReport) {
-        QuestionReportDialog(feedback = feedback, onDismiss = { showReport = false })
-    }
-    if (showVoiceNote) {
-        QuestionVoiceNoteDialog(
-            feedback = feedback,
-            onDismiss = {
-                hasNote = store.hasNote(feedback.questionKey)
-                showVoiceNote = false
-            },
-            onNoteChanged = { hasNote = store.hasNote(feedback.questionKey) }
-        )
-    }
-    if (showTextNote) {
-        QuestionTextNoteDialog(
-            feedback = feedback,
-            onDismiss = {
-                hasTextNote = textStore.hasNote(feedback.questionKey)
-                showTextNote = false
-            },
-            onNoteChanged = { hasTextNote = textStore.hasNote(feedback.questionKey) }
-        )
-    }
 }
 
 /** One 32dp feedback button with a dot when something is saved
@@ -213,7 +186,7 @@ private enum class ReportSendState { IDLE, SENDING, SENT, SAVED_PENDING }
 // the comment field + the send states); splitting it would
 // scatter one dialog across several composables for no gain.
 @Suppress("LongMethod", "CyclomaticComplexMethod")
-private fun QuestionReportDialog(feedback: QuestionFeedbackContext, onDismiss: () -> Unit) {
+internal fun QuestionReportDialog(feedback: QuestionFeedbackContext, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var reason by remember { mutableStateOf(QuestionReportReason.WRONG_ANSWER) }
@@ -350,7 +323,7 @@ private enum class VoiceNoteStage { IDLE, RECORDING, REVIEW, SAVED, EXISTING, FA
 // and a recorder - its branches are the machine itself, not
 // extractable logic; splitting it would scatter the state.
 @Suppress("LongMethod", "CyclomaticComplexMethod")
-private fun QuestionVoiceNoteDialog(
+internal fun QuestionVoiceNoteDialog(
     feedback: QuestionFeedbackContext,
     onDismiss: () -> Unit,
     onNoteChanged: () -> Unit = {}
@@ -693,4 +666,41 @@ private fun finishVoiceRecording(
         return
     }
     onFile(file, seconds.coerceAtMost(sy.medpro.watani.data.VOICE_NOTE_MAX_SECONDS))
+}
+
+/** 1.2.80-fix: which feedback dialog the card shows, if any.
+ * Owned by [QuestionCardOverflowButton] — above the overflow
+ * menu, so closing the menu can never destroy it. */
+internal enum class FeedbackDialog { REPORT, VOICE_NOTE, TEXT_NOTE }
+
+/** 1.2.80-fix: the three feedback dialogs, rendered as siblings
+ * of the overflow menu's DropdownMenu at card level — never
+ * inside the menu's Popup. Closing the menu therefore cannot
+ * destroy their state (the 1.2.80 crash: an AlertDialog composed
+ * inside a Popup that closes in the same frame). The dialogs
+ * themselves are unchanged. */
+@Composable
+internal fun QuestionFeedbackDialogs(
+    feedback: QuestionFeedbackContext,
+    visibleDialog: FeedbackDialog?,
+    onDialogDismiss: (FeedbackDialog) -> Unit,
+    onNoteChanged: (FeedbackDialog) -> Unit
+) {
+    if (visibleDialog == FeedbackDialog.REPORT) {
+        QuestionReportDialog(feedback = feedback, onDismiss = { onDialogDismiss(FeedbackDialog.REPORT) })
+    }
+    if (visibleDialog == FeedbackDialog.VOICE_NOTE) {
+        QuestionVoiceNoteDialog(
+            feedback = feedback,
+            onDismiss = { onDialogDismiss(FeedbackDialog.VOICE_NOTE) },
+            onNoteChanged = { onNoteChanged(FeedbackDialog.VOICE_NOTE) }
+        )
+    }
+    if (visibleDialog == FeedbackDialog.TEXT_NOTE) {
+        QuestionTextNoteDialog(
+            feedback = feedback,
+            onDismiss = { onDialogDismiss(FeedbackDialog.TEXT_NOTE) },
+            onNoteChanged = { onNoteChanged(FeedbackDialog.TEXT_NOTE) }
+        )
+    }
 }
