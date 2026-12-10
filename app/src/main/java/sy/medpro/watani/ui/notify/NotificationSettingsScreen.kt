@@ -89,7 +89,6 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
         ) {
             NotificationDailySection(state)
             NotificationLockSection(state)
-            NotificationEyeSection()
 
             if (state.deniedNote) {
                 Text(

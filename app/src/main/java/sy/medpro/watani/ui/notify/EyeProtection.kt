@@ -35,11 +35,13 @@ import sy.medpro.watani.ui.theme.brandInk
 // وتعيد ضبط الدورة. التصميم الرخيص (SUBJECT_ENTRY_LAG.md §7):
 // كوروتين واحد، لا تنقّل، لا AlarmManager/WorkManager، وعدّاد الثواني
 // يحدّث نص المؤقت وحده — لا إعادة رسم للشاشة تحته.
-// 1.2.81: نُقلت من داخل الأسئلة (ui.quiz) إلى هنا — المفتاح صار في
-// شاشة «الإشعارات والتذكير»، والتذكير يشتغل على مستوى التطبيق كله
-// من MainActivity، وين ما كان الطالب، مو بس داخل الأسئلة. زر العين
-// في أعلى شاشة الكويز أُلغي. الأداة اليدوية في «ركن العناية»
-// (SelfCareBody) منفصلة وتبقى كما هي.
+// 1.2.81: نُقلت من داخل الأسئلة (ui.quiz) إلى هنا — والتذكير
+// يشتغل على مستوى التطبيق كله من MainActivity، وين ما كان
+// الطالب، مو بس داخل الأسئلة. زر العين في أعلى شاشة الكويز
+// أُلغي. المفتاح نفسه صار صفًا مباشرًا بمفتاح في مجموعة
+// «الأدوات» في الدرج، فوق «الوضع الليلي» (بأمر الدكتور —
+// مكانه في «الإشعارات والتذكير» كان خطأ). الأداة اليدوية
+// في «ركن العناية» (SelfCareBody) منفصلة وتبقى كما هي.
 // لا يناسبها ReminderScheduler: ذاك منبّهات AlarmManager لإشعارات
 // نظام تصل والتطبيق مغلق؛ هذا تذكير داخل التطبيق أثناء استخدامه.
 
@@ -71,6 +73,34 @@ internal object EyeProtectionPrefs {
             .putBoolean(EYE_PROTECTION_ENABLED_KEY, enabled)
             .apply()
     }
+}
+
+/**
+ * The eye toggle's live value for a switch that lives outside
+ * the reminder itself (the drawer «الأدوات» row, 1.2.81): reads
+ * the same `eye_protection_enabled` key and re-reads it on
+ * every write, so the switch always shows the pref's value.
+ */
+@Composable
+internal fun rememberEyeProtectionEnabled(): Boolean {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(EyeProtectionPrefs.isEnabled(context)) }
+    // Same listener shape as rememberEyeProtectionState: a write
+    // from the drawer switch (or anywhere else) reaches every
+    // live reader — the pref file is the single source of truth.
+    DisposableEffect(context) {
+        val prefs = context.getSharedPreferences(EYE_PROTECTION_PREFS_NAME, Context.MODE_PRIVATE)
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == EYE_PROTECTION_ENABLED_KEY) {
+                enabled = EyeProtectionPrefs.isEnabled(context)
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose {
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }
+    return enabled
 }
 
 /**

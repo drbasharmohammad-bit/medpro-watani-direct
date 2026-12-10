@@ -2,6 +2,7 @@ package sy.medpro.watani.proofs1281
 
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
@@ -27,22 +28,23 @@ import sy.medpro.watani.data.CaseTestDto
 import sy.medpro.watani.data.ClinicalCaseDto
 import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.ui.cases.CasePlayerScreen
+import sy.medpro.watani.ui.host.DrawerHost
 import sy.medpro.watani.ui.notify.EyeProtectionBreakOverlay
 import sy.medpro.watani.ui.notify.EyeProtectionPrefs
 import sy.medpro.watani.ui.notify.EyeProtectionState
-import sy.medpro.watani.ui.notify.NotificationSettingsScreen
 import sy.medpro.watani.ui.quiz.QuizScreenTopBar
 import sy.medpro.watani.ui.quiz.rememberQuizSessionState
+import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.theme.WataniTheme
 
 /**
  * Build 1.2.81 visual proofs on the real app (emulator), one per
  * changed screen, each judged by eye from its screenshot:
  *
- *  - 1) Settings «الإشعارات والتذكير»: the third section
- *    «راحة العينين» with the «راحة العينين (20-20-20)» toggle —
- *    the toggle is switched ON in the test (the shared
- *    `eye_protection_enabled` key) and the shot shows it enabled.
+ *  - 1) The drawer «الأدوات» group: the «راحة العينين» row
+ *    above «الوضع الليلي» with its Switch — the switch is
+ *    turned ON in the test (the shared `eye_protection_enabled`
+ *    key) and the shot shows the Tools group with it enabled.
  *  - 2) Any quiz top bar: the production [QuizScreenTopBar] with
  *    a real session — the highlight and reference icons are
  *    there, the 1.2.77 «حماية العينين» eye button is gone.
@@ -111,45 +113,52 @@ class Release1281ProofTest {
         // app's prefs survive reinstalls): start from the toggle
         // OFF, so the click below always flips OFF -> ON.
         EyeProtectionPrefs.setEnabled(instrumentation.targetContext, false)
+        // The eye switch's production home (1.2.81, owner order):
+        // a direct row in the drawer's «الأدوات» group, above
+        // «الوضع الليلي» — NOT the «الإشعارات والتذكير» screen.
+        // The test's onDrawerAction mirrors the production
+        // drawerTitleAction branch for this title: one toggle of
+        // the shared pref, drawer stays open.
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
-                NotificationSettingsScreen(onBack = {})
+                Box {
+                    DrawerHost(
+                        drawerOpen = true,
+                        themeMode = ThemeMode.LIGHT,
+                        girlMode = false,
+                        onCloseDrawer = {},
+                        onDrawerAction = { title ->
+                            if (title == "راحة العينين") {
+                                EyeProtectionPrefs.setEnabled(
+                                    instrumentation.targetContext,
+                                    !EyeProtectionPrefs.isEnabled(instrumentation.targetContext)
+                                )
+                            }
+                        }
+                    )
+                }
             }
         }
-        // The eye section is third, below the fold: scroll to it.
-        composeRule.onNodeWithText("راحة العينين (20-20-20)").performScrollTo()
+        // The «الأدوات» group starts collapsed (only «الدراسة»
+        // is expanded): open it, then the eye row is there,
+        // above night mode.
+        composeRule.onNodeWithText("الأدوات").performClick()
         composeRule.onNodeWithText("راحة العينين").assertIsDisplayed()
-        composeRule.onNodeWithText("راحة العينين (20-20-20)").assertIsDisplayed()
-        // The Switch sits in the same Row as the card's «معطّل»
-        // label: bringing the LAST «معطّل» label on screen (the
-        // eye card's — it renders last) guarantees the eye Switch
-        // itself is visible before the click lands. Run 2 failed
-        // here: the click went to the Switch while it was still
-        // below the fold, so the tap was dropped silently, no
-        // pref was ever written, and the wait below timed out.
-        val disabledLabels = composeRule.onAllNodesWithText("معطّل")
-        val disabledCount = disabledLabels.fetchSemanticsNodes().size
-        assertTrue("expected at least one disabled toggle", disabledCount > 0)
-        disabledLabels[disabledCount - 1].performScrollTo()
-
-        // The eye switch is the last toggleable in the screen
-        // (the eye section renders last in the column; every
-        // toggle on this screen is a Switch): turn it on through
-        // the production toggle and prove it flips.
+        composeRule.onNodeWithText("الوضع الليلي").assertIsDisplayed()
+        // The eye switch is the first toggleable in the expanded
+        // Tools group (eye row, then night mode, then Girl).
         val switches = composeRule.onAllNodes(isToggleable())
         val switchCount = switches.fetchSemanticsNodes().size
-        val eyeSwitch = switches[switchCount - 1]
+        assertTrue("expected the three Tools switches", switchCount == 3)
+        val eyeSwitch = switches[0]
         eyeSwitch.assertIsDisplayed()
         eyeSwitch.performClick()
         // The shared pref is the feature's source of truth (the
         // exact key the app-wide reminder reads): wait for the
-        // click to land there, instead of counting «مفعّل»
-        // labels across the whole screen.
+        // click to land there.
         composeRule.waitUntil(timeoutMillis = 10_000) {
             EyeProtectionPrefs.isEnabled(instrumentation.targetContext)
         }
-        composeRule.onNodeWithText("راحة العينين (20-20-20)").performScrollTo()
-        composeRule.onAllNodesWithText("مفعّل").assertCountEquals(1)
         shoot("1281_1_settings_eye.png")
     }
 
