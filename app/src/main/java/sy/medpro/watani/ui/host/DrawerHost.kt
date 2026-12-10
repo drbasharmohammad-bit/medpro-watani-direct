@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.Biotech
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Campaign
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.LocalHospital
@@ -56,6 +58,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -258,7 +261,12 @@ internal val drawerGroups = listOf(
         "محطات OSCE",
         "القلب والإصغاء",
         "غرفة الطوارئ",
-        "المختبرات وغازات الدم"
+        "المختبرات وغازات الدم",
+        // 1.2.83 — the four new server-driven investigation tools.
+        "المحقّق الشرعيّ",
+        "محقّق الأوبئة",
+        "كاشف السموم",
+        "اعثر على الآفة"
     ),
     "الأدوات" to listOf(
         "مركز الإعلانات",
@@ -422,6 +430,11 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "القلب والإصغاء" to Icons.Default.MonitorHeart,
     "غرفة الطوارئ" to Icons.Default.LocalHospital,
     "المختبرات وغازات الدم" to Icons.Default.Science,
+    // 1.2.83 — the four new server-driven investigation tools.
+    "المحقّق الشرعيّ" to Icons.Default.Search,
+    "محقّق الأوبئة" to Icons.Default.Hub,
+    "كاشف السموم" to Icons.Default.Biotech,
+    "اعثر على الآفة" to Icons.Default.ZoomIn,
     "سياسة الخصوصية والشروط" to Icons.Default.Policy
 )
 

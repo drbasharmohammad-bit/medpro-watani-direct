@@ -200,9 +200,11 @@ class DavidsonStore(context: Context, val track: DavTrack = DavTrack.DAVIDSON) {
 
     /** The published content manifest, fetched once per
      * revalidation round (build 1.2.59): per-path size +
-     * sha256[:16] — the cheap freshness truth for figures. */
+     * sha256[:16] — the cheap freshness truth for figures.
+     * 1.2.83 (§2): from the gateway (GET /v1/manifest, Bearer
+     * token), never from the public manifest.json again. */
     private fun loadContentManifest(): Map<String, DavidsonManifestEntryDto> {
-        val text = fetch(DavidsonAccess.CONTENT_MANIFEST_URL) ?: return emptyMap()
+        val text = GatewayManifestFetch.fetchManifestTextBlocking(appContext) ?: return emptyMap()
         return runCatching {
             moshi.adapter(DavidsonManifestDto::class.java).fromJson(text)?.files.orEmpty()
         }.getOrDefault(emptyMap())

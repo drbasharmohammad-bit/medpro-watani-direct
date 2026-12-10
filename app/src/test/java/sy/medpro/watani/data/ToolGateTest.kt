@@ -44,9 +44,10 @@ class ToolGateTest {
     @Test
     fun registryCoversTheEighteenToolsUniquely() {
         // 1.2.82: the three mistakes tools merged into one «أخطائي».
-        assertEquals(18, ToolGate.TOOLS.size)
-        assertEquals(18, ToolGate.TOOLS.map { it.id }.toSet().size)
-        assertEquals(18, ToolGate.TOOLS.map { it.title }.toSet().size)
+        // 1.2.83: the four new server-driven tools join the registry.
+        assertEquals(22, ToolGate.TOOLS.size)
+        assertEquals(22, ToolGate.TOOLS.map { it.id }.toSet().size)
+        assertEquals(22, ToolGate.TOOLS.map { it.title }.toSet().size)
         // The two tiles that used to be hard-gated are tools now.
         assertNotNull(ToolGate.byTitle("أخطائي"))
         assertNotNull(ToolGate.byTitle("محاكاة الامتحان"))
@@ -80,5 +81,30 @@ class ToolGateTest {
         assertTrue(ToolGate.TOOLS.none { it.id == "flashcards" })
         assertTrue(ToolGate.TOOLS.none { it.id == "mistakes_bank" })
         assertTrue(ToolGate.TOOLS.none { it.id == "history" })
+    }
+
+    @Test
+    fun newToolsAreRegisteredAndRadiologyIsFreeForever() {
+        // 1.2.83: the four server-driven tools.
+        assertNotNull(ToolGate.byTitle("المحقّق الشرعيّ"))
+        assertNotNull(ToolGate.byTitle("محقّق الأوبئة"))
+        assertNotNull(ToolGate.byTitle("كاشف السموم"))
+        assertNotNull(ToolGate.byTitle("اعثر على الآفة"))
+        assertEquals(ToolUsageKind.COMPLETION, ToolGate.byId("tool_forensic")!!.usageKind)
+        assertEquals(ToolUsageKind.COMPLETION, ToolGate.byId("tool_outbreak")!!.usageKind)
+        assertEquals(ToolUsageKind.COMPLETION, ToolGate.byId("tool_poison")!!.usageKind)
+        // Radiology is FREE FOREVER: never locked, at any use count.
+        val radiology = ToolGate.byId("tool_radiology")!!
+        assertTrue(radiology.freeForever)
+        assertEquals(
+            ToolGate.Access.ALLOW,
+            ToolGate.decideFor(radiology, 10_000, freeLimit = 10, activated = false).access
+        )
+        // The other three tools still lock at the limit.
+        val forensic = ToolGate.byId("tool_forensic")!!
+        assertEquals(
+            ToolGate.Access.LOCKED,
+            ToolGate.decideFor(forensic, 10, freeLimit = 10, activated = false).access
+        )
     }
 }

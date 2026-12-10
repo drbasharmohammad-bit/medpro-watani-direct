@@ -1,0 +1,411 @@
+package sy.medpro.watani.data
+
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
+import java.security.MessageDigest
+import sy.medpro.watani.security.NetworkFactory
+
+/**
+ * 1.2.83 — server-driven tools content (tools-content-format v1.0).
+ *
+ * NO case content is hard-coded in the APK: every case is a JSON
+ * file under `tools/` on watani-content, listed in
+ * `tools/index.json` with sha256 + size. The app syncs the index,
+ * downloads only changed files, verifies each sha256, and plays
+ * everything offline afterwards. Adding a case is a content
+ * deploy only — no app update (format §6).
+ *
+ * Moshi DTOs mirror the format exactly; unknown fields are
+ * ignored, so a future format 1.1 stays readable. Nullable
+ * everywhere a source may omit a field — never a guessed value.
+ */
+
+// ------------------------------------------------------------------
+// tools/index.json
+// ------------------------------------------------------------------
+
+@JsonClass(generateAdapter = true)
+data class ToolsIndexDto(
+    @Json(name = "format_version") val formatVersion: String?,
+    @Json(name = "generated") val generated: String?,
+    @Json(name = "tools") val tools: Map<String, ToolsIndexToolDto>?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolsIndexToolDto(
+    @Json(name = "title_ar") val titleAr: String?,
+    @Json(name = "status") val status: String?,
+    @Json(name = "version") val version: Int?,
+    @Json(name = "case_count") val caseCount: Int?,
+    @Json(name = "files") val files: List<ToolsIndexFileDto>?,
+    @Json(name = "note") val note: String?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolsIndexFileDto(
+    @Json(name = "id") val id: String?,
+    @Json(name = "path") val path: String?,
+    @Json(name = "sha256") val sha256: String?,
+    @Json(name = "size") val size: Long?
+)
+
+// ------------------------------------------------------------------
+// One case (all four tools share this envelope)
+// ------------------------------------------------------------------
+
+@JsonClass(generateAdapter = true)
+data class ToolSourceDto(
+    @Json(name = "text") val text: String?,
+    @Json(name = "title") val title: String?,
+    @Json(name = "authors") val authors: String?,
+    @Json(name = "publisher") val publisher: String?,
+    @Json(name = "doi") val doi: String?,
+    @Json(name = "url") val url: String?,
+    @Json(name = "licence") val licence: String?,
+    @Json(name = "rid") val rid: String?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolSeriesPointDto(
+    @Json(name = "label") val label: String?,
+    @Json(name = "count") val count: Int?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolInteractionDto(
+    @Json(name = "type") val type: String?,
+    @Json(name = "data_text") val dataText: String?,
+    @Json(name = "series") val series: List<ToolSeriesPointDto>?,
+    @Json(name = "series_complete") val seriesComplete: Boolean?,
+    @Json(name = "note") val note: String?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolVitalsDto(
+    @Json(name = "text") val text: String?,
+    @Json(name = "status") val status: String?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolStepDto(
+    @Json(name = "n") val n: Int?,
+    @Json(name = "title") val title: String?,
+    @Json(name = "evidence") val evidence: String?,
+    @Json(name = "question") val question: String?,
+    @Json(name = "options") val options: List<String>?,
+    @Json(name = "correct_index") val correctIndex: Int?,
+    @Json(name = "why") val why: String?,
+    @Json(name = "points") val points: Int?,
+    @Json(name = "interaction") val interaction: ToolInteractionDto?,
+    @Json(name = "vitals") val vitals: ToolVitalsDto?,
+    @Json(name = "deterioration_on_wrong") val deteriorationOnWrong: String?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolFinalPersonDto(
+    @Json(name = "who") val who: String?,
+    @Json(name = "options") val options: List<String>?,
+    @Json(name = "correct_index") val correctIndex: Int?,
+    @Json(name = "why") val why: String?,
+    @Json(name = "points") val points: Int?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolFinalCardDto(
+    @Json(name = "label") val label: String?,
+    @Json(name = "options") val options: List<String>?,
+    @Json(name = "correct_index") val correctIndex: Int?,
+    @Json(name = "why") val why: String?,
+    @Json(name = "points") val points: Int?,
+    @Json(name = "dose_value") val doseValue: String?,
+    @Json(name = "dose_note") val doseNote: String?,
+    @Json(name = "dose_status") val doseStatus: String?,
+    @Json(name = "dual") val dual: Boolean?,
+    @Json(name = "persons") val persons: List<ToolFinalPersonDto>?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolFinalDto(
+    @Json(name = "cause") val cause: ToolFinalCardDto?,
+    @Json(name = "manner") val manner: ToolFinalCardDto?,
+    @Json(name = "weapon") val weapon: ToolFinalCardDto?,
+    @Json(name = "source") val source: ToolFinalCardDto?,
+    @Json(name = "route") val route: ToolFinalCardDto?,
+    @Json(name = "control") val control: ToolFinalCardDto?,
+    @Json(name = "poison") val poison: ToolFinalCardDto?,
+    @Json(name = "antidote") val antidote: ToolFinalCardDto?,
+    @Json(name = "dose") val dose: ToolFinalCardDto?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolRequestDto(
+    @Json(name = "age") val age: Int?,
+    @Json(name = "sex") val sex: String?,
+    @Json(name = "story") val story: String?,
+    @Json(name = "modality") val modality: String?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolImageDto(
+    @Json(name = "file") val file: String?,
+    @Json(name = "source_url") val sourceUrl: String?,
+    @Json(name = "downloaded") val downloaded: Boolean?,
+    @Json(name = "width") val width: Int?,
+    @Json(name = "height") val height: Int?,
+    @Json(name = "sha256") val sha256: String?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolTargetDto(
+    @Json(name = "description") val description: String?,
+    @Json(name = "hit_zone") val hitZone: String?,
+    @Json(name = "confidence") val confidence: String?,
+    @Json(name = "hit_zone_status") val hitZoneStatus: String?,
+    @Json(name = "x") val x: Double?,
+    @Json(name = "y") val y: Double?,
+    @Json(name = "r") val r: Double?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolPointsDto(
+    @Json(name = "tap_first") val tapFirst: Int?,
+    @Json(name = "tap_second") val tapSecond: Int?,
+    @Json(name = "diagnosis") val diagnosis: Int?,
+    @Json(name = "max") val max: Int?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolCaseImageDto(
+    @Json(name = "figure") val figure: String?,
+    @Json(name = "description") val description: String?,
+    @Json(name = "usage") val usage: String?,
+    @Json(name = "file") val file: String?,
+    @Json(name = "status") val status: String?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolCaseDto(
+    @Json(name = "format_version") val formatVersion: String?,
+    @Json(name = "tool") val tool: String?,
+    @Json(name = "id") val id: String?,
+    @Json(name = "number") val number: Int?,
+    @Json(name = "slug") val slug: String?,
+    @Json(name = "title") val title: String?,
+    @Json(name = "intro") val intro: String?,
+    @Json(name = "source") val source: ToolSourceDto?,
+    @Json(name = "attribution") val attribution: String?,
+    @Json(name = "content_warning") val contentWarning: String?,
+    @Json(name = "steps") val steps: List<ToolStepDto>?,
+    @Json(name = "final") val final: ToolFinalDto?,
+    @Json(name = "reveal") val reveal: String?,
+    @Json(name = "reveal_url") val revealUrl: String?,
+    @Json(name = "gaps") val gaps: List<String>?,
+    @Json(name = "max_points") val maxPoints: Int?,
+    @Json(name = "review_status") val reviewStatus: String?,
+    @Json(name = "permission_status") val permissionStatus: String?,
+    @Json(name = "manner_not_asked") val mannerNotAsked: String?,
+    @Json(name = "deterioration_map") val deteriorationMap: String?,
+    @Json(name = "images") val images: List<ToolCaseImageDto>?,
+    @Json(name = "request") val request: ToolRequestDto?,
+    @Json(name = "image") val image: ToolImageDto?,
+    @Json(name = "annotated_image") val annotatedImage: ToolImageDto?,
+    @Json(name = "target") val target: ToolTargetDto?,
+    @Json(name = "options") val options: List<String>?,
+    @Json(name = "correct_index") val correctIndex: Int?,
+    @Json(name = "why") val why: String?,
+    @Json(name = "points") val points: ToolPointsDto?,
+    @Json(name = "free_forever") val freeForever: Boolean?
+)
+
+/** The four server-driven tools, keyed exactly as in tools/index.json. */
+enum class NewToolKind(val key: String, val titleAr: String) {
+    FORENSIC("forensic", "المحقّق الشرعيّ"),
+    OUTBREAK("outbreak", "محقّق الأوبئة"),
+    POISON("poison", "كاشف السموم"),
+    RADIOLOGY("radiology", "اعثر على الآفة");
+
+    companion object {
+        fun fromKey(key: String?): NewToolKind? =
+            entries.firstOrNull { it.key == key }
+    }
+}
+
+/** Pure parsing + validation + sync planning for the tools content. */
+object ToolsContent {
+
+    const val INDEX_PATH = "tools/index.json"
+    const val FORMAT_VERSION = "1.0"
+
+    private val indexAdapter = NetworkFactory.moshi.adapter(ToolsIndexDto::class.java)
+    private val caseAdapter = NetworkFactory.moshi.adapter(ToolCaseDto::class.java)
+
+    fun parseIndex(json: String): ToolsIndexDto? =
+        runCatching { indexAdapter.fromJson(json) }.getOrNull()
+
+    fun parseCase(json: String): ToolCaseDto? =
+        runCatching { caseAdapter.fromJson(json) }.getOrNull()
+
+    fun sha256Hex(bytes: ByteArray): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+        val out = StringBuilder(digest.size * 2)
+        for (b in digest) out.append(String.format("%02x", b))
+        return out.toString()
+    }
+
+    /**
+     * Which index files still need downloading: missing locally, or
+     * the local sha256 differs. [localSha] maps server path ->
+     * sha256 of the file on disk. Only `live` tools are synced.
+     */
+    fun planSync(
+        remote: ToolsIndexDto,
+        localSha: Map<String, String>
+    ): List<ToolsIndexFileDto> {
+        val wanted = mutableListOf<ToolsIndexFileDto>()
+        for ((_, tool) in remote.tools.orEmpty()) {
+            if (tool.status != "live") continue
+            for (file in tool.files.orEmpty()) {
+                val path = file.path
+                val sha = file.sha256
+                if (path.isNullOrBlank() || sha.isNullOrBlank()) continue
+                if (localSha[path] != sha) wanted.add(file)
+            }
+        }
+        return wanted
+    }
+
+    /** Local sha map for [planSync], from a parsed local index + disk presence. */
+    fun localShaMap(
+        localIndex: ToolsIndexDto?,
+        existsOnDisk: (String) -> Boolean
+    ): Map<String, String> {
+        val map = mutableMapOf<String, String>()
+        for ((_, tool) in localIndex?.tools.orEmpty()) {
+            for (file in tool.files.orEmpty()) {
+                val path = file.path
+                val sha = file.sha256
+                if (!path.isNullOrBlank() && !sha.isNullOrBlank() && existsOnDisk(path)) {
+                    map[path] = sha
+                }
+            }
+        }
+        return map
+    }
+
+    /** Structural validation of one parsed case — returns error strings, empty = valid. */
+    fun validateCase(c: ToolCaseDto): List<String> {
+        val errors = mutableListOf<String>()
+        if (c.tool.isNullOrBlank() || NewToolKind.fromKey(c.tool) == null) {
+            errors.add("tool غير معروف: ${c.tool}")
+        }
+        if (c.id.isNullOrBlank()) errors.add("id مفقود")
+        if (c.title.isNullOrBlank()) errors.add("title مفقود")
+        if (c.maxPoints == null) errors.add("max_points مفقود")
+        when (c.tool) {
+            "forensic", "outbreak", "poison" -> validateStepCase(c, errors)
+            "radiology" -> validateRadiologyCase(c, errors)
+        }
+        return errors
+    }
+
+    private fun validateStepCase(c: ToolCaseDto, errors: MutableList<String>) {
+        val steps = c.steps
+        if (steps.isNullOrEmpty()) {
+            errors.add("steps فارغة")
+            return
+        }
+        for (step in steps) {
+            val options = step.options
+            if (options.isNullOrEmpty()) {
+                errors.add("خطوة ${step.n}: بلا خيارات")
+            } else if (step.correctIndex == null || step.correctIndex !in options.indices) {
+                errors.add("خطوة ${step.n}: correct_index خارج الخيارات")
+            }
+            if (step.question.isNullOrBlank()) errors.add("خطوة ${step.n}: بلا سؤال")
+        }
+        val final = c.final
+        if (final == null) {
+            errors.add("final مفقود")
+            return
+        }
+        val cards = listOfNotNull(
+            final.cause, final.manner, final.weapon,
+            final.source, final.route, final.control,
+            final.poison, final.antidote, final.dose
+        )
+        if (cards.isEmpty()) errors.add("final بلا بطاقات")
+        for (card in cards) validateFinalCard(card, errors)
+        if (c.reveal.isNullOrBlank()) errors.add("reveal مفقود")
+    }
+
+    private fun validateFinalCard(card: ToolFinalCardDto, errors: MutableList<String>) {
+        if (card.dual == true) {
+            val persons = card.persons
+            if (persons.isNullOrEmpty()) {
+                errors.add("بطاقة مزدوجة بلا أشخاص: ${card.label}")
+                return
+            }
+            for (person in persons) {
+                val options = person.options
+                if (options.isNullOrEmpty() || person.correctIndex == null ||
+                    person.correctIndex !in options.indices
+                ) {
+                    errors.add("بطاقة مزدوجة (${person.who}): خيارات/إجابة غير صالحة")
+                }
+            }
+            return
+        }
+        val options = card.options
+        if (options.isNullOrEmpty()) {
+            errors.add("بطاقة نهائية بلا خيارات: ${card.label}")
+        } else if (card.correctIndex == null || card.correctIndex !in options.indices) {
+            errors.add("بطاقة نهائية (${card.label}): correct_index خارج الخيارات")
+        }
+    }
+
+    private fun validateRadiologyCase(c: ToolCaseDto, errors: MutableList<String>) {
+        val options = c.options
+        if (options.isNullOrEmpty()) {
+            errors.add("خيارات التشخيص فارغة")
+        } else if (c.correctIndex == null || c.correctIndex !in options.indices) {
+            errors.add("correct_index خارج خيارات التشخيص")
+        }
+        if (c.image?.file.isNullOrBlank()) errors.add("ملف الصورة مفقود")
+        if (c.target == null) errors.add("target مفقود")
+        if (c.request == null) errors.add("request مفقود")
+        if (c.reveal.isNullOrBlank()) errors.add("reveal مفقود")
+    }
+
+    /**
+     * Expected max points from the format rules (§4.3), or null
+     * when the shape is unknown. A mismatch against the file's
+     * `max_points` means the content — not the player — is wrong.
+     */
+    fun expectedMaxPoints(c: ToolCaseDto): Int? {
+        return when (c.tool) {
+            "forensic", "outbreak", "poison" -> {
+                val final = c.final ?: return null
+                val steps = c.steps?.size ?: return null
+                val cards = listOfNotNull(
+                    final.cause, final.manner, final.weapon,
+                    final.source, final.route, final.control,
+                    final.poison, final.antidote, final.dose
+                )
+                var total = steps * 10
+                for (card in cards) total += card.points ?: 0
+                total
+            }
+            // Radiology has no `final` envelope — its max comes
+            // from the points table (tap_first + diagnosis, §4.3).
+            "radiology" -> c.points?.max
+            else -> null
+        }
+    }
+
+    /** A radiology hit zone is scorable only once pinned (x/y/r present). */
+    fun radiologyHitZonePinned(c: ToolCaseDto): Boolean {
+        val t = c.target ?: return false
+        return t.x != null && t.y != null && t.r != null &&
+            t.hitZoneStatus == "pinned"
+    }
+}

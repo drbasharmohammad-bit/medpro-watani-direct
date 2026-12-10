@@ -7,8 +7,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
-import retrofit2.Retrofit
-import retrofit2.converter.moshi.MoshiConverterFactory
 import kotlin.text.Charsets
 
 /**
@@ -46,21 +44,10 @@ class WataniManifestStore internal constructor(
     internal val host: WataniRepository
 ) {
 
-    private val retrofit = Retrofit.Builder()
-        .baseUrl(WataniApi.BASE_URL)
-        // D12: Retrofit's API calls are interactive traffic — the
-        // INTERACTIVE profile keeps a whole-call cap (45 s, the
-        // gateway client's long-standing discipline) as the F2
-        // hang protection for caller-waiting requests.
-        .client(
-            sy.medpro.watani.security.NetworkFactory.client(
-                sy.medpro.watani.security.NetworkFactory.Profile.INTERACTIVE
-            )
-        )
-        .addConverterFactory(MoshiConverterFactory.create(moshi))
-        .build()
-
-    private val api = retrofit.create(WataniApi::class.java)
+    // 1.2.83 (§2): the manifest no longer comes from a Retrofit
+    // call to the public manifest.json — [GatewayManifestFetch]
+    // fetches it from GET /v1/manifest with a Bearer token. The
+    // Retrofit instance that served the public manifest is gone.
 
     internal val prefs = context.getSharedPreferences("watani_downloaded_sections", Context.MODE_PRIVATE)
 
@@ -215,15 +202,20 @@ class WataniManifestStore internal constructor(
 
     suspend fun fetchManifest(): Result<ManifestResponse> = withContext(Dispatchers.IO) {
         try {
-            val response = api.getManifest()
-            if (response.isSuccessful && response.body() != null) {
-                val manifest = response.body()!!
-                saveManifestCache(manifest)
-                Result.success(manifest)
-            } else {
-                loadManifestCache()?.let { return@withContext Result.success(it) }
-                Result.failure(Exception("تعذر جلب الفهرس — تحقق من الاتصال وحاول مجددًا."))
+            // 1.2.83 (§2): the manifest comes from the gateway
+            // (GET /v1/manifest, Bearer token) — never from the
+            // public manifest.json again. On failure the on-disk
+            // cache is the fallback; there is no public fallback.
+            val text = GatewayManifestFetch.fetchManifestText(context)
+            if (text != null) {
+                val manifest = moshi.adapter(ManifestResponse::class.java).fromJson(text)
+                if (manifest != null) {
+                    saveManifestCache(manifest)
+                    return@withContext Result.success(manifest)
+                }
             }
+            loadManifestCache()?.let { return@withContext Result.success(it) }
+            Result.failure(Exception("تعذر جلب الفهرس — تحقق من الاتصال وحاول مجددًا."))
         } catch (e: Exception) {
             loadManifestCache()?.let { return@withContext Result.success(it) }
             Result.failure(Exception("تعذر الاتصال بخادم الفهرس — تحقق من الشبكة وحاول مجددًا.", e))

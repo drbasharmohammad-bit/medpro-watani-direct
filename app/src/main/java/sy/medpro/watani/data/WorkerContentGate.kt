@@ -43,14 +43,39 @@ object WorkerContentGate {
         // restricted class as questions/ — the gateway's
         // RESTRICTED_PREFIXES gained the same entry in the same round.
         "dawrat_sessions/",
-        // UWorld enrichment figures (1.2.63): R2-mirrored and
-        // gateway-served like the banks — the figure files alone
-        // (~4.8k) would push the Pages deployment past its 20,000-file
-        // ceiling, so only the media/ subtree is restricted; the
-        // uwenrich/*.json indexes stay on the public manifest path.
-        // The gateway's RESTRICTED_PREFIXES gained the same entry in
-        // the same round.
-        "uwenrich/media/"
+        // ─── GATING 1.2.83 (APP_CHANGE_SPEC §1) — mirror of the
+        // gateway's GATEWAY_PREFIXES. These prefixes were gateway-
+        // served since Stage A; 1.2.83 routes them through the
+        // gateway in the app too, so the app never fetches them
+        // directly from Pages again.
+        "davidson/",
+        "firstaid/",
+        "wadih/",
+        "uworlden/",
+        // Full prefix (replaces the media/-only carve-out below):
+        // the 14 uwenrich/*.json indexes move behind the gateway too.
+        "uwenrich/",
+        "booklets/",
+        "concept-images/",
+        "auscultation/",
+        "anki/",
+        "tips/",
+        // 1.2.83 — the four new server-driven tools live here
+        // (tools/index.json + case files + radiology images).
+        "tools/"
+    )
+
+    /**
+     * Restricted exact files (APP_CHANGE_SPEC §1): the section
+     * indexes that are the map to restricted content — they go
+     * through the gateway exactly like the prefixes above.
+     */
+    private val RESTRICTED_EXACT_FILES = listOf(
+        "concepts.json", "uworld.json", "cases.json", "cases_de.json",
+        "osce.json", "guide.json", "ddx.json", "reverse.json",
+        "questions.json", "questions_en.json", "auscultation.json",
+        "auscultation_ar.json", "ecg.json", "osce_procedures.json",
+        "dosing_drills.json", "courses.json"
     )
 
     // ------------------------------------------------------------------
@@ -70,9 +95,21 @@ object WorkerContentGate {
         // The dawrat_sessions index file (1.2.32): restricted exact
         // file on the gateway side too (RESTRICTED_EXACT there).
         if (!result) result = rel == "dawrat_sessions.json"
+        // 1.2.83 (§1): the restricted exact files (section indexes).
+        if (!result) result = RESTRICTED_EXACT_FILES.contains(rel)
         if (!result) result = RESTRICTED_PREFIXES.any { rel.startsWith(it) }
         return result
     }
+
+    /**
+     * 1.2.83 — radiology is FREE FOREVER (owner order; the
+     * Radiopaedia CC BY-NC-SA 3.0 licence forbids any paywall):
+     * served to ANY signed-in student even if `payment_mode`
+     * returns to `paid`. No activation check on radiology paths,
+     * in the app or on the gateway (mirror rule there).
+     */
+    fun isFreeForeverPath(rel: String): Boolean =
+        normalizeRelativePath(rel).startsWith("tools/radiology/")
 
     /**
      * True when opening/fetching [path] requires an ACTIVATION
@@ -108,7 +145,8 @@ object WorkerContentGate {
     fun isFreeForSignedIn(context: Context, rel: String): Boolean {
         val nationalOpen = FreeNationalStore.isActive(context) &&
             FreeNationalWindow.isNationalBankPath(rel)
-        return FreeBankSubjects.isFreeBankPath(rel) ||
+        return isFreeForeverPath(rel) ||
+            FreeBankSubjects.isFreeBankPath(rel) ||
             PaymentModeStore.isFree(context) || nationalOpen
     }
 

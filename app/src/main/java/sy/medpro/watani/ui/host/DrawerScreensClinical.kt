@@ -33,6 +33,10 @@ import sy.medpro.watani.ui.drawer.ContactScreen
 import sy.medpro.watani.ui.drawer.ExamSimulationScreen
 import sy.medpro.watani.ui.drawer.PrivacyPolicyScreen
 import sy.medpro.watani.ui.home.SupportScreen
+import sy.medpro.watani.ui.newtools.ForensicToolScreen
+import sy.medpro.watani.ui.newtools.OutbreakToolScreen
+import sy.medpro.watani.ui.newtools.PoisonToolScreen
+import sy.medpro.watani.ui.newtools.RadiologyToolScreen
 import sy.medpro.watani.ui.tips.TipsRootScreen
 
 @Composable
@@ -180,6 +184,12 @@ internal fun CalculatorsScreensHost(title: String, actions: DrawerScreensActions
             )
             "محاكاة المناوبة الليلية" -> NightShiftSimulatorScreen(onBack = { actions.onDrawerScreenChange("غرفة الطوارئ") })
             "محاكاة الامتحان" -> ExamSimulationScreen(onBack = { actions.onDrawerScreenChange(null) })
+            // 1.2.83 — the four new server-driven investigation
+            // tools (content lives as JSON on the gateway).
+            "المحقّق الشرعيّ" -> ForensicToolScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "محقّق الأوبئة" -> OutbreakToolScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "كاشف السموم" -> PoisonToolScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "اعثر على الآفة" -> RadiologyToolScreen(onBack = { actions.onDrawerScreenChange(null) })
         else -> return false
     }
     return true

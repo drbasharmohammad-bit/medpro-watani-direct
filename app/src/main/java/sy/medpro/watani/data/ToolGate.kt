@@ -29,7 +29,14 @@ data class ToolDef(
     val title: String,
     val usageKind: ToolUsageKind,
     /** Arabic definition of one use, for the build record. */
-    val usageDefinition: String
+    val usageDefinition: String,
+    /**
+     * 1.2.83 — free forever, never gated, never counted (radiology
+     * only: the Radiopaedia CC BY-NC-SA 3.0 licence forbids any
+     * paywall, owner order). No activation check, no free-use
+     * counter, in any payment mode.
+     */
+    val freeForever: Boolean = false
 )
 
 object ToolGate {
@@ -64,7 +71,15 @@ object ToolGate {
         ToolDef("study_guide", "دليل الدراسة", ToolUsageKind.ENTRY, "فتح الدليل (الاطلاع هو الاستخدام)"),
         ToolDef("study_planner", "مخطط جدول الدراسة", ToolUsageKind.ENTRY, "فتح المخطط (الاطلاع هو الاستخدام)"),
         ToolDef("logbook", "سجلّ حالاتي", ToolUsageKind.COMPLETION, "حفظ قيد حالة جديد واحد"),
-        ToolDef("focus_timer", "مؤقت التركيز", ToolUsageKind.COMPLETION, "بدء جلسة تركيز واحدة")
+        ToolDef("focus_timer", "مؤقت التركيز", ToolUsageKind.COMPLETION, "بدء جلسة تركيز واحدة"),
+        // 1.2.83 — the four new server-driven tools (content lives
+        // as JSON on the gateway, never hard-coded in the APK).
+        // One use = finishing one case to its reveal.
+        ToolDef("tool_forensic", "المحقّق الشرعيّ", ToolUsageKind.COMPLETION, "إنهاء قضية شرعية واحدة حتى كشفها"),
+        ToolDef("tool_outbreak", "محقّق الأوبئة", ToolUsageKind.COMPLETION, "إنهاء قضية وبائية واحدة حتى كشفها"),
+        ToolDef("tool_poison", "كاشف السموم", ToolUsageKind.COMPLETION, "إنهاء حالة سموم واحدة حتى كشفها"),
+        // Radiology is FREE FOREVER — never gated, never counted.
+        ToolDef("tool_radiology", "اعثر على الآفة", ToolUsageKind.COMPLETION, "إنهاء حالة أشعة واحدة حتى كشفها", freeForever = true)
     )
 
     /** 1.2.82: the three pre-merge titles still route (drawer,
@@ -93,5 +108,11 @@ object ToolGate {
         if (activated) return Decision(Access.ALLOW, Int.MAX_VALUE)
         val remaining = (freeLimit - usedCount).coerceAtLeast(0)
         return Decision(if (remaining > 0) Access.ALLOW else Access.LOCKED, remaining)
+    }
+
+    /** 1.2.83: the [ToolDef]-aware decision — a free-forever tool is never locked. */
+    fun decideFor(def: ToolDef, usedCount: Int, freeLimit: Int, activated: Boolean): Decision {
+        if (def.freeForever) return Decision(Access.ALLOW, Int.MAX_VALUE)
+        return decide(usedCount, freeLimit, activated)
     }
 }

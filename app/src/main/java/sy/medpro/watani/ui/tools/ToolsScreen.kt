@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.AssignmentTurnedIn
+import androidx.compose.material.icons.filled.Biotech
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.filled.Emergency
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FlipCameraAndroid
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MedicalServices
@@ -40,7 +42,9 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Schema
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -89,6 +93,22 @@ private data class ToolGroup(
 )
 
 private val TOOL_GROUPS = listOf(
+    // 1.2.83 — the four new server-driven investigation tools.
+    // Content lives as JSON on the gateway (never hard-coded);
+    // radiology is free forever and never shows a lock.
+    ToolGroup(
+        header = "تحقيق وتشخيص تفاعلي",
+        tools = listOf(
+            ToolEntry("المحقّق الشرعيّ", "قضايا طب شرعي حقيقية — افحص الأدلة وأغلق الملف",
+                Icons.Default.Search, LibColors.MaroonDeep, "المحقّق الشرعيّ"),
+            ToolEntry("محقّق الأوبئة", "تفشّيات حقيقية — ارسم المنحنى وحدّد المصدر على الخريطة",
+                Icons.Default.Hub, LibColors.Green, "محقّق الأوبئة"),
+            ToolEntry("كاشف السموم", "مرضى مسمومون في الطوارئ — أنقذ المريض قبل أن يتدهور",
+                Icons.Default.Biotech, LibColors.GoldText, "كاشف السموم"),
+            ToolEntry("اعثر على الآفة", "انقر على الآفة في الصورة — مجانية للأبد",
+                Icons.Default.ZoomIn, LibColors.Maroon, "اعثر على الآفة")
+        )
+    ),
     ToolGroup(
         header = "تدرّب ومهارات سريرية",
         tools = listOf(
@@ -271,7 +291,7 @@ private fun ToolTile(
     // المفعّل لا يرى أي شارة.
     val def = sy.medpro.watani.data.ToolGate.byTitle(tool.target)
     val decision = def?.let {
-        sy.medpro.watani.data.ToolGate.decide(gate.counts[it.id] ?: 0, gate.freeLimit, gate.activated)
+        sy.medpro.watani.data.ToolGate.decideFor(it, gate.counts[it.id] ?: 0, gate.freeLimit, gate.activated)
     }
     val locked = decision?.access == sy.medpro.watani.data.ToolGate.Access.LOCKED
     val accentInk = toolAccentInk(tool.accent)

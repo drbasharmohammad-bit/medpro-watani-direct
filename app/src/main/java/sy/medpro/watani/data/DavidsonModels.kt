@@ -272,7 +272,11 @@ object DavidsonAccess {
     /** The published content manifest (build 1.2.59): per-path
      * size + sha256[:16] for every content file — the cheap
      * freshness truth the figure revalidation checks against
-     * instead of re-downloading whole images on every open. */
+     * instead of re-downloading whole images on every open.
+     * 1.2.83 (§2): UNUSED for fetching — the manifest now comes
+     * from the gateway (GET /v1/manifest, Bearer token, see
+     * [GatewayManifestFetch]); this URL is kept only as the
+     * documented public location, never fetched. */
     const val CONTENT_MANIFEST_URL = AppEndpoints.CONTENT_V1_URL + "manifest.json"
 
     fun isOwner(signedInEmail: String?): Boolean =
