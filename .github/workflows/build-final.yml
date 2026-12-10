@@ -448,6 +448,61 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # ─── بوابة إثبات 1.2.81 ───
+  # Release1281ProofTest: يعرض على محاكي حقيقي كل شاشة جديدة أو
+  # معدّلة في 1.2.81 — قسم «راحة العينين» في «الإشعارات والتذكير»
+  # مع المفتاح مفعّلًا، أعلى الكويز بلا زر العين، تقرير الحالة
+  # الألمانية القديمة بالنسب الصحيحة عبر تدفق اللاعب الحقيقي،
+  # وطبقة التوقف 20 ثانية — واللقطات الأربع هي أرتيفاكت الإثبات
+  # البصري المرفق بسجل الإصدار.
+  emulator-1281:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
+        with:
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+      - name: Enable KVM (emulator hardware acceleration)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: 1.2.81 proof test on emulator (settings eye + quiz top bar + German report + break overlay)
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+          WATANI_KEY_ALIAS: watani
+          WATANI_KEY_PASSWORD: ${{ secrets.WATANI_KEY_PASSWORD }}
+          WATANI_KEYSTORE_TYPE: PKCS12
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: sh scripts/run-1281-emulator-test.sh
+
+      - name: Upload 1.2.81 proof screenshots + reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-1281-proof
+          path: |
+            screenshots_1281
+            logcat-1281.txt
+            discovery-1281.txt
+            app/build/reports/androidTests
+            app/build/outputs/androidTest-results
+          if-no-files-found: ignore
+          retention-days: 14
+
   # ─── بوابة إثبات لوحة الوضع الليلي (1.2.67) ───
   # DarkPaletteProofTest: يعرض على محاكي حقيقي الرئيسية (مع عدّاد
   # الامتحان بأرقامه — موقع شكوى الدكتور «الوضع الليلي سيء») وقائمة
