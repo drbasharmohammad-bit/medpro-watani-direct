@@ -339,22 +339,6 @@ object FocusTimerEngine {
         FocusSessionService.sync(context)
     }
 
-    /** إعادة ضبط: إيقاف والرجوع إلى جلسة كاملة، بلا تسجيل وبلا مساس
-     * بعدد جلسات اليوم (السلوك التاريخي). */
-    @Synchronized
-    fun reset() {
-        ticker.cancel()
-        val current = _state.value
-        val total = focusSec(current.mode, current.customFocusMin)
-        _state.value = current.copy(
-            phase = FocusPhase.FOCUS,
-            timeLeftSec = total,
-            phaseTotalSec = total,
-            isRunning = false
-        )
-        appContext?.let { FocusSessionService.sync(it) }
-    }
-
     /** انتقال المرحلة عند بلوغ الصفر (يُستدعى داخل القفل). */
     private fun onPhaseCompleteLocked(current: FocusTimerState) {
         val ctx = appContext
