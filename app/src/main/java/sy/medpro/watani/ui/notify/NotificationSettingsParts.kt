@@ -227,7 +227,8 @@ internal fun StudyTimeCard(state: NotificationSettingsState) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 "الساعة ${notificationFmtTime(config.hour, config.minute)} — وقت تذكير الدراسة اليومي (والمنبّه القوي " +
-                    "معه). لتنبيه الأخطاء وسؤال اليوم وقتاهما داخل بطاقتيهما بقسم «الظهور على شاشة القفل».",
+                    "معه). لتنبيه الأخطاء وسؤال اليوم وقتاهما داخل بطاقتيهما " +
+                    "بقسم «تذكيرات مجدولة».",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
@@ -247,6 +248,11 @@ internal fun StudyTimeCard(state: NotificationSettingsState) {
 internal fun StrongAlarmCard(state: NotificationSettingsState) {
     val context = LocalContext.current
     val config = state.config ?: return
+    // 1.2.82 (إصلاح 2): المنبّه القوي لا يعمل إلا مع تذكير
+    // الدراسة اليومي (قرار ملء الشاشة يشترط الاثنين معًا) —
+    // فمفتاحه معطّل ما دام التذكير مطفأً، مع سبب ظاهر، بدل
+    // مفتاح حرّ يوحي بأنه يعمل وحده.
+    val studyOn = config.studyEnabled
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -269,11 +275,28 @@ internal fun StrongAlarmCard(state: NotificationSettingsState) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(if (config.strongAlarmEnabled) "مفعّل" else "معطّل", fontSize = 14.sp)
+                Text(
+                    when {
+                        !studyOn && config.strongAlarmEnabled -> "مفعّل لكنه لا يعمل الآن"
+                        config.strongAlarmEnabled -> "مفعّل"
+                        else -> "معطّل"
+                    },
+                    fontSize = 14.sp
+                )
                 Switch(
                     checked = config.strongAlarmEnabled,
                     onCheckedChange = { state.onToggle(context, "strong", it) },
+                    enabled = studyOn,
                     colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
+                )
+            }
+            if (!studyOn) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "يحتاج تذكير الدراسة اليومي أولًا — فعّله من قسم «التذكير اليومي» " +
+                        "ليشتغل المنبّه القوي في وقته.",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
             }
             FullScreenIntentGuidance(config, context)
@@ -411,19 +434,21 @@ internal fun NotificationDailySection(state: NotificationSettingsState) {
 }
 
 @Composable
-internal fun NotificationLockSection(state: NotificationSettingsState) {
+internal fun NotificationScheduledSection(state: NotificationSettingsState) {
     val context = LocalContext.current
     val config = state.config ?: return
-    // ---------------- قسم: الظهور على شاشة القفل ----------------
+    // ---------------- قسم: تذكيرات مجدولة ----------------
+    // 1.2.82 (إصلاح 1): تنبيه الأخطاء وسؤال اليوم تنبيهات يومية
+    // بأوقاتها — تصل كإشعارات عادية، وليست من ميزات شاشة القفل.
+    // كانت مجموعة تحت عنوان «الظهور على شاشة القفل» فأوهم
+    // العنوان أنها تظهر على القفل؛ الآن بقسمها الخاص.
     SectionHeader(
-        title = "الظهور على شاشة القفل",
-        subtitle = "ميزات تجعل التطبيق حاضرًا على شاشة قفل هاتفك — كل واحدة بمفتاحها ووقتها، وكلها معطّلة حتى تفعّلها بنفسك."
+        title = "تذكيرات مجدولة",
+        subtitle = "تنبيهات يومية بأوقاتها الخاصة — تصل كإشعارات عادية على هاتفك، " +
+            "وليست من ميزات شاشة القفل."
     )
 
     if (config != null) {
-        // ---------------- المنبّه القوي بملء الشاشة ----------------
-        StrongAlarmCard(state)
-
         // ---------------- تنبيه مراجعة الأخطاء ----------------
         TimedToggleCard(
             state = state,
@@ -443,14 +468,34 @@ internal fun NotificationLockSection(state: NotificationSettingsState) {
             state = state,
             spec = TimedToggleSpec(
                 title = "سؤال اليوم صباحًا",
-                description = "كل صباح يصلك سؤال اليوم على شاشة القفل بنصّه ومادته، والنقر عليه يفتح شاشة «التحدي اليومي» " +
-                    "لحلّه فورًا. يحتاج بنوكًا محمّلة على جهازك.",
+                description = "كل صباح يصلك سؤال اليوم بنصّه ومادته، والنقر عليه يفتح " +
+                    "شاشة «التحدي اليومي» لحلّه فورًا. يحتاج بنوكًا محمّلة على جهازك.",
                 kind = "question",
                 pickerTarget = "question"
             ),
             enabled = config.questionEnabled,
             timeLabel = notificationFmtTime(config.questionHour, config.questionMinute)
         )
+    }
+}
+
+@Composable
+internal fun NotificationLockSection(state: NotificationSettingsState) {
+    val context = LocalContext.current
+    val config = state.config ?: return
+    // ---------------- قسم: الظهور على شاشة القفل ----------------
+    // 1.2.82 (إصلاح 1): هنا فقط ما يظهر فعلًا على شاشة القفل —
+    // المنبّه بملء الشاشة وبطاقة العدّاد الدائمة وشريط التركيز
+    // الحي. التذكيرات المجدولة انتقلت لقسمها الخاص أعلاه.
+    SectionHeader(
+        title = "الظهور على شاشة القفل",
+        subtitle = "ميزات تظهر فعلًا على شاشة قفل هاتفك — كل واحدة بمفتاحها، " +
+            "وكلها معطّلة حتى تفعّلها بنفسك."
+    )
+
+    if (config != null) {
+        // ---------------- المنبّه القوي بملء الشاشة ----------------
+        StrongAlarmCard(state)
 
         // ---------------- بطاقة العدّاد الدائمة ----------------
         ToggleCard(

@@ -56,6 +56,8 @@ internal data class VideoPlayerControls(
     val hasSubtitles: Boolean,
     val subtitlesEnabled: Boolean,
     val onToggleSubtitles: () -> Unit,
+    val speedLabel: String,
+    val onCycleSpeed: () -> Unit,
     val onFullscreen: () -> Unit,
     val onHide: () -> Unit
 )
@@ -96,6 +98,12 @@ internal fun VideoPlayerBottomBar(
                 }
                 Spacer(Modifier.width(16.dp))
             }
+            // 1.2.82 (إصلاح 6): سرعة التشغيل — زر واحد يدور
+            // بين السرعات الست، وتُحفظ السرعة لكل الفيديوهات.
+            TextButton(onClick = controls.onCycleSpeed) {
+                Text("السرعة: ${controls.speedLabel}", color = Color.White)
+            }
+            Spacer(Modifier.width(16.dp))
             TextButton(onClick = onFullscreen) {
                 Text("ملء الشاشة", color = Color.White)
             }
@@ -276,6 +284,18 @@ internal class VideoPlayerUiState(
     val hasSubtitles: Boolean = subtitleUri != null
     var showControls by androidx.compose.runtime.mutableStateOf(true)
     var subtitlesEnabled by androidx.compose.runtime.mutableStateOf(hasSubtitles)
+    // 1.2.82 (إصلاح 6): سرعة التشغيل المحفوظة جهازيًا — تُطبَّق
+    // على كل فيديو يُفتح، والتبديل يدور بين السرعات الست.
+    var playbackSpeed by androidx.compose.runtime.mutableStateOf(
+        sy.medpro.watani.data.VideoPlaybackSpeedStore.speed(context)
+    )
+
+    /** التبديل للسرعة التالية مع حفظها فورًا. */
+    fun cycleSpeed() {
+        val next = sy.medpro.watani.data.VideoPlaybackSpeedMath.next(playbackSpeed)
+        playbackSpeed = next
+        sy.medpro.watani.data.VideoPlaybackSpeedStore.setSpeed(context, next)
+    }
     var playerErrorCode by androidx.compose.runtime.mutableStateOf<Int?>(null)
     var isBuffering by androidx.compose.runtime.mutableStateOf(false)
     var savedPositionMs by androidx.compose.runtime.mutableLongStateOf(0L)
@@ -376,6 +396,8 @@ internal fun VideoPlayerSurface(
                     hasSubtitles = ui.hasSubtitles,
                     subtitlesEnabled = ui.subtitlesEnabled,
                     onToggleSubtitles = { ui.subtitlesEnabled = !ui.subtitlesEnabled },
+                    speedLabel = sy.medpro.watani.data.VideoPlaybackSpeedMath.label(ui.playbackSpeed),
+                    onCycleSpeed = { ui.cycleSpeed() },
                     onFullscreen = { ui.enterFullscreen() },
                     onHide = { ui.showControls = false }
                 )

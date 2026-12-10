@@ -253,6 +253,19 @@ internal fun WidgetQuickActionsCard(
     onApply: (WidgetSettings) -> Unit
 ) {
     SettingsCard(title = "الأزرار السريعة") {
+        // 1.2.82 (إصلاح 3): الأزرار لا تُختار والويدجت مطفأ —
+        // حين يكون صف «الأزرار السريعة» معطّلًا من «الوحدات
+        // الظاهرة» تُرمَّد الرقائق مع سبب ظاهر، بدل اختيارٍ
+        // يُحفظ ولا يظهر أبدًا على الويدجت.
+        if (!settings.showButtons) {
+            Text(
+                "الأزرار السريعة معطّلة الآن — فعّل «الأزرار السريعة» " +
+                    "من بطاقة «الوحدات الظاهرة» أعلاه لتظهر على الويدجت وتختارها من هنا.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+        }
         Text(
             "اختر حتى 4 أزرار تظهر على الويدجت — كل زر يفتح شاشته داخل التطبيق مباشرة. ترتيب الظهور هو ترتيب اختيارك.",
             fontSize = 12.sp,
@@ -276,6 +289,7 @@ internal fun WidgetQuickActionsCard(
                             )
                         )
                     },
+                    enabled = settings.showButtons,
                     label = { Text(shortLabel(action), fontSize = 12.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaroonPrimary,

@@ -53,6 +53,8 @@ internal fun VideoPlayerMediumLayout(
                         hasSubtitles = ui.hasSubtitles,
                         subtitlesEnabled = ui.subtitlesEnabled,
                         onToggleSubtitles = { ui.subtitlesEnabled = !ui.subtitlesEnabled },
+                        speedLabel = sy.medpro.watani.data.VideoPlaybackSpeedMath.label(ui.playbackSpeed),
+                        onCycleSpeed = { ui.cycleSpeed() },
                         onFullscreen = { ui.enterFullscreen() },
                         onHide = { ui.showControls = false }
                     )
@@ -101,6 +103,11 @@ internal fun VideoPlayerInfoPanel(ui: VideoPlayerUiState) {
                 OutlinedButton(onClick = { ui.subtitlesEnabled = !ui.subtitlesEnabled }) {
                     Text(if (ui.subtitlesEnabled) "إيقاف الترجمة" else "تشغيل الترجمة")
                 }
+            }
+            // 1.2.82 (إصلاح 6): السرعة في اللوحة أيضًا — تظهر
+            // حتى حين تُخفى أشرطة التحكم فوق الفيديو.
+            OutlinedButton(onClick = { ui.cycleSpeed() }) {
+                Text("السرعة: ${sy.medpro.watani.data.VideoPlaybackSpeedMath.label(ui.playbackSpeed)}")
             }
             OutlinedButton(onClick = { ui.enterFullscreen() }) {
                 Text("ملء الشاشة")

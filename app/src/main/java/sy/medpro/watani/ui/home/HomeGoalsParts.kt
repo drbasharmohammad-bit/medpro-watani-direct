@@ -208,6 +208,7 @@ internal fun MyDayGoalsCardBody(
 internal fun GoalDialogText(
     snapshot: DailyGoalSnapshot,
     input: String,
+    error: String?,
     onInputChange: (String) -> Unit,
     onUseSuggestion: () -> Unit
 ) {
@@ -234,6 +235,12 @@ internal fun GoalDialogText(
             onValueChange = { onInputChange(it.filter { ch -> ch.isDigit() }.take(DAILY_GOAL_MAX_DIGITS)) },
             label = { Text("هدفي اليومي (سؤال)") },
             singleLine = true,
+            isError = error != null,
+            supportingText = if (error != null) {
+                { Text(error) }
+            } else {
+                null
+            },
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -247,6 +254,10 @@ internal fun GoalTargetDialog(
     onSaved: () -> Unit
 ) {
     var input by remember { mutableStateOf((snapshot.manualGoal ?: "").toString()) }
+    // 1.2.82 (إصلاح 4): «حفظ الهدف» برقم فارغ أو صفر كان يغلق
+    // الحوار بصمت دون حفظ ولا شرح — الآن الرقم غير الصالح
+    // يُظهر خطأً داخل الحوار ويبقيه مفتوحًا حتى يُصحَّح.
+    var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("هدف الأسئلة اليومي") },
@@ -254,14 +265,26 @@ internal fun GoalTargetDialog(
             GoalDialogText(
                 snapshot = snapshot,
                 input = input,
-                onInputChange = { input = it },
-                onUseSuggestion = { input = snapshot.autoGoal.toString() }
+                error = error,
+                onInputChange = {
+                    input = it
+                    error = null
+                },
+                onUseSuggestion = {
+                    input = snapshot.autoGoal.toString()
+                    error = null
+                }
             )
         },
         confirmButton = {
             TextButton(onClick = {
-                input.toIntOrNull()?.let { DailyGoalStore.setManualGoal(context, it) }
-                onSaved()
+                val goal = DailyGoalMath.parseManualGoal(input)
+                if (goal == null) {
+                    error = "اكتب رقمًا بين 1 و${DailyGoalMath.MAX_MANUAL_GOAL} سؤالًا — أو ألغِ إن لم ترد هدفًا."
+                } else {
+                    DailyGoalStore.setManualGoal(context, goal)
+                    onSaved()
+                }
             }) { Text("حفظ الهدف") }
         },
         dismissButton = {

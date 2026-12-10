@@ -322,6 +322,21 @@ object FocusTimerEngine {
         FocusSessionService.sync(context)
     }
 
+    /**
+     * إعادة ضبط المؤقت (1.2.82، إصلاح 6): إيقاف والرجوع إلى جلسة
+     * كاملة، بلا تسجيل وبلا مساس بعدد جلسات اليوم (السلوك
+     * التاريخي لـreset قبل حذفها في 1.2.81 لانعدام زرّ لها —
+     * الزر الآن في تحكّم الجلسة الجارية بشاشة التركيز). شريط
+     * القفل الحي يُزامَن فيُمحى معها.
+     */
+    @Synchronized
+    fun resetSession(context: Context) {
+        init(context)
+        ticker.cancel()
+        _state.value = resetTimerState(_state.value)
+        FocusSessionService.sync(context)
+    }
+
     /** تخطي الاستراحة الجارية والعودة لخامل. */
     @Synchronized
     fun skipBreak(context: Context) {
@@ -398,6 +413,21 @@ private fun todayString(): String = LocalDate.now().toString()
 
 private fun focusSec(mode: FocusMode, customFocusMin: Int): Int =
     (if (mode == FocusMode.CUSTOM) customFocusMin else mode.focusMin) * FOCUS_SECONDS_PER_MINUTE
+
+/** حالة المؤقت بعد إعادة الضبط (1.2.82، إصلاح 6 — منطق صافٍ
+ * يُختبر وحدويًا): جلسة تركيز كاملة خاملة بالنمط الحالي،
+ * بلا تسجيل وبلا مساس بعدد الجلسات أو دقائق اليوم. */
+internal fun resetTimerState(current: FocusTimerState): FocusTimerState {
+    val total = focusSec(current.mode, current.customFocusMin)
+    return current.copy(
+        phase = FocusPhase.FOCUS,
+        timeLeftSec = total,
+        phaseTotalSec = total,
+        isRunning = false,
+        lastEvent = FocusEvent.NONE,
+        lastEventAt = 0L
+    )
+}
 
 private fun breakSec(mode: FocusMode, customBreakMin: Int): Int =
     (if (mode == FocusMode.CUSTOM) customBreakMin else mode.breakMin) * FOCUS_SECONDS_PER_MINUTE

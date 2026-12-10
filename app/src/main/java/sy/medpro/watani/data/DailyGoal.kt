@@ -21,6 +21,9 @@ import kotlin.math.ceil
 
 object DailyGoalMath {
 
+    /** أعلى هدف يومي يقبله الحوار والمخزن (1.2.82، إصلاح 4). */
+    const val MAX_MANUAL_GOAL: Int = 2000
+
     /** Questions still unanswered: bank total minus everything the
      * student has answered so far (never negative). */
     fun remainingQuestions(bankTotal: Int, answeredTotal: Int): Int =
@@ -43,6 +46,16 @@ object DailyGoalMath {
     fun effectiveGoal(autoGoal: Int, manualGoal: Int?): Int =
         manualGoal?.coerceAtLeast(1) ?: autoGoal
 
+    /**
+     * تحقق رقم الهدف اليدوي من حوار الضبط (1.2.82، إصلاح 4):
+     * رقم صحيح بين 1 و2000، وإلا null — فالضغط على «حفظ الهدف»
+     * برقم فارغ أو صفر كان يغلق الحوار بصمت دون حفظ ولا شرح.
+     */
+    fun parseManualGoal(input: String): Int? {
+        val value = input.trim().toIntOrNull() ?: return null
+        return if (value in 1..MAX_MANUAL_GOAL) value else null
+    }
+
     fun progressFraction(doneToday: Int, goal: Int): Float =
         if (goal <= 0) 1f else (doneToday.toFloat() / goal.toFloat()).coerceIn(0f, 1f)
 }
@@ -53,7 +66,6 @@ object DailyGoalMath {
 
 object DailyGoalStore {
 
-    private const val MAX_MANUAL_GOAL = 2000
     private const val PREF_BASE = "watani_daily_goal"
     private const val KEY_MANUAL_GOAL = "manual_goal"
 
@@ -79,7 +91,7 @@ object DailyGoalStore {
     fun setManualGoal(context: Context, goal: Int?) {
         val editor = prefs(context).edit()
         if (goal == null) editor.remove(KEY_MANUAL_GOAL)
-        else editor.putInt(KEY_MANUAL_GOAL, goal.coerceIn(1, MAX_MANUAL_GOAL))
+        else editor.putInt(KEY_MANUAL_GOAL, goal.coerceIn(1, DailyGoalMath.MAX_MANUAL_GOAL))
         editor.apply()
     }
 }

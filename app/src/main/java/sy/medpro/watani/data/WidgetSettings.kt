@@ -116,6 +116,15 @@ object WidgetSettingsMath {
         }
     }
 
+    /**
+     * الأزرار السريعة الفعّالة على الويدجت (1.2.82، إصلاح 3):
+     * حين يكون صف «الأزرار السريعة» مطفأً لا يظهر أي زر مهما
+     * كان مختارًا في القائمة — الاختيار المحفوظ يبقى كما هو
+     * فيعود للظهور إن أُعيد التفعيل، بلا فقدان.
+     */
+    fun effectiveQuickActions(settings: WidgetSettings): List<WidgetQuickAction> =
+        if (settings.showButtons) settings.quickActions.distinct() else emptyList()
+
     /** ترميز القائمة لخزن التفضيلات (أسماء الثوابت مفصولة بفواصل). */
     fun encodeQuickActions(actions: List<WidgetQuickAction>): String =
         actions.distinct().joinToString(",") { it.name }
