@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Emergency
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FlipCameraAndroid
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MedicalServices
@@ -41,7 +40,6 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Schema
 import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -134,15 +132,15 @@ private val TOOL_GROUPS = listOf(
     ToolGroup(
         header = "دراستي وتنظيمي",
         tools = listOf(
-            ToolEntry("المراجعة الذكية Anki", "مراجعة بطاقات Anki والأخطاء المتباعدة",
-                Icons.Default.Style, LibColors.MaroonDeep, "المراجعة الذكية Anki"),
-            ToolEntry("بنك أخطائي", "أخطاؤك من كل البنوك بمراجعة متباعدة حتى الإتقان",
-                Icons.Default.Quiz, LibColors.GoldText, "بنك أخطائي"),
+            // 1.2.82 (أمر الدكتور): ONE tools entry — «أخطائي».
+            // «بنك أخطائي» + «سجل أخطائي والاختبارات» + «المراجعة
+            // الذكية Anki» are one idea (my mistakes); the merged
+            // screen keeps all three as tabs inside, same data.
+            ToolEntry("أخطائي", "أخطاؤك من كل البنوك بمراجعة متباعدة، وسجل اختباراتك وبطاقات Anki بمكان واحد",
+                Icons.Default.Quiz, LibColors.GoldText, "أخطائي"),
             ToolEntry("دليل الدراسة", "خطة دراسة منظمة للامتحان الوطني", Icons.Default.Book, LibColors.GoldText, "دليل الدراسة"),
             ToolEntry("مخطط جدول الدراسة", "توزيع الأيام المتبقية حسب ثقل المواد",
                 Icons.Default.CalendarMonth, LibColors.Maroon, "مخطط جدول الدراسة"),
-            ToolEntry("سجل أخطائي والاختبارات", "أسئلتك الخاطئة واختباراتك السابقة",
-                Icons.Default.History, LibColors.MaroonDeep, "سجل أخطائي والاختبارات"),
             ToolEntry("سجلّ حالاتي", "وثّق حالات مناوبتك — محفوظة بجهازك ومزامَنة مع حسابك",
                 Icons.Default.Assignment, LibColors.Green, "سجلّ حالاتي"),
             ToolEntry("مؤقت التركيز", "جلسات تركيز بأسلوب بومودورو",

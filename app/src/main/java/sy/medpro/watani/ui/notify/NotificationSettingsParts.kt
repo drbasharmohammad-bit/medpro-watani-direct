@@ -429,7 +429,7 @@ internal fun NotificationLockSection(state: NotificationSettingsState) {
             state = state,
             spec = TimedToggleSpec(
                 title = "تنبيه مراجعة الأخطاء",
-                description = "إشعار يومي واحد بعدد أسئلة «بنك أخطائي» التي حان وقت مراجعتها — لا يُرسل إن لم يوجد " +
+                description = "إشعار يومي واحد بعدد أسئلة «أخطائي» التي حان وقت مراجعتها — لا يُرسل إن لم يوجد " +
                     "مستحقّات. زره «ابدأ المراجعة» يفتح جلسة المراجعة مباشرة.",
                 kind = "mistakes",
                 pickerTarget = "mistakes"

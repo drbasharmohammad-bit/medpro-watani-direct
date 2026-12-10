@@ -192,7 +192,7 @@ class WidgetV3LogicTest {
             WidgetRouter.destinationFor(WidgetQuickAction.FOCUS.route)
         )
         assertEquals(
-            WidgetDestination.Drawer("بنك أخطائي"),
+            WidgetDestination.Drawer("أخطائي"),
             WidgetRouter.destinationFor(WidgetQuickAction.MISTAKES.route)
         )
         assertEquals(

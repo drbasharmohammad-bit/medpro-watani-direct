@@ -53,10 +53,6 @@ internal class AnkiSessionState(
     // الخاصة (إنشاء/تعديل/حذف/دراسة بنفس FSRS) بدل منتقي المجموعة.
     var myCardsMode by mutableStateOf(false)
 
-    // بوابة الأدوات (1.2.54): إنهاء جلسة مراجعة (بطاقة واحدة على
-    // الأقل) = استخدام واحد لأداة البطاقات — مرة واحدة لكل جلسة.
-    var sessionUseCounted by mutableStateOf(false)
-
     var queue by mutableStateOf<List<AnkiCard>>(emptyList())
     var currentIndex by mutableStateOf(0)
     var showAnswer by mutableStateOf(false)
@@ -118,7 +114,6 @@ internal class AnkiSessionState(
         reviewedThisSession = 0
         newlyMasteredThisSession = 0
         finished = false
-        sessionUseCounted = false
         sessionStarted = true
     }
 
@@ -305,25 +300,16 @@ internal fun rememberAnkiDeckFacts(
 }
 
 /** The session side-effects of [AnkiFlashcardScreen]: the
- * tool-use counting, the wrong-only direct entry and the
- * in-session filter-change restart. */
+ * wrong-only direct entry and the in-session filter-change
+ * restart. (1.2.82: the merged «أخطائي» is an ENTRY tool, so
+ * the old per-session completion counting is gone — the open
+ * itself is the use, counted by the gate.) */
 @Composable
 internal fun AnkiSessionEffects(
     session: AnkiSessionState,
     loadedSet: AnkiSet?,
-    wrongOnly: Boolean,
-    context: Context
+    wrongOnly: Boolean
 ) {
-    LaunchedEffect(session.sessionStarted, session.currentIndex, session.queue, session.reviewedThisSession) {
-        val sessionComplete = session.sessionStarted && session.queue.isNotEmpty() &&
-            session.currentIndex >= session.queue.size
-        val shouldCountUse = sessionComplete && session.reviewedThisSession > 0 && !session.sessionUseCounted
-        if (shouldCountUse) {
-            session.sessionUseCounted = true
-            sy.medpro.watani.data.ToolUsageStore.recordUse(context, "flashcards")
-        }
-    }
-
     // Wrong-only entry (e.g. from the mistakes screen) starts directly; otherwise
     // the subject picker is the default state — never a mixed all-subjects session.
     LaunchedEffect(loadedSet) {

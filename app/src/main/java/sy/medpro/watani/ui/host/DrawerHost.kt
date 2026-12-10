@@ -36,7 +36,6 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GroupAdd
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.LocalHospital
@@ -47,10 +46,10 @@ import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Policy
+import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
@@ -245,9 +244,8 @@ private fun DrawerSheetHeader(context: Context) {
 // renamed or re-routed.
 internal val drawerGroups = listOf(
     "الدراسة" to listOf(
-        "المراجعة الذكية Anki",
+        "أخطائي",
         "دليل الدراسة",
-        "سجل أخطائي والاختبارات",
         "المريض الافتراضي",
         "نقاط الضعف",
         "مؤقت التركيز",
@@ -400,9 +398,10 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "ربط التليجرام" to Icons.Default.Send,
     "ادعُ أصدقاءك" to Icons.Default.GroupAdd,
     "الاشتراك وتفعيل الحساب" to Icons.Default.VpnKey,
-    "المراجعة الذكية Anki" to Icons.Default.Style,
+    // 1.2.82: the merged «أخطائي» replaces the Anki + history
+    // entries (same Quiz icon the mistakes bank had).
+    "أخطائي" to Icons.Default.Quiz,
     "دليل الدراسة" to Icons.Default.Book,
-    "سجل أخطائي والاختبارات" to Icons.Default.History,
     "المريض الافتراضي" to Icons.Default.LocalHospital,
     "نقاط الضعف" to Icons.Default.Assessment,
     "مؤقت التركيز" to Icons.Default.Timer,

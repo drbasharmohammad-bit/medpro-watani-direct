@@ -284,17 +284,8 @@ private fun UserCardStudySession(queue: List<UserCard>, onExit: () -> Unit) {
     var index by remember(queue) { mutableStateOf(0) }
     var showAnswer by remember(queue) { mutableStateOf(false) }
     var reviewed by remember(queue) { mutableStateOf(0) }
-    var useCounted by remember(queue) { mutableStateOf(false) }
 
     if (index >= queue.size) {
-        // بوابة الأدوات (1.2.54): إنهاء جلسة بطاقاتي = استخدام واحد
-        // لأداة البطاقات (مرة واحدة لكل جلسة).
-        androidx.compose.runtime.LaunchedEffect(Unit) {
-            if (reviewed > 0 && !useCounted) {
-                useCounted = true
-                sy.medpro.watani.data.ToolUsageStore.recordUse(context, "flashcards")
-            }
-        }
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,

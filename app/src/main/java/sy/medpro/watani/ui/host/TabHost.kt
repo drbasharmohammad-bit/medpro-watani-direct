@@ -71,6 +71,9 @@ private fun HomeTabHost(state: TabHostState, actions: TabHostActions) {
         manifestVersion = state.uiState.manifestVersion,
         onOpenSupport = { actions.onOpenDrawerScreen("الدعم النفسي") },
         onOpenFocusTimer = { actions.onOpenDrawerScreen("مؤقت التركيز") },
+        // 1.2.82: the home «review due» tile opens the merged
+        // «أخطائي» on its Anki tab (the old Anki title is an
+        // alias that still gates through the merged tool).
         onOpenReviewDue = { actions.openToolOrDrawer("المراجعة الذكية Anki") },
         onOpenTips = { actions.onOpenDrawerScreen("زوادة الطالب") },
         onOpenGirlsCards = { actions.onOpenDrawerScreen("بطاقات تحفيزية") },

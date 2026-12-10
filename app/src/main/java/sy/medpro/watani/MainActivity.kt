@@ -521,7 +521,7 @@ class MainActivity : ComponentActivity() {
                         whatsNew = sy.medpro.watani.data.ReleaseNotesStore.pendingToShow(context)
                     }
                     // 1.2.30: توجيه «ابدأ المراجعة» من تنبيه الأخطاء
-                    // المستحقة — يفتح «بنك أخطائي» ويبدأ جلسته تلقائيًا
+                    // المستحقة — يفتح «أخطائي» ويبدأ جلسته تلقائيًا
                     // مرة واحدة، ويُصفَّر عند مغادرة الشاشة.
                     var mistakesAutoReview by remember { mutableStateOf(false) }
                     // «زوادة الطالب» (1.2.51): the subject the tips

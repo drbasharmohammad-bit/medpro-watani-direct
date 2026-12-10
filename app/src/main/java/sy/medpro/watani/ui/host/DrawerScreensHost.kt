@@ -5,16 +5,17 @@ import sy.medpro.watani.ui.drawer.ActivationScreen
 import sy.medpro.watani.ui.drawer.BadgesScreen
 import sy.medpro.watani.ui.drawer.DailyChallengeScreen
 import sy.medpro.watani.ui.drawer.FavoritesScreen
-import sy.medpro.watani.ui.drawer.FlashcardsReviewScreen
 import sy.medpro.watani.ui.drawer.FocusTimerScreen
+import sy.medpro.watani.ui.drawer.MyMistakesScreen
+import sy.medpro.watani.ui.drawer.MyMistakesTab
 import sy.medpro.watani.ui.drawer.MyNotesScreen
 import sy.medpro.watani.ui.drawer.ProfileScreen
 import sy.medpro.watani.ui.drawer.StudyGuideScreen
 import sy.medpro.watani.ui.drawer.TelegramLinkScreen
 import sy.medpro.watani.ui.drawer.WeakPointsScreen
-import sy.medpro.watani.ui.drawer.WrongAnswersScreen
+import sy.medpro.watani.ui.drawer.myMistakesTabForTitle
+import sy.medpro.watani.ui.drawer.myMistakesWrongOnlyForTitle
 import sy.medpro.watani.ui.logbook.LogbookScreen
-import sy.medpro.watani.ui.mistakes.MistakesBankScreen
 import sy.medpro.watani.ui.saved.SavedQuestionsScreen
 import sy.medpro.watani.ui.viewmodel.MainViewModel
 
@@ -59,25 +60,15 @@ internal fun AccountScreensHost(title: String, viewModel: MainViewModel, actions
 internal fun StudyScreensHost(title: String, state: DrawerScreensState, actions: DrawerScreensActions): Boolean {
     when (title) {
             "دليل الدراسة" -> StudyGuideScreen(onBack = { actions.onDrawerScreenChange(null) })
-            "سجل أخطائي والاختبارات" -> WrongAnswersScreen(
-                onBack = { actions.onDrawerScreenChange(null) },
-                onOpenAnkiWrong = { actions.onDrawerScreenChange("المراجعة الذكية Anki - الخاطئة") }
-            )
-            "المراجعة الذكية Anki" -> FlashcardsReviewScreen(
-                onBack = { actions.onDrawerScreenChange(null) }
-            )
-            "المراجعة الذكية Anki - الخاطئة" -> FlashcardsReviewScreen(
-                ankiWrongOnly = true,
-                // Sequential back (1.2.54): this
-                // screen is reachable ONLY from
-                // «سجل أخطائي والاختبارات», so its
-                // back returns there — the same
-                // one-step pattern as the night
-                // shift returning to the ER — not
-                // out of the drawer entirely.
-                onBack = { actions.onDrawerScreenChange("سجل أخطائي والاختبارات") }
-            )
-            "بنك أخطائي" -> MistakesBankScreen(
+            // 1.2.82: the merged «أخطائي» — the canonical title
+            // and the three pre-merge aliases all land on the same
+            // tabbed screen, on the tab the title names (the
+            // notification/widget deep link keeps auto-starting
+            // the spaced-review session on the review tab).
+            "أخطائي", "بنك أخطائي", "سجل أخطائي والاختبارات",
+            "المراجعة الذكية Anki", "المراجعة الذكية Anki - الخاطئة" -> MyMistakesScreen(
+                initialTab = myMistakesTabForTitle(title) ?: MyMistakesTab.REVIEW,
+                ankiWrongOnly = myMistakesWrongOnlyForTitle(title),
                 autoStartReview = state.mistakesAutoReview,
                 onBack = {
                     actions.onDrawerScreenChange(null)

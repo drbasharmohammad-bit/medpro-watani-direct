@@ -55,15 +55,12 @@ internal fun drawerTitleAction(
             viewModel.setTab(AppTab.CASES)
         } else if (title == "الاشتراك وتفعيل الحساب") {
         drawerActivationAction(title, context, deps)
-        } else if (title == "المراجعة الذكية Anki") {
-            // 1.2.54: the smart review is a
-            // gated TOOL now (10 free
-            // sessions, then activation —
-            // the doctor's tools gate),
-            // decided by the same helper
-            // as the tool tiles.
-            deps.openToolOrDrawer(title)
         } else if (sy.medpro.watani.data.ToolGate.byTitle(title) != null) {
+            // 1.2.82: the merged «أخطائي» is a gated tool like
+            // the old Anki entry was (10 free opens, then
+            // activation) — the generic branch decides it, and
+            // the legacy Anki/bank/history titles resolve to the
+            // same tool through ToolGate's alias map.
             deps.openToolOrDrawer(title)
         } else {
             deps.onDrawerScreenChange(title)

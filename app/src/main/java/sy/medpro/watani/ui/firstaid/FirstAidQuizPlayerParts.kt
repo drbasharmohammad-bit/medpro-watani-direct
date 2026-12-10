@@ -104,7 +104,7 @@ internal fun FaQuizNextSection(item: FaQuizItem, selected: Int?, isLast: Boolean
         )
         if (item.correctIndex != null && selected != item.correctIndex) {
             Text(
-                "أخطأت في هذا السؤال — حُفظ في بنك أخطائي وستجده في مراجعاتك.",
+                "أخطأت في هذا السؤال — حُفظ في «أخطائي» وستجده في مراجعاتك.",
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 11.3.sp, color = faMuted(),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),

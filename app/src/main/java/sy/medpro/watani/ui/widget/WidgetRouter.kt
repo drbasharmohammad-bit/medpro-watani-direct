@@ -20,12 +20,12 @@ import sy.medpro.watani.ui.viewmodel.AppTab
  * | التوجيه | الوجهة |
  * |---|---|
  * | focus | شاشة «مؤقت التركيز» (FocusTimerScreen) |
- * | mistakes | شاشة «بنك أخطائي» (MistakesBankScreen) |
+ * | mistakes | شاشة «أخطائي» (MyMistakesScreen، تبويب المراجعة) |
  * | questions | تبويب «بنك الأسئلة» عبر requestTab ببوابتيه |
  * | library | تبويب «المكتبة» عبر requestTab ببوابتيه |
  * | widget_settings | شاشة «إعدادات الويدجت» |
  * | daily_challenge | شاشة «التحدي اليومي» (1.2.30 — إشعار سؤال اليوم) |
- * | mistakes_review | «بنك أخطائي» مع بدء جلسة المراجعة (1.2.30) |
+ * | mistakes_review | «أخطائي» مع بدء جلسة المراجعة (1.2.30) |
  * | (فارغ/مجهول) | الرئيسية — فتح عادي بلا تنقّل |
  *
  * جسم الويدجت نفسه بلا توجيه: يفتح التطبيق على الرئيسية كما
@@ -43,7 +43,7 @@ sealed interface WidgetDestination {
     /** فتح عادي على الرئيسية بلا أي تنقّل. */
     data object Home : WidgetDestination
 
-    /** «بنك أخطائي» مع بدء جلسة المراجعة تلقائيًا (بناء 1.2.30 —
+    /** «أخطائي» مع بدء جلسة المراجعة تلقائيًا (بناء 1.2.30 —
      * وجهة زر «ابدأ المراجعة» في تنبيه الأخطاء المستحقة). */
     data object MistakesReview : WidgetDestination
 }
@@ -103,7 +103,10 @@ object WidgetRouter {
 
     // أسماء شاشات الدرج الحرفية كما بمفاتيح خريطة التنقّل.
     const val DRAWER_FOCUS: String = "مؤقت التركيز"
-    const val DRAWER_MISTAKES: String = "بنك أخطائي"
+    // 1.2.82: the widget «أخطائي» button opens the merged
+    // screen (review tab); the old «بنك أخطائي» title still
+    // routes as an alias in the drawer host.
+    const val DRAWER_MISTAKES: String = "أخطائي"
     const val DRAWER_SETTINGS: String = "إعدادات الويدجت"
     const val DRAWER_CHALLENGE: String = "التحدي اليومي"
 
