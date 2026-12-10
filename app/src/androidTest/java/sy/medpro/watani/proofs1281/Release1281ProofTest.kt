@@ -28,6 +28,7 @@ import sy.medpro.watani.data.ClinicalCaseDto
 import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.ui.cases.CasePlayerScreen
 import sy.medpro.watani.ui.notify.EyeProtectionBreakOverlay
+import sy.medpro.watani.ui.notify.EyeProtectionPrefs
 import sy.medpro.watani.ui.notify.EyeProtectionState
 import sy.medpro.watani.ui.notify.NotificationSettingsScreen
 import sy.medpro.watani.ui.quiz.QuizScreenTopBar
@@ -78,13 +79,26 @@ class Release1281ProofTest {
         composeRule.waitForIdle()
         Thread.sleep(600)
         val bitmap = instrumentation.uiAutomation.takeScreenshot()
-        // Write to both external files dirs: the runner pulls
-        // from the target package's dir, Gradle's
-        // additionalTestOutputDir from the test package's dir.
+        // Write to every place a screenshot can survive the run:
+        // the target + test external files dirs (the runner pulls
+        // the target one via run-as), and the literal
+        // additionalTestOutputDir path the runner passes
+        // (-P...additionalTestOutputDir=...): Gradle's connected
+        // task pulls that dir into app/build/outputs/
+        // androidTest-results BEFORE it uninstalls the app — the
+        // only path that survives the uninstall. Run 2 proved
+        // the run-as pull alone is not enough («run-as: unknown
+        // package» — the app was already gone at pull time) and
+        // the test package's getExternalFilesDir() returns null
+        // on this harness, so the literal path is written too.
         val dirs = listOfNotNull(
             instrumentation.targetContext.getExternalFilesDir(null),
             instrumentation.context.getExternalFilesDir(null)
-        )
+        ).toMutableList()
+        runCatching {
+            File(ADDITIONAL_TEST_OUTPUT_DIR).mkdirs()
+            dirs.add(File(ADDITIONAL_TEST_OUTPUT_DIR))
+        }
         for (dir in dirs) {
             val target = File(dir, name)
             runCatching {
@@ -102,6 +116,11 @@ class Release1281ProofTest {
 
     @Test
     fun settings_eyeSectionWithToggle() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        // Idempotent across the runner's retry attempts (the
+        // app's prefs survive reinstalls): start from the toggle
+        // OFF, so the click below always flips OFF -> ON.
+        EyeProtectionPrefs.setEnabled(instrumentation.targetContext, false)
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
                 NotificationSettingsScreen(onBack = {})
@@ -111,28 +130,36 @@ class Release1281ProofTest {
         composeRule.onNodeWithText("راحة العينين (20-20-20)").performScrollTo()
         composeRule.onNodeWithText("راحة العينين").assertIsDisplayed()
         composeRule.onNodeWithText("راحة العينين (20-20-20)").assertIsDisplayed()
-        // Every toggle starts off; the count form is used because
-        // «معطّل»/«مفعّل» appear on every card, not just this one.
-        val disabledBefore = composeRule.onAllNodesWithText("معطّل")
-            .fetchSemanticsNodes().size
-        assertTrue("expected at least one disabled toggle", disabledBefore > 0)
+        // The Switch sits in the same Row as the card's «معطّل»
+        // label: bringing the LAST «معطّل» label on screen (the
+        // eye card's — it renders last) guarantees the eye Switch
+        // itself is visible before the click lands. Run 2 failed
+        // here: the click went to the Switch while it was still
+        // below the fold, so the tap was dropped silently, no
+        // pref was ever written, and the wait below timed out.
+        val disabledLabels = composeRule.onAllNodesWithText("معطّل")
+        val disabledCount = disabledLabels.fetchSemanticsNodes().size
+        assertTrue("expected at least one disabled toggle", disabledCount > 0)
+        disabledLabels[disabledCount - 1].performScrollTo()
 
         // The eye switch is the last toggleable in the screen
         // (the eye section renders last in the column; every
         // toggle on this screen is a Switch): turn it on through
         // the production toggle and prove it flips.
         val switches = composeRule.onAllNodes(isToggleable())
-        val count = switches.fetchSemanticsNodes().size
-        val enabledBefore = composeRule.onAllNodesWithText("مفعّل")
-            .fetchSemanticsNodes().size
-        switches[count - 1].performClick()
+        val switchCount = switches.fetchSemanticsNodes().size
+        val eyeSwitch = switches[switchCount - 1]
+        eyeSwitch.assertIsDisplayed()
+        eyeSwitch.performClick()
+        // The shared pref is the feature's source of truth (the
+        // exact key the app-wide reminder reads): wait for the
+        // click to land there, instead of counting «مفعّل»
+        // labels across the whole screen.
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText("مفعّل")
-                .fetchSemanticsNodes().size == enabledBefore + 1
+            EyeProtectionPrefs.isEnabled(instrumentation.targetContext)
         }
         composeRule.onNodeWithText("راحة العينين (20-20-20)").performScrollTo()
-        composeRule.onAllNodesWithText("مفعّل").assertCountEquals(enabledBefore + 1)
-        composeRule.onAllNodesWithText("معطّل").assertCountEquals(disabledBefore - 1)
+        composeRule.onAllNodesWithText("مفعّل").assertCountEquals(1)
         shoot("1281_1_settings_eye.png")
     }
 
@@ -313,5 +340,10 @@ class Release1281ProofTest {
         const val HISTORY_TOTAL = 4
         const val EXAMS_TOTAL = 2
         const val TESTS_TOTAL = 4
+        // The runner's additionalTestOutputDir (see
+        // scripts/run-1281-emulator-test.sh): the literal device
+        // path Gradle pulls into androidTest-results.
+        const val ADDITIONAL_TEST_OUTPUT_DIR =
+            "/storage/emulated/0/Android/data/sy.medpro.watani.test/files"
     }
 }
