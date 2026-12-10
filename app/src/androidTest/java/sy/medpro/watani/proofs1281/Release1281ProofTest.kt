@@ -63,10 +63,12 @@ import sy.medpro.watani.ui.theme.WataniTheme
  *    covered by the EyeProtectionTest unit tests; this shot
  *    proves the overlay UI the timer eventually shows.
  *
- * Screenshots land in the app's external files dir (both the
- * test package's and the target package's, so either pull path
- * works) and are pulled by scripts/run-1281-emulator-test.sh
- * as the visual proof artifact.
+ * Screenshots land in the target app's external files dir (the
+ * test package's getExternalFilesDir() returns null on this
+ * harness) and are pulled by scripts/run-1281-emulator-test.sh
+ * while the app is still installed (manual `am instrument` —
+ * `connectedAndroidTest` uninstalls first and deletes them;
+ * run 4 proved it).
  */
 @RunWith(AndroidJUnit4::class)
 class Release1281ProofTest {
@@ -79,39 +81,27 @@ class Release1281ProofTest {
         composeRule.waitForIdle()
         Thread.sleep(600)
         val bitmap = instrumentation.uiAutomation.takeScreenshot()
-        // Write to every place a screenshot can survive the run:
-        // the target + test external files dirs (the runner pulls
-        // the target one via run-as), and the literal
-        // additionalTestOutputDir path the runner passes
-        // (-P...additionalTestOutputDir=...): Gradle's connected
-        // task pulls that dir into app/build/outputs/
-        // androidTest-results BEFORE it uninstalls the app — the
-        // only path that survives the uninstall. Run 2 proved
-        // the run-as pull alone is not enough («run-as: unknown
-        // package» — the app was already gone at pull time) and
-        // the test package's getExternalFilesDir() returns null
-        // on this harness, so the literal path is written too.
-        val dirs = listOfNotNull(
-            instrumentation.targetContext.getExternalFilesDir(null),
-            instrumentation.context.getExternalFilesDir(null)
-        ).toMutableList()
-        runCatching {
-            File(ADDITIONAL_TEST_OUTPUT_DIR).mkdirs()
-            dirs.add(File(ADDITIONAL_TEST_OUTPUT_DIR))
-        }
-        for (dir in dirs) {
-            val target = File(dir, name)
-            runCatching {
-                FileOutputStream(target).use { out ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-                }
-            }
-            android.util.Log.i(
-                "ProofShoot",
-                "wrote ${target.absolutePath} exists=${target.exists()} len=${target.length()}"
-            )
+        // The dark-proof discipline (DarkPaletteProofTest): the system
+        // provisions this directory on request (the test package's own
+        // external files dir, falling back to the target app's — on
+        // this harness the test package's getExternalFilesDir() returns
+        // null, so the shots land in the target app's dir, exactly
+        // where scripts/run-1281-emulator-test.sh pulls them from
+        // while the app is still installed). Raw paths under
+        // Android/data are NOT writable under scoped storage — run 4
+        // proved the literal .test/files path ENOENT (exists=false).
+        // Do NOT fan out to more dirs: only this one is ever read.
+        val dir = instrumentation.context.getExternalFilesDir(null)
+            ?: instrumentation.targetContext.getExternalFilesDir(null)
+        val target = File(dir, name)
+        FileOutputStream(target).use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
         bitmap.recycle()
+        android.util.Log.i(
+            "ProofShoot",
+            "wrote ${target.absolutePath} exists=${target.exists()} len=${target.length()}"
+        )
     }
 
     @Test
@@ -340,10 +330,5 @@ class Release1281ProofTest {
         const val HISTORY_TOTAL = 4
         const val EXAMS_TOTAL = 2
         const val TESTS_TOTAL = 4
-        // The runner's additionalTestOutputDir (see
-        // scripts/run-1281-emulator-test.sh): the literal device
-        // path Gradle pulls into androidTest-results.
-        const val ADDITIONAL_TEST_OUTPUT_DIR =
-            "/storage/emulated/0/Android/data/sy.medpro.watani.test/files"
     }
 }

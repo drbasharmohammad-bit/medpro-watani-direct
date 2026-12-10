@@ -496,6 +496,7 @@ jobs:
           name: emulator-1281-proof
           path: |
             screenshots_1281
+            instrument-1281.txt
             logcat-1281.txt
             discovery-1281.txt
             app/build/reports/androidTests
