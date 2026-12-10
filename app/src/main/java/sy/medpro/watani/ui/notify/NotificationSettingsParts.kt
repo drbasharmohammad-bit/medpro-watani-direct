@@ -471,3 +471,28 @@ internal fun NotificationLockSection(state: NotificationSettingsState) {
         )
     }
 }
+
+/**
+ * قسم راحة العينين (1.2.81): تذكير داخل التطبيق بقاعدة 20-20-20 —
+ * بعد 20 دقيقة من استخدام التطبيق تظهر طبقة توقف تطلب النظر إلى
+ * شيء بعيد 20 ثانية، وين ما كان الطالب. ليس إشعار نظام، فلا يمرّ
+ * ببوابة إذن الإشعارات: المفتاح يكتب مباشرة على نفس مفتاح
+ * `eye_protection_enabled` الذي كان زر الكويز يقرؤه، فيبقى مصدرًا
+ * واحدًا للحقيقة بين الإعدادات والتذكير.
+ */
+@Composable
+internal fun NotificationEyeSection() {
+    val context = LocalContext.current
+    val eyeProtection = rememberEyeProtectionState()
+    SectionHeader(
+        title = "راحة العينين",
+        subtitle = "تذكير هادئ داخل التطبيق أثناء الدراسة — بلا إشعارات نظام."
+    )
+    ToggleCard(
+        title = "راحة العينين (20-20-20)",
+        description = "بعد 20 دقيقة من استخدام التطبيق تظهر طبقة توقف تطلب منك النظر إلى شيء بعيد " +
+            "(نحو 20 قدمًا) لمدة 20 ثانية، ثم تعود إلى دراستك. يعمل داخل التطبيق فقط، وين ما كنت فيه.",
+        enabled = eyeProtection.isEnabled,
+        onToggle = { EyeProtectionPrefs.setEnabled(context, it) }
+    )
+}

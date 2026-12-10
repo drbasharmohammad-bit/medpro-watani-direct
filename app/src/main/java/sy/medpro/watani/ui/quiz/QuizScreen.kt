@@ -108,17 +108,15 @@ fun QuizScreen(
     QuizPersistEffect(session)
     QuizTimerEffect(session, questions)
     QuizExitSyncEffect(session)
-    // 1.2.77 «حماية العينين» (20-20-20): the state + the single
-    // break coroutine live in this quiz composition only.
-    val eyeProtection = rememberEyeProtectionState()
-    EyeProtectionEffect(eyeProtection)
+    // 1.2.81: راحة العينين انتقلت إلى الإعدادات («الإشعارات
+    // والتذكير») وتشتغل على مستوى التطبيق كله من MainActivity —
+    // لا حالة ولا مؤقت ولا زر عين هنا بعد اليوم.
 
     QuizScreenScaffold(
         session = session,
         args = QuizScreenArgs(title, questions, sections, ltr, enrichment, questionStats),
         meta = QuizScreenMeta(sourcePath, subjectName),
-        callbacks = QuizScreenCallbacks(onBack, onOpenConceptUnit, onRetrySection),
-        eyeProtection = eyeProtection
+        callbacks = QuizScreenCallbacks(onBack, onOpenConceptUnit, onRetrySection)
     )
 }
 
