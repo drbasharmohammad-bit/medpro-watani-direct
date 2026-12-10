@@ -35,9 +35,7 @@ data class ReminderConfig(
     val focusBarEnabled: Boolean = false,
     /** منبّه الدراسة القوي بملء الشاشة (1.2.30). */
     val strongAlarmEnabled: Boolean = false
-) {
-    val anyEnabled: Boolean get() = studyEnabled || mistakesEnabled
-}
+)
 
 object ReminderSettings {
 
