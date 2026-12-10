@@ -59,6 +59,15 @@ internal fun notificationFmtTime(hour: Int, minute: Int): String =
  * (المفتاح + وقته) ثم «الظهور على شاشة القفل» (الميزات الخمس
  * مجموعة تحت اسمها) — بعد شكوى الدكتور أنه لم يجد الميزات أصلًا.
  *
+ * تنظيم 1.2.82 (إصلاح 1): ثلاثة أقسام — «التذكير اليومي» ثم
+ * «تذكيرات مجدولة» (تنبيه الأخطاء وسؤال اليوم: إشعارات عادية
+ * بأوقاتها، ليست من ميزات القفل) ثم «الظهور على شاشة القفل»
+ * (المنبّه القوي وبطاقة العدّاد وشريط التركيز فقط).
+ *
+ * 1.2.82 (إصلاح 2): مفتاح المنبّه القوي معطّل ما دام تذكير
+ * الدراسة مطفأً، مع سبب ظاهر — فهو لا يعمل بدونه أصلًا
+ * (قرار ملء الشاشة يشترط الاثنين معًا).
+ *
  * Batch 5.6: the toggle state machine, the permission/picker
  * dialogs and the cards live in NotificationSettingsParts.kt.
  */
@@ -88,6 +97,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             NotificationDailySection(state)
+            NotificationScheduledSection(state)
             NotificationLockSection(state)
 
             if (state.deniedNote) {

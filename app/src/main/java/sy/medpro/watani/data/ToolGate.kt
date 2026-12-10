@@ -49,16 +49,32 @@ object ToolGate {
         ToolDef("algorithms", "خوارزميات التدبير", ToolUsageKind.ENTRY, "فتح المرجع (الاطلاع هو الاستخدام المكتمل لمرجع سريع)"),
         ToolDef("first_lines", "الخطوط العلاجية الأولى", ToolUsageKind.ENTRY, "فتح المرجع (الاطلاع هو الاستخدام المكتمل لمرجع سريع)"),
         ToolDef("syndromes", "موسوعة المتلازمات", ToolUsageKind.ENTRY, "فتح المرجع (الاطلاع هو الاستخدام المكتمل لمرجع سريع)"),
-        ToolDef("flashcards", "المراجعة الذكية Anki", ToolUsageKind.COMPLETION, "إنهاء جلسة مراجعة واحدة (بطاقة واحدة على الأقل)"),
-        ToolDef("mistakes_bank", "بنك أخطائي", ToolUsageKind.COMPLETION, "إنهاء جلسة مراجعة أخطاء واحدة"),
-        ToolDef("study_guide", "دليل الدراسة", ToolUsageKind.ENTRY, "فتح الدليل (الاطلاع هو الاستخدام)"),
-        ToolDef("study_planner", "مخطط جدول الدراسة", ToolUsageKind.ENTRY, "فتح المخطط (الاطلاع هو الاستخدام)"),
-        ToolDef("history", "سجل أخطائي والاختبارات", ToolUsageKind.ENTRY, "فتح السجل (الاطلاع هو الاستخدام)"),
+        // 1.2.82 (أمر الدكتور): «بنك أخطائي» + «سجل أخطائي
+        // والاختبارات» + «المراجعة الذكية Anki» أداة واحدة
+        // «أخطائي» — عداد مجاني واحد (10 فتحات) بدل ثلاثة عدادات
+        // منفصلة. ENTRY لأن الشاشة المدمجة مركز تصفّح (مراجعة
+        // وسجل وبطاقات)، فالفتح نفسه هو الاستخدام المكتمل؛ عدّادا
+        // الإتمام القديمين (جلسة Anki / جلسة بنك) أُلغيا مع الدمج.
+        ToolDef("my_mistakes", "أخطائي", ToolUsageKind.ENTRY, "فتح «أخطائي» (المراجعة المتباعدة أو سجل الاختبارات أو بطاقات Anki — الاطلاع هو الاستخدام)"),
         ToolDef("logbook", "سجلّ حالاتي", ToolUsageKind.COMPLETION, "حفظ قيد حالة جديد واحد"),
         ToolDef("focus_timer", "مؤقت التركيز", ToolUsageKind.COMPLETION, "بدء جلسة تركيز واحدة")
     )
 
-    fun byTitle(title: String): ToolDef? = TOOLS.firstOrNull { it.title == title }
+    /** 1.2.82: the three pre-merge titles still route (drawer,
+     * home review-due tile, widget, notification) — they resolve
+     * to the merged «أخطائي» tool so every legacy path stays
+     * gated by the same single counter instead of slipping
+     * through ungated. */
+    private val LEGACY_TITLES: Map<String, String> = mapOf(
+        "المراجعة الذكية Anki" to "my_mistakes",
+        "المراجعة الذكية Anki - الخاطئة" to "my_mistakes",
+        "بنك أخطائي" to "my_mistakes",
+        "سجل أخطائي والاختبارات" to "my_mistakes"
+    )
+
+    fun byTitle(title: String): ToolDef? =
+        TOOLS.firstOrNull { it.title == title }
+            ?: LEGACY_TITLES[title]?.let { byId(it) }
     fun byId(id: String): ToolDef? = TOOLS.firstOrNull { it.id == id }
 
     enum class Access { ALLOW, LOCKED }

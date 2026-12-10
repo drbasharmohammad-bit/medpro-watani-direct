@@ -34,8 +34,7 @@ fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
     AnkiSessionEffects(
         session = session,
         loadedSet = deck.loadedSet,
-        wrongOnly = wrongOnly,
-        context = context
+        wrongOnly = wrongOnly
     )
 
     // Back-navigation fix (1.2.22): during a review session, the

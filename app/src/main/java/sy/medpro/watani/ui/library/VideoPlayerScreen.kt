@@ -120,6 +120,12 @@ fun VideoPlayerScreen(
         }
     }
 
+    // 1.2.82 (إصلاح 6): سرعة التشغيل المحفوظة — تُطبَّق على
+    // المشغّل كلما تبدّلت من زر السرعة (الافتراضي 1×).
+    LaunchedEffect(ui.playbackSpeed) {
+        player.setPlaybackSpeed(ui.playbackSpeed)
+    }
+
     VideoFullscreenEffects(ui, onFullscreenChange)
     VideoPlayerSurface(player = player, ui = ui, onBack = onBack)
 }

@@ -9,6 +9,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -23,6 +24,7 @@ import sy.medpro.watani.ui.features.AbgLabScreen
 import sy.medpro.watani.ui.features.ClinicalCalculatorsExpandedScreen
 import sy.medpro.watani.ui.features.EcgTrainerScreen
 import sy.medpro.watani.ui.features.LabValuesLabScreen
+import sy.medpro.watani.ui.mistakes.MistakesBankScreen
 import sy.medpro.watani.ui.offline.OfflineEcgAtlasScreen
 import sy.medpro.watani.ui.theme.MaroonPrimary
 
@@ -137,10 +139,64 @@ fun MedicalCalculatorsScreen(
     }
 }
 
+/**
+ * «أخطائي» (1.2.82، أمر الدكتور): مدخل واحد يدمج «بنك أخطائي» +
+ * «سجل أخطائي والاختبارات» + «المراجعة الذكية Anki» — نفس سابقة
+ * دمج «القلب والإصغاء»: تبويب علوي واحد، والشاشات الثلاث تُستدعى
+ * كما هي (بـ Scaffold الخاص بها) فلا يُعاد كتابة محتواها ولا
+ * يُحذف منه شيء؛ كل البيانات نفسها (أخطاء كل البنوك، الاختبارات
+ * السابقة، بطاقات Anki) تصل من التبويب المقابل.
+ *
+ * العناوين القديمة أسماء مستعارة تفتح المجموعة على التبويب
+ * المقابل (عبر [myMistakesTabForTitle]) فلا تنكسر روابط الرئيسية
+ * والودجت والتنبيهات؛ وبطاقة «بطاقات Anki الخاطئة» في تبويب
+ * السجل تنتقل إلى تبويب البطاقات بدل شاشة منفصلة.
+ */
+enum class MyMistakesTab { REVIEW, HISTORY, ANKI }
+
+/** Pure alias resolver — which tab a drawer/title opens on. */
+fun myMistakesTabForTitle(title: String): MyMistakesTab? = when (title) {
+    "أخطائي", "بنك أخطائي" -> MyMistakesTab.REVIEW
+    "سجل أخطائي والاختبارات" -> MyMistakesTab.HISTORY
+    "المراجعة الذكية Anki", "المراجعة الذكية Anki - الخاطئة" -> MyMistakesTab.ANKI
+    else -> null
+}
+
+/** Only the «- الخاطئة» alias opens the Anki tab in wrong-only mode. */
+fun myMistakesWrongOnlyForTitle(title: String): Boolean =
+    title == "المراجعة الذكية Anki - الخاطئة"
+
 @Composable
-fun FlashcardsReviewScreen(onBack: () -> Unit, ankiWrongOnly: Boolean = false) {
-    // التبويب حُذف نهائيًا — تبقى المراجعة الذكية Anki وحدها.
-    // Sweep fix L-4: the ignored initialTab parameter is gone; callers
-    // passed initialTab = 1 expecting a tab that no longer exists.
-    AnkiFlashcardScreen(onBack = onBack, wrongOnly = ankiWrongOnly)
+fun MyMistakesScreen(
+    onBack: () -> Unit,
+    initialTab: MyMistakesTab = MyMistakesTab.REVIEW,
+    ankiWrongOnly: Boolean = false,
+    autoStartReview: Boolean = false
+) {
+    var selected by remember { mutableIntStateOf(initialTab.ordinal) }
+    var ankiWrong by remember { mutableStateOf(ankiWrongOnly) }
+    GroupedTabs(
+        titles = listOf("المراجعة المتباعدة", "سجل الاختبارات", "بطاقات Anki"),
+        selected = selected,
+        onSelect = { selected = it }
+    ) {
+        when (MyMistakesTab.entries[selected]) {
+            MyMistakesTab.REVIEW -> MistakesBankScreen(
+                autoStartReview = autoStartReview,
+                onBack = onBack
+            )
+            MyMistakesTab.HISTORY -> WrongAnswersScreen(
+                onBack = onBack,
+                onOpenAnkiWrong = {
+                    ankiWrong = true
+                    selected = MyMistakesTab.ANKI.ordinal
+                }
+            )
+            // key(wrong): flipping wrong-only must rebuild the
+            // Anki session state — it is remembered without keys.
+            MyMistakesTab.ANKI -> key(ankiWrong) {
+                AnkiFlashcardScreen(onBack = onBack, wrongOnly = ankiWrong)
+            }
+        }
+    }
 }

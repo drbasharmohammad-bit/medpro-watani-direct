@@ -231,7 +231,11 @@ internal fun openRestrictedDrawer(context: Context, title: String, effects: Draw
 // ملاحظة مقصودة: بلاطتا «المراجعة الذكية» و«محاكاة
 // الامتحان» كانتا مقفلتين كليًا لغير المفعّل، وصارتا
 // ضمن بوابة الأدوات بأمر الدكتور (10 استخدامات
-// مجانية ثم التفعيل).
+// مجانية ثم التفعيل). 1.2.82: «المراجعة الذكية»
+// دُمجت مع «بنك أخطائي» و«سجل أخطائي والاختبارات»
+// في أداة واحدة «أخطائي» (ENTRY — الفتح هو الاستخدام)؛
+// العناوين القديمة تصل لنفس الأداة عبر خريطة
+// الأسماء المستعارة في ToolGate.
 internal fun openToolOrDrawer(context: Context, title: String, effects: DrawerGateEffects) {
     val def = sy.medpro.watani.data.ToolGate.byTitle(title)
     if (def == null) {

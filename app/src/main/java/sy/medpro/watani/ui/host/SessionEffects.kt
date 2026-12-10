@@ -268,7 +268,9 @@ internal fun WidgetRouteEffect(actions: WidgetRouteActions) {
             is sy.medpro.watani.ui.widget.WidgetDestination.Tab -> actions.requestTab(destination.tab)
             sy.medpro.watani.ui.widget.WidgetDestination.MistakesReview -> {
                 actions.onMistakesReview()
-                actions.onDrawerScreen("بنك أخطائي")
+                // 1.2.82: the merged «أخطائي» opens on the
+                // spaced-review tab and auto-starts the session.
+                actions.onDrawerScreen("أخطائي")
             }
             // وجهتا «زوادة اليوم» و«تابع» كانتا لويدجتَي
             // الزجاج (1.2.51) — أُلغيتا مع إلغاء عائلة

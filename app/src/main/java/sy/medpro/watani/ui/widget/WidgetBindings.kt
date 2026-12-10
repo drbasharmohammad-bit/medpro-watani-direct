@@ -241,7 +241,7 @@ internal object WidgetBindings {
 
     /**
      * Short labels on every size — the long large-widget forms
-     * («بنك أخطائي», «أسئلة اليوم», «ابدأ تركيز») clipped on the
+     * («أخطائي», «أسئلة اليوم», «ابدأ تركيز») clipped on the
      * doctor's real device (MIUI squeezed the buttons until the
      * text cut off, 16 Nov 14:43). Short forms + singleLine in
      * the layouts guarantee no button text can ever clip; the

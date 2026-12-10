@@ -130,6 +130,11 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 WidgetSettingsColumn(settings, currentIndex, dimDraft, { dimDraft = it }, { next -> apply(next) })
+                // 1.2.82 (إصلاح 6): المعاينة الحيّة كانت للتابلت
+                // فقط (بجانب الإعدادات)؛ على الهاتف لم يكن لها
+                // وجود أصلًا، فيضبط الطالب ويدجته أعمى. الآن
+                // تظهر تحت الإعدادات على الهاتف أيضًا.
+                WidgetPreviewCard(settings = settings, currentIndex = currentIndex)
             }
         }
     }

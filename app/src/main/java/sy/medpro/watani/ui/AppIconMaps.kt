@@ -52,9 +52,10 @@ object DrawerIcons {
     private val byTitle: Map<String, Int> = mapOf(
         "الملف الشخصي" to R.drawable.ic_drawer_profile,
         "الاشتراك وتفعيل الحساب" to R.drawable.ic_drawer_activation,
-        "المراجعة الذكية Anki" to R.drawable.ic_drawer_anki_review,
+        // 1.2.82: the merged «أخطائي» keeps the mistakes-log
+        // drawer icon (the Anki icon is retired with the merge).
+        "أخطائي" to R.drawable.ic_drawer_mistakes_log,
         "دليل الدراسة" to R.drawable.ic_drawer_study_guide,
-        "سجل أخطائي والاختبارات" to R.drawable.ic_drawer_mistakes_log,
         "المريض الافتراضي" to R.drawable.ic_drawer_virtual_patient,
         "نقاط الضعف" to R.drawable.ic_drawer_weaknesses,
         "مؤقت التركيز" to R.drawable.ic_drawer_focus_timer,

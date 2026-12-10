@@ -42,16 +42,43 @@ class ToolGateTest {
     }
 
     @Test
-    fun registryCoversTheTwentyToolsUniquely() {
-        assertEquals(20, ToolGate.TOOLS.size)
-        assertEquals(20, ToolGate.TOOLS.map { it.id }.toSet().size)
-        assertEquals(20, ToolGate.TOOLS.map { it.title }.toSet().size)
+    fun registryCoversTheEighteenToolsUniquely() {
+        // 1.2.82: the three mistakes tools merged into one «أخطائي».
+        assertEquals(18, ToolGate.TOOLS.size)
+        assertEquals(18, ToolGate.TOOLS.map { it.id }.toSet().size)
+        assertEquals(18, ToolGate.TOOLS.map { it.title }.toSet().size)
         // The two tiles that used to be hard-gated are tools now.
-        assertNotNull(ToolGate.byTitle("المراجعة الذكية Anki"))
+        assertNotNull(ToolGate.byTitle("أخطائي"))
         assertNotNull(ToolGate.byTitle("محاكاة الامتحان"))
+        assertNotNull(ToolGate.byId("my_mistakes"))
         assertNotNull(ToolGate.byId("calculators"))
         assertNotNull(ToolGate.byId("focus_timer"))
         // Every tool documents what one use means.
         assertTrue(ToolGate.TOOLS.all { it.usageDefinition.isNotBlank() })
+    }
+
+    @Test
+    fun mergedMistakesToolIsEntryAndLegacyTitlesResolveToIt() {
+        val merged = ToolGate.byTitle("أخطائي")
+        assertNotNull(merged)
+        assertEquals(ToolUsageKind.ENTRY, merged!!.usageKind)
+        assertEquals(merged, ToolGate.byId("my_mistakes"))
+        // The three pre-merge titles are not tools of their own
+        // any more, but still resolve to the merged tool so every
+        // legacy path (drawer, home tile, widget) stays gated.
+        for (legacy in listOf(
+            "المراجعة الذكية Anki",
+            "المراجعة الذكية Anki - الخاطئة",
+            "بنك أخطائي",
+            "سجل أخطائي والاختبارات"
+        )) {
+            assertEquals("legacy $legacy must resolve to the merged tool", merged, ToolGate.byTitle(legacy))
+        }
+        assertTrue(ToolGate.TOOLS.none { it.title == "بنك أخطائي" })
+        assertTrue(ToolGate.TOOLS.none { it.title == "المراجعة الذكية Anki" })
+        assertTrue(ToolGate.TOOLS.none { it.title == "سجل أخطائي والاختبارات" })
+        assertTrue(ToolGate.TOOLS.none { it.id == "flashcards" })
+        assertTrue(ToolGate.TOOLS.none { it.id == "mistakes_bank" })
+        assertTrue(ToolGate.TOOLS.none { it.id == "history" })
     }
 }
