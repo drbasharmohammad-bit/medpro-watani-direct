@@ -86,8 +86,8 @@ internal fun CaseLegacyKeyLines(state: CasePlayerState, stats: CaseReportStats) 
     Text(
         localized(
             de,
-            "• القصة السريرية: $stats.historyPct% ($stats.revealedHistoryKey/$stats.totalHistoryKey)",
-            "• Anamnese: $stats.historyPct% ($stats.revealedHistoryKey/$stats.totalHistoryKey)"
+            "• القصة السريرية: ${stats.historyPct}% (${stats.revealedHistoryKey}/${stats.totalHistoryKey})",
+            "• Anamnese: ${stats.historyPct}% (${stats.revealedHistoryKey}/${stats.totalHistoryKey})"
         ),
         color = Color.White.copy(alpha = 0.9f),
         fontSize = 12.sp
@@ -95,8 +95,8 @@ internal fun CaseLegacyKeyLines(state: CasePlayerState, stats: CaseReportStats) 
     Text(
         localized(
             de,
-            "• الفحص العضوي: $stats.examsPct% ($stats.revealedExamsKey/$stats.totalExamsKey)",
-            "• Körperliche Untersuchung: $stats.examsPct% ($stats.revealedExamsKey/$stats.totalExamsKey)"
+            "• الفحص العضوي: ${stats.examsPct}% (${stats.revealedExamsKey}/${stats.totalExamsKey})",
+            "• Körperliche Untersuchung: ${stats.examsPct}% (${stats.revealedExamsKey}/${stats.totalExamsKey})"
         ),
         color = Color.White.copy(alpha = 0.9f),
         fontSize = 12.sp
@@ -104,8 +104,8 @@ internal fun CaseLegacyKeyLines(state: CasePlayerState, stats: CaseReportStats) 
     Text(
         localized(
             de,
-            "• الاستقصاءات: $stats.testsPct% ($stats.revealedTestsKey/$stats.totalTestsKey)",
-            "• Tests: $stats.testsPct% ($stats.revealedTestsKey/$stats.totalTestsKey)"
+            "• الاستقصاءات: ${stats.testsPct}% (${stats.revealedTestsKey}/${stats.totalTestsKey})",
+            "• Tests: ${stats.testsPct}% (${stats.revealedTestsKey}/${stats.totalTestsKey})"
         ),
         color = Color.White.copy(alpha = 0.9f),
         fontSize = 12.sp
@@ -114,8 +114,8 @@ internal fun CaseLegacyKeyLines(state: CasePlayerState, stats: CaseReportStats) 
     Text(
         localized(
             de,
-            "• الكفاءة الإجمالية لكشف النقاط المفتاحية: $stats.overallPct%",
-            "• Gesamteffizienz der Kernelemente: $stats.overallPct%"
+            "• الكفاءة الإجمالية لكشف النقاط المفتاحية: ${stats.overallPct}%",
+            "• Gesamteffizienz der Kernelemente: ${stats.overallPct}%"
         ),
         color = GoldAccent,
         fontWeight = FontWeight.Bold,
