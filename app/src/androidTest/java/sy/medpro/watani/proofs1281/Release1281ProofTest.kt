@@ -139,10 +139,19 @@ class Release1281ProofTest {
                 }
             }
         }
-        // The «الأدوات» group starts collapsed (only «الدراسة»
-        // is expanded): open it, then the eye row is there,
-        // above night mode.
+        // The drawer list is a LazyColumn: the «الأدوات» header
+        // sits below the fold (the expanded «الدراسة» group has
+        // 16 rows above it), so it is not composed until scrolled
+        // to — the ThemeCoverage pattern: scroll the list until
+        // the node exists, then click it.
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText("الأدوات"))
         composeRule.onNodeWithText("الأدوات").performClick()
+        // Expanding «الأدوات» collapses «الدراسة»; the eye row
+        // is the fourth row of the group — scroll to it so its
+        // Switch is composed and visible before the click.
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText("راحة العينين"))
         composeRule.onNodeWithText("راحة العينين").assertIsDisplayed()
         composeRule.onNodeWithText("الوضع الليلي").assertIsDisplayed()
         // The eye switch is the first toggleable in the expanded
