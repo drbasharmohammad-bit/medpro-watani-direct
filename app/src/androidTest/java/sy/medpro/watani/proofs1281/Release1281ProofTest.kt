@@ -144,12 +144,26 @@ class Release1281ProofTest {
         // 16 rows above it), so it is not composed until scrolled
         // to — the ThemeCoverage pattern: scroll the list until
         // the node exists, then click it.
+        // 1.2.83 robustness (run-6 flake: «الأدوات» not found):
+        // wait until the node EXISTS in the tree before scrolling
+        // to it — the drawer content composes asynchronously and
+        // the scroll itself cannot create a node that is not there.
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("الأدوات")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText("الأدوات"))
         composeRule.onNodeWithText("الأدوات").performClick()
         // Expanding «الأدوات» collapses «الدراسة»; the eye row
         // is the fourth row of the group — scroll to it so its
         // Switch is composed and visible before the click.
+        // Same robustness as above: the group expands
+        // asynchronously, so wait for the row to exist first.
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("راحة العينين")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText("راحة العينين"))
         composeRule.onNodeWithText("راحة العينين").assertIsDisplayed()
