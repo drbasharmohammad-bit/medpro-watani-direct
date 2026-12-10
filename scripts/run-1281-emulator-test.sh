@@ -32,6 +32,14 @@ for f in 1281_1_settings_eye.png 1281_2_quiz_topbar.png 1281_3_german_report.png
   size=$(stat -c%s "screenshots_1281/$f" 2>/dev/null || echo 0)
   if [ "$size" -lt 1000 ]; then rm -f "screenshots_1281/$f"; fi
 done
+# The connected task uninstalls the app before the run-as pull
+# above can run («run-as: unknown package» in run 2 — the same
+# for every proof job that run). Screenshots also land in
+# androidTest-results via additionalTestOutputDir: recover them
+# from there as well.
+for f in $(find app/build/outputs/androidTest-results -name '1281_*.png' 2>/dev/null); do
+  cp "$f" "screenshots_1281/$(basename "$f")" 2>/dev/null || true
+done
 {
       echo "== ls Android/data =="
       adb shell ls /sdcard/Android/data/ 2>&1
