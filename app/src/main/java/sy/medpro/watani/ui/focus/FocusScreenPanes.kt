@@ -162,6 +162,30 @@ internal fun FocusPortraitPane(
         FocusStats(state = state)
         // حافة أمان سفلية: آخر بطاقة لا تلتصق بحافة منطقة
         // الشريط السفلي العائم مهما كان الاستضافة.
-        Spacer(modifier = Modifier.height(24.dp))
+/** 1.2.82 (إصلاح 6): إعادة ضبط المؤقت — يوقف الجلسة ويعيد
+ * المؤقت كاملًا دون تسجيل الدقائق المنقضية ودون مساس بعدد
+ * جلسات اليوم (خلاف «إنهاء الجلسة» الذي يسجّل الدقائق).
+ * بلا زرّ لها كان المحرك بلا إعادة ضبط. (في هذا الملف
+ * لا في FocusScreen.kt حتى لا يتجاوز عدد دوالها حد detekt.) */
+@Composable
+internal fun FocusResetControl(context: Context) {
+    Spacer(modifier = Modifier.height(12.dp))
+    OutlinedButton(
+        onClick = { FocusTimerEngine.resetSession(context) },
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = MaterialTheme.colorScheme.primary
+        ),
+        modifier = Modifier.fillMaxWidth().height(52.dp)
+    ) {
+        Text("إعادة ضبط المؤقت", fontSize = 15.sp)
     }
+    Spacer(modifier = Modifier.height(8.dp))
+    Text(
+        "إعادة الضبط توقف الجلسة وتعيد المؤقت كاملًا دون تسجيل الدقائق المنقضية.",
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = 12.sp,
+        textAlign = TextAlign.Center
+    )
 }

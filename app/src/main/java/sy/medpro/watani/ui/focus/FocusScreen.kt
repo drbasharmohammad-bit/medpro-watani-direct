@@ -493,33 +493,6 @@ internal fun FocusRunningControls(state: FocusTimerState, context: Context) {
     }
 }
 
-/** 1.2.82 (إصلاح 6): إعادة ضبط المؤقت — يوقف الجلسة ويعيد
- * المؤقت كاملًا دون تسجيل الدقائق المنقضية ودون مساس بعدد
- * جلسات اليوم (خلاف «إنهاء الجلسة» الذي يسجّل الدقائق).
- * بلا زرّ لها كان المحرك بلا إعادة ضبط. */
-@Composable
-private fun FocusResetControl(context: Context) {
-    Spacer(modifier = Modifier.height(12.dp))
-    OutlinedButton(
-        onClick = { FocusTimerEngine.resetSession(context) },
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
-        colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = MaterialTheme.colorScheme.primary
-        ),
-        modifier = Modifier.fillMaxWidth().height(52.dp)
-    ) {
-        Text("إعادة ضبط المؤقت", fontSize = 15.sp)
-    }
-    Spacer(modifier = Modifier.height(8.dp))
-    Text(
-        "إعادة الضبط توقف الجلسة وتعيد المؤقت كاملًا دون تسجيل الدقائق المنقضية.",
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = 12.sp,
-        textAlign = TextAlign.Center
-    )
-}
-
 /**
  * بطاقة إحصاءات اليوم/الأسبوع: سطح أبيض نظيف بظل خفيف، أرقامها
  * بالذهبي العتيق (داكنه بالوضع الفاتح لقراءة مريحة) وتسمياتها
