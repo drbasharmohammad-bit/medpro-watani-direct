@@ -2,15 +2,13 @@ package sy.medpro.watani.proofs1281
 
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasRole
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -119,10 +117,11 @@ class Release1281ProofTest {
             .fetchSemanticsNodes().size
         assertTrue("expected at least one disabled toggle", disabledBefore > 0)
 
-        // The eye switch is the last Switch in the screen (the
-        // eye section renders last in the column): turn it on
-        // through the production toggle and prove it flips.
-        val switches = composeRule.onAllNodes(hasRole(Role.Switch))
+        // The eye switch is the last toggleable in the screen
+        // (the eye section renders last in the column; every
+        // toggle on this screen is a Switch): turn it on through
+        // the production toggle and prove it flips.
+        val switches = composeRule.onAllNodes(isToggleable())
         val count = switches.fetchSemanticsNodes().size
         val enabledBefore = composeRule.onAllNodesWithText("مفعّل")
             .fetchSemanticsNodes().size
