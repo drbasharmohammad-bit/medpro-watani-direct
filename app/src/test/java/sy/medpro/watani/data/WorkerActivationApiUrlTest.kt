@@ -76,7 +76,11 @@ class WorkerActivationApiUrlTest {
         assertTrue(WorkerActivationApi.isRestrictedPath("v1/library/cardiology/stemi/stemi_720p.m3u8"))
         // Sibling lookalikes must NOT be swallowed by the prefix.
         assertFalse(WorkerActivationApi.isRestrictedPath("libraryx/seg_000.ts"))
-        assertFalse(WorkerActivationApi.isRestrictedPath("cases.json"))
+        assertFalse(WorkerActivationApi.isRestrictedPath("manifest.json"))
+        // 1.2.83 (§1): the section indexes are restricted now, like
+        // on the gateway (GATEWAY_EXACT) — cases.json included.
+        assertTrue(WorkerActivationApi.isRestrictedPath("cases.json"))
+        assertTrue(WorkerActivationApi.isRestrictedPath("concepts.json"))
         // The pre-existing restricted set is unchanged.
         assertTrue(WorkerActivationApi.isRestrictedPath("books/cardio.pdf"))
         assertTrue(WorkerActivationApi.isRestrictedPath("library.json"))

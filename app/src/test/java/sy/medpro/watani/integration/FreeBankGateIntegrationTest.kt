@@ -231,7 +231,9 @@ class FreeBankGateIntegrationTest {
         assertNull(WorkerActivationApi.contentRequest(context, "library.json"))
         assertNull(WorkerActivationApi.contentRequest(context, "explanations/القلبية.json"))
         // Genuinely free content keeps its direct Pages request.
-        val free = WorkerActivationApi.contentRequest(context, "cases.json")
+        // (cases.json was the example here until 1.2.83 §1 made
+        // the section indexes restricted, like on the gateway.)
+        val free = WorkerActivationApi.contentRequest(context, "manifest.json")
         assertNotNull(free)
         assertTrue(free!!.url.toString().startsWith(WataniApi.BASE_URL))
     }
