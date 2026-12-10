@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.WorkspacePremium
@@ -91,6 +92,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import sy.medpro.watani.ICON_RASTER_SIZE_PX
 import sy.medpro.watani.Z_INDEX_LAYER_PANEL
 import sy.medpro.watani.ui.drawerWidth
+import sy.medpro.watani.ui.notify.rememberEyeProtectionEnabled
 import sy.medpro.watani.ui.theme.GirlAccent
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
@@ -264,6 +266,7 @@ internal val drawerGroups = listOf(
         "مركز الإعلانات",
         "الإشعارات والتذكير",
         "إعدادات الويدجت",
+        "راحة العينين",
         "الوضع الليلي",
         "Girl"
     ),
@@ -413,6 +416,7 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "الإشعارات والتذكير" to Icons.Default.Notifications,
     "إعدادات الويدجت" to Icons.Default.Widgets,
     "الوضع الليلي" to Icons.Default.DarkMode,
+    "راحة العينين" to Icons.Default.Visibility,
     "Girl" to Icons.Default.LocalFlorist,
     "التواصل" to Icons.Default.SupportAgent,
     "محطات OSCE" to Icons.Default.MedicalServices,
@@ -426,8 +430,8 @@ internal fun drawerItemIcon(title: String): ImageVector {
     return DRAWER_ITEM_ICONS[title] ?: Icons.Default.Logout
 }
 
-/** The badge slot of a drawer item: the night-mode and Girl
- * switches ride two titles; every other title has no badge. */
+/** The badge slot of a drawer item: the night-mode, eye-rest
+ * and Girl switches ride three titles; every other title has no badge. */
 @Composable
 internal fun DrawerItemBadge(
     title: String,
@@ -441,6 +445,16 @@ internal fun DrawerItemBadge(
                 Switch(
                     checked = themeMode == ThemeMode.DARK,
                     onCheckedChange = { onDrawerAction("الوضع الليلي") },
+                    colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
+                )
+            }
+        }
+        "راحة العينين" -> {
+            {
+                val eyeEnabled = rememberEyeProtectionEnabled()
+                Switch(
+                    checked = eyeEnabled,
+                    onCheckedChange = { onDrawerAction("راحة العينين") },
                     colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
                 )
             }

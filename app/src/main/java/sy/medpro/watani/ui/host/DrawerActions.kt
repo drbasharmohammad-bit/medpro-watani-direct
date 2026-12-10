@@ -3,6 +3,7 @@ package sy.medpro.watani.ui.host
 import android.content.Context
 import com.google.firebase.auth.FirebaseAuth
 import sy.medpro.watani.notify.ReminderScheduler
+import sy.medpro.watani.ui.notify.EyeProtectionPrefs
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.viewmodel.AppTab
 import sy.medpro.watani.ui.viewmodel.MainViewModel
@@ -24,6 +25,16 @@ internal fun drawerTitleAction(
         // يطبّق السمة مباشرة.
         deps.applyThemeMode(
             if (themeMode == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK
+        )
+    } else if (title == "راحة العينين") {
+        // راحة العينين 20-20-20 (1.2.81، بأمر الدكتور — مكانها في
+        // «الإشعارات والتذكير» كان خطأ): مفتاح مباشر في مجموعة
+        // «الأدوات» فوق «الوضع الليلي» — يبدّل نفس مفتاح
+        // eye_protection_enabled الذي يقرأه التذكير على مستوى
+        // التطبيق، والدرج يبقى مفتوحًا ليرى الطالب أثر التبديل فورًا.
+        EyeProtectionPrefs.setEnabled(
+            context,
+            !EyeProtectionPrefs.isEnabled(context)
         )
     } else if (title == "Girl") {
         // وضع «Girl» (1.2.66): طبقة مظهر
