@@ -79,6 +79,7 @@ import sy.medpro.watani.ui.host.applySeasonalWindowEntry
 import sy.medpro.watani.ui.host.drawerTitleAction
 import sy.medpro.watani.ui.host.rememberMaintenance
 import sy.medpro.watani.ui.host.rememberUpdateRequired
+import sy.medpro.watani.ui.notify.EyeProtectionAppHost
 import sy.medpro.watani.ui.hideTopBarForWidth
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.theme.WataniTheme
@@ -777,6 +778,11 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                             }
+                            // 1.2.81: راحة العينين (20-20-20) على مستوى
+                            // التطبيق كله — آخر ابن في الصندوق الجذري
+                            // فيغطي الدرج والشريط العلوي والمحتوى معًا،
+                            // وين ما كان الطالب.
+                            EyeProtectionAppHost()
                         }
                     }
                     GateDialogHost(gateDialogMessage ?: uiState.gateMessage, gateDialogActions)

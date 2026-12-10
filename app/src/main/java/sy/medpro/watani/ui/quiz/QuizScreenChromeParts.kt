@@ -75,8 +75,7 @@ internal fun QuizScreenTopBar(
     session: QuizSessionState,
     title: String,
     questionCount: Int,
-    onBack: () -> Unit,
-    eyeProtection: EyeProtectionState
+    onBack: () -> Unit
 ) {
     // Slim chrome (1.2.7): 48dp sub-bar; same title lines and
     // the same action buttons, just tighter type.
@@ -97,9 +96,9 @@ internal fun QuizScreenTopBar(
                     tint = MaterialTheme.colorScheme.onPrimary
                 )
             }
-            // 1.2.77 «حماية العينين» (20-20-20): toggle in the top
-            // bar, so it is visible in every section and every quiz.
-            EyeProtectionButton(eyeProtection)
+            // 1.2.81: the «حماية العينين» (20-20-20) toggle lived
+            // here (1.2.77); it moved to «الإشعارات والتذكير» and
+            // the reminder now runs app-wide from MainActivity.
         }
     ) {
         Column {
@@ -378,8 +377,7 @@ internal fun QuizScreenScaffold(
     session: QuizSessionState,
     args: QuizScreenArgs,
     meta: QuizScreenMeta,
-    callbacks: QuizScreenCallbacks,
-    eyeProtection: EyeProtectionState
+    callbacks: QuizScreenCallbacks
 ) {
     // 1.2.74: flush any pending question reports left by an
     // earlier offline submit. The flush is a pure local read
@@ -392,44 +390,39 @@ internal fun QuizScreenScaffold(
         QuestionReportsSync.flushPending(flushContext)
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        // 1.2.77: the eye-break overlay is a Box sibling ON TOP of
-        // the Scaffold (not a navigation destination) — it covers
-        // the top bar too, and the sitting underneath is untouched.
-        Box(modifier = Modifier.fillMaxSize()) {
-            Scaffold(
-                topBar = {
-                    QuizScreenTopBar(session, args.title, args.questions.size, callbacks.onBack, eyeProtection)
-                }
-            ) { padding ->
-                if (session.showReferenceSheet) {
-                    QuickMedicalReferenceModal(onDismiss = { session.showReferenceSheet = false })
-                }
+        // 1.2.81: the eye-break overlay used to be a Box sibling
+        // ON TOP of this Scaffold; it now lives at the app root
+        // (MainActivity), so the Box wrapper goes with it.
+        Scaffold(
+            topBar = {
+                QuizScreenTopBar(session, args.title, args.questions.size, callbacks.onBack)
+            }
+        ) { padding ->
+            if (session.showReferenceSheet) {
+                QuickMedicalReferenceModal(onDismiss = { session.showReferenceSheet = false })
+            }
 
-                if (session.showResetConfirm) {
-                    QuizResetDialog(session)
-                }
+            if (session.showResetConfirm) {
+                QuizResetDialog(session)
+            }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .background(studySurface())
-                ) {
-                    if (args.questions.isEmpty()) {
-                        QuizEmptyState(callbacks.onRetrySection)
-                    } else {
-                        // Tablet 1.2.75: the question list is capped at
-                        // the reading width (880 dp) and centred — on a
-                        // wide tablet the lines no longer stretch past
-                        // ~800 dp. Phones are unaffected (cap never binds).
-                        CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
-                            QuizQuestionList(session, args, meta, callbacks)
-                        }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .background(studySurface())
+            ) {
+                if (args.questions.isEmpty()) {
+                    QuizEmptyState(callbacks.onRetrySection)
+                } else {
+                    // Tablet 1.2.75: the question list is capped at
+                    // the reading width (880 dp) and centred — on a
+                    // wide tablet the lines no longer stretch past
+                    // ~800 dp. Phones are unaffected (cap never binds).
+                    CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
+                        QuizQuestionList(session, args, meta, callbacks)
                     }
                 }
-            }
-            if (eyeProtection.isBreakVisible) {
-                EyeProtectionBreakOverlay(eyeProtection)
             }
         }
     }
