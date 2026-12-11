@@ -18,6 +18,8 @@ import org.junit.Test
  * Fixtures are minimal but shape-faithful: every field the
  * player reads is present, exactly as the converter writes it.
  */
+// One cohesive format-contract suite, like ToolsContent itself.
+@Suppress("TooManyFunctions")
 class ToolsContent1283Test {
 
     private val indexJson = """
@@ -182,6 +184,104 @@ class ToolsContent1283Test {
         val c = ToolsContent.parseCase(pinned)
         assertNotNull(c)
         assertTrue(ToolsContent.radiologyHitZonePinned(c!!))
+    }
+
+    @Test
+    fun radiologyWithoutMaxPointsValidatesFromPointsMax() {
+        // Real radiology cases carry NO max_points — the max is
+        // points.max. Requiring max_points filtered out all 30.
+        val json = radiologyJson.replace("\"max_points\": 40,\n", "")
+        assertFalse(json.contains("max_points"))
+        val c = ToolsContent.parseCase(json)
+        assertNotNull(c)
+        assertNull(c!!.maxPoints)
+        assertTrue(ToolsContent.validateCase(c).isEmpty())
+        assertEquals(40, ToolsContent.expectedMaxPoints(c))
+        // Without points.max either, the case is invalid.
+        val noMax = json.replace("\"max\": 40", "\"max\": null")
+        val broken = ToolsContent.parseCase(noMax)
+        assertNotNull(broken)
+        assertTrue(ToolsContent.validateCase(broken!!).isNotEmpty())
+    }
+
+    @Test
+    fun partialSourceLineForensicPublisherAndLicenceOnly() {
+        val json = forensicJson
+            .replace(
+                "\"source\": {\"text\": \"Fukuda et al., Cureus 2025\", \"licence\": \"CC-BY 4.0\"}",
+                "\"source\": {\"publisher\": \"Cureus 17(4): e81580, 2025\", " +
+                    "\"doi\": \"10.7759/cureus.81580\", " +
+                    "\"url\": \"https://doi.org/10.7759/cureus.81580\", " +
+                    "\"licence\": \"CC-BY 4.0\"}"
+            )
+            .replace(
+                "\"max_points\": 40,",
+                "\"images\": [{\"figure\": \"Fig 1\", " +
+                    "\"file\": \"tools/forensic/images/forensic-01-fig1.jpg\", " +
+                    "\"sha256\": \"abc123\", \"downloaded\": true}],\n" +
+                    "          \"max_points\": 40,"
+            )
+        val c = ToolsContent.parseCase(json)
+        assertNotNull(c)
+        assertEquals("abc123", c!!.images!![0].sha256)
+        assertEquals(true, c.images[0].downloaded)
+        val line = ToolsContent.partialSourceLine(c)
+        assertEquals("المصدر: Cureus 17(4): e81580, 2025 — CC-BY 4.0", line)
+        assertFalse(line!!.contains("http"))
+        assertFalse(line.contains("doi"))
+    }
+
+    @Test
+    fun partialSourceLineOutbreakAndRadiology() {
+        val outbreakJson = forensicJson
+            .replace("\"tool\": \"forensic\"", "\"tool\": \"outbreak\"")
+            .replace(
+                "\"source\": {\"text\": \"Fukuda et al., Cureus 2025\", \"licence\": \"CC-BY 4.0\"}",
+                "\"source\": {\"publisher\": \"CDC\", \"title\": \"Solve the Outbreak\", " +
+                    "\"url\": \"https://www.cdc.gov/solve-the-outbreak\", " +
+                    "\"licence\": \"Public domain\"}"
+            )
+        val outbreak = ToolsContent.parseCase(outbreakJson)
+        assertNotNull(outbreak)
+        assertEquals(
+            "المصدر: CDC «Solve the Outbreak» — ملكية عامة",
+            ToolsContent.partialSourceLine(outbreak!!)
+        )
+        val radiologySourceJson = radiologyJson.replace(
+            "\"request\":",
+            "\"source\": {\"authors\": \"Smith J\", \"publisher\": \"Radiopaedia\", " +
+                "\"licence\": \"CC BY-NC-SA 3.0 " +
+                "(https://creativecommons.org/licenses/by-nc-sa/3.0/)\"},\n" +
+                "          \"request\":"
+        )
+        val radiology = ToolsContent.parseCase(radiologySourceJson)
+        assertNotNull(radiology)
+        val line = ToolsContent.partialSourceLine(radiology!!)
+        assertEquals("المصدر: Smith J، Radiopaedia — CC-BY-NC-SA 3.0", line)
+        assertFalse(line!!.contains("http"))
+    }
+
+    @Test
+    fun partialSourceLineNullWhenNothingUsableAndCapped() {
+        val noSource = forensicJson.replace(
+            "\"source\": {\"text\": \"Fukuda et al., Cureus 2025\", \"licence\": \"CC-BY 4.0\"},",
+            ""
+        )
+        val c = ToolsContent.parseCase(noSource)
+        assertNotNull(c)
+        assertNull(ToolsContent.partialSourceLine(c!!))
+        // A very long publisher is truncated; the licence survives.
+        val longJson = forensicJson.replace(
+            "\"source\": {\"text\": \"Fukuda et al., Cureus 2025\", \"licence\": \"CC-BY 4.0\"}",
+            "\"source\": {\"publisher\": \"Cureus " + "x".repeat(200) +
+                "\", \"licence\": \"CC-BY 4.0\"}"
+        )
+        val longCase = ToolsContent.parseCase(longJson)
+        assertNotNull(longCase)
+        val line = ToolsContent.partialSourceLine(longCase!!)
+        assertNotNull(line)
+        assertTrue(line!!.length <= ToolsContent.MAX_SOURCE_LINE_CHARS)
+        assertTrue(line.endsWith("CC-BY 4.0"))
     }
 
     @Test

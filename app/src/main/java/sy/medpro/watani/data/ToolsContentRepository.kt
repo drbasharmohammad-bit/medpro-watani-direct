@@ -17,12 +17,18 @@ import sy.medpro.watani.security.NetworkFactory
  *    fetch for a restricted path).
  * 2. Compare sha256 per file with the local copies; download ONLY
  *    changed or missing files, verify each sha256, write atomically.
+ *    A sync covers ONE tool only — opening a tool never downloads
+ *    the other three (116 files at once neared the gateway's
+ *    small-files rate limit and failed silently).
  * 3. Everything downloaded works fully OFFLINE afterwards — the
  *    token is for downloading only, never for opening a case.
- * 4. Radiology images are fetched ON DEMAND (never pre-downloaded
- *    as a batch); a failed image download never blocks play.
- * 5. Any fetch failure = keep the local copy, retry silently on
- *    the next online open. No error screen ever blocks a tool.
+ * 4. Case images (radiology main/annotated, forensic figures) are
+ *    downloaded in the same sync, best-effort: a failed image
+ *    never fails the sync or blocks play, and [imageFile] stays
+ *    as the on-demand fallback.
+ * 5. A failed case download is SURFACED in [SyncResult.error] —
+ *    never a silent empty list. Local copies stay playable and
+ *    the next sync retries only what is missing.
  * 6. 429: read Retry-After, exponential back-off, max 3 attempts
  *    per file (APP_CHANGE_SPEC §7).
  *
@@ -80,47 +86,149 @@ class ToolsContentRepository(private val context: Context) {
         return out.sortedBy { it.number ?: Int.MAX_VALUE }
     }
 
-    /** Full sync: index + changed files. Safe to call on every tool open. */
-    suspend fun sync(): SyncResult = withContext(Dispatchers.IO) {
+    /**
+     * Sync ONE tool: index + that tool's changed case files +
+     * their images (best-effort), reporting [onProgress] as
+     * (done, total) files. Safe to call on every tool open.
+     * [SyncResult.downloaded] counts case files; image outcomes
+     * only move the progress bar. A case failure always sets
+     * [SyncResult.error] — never a silent empty list.
+     */
+    suspend fun sync(
+        tool: NewToolKind,
+        onProgress: (done: Int, total: Int) -> Unit = {}
+    ): SyncResult = withContext(Dispatchers.IO) {
         val indexBytes = fetchBytes(ToolsContent.INDEX_PATH, useContentToken = true)
         if (indexBytes == null) {
-            val local = loadLocalIndex()
-            val total = local?.tools?.values?.sumOf { it.files?.size ?: 0 } ?: 0
+            onProgress(0, 0)
             return@withContext SyncResult(
                 indexFetched = false, downloaded = 0,
-                failed = emptyList(), totalCases = total,
+                failed = emptyList(),
+                totalCases = toolCaseCount(loadLocalIndex(), tool),
                 error = "تعذّر جلب الفهرس — تُستخدم النسخة المحلية"
             )
         }
         val remote = ToolsContent.parseIndex(String(indexBytes, Charsets.UTF_8))
-            ?: return@withContext SyncResult(
+        if (remote == null) {
+            onProgress(0, 0)
+            return@withContext SyncResult(
                 indexFetched = false, downloaded = 0,
-                failed = emptyList(), totalCases = 0,
+                failed = emptyList(),
+                totalCases = toolCaseCount(loadLocalIndex(), tool),
                 error = "فهرس غير صالح"
             )
-        val localIndex = loadLocalIndex()
-        val localSha = ToolsContent.localShaMap(localIndex) { path ->
+        }
+        syncTool(tool, remote, indexBytes, onProgress)
+    }
+
+    private fun toolCaseCount(index: ToolsIndexDto?, tool: NewToolKind): Int =
+        index?.tools?.get(tool.key)?.files?.size ?: 0
+
+    /** Case files first, then their images; progress covers both. */
+    private suspend fun syncTool(
+        tool: NewToolKind,
+        remote: ToolsIndexDto,
+        indexBytes: ByteArray,
+        onProgress: (done: Int, total: Int) -> Unit
+    ): SyncResult {
+        val localSha = ToolsContent.localShaMap(loadLocalIndex()) { path ->
             localFile(path).exists()
         }
+        val prefix = "tools/${tool.key}/"
         val wanted = ToolsContent.planSync(remote, localSha)
+            .filter { it.path?.startsWith(prefix) == true }
+        // Images of cases already on disk are known up front; a
+        // first sync learns the rest only after its cases land,
+        // so the total can grow once — done never goes backwards.
+        var total = wanted.size + collectImageJobs(remote, tool).size
+        onProgress(0, total)
         val failed = mutableListOf<String>()
         var downloaded = 0
+        var done = 0
         for (file in wanted) {
             if (downloadOne(file)) {
                 downloaded++
             } else {
                 file.path?.let { failed.add(it) }
             }
+            done++
+            onProgress(done, total)
         }
         // The new index is stored even when some files failed: it
         // lists the files we already have, so the next sync only
         // retries the rest — and the old files stay playable.
         writeAtomically(indexFile(), indexBytes)
-        val total = remote.tools?.values?.sumOf { it.files?.size ?: 0 } ?: 0
-        SyncResult(
+        val imageJobs = collectImageJobs(remote, tool)
+        total = wanted.size + imageJobs.size
+        onProgress(done, total)
+        for (job in imageJobs) {
+            // Best-effort: a missing image never fails the sync.
+            downloadOne(ToolsIndexFileDto(null, job.path, job.sha256, null))
+            done++
+            onProgress(done, total)
+        }
+        return SyncResult(
             indexFetched = true, downloaded = downloaded,
-            failed = failed, totalCases = total, error = null
+            failed = failed, totalCases = toolCaseCount(remote, tool),
+            error = if (failed.isEmpty()) {
+                null
+            } else {
+                "تعذّر تنزيل ${failed.size} قضية — تحقق من الاتصال وحاول مجدداً"
+            }
         )
+    }
+
+    private data class ImageJob(val path: String, val sha256: String?)
+
+    /**
+     * Images this tool's local cases reference that are not on
+     * disk yet (or whose sha256 differs). Explicitly
+     * not-downloaded images (`downloaded == false` — the server
+     * has no such file) are skipped, never fetched blindly.
+     */
+    private fun collectImageJobs(
+        remote: ToolsIndexDto,
+        tool: NewToolKind
+    ): List<ImageJob> {
+        val jobs = mutableListOf<ImageJob>()
+        val files = remote.tools?.get(tool.key)?.files.orEmpty()
+        for (file in files) {
+            val parsed = file.path?.let { loadLocalCase(it) }
+            if (parsed != null && ToolsContent.validateCase(parsed).isEmpty()) {
+                jobs.addAll(imageJobsForCase(parsed))
+            }
+        }
+        return jobs.groupBy { it.path }.values
+            .map { group -> group.firstOrNull { it.sha256 != null } ?: group.first() }
+            .filter { imageNeedsDownload(it) }
+    }
+
+    private fun imageJobsForCase(c: ToolCaseDto): List<ImageJob> {
+        val jobs = mutableListOf<ImageJob>()
+        for (image in listOfNotNull(c.image, c.annotatedImage)) {
+            val path = image.file
+            if (!path.isNullOrBlank() && image.downloaded != false) {
+                jobs.add(ImageJob(path, image.sha256))
+            }
+        }
+        for (image in c.images.orEmpty()) {
+            val path = image.file
+            if (!path.isNullOrBlank() && image.downloaded != false) {
+                jobs.add(ImageJob(path, image.sha256))
+            }
+        }
+        return jobs
+    }
+
+    private fun imageNeedsDownload(job: ImageJob): Boolean {
+        val local = localFile(job.path)
+        val sha = job.sha256
+        return when {
+            !local.exists() -> true
+            sha == null -> false
+            else -> runCatching { ToolsContent.sha256Hex(local.readBytes()) }
+                .getOrNull() != sha
+        }
     }
 
     /** One file: fetch, verify sha256, write atomically. False

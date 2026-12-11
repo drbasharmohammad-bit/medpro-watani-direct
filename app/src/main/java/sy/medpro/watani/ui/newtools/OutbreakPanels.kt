@@ -44,16 +44,11 @@ import sy.medpro.watani.data.ToolCaseDto
 import sy.medpro.watani.data.ToolInteractionDto
 import sy.medpro.watani.data.ToolSeriesPointDto
 
-private const val MUTED_SURFACE = 0xFF2E2E3A
-private const val MAP_BACKGROUND = 0xFF26343F
-private const val MAP_GRID_LINE = 0xFF3A4A56
 private const val MAP_GRID_COLUMNS = 6
 private const val MAP_GRID_ROWS = 4
 private const val EPI_DEFAULT_MAX_COUNT = 10
 private const val EPI_MIN_MAX_COUNT = 5
 private const val EPI_DEFAULT_COLUMN_COUNT = 10
-private const val EPI_GRID_LINE = 0xFFB0BEC5
-private const val EPI_LABEL_TEXT = 0xFF455A64
 private const val EPI_LABEL_BOTTOM_OFFSET = 16f
 
 
@@ -104,7 +99,7 @@ internal fun OutbreakAlert(
             Button(
                 onClick = onBack,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(MUTED_SURFACE))
+                colors = ButtonDefaults.buttonColors(containerColor = theme.surfaceVariant)
             ) {
                 Text(text = "رجوع", color = theme.onDark)
             }
@@ -163,7 +158,7 @@ private fun TappableRowsPanel(theme: NewToolTheme, interaction: ToolInteractionD
                     .fillMaxWidth()
                     .padding(vertical = 3.dp)
                     .background(
-                        if (isSelected) theme.accent else Color(MUTED_SURFACE),
+                        if (isSelected) theme.accent else theme.surfaceVariant,
                         androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
                     )
                     .clickable { selected = index }
@@ -189,7 +184,7 @@ private fun MapPinPanel(theme: NewToolTheme, interaction: ToolInteractionDto) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(220.dp)
-                .background(Color(MAP_BACKGROUND), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                .background(theme.surfaceVariant, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                 .pointerInput(interaction.dataText) {
                     detectTapGestures { offset -> pin = offset }
                 }
@@ -199,7 +194,7 @@ private fun MapPinPanel(theme: NewToolTheme, interaction: ToolInteractionDto) {
                 val stepY = size.height / MAP_GRID_ROWS
                 for (i in 1 until MAP_GRID_COLUMNS) {
                     drawLine(
-                        Color(MAP_GRID_LINE),
+                        theme.outline,
                         Offset(stepX * i, 0f),
                         Offset(stepX * i, size.height),
                         strokeWidth = 1f
@@ -207,7 +202,7 @@ private fun MapPinPanel(theme: NewToolTheme, interaction: ToolInteractionDto) {
                 }
                 for (i in 1 until MAP_GRID_ROWS) {
                     drawLine(
-                        Color(MAP_GRID_LINE),
+                        theme.outline,
                         Offset(0f, stepY * i),
                         Offset(size.width, stepY * i),
                         strokeWidth = 1f
@@ -308,7 +303,7 @@ private fun EpiCurveActions(
         Button(
             onClick = onVerify,
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(MUTED_SURFACE))
+            colors = ButtonDefaults.buttonColors(containerColor = theme.surfaceVariant)
         ) {
             Text(text = "تحقق من المنحنى", color = theme.onDark, fontWeight = FontWeight.Bold)
         }
@@ -370,7 +365,7 @@ private fun DrawScope.drawEpiCurveContent(
     val cellH = size.height / (maxCount + 1)
     /** Epi-curve grid: one vertical line per column, one horizontal line per count row. */
     fun DrawScope.drawEpiGrid(cellW: Float, cellH: Float, columnCount: Int, maxCount: Int) {
-        val gridColor = Color(EPI_GRID_LINE)
+        val gridColor = theme.outline
         repeat(columnCount + 1) { i ->
             drawLine(gridColor, Offset(cellW * i, 0f), Offset(cellW * i, size.height), strokeWidth = 1f)
         }
@@ -422,7 +417,7 @@ private fun DrawScope.drawEpiCurveContent(
         labels.forEachIndexed { index, label ->
             val layout = textMeasurer.measure(
                 text = label,
-                style = TextStyle(fontSize = 9.sp, color = Color(EPI_LABEL_TEXT))
+                style = TextStyle(fontSize = 9.sp, color = theme.mutedOnDark)
             )
             drawText(
                 layout,

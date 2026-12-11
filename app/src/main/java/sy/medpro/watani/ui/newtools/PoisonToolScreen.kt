@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import sy.medpro.watani.data.NewToolKind
 import sy.medpro.watani.data.ToolCaseDto
 import sy.medpro.watani.data.ToolStepDto
+import sy.medpro.watani.data.ToolsContent
 import sy.medpro.watani.data.ToolsContentRepository
 
 /**
@@ -46,21 +47,29 @@ import sy.medpro.watani.data.ToolsContentRepository
 @Composable
 fun PoisonToolScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val theme = POISON_THEME
+    val theme = appToolTheme()
     val repository = remember { ToolsContentRepository(context) }
     var cases by remember { mutableStateOf<List<ToolCaseDto>>(emptyList()) }
     var syncing by remember { mutableStateOf(true) }
     var syncError by remember { mutableStateOf<String?>(null) }
+    var progressDone by remember { mutableStateOf(0) }
+    var progressTotal by remember { mutableStateOf(0) }
+    var downloadComplete by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<ToolCaseDto?>(null) }
     val scope = rememberCoroutineScope()
 
     fun refresh() {
         scope.launch {
             syncing = true
-            val result = repository.sync()
+            downloadComplete = false
+            val result = repository.sync(NewToolKind.POISON) { done, total ->
+                progressDone = done
+                progressTotal = total
+            }
             cases = repository.listLocalCases(NewToolKind.POISON)
             syncing = false
             syncError = result.error
+            downloadComplete = result.failed.isEmpty() && result.error == null
         }
     }
 
@@ -79,6 +88,9 @@ fun PoisonToolScreen(onBack: () -> Unit) {
                 context = context,
                 syncing = syncing,
                 syncError = syncError,
+                progressDone = progressDone,
+                progressTotal = progressTotal,
+                downloadComplete = downloadComplete,
                 onOpen = { selected = it },
                 onRetrySync = { refresh() },
                 badgeLabel = { solved ->
@@ -96,16 +108,13 @@ fun PoisonToolScreen(onBack: () -> Unit) {
     PoisonCasePlayer(context = context, theme = theme, case = case, onExit = { selected = null }, onBack = onBack)
 }
 
-private enum class PoisonPhase { WARNING, INTRO, STEPS, FINAL, REVEAL }
+private enum class PoisonPhase { INTRO, STEPS, FINAL, REVEAL }
 
-// Patient-status palette and vitals-strip colors (design tokens).
+// Patient-status palette (clinical status colors, kept as-is).
 private const val STATUS_STABLE_COLOR_VALUE: Long = 0xFF43A047
 private const val STATUS_DETERIORATING_COLOR_VALUE: Long = 0xFFFFB300
 private const val STATUS_CRITICAL_COLOR_VALUE: Long = 0xFFD32F2F
 private const val STATUS_ARREST_COLOR_VALUE: Long = 0xFF616161
-private const val VITALS_STRIP_BACKGROUND_VALUE: Long = 0xFF0A1420
-private const val VITALS_TEXT_COLOR_VALUE: Long = 0xFF7CFC9A
-private const val SECONDARY_BUTTON_COLOR_VALUE: Long = 0xFF2E2E3A
 
 /** Patient status levels — the deterioration engine (§3). */
 private enum class PatientStatus(val label: String, val color: Color) {
@@ -199,12 +208,11 @@ private fun PoisonCasePlayer(
     onBack: () -> Unit
 ) {
     val game = remember(case.id) { PoisonGameState(context, case) }
-    var phase by remember(case.id) { mutableStateOf(PoisonPhase.WARNING) }
+    var phase by remember(case.id) { mutableStateOf(PoisonPhase.INTRO) }
     val steps = case.steps.orEmpty()
     val units = remember(case.id) { finalUnits(case) }
 
     when (phase) {
-        PoisonPhase.WARNING -> PoisonWarning(theme, onBack) { phase = PoisonPhase.INTRO }
         PoisonPhase.INTRO -> PoisonIntro(theme, case, game.points, onExit) { phase = PoisonPhase.STEPS }
         PoisonPhase.STEPS -> PoisonStepsPhase(
             theme = theme,
@@ -292,7 +300,7 @@ private fun PoisonStepsPhase(
     ToolDarkScaffold(theme = theme, title = "مناوبة إسعافية", points = game.points, onBack = onBack) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
-                VitalsStrip(vitalsText = step.vitals?.text, status = stepStatus)
+                VitalsStrip(theme = theme, vitalsText = step.vitals?.text, status = stepStatus)
                 Spacer(modifier = Modifier.height(12.dp))
             }
             item {
@@ -337,7 +345,7 @@ private fun PoisonFinalPhase(
     ToolDarkScaffold(theme = theme, title = "صينية الترياق — القرار النهائي", points = game.points, onBack = onBack) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
-                VitalsStrip(vitalsText = null, status = game.status)
+                VitalsStrip(theme = theme, vitalsText = null, status = game.status)
                 Spacer(modifier = Modifier.height(12.dp))
             }
             item {
@@ -368,8 +376,7 @@ private fun PoisonRevealPhase(
             theme = theme,
             title = if (game.finalAllCorrect) "أُنقذ المريض ✓" else "توفي المريض",
             reveal = case.reveal ?: "",
-            revealUrl = case.revealUrl,
-            attribution = case.attribution,
+            sourceLine = ToolsContent.partialSourceLine(case),
             pointsEarned = game.points,
             maxPoints = case.maxPoints ?: 0,
             mistakes = game.mistakes,
@@ -380,11 +387,11 @@ private fun PoisonRevealPhase(
 }
 
 @Composable
-private fun VitalsStrip(vitalsText: String?, status: PatientStatus) {
+private fun VitalsStrip(theme: NewToolTheme, vitalsText: String?, status: PatientStatus) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(VITALS_STRIP_BACKGROUND_VALUE), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(theme.surfaceVariant, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
             .padding(12.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -398,43 +405,7 @@ private fun VitalsStrip(vitalsText: String?, status: PatientStatus) {
         }
         if (!vitalsText.isNullOrBlank()) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = vitalsText, color = Color(VITALS_TEXT_COLOR_VALUE), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
-private fun PoisonWarning(
-    theme: NewToolTheme,
-    onBack: () -> Unit,
-    onContinue: () -> Unit
-) {
-    ToolDarkScaffold(theme = theme, title = "كاشف السموم", points = 0, onBack = onBack) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            PaperCard(theme = theme) {
-                Text(
-                    text = "هذه الحالة مبنية على حالة محاكاة طبية حقيقية. تتضمن بعض الحالات محاولات انتحار بابتلاع أدوية — " +
-                        "تُعرض الوقائع الطبية فقط دون أي تفاصيل مثيرة. إذا شعرت بالانزعاج يمكنك الخروج في أي وقت.",
-                    color = theme.paperText,
-                    fontSize = 14.sp
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = onContinue,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
-            ) {
-                Text(text = "فهمت، أكمل", color = Color.White, fontWeight = FontWeight.Bold)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Button(
-                onClick = onBack,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(SECONDARY_BUTTON_COLOR_VALUE))
-            ) {
-                Text(text = "رجوع", color = theme.onDark)
-            }
+            Text(text = vitalsText, color = theme.onDark, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

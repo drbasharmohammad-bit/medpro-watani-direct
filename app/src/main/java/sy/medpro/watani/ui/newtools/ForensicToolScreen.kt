@@ -1,15 +1,14 @@
 package sy.medpro.watani.ui.newtools
 
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
@@ -29,36 +28,41 @@ import kotlinx.coroutines.launch
 import sy.medpro.watani.data.NewToolKind
 import sy.medpro.watani.data.ToolCaseDto
 import sy.medpro.watani.data.ToolStepDto
+import sy.medpro.watani.data.ToolsContent
 import sy.medpro.watani.data.ToolsContentRepository
-
-/** Muted dark surface for the secondary («رجوع») button (detekt MagicNumber). */
-private const val MUTED_BUTTON_SURFACE = 0xFF2E2E3A
 
 /**
  * 1.2.83 — المحقّق الشرعيّ (DESIGN forensic-tool §2/§7).
- * مكتب تحقيق داكن: ملف القضية ورقة بيج، ختم «سرّي»، خطوات
- * تُكشف واحدة تلو الأخرى، شريط أدلة مجمّعة، ختم «أُغلقت القضية».
- * الصور الصادمة مخفاة أصلاً (images[].usage = real_gated) — لا
- * صور تُعرض تلقائياً في هذه النسخة (الصور لم تُنزَّل بعد).
+ * ملف القضية ورقة، ختم «سرّي»، خطوات تُكشف واحدة تلو
+ * الأخرى، شريط أدلة مجمّعة، ختم «أُغلقت القضية». صور
+ * القضية (images[] ذات file) تظهر في المقدمة إن وُجدت.
  */
 @Composable
 fun ForensicToolScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val theme = FORENSIC_THEME
+    val theme = appToolTheme()
     val repository = remember { ToolsContentRepository(context) }
     var cases by remember { mutableStateOf<List<ToolCaseDto>>(emptyList()) }
     var syncing by remember { mutableStateOf(true) }
     var syncError by remember { mutableStateOf<String?>(null) }
+    var progressDone by remember { mutableStateOf(0) }
+    var progressTotal by remember { mutableStateOf(0) }
+    var downloadComplete by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<ToolCaseDto?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     fun refresh() {
         scope.launch {
             syncing = true
-            val result = repository.sync()
+            downloadComplete = false
+            val result = repository.sync(NewToolKind.FORENSIC) { done, total ->
+                progressDone = done
+                progressTotal = total
+            }
             cases = repository.listLocalCases(NewToolKind.FORENSIC)
             syncing = false
             syncError = result.error
+            downloadComplete = result.failed.isEmpty() && result.error == null
         }
     }
 
@@ -77,6 +81,9 @@ fun ForensicToolScreen(onBack: () -> Unit) {
                 context = context,
                 syncing = syncing,
                 syncError = syncError,
+                progressDone = progressDone,
+                progressTotal = progressTotal,
+                downloadComplete = downloadComplete,
                 onOpen = { selected = it },
                 onRetrySync = { refresh() },
                 badgeLabel = { solved ->
@@ -100,7 +107,7 @@ fun ForensicToolScreen(onBack: () -> Unit) {
     )
 }
 
-private enum class ForensicPhase { WARNING, INTRO, STEPS, FINAL, REVEAL }
+private enum class ForensicPhase { INTRO, STEPS, FINAL, REVEAL }
 
 @Composable
 private fun ForensicCasePlayer(
@@ -110,7 +117,7 @@ private fun ForensicCasePlayer(
     onExit: () -> Unit,
     onBack: () -> Unit
 ) {
-    var phase by remember(case.id) { mutableStateOf(ForensicPhase.WARNING) }
+    var phase by remember(case.id) { mutableStateOf(ForensicPhase.INTRO) }
     var stepIndex by remember(case.id) { mutableStateOf(0) }
     var points by remember(case.id) { mutableStateOf(0) }
     var mistakes by remember(case.id) { mutableStateOf(0) }
@@ -118,8 +125,7 @@ private fun ForensicCasePlayer(
     val units = remember(case.id) { finalUnits(case) }
 
     when (phase) {
-        ForensicPhase.WARNING -> ForensicWarning(theme, case, onBack, { phase = ForensicPhase.INTRO })
-        ForensicPhase.INTRO -> ForensicIntro(theme, case, points, onExit, { phase = ForensicPhase.STEPS })
+        ForensicPhase.INTRO -> ForensicIntro(context, theme, case, points, onExit) { phase = ForensicPhase.STEPS }
         ForensicPhase.STEPS -> ForensicStepsPhase(
             theme = theme,
             case = case,
@@ -321,8 +327,7 @@ private fun ForensicRevealPhase(
             theme = theme,
             title = "أُغلقت القضية ✓",
             reveal = case.reveal ?: "",
-            revealUrl = case.revealUrl,
-            attribution = case.attribution,
+            sourceLine = ToolsContent.partialSourceLine(case),
             pointsEarned = points,
             maxPoints = case.maxPoints ?: 0,
             mistakes = mistakes,
@@ -333,60 +338,10 @@ private fun ForensicRevealPhase(
 }
 
 @Composable
-private fun ForensicWarning(
-    theme: NewToolTheme,
-    case: ToolCaseDto,
-    onBack: () -> Unit,
-    onContinue: () -> Unit
-) {
-    ToolDarkScaffold(theme = theme, title = "المحقّق الشرعيّ", points = 0, onBack = onBack) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(theme.danger, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = "تنبيه: محتوى حساس",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            PaperCard(theme = theme) {
-                Text(
-                    text = case.contentWarning
-                        ?: "هذه القضية مبنية على حالة طبية شرعية حقيقية. قد تحتوي خطوات التحقيق " +
-                        "على صور تشريح أو إصابات قد تكون مزعجة. الصور الصادمة مخفاة ولا تظهر إلا إذا اخترت " +
-                        "عرضها. لا توجد صور لوجوه. إذا شعرت بالانزعاج، يمكنك الخروج في أي وقت — لا شيء إلزامي هنا.",
-                    color = theme.paperText,
-                    fontSize = 14.sp
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = onContinue,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
-            ) {
-                Text(text = "فهمت، أكمل", color = Color.White, fontWeight = FontWeight.Bold)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Button(
-                onClick = onBack,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(MUTED_BUTTON_SURFACE))
-            ) {
-                Text(text = "رجوع", color = theme.onDark)
-            }
-        }
-    }
-}
-
-@Composable
+// 1.2.83 detekt: the six parameters are the intro wiring (context for case images + theme + case + points + two actions).
+@Suppress("LongParameterList")
 private fun ForensicIntro(
+    context: Context,
     theme: NewToolTheme,
     case: ToolCaseDto,
     points: Int,
@@ -394,7 +349,7 @@ private fun ForensicIntro(
     onStart: () -> Unit
 ) {
     ToolDarkScaffold(theme = theme, title = "ملف رقم ${toolCaseNumber(case.number)}", points = points, onBack = onBack) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             PaperCard(theme = theme) {
                 Column {
                     Text(
@@ -414,6 +369,7 @@ private fun ForensicIntro(
                     Text(text = case.intro ?: "", color = theme.paperText, fontSize = 14.sp)
                 }
             }
+            CaseImages(theme = theme, case = case, context = context)
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = onStart,

@@ -180,7 +180,9 @@ data class ToolCaseImageDto(
     @Json(name = "description") val description: String?,
     @Json(name = "usage") val usage: String?,
     @Json(name = "file") val file: String?,
-    @Json(name = "status") val status: String?
+    @Json(name = "status") val status: String?,
+    @Json(name = "sha256") val sha256: String? = null,
+    @Json(name = "downloaded") val downloaded: Boolean? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -242,6 +244,19 @@ object ToolsContent {
 
     /** Points per step decision (§4.3). */
     const val POINTS_PER_STEP = 10
+
+    /** Cap for [partialSourceLine] — a short credit, never the full source. */
+    const val MAX_SOURCE_LINE_CHARS = 120
+
+    // Anything link-shaped is stripped from a source credit: the
+    // student sees WHO published it, never a path back to the
+    // original (no URL, no DOI, no bare domain).
+    private val URL_REGEX = Regex("""(?i)\b(?:https?://|www\.)\S+""")
+    private val DOI_REGEX = Regex("""(?i)\bdoi:\s*\S+|\b10\.\d{4,9}/\S+""")
+    private val DOMAIN_REGEX =
+        Regex("""(?i)\b[\w-]+\.(?:org|com|net|edu|gov|io)(?:/\S*)?""")
+    private val CC_LICENCE_REGEX =
+        Regex("""(?i)\bCC[\s-]?BY(?:[\s-]?(?:NC|ND|SA))*(?:[\s-]?\d(?:\.\d)?)?""")
 
     private val indexAdapter = NetworkFactory.moshi.adapter(ToolsIndexDto::class.java)
     private val caseAdapter = NetworkFactory.moshi.adapter(ToolCaseDto::class.java)
@@ -307,10 +322,17 @@ object ToolsContent {
         }
         if (c.id.isNullOrBlank()) errors.add("id مفقود")
         if (c.title.isNullOrBlank()) errors.add("title مفقود")
-        if (c.maxPoints == null) errors.add("max_points مفقود")
         when (c.tool) {
-            "forensic", "outbreak", "poison" -> validateStepCase(c, errors)
-            "radiology" -> validateRadiologyCase(c, errors)
+            "forensic", "outbreak", "poison" -> {
+                if (c.maxPoints == null) errors.add("max_points مفقود")
+                validateStepCase(c, errors)
+            }
+            // Radiology cases carry no `max_points` — their max
+            // lives in the points table (`points.max`, §4.3).
+            "radiology" -> {
+                if (c.points?.max == null) errors.add("points.max مفقود")
+                validateRadiologyCase(c, errors)
+            }
         }
         return errors
     }
@@ -411,6 +433,76 @@ object ToolsContent {
             "radiology" -> c.points?.max
             else -> null
         }
+    }
+
+    /**
+     * Short partial source credit for the reveal screen, e.g.
+     * «المصدر: Cureus 17(4): e81580, 2025 — CC-BY 4.0». Built ONLY
+     * from publisher / title / authors / licence name — never
+     * `attribution`, `reveal_url`, `source.url` or `source.doi`,
+     * and any URL/DOI embedded in a component is stripped, so the
+     * line can never lead back to the original. Null when the
+     * case carries nothing usable.
+     */
+    fun partialSourceLine(c: ToolCaseDto): String? = c.source?.let { source ->
+        val publisher = cleanSourcePart(source.publisher)
+        val title = cleanSourcePart(source.title)
+        val head = when (c.tool) {
+            // CC attribution: author + publisher, licence as text.
+            "radiology" -> listOfNotNull(cleanSourcePart(source.authors), publisher)
+                .joinToString("، ").ifBlank { title }
+            "outbreak" -> listOfNotNull(publisher, title?.let { "«$it»" })
+                .joinToString(" ").ifBlank { null }
+            else -> publisher ?: title
+        }
+        val parts = listOfNotNull(head, licenceName(source.licence))
+        if (parts.isEmpty()) null else capSourceLine(parts)
+    }
+
+    /** Join credit parts under the cap, truncating the head — never the licence. */
+    private fun capSourceLine(parts: List<String>): String {
+        val prefix = "المصدر: "
+        val licence = parts.last().takeIf { parts.size > 1 }
+        val head = parts.first()
+        val suffix = licence?.let { " — $it" }.orEmpty()
+        val budget = MAX_SOURCE_LINE_CHARS - prefix.length - suffix.length
+        val shownHead = if (head.length <= budget) {
+            head
+        } else {
+            head.take((budget - 1).coerceAtLeast(0)).trimEnd() + "…"
+        }
+        return (prefix + shownHead + suffix).take(MAX_SOURCE_LINE_CHARS)
+    }
+
+    /** Licence as a short name only («CC-BY 4.0», «ملكية عامة») — never a link. */
+    private fun licenceName(raw: String?): String? {
+        val text = raw?.trim().orEmpty()
+        val cc = CC_LICENCE_REGEX.find(text)?.value
+        return when {
+            text.isBlank() -> null
+            text.contains("public domain", ignoreCase = true) ||
+                text.contains("ملكية عامة") -> "ملكية عامة"
+            cc != null -> {
+                // «CC BY-NC-SA 3.0» -> «CC-BY-NC-SA 3.0» (version keeps its space).
+                val version = Regex("""\d(?:\.\d)?$""").find(cc)?.value
+                val name = cc.removeSuffix(version.orEmpty())
+                    .trim().uppercase().replace(Regex("""[\s-]+"""), "-")
+                listOfNotNull(name, version).joinToString(" ")
+            }
+            else -> cleanSourcePart(text)
+        }
+    }
+
+    /** One credit component with every link-shaped substring removed. */
+    private fun cleanSourcePart(raw: String?): String? {
+        val cleaned = raw.orEmpty()
+            .replace(URL_REGEX, " ")
+            .replace(DOI_REGEX, " ")
+            .replace(DOMAIN_REGEX, " ")
+            .replace("()", " ")
+            .replace(Regex("""\s+"""), " ")
+            .trim(' ', ',', ';', ':', '-', '—', '(', ')', '[', ']')
+        return cleaned.ifBlank { null }
     }
 
     /** A radiology hit zone is scorable only once pinned (x/y/r present). */

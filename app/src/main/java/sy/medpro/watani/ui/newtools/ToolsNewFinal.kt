@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +45,9 @@ import sy.medpro.watani.data.ToolFinalCardDto
  * reveal (animated stamp + true conclusion + source + points
  * + actions).
  */
+
+/** Reveal stamp scale before its entrance animation. */
+private const val StampStartScale = 0.8f
 
 /** One final-decision unit (a card, or one person of a dual card). */
 data class FinalUnit(
@@ -107,8 +110,8 @@ fun FinalDecision(
     onUnitAnswered: (FinalUnit, Boolean) -> Unit,
     onCloseFile: () -> Unit
 ) {
-    var opened by remember { mutableStateOf(0) }
-    var selected by remember { mutableStateOf<Int?>(null) }
+    var opened by remember(units) { mutableStateOf(0) }
+    var selected by remember(units) { mutableStateOf<Int?>(null) }
     val allAnswered = opened >= units.size
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -165,9 +168,9 @@ private fun FinalUnitEnvelope(
     onConfirm: () -> Unit
 ) {
     val bg = when (state) {
-        EnvelopeState.DONE -> ToolPalette.DarkSurfaceRaised
+        EnvelopeState.DONE -> theme.surfaceVariant
         EnvelopeState.OPEN -> theme.paper
-        EnvelopeState.SEALED -> ToolPalette.DarkSurface
+        EnvelopeState.SEALED -> theme.surfaceVariant
     }
     Box(
         modifier = Modifier
@@ -212,7 +215,7 @@ private fun FinalUnitOptions(
         val optionBg = when {
             selected != null && isCorrect -> theme.good
             selected != null && isSelected -> theme.danger
-            else -> ToolPalette.OptionOnPaper
+            else -> theme.surfaceVariant
         }
         Box(
             modifier = Modifier
@@ -224,7 +227,7 @@ private fun FinalUnitOptions(
         ) {
             Text(
                 text = option,
-                color = if (selected == null) theme.paperText else Color.White,
+                color = if (selected != null && (isCorrect || isSelected)) Color.White else theme.paperText,
                 fontSize = 13.sp
             )
         }
@@ -244,7 +247,7 @@ private fun FinalUnitOptions(
 
 /** The reveal: animated stamp + true conclusion + source + points + actions. */
 @Composable
-// 1.2.83 detekt cleanup: the ten parameters ARE the reveal
+// 1.2.83 detekt cleanup: the nine parameters ARE the reveal
 // screen (content + score + two actions); the four tool screens
 // call this with named arguments, so grouping them into a data
 // class would change the public signature for no gain.
@@ -253,16 +256,23 @@ fun RevealPanel(
     theme: NewToolTheme,
     title: String,
     reveal: String,
-    revealUrl: String?,
-    attribution: String?,
+    sourceLine: String?,
     pointsEarned: Int,
     maxPoints: Int,
     mistakes: Int,
     onAnother: () -> Unit,
     onMistakes: () -> Unit
 ) {
-    val scale by animateFloatAsState(targetValue = 1f, label = "stamp")
-    val alpha by animateFloatAsState(targetValue = 1f, label = "stampAlpha")
+    var appeared by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { appeared = true }
+    val scale by animateFloatAsState(
+        targetValue = if (appeared) 1f else StampStartScale,
+        label = "stamp"
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (appeared) 1f else 0f,
+        label = "stampAlpha"
+    )
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -274,8 +284,7 @@ fun RevealPanel(
             RevealResultItem(
                 theme = theme,
                 reveal = reveal,
-                revealUrl = revealUrl,
-                attribution = attribution
+                sourceLine = sourceLine
             )
         }
         item {
@@ -312,15 +321,13 @@ private fun RevealStampItem(theme: NewToolTheme, title: String, scale: Float, al
     }
 }
 
-/** The true conclusion card: result + source line + source link. */
+/** The true conclusion card: result + partial source line (never a link/URL/DOI). */
 @Composable
 private fun RevealResultItem(
     theme: NewToolTheme,
     reveal: String,
-    revealUrl: String?,
-    attribution: String?
+    sourceLine: String?
 ) {
-    val uriHandler = LocalUriHandler.current
     PaperCard(theme = theme) {
         Column {
             Text(
@@ -331,19 +338,9 @@ private fun RevealResultItem(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(text = reveal, color = theme.paperText, fontSize = 14.sp)
-            if (!attribution.isNullOrBlank()) {
+            if (!sourceLine.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Text(text = attribution, color = ToolPalette.AttributionMuted, fontSize = 11.sp)
-            }
-            if (!revealUrl.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "اقرأ المصدر الأصلي",
-                    color = theme.accent,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    modifier = Modifier.clickable { uriHandler.openUri(revealUrl) }
-                )
+                Text(text = sourceLine, color = theme.mutedOnDark, fontSize = 11.sp)
             }
         }
     }
@@ -395,9 +392,9 @@ private fun RevealScoreActionsItem(
             Button(
                 onClick = onMistakes,
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = ToolPalette.DarkSurfaceRaised)
+                colors = ButtonDefaults.buttonColors(containerColor = theme.surfaceVariant)
             ) {
-                Text(text = "راجع أخطائي", color = theme.onDark, fontWeight = FontWeight.Bold)
+                Text(text = "راجع أخطائي", color = theme.paperText, fontWeight = FontWeight.Bold)
             }
         }
     }

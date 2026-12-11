@@ -49,10 +49,11 @@ import sy.medpro.watani.data.ToolCaseDto
 import sy.medpro.watani.data.ToolTargetDto
 import sy.medpro.watani.data.ToolsContent
 import sy.medpro.watani.data.ToolsContentRepository
+import sy.medpro.watani.ui.theme.MaroonInk
 
 /**
  * 1.2.83 — اعثر على الآفة (DESIGN radiology-tool §2/§3).
- * غرفة قراءة داكنة: نموذج طلب الأشعة، عارض تكبير (قرصة حتى
+ * نموذج طلب الأشعة، عارض تكبير (قرصة حتى
  * 4× + سحب + نقرة مزدوجة)، نقرة واحدة على موضع الآفة، تشخيص
  * من 4 خيارات، كشف بالصورة المشروحة ونقرة الطالب عليها.
  *
@@ -69,21 +70,29 @@ import sy.medpro.watani.data.ToolsContentRepository
 @Composable
 fun RadiologyToolScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val theme = RADIOLOGY_THEME
+    val theme = appToolTheme()
     val repository = remember { ToolsContentRepository(context) }
     var cases by remember { mutableStateOf<List<ToolCaseDto>>(emptyList()) }
     var syncing by remember { mutableStateOf(true) }
     var syncError by remember { mutableStateOf<String?>(null) }
+    var progressDone by remember { mutableStateOf(0) }
+    var progressTotal by remember { mutableStateOf(0) }
+    var downloadComplete by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<ToolCaseDto?>(null) }
     val scope = rememberCoroutineScope()
 
     fun refresh() {
         scope.launch {
             syncing = true
-            val result = repository.sync()
+            downloadComplete = false
+            val result = repository.sync(NewToolKind.RADIOLOGY) { done, total ->
+                progressDone = done
+                progressTotal = total
+            }
             cases = repository.listLocalCases(NewToolKind.RADIOLOGY)
             syncing = false
             syncError = result.error
+            downloadComplete = result.failed.isEmpty() && result.error == null
         }
     }
 
@@ -102,6 +111,9 @@ fun RadiologyToolScreen(onBack: () -> Unit) {
                 context = context,
                 syncing = syncing,
                 syncError = syncError,
+                progressDone = progressDone,
+                progressTotal = progressTotal,
+                downloadComplete = downloadComplete,
                 onOpen = { selected = it },
                 onRetrySync = { refresh() },
                 badgeLabel = { solved ->
@@ -129,10 +141,6 @@ private const val HIT_ZONE_TOLERANCE = 1.08
 private const val TAP_MARKER_RADIUS = 26f
 private const val TAP_MARKER_STROKE_WIDTH = 5f
 private const val TAP_MARKER_CROSS_HALF_LENGTH = 34f
-private const val DARK_SURFACE_COLOR_VALUE: Long = 0xFF2E2E3A
-private const val ATTRIBUTION_COLOR_VALUE: Long = 0xFF777777
-/** Default max points for a radiology case when the JSON omits maxPoints. */
-private const val RADIOLOGY_DEFAULT_MAX_POINTS = 40
 
 /** Tap marker drawn on the radiology image: the student's tap, its verdict, and whether the gold hit-zone hint is shown. */
 private data class TapOverlay(val tap: Offset?, val hit: Boolean?, val showHitZone: Boolean)
@@ -168,11 +176,12 @@ private class RadiologyGameState(
     val pinned: Boolean = ToolsContent.radiologyHitZonePinned(case)
     val points: Int get() = tapPoints + diagnosisPoints
     val mistakes: Int get() = (if (tapHit == false) 1 else 0) + (if (diagnosisWrong) 1 else 0)
-    val maxPoints: Int get() = case.maxPoints ?: RADIOLOGY_DEFAULT_MAX_POINTS
+    val maxPoints: Int get() = case.points?.max ?: case.maxPoints ?: 0
 
     fun loadImage() {
         val image = case.image ?: return
         imageLoading = true
+        imageError = null
         scope.launch {
             val file = repository.imageFile(image)
             imageFile = file
@@ -327,7 +336,7 @@ private fun RadiologyRequestPhase(
                     val request = case.request
                     if (request != null) {
                         Text(
-                            text = "العمر: ${request.age ?: "—"} — الجنس: ${if (request.sex == "male") "ذكر" else "أنثى"}",
+                            text = "العمر: ${request.age ?: "—"} — الجنس: ${when (request.sex) { "male" -> "ذكر"; "female" -> "أنثى"; else -> "—" }}",
                             color = theme.paperText,
                             fontSize = 14.sp
                         )
@@ -351,7 +360,7 @@ private fun RadiologyRequestPhase(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = "افتح الصورة", color = Color.Black, fontWeight = FontWeight.Bold)
+                Text(text = "افتح الصورة", color = MaroonInk, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -390,7 +399,7 @@ private fun RadiologyViewerPhase(
                         onClick = { game.loadImage() },
                         colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
                     ) {
-                        Text(text = "إعادة تحميل الصورة", color = Color.Black)
+                        Text(text = "إعادة تحميل الصورة", color = MaroonInk)
                     }
                 }
             }
@@ -424,7 +433,7 @@ private fun RadiologyViewerPhase(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = "اختر التشخيص", color = Color.Black, fontWeight = FontWeight.Bold)
+                Text(text = "اختر التشخيص", color = MaroonInk, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -533,9 +542,10 @@ private fun ZoomableViewer(
                         if (scale <= 1f) offset = Offset.Zero
                     },
                     onTap = { tapOffset ->
+                        // graphicsLayer scales about the centre, so invert about the centre too.
                         val relative = Offset(
-                            x = ((tapOffset.x - offset.x) / scale / size.width).toFloat(),
-                            y = ((tapOffset.y - offset.y) / scale / size.height).toFloat()
+                            x = (0.5f + (tapOffset.x - size.width / 2f - offset.x) / (scale * size.width)).toFloat(),
+                            y = (0.5f + (tapOffset.y - size.height / 2f - offset.y) / (scale * size.height)).toFloat()
                         )
                         if (relative.x in 0f..1f && relative.y in 0f..1f) onTap(relative)
                     }
@@ -582,7 +592,7 @@ private fun RadiologyDiagnosis(
         val bg = when {
             answered && isCorrect -> theme.good
             answered && isSelected -> theme.danger
-            else -> Color(DARK_SURFACE_COLOR_VALUE)
+            else -> theme.surfaceVariant
         }
         Box(
             modifier = Modifier
@@ -630,7 +640,7 @@ private fun RadiologyDiagnosis(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = "اكشف النتيجة", color = Color.Black, fontWeight = FontWeight.Bold)
+                Text(text = "اكشف النتيجة", color = MaroonInk, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -718,20 +728,9 @@ private fun RadiologyReveal(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(text = case.reveal ?: "", color = theme.paperText, fontSize = 14.sp)
-                if (!case.attribution.isNullOrBlank()) {
+                ToolsContent.partialSourceLine(case)?.let { sourceLine ->
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text(text = case.attribution, color = Color(ATTRIBUTION_COLOR_VALUE), fontSize = 11.sp)
-                }
-                if (!case.revealUrl.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-                    Text(
-                        text = "اقرأ الحالة الأصلية في Radiopaedia",
-                        color = theme.accent,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        modifier = Modifier.clickable { uriHandler.openUri(case.revealUrl) }
-                    )
+                    Text(text = sourceLine, color = theme.mutedOnDark, fontSize = 11.sp)
                 }
             }
         }
@@ -770,12 +769,12 @@ private fun RadiologyReveal(
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = "حالة أخرى", color = Color.Black, fontWeight = FontWeight.Bold)
+                Text(text = "حالة أخرى", color = MaroonInk, fontWeight = FontWeight.Bold)
             }
             Button(
                 onClick = onMistakes,
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(DARK_SURFACE_COLOR_VALUE))
+                colors = ButtonDefaults.buttonColors(containerColor = theme.surfaceVariant)
             ) {
                 Text(text = "راجع أخطائي", color = theme.onDark, fontWeight = FontWeight.Bold)
             }

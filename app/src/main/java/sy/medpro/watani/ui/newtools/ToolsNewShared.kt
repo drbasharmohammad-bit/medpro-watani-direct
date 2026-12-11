@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,15 +36,16 @@ import sy.medpro.watani.data.ToolCaseDto
 import sy.medpro.watani.data.ToolStepDto
 import sy.medpro.watani.data.ToolsProgressStore
 import sy.medpro.watani.ui.library.LibCard
+import sy.medpro.watani.ui.theme.MaroonInk
 
 /**
  * 1.2.83 — shared player engine for the four new server-driven
  * tools. Every tool is the same skeleton (list → warning → intro
- * → steps → final → reveal) with its own visual world and its
- * own interaction widgets; nothing here is a plain quiz screen.
+ * → steps → final → reveal) in the app's own MaterialTheme
+ * (maroon/gold) with its own interaction widgets.
  *
- * Split across the package: [ToolsNewThemes] (the four visual
- * worlds + palette), [ToolsNewBookkeeping] (mistakes +
+ * Split across the package: [ToolsNewThemes] (app-derived theme),
+ * [ToolsNewBookkeeping] (mistakes +
  * completion), [ToolsNewFinal] (final decision + reveal). This
  * file keeps the scaffold, the small shared pieces, the
  * decision question and the case list.
@@ -103,7 +104,7 @@ fun ScoreChip(theme: NewToolTheme, points: Int) {
     ) {
         Text(
             text = "$points نقطة",
-            color = ToolPalette.ChipInk,
+            color = MaroonInk,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
         )
@@ -142,7 +143,7 @@ fun ThreadProgress(
                     modifier = Modifier
                         .size(12.dp)
                         .background(
-                            if (i < current) theme.gold else ToolPalette.TrackInactive,
+                            if (i < current) theme.gold else theme.outline,
                             RoundedCornerShape(6.dp)
                         )
                 )
@@ -151,7 +152,7 @@ fun ThreadProgress(
                         modifier = Modifier
                             .weight(1f)
                             .height(2.dp)
-                            .background(if (i < current - 1) theme.gold else ToolPalette.TrackInactive)
+                            .background(if (i < current - 1) theme.gold else theme.outline)
                     )
                 }
             }
@@ -172,16 +173,11 @@ fun PaperCard(theme: NewToolTheme, content: @Composable () -> Unit) {
 }
 
 @Composable
-// 1.2.83 detekt cleanup: `theme` is part of the shared card API
-// (PaperCard/DarkCard pair) — the four tool screens pass it, and
-// the dark surface is deliberately theme-independent, so the
-// parameter stays for a symmetric public signature.
-@Suppress("UnusedParameter")
 fun DarkCard(theme: NewToolTheme, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(ToolPalette.DarkSurface, RoundedCornerShape(14.dp))
+            .background(theme.surfaceVariant, RoundedCornerShape(14.dp))
             .padding(16.dp)
     ) {
         content()
@@ -198,7 +194,7 @@ fun DecisionOptions(
 ) {
     val options = step.options.orEmpty()
     val correct = step.correctIndex ?: -1
-    var selected by remember(step.n) { mutableStateOf<Int?>(null) }
+    var selected by remember(step.n, step.question) { mutableStateOf<Int?>(null) }
     val answered = selected != null
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -215,7 +211,7 @@ fun DecisionOptions(
                 answered && isCorrect -> theme.good
                 answered && isSelected -> theme.danger
                 isSelected -> theme.accent
-                else -> ToolPalette.DarkSurfaceRaised
+                else -> theme.surfaceVariant
             }
             Box(
                 modifier = Modifier
@@ -228,7 +224,15 @@ fun DecisionOptions(
                     }
                     .padding(14.dp)
             ) {
-                Text(text = option, color = theme.onDark, fontSize = 14.sp)
+                Text(
+                    text = option,
+                    color = if (answered && (isCorrect || isSelected)) {
+                        Color.White
+                    } else {
+                        theme.paperText
+                    },
+                    fontSize = 14.sp
+                )
             }
         }
         if (answered) {
@@ -275,12 +279,13 @@ private fun DecisionFeedback(
     }
 }
 
-/** The case list: dossier cards, progress, badges. */
+/** The case list: dossier cards, progress, badges, download state. */
 @Composable
-// 1.2.83 detekt cleanup: the ten parameters ARE the list screen
-// (content + sync state + two callbacks + badge rule); the four
-// tool screens call this with named arguments, so grouping them
-// into a data class would change the public signature for no gain.
+// 1.2.83 detekt cleanup: the twelve parameters ARE the list screen
+// (content + sync/download state + two callbacks + badge rule);
+// the four tool screens call this with named arguments, so
+// grouping them into a data class would change the public
+// signature for no gain.
 @Suppress("LongParameterList")
 fun ToolCaseList(
     theme: NewToolTheme,
@@ -289,16 +294,74 @@ fun ToolCaseList(
     context: Context,
     syncing: Boolean,
     syncError: String?,
+    progressDone: Int,
+    progressTotal: Int,
+    downloadComplete: Boolean,
     onOpen: (ToolCaseDto) -> Unit,
     onRetrySync: () -> Unit,
     badgeLabel: (Int) -> String
 ) {
+    // Download status shown in BOTH the empty and non-empty states:
+    // progress bar while syncing, error + retry on failure, and a
+    // small completion line once the download finishes.
+    val downloadStatus: @Composable () -> Unit = {
+        when {
+            syncing -> {
+                if (progressTotal > 0) {
+                    LinearProgressIndicator(
+                        progress = {
+                            (progressDone.toFloat() / progressTotal.toFloat())
+                                .coerceIn(0f, 1f)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = theme.accent,
+                        trackColor = theme.outline
+                    )
+                } else {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = theme.accent,
+                        trackColor = theme.outline
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = if (progressTotal > 0) {
+                        "جارٍ تنزيل القضايا… $progressDone من $progressTotal"
+                    } else {
+                        "جارٍ تنزيل القضايا…"
+                    },
+                    color = theme.onDark,
+                    fontSize = 13.sp
+                )
+            }
+            syncError != null -> {
+                Text(text = syncError, color = theme.danger, fontSize = 13.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onRetrySync,
+                    colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
+                ) {
+                    Text(text = "إعادة المحاولة", color = Color.White)
+                }
+            }
+            downloadComplete -> {
+                Text(
+                    text = "اكتمل تنزيل القضايا ✓",
+                    color = theme.good,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
     if (cases.isEmpty()) {
         CaseListEmptyState(
             theme = theme,
             syncing = syncing,
             syncError = syncError,
-            onRetrySync = onRetrySync
+            onRetrySync = onRetrySync,
+            downloadStatus = downloadStatus
         )
         return
     }
@@ -325,10 +388,8 @@ fun ToolCaseList(
                     fontSize = 12.sp
                 )
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            if (syncError != null) {
-                Text(text = syncError, color = theme.mutedOnDark, fontSize = 12.sp)
-            }
+            Spacer(modifier = Modifier.height(6.dp))
+            downloadStatus()
         }
         items(cases, key = { it.id ?: it.number.toString() }) { case ->
             CaseListCard(theme = theme, case = case, tool = tool, context = context, onOpen = onOpen)
@@ -337,23 +398,30 @@ fun ToolCaseList(
     }
 }
 
-/** Loading spinner or empty state + retry, shown instead of the list when it is empty. */
+/** Download status / empty state + retry, shown instead of the list when it is empty. */
 @Composable
 private fun CaseListEmptyState(
     theme: NewToolTheme,
     syncing: Boolean,
     syncError: String?,
-    onRetrySync: () -> Unit
+    onRetrySync: () -> Unit,
+    downloadStatus: @Composable () -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (syncing) {
-                CircularProgressIndicator(color = theme.gold)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            downloadStatus()
+            if (!syncing && syncError == null) {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(text = "جارٍ تحديث القضايا…", color = theme.onDark, fontSize = 14.sp)
-            } else {
                 Text(
-                    text = syncError ?: "لا توجد قضايا بعد — تحقق من الاتصال",
+                    text = "لا توجد قضايا بعد",
                     color = theme.onDark,
                     fontSize = 14.sp
                 )
@@ -407,6 +475,7 @@ private fun CaseListCard(
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = case.title ?: "",
+                color = theme.paperText,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp
             )
@@ -414,7 +483,7 @@ private fun CaseListCard(
             Text(
                 text = case.intro?.take(ToolPalette.IntroPreviewChars) ?: "",
                 fontSize = 12.sp,
-                color = ToolPalette.IntroMuted
+                color = theme.mutedOnDark
             )
         }
     }

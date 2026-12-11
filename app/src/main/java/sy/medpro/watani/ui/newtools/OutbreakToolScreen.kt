@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import sy.medpro.watani.data.NewToolKind
 import sy.medpro.watani.data.ToolCaseDto
 import sy.medpro.watani.data.ToolStepDto
+import sy.medpro.watani.data.ToolsContent
 import sy.medpro.watani.data.ToolsContentRepository
 
 
@@ -46,21 +47,29 @@ import sy.medpro.watani.data.ToolsContentRepository
 @Composable
 fun OutbreakToolScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val theme = OUTBREAK_THEME
+    val theme = appToolTheme()
     val repository = remember { ToolsContentRepository(context) }
     var cases by remember { mutableStateOf<List<ToolCaseDto>>(emptyList()) }
     var syncing by remember { mutableStateOf(true) }
     var syncError by remember { mutableStateOf<String?>(null) }
+    var progressDone by remember { mutableStateOf(0) }
+    var progressTotal by remember { mutableStateOf(0) }
+    var downloadComplete by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<ToolCaseDto?>(null) }
     val scope = rememberCoroutineScope()
 
     fun refresh() {
         scope.launch {
             syncing = true
-            val result = repository.sync()
+            downloadComplete = false
+            val result = repository.sync(NewToolKind.OUTBREAK) { done, total ->
+                progressDone = done
+                progressTotal = total
+            }
             cases = repository.listLocalCases(NewToolKind.OUTBREAK)
             syncing = false
             syncError = result.error
+            downloadComplete = result.failed.isEmpty() && result.error == null
         }
     }
 
@@ -79,6 +88,9 @@ fun OutbreakToolScreen(onBack: () -> Unit) {
                 context = context,
                 syncing = syncing,
                 syncError = syncError,
+                progressDone = progressDone,
+                progressTotal = progressTotal,
+                downloadComplete = downloadComplete,
                 onOpen = { selected = it },
                 onRetrySync = { refresh() },
                 badgeLabel = { solved ->
@@ -351,8 +363,7 @@ private fun OutbreakRevealPhase(
             theme = theme,
             title = "حُلّت القضية ✓",
             reveal = case.reveal ?: "",
-            revealUrl = case.revealUrl,
-            attribution = case.attribution,
+            sourceLine = ToolsContent.partialSourceLine(case),
             pointsEarned = points,
             maxPoints = case.maxPoints ?: 0,
             mistakes = mistakes,
