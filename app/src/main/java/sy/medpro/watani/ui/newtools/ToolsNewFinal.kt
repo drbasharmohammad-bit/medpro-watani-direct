@@ -47,7 +47,7 @@ import sy.medpro.watani.data.ToolFinalCardDto
  */
 
 /** Reveal stamp scale before its entrance animation. */
-private const val StampStartScale = 0.8f
+private const val STAMP_START_SCALE = 0.8f
 
 /** One final-decision unit (a card, or one person of a dual card). */
 data class FinalUnit(
@@ -266,7 +266,7 @@ fun RevealPanel(
     var appeared by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { appeared = true }
     val scale by animateFloatAsState(
-        targetValue = if (appeared) 1f else StampStartScale,
+        targetValue = if (appeared) 1f else STAMP_START_SCALE,
         label = "stamp"
     )
     val alpha by animateFloatAsState(

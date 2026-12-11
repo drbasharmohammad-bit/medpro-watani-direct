@@ -97,15 +97,16 @@ private fun CaseImageItem(theme: NewToolTheme, image: ToolCaseImageDto, context:
         }
     }
 
-    val localFile = file ?: return
+    val localFile = file
     val bitmap = remember(localFile) {
-        BitmapFactory.decodeFile(localFile.absolutePath)?.asImageBitmap()
-    } ?: return
+        localFile?.let { BitmapFactory.decodeFile(it.absolutePath)?.asImageBitmap() }
+    }
     val caption = listOfNotNull(
         image.figure?.takeIf { it.isNotBlank() },
         image.description?.takeIf { it.isNotBlank() }
     ).joinToString(" — ")
 
+    if (localFile == null || bitmap == null) return
     Column(modifier = Modifier.fillMaxWidth()) {
         Image(
             bitmap = bitmap,

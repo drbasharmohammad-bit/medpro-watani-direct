@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -301,67 +300,19 @@ fun ToolCaseList(
     onRetrySync: () -> Unit,
     badgeLabel: (Int) -> String
 ) {
-    // Download status shown in BOTH the empty and non-empty states:
-    // progress bar while syncing, error + retry on failure, and a
-    // small completion line once the download finishes.
-    val downloadStatus: @Composable () -> Unit = {
-        when {
-            syncing -> {
-                if (progressTotal > 0) {
-                    LinearProgressIndicator(
-                        progress = {
-                            (progressDone.toFloat() / progressTotal.toFloat())
-                                .coerceIn(0f, 1f)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = theme.accent,
-                        trackColor = theme.outline
-                    )
-                } else {
-                    LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = theme.accent,
-                        trackColor = theme.outline
-                    )
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = if (progressTotal > 0) {
-                        "جارٍ تنزيل القضايا… $progressDone من $progressTotal"
-                    } else {
-                        "جارٍ تنزيل القضايا…"
-                    },
-                    color = theme.onDark,
-                    fontSize = 13.sp
-                )
-            }
-            syncError != null -> {
-                Text(text = syncError, color = theme.danger, fontSize = 13.sp)
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(
-                    onClick = onRetrySync,
-                    colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
-                ) {
-                    Text(text = "إعادة المحاولة", color = Color.White)
-                }
-            }
-            downloadComplete -> {
-                Text(
-                    text = "اكتمل تنزيل القضايا ✓",
-                    color = theme.good,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
     if (cases.isEmpty()) {
         CaseListEmptyState(
             theme = theme,
             syncing = syncing,
             syncError = syncError,
             onRetrySync = onRetrySync,
-            downloadStatus = downloadStatus
+            downloadStatus = {
+                ToolDownloadStatus(
+                    theme = theme, syncing = syncing, syncError = syncError,
+                    progressDone = progressDone, progressTotal = progressTotal,
+                    downloadComplete = downloadComplete, onRetrySync = onRetrySync
+                )
+            }
         )
         return
     }
@@ -389,7 +340,11 @@ fun ToolCaseList(
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
-            downloadStatus()
+            ToolDownloadStatus(
+                theme = theme, syncing = syncing, syncError = syncError,
+                progressDone = progressDone, progressTotal = progressTotal,
+                downloadComplete = downloadComplete, onRetrySync = onRetrySync
+            )
         }
         items(cases, key = { it.id ?: it.number.toString() }) { case ->
             CaseListCard(theme = theme, case = case, tool = tool, context = context, onOpen = onOpen)
