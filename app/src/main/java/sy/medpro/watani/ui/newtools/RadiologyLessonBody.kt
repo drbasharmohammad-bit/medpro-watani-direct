@@ -99,18 +99,16 @@ private fun acceptedMarker(
 ): LessonMarker? {
     val start = match.range.first
     val precededOk = start == 0 || text[start - 1].isWhitespace()
-    val heading = match.groups[1]
-    val bullet = match.groups[2]
-    val numbered = match.groups[3]
+    val (heading, bullet, numbered) = match.destructured
     return when {
         !precededOk -> null
-        heading != null -> LessonMarker(
+        heading.isNotEmpty() -> LessonMarker(
             start, match.range.last + 1, LessonBlockKind.HEADING, 0
         )
-        bullet != null && !isRangeHyphen(text, start) -> LessonMarker(
+        bullet.isNotEmpty() && !isRangeHyphen(text, start) -> LessonMarker(
             start, match.range.last + 1, LessonBlockKind.BULLET, 0
         )
-        numbered != null && numbered.value.toInt() == expectedNumber ->
+        numbered.isNotEmpty() && numbered.toInt() == expectedNumber ->
             LessonMarker(
                 start, match.range.last + 1,
                 LessonBlockKind.NUMBERED, expectedNumber
