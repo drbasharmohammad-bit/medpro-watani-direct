@@ -216,7 +216,13 @@ data class ToolCaseDto(
     @Json(name = "correct_index") val correctIndex: Int?,
     @Json(name = "why") val why: String?,
     @Json(name = "points") val points: ToolPointsDto?,
-    @Json(name = "free_forever") val freeForever: Boolean?
+    @Json(name = "free_forever") val freeForever: Boolean?,
+    // Lesson items (radiology reading lessons 01–07): type="lesson"
+    // with a markdown-ish `body` (### headings, "- " bullets,
+    // **bold**) and no options/points/target/request. Absent in
+    // older content — a missing type is a playable case, as before.
+    @Json(name = "type") val type: String? = null,
+    @Json(name = "body") val body: String? = null
 )
 
 /** The four server-driven tools, keyed exactly as in tools/index.json. */
@@ -241,6 +247,9 @@ object ToolsContent {
 
     const val INDEX_PATH = "tools/index.json"
     const val FORMAT_VERSION = "1.0"
+
+    /** `type` value marking a reading lesson instead of a playable case. */
+    const val LESSON_TYPE = "lesson"
 
     /** Points per step decision (§4.3). */
     const val POINTS_PER_STEP = 10
@@ -314,6 +323,14 @@ object ToolsContent {
         return map
     }
 
+    /**
+     * A reading lesson (`type="lesson"`): explanatory body + image,
+     * no options, points or progress. Content without a `type`
+     * (everything published before lessons existed) is a case.
+     */
+    fun isLesson(c: ToolCaseDto): Boolean =
+        c.type?.trim()?.equals(LESSON_TYPE, ignoreCase = true) == true
+
     /** Structural validation of one parsed case — returns error strings, empty = valid. */
     fun validateCase(c: ToolCaseDto): List<String> {
         val errors = mutableListOf<String>()
@@ -322,6 +339,13 @@ object ToolsContent {
         }
         if (c.id.isNullOrBlank()) errors.add("id مفقود")
         if (c.title.isNullOrBlank()) errors.add("title مفقود")
+        // Lessons carry no options/points/target/request — the
+        // case rules below would reject every one of them and the
+        // repository would silently drop them from the list.
+        if (isLesson(c)) {
+            validateLesson(c, errors)
+            return errors
+        }
         when (c.tool) {
             "forensic", "outbreak", "poison" -> {
                 if (c.maxPoints == null) errors.add("max_points مفقود")
@@ -335,6 +359,18 @@ object ToolsContent {
             }
         }
         return errors
+    }
+
+    /**
+     * A lesson needs readable text: its `body`, or the older
+     * `reveal` as a fallback (the lesson screen shows reveal when
+     * body is absent). The image is optional — a lesson without
+     * one still reads fine, so it never blocks listing.
+     */
+    private fun validateLesson(c: ToolCaseDto, errors: MutableList<String>) {
+        if (c.body.isNullOrBlank() && c.reveal.isNullOrBlank()) {
+            errors.add("درس بلا body ولا reveal")
+        }
     }
 
     private fun validateStepCase(c: ToolCaseDto, errors: MutableList<String>) {
@@ -411,6 +447,9 @@ object ToolsContent {
      * `max_points` means the content — not the player — is wrong.
      */
     fun expectedMaxPoints(c: ToolCaseDto): Int? {
+        // Lessons are read, not scored — always zero, whatever
+        // stale points fields a lesson file might still carry.
+        if (isLesson(c)) return 0
         return when (c.tool) {
             "forensic", "outbreak", "poison" -> {
                 val final = c.final

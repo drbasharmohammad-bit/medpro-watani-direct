@@ -116,6 +116,7 @@ fun RadiologyToolScreen(onBack: () -> Unit) {
                 downloadComplete = downloadComplete,
                 onOpen = { selected = it },
                 onRetrySync = { refresh() },
+                lessonsTitle = "دروس القراءة المنهجية", casesTitle = "حالات التشخيص",
                 badgeLabel = { solved ->
                     when {
                         solved == 0 -> "عين أولى"
@@ -128,7 +129,12 @@ fun RadiologyToolScreen(onBack: () -> Unit) {
         }
         return
     }
-    RadiologyCasePlayer(context = context, theme = theme, case = case, onExit = { selected = null }, onBack = onBack)
+    // Reading lessons (01–07) open as lessons; cases play as before.
+    if (ToolsContent.isLesson(case)) {
+        RadiologyLessonScreen(context = context, theme = theme, lesson = case, onBack = { selected = null })
+    } else {
+        RadiologyCasePlayer(context = context, theme = theme, case = case, onExit = { selected = null }, onBack = onBack)
+    }
 }
 
 private enum class RadiologyPhase { REQUEST, VIEWER, DIAGNOSIS, REVEAL }
@@ -143,7 +149,7 @@ private const val TAP_MARKER_STROKE_WIDTH = 5f
 private const val TAP_MARKER_CROSS_HALF_LENGTH = 34f
 
 /** Tap marker drawn on the radiology image: the student's tap, its verdict, and whether the gold hit-zone hint is shown. */
-private data class TapOverlay(val tap: Offset?, val hit: Boolean?, val showHitZone: Boolean)
+internal data class TapOverlay(val tap: Offset?, val hit: Boolean?, val showHitZone: Boolean)
 
 /** Outcome of judging one tap against the pinned hit zone (pure — no state). */
 private data class TapOutcome(val hit: Boolean?, val points: Int)
@@ -305,7 +311,7 @@ private fun RadiologyCasePlayer(
     }
 }
 
-private fun imageAspect(case: ToolCaseDto): Float {
+internal fun imageAspect(case: ToolCaseDto): Float {
     val w = case.image?.width ?: 0
     val h = case.image?.height ?: 0
     if (w > 0 && h > 0) return w.toFloat() / h.toFloat()
@@ -473,7 +479,7 @@ private fun TapStatusText(theme: NewToolTheme, game: RadiologyGameState) {
 }
 
 @Composable
-private fun ZoomableViewer(
+internal fun ZoomableViewer(
     theme: NewToolTheme,
     file: File,
     aspect: Float,

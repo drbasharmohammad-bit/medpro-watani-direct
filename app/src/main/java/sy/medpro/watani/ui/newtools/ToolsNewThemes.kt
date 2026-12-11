@@ -3,6 +3,7 @@ package sy.medpro.watani.ui.newtools
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.SuccessGreen
 
@@ -18,6 +19,9 @@ import sy.medpro.watani.ui.theme.SuccessGreen
 internal object ToolPalette {
     /** Case-intro preview length in the case list. */
     const val IntroPreviewChars = 120
+
+    /** Width reserved in the scaffold header when no points chip shows (lessons). */
+    val ScoreChipPlaceholder = 72.dp
 }
 
 data class NewToolTheme(

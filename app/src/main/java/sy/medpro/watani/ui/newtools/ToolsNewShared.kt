@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.NewToolKind
 import sy.medpro.watani.data.ToolCaseDto
 import sy.medpro.watani.data.ToolStepDto
+import sy.medpro.watani.data.ToolsContent
 import sy.medpro.watani.data.ToolsProgressStore
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.theme.MaroonInk
@@ -61,6 +62,8 @@ fun ToolDarkScaffold(
     title: String,
     points: Int,
     onBack: () -> Unit,
+    // Lessons are read, not scored — no points chip on their screen.
+    showPoints: Boolean = true,
     content: @Composable () -> Unit
 ) {
     Column(
@@ -87,7 +90,12 @@ fun ToolDarkScaffold(
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
-            ScoreChip(theme = theme, points = points)
+            if (showPoints) {
+                ScoreChip(theme = theme, points = points)
+            } else {
+                // Keeps the title centred where the chip would be.
+                Spacer(modifier = Modifier.size(ToolPalette.ScoreChipPlaceholder))
+            }
         }
         Spacer(modifier = Modifier.height(12.dp))
         content()
@@ -278,13 +286,20 @@ private fun DecisionFeedback(
     }
 }
 
-/** The case list: dossier cards, progress, badges, download state. */
+/**
+ * The case list: dossier cards, progress, badges, download state.
+ * Lesson items (`type="lesson"`, radiology reading lessons) get
+ * their own section first; the solved counter and the level
+ * badge count playable cases only — lessons have no points and
+ * are never «محلولة». With no lessons the list is exactly as
+ * before (no section headers).
+ */
 @Composable
-// 1.2.83 detekt cleanup: the twelve parameters ARE the list screen
-// (content + sync/download state + two callbacks + badge rule);
-// the four tool screens call this with named arguments, so
-// grouping them into a data class would change the public
-// signature for no gain.
+// 1.2.83 detekt cleanup: the parameters ARE the list screen
+// (content + sync/download state + two callbacks + badge rule +
+// section titles); the four tool screens call this with named
+// arguments, so grouping them into a data class would change the
+// public signature for no gain.
 @Suppress("LongParameterList")
 fun ToolCaseList(
     theme: NewToolTheme,
@@ -298,7 +313,9 @@ fun ToolCaseList(
     downloadComplete: Boolean,
     onOpen: (ToolCaseDto) -> Unit,
     onRetrySync: () -> Unit,
-    badgeLabel: (Int) -> String
+    badgeLabel: (Int) -> String,
+    lessonsTitle: String = "الدروس",
+    casesTitle: String = "الحالات"
 ) {
     if (cases.isEmpty()) {
         CaseListEmptyState(
@@ -316,19 +333,69 @@ fun ToolCaseList(
         )
         return
     }
-    val solved = cases.count { ToolsProgressStore.isSolved(context, tool, it.id ?: "") }
+    // Lessons first, then playable cases — each in its existing
+    // (number) order. Solved/badge count cases only.
+    val lessons = cases.filter { ToolsContent.isLesson(it) }
+    val playable = cases.filterNot { ToolsContent.isLesson(it) }
+    val solved = playable.count { ToolsProgressStore.isSolved(context, tool, it.id ?: "") }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
+            CaseListHeader(
+                theme = theme, solved = solved, playableCount = playable.size,
+                badgeLabel = badgeLabel, syncing = syncing, syncError = syncError,
+                progressDone = progressDone, progressTotal = progressTotal,
+                downloadComplete = downloadComplete, onRetrySync = onRetrySync
+            )
+        }
+        if (lessons.isNotEmpty()) {
+            item { CaseListSectionHeader(theme = theme, title = lessonsTitle) }
+            items(lessons, key = { it.id ?: it.number.toString() }) { lesson ->
+                LessonListCard(theme = theme, lesson = lesson, onOpen = onOpen)
+            }
+            if (playable.isNotEmpty()) {
+                item { CaseListSectionHeader(theme = theme, title = casesTitle) }
+            }
+        }
+        items(playable, key = { it.id ?: it.number.toString() }) { case ->
+            CaseListCard(theme = theme, case = case, tool = tool, context = context, onOpen = onOpen)
+        }
+        item { Spacer(modifier = Modifier.height(8.dp)) }
+    }
+}
+
+/**
+ * List header: solved counter + level badge (playable cases
+ * only — hidden when the tool has lessons but no cases yet),
+ * then the download status, exactly as before lessons existed.
+ */
+@Composable
+// The parameters are the header state (counter + badge rule +
+// download state); the single call site passes named arguments.
+@Suppress("LongParameterList")
+private fun CaseListHeader(
+    theme: NewToolTheme,
+    solved: Int,
+    playableCount: Int,
+    badgeLabel: (Int) -> String,
+    syncing: Boolean,
+    syncError: String?,
+    progressDone: Int,
+    progressTotal: Int,
+    downloadComplete: Boolean,
+    onRetrySync: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (playableCount > 0) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "$solved من ${cases.size} محلولة",
+                    text = "$solved من $playableCount محلولة",
                     color = theme.gold,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -340,17 +407,77 @@ fun ToolCaseList(
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
-            ToolDownloadStatus(
-                theme = theme, syncing = syncing, syncError = syncError,
-                progressDone = progressDone, progressTotal = progressTotal,
-                downloadComplete = downloadComplete, onRetrySync = onRetrySync
+        }
+        ToolDownloadStatus(
+            theme = theme, syncing = syncing, syncError = syncError,
+            progressDone = progressDone, progressTotal = progressTotal,
+            downloadComplete = downloadComplete, onRetrySync = onRetrySync
+        )
+    }
+}
+
+/** Section title above the lessons / cases groups in the list. */
+@Composable
+private fun CaseListSectionHeader(theme: NewToolTheme, title: String) {
+    Text(
+        text = title,
+        color = theme.accent,
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp,
+        modifier = Modifier.padding(top = 6.dp)
+    )
+}
+
+/** One lesson card: number, title, short intro — no points, no solved state. */
+@Composable
+private fun LessonListCard(
+    theme: NewToolTheme,
+    lesson: ToolCaseDto,
+    onOpen: (ToolCaseDto) -> Unit
+) {
+    LibCard(
+        onClick = { onOpen(lesson) },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+                text = "درس رقم ${toolCaseNumber(lesson.number)}",
+                color = theme.accent,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = lesson.title ?: "",
+                color = theme.paperText,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = lessonPreview(lesson),
+                fontSize = 12.sp,
+                color = theme.mutedOnDark
             )
         }
-        items(cases, key = { it.id ?: it.number.toString() }) { case ->
-            CaseListCard(theme = theme, case = case, tool = tool, context = context, onOpen = onOpen)
-        }
-        item { Spacer(modifier = Modifier.height(8.dp)) }
     }
+}
+
+/**
+ * Short lesson preview for its card: the intro when present,
+ * otherwise the start of the body/reveal with the markdown-ish
+ * markers (###, "- ", **) stripped so no symbols leak to the list.
+ */
+private fun lessonPreview(lesson: ToolCaseDto): String {
+    val intro = lesson.intro?.trim().orEmpty()
+    if (intro.isNotEmpty()) return intro.take(ToolPalette.IntroPreviewChars)
+    val plain = (lesson.body ?: lesson.reveal).orEmpty()
+        .lineSequence()
+        .map { line -> line.trim().removePrefix("###").removePrefix("-").trim() }
+        .filter { it.isNotEmpty() }
+        .joinToString(" ")
+        .replace("**", "")
+    return plain.take(ToolPalette.IntroPreviewChars)
 }
 
 /** Download status / empty state + retry, shown instead of the list when it is empty. */

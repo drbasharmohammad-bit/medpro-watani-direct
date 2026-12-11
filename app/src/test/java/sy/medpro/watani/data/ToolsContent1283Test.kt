@@ -104,6 +104,25 @@ class ToolsContent1283Test {
         }
     """.trimIndent()
 
+    // A radiology reading lesson (01–07 shape): type="lesson",
+    // body with ### headings / "- " bullets / **bold**, image and
+    // intro — and NO options, points, target or request.
+    private val radiologyLessonJson = """
+        {
+          "format_version": "1.0", "tool": "radiology", "id": "radiology-01",
+          "number": 1, "slug": "lesson-cxr-systematic", "type": "lesson",
+          "title": "قراءة صورة الصدر منهجياً",
+          "intro": "منهج ثابت لقراءة كل صورة صدر…",
+          "body": "### المنهج\nابدأ بـ**الهوية والجودة** ثم امضِ بترتيب ثابت.\n- مجرى الهواء\n- الرئتان والجنب",
+          "image": {"file": "tools/radiology/images/radiology-01.jpg",
+                    "downloaded": true, "width": 877, "height": 807,
+                    "sha256": "eed90e23b2b222a8ef175033c64f8a76e9c7f23c10909fc399e33b09c849d897"},
+          "free_forever": true,
+          "review_status": "pending_reviewer",
+          "permission_status": "ok"
+        }
+    """.trimIndent()
+
     @Test
     fun indexParsesAndSyncPlansOnlyChangedFiles() {
         val index = ToolsContent.parseIndex(indexJson)
@@ -174,6 +193,52 @@ class ToolsContent1283Test {
         // recorded but unscored until a radiologist pins it.
         assertFalse(ToolsContent.radiologyHitZonePinned(c))
         assertTrue(c.freeForever == true)
+    }
+
+    @Test
+    fun radiologyLessonParsesValidatesAndScoresZero() {
+        val c = ToolsContent.parseCase(radiologyLessonJson)
+        assertNotNull(c)
+        assertEquals("lesson", c!!.type)
+        assertTrue(c.body!!.contains("### المنهج"))
+        assertTrue(ToolsContent.isLesson(c))
+        // No options/points/target/request — still valid, and a
+        // lesson is read, not scored.
+        assertNull(c.options)
+        assertNull(c.points)
+        assertTrue(ToolsContent.validateCase(c).isEmpty())
+        assertEquals(0, ToolsContent.expectedMaxPoints(c))
+    }
+
+    @Test
+    fun lessonWithoutBodyUsesRevealAndOldContentStaysACase() {
+        // Lesson with no body: the reveal text is the fallback.
+        val revealOnly = radiologyLessonJson
+            .replace(
+                "\"body\": \"### المنهج\\nابدأ بـ**الهوية والجودة** ثم امضِ بترتيب ثابت.\\n- مجرى الهواء\\n- الرئتان والجنب\",",
+                "\"reveal\": \"شرح الدرس في الكشف…\","
+            )
+        assertFalse(revealOnly.contains("\"body\""))
+        val lesson = ToolsContent.parseCase(revealOnly)
+        assertNotNull(lesson)
+        assertTrue(ToolsContent.isLesson(lesson!!))
+        assertNull(lesson.body)
+        assertTrue(ToolsContent.validateCase(lesson).isEmpty())
+        assertEquals(0, ToolsContent.expectedMaxPoints(lesson))
+        // Neither body nor reveal: not a readable lesson.
+        val empty = ToolsContent.parseCase(
+            revealOnly.replace("\"reveal\": \"شرح الدرس في الكشف…\",", "")
+        )
+        assertNotNull(empty)
+        assertTrue(ToolsContent.validateCase(empty!!).isNotEmpty())
+        // Backward compatibility: content without a type is a case.
+        val oldCase = ToolsContent.parseCase(radiologyJson)
+        assertNotNull(oldCase)
+        assertNull(oldCase!!.type)
+        assertNull(oldCase.body)
+        assertFalse(ToolsContent.isLesson(oldCase))
+        assertTrue(ToolsContent.validateCase(oldCase).isEmpty())
+        assertEquals(40, ToolsContent.expectedMaxPoints(oldCase))
     }
 
     @Test
