@@ -25,11 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
@@ -44,10 +40,12 @@ import sy.medpro.watani.ui.theme.MaroonInk
 /**
  * 1.2.83 — دروس القراءة المنهجية (radiology lessons 01–07).
  * A lesson is read, not played: title, zoomable image, and the
- * explanatory `body` (### headings, "- " bullets, **bold**).
- * No options, no points, no case progress — the back action
- * returns to the list. A lesson without `body` shows its
- * `reveal` text instead (older content shape).
+ * explanatory `body` (### headings, "- " bullets, numbered
+ * items, **bold** — parsed by parseLessonBody in
+ * RadiologyLessonBody.kt, markers accepted anywhere, not only
+ * at line start). No options, no points, no case progress —
+ * the back action returns to the list. A lesson without `body`
+ * shows its `reveal` text instead (older content shape).
  */
 
 // Lesson typography (named so MagicNumber stays quiet).
@@ -55,10 +53,9 @@ private val LessonTitleSize = 20.sp
 private val LessonIntroSize = 14.sp
 private val LessonHeadingSize = 17.sp
 private val LessonBodySize = 15.sp
-private val LessonBodyLineHeight = 24.sp
+private val LessonBodyLineHeight = 26.sp
 private val LessonHintSize = 12.sp
 private val LessonSourceSize = 11.sp
-private const val BOLD_MARKER = "**"
 
 /** Image loading state for one lesson (local file or on-demand download). */
 private class LessonImageState(
@@ -259,24 +256,15 @@ private fun LessonBlockView(theme: NewToolTheme, block: LessonBlock) {
             color = theme.accent,
             fontWeight = FontWeight.Bold,
             fontSize = LessonHeadingSize,
-            modifier = Modifier.padding(top = 6.dp)
+            lineHeight = LessonBodyLineHeight,
+            modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)
         )
-        LessonBlockKind.BULLET -> Row(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "•",
-                color = theme.gold,
-                fontWeight = FontWeight.Bold,
-                fontSize = LessonBodySize
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = lessonAnnotatedText(block.text),
-                color = theme.paperText,
-                fontSize = LessonBodySize,
-                lineHeight = LessonBodyLineHeight,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        LessonBlockKind.BULLET -> LessonItemRow(theme = theme, label = "•", block = block)
+        LessonBlockKind.NUMBERED -> LessonItemRow(
+            theme = theme,
+            label = "${block.number}.",
+            block = block
+        )
         LessonBlockKind.PARAGRAPH -> Text(
             text = lessonAnnotatedText(block.text),
             color = theme.paperText,
@@ -286,67 +274,25 @@ private fun LessonBlockView(theme: NewToolTheme, block: LessonBlock) {
     }
 }
 
-internal enum class LessonBlockKind { HEADING, BULLET, PARAGRAPH }
-
-internal data class LessonBlock(val kind: LessonBlockKind, val text: String)
-
-/**
- * Split a lesson body into renderable blocks: `###` lines are
- * headings, `- `/`•` lines are bullets, blank lines separate
- * paragraphs, and wrapped paragraph lines join with a space.
- */
-internal fun parseLessonBody(body: String): List<LessonBlock> {
-    val blocks = mutableListOf<LessonBlock>()
-    val paragraph = StringBuilder()
-
-    fun flushParagraph() {
-        if (paragraph.isNotEmpty()) {
-            blocks.add(LessonBlock(LessonBlockKind.PARAGRAPH, paragraph.toString()))
-            paragraph.clear()
-        }
-    }
-
-    for (rawLine in body.lines()) {
-        val line = rawLine.trim()
-        when {
-            line.isEmpty() -> flushParagraph()
-            line.startsWith("#") -> {
-                flushParagraph()
-                blocks.add(LessonBlock(LessonBlockKind.HEADING, line.trimStart('#').trim()))
-            }
-            line.startsWith("- ") || line.startsWith("•") -> {
-                flushParagraph()
-                blocks.add(LessonBlock(LessonBlockKind.BULLET, line.drop(1).trim()))
-            }
-            else -> {
-                if (paragraph.isNotEmpty()) paragraph.append(' ')
-                paragraph.append(line)
-            }
-        }
-    }
-    flushParagraph()
-    return blocks.filter { it.text.isNotEmpty() }
-}
-
-/** Inline `**bold**` spans rendered bold; an unmatched marker is stripped. */
-internal fun lessonAnnotatedText(text: String): AnnotatedString = buildAnnotatedString {
-    var rest = text
-    while (true) {
-        val open = rest.indexOf(BOLD_MARKER)
-        val close = if (open >= 0) {
-            rest.indexOf(BOLD_MARKER, open + BOLD_MARKER.length)
-        } else {
-            -1
-        }
-        if (open < 0 || close < 0) {
-            append(rest.replace(BOLD_MARKER, ""))
-            break
-        }
-        append(rest.substring(0, open))
-        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-            append(rest.substring(open + BOLD_MARKER.length, close))
-        }
-        rest = rest.substring(close + BOLD_MARKER.length)
+/** One bullet / numbered item: gold marker, text with room to breathe. */
+@Composable
+private fun LessonItemRow(theme: NewToolTheme, label: String, block: LessonBlock) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            color = theme.gold,
+            fontWeight = FontWeight.Bold,
+            fontSize = LessonBodySize,
+            lineHeight = LessonBodyLineHeight,
+            modifier = Modifier.width(28.dp)
+        )
+        Text(
+            text = lessonAnnotatedText(block.text),
+            color = theme.paperText,
+            fontSize = LessonBodySize,
+            lineHeight = LessonBodyLineHeight,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
@@ -406,11 +352,11 @@ private fun lessonPreview(lesson: ToolCaseDto): String {
     val intro = lesson.intro?.trim().orEmpty()
     if (intro.isNotEmpty()) return intro.take(ToolPalette.IntroPreviewChars)
     val plain = (lesson.body ?: lesson.reveal).orEmpty()
-        .lineSequence()
-        .map { line -> line.trim().removePrefix("###").removePrefix("-").trim() }
-        .filter { it.isNotEmpty() }
-        .joinToString(" ")
+        .replace(Regex("#{1,6}\\s+"), " ")
         .replace("**", "")
+        .split(Regex("\\s+"))
+        .filter { it.isNotEmpty() && it != "-" }
+        .joinToString(" ")
     return plain.take(ToolPalette.IntroPreviewChars)
 }
 
