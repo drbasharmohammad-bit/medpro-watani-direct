@@ -127,6 +127,33 @@ private val LightColorScheme = lightColorScheme(
     onError = Color.White
 )
 
+/** «الحبر الإلكتروني»: مخطط ورقي دافئ يحل محل مخطط الثيم ما دام
+ *  الوضع مفعّلًا (انظر EinkMode.kt) — يصل للنوافذ المنفصلة
+ *  كالحوار التي لا يبلغها فلتر الجذر، والفلتر يهدّئ فوقه كل شيء. */
+private val EinkColorScheme = lightColorScheme(
+    primary = EinkPrimary,
+    onPrimary = EinkPaperSurface,
+    primaryContainer = EinkPrimaryContainer,
+    onPrimaryContainer = EinkOnPrimaryContainer,
+    secondary = EinkSecondary,
+    onSecondary = EinkPaperSurface,
+    secondaryContainer = EinkPaperSurfaceVariant,
+    onSecondaryContainer = EinkInk,
+    tertiary = EinkTertiary,
+    onTertiary = EinkPaperSurface,
+    tertiaryContainer = EinkPaperSurfaceVariant,
+    onTertiaryContainer = EinkInk,
+    background = EinkPaperBackground,
+    onBackground = EinkInk,
+    surface = EinkPaperSurface,
+    onSurface = EinkInk,
+    surfaceVariant = EinkPaperSurfaceVariant,
+    onSurfaceVariant = EinkInkSoft,
+    outline = EinkOutline,
+    error = EinkError,
+    onError = EinkPaperSurface
+)
+
 val WataniShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
     small = RoundedCornerShape(10.dp),
@@ -169,9 +196,11 @@ object GirlMotion {
     const val SLIDE_DIVISOR = 16
 }
 
-/** True in the «Girl» appearance mode (1.2.66). */
+/** True in the «Girl» appearance mode (1.2.66) — and never while
+ *  «الحبر الإلكتروني» covers it (the saved mode itself is untouched). */
 @Composable
-fun wataniGirlTheme(): Boolean = LocalWataniThemeMode.current == ThemeMode.GIRL
+fun wataniGirlTheme(): Boolean =
+    !LocalWataniEink.current && LocalWataniThemeMode.current == ThemeMode.GIRL
 
 /** The Girl models' page backdrop: pink #FBDCE6 melting into the
  *  Premium ivory #FAF6F0 (stops 0 / .34 / .78 / 1, as in the models'
@@ -208,14 +237,20 @@ fun WataniTheme(
 @Composable
 fun WataniTheme(
     mode: ThemeMode,
+    eink: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when (mode) {
-        ThemeMode.LIGHT -> LightColorScheme
-        ThemeMode.DARK -> DarkColorScheme
-        ThemeMode.GIRL -> GirlColorScheme
+    val appearance = resolveEinkAppearance(eink, mode)
+    val colorScheme = if (eink) {
+        EinkColorScheme
+    } else {
+        when (mode) {
+            ThemeMode.LIGHT -> LightColorScheme
+            ThemeMode.DARK -> DarkColorScheme
+            ThemeMode.GIRL -> GirlColorScheme
+        }
     }
-    val darkTheme = mode == ThemeMode.DARK
+    val darkTheme = appearance.effectiveDark
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -227,8 +262,13 @@ fun WataniTheme(
             // the maroon below is applied exactly as before.
             if (window != null && StatusBarOwnership.themeAppliesMaroonNow()) {
                 @Suppress("DEPRECATION")
-                window.statusBarColor = MaroonPrimary.toArgb()
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+                window.statusBarColor = if (eink) {
+                    EinkPaperBackground.toArgb()
+                } else {
+                    MaroonPrimary.toArgb()
+                }
+                WindowCompat.getInsetsController(window, view)
+                    .isAppearanceLightStatusBars = eink
             }
         }
     }
@@ -236,7 +276,8 @@ fun WataniTheme(
     CompositionLocalProvider(
         LocalLayoutDirection provides LayoutDirection.Rtl,
         LocalWataniDarkTheme provides darkTheme,
-        LocalWataniThemeMode provides mode
+        LocalWataniThemeMode provides mode,
+        LocalWataniEink provides eink
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -249,7 +290,14 @@ fun WataniTheme(
             // so it reaches every clickable in the tree and touches
             // nothing else — no behaviour, no data, and the other
             // two modes keep the stock Material ripple).
-            if (mode == ThemeMode.GIRL) {
+            if (eink) {
+                // حبر إلكتروني: لمسة رمادية دافئة هادئة بدل أي لون صارخ.
+                CompositionLocalProvider(
+                    androidx.compose.foundation.LocalIndication provides EinkRippleIndication
+                ) {
+                    content()
+                }
+            } else if (mode == ThemeMode.GIRL) {
                 CompositionLocalProvider(
                     androidx.compose.foundation.LocalIndication provides GirlRippleIndication
                 ) {
@@ -261,6 +309,11 @@ fun WataniTheme(
         }
     }
 }
+
+/** The «الحبر الإلكتروني» touch ripple: soft warm grey (see [WataniTheme]). */
+private val EinkRippleIndication = androidx.compose.material3.ripple(
+    color = EinkInkSoft
+)
 
 /** The Girl mode touch ripple: petal-deep pink (see [WataniTheme]). */
 private val GirlRippleIndication = androidx.compose.material3.ripple(

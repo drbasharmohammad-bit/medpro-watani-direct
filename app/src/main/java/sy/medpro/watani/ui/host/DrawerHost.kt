@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.NoteAlt
@@ -91,10 +92,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import android.content.Context
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import sy.medpro.watani.ICON_RASTER_SIZE_PX
 import sy.medpro.watani.Z_INDEX_LAYER_PANEL
 import sy.medpro.watani.ui.drawerWidth
 import sy.medpro.watani.ui.notify.rememberEyeProtectionEnabled
+import sy.medpro.watani.ui.theme.EINK_FADE_MS
+import sy.medpro.watani.ui.theme.EINK_TITLE
+import sy.medpro.watani.ui.theme.rememberEinkEnabled
+import sy.medpro.watani.ui.theme.wataniEinkTheme
 import sy.medpro.watani.ui.theme.GirlAccent
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
@@ -114,6 +120,7 @@ internal fun BoxScope.DrawerHost(
     onDrawerAction: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val eink = wataniEinkTheme()
     // ورقة الدرج: لا تُركَّب أصلًا ما دامت مغلقة؛
     // تنزلق من حافة البداية عند فتحها بفعل مستخدم،
     // وسحبها نحو حافتها يغلقها.
@@ -122,8 +129,17 @@ internal fun BoxScope.DrawerHost(
         modifier = Modifier
             .zIndex(Z_INDEX_LAYER_PANEL)
             .align(Alignment.CenterStart),
-        enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
-        exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut()
+        // حبر إلكتروني: تلاشٍ هادئ قصير بلا انزلاق.
+        enter = if (eink) {
+            fadeIn(animationSpec = tween(EINK_FADE_MS))
+        } else {
+            slideInHorizontally(initialOffsetX = { it }) + fadeIn()
+        },
+        exit = if (eink) {
+            fadeOut(animationSpec = tween(EINK_FADE_MS))
+        } else {
+            slideOutHorizontally(targetOffsetX = { it }) + fadeOut()
+        }
     ) {
         Box(
             modifier = Modifier
@@ -273,6 +289,7 @@ internal val drawerGroups = listOf(
         "الإشعارات والتذكير",
         "إعدادات الويدجت",
         "راحة العينين",
+        EINK_TITLE,
         "الوضع الليلي",
         "Girl"
     ),
@@ -424,6 +441,7 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "إعدادات الويدجت" to Icons.Default.Widgets,
     "الوضع الليلي" to Icons.Default.DarkMode,
     "راحة العينين" to Icons.Default.Visibility,
+    EINK_TITLE to Icons.Default.MenuBook,
     "Girl" to Icons.Default.LocalFlorist,
     "التواصل" to Icons.Default.SupportAgent,
     "محطات OSCE" to Icons.Default.MedicalServices,
@@ -467,6 +485,16 @@ internal fun DrawerItemBadge(
                 Switch(
                     checked = eyeEnabled,
                     onCheckedChange = { onDrawerAction("راحة العينين") },
+                    colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
+                )
+            }
+        }
+        EINK_TITLE -> {
+            {
+                val einkEnabled = rememberEinkEnabled()
+                Switch(
+                    checked = einkEnabled,
+                    onCheckedChange = { onDrawerAction(EINK_TITLE) },
                     colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
                 )
             }

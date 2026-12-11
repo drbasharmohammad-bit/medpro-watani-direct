@@ -220,6 +220,8 @@ fun RoseDivider(modifier: Modifier = Modifier) {
 @Suppress("MagicNumber")
 @Composable
 fun FallingPetals(modifier: Modifier = Modifier) {
+    // حبر إلكتروني: لا حركة لا نهائية — هدوء كامل.
+    if (wataniEinkTheme()) return
     val transition = rememberInfiniteTransition(label = "girlPetals")
     val phase by transition.animateFloat(
         initialValue = 0f,
@@ -279,6 +281,8 @@ const val CELEBRATION_DURATION_MS: Int = 2400
 @Suppress("MagicNumber")
 @Composable
 fun GirlCelebrationPetals(trigger: Boolean, modifier: Modifier = Modifier) {
+    // حبر إلكتروني: لا احتفال متحرك — هدوء كامل.
+    if (wataniEinkTheme()) return
     val progress = remember { Animatable(0f) }
     var running by remember { mutableStateOf(false) }
     LaunchedEffect(trigger) {

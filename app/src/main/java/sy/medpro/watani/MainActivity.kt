@@ -81,8 +81,10 @@ import sy.medpro.watani.ui.host.rememberMaintenance
 import sy.medpro.watani.ui.host.rememberUpdateRequired
 import sy.medpro.watani.ui.notify.EyeProtectionAppHost
 import sy.medpro.watani.ui.hideTopBarForWidth
+import sy.medpro.watani.ui.theme.EinkFilterHost
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.theme.WataniTheme
+import sy.medpro.watani.ui.theme.rememberEinkEnabled
 import sy.medpro.watani.ui.viewmodel.AppTab
 import sy.medpro.watani.ui.viewmodel.MainViewModel
 import sy.medpro.watani.ui.viewmodel.ScreenState
@@ -307,9 +309,13 @@ class MainActivity : ComponentActivity() {
             val prefs = remember { context.getSharedPreferences("watani_settings", android.content.Context.MODE_PRIVATE) }
             val themeState = rememberThemeModeState(prefs)
             val themeMode = themeState.mode
-            val girlMode = themeMode == ThemeMode.GIRL
+            // «الحبر الإلكتروني»: طبقة فوق الثيم المحفوظ لا بديل عنه —
+            // مفعّلة تهدّئ المظهر كله، ومطفأة يرجع الثيم كما كان.
+            val einkEnabled = rememberEinkEnabled()
+            val girlMode = themeMode == ThemeMode.GIRL && !einkEnabled
             val applyThemeMode: (ThemeMode) -> Unit = themeState.apply
-            WataniTheme(mode = themeMode) {
+            WataniTheme(mode = themeMode, eink = einkEnabled) {
+                EinkFilterHost(einkEnabled) {
                 // Auth state is observed so sign-in/out from any screen
                 // (profile, activation prompt) refreshes the UI without a
                 // manual trigger flag. Build 1.2.3 (doctor's order,
@@ -787,6 +793,7 @@ class MainActivity : ComponentActivity() {
                     }
                     GateDialogHost(gateDialogMessage ?: uiState.gateMessage, gateDialogActions)
                     ActivationPromptHost(showActivationPrompt, gateDialogActions)
+                }
                 }
             }
         }

@@ -10,7 +10,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import sy.medpro.watani.TAB_FADE_IN_MS
 import sy.medpro.watani.TAB_FADE_OUT_MS
+import sy.medpro.watani.ui.theme.EINK_FADE_MS
 import sy.medpro.watani.ui.theme.GirlMotion
+import sy.medpro.watani.ui.theme.wataniEinkTheme
 import sy.medpro.watani.ui.viewmodel.AppTab
 import sy.medpro.watani.ui.viewmodel.ScreenState
 
@@ -20,9 +22,14 @@ internal fun DrawerTransitionHost(
     drawerScreen: String?,
     content: @Composable (String?) -> Unit
 ) {
+    val eink = wataniEinkTheme()
     AnimatedContent(
         targetState = drawerScreen,
         transitionSpec = {
+            if (eink) {
+                // حبر إلكتروني: تلاشٍ هادئ بلا انزلاق.
+                fadeIn(tween(EINK_FADE_MS)) togetherWith fadeOut(tween(EINK_FADE_MS))
+            } else {
             (fadeIn(animationSpec = tween(TAB_FADE_IN_MS)) + slideInVertically(
                 initialOffsetY = { it / 8 },
                 animationSpec = tween(TAB_FADE_IN_MS)
@@ -30,6 +37,7 @@ internal fun DrawerTransitionHost(
                 targetOffsetY = { it / 8 },
                 animationSpec = tween(TAB_FADE_OUT_MS)
             ))
+            }
         },
         label = "drawerScreenTransition"
     ) { activeDrawer ->
@@ -45,6 +53,7 @@ internal fun ScreenTransitionHost(
     screenState: ScreenState,
     content: @Composable (ScreenState) -> Unit
 ) {
+    val eink = wataniEinkTheme()
     AnimatedContent(
                 targetState = screenState,
                 transitionSpec = {
@@ -54,7 +63,9 @@ internal fun ScreenTransitionHost(
                     // fades, shallower slide —
                     // GirlMotion); the other modes
                     // keep the shared spec exactly.
-                    if (girlMode) {
+                    if (eink) {
+                        fadeIn(tween(EINK_FADE_MS)) togetherWith fadeOut(tween(EINK_FADE_MS))
+                    } else if (girlMode) {
                         (fadeIn(animationSpec = tween(GirlMotion.FADE_IN_MS)) + slideInVertically(
                             initialOffsetY = { it / GirlMotion.SLIDE_DIVISOR },
                             animationSpec = tween(GirlMotion.FADE_IN_MS)
@@ -85,6 +96,7 @@ internal fun TabTransitionHost(
     currentTab: AppTab,
     content: @Composable (AppTab) -> Unit
 ) {
+    val eink = wataniEinkTheme()
     AnimatedContent(
         targetState = currentTab,
         transitionSpec = {
@@ -94,7 +106,9 @@ internal fun TabTransitionHost(
             // (fade + a shallow slide);
             // other modes keep the
             // plain fade, unchanged.
-            if (girlMode) {
+            if (eink) {
+                fadeIn(tween(EINK_FADE_MS)) togetherWith fadeOut(tween(EINK_FADE_MS))
+            } else if (girlMode) {
                 (fadeIn(animationSpec = tween(GirlMotion.FADE_IN_MS)) + slideInVertically(
                     initialOffsetY = { it / GirlMotion.SLIDE_DIVISOR },
                     animationSpec = tween(GirlMotion.FADE_IN_MS)

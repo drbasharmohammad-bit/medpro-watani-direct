@@ -4,6 +4,8 @@ import android.content.Context
 import com.google.firebase.auth.FirebaseAuth
 import sy.medpro.watani.notify.ReminderScheduler
 import sy.medpro.watani.ui.notify.EyeProtectionPrefs
+import sy.medpro.watani.ui.theme.EINK_TITLE
+import sy.medpro.watani.ui.theme.EinkPrefs
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.viewmodel.AppTab
 import sy.medpro.watani.ui.viewmodel.MainViewModel
@@ -35,6 +37,15 @@ internal fun drawerTitleAction(
         EyeProtectionPrefs.setEnabled(
             context,
             !EyeProtectionPrefs.isEnabled(context)
+        )
+    } else if (title == EINK_TITLE) {
+        // «الحبر الإلكتروني»: مفتاح مباشر بجانب «راحة العينين» —
+        // يبدّل eink_mode_enabled وحده، والثيم السابق (فاتح/ليلي/
+        // بناتي) يبقى محفوظًا فيرجع كما كان عند الإطفاء. الدرج
+        // يبقى مفتوحًا ليرى الطالب الأثر فورًا.
+        EinkPrefs.setEnabled(
+            context,
+            !EinkPrefs.isEnabled(context)
         )
     } else if (title == "Girl") {
         // وضع «Girl» (1.2.66): طبقة مظهر
