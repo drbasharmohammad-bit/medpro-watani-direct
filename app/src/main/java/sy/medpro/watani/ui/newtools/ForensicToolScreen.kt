@@ -38,7 +38,7 @@ import sy.medpro.watani.data.ToolsContentRepository
  * القضية (images[] ذات file) تظهر في المقدمة إن وُجدت.
  */
 @Composable
-fun ForensicToolScreen(onBack: () -> Unit) {
+fun ForensicToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     val context = LocalContext.current
     val theme = appToolTheme()
     val repository = remember { ToolsContentRepository(context) }
@@ -103,7 +103,8 @@ fun ForensicToolScreen(onBack: () -> Unit) {
         theme = theme,
         case = case,
         onExit = { selected = null },
-        onBack = onBack
+        onBack = onBack,
+        onOpenMistakes = onOpenMistakes
     )
 }
 
@@ -115,7 +116,8 @@ private fun ForensicCasePlayer(
     theme: NewToolTheme,
     case: ToolCaseDto,
     onExit: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenMistakes: () -> Unit
 ) {
     var phase by remember(case.id) { mutableStateOf(ForensicPhase.INTRO) }
     var stepIndex by remember(case.id) { mutableStateOf(0) }
@@ -152,7 +154,7 @@ private fun ForensicCasePlayer(
                 phase = ForensicPhase.REVEAL
             }
         )
-        ForensicPhase.REVEAL -> ForensicRevealPhase(theme, case, points, mistakes, onExit, onBack)
+        ForensicPhase.REVEAL -> ForensicRevealPhase(theme, case, points, mistakes, onExit, onBack, onOpenMistakes)
     }
 }
 
@@ -320,7 +322,8 @@ private fun ForensicRevealPhase(
     points: Int,
     mistakes: Int,
     onExit: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenMistakes: () -> Unit
 ) {
     ToolDarkScaffold(theme = theme, title = "أُغلقت القضية", points = points, onBack = onBack) {
         RevealPanel(
@@ -332,7 +335,7 @@ private fun ForensicRevealPhase(
             maxPoints = case.maxPoints ?: 0,
             mistakes = mistakes,
             onAnother = onExit,
-            onMistakes = { onBack() }
+            onMistakes = onOpenMistakes
         )
     }
 }

@@ -245,7 +245,8 @@ private fun FinalUnitOptions(
     }
 }
 
-/** The reveal: animated stamp + true conclusion + source + points + actions. */
+/** The reveal: animated stamp + true conclusion + points + actions
+ * (another case / review my mistakes — both real destinations). */
 @Composable
 // 1.2.83 detekt cleanup: the nine parameters ARE the reveal
 // screen (content + score + two actions); the four tool screens
@@ -346,7 +347,9 @@ private fun RevealResultItem(
     }
 }
 
-/** Points card + the two actions (another case / review mistakes). */
+/** Points card + actions: another case, or open «أخطائي» to review
+ * the mistakes recorded from this case (owner order 2026-12-11:
+ * the button stays and must really open the mistakes screen). */
 @Composable
 // 1.2.83 detekt: the six parameters are the score-row wiring (theme + points + mistakes + two actions); grouping them would change the callers for no gain.
 @Suppress("LongParameterList")

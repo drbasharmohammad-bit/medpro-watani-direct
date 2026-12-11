@@ -45,7 +45,7 @@ import sy.medpro.watani.data.ToolsContentRepository
  * من مرجع السموم — لا تخمّن».
  */
 @Composable
-fun PoisonToolScreen(onBack: () -> Unit) {
+fun PoisonToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     val context = LocalContext.current
     val theme = appToolTheme()
     val repository = remember { ToolsContentRepository(context) }
@@ -105,7 +105,7 @@ fun PoisonToolScreen(onBack: () -> Unit) {
         }
         return
     }
-    PoisonCasePlayer(context = context, theme = theme, case = case, onExit = { selected = null }, onBack = onBack)
+    PoisonCasePlayer(context = context, theme = theme, case = case, onExit = { selected = null }, onBack = onBack, onOpenMistakes = onOpenMistakes)
 }
 
 private enum class PoisonPhase { INTRO, STEPS, FINAL, REVEAL }
@@ -205,7 +205,8 @@ private fun PoisonCasePlayer(
     theme: NewToolTheme,
     case: ToolCaseDto,
     onExit: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenMistakes: () -> Unit
 ) {
     val game = remember(case.id) { PoisonGameState(context, case) }
     var phase by remember(case.id) { mutableStateOf(PoisonPhase.INTRO) }
@@ -238,7 +239,7 @@ private fun PoisonCasePlayer(
             game = game,
             onBack = onBack,
             onAnother = onExit,
-            onMistakes = { onBack() }
+            onMistakes = onOpenMistakes
         )
     }
 }

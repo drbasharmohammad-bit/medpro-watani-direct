@@ -68,7 +68,7 @@ import sy.medpro.watani.ui.theme.MaroonInk
  * (أولى 20 / ثانية 10). النقاط في هذه النسخة على التشخيص فقط.
  */
 @Composable
-fun RadiologyToolScreen(onBack: () -> Unit) {
+fun RadiologyToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     val context = LocalContext.current
     val theme = appToolTheme()
     val repository = remember { ToolsContentRepository(context) }
@@ -133,7 +133,7 @@ fun RadiologyToolScreen(onBack: () -> Unit) {
     if (ToolsContent.isLesson(case)) {
         RadiologyLessonScreen(context = context, theme = theme, lesson = case, onBack = { selected = null })
     } else {
-        RadiologyCasePlayer(context = context, theme = theme, case = case, onExit = { selected = null }, onBack = onBack)
+        RadiologyCasePlayer(context = context, theme = theme, case = case, onExit = { selected = null }, onBack = onBack, onOpenMistakes = onOpenMistakes)
     }
 }
 
@@ -275,7 +275,8 @@ private fun RadiologyCasePlayer(
     theme: NewToolTheme,
     case: ToolCaseDto,
     onExit: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenMistakes: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val game = remember(case.id) { RadiologyGameState(context, case, scope) }
@@ -305,7 +306,7 @@ private fun RadiologyCasePlayer(
                 case = case,
                 game = game,
                 onAnother = onExit,
-                onMistakes = { onBack() }
+                onMistakes = onOpenMistakes
             )
         }
     }
@@ -706,7 +707,7 @@ private fun RadiologyReveal(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = if (game.annotatedFile != null) {
-                    "الصورة المشروحة من المصدر — ونقرتك عليها"
+                    "الصورة المشروحة — ونقرتك عليها"
                 } else {
                     "صورتك ونقرتك عليها — الصورة المشروحة تُضاف مع تثبيت مناطق الإصابة"
                 },

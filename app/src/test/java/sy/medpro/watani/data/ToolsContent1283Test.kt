@@ -270,7 +270,10 @@ class ToolsContent1283Test {
     }
 
     @Test
-    fun partialSourceLineForensicPublisherAndLicenceOnly() {
+    fun partialSourceLineNullForNonRadiologyTools() {
+        // Owner order 2026-12-11: no source details in student
+        // text — forensic/outbreak/poison never show a source
+        // line, whatever the content carries.
         val json = forensicJson
             .replace(
                 "\"source\": {\"text\": \"Fukuda et al., Cureus 2025\", \"licence\": \"CC-BY 4.0\"}",
@@ -279,39 +282,22 @@ class ToolsContent1283Test {
                     "\"url\": \"https://doi.org/10.7759/cureus.81580\", " +
                     "\"licence\": \"CC-BY 4.0\"}"
             )
-            .replace(
-                "\"max_points\": 40,",
-                "\"images\": [{\"figure\": \"Fig 1\", " +
-                    "\"file\": \"tools/forensic/images/forensic-01-fig1.jpg\", " +
-                    "\"sha256\": \"abc123\", \"downloaded\": true}],\n" +
-                    "          \"max_points\": 40,"
+        val forensic = ToolsContent.parseCase(json)
+        assertNotNull(forensic)
+        assertNull(ToolsContent.partialSourceLine(forensic!!))
+        for (tool in listOf("outbreak", "poison")) {
+            val other = ToolsContent.parseCase(
+                json.replace("\"tool\": \"forensic\"", "\"tool\": \"$tool\"")
             )
-        val c = ToolsContent.parseCase(json)
-        assertNotNull(c)
-        assertEquals("abc123", c!!.images!![0].sha256)
-        assertEquals(true, c.images[0].downloaded)
-        val line = ToolsContent.partialSourceLine(c)
-        assertEquals("المصدر: Cureus 17(4): e81580, 2025 — CC-BY 4.0", line)
-        assertFalse(line!!.contains("http"))
-        assertFalse(line.contains("doi"))
+            assertNotNull(other)
+            assertNull(ToolsContent.partialSourceLine(other!!))
+        }
     }
 
     @Test
-    fun partialSourceLineOutbreakAndRadiology() {
-        val outbreakJson = forensicJson
-            .replace("\"tool\": \"forensic\"", "\"tool\": \"outbreak\"")
-            .replace(
-                "\"source\": {\"text\": \"Fukuda et al., Cureus 2025\", \"licence\": \"CC-BY 4.0\"}",
-                "\"source\": {\"publisher\": \"CDC\", \"title\": \"Solve the Outbreak\", " +
-                    "\"url\": \"https://www.cdc.gov/solve-the-outbreak\", " +
-                    "\"licence\": \"Public domain\"}"
-            )
-        val outbreak = ToolsContent.parseCase(outbreakJson)
-        assertNotNull(outbreak)
-        assertEquals(
-            "المصدر: CDC «Solve the Outbreak» — ملكية عامة",
-            ToolsContent.partialSourceLine(outbreak!!)
-        )
+    fun partialSourceLineRadiologyImageCreditOnly() {
+        // Old radiology CC images keep author + licence only:
+        // «الصورة: [author] — [licence]», never publisher/title/link.
         val radiologySourceJson = radiologyJson.replace(
             "\"request\":",
             "\"source\": {\"authors\": \"Smith J\", \"publisher\": \"Radiopaedia\", " +
@@ -322,8 +308,13 @@ class ToolsContent1283Test {
         val radiology = ToolsContent.parseCase(radiologySourceJson)
         assertNotNull(radiology)
         val line = ToolsContent.partialSourceLine(radiology!!)
-        assertEquals("المصدر: Smith J، Radiopaedia — CC-BY-NC-SA 3.0", line)
+        assertEquals("الصورة: Smith J — CC-BY-NC-SA 3.0", line)
         assertFalse(line!!.contains("http"))
+        assertFalse(line.contains("Radiopaedia"))
+        // No author (book cases, lessons) -> no line at all.
+        val noAuthor = ToolsContent.parseCase(radiologyJson)
+        assertNotNull(noAuthor)
+        assertNull(ToolsContent.partialSourceLine(noAuthor!!))
     }
 
     @Test
@@ -335,11 +326,11 @@ class ToolsContent1283Test {
         val c = ToolsContent.parseCase(noSource)
         assertNotNull(c)
         assertNull(ToolsContent.partialSourceLine(c!!))
-        // A very long publisher is truncated; the licence survives.
-        val longJson = forensicJson.replace(
-            "\"source\": {\"text\": \"Fukuda et al., Cureus 2025\", \"licence\": \"CC-BY 4.0\"}",
-            "\"source\": {\"publisher\": \"Cureus " + "x".repeat(200) +
-                "\", \"licence\": \"CC-BY 4.0\"}"
+        // A very long author is truncated; the licence survives.
+        val longJson = radiologyJson.replace(
+            "\"request\":",
+            "\"source\": {\"authors\": \"Smith " + "x".repeat(200) +
+                "\", \"licence\": \"CC-BY 4.0\"},\n          \"request\":"
         )
         val longCase = ToolsContent.parseCase(longJson)
         assertNotNull(longCase)

@@ -45,7 +45,7 @@ import sy.medpro.watani.data.ToolsContentRepository
  * تكون الأرقام جزئية يكون الرسم حراً للتعلم بلا تحقق.
  */
 @Composable
-fun OutbreakToolScreen(onBack: () -> Unit) {
+fun OutbreakToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     val context = LocalContext.current
     val theme = appToolTheme()
     val repository = remember { ToolsContentRepository(context) }
@@ -105,7 +105,7 @@ fun OutbreakToolScreen(onBack: () -> Unit) {
         }
         return
     }
-    OutbreakCasePlayer(context = context, theme = theme, case = case, onExit = { selected = null }, onBack = onBack)
+    OutbreakCasePlayer(context = context, theme = theme, case = case, onExit = { selected = null }, onBack = onBack, onOpenMistakes = onOpenMistakes)
 }
 
 private enum class OutbreakPhase { ALERT, INTRO, STEPS, FINAL, REVEAL }
@@ -116,7 +116,8 @@ private fun OutbreakCasePlayer(
     theme: NewToolTheme,
     case: ToolCaseDto,
     onExit: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenMistakes: () -> Unit
 ) {
     var phase by remember(case.id) { mutableStateOf(OutbreakPhase.ALERT) }
     var stepIndex by remember(case.id) { mutableStateOf(0) }
@@ -154,7 +155,7 @@ private fun OutbreakCasePlayer(
                 phase = OutbreakPhase.REVEAL
             }
         )
-        OutbreakPhase.REVEAL -> OutbreakRevealPhase(theme, case, points, mistakes, onExit, onBack)
+        OutbreakPhase.REVEAL -> OutbreakRevealPhase(theme, case, points, mistakes, onExit, onBack, onOpenMistakes)
     }
 }
 
@@ -356,7 +357,8 @@ private fun OutbreakRevealPhase(
     points: Int,
     mistakes: Int,
     onExit: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenMistakes: () -> Unit
 ) {
     ToolDarkScaffold(theme = theme, title = "حُلّت القضية", points = points, onBack = onBack) {
         RevealPanel(
@@ -368,7 +370,7 @@ private fun OutbreakRevealPhase(
             maxPoints = case.maxPoints ?: 0,
             mistakes = mistakes,
             onAnother = onExit,
-            onMistakes = { onBack() }
+            onMistakes = onOpenMistakes
         )
     }
 }

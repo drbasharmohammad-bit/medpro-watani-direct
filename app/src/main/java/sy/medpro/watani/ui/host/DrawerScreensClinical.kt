@@ -220,11 +220,14 @@ private fun medicalCalculatorsScreensHost(title: String, actions: DrawerScreensA
 @Composable
 private fun newToolsScreensHost(title: String, actions: DrawerScreensActions): Boolean {
     val onBack = { actions.onDrawerScreenChange(null) }
+    // «راجع أخطائي» on a case reveal opens the real mistakes
+    // screen (owner order 2026-12-11) — never a dead exit.
+    val onOpenMistakes = { actions.onDrawerScreenChange("أخطائي") }
     when (title) {
-        "المحقّق الشرعيّ" -> ForensicToolScreen(onBack = onBack)
-        "محقّق الأوبئة" -> OutbreakToolScreen(onBack = onBack)
-        "كاشف السموم" -> PoisonToolScreen(onBack = onBack)
-        "اعثر على الآفة" -> RadiologyToolScreen(onBack = onBack)
+        "المحقّق الشرعيّ" -> ForensicToolScreen(onBack = onBack, onOpenMistakes = onOpenMistakes)
+        "محقّق الأوبئة" -> OutbreakToolScreen(onBack = onBack, onOpenMistakes = onOpenMistakes)
+        "كاشف السموم" -> PoisonToolScreen(onBack = onBack, onOpenMistakes = onOpenMistakes)
+        "اعثر على الآفة" -> RadiologyToolScreen(onBack = onBack, onOpenMistakes = onOpenMistakes)
         else -> return false
     }
     return true

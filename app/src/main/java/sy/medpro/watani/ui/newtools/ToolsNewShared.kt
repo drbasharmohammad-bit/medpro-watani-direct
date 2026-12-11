@@ -444,11 +444,18 @@ private fun CaseListCard(
                     fontSize = 12.sp
                 )
                 if (caseSolved) {
+                    // Solved badge (all four tools, owner order
+                    // 2026-12-11): a clear green chip with the
+                    // student's points, so a finished case is
+                    // never mistaken for a new one.
                     Text(
-                        text = "محلولة ✓ — $points نقطة",
-                        color = theme.good,
+                        text = "✓ محلولة — $points نقطة",
+                        color = Color.White,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
+                        fontSize = 12.sp,
+                        modifier = Modifier
+                            .background(theme.good, RoundedCornerShape(50))
+                            .padding(horizontal = 10.dp, vertical = 3.dp)
                     )
                 }
             }

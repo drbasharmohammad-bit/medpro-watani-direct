@@ -254,7 +254,7 @@ object ToolsContent {
     /** Points per step decision (§4.3). */
     const val POINTS_PER_STEP = 10
 
-    /** Cap for [partialSourceLine] — a short credit, never the full source. */
+    /** Cap for [partialSourceLine] — a short image credit, never a source. */
     const val MAX_SOURCE_LINE_CHARS = 120
 
     // Anything link-shaped is stripped from a source credit: the
@@ -475,32 +475,24 @@ object ToolsContent {
     }
 
     /**
-     * Short partial source credit for the reveal screen, e.g.
-     * «المصدر: Cureus 17(4): e81580, 2025 — CC-BY 4.0». Built ONLY
-     * from publisher / title / authors / licence name — never
-     * `attribution`, `reveal_url`, `source.url` or `source.doi`,
-     * and any URL/DOI embedded in a component is stripped, so the
-     * line can never lead back to the original. Null when the
-     * case carries nothing usable.
+     * Student-facing credit line. Owner order 2026-12-11: NO
+     * source details in student text for any tool — the only
+     * exception is the old radiology CC images, credited as
+     * «الصورة: [author] — [licence]» with nothing else (no
+     * publisher, title, URL or DOI). Every other tool, and
+     * radiology items without an author, get null.
      */
-    fun partialSourceLine(c: ToolCaseDto): String? = c.source?.let { source ->
-        val publisher = cleanSourcePart(source.publisher)
-        val title = cleanSourcePart(source.title)
-        val head = when (c.tool) {
-            // CC attribution: author + publisher, licence as text.
-            "radiology" -> listOfNotNull(cleanSourcePart(source.authors), publisher)
-                .joinToString("، ").ifBlank { title }
-            "outbreak" -> listOfNotNull(publisher, title?.let { "«$it»" })
-                .joinToString(" ").ifBlank { null }
-            else -> publisher ?: title
-        }
-        val parts = listOfNotNull(head, licenceName(source.licence))
-        if (parts.isEmpty()) null else capSourceLine(parts)
+    fun partialSourceLine(c: ToolCaseDto): String? {
+        if (c.tool != "radiology") return null
+        val source = c.source ?: return null
+        val author = cleanSourcePart(source.authors) ?: return null
+        val parts = listOfNotNull(author, licenceName(source.licence))
+        return capSourceLine(parts)
     }
 
     /** Join credit parts under the cap, truncating the head — never the licence. */
     private fun capSourceLine(parts: List<String>): String {
-        val prefix = "المصدر: "
+        val prefix = "الصورة: "
         val licence = parts.last().takeIf { parts.size > 1 }
         val head = parts.first()
         val suffix = licence?.let { " — $it" }.orEmpty()
