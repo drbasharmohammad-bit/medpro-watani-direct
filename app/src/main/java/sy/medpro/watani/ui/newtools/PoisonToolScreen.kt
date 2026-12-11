@@ -74,7 +74,6 @@ fun PoisonToolScreen(onBack: () -> Unit) {
         ToolDarkScaffold(theme = theme, title = "كاشف السموم", points = 0, onBack = onBack) {
             ToolCaseList(
                 theme = theme,
-                title = "كاشف السموم",
                 cases = cases,
                 tool = NewToolKind.POISON,
                 context = context,
@@ -237,6 +236,9 @@ private fun PoisonCasePlayer(
 }
 
 @Composable
+// 1.2.83 detekt: the six parameters are the steps phase wiring (theme + game + steps + navigation callbacks); grouping them would change the callers
+// for no gain.
+@Suppress("LongParameterList")
 private fun PoisonStepsPhase(
     theme: NewToolTheme,
     game: PoisonGameState,
@@ -351,6 +353,8 @@ private fun PoisonFinalPhase(
 }
 
 @Composable
+// 1.2.83 detekt: the six parameters are the reveal wiring (theme + case + game + three actions); grouping them would change the callers for no gain.
+@Suppress("LongParameterList")
 private fun PoisonRevealPhase(
     theme: NewToolTheme,
     case: ToolCaseDto,

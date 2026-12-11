@@ -284,7 +284,6 @@ private fun DecisionFeedback(
 @Suppress("LongParameterList")
 fun ToolCaseList(
     theme: NewToolTheme,
-    title: String,
     cases: List<ToolCaseDto>,
     tool: NewToolKind,
     context: Context,

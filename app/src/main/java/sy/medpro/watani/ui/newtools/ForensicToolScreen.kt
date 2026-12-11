@@ -72,7 +72,6 @@ fun ForensicToolScreen(onBack: () -> Unit) {
         ToolDarkScaffold(theme = theme, title = "المحقّق الشرعيّ", points = 0, onBack = onBack) {
             ToolCaseList(
                 theme = theme,
-                title = "المحقّق الشرعيّ",
                 cases = cases,
                 tool = NewToolKind.FORENSIC,
                 context = context,
@@ -152,6 +151,9 @@ private fun ForensicCasePlayer(
 }
 
 /** One investigation-step answer: points on success, a mistake row on failure. */
+// 1.2.83 detekt: the six parameters are the answer-recording inputs (context + case + step + verdict + points + mistake callbacks); splitting the
+// call would scatter one bookkeeping write.
+@Suppress("LongParameterList")
 private fun recordForensicStepAnswer(
     context: Context,
     case: ToolCaseDto,
@@ -175,6 +177,9 @@ private fun recordForensicStepAnswer(
 }
 
 /** One final-decision answer: points on success, a mistake row on failure. */
+// 1.2.83 detekt: the six parameters are the answer-recording inputs (context + case + unit + verdict + points + mistake callbacks); splitting the
+// call would scatter one bookkeeping write.
+@Suppress("LongParameterList")
 private fun recordForensicFinalAnswer(
     context: Context,
     case: ToolCaseDto,
@@ -218,6 +223,9 @@ private fun ForensicStepsDoneScaffold(
 }
 
 @Composable
+// 1.2.83 detekt: the nine parameters are the step screen wiring (theme + case + step state + points + navigation + callbacks); grouping them would
+// change the callers' named-argument calls for no gain.
+@Suppress("LongParameterList")
 private fun ForensicStepsPhase(
     theme: NewToolTheme,
     case: ToolCaseDto,
@@ -273,6 +281,8 @@ private fun ForensicStepsPhase(
 }
 
 @Composable
+// 1.2.83 detekt: the six parameters are the final phase wiring (theme + units + points + callbacks); grouping them would change the callers for no gain.
+@Suppress("LongParameterList")
 private fun ForensicFinalPhase(
     theme: NewToolTheme,
     units: List<FinalUnit>,
@@ -296,6 +306,8 @@ private fun ForensicFinalPhase(
 }
 
 @Composable
+// 1.2.83 detekt: the six parameters are the reveal wiring (theme + case + points + mistakes + two actions); grouping them would change the callers for no gain.
+@Suppress("LongParameterList")
 private fun ForensicRevealPhase(
     theme: NewToolTheme,
     case: ToolCaseDto,

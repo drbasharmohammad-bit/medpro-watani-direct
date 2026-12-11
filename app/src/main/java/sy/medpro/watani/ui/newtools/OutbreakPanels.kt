@@ -315,6 +315,10 @@ private fun EpiCurveActions(
     }
 }
 
+// 1.2.83 detekt: the ten parameters are the canvas wiring (theme
+// + series + labels + placement state + measurer + tap callback);
+// grouping them would change the caller's named-argument call.
+@Suppress("LongParameterList")
 @Composable
 private fun EpiCurveCanvas(
     theme: NewToolTheme,
@@ -328,6 +332,42 @@ private fun EpiCurveCanvas(
     textMeasurer: TextMeasurer,
     onPlacePoint: (Int, Int) -> Unit
 ) {
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(220.dp)
+            .background(theme.paper, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .pointerInput(columnCount, maxCount) {
+                detectTapGestures { offset ->
+                    val cellW = size.width / columnCount
+                    val cellH = size.height / (maxCount + 1)
+                    val col = (offset.x / cellW).toInt().coerceIn(0, columnCount - 1)
+                    val row = (offset.y / cellH).toInt().coerceIn(0, maxCount)
+                    onPlacePoint(col, maxCount - row)
+                }
+            }
+    ) {
+        drawEpiCurveContent(theme, series, labels, complete, maxCount, columnCount, placed, drawn, textMeasurer)
+    }
+}
+
+// 1.2.83 detekt: extracted from EpiCurveCanvas so the canvas
+// composable stays under the complexity gate; the nine parameters
+// are the draw inputs (theme + series + placement state + measurer).
+@Suppress("LongParameterList")
+private fun DrawScope.drawEpiCurveContent(
+    theme: NewToolTheme,
+    series: List<ToolSeriesPointDto>,
+    labels: List<String>,
+    complete: Boolean,
+    maxCount: Int,
+    columnCount: Int,
+    placed: Map<Int, Int>,
+    drawn: Boolean,
+    textMeasurer: TextMeasurer
+) {
+    val cellW = size.width / columnCount
+    val cellH = size.height / (maxCount + 1)
     /** Epi-curve grid: one vertical line per column, one horizontal line per count row. */
     fun DrawScope.drawEpiGrid(cellW: Float, cellH: Float, columnCount: Int, maxCount: Int) {
         val gridColor = Color(EPI_GRID_LINE)
@@ -398,28 +438,10 @@ private fun EpiCurveCanvas(
         }
     }
 
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(220.dp)
-            .background(theme.paper, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-            .pointerInput(columnCount, maxCount) {
-                detectTapGestures { offset ->
-                    val cellW = size.width / columnCount
-                    val cellH = size.height / (maxCount + 1)
-                    val col = (offset.x / cellW).toInt().coerceIn(0, columnCount - 1)
-                    val row = (offset.y / cellH).toInt().coerceIn(0, maxCount)
-                    onPlacePoint(col, maxCount - row)
-                }
-            }
-    ) {
-        val cellW = size.width / columnCount
-        val cellH = size.height / (maxCount + 1)
-        drawEpiGrid(cellW, cellH, columnCount, maxCount)
-        if (drawn) drawEpiSeriesPath(cellW, cellH, maxCount, placed, theme.accent)
-        drawEpiPoints(theme, complete, series, cellW, cellH, maxCount, placed)
-        if (complete) drawEpiLabels(labels, cellW, textMeasurer)
-    }
+    drawEpiGrid(cellW, cellH, columnCount, maxCount)
+    if (drawn) drawEpiSeriesPath(cellW, cellH, maxCount, placed, theme.accent)
+    drawEpiPoints(theme, complete, series, cellW, cellH, maxCount, placed)
+    if (complete) drawEpiLabels(labels, cellW, textMeasurer)
 }
 
 /** Verdict for «تحقق من المنحنى»: exact match, incomplete, or the labels to review. */

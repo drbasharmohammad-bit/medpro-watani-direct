@@ -159,8 +159,37 @@ internal fun ClinicalScreensHost(title: String, actions: DrawerScreensActions): 
 }
 
 @Composable
-internal fun CalculatorsScreensHost(title: String, actions: DrawerScreensActions): Boolean {
-    if (newToolsScreensHost(title, actions)) return true
+internal fun CalculatorsScreensHost(title: String, actions: DrawerScreensActions): Boolean =
+    newToolsScreensHost(title, actions) || calculatorsScreensHost(title, actions)
+
+/** The clinical calculators and trainers (no 1.2.83 tools). Split out
+ * of [CalculatorsScreensHost] so both hosts stay under the complexity
+ * and return-count gates. */
+@Composable
+private fun calculatorsScreensHost(title: String, actions: DrawerScreensActions): Boolean {
+    when (title) {
+            "الحاسبات الطبية", "الحاسبات السريرية الموسعة", "الحاسبات السريرية",
+            "حاسبات العناية والسوائل", "الصادات والكلية والأطفال" -> {
+            if (!medicalCalculatorsScreensHost(title, actions)) return false
+        }
+            "محطات OSCE" -> OsceStationsScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "مدرب الجرعات" -> DosingDrillsScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "مدرّب التشخيص التفريقي" -> DdxTrainerScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "اقلبها" -> ReverseTrainerScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "غرفة الطوارئ" -> EmergencyRoomScreen(
+                onBack = { actions.onDrawerScreenChange(null) },
+                onOpenNightShift = { actions.onDrawerScreenChange("محاكاة المناوبة الليلية") }
+            )
+            "محاكاة المناوبة الليلية" -> NightShiftSimulatorScreen(onBack = { actions.onDrawerScreenChange("غرفة الطوارئ") })
+            "محاكاة الامتحان" -> ExamSimulationScreen(onBack = { actions.onDrawerScreenChange(null) })
+        else -> return false
+    }
+    return true
+}
+
+/** The five MedicalCalculatorsScreen variants (tab + bedside tab). */
+@Composable
+private fun medicalCalculatorsScreensHost(title: String, actions: DrawerScreensActions): Boolean {
     when (title) {
             "الحاسبات الطبية" -> MedicalCalculatorsScreen(onBack = { actions.onDrawerScreenChange(null) })
             "الحاسبات السريرية الموسعة" -> MedicalCalculatorsScreen(initialTab = 0, onBack = { actions.onDrawerScreenChange(null) })
@@ -175,16 +204,6 @@ internal fun CalculatorsScreensHost(title: String, actions: DrawerScreensActions
                 initialBedsideTab = BedsideClinicalTab.RENAL_ANTIBIOTICS,
                 onBack = { actions.onDrawerScreenChange(null) }
             )
-            "محطات OSCE" -> OsceStationsScreen(onBack = { actions.onDrawerScreenChange(null) })
-            "مدرب الجرعات" -> DosingDrillsScreen(onBack = { actions.onDrawerScreenChange(null) })
-            "مدرّب التشخيص التفريقي" -> DdxTrainerScreen(onBack = { actions.onDrawerScreenChange(null) })
-            "اقلبها" -> ReverseTrainerScreen(onBack = { actions.onDrawerScreenChange(null) })
-            "غرفة الطوارئ" -> EmergencyRoomScreen(
-                onBack = { actions.onDrawerScreenChange(null) },
-                onOpenNightShift = { actions.onDrawerScreenChange("محاكاة المناوبة الليلية") }
-            )
-            "محاكاة المناوبة الليلية" -> NightShiftSimulatorScreen(onBack = { actions.onDrawerScreenChange("غرفة الطوارئ") })
-            "محاكاة الامتحان" -> ExamSimulationScreen(onBack = { actions.onDrawerScreenChange(null) })
         else -> return false
     }
     return true

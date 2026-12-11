@@ -129,7 +129,7 @@ class ToolsContentRepository(private val context: Context) {
         val path = file.path ?: return false
         val bytes = fetchBytes(path, useContentToken = true) ?: return false
         val shaOk = file.sha256 == null || ToolsContent.sha256Hex(bytes) == file.sha256
-        return shaOk && writeAtomically(localFile(path), bytes)
+        return if (shaOk) writeAtomically(localFile(path), bytes) else false
     }
 
     /**

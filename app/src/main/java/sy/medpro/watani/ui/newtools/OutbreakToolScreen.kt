@@ -1,7 +1,6 @@
 package sy.medpro.watani.ui.newtools
 
 import android.content.Context
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,22 +29,6 @@ import sy.medpro.watani.data.ToolCaseDto
 import sy.medpro.watani.data.ToolStepDto
 import sy.medpro.watani.data.ToolsContentRepository
 
-/** Muted dark surface for secondary buttons / unselected rows (detekt MagicNumber). */
-private const val MUTED_SURFACE = 0xFF2E2E3A
-
-/** Map panel: grid divisions + background + grid-line colors. */
-private const val MAP_BACKGROUND = 0xFF26343F
-private const val MAP_GRID_LINE = 0xFF3A4A56
-private const val MAP_GRID_COLUMNS = 6
-private const val MAP_GRID_ROWS = 4
-
-/** Epi-curve panel: defaults, grid/label colors, label offset from the bottom edge. */
-private const val EPI_DEFAULT_MAX_COUNT = 10
-private const val EPI_MIN_MAX_COUNT = 5
-private const val EPI_DEFAULT_COLUMN_COUNT = 10
-private const val EPI_GRID_LINE = 0xFFB0BEC5
-private const val EPI_LABEL_TEXT = 0xFF455A64
-private const val EPI_LABEL_BOTTOM_OFFSET = 16f
 
 /**
  * 1.2.83 — محقّق الأوبئة (DESIGN outbreak-tool §2/§7).
@@ -91,7 +74,6 @@ fun OutbreakToolScreen(onBack: () -> Unit) {
         ToolDarkScaffold(theme = theme, title = "محقّق الأوبئة", points = 0, onBack = onBack) {
             ToolCaseList(
                 theme = theme,
-                title = "محقّق الأوبئة",
                 cases = cases,
                 tool = NewToolKind.OUTBREAK,
                 context = context,
@@ -165,6 +147,9 @@ private fun OutbreakCasePlayer(
 }
 
 /** One investigation-step answer: points on success, a mistake row on failure. */
+// 1.2.83 detekt: the six parameters are the answer-recording inputs (context + case + step + verdict + points + mistake callbacks); splitting the
+// call would scatter one bookkeeping write.
+@Suppress("LongParameterList")
 private fun recordOutbreakStepAnswer(
     context: Context,
     case: ToolCaseDto,
@@ -188,6 +173,9 @@ private fun recordOutbreakStepAnswer(
 }
 
 /** One final-decision answer: points on success, a mistake row on failure. */
+// 1.2.83 detekt: the six parameters are the answer-recording inputs (context + case + unit + verdict + points + mistake callbacks); splitting the
+// call would scatter one bookkeeping write.
+@Suppress("LongParameterList")
 private fun recordOutbreakFinalAnswer(
     context: Context,
     case: ToolCaseDto,
@@ -231,6 +219,9 @@ private fun OutbreakStepsDoneScaffold(
 }
 
 @Composable
+// 1.2.83 detekt: the nine parameters are the step screen wiring (theme + case + step state + points + navigation + callbacks); grouping them would
+// change the callers' named-argument calls for no gain.
+@Suppress("LongParameterList")
 private fun OutbreakStepsPhase(
     theme: NewToolTheme,
     case: ToolCaseDto,
@@ -261,6 +252,9 @@ private fun OutbreakStepsPhase(
 }
 
 @Composable
+// 1.2.83 detekt: the nine parameters are the step content wiring (theme + case + step + step state + points + navigation + callbacks); grouping them
+// would change the callers for no gain.
+@Suppress("LongParameterList")
 private fun OutbreakStepContent(
     theme: NewToolTheme,
     case: ToolCaseDto,
@@ -317,6 +311,8 @@ private fun OutbreakStepContent(
 }
 
 @Composable
+// 1.2.83 detekt: the six parameters are the final phase wiring (theme + units + points + callbacks); grouping them would change the callers for no gain.
+@Suppress("LongParameterList")
 private fun OutbreakFinalPhase(
     theme: NewToolTheme,
     units: List<FinalUnit>,
@@ -340,6 +336,8 @@ private fun OutbreakFinalPhase(
 }
 
 @Composable
+// 1.2.83 detekt: the six parameters are the reveal wiring (theme + case + points + mistakes + two actions); grouping them would change the callers for no gain.
+@Suppress("LongParameterList")
 private fun OutbreakRevealPhase(
     theme: NewToolTheme,
     case: ToolCaseDto,

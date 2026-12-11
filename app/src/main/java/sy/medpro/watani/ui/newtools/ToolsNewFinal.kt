@@ -1,5 +1,11 @@
 package sy.medpro.watani.ui.newtools
 
+@file:Suppress("MatchingDeclarationName")
+// 1.2.83 detekt: this file holds the final-decision screen
+// pieces (FinalDecision + RevealPanel + helpers); its data
+// class FinalUnit is not the file's subject, so the file
+// keeps the ToolsNewFinal name.
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -149,6 +155,8 @@ fun FinalDecision(
 
 /** One sealed envelope: its label, and its options while open. */
 @Composable
+// 1.2.83 detekt: the six parameters are the envelope wiring (theme + unit + state + selection + callbacks); grouping them would change the callers for no gain.
+@Suppress("LongParameterList")
 private fun FinalUnitEnvelope(
     theme: NewToolTheme,
     unit: FinalUnit,
@@ -344,6 +352,8 @@ private fun RevealResultItem(
 
 /** Points card + the two actions (another case / review mistakes). */
 @Composable
+// 1.2.83 detekt: the six parameters are the score-row wiring (theme + points + mistakes + two actions); grouping them would change the callers for no gain.
+@Suppress("LongParameterList")
 private fun RevealScoreActionsItem(
     theme: NewToolTheme,
     pointsEarned: Int,

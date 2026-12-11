@@ -97,7 +97,6 @@ fun RadiologyToolScreen(onBack: () -> Unit) {
         ToolDarkScaffold(theme = theme, title = "اعثر على الآفة", points = 0, onBack = onBack) {
             ToolCaseList(
                 theme = theme,
-                title = "اعثر على الآفة",
                 cases = cases,
                 tool = NewToolKind.RADIOLOGY,
                 context = context,
@@ -132,6 +131,8 @@ private const val TAP_MARKER_STROKE_WIDTH = 5f
 private const val TAP_MARKER_CROSS_HALF_LENGTH = 34f
 private const val DARK_SURFACE_COLOR_VALUE: Long = 0xFF2E2E3A
 private const val ATTRIBUTION_COLOR_VALUE: Long = 0xFF777777
+/** Default max points for a radiology case when the JSON omits maxPoints. */
+private const val RADIOLOGY_DEFAULT_MAX_POINTS = 40
 
 /** Tap marker drawn on the radiology image: the student's tap, its verdict, and whether the gold hit-zone hint is shown. */
 private data class TapOverlay(val tap: Offset?, val hit: Boolean?, val showHitZone: Boolean)
@@ -167,7 +168,7 @@ private class RadiologyGameState(
     val pinned: Boolean = ToolsContent.radiologyHitZonePinned(case)
     val points: Int get() = tapPoints + diagnosisPoints
     val mistakes: Int get() = (if (tapHit == false) 1 else 0) + (if (diagnosisWrong) 1 else 0)
-    val maxPoints: Int get() = case.maxPoints ?: 40
+    val maxPoints: Int get() = case.maxPoints ?: RADIOLOGY_DEFAULT_MAX_POINTS
 
     fun loadImage() {
         val image = case.image ?: return
@@ -207,6 +208,9 @@ private class RadiologyGameState(
         if (outcome.hit == true) tapPoints = outcome.points
     }
 
+    // 1.2.83 detekt: the six parameters are the tap-judgement inputs (position + target + pin state + attempt + point values); a data class would
+    // hide the pure-function contract.
+    @Suppress("LongParameterList")
     private fun judgeTapOutcome(
         relative: Offset,
         target: ToolTargetDto?,
