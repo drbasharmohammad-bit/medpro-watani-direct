@@ -1,10 +1,9 @@
-package sy.medpro.watani.ui.newtools
-
 @file:Suppress("MatchingDeclarationName")
 // 1.2.83 detekt: this file holds the final-decision screen
 // pieces (FinalDecision + RevealPanel + helpers); its data
 // class FinalUnit is not the file's subject, so the file
 // keeps the ToolsNewFinal name.
+package sy.medpro.watani.ui.newtools
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
