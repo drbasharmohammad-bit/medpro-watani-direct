@@ -96,7 +96,7 @@ class ToolsContentRepository(private val context: Context) {
      */
     suspend fun sync(
         tool: NewToolKind,
-        onProgress: (done: Int, total: Int) -> Unit = {}
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
     ): SyncResult = withContext(Dispatchers.IO) {
         val indexBytes = fetchBytes(ToolsContent.INDEX_PATH, useContentToken = true)
         if (indexBytes == null) {
