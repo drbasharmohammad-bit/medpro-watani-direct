@@ -38,6 +38,7 @@ import kotlinx.coroutines.launch
 import sy.medpro.watani.data.ToolCaseDto
 import sy.medpro.watani.data.ToolsContent
 import sy.medpro.watani.data.ToolsContentRepository
+import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.theme.MaroonInk
 
 /**
@@ -168,6 +169,7 @@ private fun LessonHeader(theme: NewToolTheme, lesson: ToolCaseDto) {
  * Loading and offline-error states mirror the case viewer.
  */
 @Composable
+@Suppress("LongParameterList")
 private fun LessonImageSlot(
     theme: NewToolTheme,
     lesson: ToolCaseDto,
@@ -347,3 +349,68 @@ internal fun lessonAnnotatedText(text: String): AnnotatedString = buildAnnotated
         rest = rest.substring(close + BOLD_MARKER.length)
     }
 }
+
+/** Section title above the lessons / cases groups in the list. */
+@Composable
+internal fun CaseListSectionHeader(theme: NewToolTheme, title: String) {
+    Text(
+        text = title,
+        color = theme.accent,
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp,
+        modifier = Modifier.padding(top = 6.dp)
+    )
+}
+
+/** One lesson card: number, title, short intro — no points, no solved state. */
+@Composable
+internal fun LessonListCard(
+    theme: NewToolTheme,
+    lesson: ToolCaseDto,
+    onOpen: (ToolCaseDto) -> Unit
+) {
+    LibCard(
+        onClick = { onOpen(lesson) },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+                text = "درس رقم ${toolCaseNumber(lesson.number)}",
+                color = theme.accent,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = lesson.title ?: "",
+                color = theme.paperText,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = lessonPreview(lesson),
+                fontSize = 12.sp,
+                color = theme.mutedOnDark
+            )
+        }
+    }
+}
+
+/**
+ * Short lesson preview for its card: the intro when present,
+ * otherwise the start of the body/reveal with the markdown-ish
+ * markers (###, "- ", **) stripped so no symbols leak to the list.
+ */
+private fun lessonPreview(lesson: ToolCaseDto): String {
+    val intro = lesson.intro?.trim().orEmpty()
+    if (intro.isNotEmpty()) return intro.take(ToolPalette.IntroPreviewChars)
+    val plain = (lesson.body ?: lesson.reveal).orEmpty()
+        .lineSequence()
+        .map { line -> line.trim().removePrefix("###").removePrefix("-").trim() }
+        .filter { it.isNotEmpty() }
+        .joinToString(" ")
+        .replace("**", "")
+    return plain.take(ToolPalette.IntroPreviewChars)
+}
+

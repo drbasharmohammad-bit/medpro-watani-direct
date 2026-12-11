@@ -57,6 +57,7 @@ import sy.medpro.watani.ui.theme.MaroonInk
 // ------------------------------------------------------------------
 
 @Composable
+@Suppress("LongParameterList")
 fun ToolDarkScaffold(
     theme: NewToolTheme,
     title: String,
@@ -414,70 +415,6 @@ private fun CaseListHeader(
             downloadComplete = downloadComplete, onRetrySync = onRetrySync
         )
     }
-}
-
-/** Section title above the lessons / cases groups in the list. */
-@Composable
-private fun CaseListSectionHeader(theme: NewToolTheme, title: String) {
-    Text(
-        text = title,
-        color = theme.accent,
-        fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
-        modifier = Modifier.padding(top = 6.dp)
-    )
-}
-
-/** One lesson card: number, title, short intro — no points, no solved state. */
-@Composable
-private fun LessonListCard(
-    theme: NewToolTheme,
-    lesson: ToolCaseDto,
-    onOpen: (ToolCaseDto) -> Unit
-) {
-    LibCard(
-        onClick = { onOpen(lesson) },
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                text = "درس رقم ${toolCaseNumber(lesson.number)}",
-                color = theme.accent,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = lesson.title ?: "",
-                color = theme.paperText,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = lessonPreview(lesson),
-                fontSize = 12.sp,
-                color = theme.mutedOnDark
-            )
-        }
-    }
-}
-
-/**
- * Short lesson preview for its card: the intro when present,
- * otherwise the start of the body/reveal with the markdown-ish
- * markers (###, "- ", **) stripped so no symbols leak to the list.
- */
-private fun lessonPreview(lesson: ToolCaseDto): String {
-    val intro = lesson.intro?.trim().orEmpty()
-    if (intro.isNotEmpty()) return intro.take(ToolPalette.IntroPreviewChars)
-    val plain = (lesson.body ?: lesson.reveal).orEmpty()
-        .lineSequence()
-        .map { line -> line.trim().removePrefix("###").removePrefix("-").trim() }
-        .filter { it.isNotEmpty() }
-        .joinToString(" ")
-        .replace("**", "")
-    return plain.take(ToolPalette.IntroPreviewChars)
 }
 
 /** Download status / empty state + retry, shown instead of the list when it is empty. */
