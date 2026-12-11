@@ -129,7 +129,6 @@ fun RadiologyToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
         }
         return
     }
-    // Reading lessons (01–07) open as lessons; cases play as before.
     if (ToolsContent.isLesson(case)) {
         RadiologyLessonScreen(context = context, theme = theme, lesson = case, onBack = { selected = null })
     } else {
@@ -223,8 +222,7 @@ private class RadiologyGameState(
         if (outcome.hit == true) tapPoints = outcome.points
     }
 
-    // 1.2.83 detekt: the six parameters are the tap-judgement inputs (position + target + pin state + attempt + point values); a data class would
-    // hide the pure-function contract.
+    // Six parameters = tap-judgement inputs (pure-function contract).
     @Suppress("LongParameterList")
     private fun judgeTapOutcome(
         relative: Offset,
@@ -270,8 +268,7 @@ private class RadiologyGameState(
 }
 
 @Composable
-// 1.2.83 detekt: the six parameters are the player wiring (context + theme + case + three navigation actions).
-@Suppress("LongParameterList")
+@Suppress("LongParameterList") // six params = player wiring
 private fun RadiologyCasePlayer(
     context: Context,
     theme: NewToolTheme,
