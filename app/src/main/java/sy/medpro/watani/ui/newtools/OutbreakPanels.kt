@@ -329,7 +329,7 @@ private fun EpiCurveCanvas(
     onPlacePoint: (Int, Int) -> Unit
 ) {
     /** Epi-curve grid: one vertical line per column, one horizontal line per count row. */
-    private fun DrawScope.drawEpiGrid(cellW: Float, cellH: Float, columnCount: Int, maxCount: Int) {
+    fun DrawScope.drawEpiGrid(cellW: Float, cellH: Float, columnCount: Int, maxCount: Int) {
         val gridColor = Color(EPI_GRID_LINE)
         for (i in 0..columnCount) {
             drawLine(gridColor, Offset(cellW * i, 0f), Offset(cellW * i, size.height), strokeWidth = 1f)
@@ -340,7 +340,7 @@ private fun EpiCurveCanvas(
     }
 
     /** The student's curve: a polyline through the placed points, in column order. */
-    private fun DrawScope.drawEpiSeriesPath(
+    fun DrawScope.drawEpiSeriesPath(
         cellW: Float,
         cellH: Float,
         maxCount: Int,
@@ -358,7 +358,7 @@ private fun EpiCurveCanvas(
     }
 
     /** Placed points: green where they match the source, red where not, accent when free-draw. */
-    private fun DrawScope.drawEpiPoints(
+    fun DrawScope.drawEpiPoints(
         theme: NewToolTheme,
         complete: Boolean,
         series: List<ToolSeriesPointDto>,
@@ -382,7 +382,7 @@ private fun EpiCurveCanvas(
     }
 
     /** Day labels under the grid (only when the source series is complete). */
-    private fun DrawScope.drawEpiLabels(labels: List<String>, cellW: Float, textMeasurer: TextMeasurer) {
+    fun DrawScope.drawEpiLabels(labels: List<String>, cellW: Float, textMeasurer: TextMeasurer) {
         labels.forEachIndexed { index, label ->
             val layout = textMeasurer.measure(
                 text = label,

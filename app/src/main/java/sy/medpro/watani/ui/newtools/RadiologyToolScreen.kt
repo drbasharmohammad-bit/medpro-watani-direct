@@ -362,21 +362,17 @@ private fun RadiologyViewerPhase(
     onProceed: () -> Unit
 ) {
     @Composable
-    fun ImageSlot() {
+    fun ImageSlot(modifier: Modifier) {
         if (game.imageLoading) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
+                modifier = modifier,
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(color = theme.gold)
             }
         } else if (game.imageFile == null) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
+                modifier = modifier,
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -413,7 +409,7 @@ private fun RadiologyViewerPhase(
                 fontSize = 12.sp
             )
             Spacer(modifier = Modifier.height(8.dp))
-            ImageSlot()
+            ImageSlot(Modifier.fillMaxWidth().weight(1f))
             Spacer(modifier = Modifier.height(12.dp))
             TapStatusText(theme = theme, game = game)
             Spacer(modifier = Modifier.height(12.dp))
