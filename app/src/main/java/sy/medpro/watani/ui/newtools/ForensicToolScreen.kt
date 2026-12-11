@@ -111,6 +111,8 @@ fun ForensicToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
 private enum class ForensicPhase { INTRO, STEPS, FINAL, REVEAL }
 
 @Composable
+// 1.2.83 detekt: the six parameters are the player wiring (context + theme + case + three navigation actions).
+@Suppress("LongParameterList")
 private fun ForensicCasePlayer(
     context: Context,
     theme: NewToolTheme,

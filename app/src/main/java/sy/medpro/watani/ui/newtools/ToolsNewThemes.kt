@@ -22,6 +22,9 @@ internal object ToolPalette {
 
     /** Width reserved in the scaffold header when no points chip shows (lessons). */
     val ScoreChipPlaceholder = 72.dp
+
+    /** Fully rounded corner for the solved badge chip. */
+    const val BadgeCornerPercent = 50
 }
 
 data class NewToolTheme(

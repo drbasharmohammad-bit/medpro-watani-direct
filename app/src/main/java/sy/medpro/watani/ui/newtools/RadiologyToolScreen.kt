@@ -270,6 +270,8 @@ private class RadiologyGameState(
 }
 
 @Composable
+// 1.2.83 detekt: the six parameters are the player wiring (context + theme + case + three navigation actions).
+@Suppress("LongParameterList")
 private fun RadiologyCasePlayer(
     context: Context,
     theme: NewToolTheme,

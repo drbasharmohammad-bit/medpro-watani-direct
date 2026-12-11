@@ -200,6 +200,8 @@ private class PoisonGameState(
 }
 
 @Composable
+// 1.2.83 detekt: the six parameters are the player wiring (context + theme + case + three navigation actions).
+@Suppress("LongParameterList")
 private fun PoisonCasePlayer(
     context: Context,
     theme: NewToolTheme,

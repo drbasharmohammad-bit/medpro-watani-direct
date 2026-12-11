@@ -454,7 +454,7 @@ private fun CaseListCard(
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
                         modifier = Modifier
-                            .background(theme.good, RoundedCornerShape(50))
+                            .background(theme.good, RoundedCornerShape(ToolPalette.BadgeCornerPercent))
                             .padding(horizontal = 10.dp, vertical = 3.dp)
                     )
                 }

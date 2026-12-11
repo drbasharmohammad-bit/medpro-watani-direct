@@ -483,11 +483,14 @@ object ToolsContent {
      * radiology items without an author, get null.
      */
     fun partialSourceLine(c: ToolCaseDto): String? {
-        if (c.tool != "radiology") return null
-        val source = c.source ?: return null
-        val author = cleanSourcePart(source.authors) ?: return null
-        val parts = listOfNotNull(author, licenceName(source.licence))
-        return capSourceLine(parts)
+        val author = if (c.tool == "radiology") {
+            cleanSourcePart(c.source?.authors)
+        } else {
+            null
+        }
+        return author?.let {
+            capSourceLine(listOfNotNull(it, licenceName(c.source?.licence)))
+        }
     }
 
     /** Join credit parts under the cap, truncating the head — never the licence. */
