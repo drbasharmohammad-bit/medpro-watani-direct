@@ -371,10 +371,10 @@ private fun DrawScope.drawEpiCurveContent(
     /** Epi-curve grid: one vertical line per column, one horizontal line per count row. */
     fun DrawScope.drawEpiGrid(cellW: Float, cellH: Float, columnCount: Int, maxCount: Int) {
         val gridColor = Color(EPI_GRID_LINE)
-        for (i in 0..columnCount) {
+        repeat(columnCount + 1) { i ->
             drawLine(gridColor, Offset(cellW * i, 0f), Offset(cellW * i, size.height), strokeWidth = 1f)
         }
-        for (i in 0..maxCount) {
+        repeat(maxCount + 1) { i ->
             drawLine(gridColor, Offset(0f, cellH * i), Offset(size.width, cellH * i), strokeWidth = 1f)
         }
     }
@@ -411,11 +411,7 @@ private fun DrawScope.drawEpiCurveContent(
             val x = cellW * col + cellW / 2
             val y = cellH * (maxCount - count) + cellH / 2
             val correct = if (complete) series.getOrNull(col)?.count == count else null
-            val color = when (correct) {
-                true -> theme.good
-                false -> theme.danger
-                null -> theme.accent
-            }
+            val color = if (correct == true) theme.good else if (correct == false) theme.danger else theme.accent
             drawCircle(color, radius = 12f, center = Offset(x, y))
             drawCircle(Color.White, radius = 4f, center = Offset(x, y))
         }
