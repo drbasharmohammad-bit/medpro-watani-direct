@@ -417,45 +417,6 @@ private fun CaseListHeader(
     }
 }
 
-/** Download status / empty state + retry, shown instead of the list when it is empty. */
-@Composable
-private fun CaseListEmptyState(
-    theme: NewToolTheme,
-    syncing: Boolean,
-    syncError: String?,
-    onRetrySync: () -> Unit,
-    downloadStatus: @Composable () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            downloadStatus()
-            if (!syncing && syncError == null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "لا توجد قضايا بعد",
-                    color = theme.onDark,
-                    fontSize = 14.sp
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = onRetrySync,
-                    colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
-                ) {
-                    Text(text = "إعادة المحاولة", color = Color.White)
-                }
-            }
-        }
-    }
-}
-
 /** One dossier card in the case list. */
 @Composable
 private fun CaseListCard(
