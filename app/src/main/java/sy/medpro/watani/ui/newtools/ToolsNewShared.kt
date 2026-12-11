@@ -1,7 +1,6 @@
 package sy.medpro.watani.ui.newtools
 
 import android.content.Context
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,24 +22,18 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sy.medpro.watani.data.MistakeRecord
-import sy.medpro.watani.data.MistakesBank
 import sy.medpro.watani.data.NewToolKind
 import sy.medpro.watani.data.ToolCaseDto
-import sy.medpro.watani.data.ToolFinalCardDto
-import sy.medpro.watani.data.ToolGate
 import sy.medpro.watani.data.ToolStepDto
-import sy.medpro.watani.data.ToolUsageStore
 import sy.medpro.watani.data.ToolsProgressStore
 import sy.medpro.watani.ui.library.LibCard
 
@@ -50,133 +43,13 @@ import sy.medpro.watani.ui.library.LibCard
  * → steps → final → reveal) with its own visual world and its
  * own interaction widgets; nothing here is a plain quiz screen.
  *
- * Scoring (from the case JSON, never invented): a step is worth
- * its `points` (10); final cards carry their own points. Wrong
- * answers go to «أخطائي» ([MistakesBank]) with the correct «لماذا».
+ * Split across the package: [ToolsNewThemes] (the four visual
+ * worlds + palette), [ToolsNewBookkeeping] (mistakes +
+ * completion), [ToolsNewFinal] (final decision + reveal). This
+ * file keeps the scaffold, the small shared pieces, the
+ * decision question and the case list.
  */
 
-// ------------------------------------------------------------------
-// Themes — one visual world per tool (DESIGN.md §7)
-// ------------------------------------------------------------------
-
-data class NewToolTheme(
-    val background: Color,
-    val paper: Color,
-    val paperText: Color,
-    val accent: Color,
-    val gold: Color,
-    val danger: Color,
-    val good: Color,
-    val onDark: Color,
-    val mutedOnDark: Color
-)
-
-val FORENSIC_THEME = NewToolTheme(
-    background = Color(0xFF1A1A22),
-    paper = Color(0xFFF5EFE0),
-    paperText = Color(0xFF2A2118),
-    accent = Color(0xFF7A1F2B),
-    gold = Color(0xFFC9A227),
-    danger = Color(0xFFB3261E),
-    good = Color(0xFF2E7D32),
-    onDark = Color(0xFFF5F5F5),
-    mutedOnDark = Color(0xFFB0AFA8)
-)
-
-val OUTBREAK_THEME = NewToolTheme(
-    background = Color(0xFF1E2A33),
-    paper = Color(0xFFF2F5F7),
-    paperText = Color(0xFF1B2A33),
-    accent = Color(0xFF0E7C7B),
-    gold = Color(0xFFC9A227),
-    danger = Color(0xFFC62828),
-    good = Color(0xFF2E7D32),
-    onDark = Color(0xFFF5F5F5),
-    mutedOnDark = Color(0xFF9FB2BD)
-)
-
-val POISON_THEME = NewToolTheme(
-    background = Color(0xFF0E1B2E),
-    paper = Color(0xFFEAF1F8),
-    paperText = Color(0xFF12233A),
-    accent = Color(0xFF1565C0),
-    gold = Color(0xFFC9A227),
-    danger = Color(0xFFD32F2F),
-    good = Color(0xFF43A047),
-    onDark = Color(0xFFF5F5F5),
-    mutedOnDark = Color(0xFF93A7BC)
-)
-
-val RADIOLOGY_THEME = NewToolTheme(
-    background = Color(0xFF0B0E11),
-    paper = Color(0xFFF5EFE0),
-    paperText = Color(0xFF1C1C1C),
-    accent = Color(0xFFC9A227),
-    gold = Color(0xFFC9A227),
-    danger = Color(0xFFD32F2F),
-    good = Color(0xFF43A047),
-    onDark = Color(0xFFF5F5F5),
-    mutedOnDark = Color(0xFF9AA0A6)
-)
-
-fun themeFor(kind: NewToolKind): NewToolTheme = when (kind) {
-    NewToolKind.FORENSIC -> FORENSIC_THEME
-    NewToolKind.OUTBREAK -> OUTBREAK_THEME
-    NewToolKind.POISON -> POISON_THEME
-    NewToolKind.RADIOLOGY -> RADIOLOGY_THEME
-}
-
-// ------------------------------------------------------------------
-// Bookkeeping: mistakes + completion + progress
-// ------------------------------------------------------------------
-
-fun recordToolMistake(
-    context: Context,
-    tool: NewToolKind,
-    case: ToolCaseDto,
-    stem: String,
-    options: List<String>,
-    correctIndex: Int,
-    why: String
-) {
-    MistakesBank.recordWrong(
-        context,
-        MistakeRecord(
-            bank = "tools1283",
-            file = tool.key,
-            questionId = case.id,
-            indexInFile = case.number ?: 0,
-            subject = tool.titleAr,
-            stem = stem,
-            options = options,
-            correctIndex = correctIndex,
-            explanation = why,
-            whyCorrect = why
-        )
-    )
-}
-
-/** A finished case: counts one gated use (never for radiology) + first-solve points. */
-fun recordToolCompletion(
-    context: Context,
-    tool: NewToolKind,
-    case: ToolCaseDto,
-    points: Int,
-    mistakes: Int
-) {
-    val def = ToolGate.byId(
-        when (tool) {
-            NewToolKind.FORENSIC -> "tool_forensic"
-            NewToolKind.OUTBREAK -> "tool_outbreak"
-            NewToolKind.POISON -> "tool_poison"
-            NewToolKind.RADIOLOGY -> "tool_radiology"
-        }
-    )
-    if (def != null && !def.freeForever) {
-        ToolUsageStore.recordUse(context, def.id)
-    }
-    ToolsProgressStore.recordSolved(context, tool, case.id ?: "", points, mistakes)
-}
 
 // ------------------------------------------------------------------
 // Shared pieces
@@ -230,7 +103,7 @@ fun ScoreChip(theme: NewToolTheme, points: Int) {
     ) {
         Text(
             text = "$points نقطة",
-            color = Color(0xFF1A1A1A),
+            color = ToolPalette.ChipInk,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
         )
@@ -269,7 +142,7 @@ fun ThreadProgress(
                     modifier = Modifier
                         .size(12.dp)
                         .background(
-                            if (i < current) theme.gold else Color(0xFF555555),
+                            if (i < current) theme.gold else ToolPalette.TrackInactive,
                             RoundedCornerShape(6.dp)
                         )
                 )
@@ -278,7 +151,7 @@ fun ThreadProgress(
                         modifier = Modifier
                             .weight(1f)
                             .height(2.dp)
-                            .background(if (i < current - 1) theme.gold else Color(0xFF555555))
+                            .background(if (i < current - 1) theme.gold else ToolPalette.TrackInactive)
                     )
                 }
             }
@@ -299,11 +172,16 @@ fun PaperCard(theme: NewToolTheme, content: @Composable () -> Unit) {
 }
 
 @Composable
+// 1.2.83 detekt cleanup: `theme` is part of the shared card API
+// (PaperCard/DarkCard pair) — the four tool screens pass it, and
+// the dark surface is deliberately theme-independent, so the
+// parameter stays for a symmetric public signature.
+@Suppress("UnusedParameter")
 fun DarkCard(theme: NewToolTheme, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFF23232E), RoundedCornerShape(14.dp))
+            .background(ToolPalette.DarkSurface, RoundedCornerShape(14.dp))
             .padding(16.dp)
     ) {
         content()
@@ -320,9 +198,7 @@ fun DecisionOptions(
 ) {
     val options = step.options.orEmpty()
     val correct = step.correctIndex ?: -1
-    var selected by androidx.compose.runtime.remember(step.n) {
-        androidx.compose.runtime.mutableStateOf<Int?>(null)
-    }
+    var selected by remember(step.n) { mutableStateOf<Int?>(null) }
     val answered = selected != null
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -339,7 +215,7 @@ fun DecisionOptions(
                 answered && isCorrect -> theme.good
                 answered && isSelected -> theme.danger
                 isSelected -> theme.accent
-                else -> Color(0xFF2E2E3A)
+                else -> ToolPalette.DarkSurfaceRaised
             }
             Box(
                 modifier = Modifier
@@ -356,33 +232,56 @@ fun DecisionOptions(
             }
         }
         if (answered) {
-            Spacer(modifier = Modifier.height(8.dp))
-            PaperCard(theme = theme) {
-                Column {
-                    Text(
-                        text = if (selected == correct) "إجابة صحيحة ✓" else "الإجابة الصحيحة:",
-                        color = theme.accent,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = step.why ?: "", color = theme.paperText, fontSize = 13.sp)
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            Button(
-                onClick = onNext,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
-            ) {
-                Text(text = "الخطوة التالية", color = Color.White, fontWeight = FontWeight.Bold)
-            }
+            DecisionFeedback(
+                theme = theme,
+                step = step,
+                selected = selected,
+                correct = correct,
+                onNext = onNext
+            )
         }
+    }
+}
+
+/** The «لماذا» card + next-step button shown after an answer. */
+@Composable
+private fun DecisionFeedback(
+    theme: NewToolTheme,
+    step: ToolStepDto,
+    selected: Int?,
+    correct: Int,
+    onNext: () -> Unit
+) {
+    Spacer(modifier = Modifier.height(8.dp))
+    PaperCard(theme = theme) {
+        Column {
+            Text(
+                text = if (selected == correct) "إجابة صحيحة ✓" else "الإجابة الصحيحة:",
+                color = theme.accent,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(text = step.why ?: "", color = theme.paperText, fontSize = 13.sp)
+        }
+    }
+    Spacer(modifier = Modifier.height(10.dp))
+    Button(
+        onClick = onNext,
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
+    ) {
+        Text(text = "الخطوة التالية", color = Color.White, fontWeight = FontWeight.Bold)
     }
 }
 
 /** The case list: dossier cards, progress, badges. */
 @Composable
+// 1.2.83 detekt cleanup: the ten parameters ARE the list screen
+// (content + sync state + two callbacks + badge rule); the four
+// tool screens call this with named arguments, so grouping them
+// into a data class would change the public signature for no gain.
+@Suppress("LongParameterList")
 fun ToolCaseList(
     theme: NewToolTheme,
     title: String,
@@ -395,33 +294,13 @@ fun ToolCaseList(
     onRetrySync: () -> Unit,
     badgeLabel: (Int) -> String
 ) {
-    if (syncing && cases.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                CircularProgressIndicator(color = theme.gold)
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(text = "جارٍ تحديث القضايا…", color = theme.onDark, fontSize = 14.sp)
-            }
-        }
-        return
-    }
     if (cases.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = syncError ?: "لا توجد قضايا بعد — تحقق من الاتصال",
-                    color = theme.onDark,
-                    fontSize = 14.sp
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = onRetrySync,
-                    colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
-                ) {
-                    Text(text = "إعادة المحاولة", color = Color.White)
-                }
-            }
-        }
+        CaseListEmptyState(
+            theme = theme,
+            syncing = syncing,
+            syncError = syncError,
+            onRetrySync = onRetrySync
+        )
         return
     }
     val solved = cases.count { ToolsProgressStore.isSolved(context, tool, it.id ?: "") }
@@ -453,308 +332,91 @@ fun ToolCaseList(
             }
         }
         items(cases, key = { it.id ?: it.number.toString() }) { case ->
-            val caseSolved = ToolsProgressStore.isSolved(context, tool, case.id ?: "")
-            val points = ToolsProgressStore.bestPoints(context, tool, case.id ?: "")
-            LibCard(
-                onClick = { onOpen(case) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "ملف رقم ${String.format("%02d", case.number ?: 0)}",
-                            color = theme.accent,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
-                        )
-                        if (caseSolved) {
-                            Text(
-                                text = "محلولة ✓ — $points نقطة",
-                                color = theme.good,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = case.title ?: "",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = case.intro?.take(120) ?: "",
-                        fontSize = 12.sp,
-                        color = Color(0xFF666666)
-                    )
-                }
-            }
+            CaseListCard(theme = theme, case = case, tool = tool, context = context, onOpen = onOpen)
         }
         item { Spacer(modifier = Modifier.height(8.dp)) }
     }
 }
 
-/** The reveal: animated stamp + true conclusion + source + points + actions. */
+/** Loading spinner or empty state + retry, shown instead of the list when it is empty. */
 @Composable
-fun RevealPanel(
+private fun CaseListEmptyState(
     theme: NewToolTheme,
-    title: String,
-    reveal: String,
-    revealUrl: String?,
-    attribution: String?,
-    pointsEarned: Int,
-    maxPoints: Int,
-    mistakes: Int,
-    onAnother: () -> Unit,
-    onMistakes: () -> Unit
+    syncing: Boolean,
+    syncError: String?,
+    onRetrySync: () -> Unit
 ) {
-    val scale by animateFloatAsState(targetValue = 1f, label = "stamp")
-    val alpha by animateFloatAsState(targetValue = 1f, label = "stampAlpha")
-    val uriHandler = LocalUriHandler.current
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .scale(scale)
-                    .alpha(alpha)
-                    .background(theme.good, RoundedCornerShape(14.dp))
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (syncing) {
+                CircularProgressIndicator(color = theme.gold)
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(text = "جارٍ تحديث القضايا…", color = theme.onDark, fontSize = 14.sp)
+            } else {
                 Text(
-                    text = title,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
+                    text = syncError ?: "لا توجد قضايا بعد — تحقق من الاتصال",
+                    color = theme.onDark,
+                    fontSize = 14.sp
                 )
-            }
-        }
-        item {
-            PaperCard(theme = theme) {
-                Column {
-                    Text(
-                        text = "النتيجة الحقيقية",
-                        color = theme.accent,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(text = reveal, color = theme.paperText, fontSize = 14.sp)
-                    if (!attribution.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(text = attribution, color = Color(0xFF777777), fontSize = 11.sp)
-                    }
-                    if (!revealUrl.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = "اقرأ المصدر الأصلي",
-                            color = theme.accent,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            modifier = Modifier.clickable { uriHandler.openUri(revealUrl) }
-                        )
-                    }
-                }
-            }
-        }
-        item {
-            DarkCard(theme = theme) {
-                Column {
-                    Text(
-                        text = "نقاطك: $pointsEarned من $maxPoints",
-                        color = theme.gold,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
-                    )
-                    if (mistakes > 0) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "$mistakes أخطاء سُجّلت في «أخطائي» للمراجعة",
-                            color = theme.mutedOnDark,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-            }
-        }
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+                Spacer(modifier = Modifier.height(12.dp))
                 Button(
-                    onClick = onAnother,
-                    modifier = Modifier.weight(1f),
+                    onClick = onRetrySync,
                     colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
                 ) {
-                    Text(text = "قضية أخرى", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-                Button(
-                    onClick = onMistakes,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E2E3A))
-                ) {
-                    Text(text = "راجع أخطائي", color = theme.onDark, fontWeight = FontWeight.Bold)
+                    Text(text = "إعادة المحاولة", color = Color.White)
                 }
             }
         }
     }
 }
 
-/** One final-decision unit (a card, or one person of a dual card). */
-data class FinalUnit(
-    val label: String,
-    val options: List<String>,
-    val correctIndex: Int,
-    val why: String,
-    val points: Int,
-    val stem: String
-)
-
-fun finalUnits(c: ToolCaseDto): List<FinalUnit> {
-    val final = c.final ?: return emptyList()
-    val cards = listOfNotNull(
-        final.cause, final.manner, final.weapon,
-        final.source, final.route, final.control,
-        final.poison, final.antidote, final.dose
-    )
-    val units = mutableListOf<FinalUnit>()
-    for (card in cards) {
-        units.addAll(unitsOfCard(card))
-    }
-    return units
-}
-
-private fun unitsOfCard(card: ToolFinalCardDto): List<FinalUnit> {
-    if (card.dual == true) {
-        val persons = card.persons.orEmpty()
-        return persons.map { person ->
-            FinalUnit(
-                label = "${card.label ?: ""} — ${person.who ?: ""}",
-                options = person.options.orEmpty(),
-                correctIndex = person.correctIndex ?: -1,
-                why = person.why ?: "",
-                points = person.points ?: 0,
-                stem = "${card.label ?: ""} (${person.who ?: ""})"
-            )
-        }
-    }
-    return listOf(
-        FinalUnit(
-            label = card.label ?: "",
-            options = card.options.orEmpty(),
-            correctIndex = card.correctIndex ?: -1,
-            why = card.why ?: "",
-            points = card.points ?: 0,
-            stem = card.label ?: ""
-        )
-    )
-}
-
-/** The final decision: sealed envelopes opened one by one, then «أغلق الملف». */
+/** One dossier card in the case list. */
 @Composable
-fun FinalDecision(
+private fun CaseListCard(
     theme: NewToolTheme,
-    units: List<FinalUnit>,
-    onUnitAnswered: (FinalUnit, Boolean) -> Unit,
-    onCloseFile: () -> Unit
+    case: ToolCaseDto,
+    tool: NewToolKind,
+    context: Context,
+    onOpen: (ToolCaseDto) -> Unit
 ) {
-    var opened by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
-    var selected by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
-    val allAnswered = opened >= units.size
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "القرار النهائي — أغلق الملف",
-            color = theme.onDark,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        units.forEachIndexed { index, unit ->
-            val isOpen = index == opened && !allAnswered
-            val isDone = index < opened
-            val bg = when {
-                isDone -> Color(0xFF2E2E3A)
-                isOpen -> theme.paper
-                else -> Color(0xFF23232E)
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
-                    .background(bg, RoundedCornerShape(12.dp))
-                    .padding(14.dp)
+    val caseSolved = ToolsProgressStore.isSolved(context, tool, case.id ?: "")
+    val points = ToolsProgressStore.bestPoints(context, tool, case.id ?: "")
+    LibCard(
+        onClick = { onOpen(case) },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
+                Text(
+                    text = "ملف رقم ${toolCaseNumber(case.number)}",
+                    color = theme.accent,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
+                )
+                if (caseSolved) {
                     Text(
-                        text = if (isDone) "✓ ${unit.label}" else unit.label,
-                        color = if (isOpen) theme.paperText else theme.onDark,
+                        text = "محلولة ✓ — $points نقطة",
+                        color = theme.good,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
+                        fontSize = 12.sp
                     )
-                    if (isOpen) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        unit.options.forEachIndexed { optionIndex, option ->
-                            val isCorrect = optionIndex == unit.correctIndex
-                            val isSelected = optionIndex == selected
-                            val optionBg = when {
-                                selected != null && isCorrect -> theme.good
-                                selected != null && isSelected -> theme.danger
-                                else -> Color(0xFFE8E0CC)
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 3.dp)
-                                    .background(optionBg, RoundedCornerShape(10.dp))
-                                    .clickable(enabled = selected == null) {
-                                        selected = optionIndex
-                                        onUnitAnswered(unit, optionIndex == unit.correctIndex)
-                                    }
-                                    .padding(12.dp)
-                            ) {
-                                Text(
-                                    text = option,
-                                    color = if (selected == null) theme.paperText else Color.White,
-                                    fontSize = 13.sp
-                                )
-                            }
-                        }
-                        if (selected != null) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(text = unit.why, color = theme.paperText, fontSize = 12.sp)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Button(
-                                onClick = {
-                                    opened++
-                                    selected = null
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
-                            ) {
-                                Text(text = "تأكيد ومتابعة", color = Color.White)
-                            }
-                        }
-                    }
                 }
             }
-        }
-        if (allAnswered) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Button(
-                onClick = onCloseFile,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
-            ) {
-                Text(text = "أغلق الملف", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = case.title ?: "",
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = case.intro?.take(ToolPalette.IntroPreviewChars) ?: "",
+                fontSize = 12.sp,
+                color = ToolPalette.IntroMuted
+            )
         }
     }
 }

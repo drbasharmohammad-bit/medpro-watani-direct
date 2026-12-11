@@ -30,6 +30,9 @@ import sy.medpro.watani.security.NetworkFactory
  * case + radiology images. `tools/` server paths are stored
  * without the prefix (`forensic/01-….json`).
  */
+// One cohesive offline-first loader (sync + fetch + images +
+// atomic writes); splitting it would scatter one protocol.
+@Suppress("TooManyFunctions")
 class ToolsContentRepository(private val context: Context) {
 
     data class SyncResult(
@@ -68,13 +71,11 @@ class ToolsContentRepository(private val context: Context) {
 
     /** Cases of one tool that are playable offline right now. */
     fun listLocalCases(tool: NewToolKind): List<ToolCaseDto> {
-        val index = loadLocalIndex() ?: return emptyList()
-        val entry = index.tools?.get(tool.key) ?: return emptyList()
+        val files = loadLocalIndex()?.tools?.get(tool.key)?.files.orEmpty()
         val out = mutableListOf<ToolCaseDto>()
-        for (file in entry.files.orEmpty()) {
-            val path = file.path ?: continue
-            val parsed = loadLocalCase(path) ?: continue
-            if (ToolsContent.validateCase(parsed).isEmpty()) out.add(parsed)
+        for (file in files) {
+            val parsed = file.path?.let { loadLocalCase(it) }
+            if (parsed != null && ToolsContent.validateCase(parsed).isEmpty()) out.add(parsed)
         }
         return out.sortedBy { it.number ?: Int.MAX_VALUE }
     }
@@ -105,22 +106,11 @@ class ToolsContentRepository(private val context: Context) {
         val failed = mutableListOf<String>()
         var downloaded = 0
         for (file in wanted) {
-            val path = file.path ?: continue
-            val bytes = fetchBytes(path, useContentToken = true)
-            if (bytes == null) {
-                failed.add(path)
-                continue
+            if (downloadOne(file)) {
+                downloaded++
+            } else {
+                file.path?.let { failed.add(it) }
             }
-            val actualSha = ToolsContent.sha256Hex(bytes)
-            if (file.sha256 != null && actualSha != file.sha256) {
-                failed.add(path)
-                continue
-            }
-            if (!writeAtomically(localFile(path), bytes)) {
-                failed.add(path)
-                continue
-            }
-            downloaded++
         }
         // The new index is stored even when some files failed: it
         // lists the files we already have, so the next sync only
@@ -131,6 +121,15 @@ class ToolsContentRepository(private val context: Context) {
             indexFetched = true, downloaded = downloaded,
             failed = failed, totalCases = total, error = null
         )
+    }
+
+    /** One file: fetch, verify sha256, write atomically. False
+     * means "keep the local copy, retry next sync" — never fatal. */
+    private suspend fun downloadOne(file: ToolsIndexFileDto): Boolean {
+        val path = file.path ?: return false
+        val bytes = fetchBytes(path, useContentToken = true) ?: return false
+        val shaOk = file.sha256 == null || ToolsContent.sha256Hex(bytes) == file.sha256
+        return shaOk && writeAtomically(localFile(path), bytes)
     }
 
     /**
@@ -168,36 +167,60 @@ class ToolsContentRepository(private val context: Context) {
      */
     suspend fun fetchBytes(serverPath: String, useContentToken: Boolean): ByteArray? {
         var attempt = 0
-        var usedContentToken = false
-        while (attempt < MAX_FETCH_ATTEMPTS) {
+        var useToken = useContentToken
+        var result: ByteArray? = null
+        var retry = true
+        while (attempt < MAX_FETCH_ATTEMPTS && retry) {
             attempt++
-            val request = buildFetchRequest(serverPath, useContentToken)
-                ?: return null
-            usedContentToken = request.usedContentToken
-            val outcome = executeFetch(request.request)
-            when (outcome) {
-                is FetchOutcome.Ok -> return outcome.bytes
-                is FetchOutcome.Unauthorized -> {
-                    if (usedContentToken) {
-                        ToolsContentToken.invalidate()
-                        if (attempt < MAX_FETCH_ATTEMPTS) {
-                            usedContentToken = false
-                            continue
-                        }
-                    }
-                    return null
+            val built = buildFetchRequest(serverPath, useToken)
+            if (built == null) {
+                retry = false
+            } else {
+                val (decision, bytes) = decideFetch(
+                    executeFetch(built.request), attempt, built.usedContentToken
+                )
+                result = bytes
+                when (decision) {
+                    FetchDecision.DONE -> retry = false
+                    FetchDecision.RETRY -> Unit
+                    FetchDecision.RETRY_NO_TOKEN -> useToken = false
                 }
-                is FetchOutcome.RateLimited -> {
-                    if (attempt >= MAX_FETCH_ATTEMPTS) return null
+            }
+        }
+        return result
+    }
+
+    /** What one fetch attempt means for the retry loop. */
+    private enum class FetchDecision { DONE, RETRY, RETRY_NO_TOKEN }
+
+    /** One attempt's outcome, translated to a loop decision. */
+    private suspend fun decideFetch(
+        outcome: FetchOutcome,
+        attempt: Int,
+        usedContentToken: Boolean
+    ): Pair<FetchDecision, ByteArray?> {
+        return when (outcome) {
+            is FetchOutcome.Ok -> FetchDecision.DONE to outcome.bytes
+            is FetchOutcome.Unauthorized -> {
+                if (usedContentToken) {
+                    ToolsContentToken.invalidate()
+                    FetchDecision.RETRY_NO_TOKEN to null
+                } else {
+                    FetchDecision.DONE to null
+                }
+            }
+            is FetchOutcome.RateLimited -> {
+                if (attempt >= MAX_FETCH_ATTEMPTS) {
+                    FetchDecision.DONE to null
+                } else {
                     val waitMs = outcome.retryAfterMs
                         .coerceIn(MIN_RETRY_WAIT_MS, MAX_RETRY_WAIT_MS)
                     kotlinx.coroutines.delay(waitMs * attempt)
-                    continue
+                    FetchDecision.RETRY to null
                 }
-                is FetchOutcome.Failed -> return null
             }
+            is FetchOutcome.Failed -> FetchDecision.DONE to null
         }
-        return null
     }
 
     private data class BuiltRequest(val request: Request, val usedContentToken: Boolean)
@@ -206,19 +229,22 @@ class ToolsContentRepository(private val context: Context) {
         serverPath: String,
         useContentToken: Boolean
     ): BuiltRequest? {
-        if (useContentToken) {
-            val token = ToolsContentToken.validToken(context)
-            if (token != null) {
-                val request = Request.Builder()
-                    .url(WorkerContentGate.buildGatewayUrl(serverPath))
-                    .header("Authorization", "Bearer $token")
-                    .build()
-                return BuiltRequest(request, true)
+        val tokenRequest = if (useContentToken) {
+            ToolsContentToken.validToken(context)?.let { token ->
+                BuiltRequest(
+                    Request.Builder()
+                        .url(WorkerContentGate.buildGatewayUrl(serverPath))
+                        .header("Authorization", "Bearer $token")
+                        .build(),
+                    true
+                )
             }
+        } else {
+            null
         }
-        val request = WorkerContentGate.contentRequest(context, serverPath)
-            ?: return null
-        return BuiltRequest(request, false)
+        return tokenRequest
+            ?: WorkerContentGate.contentRequest(context, serverPath)
+                ?.let { BuiltRequest(it, false) }
     }
 
     private sealed interface FetchOutcome {
@@ -237,11 +263,12 @@ class ToolsContentRepository(private val context: Context) {
                         val bytes = response.body?.bytes() ?: return FetchOutcome.Failed
                         FetchOutcome.Ok(bytes)
                     }
-                    response.code == 401 || response.code == 403 -> FetchOutcome.Unauthorized
-                    response.code == 429 -> {
+                    response.code == HTTP_UNAUTHORIZED || response.code == HTTP_FORBIDDEN ->
+                        FetchOutcome.Unauthorized
+                    response.code == HTTP_TOO_MANY_REQUESTS -> {
                         val retryAfterSec = response.header("Retry-After")
                             ?.toLongOrNull() ?: DEFAULT_RETRY_AFTER_SEC
-                        FetchOutcome.RateLimited(retryAfterSec * 1000L)
+                        FetchOutcome.RateLimited(retryAfterSec * MS_PER_SECOND)
                     }
                     else -> FetchOutcome.Failed
                 }
@@ -268,5 +295,9 @@ class ToolsContentRepository(private val context: Context) {
         const val MIN_RETRY_WAIT_MS = 1_000L
         const val MAX_RETRY_WAIT_MS = 60_000L
         const val DEFAULT_RETRY_AFTER_SEC = 30L
+        const val HTTP_UNAUTHORIZED = 401
+        const val HTTP_FORBIDDEN = 403
+        const val HTTP_TOO_MANY_REQUESTS = 429
+        const val MS_PER_SECOND = 1_000L
     }
 }

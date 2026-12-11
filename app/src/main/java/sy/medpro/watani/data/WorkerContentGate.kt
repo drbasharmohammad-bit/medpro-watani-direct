@@ -16,6 +16,9 @@ import java.net.URLEncoder
  * reached through its qualified members (WORKER_BASE, client,
  * validTokenOrRefresh).
  */
+// One contract — restricted-path classification plus the single
+// gateway switch point; the gateway carries the mirror lists.
+@Suppress("TooManyFunctions")
 object WorkerContentGate {
 
     /**

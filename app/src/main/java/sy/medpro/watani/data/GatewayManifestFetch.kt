@@ -39,11 +39,10 @@ object GatewayManifestFetch {
         return executeManifestCall(token)
     }
 
-    private suspend fun resolveToken(context: Context): String? {
-        ToolsContentToken.validToken(context)?.let { return it }
-        WorkerActivationApi.validTokenOrRefresh(context)?.let { return it }
-        return idTokenIfFreeModeSuspend(context)
-    }
+    private suspend fun resolveToken(context: Context): String? =
+        ToolsContentToken.validToken(context)
+            ?: WorkerActivationApi.validTokenOrRefresh(context)
+            ?: idTokenIfFreeModeSuspend(context)
 
     private fun idTokenIfFreeMode(context: Context): String? {
         if (!PaymentModeStore.isFree(context)) return null
@@ -51,9 +50,12 @@ object GatewayManifestFetch {
     }
 
     private suspend fun idTokenIfFreeModeSuspend(context: Context): String? {
-        if (!PaymentModeStore.isFree(context)) return null
-        val user = FirebaseAuth.getInstance().currentUser ?: return null
-        return WorkerGatewayTransport.googleIdToken(user)
+        val user = if (PaymentModeStore.isFree(context)) {
+            FirebaseAuth.getInstance().currentUser
+        } else {
+            null
+        }
+        return user?.let { WorkerGatewayTransport.googleIdToken(it) }
     }
 
     private fun executeManifestCall(token: String): String? {

@@ -231,10 +231,17 @@ enum class NewToolKind(val key: String, val titleAr: String) {
 }
 
 /** Pure parsing + validation + sync planning for the tools content. */
+/** Format helpers for the server-driven tools (tools-content-format
+ * v1.0): parse, validate, score, plan a sync. One cohesive bundle —
+ * the format contract lives in one place on purpose. */
+@Suppress("TooManyFunctions")
 object ToolsContent {
 
     const val INDEX_PATH = "tools/index.json"
     const val FORMAT_VERSION = "1.0"
+
+    /** Points per step decision (§4.3). */
+    const val POINTS_PER_STEP = 10
 
     private val indexAdapter = NetworkFactory.moshi.adapter(ToolsIndexDto::class.java)
     private val caseAdapter = NetworkFactory.moshi.adapter(ToolCaseDto::class.java)
@@ -248,7 +255,7 @@ object ToolsContent {
     fun sha256Hex(bytes: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
         val out = StringBuilder(digest.size * 2)
-        for (b in digest) out.append(String.format("%02x", b))
+        for (b in digest) out.append(String.format(java.util.Locale.ROOT, "%02x", b))
         return out.toString()
     }
 
@@ -384,16 +391,20 @@ object ToolsContent {
     fun expectedMaxPoints(c: ToolCaseDto): Int? {
         return when (c.tool) {
             "forensic", "outbreak", "poison" -> {
-                val final = c.final ?: return null
-                val steps = c.steps?.size ?: return null
-                val cards = listOfNotNull(
-                    final.cause, final.manner, final.weapon,
-                    final.source, final.route, final.control,
-                    final.poison, final.antidote, final.dose
-                )
-                var total = steps * 10
-                for (card in cards) total += card.points ?: 0
-                total
+                val final = c.final
+                val steps = c.steps?.size
+                if (final == null || steps == null) {
+                    null
+                } else {
+                    val cards = listOfNotNull(
+                        final.cause, final.manner, final.weapon,
+                        final.source, final.route, final.control,
+                        final.poison, final.antidote, final.dose
+                    )
+                    var total = steps * POINTS_PER_STEP
+                    for (card in cards) total += card.points ?: 0
+                    total
+                }
             }
             // Radiology has no `final` envelope — its max comes
             // from the points table (tap_first + diagnosis, §4.3).

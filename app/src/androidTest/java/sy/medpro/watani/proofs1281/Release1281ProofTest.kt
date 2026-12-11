@@ -13,8 +13,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -141,31 +141,24 @@ class Release1281ProofTest {
         }
         // The drawer list is a LazyColumn: the «الأدوات» header
         // sits below the fold (the expanded «الدراسة» group has
-        // 16 rows above it), so it is not composed until scrolled
-        // to — the ThemeCoverage pattern: scroll the list until
-        // the node exists, then click it.
-        // 1.2.83 robustness (run-6 flake: «الأدوات» not found):
-        // wait until the node EXISTS in the tree before scrolling
-        // to it — the drawer content composes asynchronously and
-        // the scroll itself cannot create a node that is not there.
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText("الأدوات")
-                .fetchSemanticsNodes().isNotEmpty()
-        }
+        // 20 rows above it), so it is not composed until scrolled
+        // to — the ThemeCoverage pattern: let the drawer finish
+        // composing, scroll the list until the node exists, then
+        // wait for it. A wait BEFORE the scroll can never
+        // succeed: an off-screen LazyColumn item does not exist
+        // yet (that was the 1.2.83 run-3 timeout — my earlier
+        // waitUntil waited 10 s for a node scrolling creates).
+        composeRule.waitForIdle()
         composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText("الأدوات"))
+        composeRule.waitUntilAtLeastOneExists(hasText("الأدوات"), 10_000)
         composeRule.onNodeWithText("الأدوات").performClick()
         // Expanding «الأدوات» collapses «الدراسة»; the eye row
         // is the fourth row of the group — scroll to it so its
         // Switch is composed and visible before the click.
-        // Same robustness as above: the group expands
-        // asynchronously, so wait for the row to exist first.
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText("راحة العينين")
-                .fetchSemanticsNodes().isNotEmpty()
-        }
         composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText("راحة العينين"))
+        composeRule.waitUntilAtLeastOneExists(hasText("راحة العينين"), 10_000)
         composeRule.onNodeWithText("راحة العينين").assertIsDisplayed()
         composeRule.onNodeWithText("الوضع الليلي").assertIsDisplayed()
         // The eye switch is the first toggleable in the expanded

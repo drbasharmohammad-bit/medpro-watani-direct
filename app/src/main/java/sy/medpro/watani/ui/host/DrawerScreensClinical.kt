@@ -160,6 +160,7 @@ internal fun ClinicalScreensHost(title: String, actions: DrawerScreensActions): 
 
 @Composable
 internal fun CalculatorsScreensHost(title: String, actions: DrawerScreensActions): Boolean {
+    if (newToolsScreensHost(title, actions)) return true
     when (title) {
             "الحاسبات الطبية" -> MedicalCalculatorsScreen(onBack = { actions.onDrawerScreenChange(null) })
             "الحاسبات السريرية الموسعة" -> MedicalCalculatorsScreen(initialTab = 0, onBack = { actions.onDrawerScreenChange(null) })
@@ -184,12 +185,23 @@ internal fun CalculatorsScreensHost(title: String, actions: DrawerScreensActions
             )
             "محاكاة المناوبة الليلية" -> NightShiftSimulatorScreen(onBack = { actions.onDrawerScreenChange("غرفة الطوارئ") })
             "محاكاة الامتحان" -> ExamSimulationScreen(onBack = { actions.onDrawerScreenChange(null) })
-            // 1.2.83 — the four new server-driven investigation
-            // tools (content lives as JSON on the gateway).
-            "المحقّق الشرعيّ" -> ForensicToolScreen(onBack = { actions.onDrawerScreenChange(null) })
-            "محقّق الأوبئة" -> OutbreakToolScreen(onBack = { actions.onDrawerScreenChange(null) })
-            "كاشف السموم" -> PoisonToolScreen(onBack = { actions.onDrawerScreenChange(null) })
-            "اعثر على الآفة" -> RadiologyToolScreen(onBack = { actions.onDrawerScreenChange(null) })
+        else -> return false
+    }
+    return true
+}
+
+/** 1.2.83 — the four server-driven investigation tools
+ * (content lives as JSON on the gateway). Split out of
+ * [CalculatorsScreensHost] so its branch count stays under
+ * the complexity gate. */
+@Composable
+private fun newToolsScreensHost(title: String, actions: DrawerScreensActions): Boolean {
+    val onBack = { actions.onDrawerScreenChange(null) }
+    when (title) {
+        "المحقّق الشرعيّ" -> ForensicToolScreen(onBack = onBack)
+        "محقّق الأوبئة" -> OutbreakToolScreen(onBack = onBack)
+        "كاشف السموم" -> PoisonToolScreen(onBack = onBack)
+        "اعثر على الآفة" -> RadiologyToolScreen(onBack = onBack)
         else -> return false
     }
     return true

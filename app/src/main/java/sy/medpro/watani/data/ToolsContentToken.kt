@@ -70,11 +70,11 @@ object ToolsContentToken {
         if (minted != null) {
             cachedToken = minted.first
             cachedMintedAtMs = minted.second
-            return minted.first
         }
         // Mint failed: keep a still-unexpired cached token if any.
-        if (cached != null && now - cachedMintedAtMs < TOKEN_TTL_MS) return cached
-        return null
+        val usable = minted?.first
+            ?: cached?.takeIf { now - cachedMintedAtMs < TOKEN_TTL_MS }
+        return usable
     }
 
     /** Forget the cached token — call after a 401, before one retry. */
@@ -109,16 +109,20 @@ object ToolsContentToken {
                 .build()
             val client = NetworkFactory.client(NetworkFactory.Profile.INTERACTIVE)
             client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return null
-                val text = response.body?.string() ?: return null
-                val json = JSONObject(text)
-                if (!json.optBoolean("ok", false)) return null
-                val token = json.optString("token", "")
-                if (token.isBlank()) return null
-                token to System.currentTimeMillis()
+                parseMintResponse(response)
             }
         } catch (_: Exception) {
             null
         }
+    }
+
+    /** The mint reply: `{ok, token}` or nothing usable. */
+    private fun parseMintResponse(response: okhttp3.Response): Pair<String, Long>? {
+        val text = if (response.isSuccessful) response.body?.string() else null
+        val token = text?.let { JSONObject(it) }
+            ?.takeIf { it.optBoolean("ok", false) }
+            ?.optString("token", "")
+            ?.takeIf { it.isNotBlank() }
+        return token?.let { it to System.currentTimeMillis() }
     }
 }
