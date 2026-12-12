@@ -4,9 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -159,7 +161,7 @@ fun DavidsonTrackScreen(
             index = refreshed.index; layers = refreshed.layers; downloaded = refreshed.downloaded
         }
     }
-    CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
+    CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) { // tabletCardsRoomy: map grid needs full content width, not reading cap
     Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -296,11 +298,11 @@ private fun DavTrackContent(model: DavTrackModel, data: DavTrackData) {
                 items(rows, key = { it.first().chapter?.toString() ?: it.first().chapterTitle ?: "" }) { row ->
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)
                     ) {
                         row.forEach { chapterDto ->
                             val cardData = davChapterCardData(model.store, model.lang, strings, chapterDto, data.layers)
-                            Box(modifier = Modifier.weight(1f)) {
+                            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                                 DavChapterCard(data = cardData, strings = strings) {
                                     cardData.chapter?.let { model.onNavigate(DavDest.Chapter(model.lang, it)) }
                                 }
@@ -399,10 +401,15 @@ private fun DavChapterCard(data: DavChapterCardData, strings: DavStrings, onClic
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth().clickable(enabled = data.chapter != null) { onClick() }
+        modifier = Modifier.fillMaxWidth().fillMaxHeight()
+            .clickable(enabled = data.chapter != null) { onClick() }
     ) {
+        // tabletCardsRoomy: the title owns the full card width and
+        // the done chip sits on the meta line under it — beside
+        // the title it squeezed portrait-tablet cards until words
+        // broke mid-word («الاضطرابا ت», «Therapeu tics»).
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row {
                 Spacer(
                     modifier = Modifier
                         .width(4.dp)
@@ -411,12 +418,26 @@ private fun DavChapterCard(data: DavChapterCardData, strings: DavStrings, onClic
                         .background(GoldAccent)
                 )
                 Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(data.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = davInk())
-                    if (data.sub.isNotBlank()) {
-                        Spacer(Modifier.height(3.dp))
-                        Text(data.sub, fontSize = 12.5.sp, color = davMuted())
-                    }
+                Text(
+                    data.title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    lineHeight = 24.sp,
+                    color = davInk(),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (data.sub.isNotBlank()) {
+                    Text(
+                        data.sub,
+                        fontSize = 12.5.sp,
+                        color = davMuted(),
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
                 if (data.complete) {
                     Box(

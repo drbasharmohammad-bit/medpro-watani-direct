@@ -59,7 +59,7 @@ import sy.medpro.watani.data.WidgetSettings
 import sy.medpro.watani.data.WidgetSettingsMath
 import sy.medpro.watani.data.WidgetSettingsStore
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
-import sy.medpro.watani.ui.isExpandedWidth
+import sy.medpro.watani.ui.isWideWindow
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.WidgetGoldAccent
@@ -102,7 +102,7 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
         // Tablet 1.2.75: at ≥840 dp the live preview sits beside
         // the settings instead of below them; phones keep the
         // single scrolling column, unchanged.
-        if (isExpandedWidth()) {
+        if (isWideWindow()) { // tabletCardsRoomy: side-by-side only ≥840 dp window
             Row(
                 modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)

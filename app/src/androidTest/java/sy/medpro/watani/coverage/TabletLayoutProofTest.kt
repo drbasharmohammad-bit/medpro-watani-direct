@@ -154,6 +154,47 @@ class TabletLayoutProofTest {
         shoot("tablet_girl_concepts")
     }
 
+    // tabletCardsRoomy (owner's tablet report 2026-12-12): the
+    // light theme is what the owner photographed — chapter and
+    // subject cards crushed to 3 columns with titles breaking
+    // mid-word. Long subject names prove the roomy 2-column grid.
+    @Test
+    fun tools_light_tablet() {
+        composeRule.setContent {
+            WataniTheme(mode = ThemeMode.LIGHT) {
+                AssertTabletWidth()
+                ProofRoot(ThemeMode.LIGHT) { ToolsScreen(onToolClick = {}) }
+            }
+        }
+        shoot("tablet_light_tools")
+    }
+
+    @Test
+    fun concepts_light_tablet() {
+        val longNames = listOf(
+            "الاضطرابات العضلية الهيكلية", "أخطاء الاستقلاب الوراثية",
+            "السكري واضطرابات الغدد", "المشكلات التطورية والطفل ذو الاحتياجات الخاصة",
+            "الحوادث والتسممات", "الصحة العالمية للطفل"
+        )
+        val units = longNames.mapIndexed { i, name ->
+            ConceptUnitDto(
+                id = "tab-long-$i", subject = name, topic = "موضوع $i",
+                weight = 5, watani = 12, damascus = 8,
+                explanation = null, traps = null, selfTest = null,
+                diffTable = null, crossLinks = null, mnemonic = null
+            )
+        }
+        composeRule.setContent {
+            WataniTheme(mode = ThemeMode.LIGHT) {
+                AssertTabletWidth()
+                ProofRoot(ThemeMode.LIGHT) {
+                    ConceptsSubjectsScreen(units = units, onSubjectClick = {}, onBack = {})
+                }
+            }
+        }
+        shoot("tablet_light_concepts")
+    }
+
     private companion object {
         const val SETTLE_MS = 900L
     }

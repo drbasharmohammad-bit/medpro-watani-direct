@@ -18,11 +18,17 @@ class TabletBreakpointsTest {
 
     @Test
     fun gridColumnsFollowWidthOnly() {
+        // tabletCardsRoomy: columns follow card room, not the
+        // tablet flag — 2 until genuinely expanded, 3 from
+        // 840 dp, 4 only on very wide windows.
         assertEquals(2, gridColumnsForWidth(360.dp))
         assertEquals(2, gridColumnsForWidth(599.dp))
-        assertEquals(3, gridColumnsForWidth(600.dp))
-        assertEquals(3, gridColumnsForWidth(839.dp))
-        assertEquals(4, gridColumnsForWidth(840.dp))
+        assertEquals(2, gridColumnsForWidth(600.dp))
+        assertEquals(2, gridColumnsForWidth(800.dp))
+        assertEquals(2, gridColumnsForWidth(839.dp))
+        assertEquals(3, gridColumnsForWidth(840.dp))
+        assertEquals(3, gridColumnsForWidth(1239.dp))
+        assertEquals(4, gridColumnsForWidth(1240.dp))
         assertEquals(4, gridColumnsForWidth(1280.dp))
     }
 
@@ -63,7 +69,7 @@ class TabletBreakpointsTest {
         // width 580 dp, Android reports a LARGE screen.
         assertTrue(isExpandedForDevice(580.dp, 580, Configuration.SCREENLAYOUT_SIZE_LARGE))
         assertTrue(isMediumForDevice(580.dp, 580, Configuration.SCREENLAYOUT_SIZE_LARGE))
-        assertEquals(3, gridColumnsForDevice(580.dp, 580, Configuration.SCREENLAYOUT_SIZE_LARGE))
+        assertEquals(2, gridColumnsForDevice(580.dp, 580, Configuration.SCREENLAYOUT_SIZE_LARGE))
         assertEquals(
             360.dp,
             drawerWidthForDevice(580.dp, 580, Configuration.SCREENLAYOUT_SIZE_LARGE)
@@ -74,7 +80,7 @@ class TabletBreakpointsTest {
     fun sevenInchTabletAt600dpGetsTabletLayout() {
         assertTrue(isExpandedForDevice(600.dp, 600, Configuration.SCREENLAYOUT_SIZE_LARGE))
         assertTrue(isMediumForDevice(600.dp, 600, Configuration.SCREENLAYOUT_SIZE_LARGE))
-        assertEquals(3, gridColumnsForDevice(600.dp, 600, Configuration.SCREENLAYOUT_SIZE_LARGE))
+        assertEquals(2, gridColumnsForDevice(600.dp, 600, Configuration.SCREENLAYOUT_SIZE_LARGE))
     }
 
     @Test
@@ -83,7 +89,7 @@ class TabletBreakpointsTest {
         // never the expanded tablet layout.
         assertTrue(isMediumForDevice(700.dp, 450, Configuration.SCREENLAYOUT_SIZE_NORMAL))
         assertFalse(isExpandedForDevice(700.dp, 450, Configuration.SCREENLAYOUT_SIZE_NORMAL))
-        assertEquals(3, gridColumnsForDevice(700.dp, 450, Configuration.SCREENLAYOUT_SIZE_NORMAL))
+        assertEquals(2, gridColumnsForDevice(700.dp, 450, Configuration.SCREENLAYOUT_SIZE_NORMAL))
         // Drawer is 360 dp here too: medium by WIDTH (700 dp), exactly
         // as before — the tablet rule changes nothing for phones.
         assertEquals(
@@ -114,10 +120,11 @@ class TabletBreakpointsTest {
 
     @Test
     fun largeTabletAndWideWindowsUnchanged() {
-        // Portrait large tablet (800 dp): expanded now (was not by
-        // width alone) — the small-tablet fix; 3 columns as before.
+        // Portrait large tablet (800 dp): expanded layout, but
+        // 2 roomy card columns (tabletCardsRoomy) — 3 crushed
+        // titles mid-word after the rail took its 80 dp.
         assertTrue(isExpandedForDevice(800.dp, 800, Configuration.SCREENLAYOUT_SIZE_XLARGE))
-        assertEquals(3, gridColumnsForDevice(800.dp, 800, Configuration.SCREENLAYOUT_SIZE_XLARGE))
+        assertEquals(2, gridColumnsForDevice(800.dp, 800, Configuration.SCREENLAYOUT_SIZE_XLARGE))
         assertTrue(isExpandedForDevice(1280.dp, 1280, Configuration.SCREENLAYOUT_SIZE_XLARGE))
         assertEquals(4, gridColumnsForDevice(1280.dp, 1280, Configuration.SCREENLAYOUT_SIZE_XLARGE))
         // Wide landscape phone still gets the expanded width rule.

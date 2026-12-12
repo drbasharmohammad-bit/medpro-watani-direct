@@ -10,10 +10,12 @@ import sy.medpro.watani.ui.library.libGreenText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -280,10 +282,10 @@ fun HomeDashboardScreen(
             item {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max) // tabletCardsRoomy: equal-height pair
                 ) {
-                    Box(modifier = Modifier.weight(1f)) { countdownSlot() }
-                    Box(modifier = Modifier.weight(1f)) { HomeReadinessCard(girl, totalAns, accuracy, progressVal) }
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) { countdownSlot() }
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) { HomeReadinessCard(girl, totalAns, accuracy, progressVal) }
                 }
             }
         } else {
@@ -301,10 +303,10 @@ item {
             item {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max) // tabletCardsRoomy: equal-height pair
                 ) {
-                    Box(modifier = Modifier.weight(1f)) { tipsSlot() }
-                    Box(modifier = Modifier.weight(1f)) { HomeSupportCard(supportOffset, supportFavorites, onOpenSupport, onNextMessage = { supportOffset++ }) }
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) { tipsSlot() }
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) { HomeSupportCard(supportOffset, supportFavorites, onOpenSupport, onNextMessage = { supportOffset++ }) }
                 }
             }
         } else {
@@ -320,10 +322,10 @@ item {
                 item {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)
                     ) {
-                        Box(modifier = Modifier.weight(1f)) { girlsCardsSlot() }
-                        Box(modifier = Modifier.weight(1f)) { selfCareSlot() }
+                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) { girlsCardsSlot() }
+                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) { selfCareSlot() }
                     }
                 }
             } else {
@@ -337,10 +339,10 @@ item {
                 item {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)
                     ) {
-                        Box(modifier = Modifier.weight(1f)) { HomeFocusCard(onOpenFocusTimer) }
-                        Box(modifier = Modifier.weight(1f)) { reviewSlot() }
+                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) { HomeFocusCard(onOpenFocusTimer) }
+                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) { reviewSlot() }
                     }
                 }
             } else {

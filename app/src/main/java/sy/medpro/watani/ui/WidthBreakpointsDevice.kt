@@ -58,3 +58,17 @@ fun isExpandedWidth(): Boolean {
         config.screenLayout and Configuration.SCREENLAYOUT_SIZE_MASK
     )
 }
+
+/**
+ * Genuinely wide window (tabletCardsRoomy): the window itself is
+ * ≥840 dp — a landscape tablet or a very large portrait one.
+ * Column-count and side-by-side decisions that were designed
+ * for ≥840 dp must use THIS, not [isExpandedWidth]: the latter
+ * is true on ANY tablet, so it forced landscape layouts (three
+ * columns, split panes) onto 560–800 dp portrait tablets and
+ * crushed their cards. The NavigationRail keeps using
+ * [isExpandedWidth] — every tablet gets the rail.
+ */
+@Composable
+fun isWideWindow(): Boolean =
+    LocalConfiguration.current.screenWidthDp.dp >= WidthBreakpoints.EXPANDED

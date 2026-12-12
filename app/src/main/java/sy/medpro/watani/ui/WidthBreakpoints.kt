@@ -78,33 +78,41 @@ fun twoPaneForWidth(fixedColumn: Dp): Boolean {
 }
 
 /**
- * Card-grid column count following the same breakpoints (build
- * 1.2.68 tablet-compat pass): phones keep the long-standing
- * 2-column rows; medium windows (tablets, ≥600 dp) get 3 and
- * expanded windows (≥840 dp) get 4, so tiles widen by adding
- * columns instead of stretching the phone layout.
+ * Card-grid column count (tabletCardsRoomy, owner's tablet
+ * report 2026-12-12): columns follow the ROOM A CARD ACTUALLY
+ * GETS, not the tablet flag. The old rule (3 columns from
+ * 600 dp, 4 from 840 dp) crushed portrait-tablet cards: an
+ * 800 dp tablet loses 80 dp to the NavigationRail and 32 dp
+ * to page padding, so 3 columns left ~221 dp per card and
+ * titles broke mid-word («الاضطرابا ت», «Therapeu tics»).
+ * Now: 2 columns until the window is genuinely expanded
+ * (≥840 dp — landscape tablet, ~245 dp per card after the
+ * rail), 3 there, and 4 only on very wide windows (≥1240 dp,
+ * where CONTENT_MAX still leaves ~270 dp per card). Phones
+ * keep their long-standing 2 columns; a small portrait
+ * tablet gets 2 roomy columns instead of 3 crushed ones.
  */
 private const val GRID_COLUMNS_PHONE = 2
-private const val GRID_COLUMNS_MEDIUM = 3
-private const val GRID_COLUMNS_EXPANDED = 4
+private const val GRID_COLUMNS_EXPANDED = 3
+private const val GRID_COLUMNS_WIDE = 4
+private val GRID_WIDE_MIN: Dp = 1240.dp
 
 /** Pure width → column count (the testable core of [gridColumns]). */
 fun gridColumnsForWidth(width: Dp): Int = when {
+    width >= GRID_WIDE_MIN -> GRID_COLUMNS_WIDE
     width >= WidthBreakpoints.EXPANDED -> GRID_COLUMNS_EXPANDED
-    width >= WidthBreakpoints.MEDIUM -> GRID_COLUMNS_MEDIUM
     else -> GRID_COLUMNS_PHONE
 }
 
-/** Pure tablet-aware width → column count (the testable core of [gridColumns]). */
+/** Pure tablet-aware width → column count (the testable core of [gridColumns]).
+ * The tablet flag no longer adds a column by itself — width is
+ * what decides how much room a card gets (tabletCardsRoomy). */
+@Suppress("UNUSED_PARAMETER") // signature kept: callers pass device facts
 fun gridColumnsForDevice(
     width: Dp,
     smallestWidthDp: Int,
     screenLayoutSize: Int
-): Int = when {
-    width >= WidthBreakpoints.EXPANDED -> GRID_COLUMNS_EXPANDED
-    isMediumForDevice(width, smallestWidthDp, screenLayoutSize) -> GRID_COLUMNS_MEDIUM
-    else -> GRID_COLUMNS_PHONE
-}
+): Int = gridColumnsForWidth(width)
 
 @Composable
 fun gridColumns(): Int {
@@ -162,7 +170,10 @@ fun CenteredContent(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.TopCenter
     ) {
-        Box(modifier = Modifier.fillMaxWidth().widthIn(max = maxWidth)) {
+        // tabletCardsRoomy: widthIn BEFORE fillMaxWidth — the old
+        // order pinned minWidth to the incoming max, so the cap
+        // never bound and content stretched across the tablet.
+        Box(modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth()) {
             content()
         }
     }

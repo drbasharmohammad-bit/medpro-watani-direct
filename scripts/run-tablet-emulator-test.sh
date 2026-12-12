@@ -43,7 +43,9 @@ mkdir -p tablet_screenshots
 adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/tablet_dark_tools.png tablet_screenshots/tablet_dark_tools.png 2>/dev/null || true
 adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/tablet_girl_tools.png tablet_screenshots/tablet_girl_tools.png 2>/dev/null || true
 adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/tablet_girl_concepts.png tablet_screenshots/tablet_girl_concepts.png 2>/dev/null || true
-for f in tablet_dark_tools.png tablet_girl_tools.png tablet_girl_concepts.png; do
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/tablet_light_tools.png tablet_screenshots/tablet_light_tools.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/tablet_light_concepts.png tablet_screenshots/tablet_light_concepts.png 2>/dev/null || true
+for f in tablet_dark_tools.png tablet_girl_tools.png tablet_girl_concepts.png tablet_light_tools.png tablet_light_concepts.png; do
   size=$(stat -c%s "tablet_screenshots/$f" 2>/dev/null || echo 0)
   if [ "$size" -lt 1000 ]; then
     adb exec-out run-as sy.medpro.watani cat /storage/emulated/0/Android/data/sy.medpro.watani/files/$f > tablet_screenshots/$f 2>/dev/null || true
