@@ -306,7 +306,12 @@ item {
                     modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max) // tabletCardsRoomy: equal-height pair
                 ) {
                     Box(modifier = Modifier.weight(1f).fillMaxHeight()) { tipsSlot() }
-                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) { HomeSupportCard(supportOffset, supportFavorites, onOpenSupport, onNextMessage = { supportOffset++ }) }
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        HomeSupportCard(
+                            supportOffset, supportFavorites, onOpenSupport,
+                            onNextMessage = { supportOffset++ }
+                        )
+                    }
                 }
             }
         } else {
