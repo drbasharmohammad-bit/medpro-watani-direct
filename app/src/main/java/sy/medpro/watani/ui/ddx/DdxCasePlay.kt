@@ -325,7 +325,11 @@ internal fun DdxWorkingListCard(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
             } else {
-            DdxWorkingRows(play.working, play.phase, commit.mnmSelected, edit)
+                DdxWorkingRows(play.working, play.phase, commit.mnmSelected, edit)
+            }
+            // ddxPickerAlwaysVisible: the picker must show even when
+            // the working list is empty, otherwise the student is
+            // stuck with no way to add the first diagnosis.
             if (play.phase == 0) {
                 DdxDiagnosisPicker(
                     dictionary = dictionary,
@@ -334,7 +338,6 @@ internal fun DdxWorkingListCard(
                     fieldLabel = "إضافة تشخيص",
                     onPick = { entry -> edit.onPick(entry) }
                 )
-            }
             }
         }
     }
