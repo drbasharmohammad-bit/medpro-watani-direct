@@ -309,8 +309,7 @@ class MainActivity : ComponentActivity() {
             val prefs = remember { context.getSharedPreferences("watani_settings", android.content.Context.MODE_PRIVATE) }
             val themeState = rememberThemeModeState(prefs)
             val themeMode = themeState.mode
-            // «الحبر الإلكتروني»: طبقة فوق الثيم المحفوظ لا بديل عنه —
-            // مفعّلة تهدّئ المظهر كله، ومطفأة يرجع الثيم كما كان.
+            // «الحبر الإلكتروني»: طبقة فوق الثيم المحفوظ لا بديل عنه.
             val einkEnabled = rememberEinkEnabled()
             val girlMode = themeMode == ThemeMode.GIRL && !einkEnabled
             val applyThemeMode: (ThemeMode) -> Unit = themeState.apply
