@@ -70,7 +70,18 @@ import kotlinx.coroutines.delay
  * surfaces a playback error with retry — never silence.
  */
 
-private val AUDIO_SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f)
+private const val SPEED_HALF = 0.5f
+private const val SPEED_THREE_QUARTERS = 0.75f
+private const val SPEED_NORMAL = 1f
+private const val SPEED_ONE_AND_QUARTER = 1.25f
+private const val SPEED_ONE_AND_HALF = 1.5f
+private val AUDIO_SPEEDS = listOf(
+    SPEED_HALF, SPEED_THREE_QUARTERS, SPEED_NORMAL,
+    SPEED_ONE_AND_QUARTER, SPEED_ONE_AND_HALF
+)
+private const val MS_PER_SECOND = 1000L
+private const val SECONDS_PER_MINUTE = 60L
+private const val PLAY_BUTTON_CORNER_PERCENT = 50
 private const val SEEK_STEP_MS = 10_000L
 private const val POSITION_POLL_MS = 250L
 private const val SPEED_PREFS = "audio_cases"
@@ -80,8 +91,8 @@ private val PLAY_BUTTON_SIZE = 64.dp
 
 private fun loadSavedSpeed(context: Context): Float {
     val saved = context.getSharedPreferences(SPEED_PREFS, Context.MODE_PRIVATE)
-        .getFloat(SPEED_KEY, 1f)
-    return AUDIO_SPEEDS.minByOrNull { kotlin.math.abs(it - saved) } ?: 1f
+        .getFloat(SPEED_KEY, SPEED_NORMAL)
+    return AUDIO_SPEEDS.minByOrNull { kotlin.math.abs(it - saved) } ?: SPEED_NORMAL
 }
 
 private fun saveSpeed(context: Context, speed: Float) {
@@ -90,15 +101,18 @@ private fun saveSpeed(context: Context, speed: Float) {
 }
 
 private fun formatTime(ms: Long): String {
-    val totalSec = (ms / 1000L).coerceAtLeast(0L)
-    return String.format(java.util.Locale.ROOT, "%d:%02d", totalSec / 60L, totalSec % 60L)
+    val totalSec = (ms / MS_PER_SECOND).coerceAtLeast(0L)
+    return String.format(
+        java.util.Locale.ROOT, "%d:%02d",
+        totalSec / SECONDS_PER_MINUTE, totalSec % SECONDS_PER_MINUTE
+    )
 }
 
 private fun speedLabel(speed: Float): String = when (speed) {
-    0.5f -> "0.5×"
-    0.75f -> "0.75×"
-    1.25f -> "1.25×"
-    1.5f -> "1.5×"
+    SPEED_HALF -> "0.5×"
+    SPEED_THREE_QUARTERS -> "0.75×"
+    SPEED_ONE_AND_QUARTER -> "1.25×"
+    SPEED_ONE_AND_HALF -> "1.5×"
     else -> "1×"
 }
 
@@ -297,7 +311,7 @@ private fun PlayerControls(theme: NewToolTheme, state: AudioPlayerState) {
             Box(
                 modifier = Modifier
                     .size(PLAY_BUTTON_SIZE)
-                    .background(theme.accent, RoundedCornerShape(50))
+                    .background(theme.accent, RoundedCornerShape(PLAY_BUTTON_CORNER_PERCENT))
                     .clickable { state.togglePlay() },
                 contentAlignment = Alignment.Center
             ) {

@@ -95,10 +95,16 @@ class ToolsContentRepository(private val context: Context) {
      */
     fun loadLocalCases(serverPath: String): List<ToolCaseDto> {
         val file = localFile(serverPath)
-        if (!file.exists()) return emptyList()
-        val text = runCatching { file.readText() }.getOrNull() ?: return emptyList()
-        ToolsContent.parseBundle(text)?.let { return it }
-        return listOfNotNull(ToolsContent.parseCase(text))
+        val text = if (file.exists()) {
+            runCatching { file.readText() }.getOrNull()
+        } else {
+            null
+        }
+        return when {
+            text == null -> emptyList()
+            else -> ToolsContent.parseBundle(text)
+                ?: listOfNotNull(ToolsContent.parseCase(text))
+        }
     }
 
     /**
@@ -290,12 +296,10 @@ class ToolsContentRepository(private val context: Context) {
 
     /** The local narration file when present with a matching sha256, else null. */
     fun localAudioFile(audio: ToolAudioDto): File? {
-        val serverPath = audio.file ?: return null
-        val local = localFile(serverPath)
-        if (!local.exists()) return null
-        if (audio.sha256 == null) return local
-        val actual = runCatching { ToolsContent.sha256Hex(local.readBytes()) }.getOrNull()
-        return if (actual == audio.sha256) local else null
+        val local = audio.file?.let { localFile(it) }?.takeIf { it.exists() }
+        val shaOk = local != null && (audio.sha256 == null ||
+            runCatching { ToolsContent.sha256Hex(local.readBytes()) }.getOrNull() == audio.sha256)
+        return if (shaOk) local else null
     }
 
     /**

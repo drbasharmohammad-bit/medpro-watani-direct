@@ -116,14 +116,7 @@ fun AudioCasesToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
                         downloadComplete = downloadComplete,
                         onOpen = { selected = it },
                         onRetrySync = { refresh() },
-                        badgeLabel = { solved ->
-                            when {
-                                solved == 0 -> "مستمع"
-                                solved < 10 -> "طبيب يستمع"
-                                solved < 20 -> "أذن سريرية"
-                                else -> "خبير الاستماع"
-                            }
-                        }
+                        badgeLabel = { solved -> audioBadgeLabel(solved) }
                     )
                 }
             }
@@ -494,4 +487,14 @@ private fun QuestionSection(theme: NewToolTheme, case: ToolCaseDto, game: AudioG
             )
         }
     }
+}
+
+private const val BADGE_LISTENER_MAX = 10
+private const val BADGE_CLINICAL_EAR_MAX = 20
+
+private fun audioBadgeLabel(solved: Int): String = when {
+    solved == 0 -> "مستمع"
+    solved < BADGE_LISTENER_MAX -> "طبيب يستمع"
+    solved < BADGE_CLINICAL_EAR_MAX -> "أذن سريرية"
+    else -> "خبير الاستماع"
 }
