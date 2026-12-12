@@ -45,9 +45,15 @@ class ToolGateTest {
     fun registryCoversTheEighteenToolsUniquely() {
         // 1.2.82: the three mistakes tools merged into one «أخطائي».
         // 1.2.83: the four new server-driven tools join the registry.
-        assertEquals(22, ToolGate.TOOLS.size)
-        assertEquals(22, ToolGate.TOOLS.map { it.id }.toSet().size)
-        assertEquals(22, ToolGate.TOOLS.map { it.title }.toSet().size)
+        // Audio cases are the fifth server-driven tool (23 total),
+        // gated like forensic/outbreak/poison — not free forever.
+        assertEquals(23, ToolGate.TOOLS.size)
+        assertEquals(23, ToolGate.TOOLS.map { it.id }.toSet().size)
+        assertEquals(23, ToolGate.TOOLS.map { it.title }.toSet().size)
+        val audio = ToolGate.byTitle("حالات سريرية صوتية")
+        assertNotNull(audio)
+        assertEquals("tool_audio_cases", audio!!.id)
+        assertEquals(false, audio.freeForever)
         // The two tiles that used to be hard-gated are tools now.
         assertNotNull(ToolGate.byTitle("أخطائي"))
         assertNotNull(ToolGate.byTitle("محاكاة الامتحان"))

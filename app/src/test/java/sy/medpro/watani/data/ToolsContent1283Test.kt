@@ -411,7 +411,71 @@ class ToolsContent1283Test {
         assertEquals(NewToolKind.OUTBREAK, NewToolKind.fromKey("outbreak"))
         assertEquals(NewToolKind.POISON, NewToolKind.fromKey("poison"))
         assertEquals(NewToolKind.RADIOLOGY, NewToolKind.fromKey("radiology"))
+        assertEquals(NewToolKind.AUDIO_CASES, NewToolKind.fromKey("audio_cases"))
         assertNull(NewToolKind.fromKey("unknown"))
         assertNull(NewToolKind.fromKey(null))
+    }
+
+    private val audioCaseJson = """
+        {
+          "format_version": "1.0", "tool": "audio_cases", "id": "audio-01",
+          "number": 1, "slug": "weakness-slow-pulse",
+          "title": "Weakness and a Slow Pulse After Missed Dialysis",
+          "specialty": "Cardiology / ECG",
+          "intro": "Cardiology / ECG — English listening case.",
+          "audio": {"file": "tools/audio_cases/audio/01-weakness-slow-pulse.mp3",
+                    "sha256": "8fd2017bab5057be073fdb57da49ab98c401dc72ca08e2cc481fe55c7f13bd57",
+                    "size": 355248, "duration_sec": 59},
+          "transcript": "A 68-year-old man with end-stage kidney disease…",
+          "investigations": [
+            {"title": "Serum potassium", "body": "7.1 mmol/L (reference 3.5-5.1)."}
+          ],
+          "steps": [
+            {"n": 1, "title": "Question",
+             "question": "What is the most appropriate immediate treatment?",
+             "options": ["Intravenous calcium gluconate", "Oral potassium"],
+             "correct_index": 0, "why": "Life-threatening hyperkalaemia…", "points": 100}
+          ],
+          "reveal": "Intravenous calcium stabilises the cardiac membrane…",
+          "max_points": 100, "investigation_cost": 5
+        }
+    """.trimIndent()
+
+    @Test
+    fun audioCaseParsesValidatesAndScores() {
+        val case = ToolsContent.parseCase(audioCaseJson)
+        assertNotNull(case)
+        assertEquals("audio_cases", case!!.tool)
+        assertEquals("tools/audio_cases/audio/01-weakness-slow-pulse.mp3", case.audio?.file)
+        assertEquals(1, case.investigations?.size)
+        assertTrue(ToolsContent.validateCase(case).isEmpty())
+        assertEquals(100, ToolsContent.expectedMaxPoints(case))
+        assertEquals(case.maxPoints, ToolsContent.expectedMaxPoints(case))
+        // No source line in student text for audio cases.
+        assertNull(ToolsContent.partialSourceLine(case))
+    }
+
+    @Test
+    fun audioBundleParsesIntoCases() {
+        val bundle = "{\"format_version\":\"1.0\",\"tool\":\"audio_cases\"," +
+            "\"count\":1,\"cases\":[" + audioCaseJson + "]}"
+        val cases = ToolsContent.parseBundle(bundle)
+        assertNotNull(cases)
+        assertEquals(1, cases!!.size)
+        assertEquals("audio-01", cases[0].id)
+        assertTrue(ToolsContent.validateCase(cases[0]).isEmpty())
+        // A plain case file is not a bundle.
+        assertNull(ToolsContent.parseBundle(audioCaseJson))
+        assertNull(ToolsContent.parseBundle(forensicJson))
+    }
+
+    @Test
+    fun audioCaseWithoutAudioFileIsInvalid() {
+        val broken = audioCaseJson.replace(
+            "tools/audio_cases/audio/01-weakness-slow-pulse.mp3", ""
+        )
+        val case = ToolsContent.parseCase(broken)
+        assertNotNull(case)
+        assertTrue(ToolsContent.validateCase(case!!).isNotEmpty())
     }
 }

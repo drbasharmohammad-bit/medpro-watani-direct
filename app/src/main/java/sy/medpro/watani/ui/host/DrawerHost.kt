@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.LocalFlorist
@@ -266,7 +267,8 @@ internal val drawerGroups = listOf(
         "المحقّق الشرعيّ",
         "محقّق الأوبئة",
         "كاشف السموم",
-        "اعثر على الآفة"
+        "اعثر على الآفة",
+        "حالات سريرية صوتية"
     ),
     "الأدوات" to listOf(
         "مركز الإعلانات",
@@ -435,6 +437,7 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "محقّق الأوبئة" to Icons.Default.Hub,
     "كاشف السموم" to Icons.Default.Biotech,
     "اعثر على الآفة" to Icons.Default.ZoomIn,
+    "حالات سريرية صوتية" to Icons.Default.Headphones,
     "سياسة الخصوصية والشروط" to Icons.Default.Policy
 )
 

@@ -186,6 +186,35 @@ data class ToolCaseImageDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class ToolAudioDto(
+    @Json(name = "file") val file: String?,
+    @Json(name = "sha256") val sha256: String?,
+    @Json(name = "size") val size: Long?,
+    @Json(name = "duration_sec") val durationSec: Int?
+)
+
+@JsonClass(generateAdapter = true)
+data class ToolInvestigationDto(
+    @Json(name = "title") val title: String?,
+    @Json(name = "body") val body: String?
+)
+
+/**
+ * Audio cases ship as ONE bundle file (`tools/audio_cases/cases.json`)
+ * instead of one JSON per case: the watani-content Pages project is
+ * at 19,957 of its 20,000-file limit, so 30 case JSONs + 30 MP3s
+ * would not fit — one bundle + 30 MP3s does. The other tools keep
+ * their per-case files; the repository expands a bundle into cases.
+ */
+@JsonClass(generateAdapter = true)
+data class ToolCaseBundleDto(
+    @Json(name = "format_version") val formatVersion: String?,
+    @Json(name = "tool") val tool: String?,
+    @Json(name = "count") val count: Int?,
+    @Json(name = "cases") val cases: List<ToolCaseDto>?
+)
+
+@JsonClass(generateAdapter = true)
 data class ToolCaseDto(
     @Json(name = "format_version") val formatVersion: String?,
     @Json(name = "tool") val tool: String?,
@@ -222,7 +251,14 @@ data class ToolCaseDto(
     // **bold**) and no options/points/target/request. Absent in
     // older content — a missing type is a playable case, as before.
     @Json(name = "type") val type: String? = null,
-    @Json(name = "body") val body: String? = null
+    @Json(name = "body") val body: String? = null,
+    // Audio cases (audioCasesTool): English narration + transcript
+    // + requestable investigations. Absent in older content.
+    @Json(name = "specialty") val specialty: String? = null,
+    @Json(name = "audio") val audio: ToolAudioDto? = null,
+    @Json(name = "transcript") val transcript: String? = null,
+    @Json(name = "investigations") val investigations: List<ToolInvestigationDto>? = null,
+    @Json(name = "investigation_cost") val investigationCost: Int? = null
 )
 
 /** The four server-driven tools, keyed exactly as in tools/index.json. */
@@ -230,7 +266,8 @@ enum class NewToolKind(val key: String, val titleAr: String) {
     FORENSIC("forensic", "المحقّق الشرعيّ"),
     OUTBREAK("outbreak", "محقّق الأوبئة"),
     POISON("poison", "كاشف السموم"),
-    RADIOLOGY("radiology", "اعثر على الآفة");
+    RADIOLOGY("radiology", "اعثر على الآفة"),
+    AUDIO_CASES("audio_cases", "حالات سريرية صوتية");
 
     companion object {
         fun fromKey(key: String?): NewToolKind? =
@@ -269,12 +306,18 @@ object ToolsContent {
 
     private val indexAdapter = NetworkFactory.moshi.adapter(ToolsIndexDto::class.java)
     private val caseAdapter = NetworkFactory.moshi.adapter(ToolCaseDto::class.java)
+    private val bundleAdapter = NetworkFactory.moshi.adapter(ToolCaseBundleDto::class.java)
 
     fun parseIndex(json: String): ToolsIndexDto? =
         runCatching { indexAdapter.fromJson(json) }.getOrNull()
 
     fun parseCase(json: String): ToolCaseDto? =
         runCatching { caseAdapter.fromJson(json) }.getOrNull()
+
+    /** Cases of a bundle file (audio cases), or null when [json] is not a bundle. */
+    fun parseBundle(json: String): List<ToolCaseDto>? =
+        runCatching { bundleAdapter.fromJson(json)?.cases }.getOrNull()
+            ?.takeIf { it.isNotEmpty() }
 
     fun sha256Hex(bytes: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
@@ -357,6 +400,12 @@ object ToolsContent {
                 if (c.points?.max == null) errors.add("points.max مفقود")
                 validateRadiologyCase(c, errors)
             }
+            // Audio cases: steps + audio + reveal; transcript and
+            // investigations are optional and never block listing.
+            "audio_cases" -> {
+                if (c.maxPoints == null) errors.add("max_points مفقود")
+                validateAudioCase(c, errors)
+            }
         }
         return errors
     }
@@ -373,11 +422,11 @@ object ToolsContent {
         }
     }
 
-    private fun validateStepCase(c: ToolCaseDto, errors: MutableList<String>) {
+    private fun validateSteps(c: ToolCaseDto, errors: MutableList<String>): Boolean {
         val steps = c.steps
         if (steps.isNullOrEmpty()) {
             errors.add("steps فارغة")
-            return
+            return false
         }
         for (step in steps) {
             val options = step.options
@@ -388,6 +437,17 @@ object ToolsContent {
             }
             if (step.question.isNullOrBlank()) errors.add("خطوة ${step.n}: بلا سؤال")
         }
+        return true
+    }
+
+    private fun validateAudioCase(c: ToolCaseDto, errors: MutableList<String>) {
+        validateSteps(c, errors)
+        if (c.audio?.file.isNullOrBlank()) errors.add("ملف الصوت مفقود")
+        if (c.reveal.isNullOrBlank()) errors.add("reveal مفقود")
+    }
+
+    private fun validateStepCase(c: ToolCaseDto, errors: MutableList<String>) {
+        if (!validateSteps(c, errors)) return
         val final = c.final
         if (final == null) {
             errors.add("final مفقود")
@@ -470,6 +530,9 @@ object ToolsContent {
             // Radiology has no `final` envelope — its max comes
             // from the points table (tap_first + diagnosis, §4.3).
             "radiology" -> c.points?.max
+            // Audio: one scored question (100), minus the per-
+            // investigation cost at play time — max is the step sum.
+            "audio_cases" -> c.steps?.sumOf { it.points ?: 0 }
             else -> null
         }
     }

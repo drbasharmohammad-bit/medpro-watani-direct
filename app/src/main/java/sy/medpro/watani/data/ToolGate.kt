@@ -79,7 +79,10 @@ object ToolGate {
         ToolDef("tool_outbreak", "محقّق الأوبئة", ToolUsageKind.COMPLETION, "إنهاء قضية وبائية واحدة حتى كشفها"),
         ToolDef("tool_poison", "كاشف السموم", ToolUsageKind.COMPLETION, "إنهاء حالة سموم واحدة حتى كشفها"),
         // Radiology is FREE FOREVER — never gated, never counted.
-        ToolDef("tool_radiology", "اعثر على الآفة", ToolUsageKind.COMPLETION, "إنهاء حالة أشعة واحدة حتى كشفها", freeForever = true)
+        ToolDef("tool_radiology", "اعثر على الآفة", ToolUsageKind.COMPLETION, "إنهاء حالة أشعة واحدة حتى كشفها", freeForever = true),
+        // Audio cases: 10 free, then activated — like forensic/
+        // outbreak/poison (not free forever like radiology).
+        ToolDef("tool_audio_cases", "حالات سريرية صوتية", ToolUsageKind.COMPLETION, "إنهاء حالة صوتية واحدة حتى شرحها")
     )
 
     /** 1.2.82: the three pre-merge titles still route (drawer,

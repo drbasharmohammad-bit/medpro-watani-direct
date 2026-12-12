@@ -36,6 +36,7 @@ import sy.medpro.watani.ui.home.SupportScreen
 import sy.medpro.watani.ui.newtools.ForensicToolScreen
 import sy.medpro.watani.ui.newtools.OutbreakToolScreen
 import sy.medpro.watani.ui.newtools.PoisonToolScreen
+import sy.medpro.watani.ui.newtools.AudioCasesToolScreen
 import sy.medpro.watani.ui.newtools.RadiologyToolScreen
 import sy.medpro.watani.ui.tips.TipsRootScreen
 
@@ -228,6 +229,7 @@ private fun newToolsScreensHost(title: String, actions: DrawerScreensActions): B
         "محقّق الأوبئة" -> OutbreakToolScreen(onBack = onBack, onOpenMistakes = onOpenMistakes)
         "كاشف السموم" -> PoisonToolScreen(onBack = onBack, onOpenMistakes = onOpenMistakes)
         "اعثر على الآفة" -> RadiologyToolScreen(onBack = onBack, onOpenMistakes = onOpenMistakes)
+        "حالات سريرية صوتية" -> AudioCasesToolScreen(onBack = onBack, onOpenMistakes = onOpenMistakes)
         else -> return false
     }
     return true

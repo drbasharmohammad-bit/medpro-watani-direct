@@ -80,10 +80,25 @@ class ToolsContentRepository(private val context: Context) {
         val files = loadLocalIndex()?.tools?.get(tool.key)?.files.orEmpty()
         val out = mutableListOf<ToolCaseDto>()
         for (file in files) {
-            val parsed = file.path?.let { loadLocalCase(it) }
-            if (parsed != null && ToolsContent.validateCase(parsed).isEmpty()) out.add(parsed)
+            for (parsed in file.path?.let { loadLocalCases(it) }.orEmpty()) {
+                if (ToolsContent.validateCase(parsed).isEmpty()) out.add(parsed)
+            }
         }
         return out.sortedBy { it.number ?: Int.MAX_VALUE }
+    }
+
+    /**
+     * Cases in one local index file: a single case, or every case
+     * of a bundle file (audio cases ship as one bundle — see
+     * [ToolCaseBundleDto]). A bundle is recognised by its `cases`
+     * array; a plain case file has none.
+     */
+    fun loadLocalCases(serverPath: String): List<ToolCaseDto> {
+        val file = localFile(serverPath)
+        if (!file.exists()) return emptyList()
+        val text = runCatching { file.readText() }.getOrNull() ?: return emptyList()
+        ToolsContent.parseBundle(text)?.let { return it }
+        return listOfNotNull(ToolsContent.parseCase(text))
     }
 
     /**
@@ -140,7 +155,7 @@ class ToolsContentRepository(private val context: Context) {
         // Images of cases already on disk are known up front; a
         // first sync learns the rest only after its cases land,
         // so the total can grow once — done never goes backwards.
-        var total = wanted.size + collectImageJobs(remote, tool).size
+        var total = wanted.size + collectAssetJobs(remote, tool).size
         onProgress(0, total)
         val failed = mutableListOf<String>()
         var downloaded = 0
@@ -158,11 +173,12 @@ class ToolsContentRepository(private val context: Context) {
         // lists the files we already have, so the next sync only
         // retries the rest — and the old files stay playable.
         writeAtomically(indexFile(), indexBytes)
-        val imageJobs = collectImageJobs(remote, tool)
-        total = wanted.size + imageJobs.size
+        val assetJobs = collectAssetJobs(remote, tool)
+        total = wanted.size + assetJobs.size
         onProgress(done, total)
-        for (job in imageJobs) {
-            // Best-effort: a missing image never fails the sync.
+        for (job in assetJobs) {
+            // Best-effort: a missing asset never fails the sync; the
+            // case screen offers an on-demand retry for its audio.
             downloadOne(ToolsIndexFileDto(null, job.path, job.sha256, null))
             done++
             onProgress(done, total)
@@ -178,49 +194,56 @@ class ToolsContentRepository(private val context: Context) {
         )
     }
 
-    private data class ImageJob(val path: String, val sha256: String?)
+    private data class AssetJob(val path: String, val sha256: String?)
 
     /**
-     * Images this tool's local cases reference that are not on
-     * disk yet (or whose sha256 differs). Explicitly
+     * Assets this tool's local cases reference that are not on
+     * disk yet (or whose sha256 differs): case images and, for
+     * audio cases, the narration MP3 — all downloaded in the same
+     * sync so every case then works fully offline. Explicitly
      * not-downloaded images (`downloaded == false` — the server
      * has no such file) are skipped, never fetched blindly.
      */
-    private fun collectImageJobs(
+    private fun collectAssetJobs(
         remote: ToolsIndexDto,
         tool: NewToolKind
-    ): List<ImageJob> {
-        val jobs = mutableListOf<ImageJob>()
+    ): List<AssetJob> {
+        val jobs = mutableListOf<AssetJob>()
         val files = remote.tools?.get(tool.key)?.files.orEmpty()
         for (file in files) {
-            val parsed = file.path?.let { loadLocalCase(it) }
-            if (parsed != null && ToolsContent.validateCase(parsed).isEmpty()) {
-                jobs.addAll(imageJobsForCase(parsed))
+            for (parsed in file.path?.let { loadLocalCases(it) }.orEmpty()) {
+                if (ToolsContent.validateCase(parsed).isEmpty()) {
+                    jobs.addAll(assetJobsForCase(parsed))
+                }
             }
         }
         return jobs.groupBy { it.path }.values
             .map { group -> group.firstOrNull { it.sha256 != null } ?: group.first() }
-            .filter { imageNeedsDownload(it) }
+            .filter { assetNeedsDownload(it) }
     }
 
-    private fun imageJobsForCase(c: ToolCaseDto): List<ImageJob> {
-        val jobs = mutableListOf<ImageJob>()
+    private fun assetJobsForCase(c: ToolCaseDto): List<AssetJob> {
+        val jobs = mutableListOf<AssetJob>()
         for (image in listOfNotNull(c.image, c.annotatedImage)) {
             val path = image.file
             if (!path.isNullOrBlank() && image.downloaded != false) {
-                jobs.add(ImageJob(path, image.sha256))
+                jobs.add(AssetJob(path, image.sha256))
             }
         }
         for (image in c.images.orEmpty()) {
             val path = image.file
             if (!path.isNullOrBlank() && image.downloaded != false) {
-                jobs.add(ImageJob(path, image.sha256))
+                jobs.add(AssetJob(path, image.sha256))
             }
+        }
+        val audioPath = c.audio?.file
+        if (!audioPath.isNullOrBlank()) {
+            jobs.add(AssetJob(audioPath, c.audio?.sha256))
         }
         return jobs
     }
 
-    private fun imageNeedsDownload(job: ImageJob): Boolean {
+    private fun assetNeedsDownload(job: AssetJob): Boolean {
         val local = localFile(job.path)
         val sha = job.sha256
         return when {
@@ -261,6 +284,35 @@ class ToolsContentRepository(private val context: Context) {
         if (image.sha256 != null && ToolsContent.sha256Hex(bytes) != image.sha256) {
             return@withContext null
         }
+        if (!writeAtomically(local, bytes)) return@withContext null
+        local
+    }
+
+    /** The local narration file when present with a matching sha256, else null. */
+    fun localAudioFile(audio: ToolAudioDto): File? {
+        val serverPath = audio.file ?: return null
+        val local = localFile(serverPath)
+        if (!local.exists()) return null
+        if (audio.sha256 == null) return local
+        val actual = runCatching { ToolsContent.sha256Hex(local.readBytes()) }.getOrNull()
+        return if (actual == audio.sha256) local else null
+    }
+
+    /**
+     * A case narration, on demand (audioCasesTool): the local file
+     * when its sha256 matches, otherwise downloaded through the
+     * gateway and verified before it is kept. Null means the audio
+     * could not be fetched — the screen says so and offers retry,
+     * never a dead player. The transcript stays readable either way.
+     */
+    suspend fun audioFile(audio: ToolAudioDto): File? = withContext(Dispatchers.IO) {
+        localAudioFile(audio)?.let { return@withContext it }
+        val serverPath = audio.file ?: return@withContext null
+        val bytes = fetchBytes(serverPath, useContentToken = true) ?: return@withContext null
+        if (audio.sha256 != null && ToolsContent.sha256Hex(bytes) != audio.sha256) {
+            return@withContext null
+        }
+        val local = localFile(serverPath)
         if (!writeAtomically(local, bytes)) return@withContext null
         local
     }

@@ -64,6 +64,7 @@ fun recordToolCompletion(
             NewToolKind.OUTBREAK -> "tool_outbreak"
             NewToolKind.POISON -> "tool_poison"
             NewToolKind.RADIOLOGY -> "tool_radiology"
+            NewToolKind.AUDIO_CASES -> "tool_audio_cases"
         }
     )
     if (def != null && !def.freeForever) {

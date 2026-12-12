@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Emergency
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FlipCameraAndroid
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
@@ -106,7 +107,9 @@ private val TOOL_GROUPS = listOf(
             ToolEntry("كاشف السموم", "مرضى مسمومون في الطوارئ — أنقذ المريض قبل أن يتدهور",
                 Icons.Default.Biotech, LibColors.GoldText, "كاشف السموم"),
             ToolEntry("اعثر على الآفة", "انقر على الآفة في الصورة — مجانية للأبد",
-                Icons.Default.ZoomIn, LibColors.Maroon, "اعثر على الآفة")
+                Icons.Default.ZoomIn, LibColors.Maroon, "اعثر على الآفة"),
+            ToolEntry("حالات سريرية صوتية", "استمع للحالة بالإنجليزية، اطلب الاستقصاءات، ثم أجب",
+                Icons.Default.Headphones, LibColors.Green, "حالات سريرية صوتية")
         )
     ),
     ToolGroup(
