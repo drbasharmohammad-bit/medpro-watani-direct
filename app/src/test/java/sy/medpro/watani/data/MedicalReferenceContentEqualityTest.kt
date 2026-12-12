@@ -34,13 +34,13 @@ class MedicalReferenceContentEqualityTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun algorithmsCarryAll50WithTotalsIntact() {
+    fun algorithmsCarryAll139WithTotalsIntact() {
         val algorithms = AccreditedMedicalData.algorithms(context)
-        assertEquals(50, algorithms.size)
-        assertEquals(50, algorithms.map { it.id }.toSet().size)
-        assertEquals(247, algorithms.sumOf { it.steps.size })
-        assertEquals(98, algorithms.sumOf { it.redFlags.size })
-        assertEquals(149, algorithms.sumOf { it.ddxComparison.size })
+        assertEquals(139, algorithms.size)
+        assertEquals(139, algorithms.map { it.id }.toSet().size)
+        assertEquals(831, algorithms.sumOf { it.steps.size })
+        assertEquals(365, algorithms.sumOf { it.redFlags.size })
+        assertEquals(416, algorithms.sumOf { it.ddxComparison.size })
     }
 
     @Test
@@ -48,7 +48,7 @@ class MedicalReferenceContentEqualityTest {
         val first = AccreditedMedicalData.algorithms(context).first()
         assertEquals("acute_chest_pain", first.id)
         assertEquals("خوارزمية مقاربة ألم الصدر الحاد والمتلازمة الإكليلية (ACS)", first.title)
-        assertEquals("القلبية والإسعاف", first.specialty)
+        assertEquals("القلبية", first.specialty)
         assertEquals("ESC / AHA Acute Coronary Syndrome Guidelines", first.guidelineSource)
         assertEquals("تسجيل تخطيط قلب كهربائي 12 مسرى خلال ≤ 10 دقائق من وصول المريض + تقييم العلامات الحيوية بجانبي الجسم.", first.initialAssessment)
         assertEquals(listOf("1. إعطاء الأسبرين مضغاً (160–325 mg) فوراً ما لم يكن هناك شك بتسلخ الأبهر.",
@@ -71,23 +71,16 @@ class MedicalReferenceContentEqualityTest {
     @Test
     fun lastAlgorithmMatchesLiteralExactly() {
         val last = AccreditedMedicalData.algorithms(context).last()
-        assertEquals("salicylate_poisoning", last.id)
-        assertEquals("خوارزمية تدبير التسمم بالساليسيلات (Salicylate Poisoning)", last.title)
-        assertEquals("السموم والعناية", last.specialty)
-        assertEquals("EXTRIP Recommendations for Salicylate Poisoning", last.guidelineSource)
-        assertEquals("تسمم أسبرين مشتبه مع غازات دم شريانية (قلاء تنفسي + حماض استقلابي بفجوة صواعدية)، ومستوى ساليسيلات مصلي متسلسل، وشوارد وكرياتينين " +
-            "وسكر، ومراقبة الحالة العصبية.", last.initialAssessment)
-        assertEquals(listOf("1. بيكربونات الصوديوم وريدياً فوراً: قلونة مصلية (لمنع دخول الساليسيلات للجهاز العصبي) وقلونة بولية بهدف pH بولي 7.5-8.0 " +
-            "لتعزيز الإطراح الكلوي.", "2. تعويض البوتاسيوم بقوة لأن نقصه يمنع قلونة البول، مع مراقبة متكررة للبوتاسيوم والغازات والمستوى المصلي.",
-            "3. فحم منشط متعدد الجرعات عند الابتلاع الحاد الكبير والمريض المحمي مجرى هوائه، ولا يُعطى عند اضطراب وعي بلا حماية مجرى.",
-            "4. ديال دموي متقطع (الخيار المفضل) عند تحقق أي استطباب: مستوى > 100 mg/dL (7.2 mmol/L)، أو > 90 mg/dL مع قصور كلوي، أو تبدل حالة عقلية، أو " +
-            "نقص أكسجة جديد يستدعي أكسجيناً، أو فشل العلاج القياسي، أو pH ≤ 7.20.",
-            "5. تجنب التنبيب ما أمكن؛ وعند اضطراره يجب فرط تهوية المريض لمطابقة قلائه التنفسي السابق، لأن التهوية الطبيعية بعد التنبيب ترفع الحماض " +
-            "الدماغي وقد تكون قاتلة."), last.steps)
-        assertEquals(listOf("تبدل حالة عقلية أو وذمة رئوية أو حماض متصاعد رغم البيكربونات ← ديال فوري ولا ينتظر ارتفاع المستوى أكثر.",
-            "هبوط pH الدم أو ارتفاع مستوى الساليسيلات رغم القلونة ← فشل العلاج القياسي: استشارة سموم وكلى عاجلة."), last.redFlags)
+        assertEquals("hoarseness_neck_mass", last.id)
+        assertEquals("خوارزمية مقاربة بحة الصوت وكتلة العنق (Hoarseness / Neck Mass)", last.title)
+        assertEquals("العينية والأنف والأذن والحنجرة", last.specialty)
+        assertEquals("AAO-HNSF Hoarseness Guideline 2018 وNeck Mass Guideline 2017", last.guidelineSource)
+        assertEquals("بحة أكثر من 4 أسابيع أو كتلة عنق عند بالغ: لا تؤخر تنظير حنجرة وتقييم كتلة، فسرطان رأس ورقبة في مقدمة التفريق.", last.initialAssessment)
+        assertEquals(7, last.steps.size)
+        assertEquals("1. تاريخ: مدة بحة، تدخين وكحول، ارتجاع، إجهاد صوت، سعال دم، صعوبة بلع/تنفس، فقد وزن، وأعراض درق/عدوى.", last.steps.first())
+        assertEquals(listOf("بحة أكثر من 4 أسابيع عند مدخن", "كتلة عنق ثابتة صلبة أكثر من 3 أسابيع", "صرير أو صعوبة تنفس/بلع أو سعال دم"), last.redFlags)
         assertEquals(3, last.ddxComparison.size)
-        assertEquals(DdxEntry("تسمم الساليسيلات", "طنين وفرط تهوية + قلاء تنفسي وحماض استقلابي معاً", "بيكربونات + قلونة بولية ± ديال"), last.ddxComparison[0])
+        assertEquals(DdxEntry("التهاب حنجرة فيروسي", "بحة حادة بعد رشح وتتحسن خلال أسبوعين", "راحة صوت وترطيب"), last.ddxComparison[0])
     }
 
     @Test

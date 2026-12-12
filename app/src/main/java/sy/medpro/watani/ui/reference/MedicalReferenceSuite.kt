@@ -6,7 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,8 +33,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -130,126 +126,163 @@ object AccreditedMedicalData {
 
 @Composable
 fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
-    BackHandler { onBack() }
     val context = LocalContext.current
     val algorithms = remember(context) { AccreditedMedicalData.algorithms(context) }
+    var selectedSpecialty by remember { mutableStateOf<String?>(null) }
     var selectedAlgorithm by remember { mutableStateOf<ClinicalAlgorithmModel?>(null) }
-    val currentAlgorithm = selectedAlgorithm ?: algorithms.firstOrNull()
+    val specialties = remember(algorithms) { algorithms.map { it.specialty }.distinct() }
 
-    if (currentAlgorithm == null) {
-        // BundledJsonContent failure contract: with the shipped asset
-        // intact this path is unreachable (the equality test pins the
-        // 50 algorithms); a corrupt asset shows this simple empty
-        // state instead of crashing on first().
-        DrawerScreenScaffold(
-            title = "خوارزميات التدبير السريري والتشخيص التفريقي",
-            onBack = onBack
-        ) { padding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp)
-            ) {
-                Text("لا محتوى متاحاً حالياً.")
-            }
+    BackHandler {
+        when {
+            selectedAlgorithm != null -> selectedAlgorithm = null
+            selectedSpecialty != null -> selectedSpecialty = null
+            else -> onBack()
         }
-        return
     }
 
     DrawerScreenScaffold(
-        title = "خوارزميات التدبير السريري والتشخيص التفريقي",
-        onBack = onBack
+        title = "خوارزميات التدبير السريري",
+        onBack = {
+            when {
+                selectedAlgorithm != null -> selectedAlgorithm = null
+                selectedSpecialty != null -> selectedSpecialty = null
+                else -> onBack()
+            }
+        }
     ) { padding ->
-        // Tablet 1.2.75: at ≥840 dp the algorithm list sits in a
-        // 360 dp left pane and the detail scrolls on the right;
-        // narrower windows keep the chip row + single column.
+        if (algorithms.isEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)
+            ) { Text("لا محتوى متاحاً حالياً.") }
+            return@DrawerScreenScaffold
+        }
+        // Tablet: grouped specialty list (360 dp) + detail pane.
         if (twoPaneForWidth(360.dp)) {
+            val current = selectedAlgorithm ?: algorithms.first()
             Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(padding)
+                modifier = Modifier.fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background).padding(padding)
             ) {
                 LazyColumn(
-                    modifier = Modifier.width(360.dp).fillMaxHeight().padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.width(360.dp).fillMaxHeight()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
-                    items(algorithms, key = { it.id }) { alg ->
-                        val selected = currentAlgorithm.id == alg.id
-                        Card(
-                            onClick = { selectedAlgorithm = alg },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (selected) MaroonPrimary else MaterialTheme.colorScheme.surface
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text(
-                                    alg.title,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    alg.specialty,
-                                    fontSize = 12.sp,
-                                    color = if (selected) Color.White.copy(alpha = 0.85f)
-                                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                )
+                    specialties.forEach { specialty ->
+                        item(key = "h-$specialty") {
+                            Text(
+                                specialty, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                                color = brandInk(),
+                                modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
+                            )
+                        }
+                        items(algorithms.filter { it.specialty == specialty }, key = { it.id }) { alg ->
+                            AlgorithmListCard(alg, selected = current.id == alg.id) {
+                                selectedAlgorithm = alg
                             }
                         }
                     }
                 }
                 LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
+                    modifier = Modifier.weight(1f).fillMaxHeight()
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
-                ) {
-                    algorithmDetailItems(currentAlgorithm)
-                }
+                ) { algorithmDetailItems(current) }
             }
-        } else {
+            return@DrawerScreenScaffold
+        }
+        // Phone: specialties -> algorithms of the specialty -> detail.
+        val algorithm = selectedAlgorithm
+        val specialty = selectedSpecialty
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
+            modifier = Modifier.fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .padding(padding)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(padding).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    algorithms.forEach { alg ->
-                        val selected = currentAlgorithm.id == alg.id
-                        FilterChip(
-                            selected = selected,
-                            onClick = { selectedAlgorithm = alg },
-                            label = { Text(alg.specialty, fontWeight = FontWeight.Bold) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaroonPrimary,
-                                selectedLabelColor = Color.White
-                            )
+            when {
+                algorithm != null -> algorithmDetailItems(algorithm)
+                specialty != null -> {
+                    item {
+                        Text(
+                            specialty, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                            color = brandInk(), modifier = Modifier.padding(bottom = 4.dp)
                         )
+                    }
+                    items(algorithms.filter { it.specialty == specialty }, key = { it.id }) { alg ->
+                        AlgorithmListCard(alg, selected = false) { selectedAlgorithm = alg }
+                    }
+                }
+                else -> {
+                    item {
+                        Text(
+                            "اختر الاختصاص", fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                            color = brandInk(), modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                    }
+                    items(specialties, key = { it }) { spec ->
+                        val count = algorithms.count { it.specialty == spec }
+                        Card(
+                            onClick = { selectedSpecialty = spec },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    spec, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                                    color = brandInk(), modifier = Modifier.weight(1f)
+                                )
+                                Surface(
+                                    color = goldInk().copy(alpha = 0.14f),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text(
+                                        "$count خوارزمية", fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold, color = goldInk(),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
-
-            algorithmDetailItems(currentAlgorithm)
         }
     }
 }
+
+@Composable
+private fun AlgorithmListCard(
+    alg: ClinicalAlgorithmModel,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) MaroonPrimary else MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            alg.title.removePrefix("خوارزمية تدبير ").removePrefix("خوارزمية مقاربة "),
+            fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 20.sp,
+            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+        )
+    }
 }
 
 /**
@@ -265,7 +298,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.algorithmDetailItems(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(currentAlgorithm.guidelineSource, color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text(currentAlgorithm.specialty, color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(currentAlgorithm.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Spacer(modifier = Modifier.height(8.dp))
