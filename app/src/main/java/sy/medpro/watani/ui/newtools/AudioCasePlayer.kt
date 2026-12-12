@@ -177,7 +177,7 @@ private class AudioPlayerState(
         player.repeatMode = if (repeat) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }
 
-    fun setSpeed(value: Float) {
+    fun applySpeed(value: Float) {
         speed = value
         player.setPlaybackSpeed(value)
         saveSpeed(context, value)
@@ -355,7 +355,7 @@ private fun SpeedChips(theme: NewToolTheme, state: AudioPlayerState) {
                         if (selected) theme.accent else theme.surfaceVariant,
                         RoundedCornerShape(16.dp)
                     )
-                    .clickable { state.setSpeed(speed) }
+                    .clickable { state.applySpeed(speed) }
                     .padding(horizontal = 12.dp, vertical = 12.dp)
             ) {
                 Text(
