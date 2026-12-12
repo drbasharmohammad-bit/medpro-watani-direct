@@ -71,7 +71,7 @@ fun DrawerScreenScaffold(title: String, onBack: () -> Unit, content: @Composable
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopCenter
             ) {
-                Box(modifier = Modifier.widthIn(max = WidthBreakpoints.CONTENT_MAX).fillMaxSize() // tabletCardsRoomy: cap binds) {
+                Box(modifier = Modifier.widthIn(max = WidthBreakpoints.CONTENT_MAX).fillMaxSize()) {
                     content(padding)
                 }
             }
@@ -91,7 +91,7 @@ fun ProfileScreen(onBack: () -> Unit) {
         Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier =
-                Modifier.widthIn(max = 560.dp).fillMaxSize() // tabletCardsRoomy: cap binds.verticalScroll(rememberScrollState()).padding(16.dp).padding(
+                Modifier.widthIn(max = 560.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(
                     bottom = 16.dp
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -122,7 +122,7 @@ fun ActivationScreen(onBack: () -> Unit, onActivationChanged: () -> Unit = {}) {
         // Tablet 1.2.75: the activation form is capped at 560 dp
         // and centred instead of stretching across a tablet.
         Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-        Column(modifier = Modifier.widthIn(max = 560.dp).fillMaxSize() // tabletCardsRoomy: cap binds.padding(16.dp)) {
+        Column(modifier = Modifier.widthIn(max = 560.dp).fillMaxSize().padding(16.dp)) {
             ActivationStatusCard(isActivated = isActivated, statusMessage = statusMessage)
             Spacer(modifier = Modifier.height(20.dp))
             if (!isActivated) {
