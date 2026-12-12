@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 import sy.medpro.watani.data.OsceChecklistItem
 import sy.medpro.watani.data.OsceStation
-import sy.medpro.watani.ui.isExpandedWidth
+import sy.medpro.watani.ui.isWideWindow
 import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
@@ -76,7 +76,7 @@ internal fun OsceRunnerHeader(station: OsceStation, timeLeft: Int) {
             val secs = timeLeft % SECONDS_PER_MINUTE
             // Tablet 1.2.75: a bigger countdown on wide windows —
             // the student reads the remaining time at a glance.
-            val timerSize = if (isExpandedWidth()) 20.sp else 14.sp
+            val timerSize = if (isWideWindow()) 20.sp else 14.sp
             Text(
                 text = String.format(Locale.US, "%02d:%02d", mins, secs),
                 color = Color.White,
@@ -196,7 +196,7 @@ internal fun OsceRunnerColumn(runner: OsceRunnerState, onExit: () -> Unit) {
     ) {
         OsceRunnerHeader(station = runner.station, timeLeft = runner.timeLeft)
         Spacer(modifier = Modifier.height(14.dp))
-        if (!runner.submitted && isExpandedWidth()) {
+        if (!runner.submitted && isWideWindow()) {
             OsceRunnerExpanded(runner)
             return
         }

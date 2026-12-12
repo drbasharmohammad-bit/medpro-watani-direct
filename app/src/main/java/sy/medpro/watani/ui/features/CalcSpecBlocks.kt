@@ -36,7 +36,7 @@ import sy.medpro.watani.ui.clinical.clinicalScoreDefinitions
 import sy.medpro.watani.ui.clinical.evaluateCalcSpec
 import sy.medpro.watani.ui.clinical.evaluateScoreSpec
 import sy.medpro.watani.ui.clinical.scoreSpecIds
-import sy.medpro.watani.ui.isExpandedWidth
+import sy.medpro.watani.ui.isWideWindow
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 
@@ -182,7 +182,7 @@ private fun ScoreSpecBlock(spec: CalcSpec) {
         Text("قيّم البنود — اختر واحدًا لكل بند:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
         // Tablet 1.2.75: on expanded windows the items sit left and
         // the live result right, instead of one ~1088 dp column.
-        if (isExpandedWidth()) {
+        if (isWideWindow()) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     ScoreItemsList(def = def, values = values, selections = selections)
@@ -255,7 +255,7 @@ private fun NumericSpecBlock(spec: CalcSpec) {
 
     // Tablet 1.2.75: on expanded windows the inputs sit left and
     // the result right, instead of one ~1088 dp column.
-    if (isExpandedWidth()) {
+    if (isWideWindow()) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("جرّب بنفسك — أدخل القيم:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
@@ -318,7 +318,7 @@ internal fun NumericTextInput(
         // Tablet 1.2.75: a single-number field never needs ~1088 dp;
         // cap it at 520 dp (the review's accepted alternative to
         // two-fields-per-row, which lives in CalcNumericParts).
-        modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp),
+        modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         singleLine = true
     )

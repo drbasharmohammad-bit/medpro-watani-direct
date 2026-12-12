@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.isMediumWidth
+import sy.medpro.watani.ui.isWideWindow
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.lineColor
 
@@ -82,7 +83,7 @@ private fun ScoreResultCard(scoreText: String, band: String, action: String) {
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f)),
         border = BorderStroke(1.dp, lineColor()),
-        modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp)
+        modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("النتيجة: $scoreText", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = brandInk())
@@ -273,7 +274,7 @@ private fun GcsCalculator() {
                 motor ?: 0
             ) { motor = it }
         }
-        if (isMediumWidth()) {
+        if (isWideWindow()) { // tabletCardsRoomy: GCS three columns only on wide windows
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(modifier = Modifier.weight(1f)) { eyeGroup() }
                 Box(modifier = Modifier.weight(1f)) { verbalGroup() }

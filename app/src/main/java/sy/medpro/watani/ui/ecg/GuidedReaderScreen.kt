@@ -28,7 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.EcgEnvelope
-import sy.medpro.watani.ui.isExpandedWidth
+import sy.medpro.watani.ui.isWideWindow
 import sy.medpro.watani.data.EcgStripDto
 import sy.medpro.watani.ui.theme.brandInk
 
@@ -95,7 +95,7 @@ fun GuidedReaderScreen(
             // Tablet pass (1.2.5): at >=840 dp window width the
             // strips and the step panel sit side by side; narrower
             // windows keep the stacked phone order.
-            if (isExpandedWidth()) {
+            if (isWideWindow()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(
                         modifier = Modifier.weight(STRIP_COLUMN_WEIGHT),

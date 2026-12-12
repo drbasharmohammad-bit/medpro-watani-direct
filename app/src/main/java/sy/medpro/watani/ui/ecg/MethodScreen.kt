@@ -112,7 +112,7 @@ private fun MethodLessonDetail(
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().widthIn(max = WidthBreakpoints.READING_MAX)
+            modifier = Modifier.widthIn(max = WidthBreakpoints.READING_MAX).fillMaxSize()
                 .align(Alignment.TopCenter).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

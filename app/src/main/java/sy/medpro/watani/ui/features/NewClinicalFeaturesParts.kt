@@ -25,7 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import sy.medpro.watani.ui.isExpandedWidth
+import sy.medpro.watani.ui.isWideWindow
 import sy.medpro.watani.ui.clinical.calcCatalogCountOf
 import sy.medpro.watani.ui.theme.MaroonPrimary
 
@@ -50,7 +50,7 @@ internal fun AbgAnalyzerTab(inputs: AbgInputState) {
     // left and the interpretation card right, instead of
     // one stacked column — the student keeps the result
     // visible while moving a slider.
-    if (isExpandedWidth()) {
+    if (isWideWindow()) {
         Row(modifier = Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),

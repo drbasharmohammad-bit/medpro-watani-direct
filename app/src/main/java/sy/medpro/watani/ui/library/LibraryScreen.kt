@@ -251,7 +251,7 @@ internal fun LibrarySearchField(
             focusedTextColor = libInk(),
             unfocusedTextColor = libInk()
         ),
-        modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp)
+        modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()
     )
     }
 }

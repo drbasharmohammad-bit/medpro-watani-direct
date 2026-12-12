@@ -153,7 +153,7 @@ private fun FaDeckCardBlock(facts: FaDeckCardFacts) {
     // row) is capped at 640 dp and centred — one card no longer
     // stretches across an 880 dp reading column.
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-    Column(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
+    Column(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
     FaProgressBar(
         fraction = (facts.index + 1).toFloat() / facts.total.toFloat(),
         gold = true,

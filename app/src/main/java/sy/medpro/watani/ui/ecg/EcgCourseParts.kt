@@ -66,7 +66,7 @@ internal fun EcgSubScaffold(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentAlignment = Alignment.TopCenter
         ) {
-            Box(modifier = Modifier.fillMaxSize().widthIn(max = WidthBreakpoints.CONTENT_MAX)) {
+            Box(modifier = Modifier.widthIn(max = WidthBreakpoints.CONTENT_MAX).fillMaxSize()) {
                 content()
             }
         }

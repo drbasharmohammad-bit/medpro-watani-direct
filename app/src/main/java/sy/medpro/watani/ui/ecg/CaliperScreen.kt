@@ -33,7 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.EcgEnvelope
-import sy.medpro.watani.ui.isExpandedWidth
+import sy.medpro.watani.ui.isWideWindow
 import sy.medpro.watani.ui.theme.brandInk
 
 private const val QTC_PROLONGED_THRESHOLD_MS = 470
@@ -78,7 +78,7 @@ fun CaliperScreen(envelope: EcgEnvelope, onBack: () -> Unit) {
             // Tablet pass (1.2.5): at ≥840 dp window width the strip and
             // the QTc bench sit side by side; narrower windows keep the
             // stacked phone order. Width-keyed, never orientation-keyed.
-            if (isExpandedWidth()) {
+            if (isWideWindow()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(
                         modifier = Modifier.weight(STRIP_COLUMN_WEIGHT),

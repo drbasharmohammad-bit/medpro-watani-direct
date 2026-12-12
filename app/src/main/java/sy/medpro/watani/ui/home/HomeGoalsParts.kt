@@ -162,7 +162,7 @@ internal fun MyDayGoalsCardBody(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.TopCenter
     ) {
-        LibCard(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
+        LibCard(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 GoalRingHeader(
                     snapshot = facts.snapshot,

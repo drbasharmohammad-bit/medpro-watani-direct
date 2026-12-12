@@ -69,7 +69,7 @@ internal fun EcgCourseHome(
     // cannot be called from inside it.
     val mediumWidth = isMediumWidth()
     LazyColumn(
-        modifier = Modifier.fillMaxSize().widthIn(max = WidthBreakpoints.CONTENT_MAX),
+        modifier = Modifier.widthIn(max = WidthBreakpoints.CONTENT_MAX).fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

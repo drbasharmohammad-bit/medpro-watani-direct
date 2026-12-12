@@ -233,7 +233,7 @@ private fun UserCardEditor(
     // centred instead of stretching across a tablet.
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     Column(
-        modifier = Modifier.fillMaxSize().widthIn(max = 560.dp).verticalScroll(rememberScrollState()),
+        modifier = Modifier.widthIn(max = 560.dp).fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(

@@ -40,7 +40,7 @@ import sy.medpro.watani.data.ProcedureDto
 import sy.medpro.watani.ui.CenteredContent
 import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
-import sy.medpro.watani.ui.isExpandedWidth
+import sy.medpro.watani.ui.isWideWindow
 import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.skills.SkillsProgress
 import sy.medpro.watani.ui.theme.brandInk
@@ -281,7 +281,7 @@ private fun ProcedureOrderingTrainer(procedure: ProcedureDto, onDone: () -> Unit
     val trainer = remember(procedure.id) { ProcedureTrainerState(procedure) }
     LaunchedEffect(procedure.id) { trainer.resetTrainer() }
     // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
-    val expandedWidth = isExpandedWidth()
+    val expandedWidth = isWideWindow()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
