@@ -87,9 +87,7 @@ object WorkerActivationApi {
     private const val KEY_TOKEN = "activation_token"
     private const val KEY_EXPIRES_AT = "activation_expires_at"
 
-    /** The CODE's own expiry (owner order 2026-12-13): the only local
-     * end of activation besides the owner's manual device release.
-     * 0 = not learned yet (pre-fix installs); never the token expiry. */
+    /** Code expiry: only local end besides owner release; 0 = unknown. */
     private const val KEY_CODE_EXPIRES_AT = "code_expires_at"
     private const val KEY_DEVICE_UUID = "device_uuid_fallback"
 
