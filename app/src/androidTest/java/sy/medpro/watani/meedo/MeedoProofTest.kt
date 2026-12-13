@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -28,7 +29,10 @@ import sy.medpro.watani.ui.home.HomeDashboardScreen
 import sy.medpro.watani.ui.mascot.CatColor
 import sy.medpro.watani.ui.mascot.CatMascotHost
 import sy.medpro.watani.ui.mascot.CatMascotPrefs
+import sy.medpro.watani.ui.mascot.CatFigure
 import sy.medpro.watani.ui.mascot.CatMascotSettingsScreen
+import sy.medpro.watani.ui.mascot.CatState
+import sy.medpro.watani.ui.focus.FocusScreen
 import sy.medpro.watani.ui.quiz.QuizScreen
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.theme.WataniTheme
@@ -117,14 +121,27 @@ class MeedoProofTest {
         }
         composeRule.onNodeWithText("سلسلة دراستك", substring = true).assertIsDisplayed()
         composeRule.onAllNodesWithText("خمسة أيام", substring = true).onFirst().assertIsDisplayed()
+        // Owner orders 2026-12-13: no readiness card, no due-review
+        // card on home; goals compact with no ميدو inside.
+        assert(composeRule.onAllNodesWithText("جاهزيتك للامتحان الوطني", substring = true)
+            .fetchSemanticsNodes().isEmpty())
         Thread.sleep(900)
         shoot("meedo_1_home_streak.png")
 
         composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText("أنا ميدو ناطرتك", substring = true))
+            .performScrollToNode(hasText("أهدافي اليوم", substring = true))
         composeRule.waitForIdle()
         Thread.sleep(600)
-        shoot("meedo_2_daily_progress.png")
+        shoot("meedo_2_goals_compact.png")
+        // Expands on tap: the written-goals editor appears.
+        composeRule.onNodeWithText("توسيع", substring = true).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("أهداف اليوم المكتوبة", substring = true)
+            .assertIsDisplayed()
+        Thread.sleep(500)
+        shoot("meedo_2b_goals_expanded.png")
+        assert(composeRule.onAllNodesWithText("مراجعة مستحقة", substring = true)
+            .fetchSemanticsNodes().isEmpty())
 
         composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText("ميدو تقول لك", substring = true))
@@ -242,5 +259,99 @@ class MeedoProofTest {
         composeRule.onAllNodesWithText("يومان", substring = true).onFirst().assertIsDisplayed()
         Thread.sleep(900)
         shoot("meedo_7_girl.png")
+    }
+
+    @Test
+    fun meedoIdle_cryingWhiteTear_pressedNoRipple() {
+        seedStreak(days = 3)
+        composeRule.setContent {
+            WataniTheme(mode = ThemeMode.LIGHT) {
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                        .background(androidx.compose.ui.graphics.Color(0xFFFFF8F0)),
+                    contentAlignment = androidx.compose.ui.Alignment.Center
+                ) {
+                    CatFigure(
+                        color = CatColor.BROWN,
+                        state = CatState.STREAK,
+                        intensity = 0.6f,
+                        reduceMotion = false,
+                        modifier = Modifier.fillMaxSize(0.7f)
+                    )
+                }
+            }
+        }
+        Thread.sleep(1_200)
+        shoot("meedo_8_idle_breathing_tail.png")
+
+        composeRule.setContent {
+            WataniTheme(mode = ThemeMode.LIGHT) {
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                        .background(androidx.compose.ui.graphics.Color(0xFFFFF8F0)),
+                    contentAlignment = androidx.compose.ui.Alignment.Center
+                ) {
+                    CatFigure(
+                        color = CatColor.BROWN,
+                        state = CatState.COMFORT_3,
+                        intensity = 0.9f,
+                        reduceMotion = true,
+                        modifier = Modifier.fillMaxSize(0.7f)
+                    )
+                }
+            }
+        }
+        Thread.sleep(700)
+        shoot("meedo_9_crying_white_tear.png")
+
+        // Pressed on home: she reacts, no silver shadow / ripple
+        // behind her and the background does not change.
+        composeRule.setContent {
+            WataniTheme(mode = ThemeMode.LIGHT) {
+                HomeDashboardScreen(manifestVersion = null)
+            }
+        }
+        composeRule.onNodeWithContentDescription("ميدو، سلسلة أيام الدراسة")
+            .assertIsDisplayed()
+            .performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(500)
+        shoot("meedo_10_pressed_no_shadow.png")
+    }
+
+    @Test
+    fun focusHistory_savedSubjectSectionMinutes() {
+        seedStreak(days = 2)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        // Seed one honestly-saved session through the real codec +
+        // the engine's own prefs file, then restore via init.
+        val record = sy.medpro.watani.data.FocusSessionRecord(
+            endedAtMs = System.currentTimeMillis(),
+            subject = "القلبية",
+            section = "قصور القلب",
+            minutes = 25,
+            plannedMinutes = 25,
+            completed = true
+        )
+        context.getSharedPreferences("watani_focus_timer", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putString(
+                "session_history_json",
+                sy.medpro.watani.data.FocusHistoryCodec.encode(listOf(record))
+            )
+            .apply()
+        sy.medpro.watani.data.FocusTimerEngine.init(context)
+        composeRule.setContent {
+            WataniTheme(mode = ThemeMode.LIGHT) { FocusScreen() }
+        }
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText("تاريخ الجلسات", substring = true))
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("القلبية — قصور القلب", substring = true)
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("25 دقيقة — جلسة مكتملة", substring = true)
+            .assertIsDisplayed()
+        Thread.sleep(600)
+        shoot("meedo_11_focus_history.png")
     }
 }

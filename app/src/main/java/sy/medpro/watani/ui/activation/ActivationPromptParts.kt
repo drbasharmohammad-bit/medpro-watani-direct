@@ -57,7 +57,7 @@ internal fun ActivationSheetHeader(onClose: () -> Unit) {
             Text(
                 "Med Pro",
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                fontSize = 21.sp, color = libHeading(), lineHeight = 28.sp
+                fontSize = 21.sp, color = libHeading(), lineHeight = 31.sp
             )
         }
         LibIconButton(

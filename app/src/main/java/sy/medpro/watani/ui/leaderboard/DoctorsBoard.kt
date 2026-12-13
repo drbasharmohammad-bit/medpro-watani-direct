@@ -359,7 +359,7 @@ private fun DoctorsTeamCard(
                         fontSize = 36.sp,
                         fontWeight = FontWeight.Black,
                         color = pointsColor,
-                        lineHeight = 40.sp
+                        lineHeight = 48.sp
                     )
                     Text("نقطة", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = nameColor.copy(alpha = 0.7f))
                 }

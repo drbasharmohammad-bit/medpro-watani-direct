@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.ClinicalCaseDto
@@ -67,7 +68,8 @@ Card(
             text = caseItem.listPreviewText(),
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-            maxLines = 2
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -111,6 +113,8 @@ private fun CaseListCardHeaderRow(caseItem: ClinicalCaseDto) {
                 color = goldInk(),
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
+                lineHeight = 17.sp,
+                softWrap = false,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
         }
@@ -126,8 +130,9 @@ private fun CaseListCardTitleRow(caseItem: ClinicalCaseDto, locked: Boolean) {
             text = caseItem.title ?: "حالة سريرية إسعافية",
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
+            lineHeight = 25.sp,
             color = brandInk(),
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).padding(top = 2.dp)
         )
         if (locked) {
             Spacer(modifier = Modifier.width(6.dp))

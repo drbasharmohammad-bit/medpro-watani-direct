@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import sy.medpro.watani.notify.FocusSessionService
 import sy.medpro.watani.notify.StudyNotifications
@@ -32,6 +33,77 @@ enum class FocusPhase { FOCUS, BREAK }
 
 enum class FocusEvent { NONE, FOCUS_DONE, BREAK_DONE }
 
+/**
+ * One saved study session (owner order 2026-12-13): WHAT was
+ * studied (subject + optional section/topic) and HOW LONG, kept
+ * honestly on the student's device — never just «درس».
+ */
+data class FocusSessionRecord(
+    val endedAtMs: Long,
+    val subject: String,
+    val section: String?,
+    val minutes: Int,
+    val plannedMinutes: Int,
+    val completed: Boolean
+)
+
+/** Pure JSON codec for the saved session history (unit-tested
+ * save/restore round-trip; newest first, capped). */
+object FocusHistoryCodec {
+    const val MAX_RECORDS = 200
+
+    fun encode(records: List<FocusSessionRecord>): String {
+        val array = JSONArray()
+        records.take(MAX_RECORDS).forEach { r ->
+            array.put(
+                JSONObject()
+                    .put("endedAtMs", r.endedAtMs)
+                    .put("subject", r.subject)
+                    .put("section", r.section ?: JSONObject.NULL)
+                    .put("minutes", r.minutes)
+                    .put("plannedMinutes", r.plannedMinutes)
+                    .put("completed", r.completed)
+            )
+        }
+        return array.toString()
+    }
+
+    fun decode(json: String?): List<FocusSessionRecord> {
+        if (json.isNullOrBlank()) return emptyList()
+        val out = mutableListOf<FocusSessionRecord>()
+        try {
+            val array = JSONArray(json)
+            for (i in 0 until array.length()) {
+                val o = array.optJSONObject(i) ?: continue
+                val minutes = o.optInt("minutes", 0)
+                if (minutes <= 0) continue
+                out.add(
+                    FocusSessionRecord(
+                        endedAtMs = o.optLong("endedAtMs", 0L),
+                        subject = o.optString("subject", "دراسة عامة")
+                            .takeIf { it.isNotBlank() } ?: "دراسة عامة",
+                        section = if (o.isNull("section")) null
+                        else o.optString("section", "").takeIf { it.isNotBlank() },
+                        minutes = minutes,
+                        plannedMinutes = o.optInt("plannedMinutes", minutes),
+                        completed = o.optBoolean("completed", false)
+                    )
+                )
+            }
+        } catch (_: Exception) {
+            return emptyList()
+        }
+        return out.take(MAX_RECORDS)
+    }
+
+    /** Prepend a finished session, newest first, capped. */
+    fun prepend(
+        records: List<FocusSessionRecord>,
+        record: FocusSessionRecord
+    ): List<FocusSessionRecord> =
+        (listOf(record) + records).take(MAX_RECORDS)
+}
+
 /** حالة محرك مؤقت التركيز المشترك الوحيد بالتطبيق. */
 data class FocusTimerState(
     val mode: FocusMode = FocusMode.CLASSIC,
@@ -41,6 +113,10 @@ data class FocusTimerState(
     val isRunning: Boolean = false,
     /** مادة الجلسة الحالية/الأخيرة كما اختارها الطالب عند البدء. */
     val subject: String? = null,
+    /** قسم/موضوع الجلسة الحالية كما كتبه الطالب (اختياري). */
+    val section: String? = null,
+    /** تاريخ الجلسات المحفوظ على الجهاز، الأحدث أولاً. */
+    val history: List<FocusSessionRecord> = emptyList(),
     val sessionsToday: Int = 0,
     /** دقائق التركيز المنجزة اليوم / آخر 7 أيام (من سجل المحرك). */
     val minutesToday: Int = 0,
@@ -139,6 +215,8 @@ object FocusTimerEngine {
     private const val KEY_CUSTOM_BREAK = "custom_break_min"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
     private const val KEY_LAST_SUBJECT = "last_subject"
+    private const val KEY_LAST_SECTION = "last_section"
+    private const val KEY_HISTORY_JSON = "session_history_json"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -172,6 +250,8 @@ object FocusTimerEngine {
             .coerceIn(1, CUSTOM_BREAK_MAX_MINUTES)
         val keepOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
         val lastSubject = prefs.getString(KEY_LAST_SUBJECT, null)
+        val lastSection = prefs.getString(KEY_LAST_SECTION, null)
+        val history = FocusHistoryCodec.decode(prefs.getString(KEY_HISTORY_JSON, null))
 
         if (loadedDate != today) {
             val storedDate = prefs.getString(KEY_SESSIONS_DATE, null)
@@ -184,14 +264,20 @@ object FocusTimerEngine {
             loadedDate = today
             _state.value = freshDayState(
                 _state.value,
-                FocusInitSettings(mode, customFocus, customBreak, keepOn, lastSubject),
+                FocusInitSettings(mode, customFocus, customBreak, keepOn, lastSubject, lastSection, history),
                 FocusDayData(sessions, minutesByDate, subjectMinutesToday, today)
             )
         } else {
             // نفس اليوم: حدّث الإعدادات الخفيفة فقط إن تغيّرت من شاشة أخرى.
             val current = _state.value
-            if (current.mode != mode || current.keepScreenOn != keepOn) {
-                _state.value = current.copy(mode = mode, keepScreenOn = keepOn)
+            if (current.mode != mode || current.keepScreenOn != keepOn ||
+                (current.history.isEmpty() && history.isNotEmpty())
+            ) {
+                _state.value = current.copy(
+                    mode = mode,
+                    keepScreenOn = keepOn,
+                    history = if (current.history.isEmpty()) history else current.history
+                )
             }
         }
     }
@@ -244,7 +330,7 @@ object FocusTimerEngine {
 
     /** بدء جلسة تركيز جديدة بمادة مختارة (من الشاشة الغامرة). */
     @Synchronized
-    fun startSession(context: Context, subject: String?) {
+    fun startSession(context: Context, subject: String?, section: String? = null) {
         init(context)
         val current = _state.value
         if (current.isRunning) return
@@ -255,6 +341,7 @@ object FocusTimerEngine {
             phaseTotalSec = total,
             isRunning = true,
             subject = subject?.takeIf { it.isNotBlank() } ?: current.subject,
+            section = section?.trim()?.takeIf { it.isNotEmpty() },
             lastEvent = FocusEvent.NONE
         )
         appContext?.let { ctx -> persistFocusSettings(ctx, _state.value) }
@@ -310,6 +397,16 @@ object FocusTimerEngine {
                 subjectMinutesToday = outcome.subjectMinutesToday
                 loadedDate = outcome.loadedDate
                 _state.value = outcome.state
+                appendHistory(
+                    FocusSessionRecord(
+                        endedAtMs = System.currentTimeMillis(),
+                        subject = current.subject?.takeIf { it.isNotBlank() } ?: "دراسة عامة",
+                        section = current.section,
+                        minutes = elapsedSec / FOCUS_SECONDS_PER_MINUTE,
+                        plannedMinutes = current.phaseTotalSec / FOCUS_SECONDS_PER_MINUTE,
+                        completed = false
+                    )
+                )
             }
         }
         val total = focusSec(current.mode, current.customFocusMin)
@@ -354,6 +451,15 @@ object FocusTimerEngine {
         FocusSessionService.sync(context)
     }
 
+    /** حفظ جلسة منتهية في التاريخ المحفوظ (مادة/قسم/دقائق). */
+    private fun appendHistory(record: FocusSessionRecord) {
+        val updated = FocusHistoryCodec.prepend(_state.value.history, record)
+        _state.value = _state.value.copy(history = updated)
+        appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit()
+            ?.putString(KEY_HISTORY_JSON, FocusHistoryCodec.encode(updated))
+            ?.apply()
+    }
+
     /** انتقال المرحلة عند بلوغ الصفر (يُستدعى داخل القفل). */
     private fun onPhaseCompleteLocked(current: FocusTimerState) {
         val ctx = appContext
@@ -381,6 +487,16 @@ object FocusTimerEngine {
                     isRunning = true,
                     lastEvent = FocusEvent.FOCUS_DONE,
                     lastEventAt = now
+                )
+                appendHistory(
+                    FocusSessionRecord(
+                        endedAtMs = now,
+                        subject = current.subject?.takeIf { it.isNotBlank() } ?: "دراسة عامة",
+                        section = current.section,
+                        minutes = focusMinutes,
+                        plannedMinutes = focusMinutes,
+                        completed = true
+                    )
                 )
                 appContext?.let { ctx -> minutesByDate = persistFocusStats(ctx, minutesByDate, subjectMinutesToday, _state.value.sessionsToday) }
                 if (ctx != null) {
@@ -490,7 +606,9 @@ internal data class FocusInitSettings(
     val customFocusMin: Int,
     val customBreakMin: Int,
     val keepScreenOn: Boolean,
-    val lastSubject: String?
+    val lastSubject: String?,
+    val lastSection: String? = null,
+    val history: List<FocusSessionRecord> = emptyList()
 )
 
 /** حالة اليوم الجديد عند init: الجلسات/الدقائق المحفوظة تُطوى في
@@ -521,6 +639,8 @@ private fun freshDayState(
         customBreakMin = settings.customBreakMin,
         keepScreenOn = settings.keepScreenOn,
         subject = current.subject ?: settings.lastSubject,
+        section = current.section ?: settings.lastSection,
+        history = if (current.history.isEmpty()) settings.history else current.history,
         sessionsToday = sessions,
         minutesToday = minutesByDate[today] ?: 0,
         minutesWeek = FocusStatsMath.weekTotal(minutesByDate, LocalDate.now()),
@@ -562,6 +682,7 @@ private fun persistFocusSettings(ctx: Context, s: FocusTimerState) {
         .putInt("custom_break_min", s.customBreakMin)
         .putBoolean("keep_screen_on", s.keepScreenOn)
         .putString("last_subject", s.subject)
+        .putString("last_section", s.section)
         .apply()
 }
 

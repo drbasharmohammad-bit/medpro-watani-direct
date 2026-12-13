@@ -187,7 +187,7 @@ internal fun LabQuizResultCard(
                 fontWeight = FontWeight.Bold, fontSize = 15.sp,
                 color = if (selectedOption == current.correctIndex) successInk() else MaterialTheme.colorScheme.error
             )
-            Text(current.explanation, fontSize = 13.sp, lineHeight = 20.sp)
+            Text(current.explanation, fontSize = 13.sp, lineHeight = 22.sp)
         }
     }
     Button(

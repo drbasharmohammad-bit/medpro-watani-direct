@@ -153,6 +153,7 @@ fun DavidsonChapterScreen(
                 fontWeight = FontWeight.Bold,
                 color = brandInk(),
                 maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -431,7 +432,8 @@ internal fun DavHero(
                             strings.stoppedAtWord + ": " + stopLabel,
                             color = davMuted(),
                             fontSize = 12.sp,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
                     }
                 }

@@ -296,7 +296,8 @@ private fun BottomBarRail(state: BottomBarState, onSelectTab: (AppTab) -> Unit) 
                             else -> MaterialTheme.colorScheme.onSurface
                         },
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 },
                 alwaysShowLabel = true

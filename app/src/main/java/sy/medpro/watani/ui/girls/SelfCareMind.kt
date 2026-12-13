@@ -77,7 +77,8 @@ private fun GratitudeSection() {
             onValueChange = { draft = it.take(SelfCareJournalStore.GRATITUDE_MAX_CHARS) },
             label = { Text("اليوم كان حلواً لأن…") },
             modifier = Modifier.fillMaxWidth(),
-            maxLines = 3
+            maxLines = 3,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
         Spacer(modifier = Modifier.height(10.dp))
         Button(

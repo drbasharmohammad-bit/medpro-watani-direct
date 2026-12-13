@@ -102,13 +102,15 @@ private fun GradeButton(
                 label,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
             interval?.let {
                 Text(
                     it,
                     fontSize = 10.5.sp,
                     maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     color = LocalContentColor.current.copy(alpha = 0.85f)
                 )
             }

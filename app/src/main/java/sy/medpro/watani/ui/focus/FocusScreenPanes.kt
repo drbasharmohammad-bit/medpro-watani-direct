@@ -108,7 +108,9 @@ internal fun FocusLandscapePane(
                     selectedSubject = selectedSubject,
                     onSubjectSelected = callbacks.onSubjectSelected,
                     startEarly = true,
-                    onStart = callbacks.onStart
+                    onStart = callbacks.onStart,
+                    sectionText = callbacks.sectionText,
+                    onSectionChange = callbacks.onSectionChange
                 )
             } else {
                 FocusRunningControls(state = state, context = context)
@@ -153,7 +155,9 @@ internal fun FocusPortraitPane(
                 selectedSubject = selectedSubject,
                 onSubjectSelected = callbacks.onSubjectSelected,
                 startEarly = false,
-                onStart = callbacks.onStart
+                onStart = callbacks.onStart,
+                sectionText = callbacks.sectionText,
+                onSectionChange = callbacks.onSectionChange
             )
         } else {
             FocusRunningControls(state = state, context = context)

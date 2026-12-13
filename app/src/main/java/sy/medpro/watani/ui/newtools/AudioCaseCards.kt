@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -254,7 +256,12 @@ private fun AudioCaseCard(
                             color = theme.paperText,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
-                            lineHeight = 22.sp
+                            // Owner screenshot 2026-12-13: title
+                            // tops were shaved («Vomiting, Thirst
+                            // and Deep Breathing») — generous line
+                            // height + a breath of top padding.
+                            lineHeight = 25.sp,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                         case.specialty?.let { specialty ->
                             Spacer(modifier = Modifier.height(5.dp))
@@ -262,7 +269,8 @@ private fun AudioCaseCard(
                                 text = specialty,
                                 color = theme.accent,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp
                             )
                         }
                     }
@@ -289,7 +297,9 @@ private fun AudioCaseCard(
                             text = "محلولة — أفضل نقاطك $bestPoints",
                             color = theme.paperText,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                     }
                 }
@@ -305,16 +315,21 @@ private fun AudioCaseCard(
 }
 
 /** Duration · investigations · points · audio-on-device, as quiet meta. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AudioCaseMetaRow(
     theme: NewToolTheme,
     case: ToolCaseDto,
     audioDownloaded: Boolean
 ) {
+    // FlowRow, never a squeezing Row (owner screenshot
+    // 2026-12-13): «100 نقطة» broke letter-by-letter vertically
+    // when the row ran out of width. Each meta item now wraps
+    // whole to the next line instead of being crushed.
     Column {
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             val duration = AudioCaseLogic.formatDurationSec(case.audio?.durationSec)
             if (duration.isNotEmpty()) {
@@ -356,6 +371,6 @@ private fun MetaItem(
             modifier = Modifier.size(16.dp)
         )
         Spacer(modifier = Modifier.width(5.dp))
-        Text(text = label, color = theme.mutedOnDark, fontSize = 12.sp)
+        Text(text = label, color = theme.mutedOnDark, fontSize = 12.sp, lineHeight = 18.sp)
     }
 }

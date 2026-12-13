@@ -25,14 +25,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Timer
@@ -52,8 +49,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,18 +62,13 @@ import sy.medpro.watani.ui.CenteredContent
 import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.share.shareTipAsImage
-import androidx.compose.ui.draw.shadow
 import sy.medpro.watani.ui.library.LibAppLogo
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.library.LibColors
-import sy.medpro.watani.ui.library.LibGoldBar
 import sy.medpro.watani.ui.library.libScreenBackground
 import sy.medpro.watani.ui.library.libHeading
 import sy.medpro.watani.ui.library.libMuted
 import sy.medpro.watani.ui.theme.FallingPetals
-import sy.medpro.watani.ui.theme.GirlAccent
-import sy.medpro.watani.ui.theme.GirlIvory
-import sy.medpro.watani.ui.theme.GirlSoftText
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.SmallRose
 import sy.medpro.watani.ui.theme.ThmanyahFontFamily
@@ -91,7 +81,7 @@ import sy.medpro.watani.ui.theme.wataniGirlTheme
 // Its seven parameters are the hub's wiring — the manifest version
 // plus one callback per destination, all defaulted — grouping them
 // would hide the call sites' intent.
-@Suppress("LongMethod", "LongParameterList")
+@Suppress("LongMethod", "LongParameterList", "UnusedParameter")
 @Composable
 fun HomeDashboardScreen(
     manifestVersion: String?,
@@ -122,12 +112,6 @@ fun HomeDashboardScreen(
     }
 
     val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
-    // Readiness for the hero bar: with no answers yet the bar keeps
-    // its small seed value and the percent label shows a dash.
-    val totalAns = stats.totalAnswered
-    val totalCor = stats.totalCorrect
-    val accuracy = if (totalAns == 0) 0 else (totalCor * PERCENT_FACTOR) / totalAns
-    val progressVal = if (totalAns == 0) PROGRESS_FLOOR_FRACTION else (totalCor.toFloat() / totalAns.toFloat()).coerceIn(PROGRESS_FLOOR_FRACTION, 1f)
 
     // Girl mode (1.2.66): the falling petals live ONLY on this home
     // dashboard (the doctor's scope — they stop on every study
@@ -142,7 +126,6 @@ fun HomeDashboardScreen(
     // support, focus + review) while phones keep the single column
     // — each card's body is written once, here.
     val expandedHome = isExpandedWidth()
-    val hasReviewDue = stats.savedMistakes.size + stats.wrongFlashcardIds.size > 0
     val countdownSlot: @Composable () -> Unit = {
         ExamCountdownCard()
     
@@ -210,42 +193,6 @@ fun HomeDashboardScreen(
     val selfCareSlot: @Composable () -> Unit = {
         SelfCareHomeCard(onClick = { onOpenSelfCare() })
     }
-    val reviewSlot: @Composable () -> Unit = {
-            val reviewAccent = LibColors.Maroon
-            val reviewCount = stats.savedMistakes.size + stats.wrongFlashcardIds.size
-            LibCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.FactCheck, contentDescription = null, tint = brandInk(), modifier = Modifier.size(22.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("مراجعة مستحقة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = girlText(
-                            girl,
-                            "لديكِ $reviewCount عنصرًا بانتظار المراجعة: " +
-                                "${stats.savedMistakes.size} من الأخطاء المحفوظة و${stats.wrongFlashcardIds.size} من البطاقات الخاطئة.",
-                            "لديك $reviewCount عنصرًا بانتظار المراجعة: " +
-                                "${stats.savedMistakes.size} من الأخطاء المحفوظة و${stats.wrongFlashcardIds.size} من البطاقات الخاطئة."
-                        ),
-                        fontSize = 13.sp,
-                        lineHeight = 20.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = onOpenReviewDue,
-                        colors = ButtonDefaults.buttonColors(containerColor = reviewAccent),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth().height(46.dp)
-                    ) {
-                        Text(girlText(girl, "ابدئي المراجعة", "ابدأ المراجعة"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    }
-                }
-            }
-        
-    }
     Box(modifier = Modifier.fillMaxSize()) {
     CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
     LazyColumn(
@@ -286,20 +233,9 @@ fun HomeDashboardScreen(
             sy.medpro.watani.ui.mascot.MeedoStreakCard(dailyActivity = stats.dailyActivity)
         }
 
-        if (expandedHome) {
-            item {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max) // tabletCardsRoomy: equal-height pair
-                ) {
-                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) { countdownSlot() }
-                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) { HomeReadinessCard(girl, totalAns, accuracy, progressVal) }
-                }
-            }
-        } else {
-            item { countdownSlot() }
-            item { HomeReadinessCard(girl, totalAns, accuracy, progressVal) }
-        }
+        // Owner order 2026-12-13: the «جاهزيتك للامتحان الوطني»
+        // card is removed from home entirely; countdown stands alone.
+        item { countdownSlot() }
 
         roseDividerItem(girl)
 
@@ -347,24 +283,9 @@ item {
             }
         }
 
-        if (hasReviewDue) {
-            if (expandedHome) {
-                item {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)
-                    ) {
-                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) { HomeFocusCard(onOpenFocusTimer) }
-                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) { reviewSlot() }
-                    }
-                }
-            } else {
-                item { HomeFocusCard(onOpenFocusTimer) }
-                item { reviewSlot() }
-            }
-        } else {
-            item { HomeFocusCard(onOpenFocusTimer) }
-        }
+        // Owner order 2026-12-13: «المراجعة المستحقة» is removed
+        // from home (it stays reachable from its own tools entry).
+        item { HomeFocusCard(onOpenFocusTimer) }
 
 item {
             LibCard(modifier = Modifier.fillMaxWidth()) {
@@ -403,7 +324,6 @@ item {
         // بطاقة الدعم النفسي — أول عنصر بعد عدّاد الامتحان: رسالة اليوم
         // من بنك الدعم v2 بتدوير epochDay، مع تقديم يدوي وقلب مفضلة.
         // بطاقة البومودورو: العدّاد الحي من محرك المؤقت المشترك نفسه.
-        // بطاقة المراجعة المستحقة — شرطية: لا تُرسم عند صفر العناصر.
 }
     }
     if (girl && !reduceMotion && !homeListState.isScrollInProgress) {
@@ -428,89 +348,6 @@ private fun TipsDescription(girl: Boolean, expanded: Boolean) {
         maxLines = if (expanded) Int.MAX_VALUE else 2,
         overflow = TextOverflow.Ellipsis
     )
-}
-
-/** The readiness home card: «continue where you stopped»,
- * the answered count and the progress bar with its percent. */
-@Composable
-private fun HomeReadinessCard(girl: Boolean, totalAns: Int, accuracy: Int, progressVal: Float) {
-    // Readiness — compact card (1.2.51, doctor's device
-    // report: the hero block shouted over the whole home).
-    // SAME content as the old hero, proportional size:
-    // the continue state («تابع من حيث توقفت» + play), the
-    // answered-question count, and the progress bar with
-    // its percent. The decorative gold chip is gone — one
-    // accent moment per card, not three competing ones.
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(4.dp, RoundedCornerShape(20.dp), clip = false)
-            .clip(RoundedCornerShape(20.dp))
-            // Girl (models): a light translucent-white
-            // card with maroon ink, not the maroon hero.
-            .readinessBackground(girl)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-    ) {
-        Column {
-            HomeReadinessHeader(girl, totalAns)
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LibGoldBar(
-                    fraction = progressVal,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = if (totalAns == 0) "—" else "$accuracy%",
-                    color = girlColor(girl, LibColors.Maroon, LibColors.GoldSoft),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
-            }
-        }
-    }
-}
-
-/** The readiness card's header row: the «continue» texts and the play circle. */
-@Composable
-private fun HomeReadinessHeader(girl: Boolean, totalAns: Int) {
-Row(verticalAlignment = Alignment.CenterVertically) {
-    Column(modifier = Modifier.weight(1f)) {
-        Text(
-            text = girlText(girl, "تابعي من حيث توقفتِ", "تابع من حيث توقفت"),
-            color = girlColor(girl, GirlAccent, LibColors.GoldSoft),
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp
-        )
-        Text(
-            text = girlText(girl, "جاهزيتكِ للامتحان الوطني", "جاهزيتك للامتحان الوطني"),
-            fontFamily = NotoKufiFontFamily,
-            color = girlColor(girl, LibColors.Maroon, Color.White),
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = readinessSubText(girl, totalAns),
-            color = girlColor(girl, GirlSoftText, Color.White.copy(alpha = 0.85f)),
-            fontSize = 12.sp
-        )
-    }
-    Spacer(modifier = Modifier.width(12.dp))
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .playCircleBackground(girl),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            Icons.Default.PlayArrow,
-            contentDescription = null,
-            tint = girlColor(girl, GirlIvory, LibColors.MaroonDeep),
-            modifier = Modifier.size(24.dp)
-        )
-    }
-}
 }
 
 /** The «support message of the day» home card: today's message
@@ -722,6 +559,7 @@ internal fun HomeBrandHeader(displayName: String) {
                 lineHeight = 26.sp,
                 color = libHeading(),
                 maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 softWrap = false
             )
             if (girl) {

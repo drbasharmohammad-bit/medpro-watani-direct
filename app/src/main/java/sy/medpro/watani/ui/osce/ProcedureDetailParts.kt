@@ -85,11 +85,11 @@ internal fun ProcedureSourcesCard(procedure: ProcedureDto) {
             Text("المصادر", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
             Spacer(modifier = Modifier.height(6.dp))
             procedure.sources?.forEach { src ->
-                Text("• ${src.name ?: ""}", fontSize = 12.sp, lineHeight = 18.sp)
+                Text("• ${src.name ?: ""}", fontSize = 12.sp, lineHeight = 21.sp)
             }
             if (!procedure.sourceNote.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(procedure.sourceNote, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f), lineHeight = 18.sp)
+                Text(procedure.sourceNote, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f), lineHeight = 21.sp)
             }
         }
     }

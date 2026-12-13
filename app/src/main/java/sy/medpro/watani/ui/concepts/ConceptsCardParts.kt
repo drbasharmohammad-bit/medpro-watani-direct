@@ -139,7 +139,7 @@ internal fun RowScope.ConceptTopicRowTexts(unit: ConceptUnitDto) {
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
             color = sy.medpro.watani.ui.library.libInk(),
-            lineHeight = 20.sp
+            lineHeight = 22.sp
         )
         val counts = listOfNotNull(
             unit.watani?.let { "البنك: $it" },

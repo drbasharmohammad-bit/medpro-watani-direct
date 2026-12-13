@@ -94,7 +94,7 @@ fun CoursesEntryCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     "$coursesCount كورس — حمّل الكورس وادرسه بلا إنترنت",
-                    fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f), lineHeight = 17.sp
+                    fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f), lineHeight = 23.sp
                 )
             }
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = GoldAccent, modifier = Modifier.size(22.dp))
@@ -141,12 +141,12 @@ private fun CourseCard(course: Course, onClick: () -> Unit) {
                 Text(course.title ?: "", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
                 if (!course.description.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(course.description ?: "", fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f), lineHeight = 17.sp)
+                    Text(course.description ?: "", fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f), lineHeight = 23.sp)
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     "${course.lessons?.size ?: 0} درس" + if (locked) " — للمفعّلين" else "",
-                    fontSize = 12.sp, color = GoldAccent, lineHeight = 17.sp
+                    fontSize = 12.sp, color = GoldAccent, lineHeight = 23.sp
                 )
             }
             if (locked) {

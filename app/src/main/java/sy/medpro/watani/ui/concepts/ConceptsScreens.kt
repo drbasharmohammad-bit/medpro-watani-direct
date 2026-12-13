@@ -670,7 +670,7 @@ private fun ConceptSubjectGridCard(
                 Text(
                     group.subject,
                     fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp, color = sy.medpro.watani.ui.library.libInk(), lineHeight = 20.sp,
+                    fontSize = 15.sp, color = sy.medpro.watani.ui.library.libInk(), lineHeight = 22.sp,
                     modifier = Modifier.weight(1f)
                 )
             }

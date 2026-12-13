@@ -15,13 +15,13 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -41,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
@@ -86,6 +85,21 @@ internal fun catFurColor(color: CatColor): Color = when (color) {
     CatColor.GRAY -> Color(0xFF7A7F89)
     CatColor.MAROON -> Color(0xFF7A2036)
     CatColor.BLUE -> Color(0xFF3375FE)
+}
+
+/**
+ * Tap on ميدو herself with NO ripple / press indication at all
+ * (owner order 2026-12-13): she moves, the screen and background
+ * never flash or change behind her.
+ */
+@Composable
+internal fun Modifier.meedoTap(onTap: () -> Unit): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    return this.clickable(
+        interactionSource = interaction,
+        indication = null,
+        onClick = onTap
+    )
 }
 
 /**
@@ -172,7 +186,7 @@ fun CatMascotHost(suppressed: Boolean = false, bottomPadding: Dp = 92.dp) {
                         reduceMotion = reduceMotion,
                         modifier = Modifier
                             .width(if (isTablet) CAT_WIDTH_TABLET else CAT_WIDTH_PHONE)
-                            .clickable {
+                            .meedoTap {
                                 brain.onEvent(
                                     CatEvent.Tapped, System.currentTimeMillis(), feminine = girl
                                 )?.let { presentation = it }
@@ -298,26 +312,30 @@ fun CatFigure(
         tiltDeg = 0f
         squash = 0f
     } else {
+        // Idle life (owner order 2026-12-13): while she stands she
+        // breathes, sways a little and her tail wags — light and
+        // continuous, never a constant hop. Only celebration hops.
         when (state) {
-            CatState.CELEBRATE, CatState.GIGGLE, CatState.STREAK -> {
-                bounceDp = -(6f + 12f * intensity) * hop
-                tiltDeg = (3f + 4f * intensity) * sin(phase)
-                squash = 0.06f * sin(phase * 2)
+            CatState.CELEBRATE, CatState.GIGGLE -> {
+                bounceDp = -(4f + 8f * intensity) * hop
+                tiltDeg = (2f + 3f * intensity) * sin(phase)
+                squash = 0.05f * sin(phase * 2)
             }
-            CatState.SMILE, CatState.WELCOME -> {
-                bounceDp = -(5f + 7f * intensity) * hop
-                tiltDeg = 3f * sin(phase)
-                squash = 0.04f * sin(phase * 2)
+            CatState.SMILE -> {
+                bounceDp = -2.5f * hop + 1f * sin(phase)
+                tiltDeg = 1.6f * sin(phase)
+                squash = 0.02f * sin(phase)
             }
             CatState.COMFORT_1, CatState.COMFORT_2, CatState.COMFORT_3 -> {
-                bounceDp = 2f * sin(phase)
-                tiltDeg = 4f + 2f * sin(phase)
-                squash = -0.03f
+                bounceDp = 1.2f * sin(phase)
+                tiltDeg = 3f + 1.2f * sin(phase)
+                squash = -0.015f + 0.012f * sin(phase)
             }
-            CatState.ENCOURAGE -> {
-                bounceDp = -6f * hop
-                tiltDeg = 2.5f * sin(phase)
-                squash = 0.03f * sin(phase * 2)
+            CatState.STREAK, CatState.WELCOME, CatState.ENCOURAGE -> {
+                // Standing idle: breathing + gentle sway only.
+                bounceDp = 1.4f * sin(phase)
+                tiltDeg = 1.3f * sin(phase)
+                squash = 0.018f * sin(phase)
             }
         }
     }
@@ -333,13 +351,9 @@ fun CatFigure(
                 transformOrigin = TransformOrigin(0.5f, 1f)
             }
     ) {
-        Image(
-            painter = painterResource(catDrawable(color)),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            colorFilter = ColorFilter.tint(Color.Black.copy(alpha = 0.16f)),
-            modifier = Modifier.fillMaxSize().offset(x = 1.dp, y = 2.dp)
-        )
+        // Her tail, drawn behind her and wagging while she stands
+        // (owner order). No shadow copy behind her, ever.
+        MeedoTail(color = color, phase = phase, reduceMotion = reduceMotion)
         Image(
             painter = painterResource(catDrawable(color)),
             contentDescription = null,
@@ -358,10 +372,35 @@ fun CatFigure(
 }
 
 private fun cycleMs(state: CatState): Int = when (state) {
-    CatState.CELEBRATE, CatState.GIGGLE -> 620
-    CatState.SMILE, CatState.WELCOME, CatState.STREAK -> 760
-    CatState.ENCOURAGE -> 900
-    CatState.COMFORT_1, CatState.COMFORT_2, CatState.COMFORT_3 -> 1_600
+    CatState.CELEBRATE, CatState.GIGGLE -> 700
+    CatState.SMILE -> 1_600
+    // Standing idle breathes slowly; comfort slower still.
+    CatState.WELCOME, CatState.STREAK, CatState.ENCOURAGE -> 3_200
+    CatState.COMFORT_1, CatState.COMFORT_2, CatState.COMFORT_3 -> 2_600
+}
+
+/** ميدو's wagging tail: a fur-coloured curve behind her body whose
+ * tip swings side to side; still under reduced motion. */
+@Composable
+private fun MeedoTail(color: CatColor, phase: Float, reduceMotion: Boolean) {
+    val fur = catFurColor(color)
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        val wag = if (reduceMotion) 0.25f else sin(phase * 2)
+        val base = Offset(w * 0.80f, h * 0.92f)
+        val mid = Offset(w * (0.97f + 0.015f * wag), h * 0.78f)
+        val tip = Offset(w * (0.93f + 0.045f * wag), h * (0.52f + 0.05f * wag))
+        val path = Path().apply {
+            moveTo(base.x, base.y)
+            quadraticBezierTo(mid.x, mid.y, tip.x, tip.y)
+        }
+        drawPath(
+            path, fur,
+            style = Stroke(width = w * 0.075f, cap = StrokeCap.Round)
+        )
+        drawCircle(color = Color.White.copy(alpha = 0.85f), radius = w * 0.032f, center = tip)
+    }
 }
 
 /**
@@ -381,7 +420,7 @@ private fun MeedoFace(
     val fur = catFurColor(color)
     val ink = Color(0xFF3A2415)
     val gold = Color(0xFFD9A441)
-    val tearBlue = Color(0xFF5B8DEF)
+    val tearEdge = Color(0xFFBFE0F2)
     val blushPink = Color(0xFFF4A7B9)
     val bowPink = Color(0xFFF28BB4)
 
@@ -412,17 +451,51 @@ private fun MeedoFace(
             )
         }
 
-        // --- Eyelids: blink, happy squeeze, sad droop. Fur-coloured
-        // lids slide over the big eyes from the top.
+        // --- Eyes, drawn true over the artwork (owner order
+        // 2026-12-13 «عيون مضبوطة»): white, iris, pupil and a
+        // highlight, centred on the artwork's eye sockets, pupils
+        // drifting a little while she stands. Fur lids then slide
+        // over them to blink, squeeze in joy, or droop in sadness.
+        val lookX = if (reduceMotion) 0f else 0.012f * sin(phase)
+        val lookY = if (reduceMotion) 0f else 0.010f * sin(phase * 2)
+        listOf(0.365f, 0.635f).forEach { cx ->
+            val eyeW = w * 0.175f
+            val eyeH = h * 0.42f
+            val top = h * 0.42f - eyeH / 2
+            drawOval(
+                color = Color.White,
+                topLeft = Offset(w * cx - eyeW / 2, top),
+                size = Size(eyeW, eyeH)
+            )
+            val irisW = eyeW * 0.62f
+            val irisH = eyeH * 0.78f
+            val irisCx = w * (cx + lookX)
+            val irisCy = h * (0.43f + lookY)
+            drawOval(
+                color = Color(0xFF2A1A3E),
+                topLeft = Offset(irisCx - irisW / 2, irisCy - irisH / 2),
+                size = Size(irisW, irisH)
+            )
+            drawCircle(
+                color = Color.White,
+                radius = w * 0.020f,
+                center = Offset(irisCx - irisW * 0.18f, irisCy - irisH * 0.22f)
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.75f),
+                radius = w * 0.010f,
+                center = Offset(irisCx + irisW * 0.20f, irisCy + irisH * 0.18f)
+            )
+        }
         val lidDrop = when {
-            sad -> 0.38f + 0.08f * sin(phase)
-            happy && intensity > 0.75f -> 0.22f + 0.10f * abs(sin(phase))
-            else -> blink * 0.85f
-        }.coerceIn(0f, 0.9f)
+            sad -> 0.34f + 0.06f * sin(phase)
+            happy && intensity > 0.75f -> 0.20f + 0.08f * abs(sin(phase))
+            else -> blink * 0.92f
+        }.coerceIn(0f, 0.95f)
         if (lidDrop > 0.02f) {
             listOf(0.365f, 0.635f).forEach { cx ->
                 val eyeW = w * 0.185f
-                val eyeH = h * 0.46f
+                val eyeH = h * 0.44f
                 val top = h * 0.42f - eyeH / 2
                 drawArc(
                     color = fur,
@@ -546,13 +619,21 @@ private fun MeedoFace(
             }
         }
 
-        // --- One tear when comfort deepens (wrong streak 3+).
-        if (state == CatState.COMFORT_3) {
-            val slide = if (reduceMotion) 0.5f else (phase / (2 * Math.PI).toFloat()) % 1f
-            val cx = w * 0.30f
-            val top = h * (0.50f + 0.16f * slide)
-            val tw = w * 0.045f
-            val th = h * 0.20f
+        // --- A clear WHITE tear when she cries (owner order
+        // 2026-12-13): white fill, pale-blue edge and a highlight
+        // so it reads on every fur colour; small at comfort 2,
+        // larger and sliding at comfort 3.
+        if (state == CatState.COMFORT_2 || state == CatState.COMFORT_3) {
+            val deep = state == CatState.COMFORT_3
+            val slide = if (reduceMotion || !deep) {
+                0.35f
+            } else {
+                (phase / (2 * Math.PI).toFloat()) % 1f
+            }
+            val cx = w * 0.295f
+            val top = h * (0.52f + 0.14f * slide)
+            val tw = w * if (deep) 0.052f else 0.038f
+            val th = h * if (deep) 0.24f else 0.17f
             val path = Path().apply {
                 moveTo(cx, top)
                 quadraticBezierTo(cx + tw, top + th * 0.55f, cx + tw * 0.72f, top + th * 0.8f)
@@ -560,7 +641,16 @@ private fun MeedoFace(
                 quadraticBezierTo(cx - tw, top + th * 0.55f, cx, top)
                 close()
             }
-            drawPath(path, tearBlue.copy(alpha = 0.85f * (1f - slide * 0.5f)))
+            drawPath(path, Color.White.copy(alpha = 0.97f))
+            drawPath(
+                path, tearEdge,
+                style = Stroke(width = w * 0.008f, cap = StrokeCap.Round)
+            )
+            drawCircle(
+                color = tearEdge,
+                radius = w * 0.011f,
+                center = Offset(cx - tw * 0.30f, top + th * 0.68f)
+            )
         }
 
         // --- Female-doctors touch: a soft pink bow on her ear.
@@ -596,7 +686,7 @@ private fun MeedoFace(
 private fun blinkAmount(phase: Float): Float {
     val t = (phase / (2 * Math.PI).toFloat()) % 1f
     return when {
-        t in 0.78f..0.86f -> sin((t - 0.78f) / 0.08f * Math.PI.toFloat())
+        t in 0.80f..0.87f -> sin((t - 0.80f) / 0.07f * Math.PI.toFloat())
         else -> 0f
     }
 }

@@ -163,7 +163,7 @@ internal fun SubjectVideosHeader(
             Text(
                 subject.name ?: "موضوع",
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                fontSize = 21.sp, color = libHeading(), lineHeight = 28.sp
+                fontSize = 21.sp, color = libHeading(), lineHeight = 31.sp
             )
             Text(
                 if (bookletCount > 0) {

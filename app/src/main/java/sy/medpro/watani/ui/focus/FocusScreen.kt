@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -129,6 +131,7 @@ fun FocusScreen() {
     val state by FocusTimerEngine.state.collectAsStateWithLifecycle()
 
     var selectedSubject by remember { mutableStateOf(state.subject) }
+    var sectionText by remember { mutableStateOf(state.section ?: "") }
     LaunchedEffect(state.subject) {
         if (selectedSubject == null) selectedSubject = state.subject
     }
@@ -161,9 +164,11 @@ fun FocusScreen() {
     )
     val callbacks = FocusScreenCallbacks(
         onSubjectSelected = { selectedSubject = it },
+        sectionText = sectionText,
+        onSectionChange = { sectionText = it },
         onStart = {
             showMotivation = false
-            FocusTimerEngine.startSession(context, selectedSubject)
+            FocusTimerEngine.startSession(context, selectedSubject, sectionText)
         }
     )
 
@@ -213,6 +218,8 @@ internal data class FocusVisuals(
 /** The focus screen's two user actions (batch 5.7 holder). */
 internal class FocusScreenCallbacks(
     val onSubjectSelected: (String?) -> Unit,
+    val sectionText: String = "",
+    val onSectionChange: (String) -> Unit = {},
     val onStart: () -> Unit
 )
 
@@ -239,7 +246,7 @@ internal fun FocusTimerHero(state: FocusTimerState, isBreak: Boolean, progress: 
         if (state.subject != null && (state.isRunning || isBreak)) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = state.subject!!,
+                text = listOfNotNull(state.subject, state.section).joinToString(" — "),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
             )
@@ -359,7 +366,9 @@ internal fun FocusIdleSettings(
     selectedSubject: String?,
     onSubjectSelected: (String?) -> Unit,
     startEarly: Boolean,
-    onStart: () -> Unit
+    onStart: () -> Unit,
+    sectionText: String = "",
+    onSectionChange: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -397,6 +406,20 @@ internal fun FocusIdleSettings(
                 )
             }
         }
+        Spacer(modifier = Modifier.height(12.dp))
+        OutlinedTextField(
+            value = sectionText,
+            onValueChange = { onSectionChange(it.take(80)) },
+            label = { Text("القسم أو الموضوع (اختياري) — مثال: قصور القلب") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            "تُحفظ الجلسة على جهازك بالمادة والقسم وعدد الدقائق، وتظهر في تاريخ الجلسات أسفل الشاشة.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+        )
         if (!startEarly) {
             Spacer(modifier = Modifier.height(18.dp))
             FocusStartBlock(state = state, context = context, onStart = onStart)
@@ -438,7 +461,7 @@ internal fun FocusStartBlock(state: FocusTimerState, context: Context, onStart: 
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ),
             shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.fillMaxWidth().height(54.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
         ) {
             Text("بدء جلسة التركيز", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
@@ -458,7 +481,7 @@ internal fun FocusRunningControls(state: FocusTimerState, context: Context) {
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.height(52.dp)
+                modifier = Modifier.heightIn(min = 52.dp)
             ) {
                 Text(
                     if (state.isRunning) "إيقاف مؤقت" else "استئناف",
@@ -475,7 +498,7 @@ internal fun FocusRunningControls(state: FocusTimerState, context: Context) {
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.primary
                 ),
-                modifier = Modifier.height(52.dp)
+                modifier = Modifier.heightIn(min = 52.dp)
             ) {
                 Text(if (isBreak) "تخطي الاستراحة" else "إنهاء الجلسة", fontSize = 15.sp)
             }
@@ -535,6 +558,62 @@ internal fun FocusStats(state: FocusTimerState) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
+            }
+        }
+        FocusHistoryList(state)
+    }
+}
+
+/** Saved session history (owner order 2026-12-13): what was
+ * studied (subject — section), how long, when, completed or
+ * ended early. Read straight from the persisted records. */
+@Composable
+internal fun FocusHistoryList(state: FocusTimerState) {
+    Spacer(modifier = Modifier.height(16.dp))
+    Text(
+        "تاريخ الجلسات",
+        color = MaterialTheme.colorScheme.onBackground,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(modifier = Modifier.height(6.dp))
+    if (state.history.isEmpty()) {
+        Text(
+            "لا جلسات محفوظة بعد — أول جلسة تنهيها تُحفظ هنا بمادتها وقسمها ودقائقها.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+            modifier = Modifier.fillMaxWidth()
+        )
+        return
+    }
+    val dateFormat = remember {
+        java.text.SimpleDateFormat("d/M/yyyy — h:mm a", java.util.Locale("ar"))
+    }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        state.history.take(15).forEach { record ->
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(12.dp),
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Text(
+                        text = listOfNotNull(record.subject, record.section)
+                            .joinToString(" — "),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        text = "${record.minutes} دقيقة" +
+                            (if (record.completed) " — جلسة مكتملة" else " — أُنهيت مبكراً") +
+                            " · " + dateFormat.format(java.util.Date(record.endedAtMs)),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp
+                    )
+                }
             }
         }
     }

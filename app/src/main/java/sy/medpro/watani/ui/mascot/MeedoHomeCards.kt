@@ -2,7 +2,6 @@
 
 package sy.medpro.watani.ui.mascot
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -102,7 +101,7 @@ fun MeedoStreakCard(dailyActivity: Map<String, Int>, modifier: Modifier = Modifi
                 reduceMotion = meedo.reduceMotion,
                 modifier = Modifier
                     .width(92.dp)
-                    .clickable {
+                    .meedoTap {
                         val now = System.currentTimeMillis()
                         tapCount = if (now - lastTapAt <= CatMascotBrain.TAP_WINDOW_MS) {
                             tapCount % CatMascotBrain.MAX_TAPS + 1
@@ -133,58 +132,6 @@ fun MeedoStreakCard(dailyActivity: Map<String, Int>, modifier: Modifier = Modifi
                 )
             }
         }
-    }
-}
-
-/**
- * ميدو inside the daily-progress section: her icon and a bubble
- * line about today's progress, in the feminine in female-doctors
- * mode. Renders nothing when she is turned off.
- */
-@Composable
-fun MeedoDailyProgressRow(doneToday: Int, goal: Int, modifier: Modifier = Modifier) {
-    val meedo = rememberMeedoHomeState()
-    if (!meedo.enabled) return
-
-    val line = when {
-        goal > 0 && doneToday >= goal -> MeedoLine(
-            "أنجزت هدف اليوم كاملاً! أنا ميدو وفخورة فيك",
-            "أنجزتِ هدف اليوم كاملاً! أنا ميدو وفخورة فيكِ"
-        )
-        goal > 0 && doneToday > 0 -> MeedoLine(
-            "حلّيت $doneToday من $goal اليوم، باقي شوي وأنا عم أشجعك",
-            "حلّيتِ $doneToday من $goal اليوم، باقي شوي وأنا عم أشجعكِ"
-        )
-        doneToday > 0 -> MeedoLine(
-            "حلّيت $doneToday سؤالاً اليوم، بداية حلوة يا بطل",
-            "حلّيتِ $doneToday سؤالاً اليوم، بداية حلوة يا بطلة"
-        )
-        else -> MeedoLine(
-            "أنا ميدو ناطرتك: أول سؤال اليوم بيفتح سلسلتك",
-            "أنا ميدو ناطرتكِ: أول سؤال اليوم بيفتح سلسلتكِ"
-        )
-    }.pick(meedo.girl)
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        CatFigure(
-            color = meedo.color,
-            state = if (goal > 0 && doneToday >= goal) CatState.CELEBRATE else CatState.ENCOURAGE,
-            intensity = if (goal > 0) {
-                (doneToday.toFloat() / goal.toFloat()).coerceIn(0.3f, 1f)
-            } else {
-                0.45f
-            },
-            girlMode = meedo.girl,
-            reduceMotion = meedo.reduceMotion,
-            modifier = Modifier
-                .width(56.dp)
-                .semantics { contentDescription = "ميدو في تقدمك اليومي" }
-        )
-        MeedoSpeechBubble(message = line, maxWidth = 340.dp, modifier = Modifier.weight(1f))
     }
 }
 

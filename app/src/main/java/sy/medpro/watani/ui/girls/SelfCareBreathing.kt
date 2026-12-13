@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -169,7 +170,7 @@ private fun BreathingControls(
             onClick = onToggle,
             colors = ButtonDefaults.buttonColors(containerColor = LibColors.Maroon),
             shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.weight(1f).height(48.dp)
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
         ) {
             Text(
                 text = if (running) "إيقاف مؤقت" else if (done) "إعادة التمرين" else "ابدئي التمرين",
@@ -180,7 +181,7 @@ private fun BreathingControls(
         OutlinedButton(
             onClick = onReset,
             shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.height(48.dp)
+            modifier = Modifier.heightIn(min = 48.dp)
         ) {
             Text("إعادة ضبط", fontWeight = FontWeight.Bold, fontSize = 14.sp)
         }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -85,6 +86,8 @@ internal class MyDayGoalsState(private val context: Context) {
     var refresh by mutableStateOf(0)
     var showTargetDialog by mutableStateOf(false)
     var newGoalText by mutableStateOf("")
+    /** Owner order 2026-12-13: compact by default, expands on tap/typing. */
+    var expanded by mutableStateOf(false)
 
     fun afterChange() {
         refresh++
@@ -163,40 +166,38 @@ internal fun MyDayGoalsCardBody(
         contentAlignment = Alignment.TopCenter
     ) {
         LibCard(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 GoalRingHeader(
                     snapshot = facts.snapshot,
                     girl = girl,
                     dark = dark,
+                    writtenCount = facts.items.size,
+                    expanded = state.expanded,
+                    onToggleExpanded = { state.expanded = !state.expanded },
                     onEditTarget = { state.showTargetDialog = true }
                 )
-
-                Spacer(modifier = Modifier.height(14.dp))
-                GoalItemsSection(
-                    data = GoalItemsData(
-                        items = facts.items,
-                        girl = girl,
-                        newGoalText = state.newGoalText
-                    ),
-                    context = context,
-                    onTextChange = { state.newGoalText = it },
-                    onAfterChange = { state.afterChange() }
-                )
-
-                // ميدو inside the daily-progress section with her
-                // bubble line about today's progress (owner order);
-                // nothing renders when she is turned off.
-                Spacer(modifier = Modifier.height(10.dp))
-                sy.medpro.watani.ui.mascot.MeedoDailyProgressRow(
-                    doneToday = facts.snapshot.doneToday,
-                    goal = facts.snapshot.goal
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-                GoalFocusRow(
-                    minutesToday = facts.focusMinutes,
-                    sessionsToday = facts.focusSessions
-                )
+                // Compact by default (owner order 2026-12-13): the
+                // written-goals editor and focus line only take
+                // space when expanded by tap — no fixed reserved
+                // block, and no ميدو inside this card.
+                if (state.expanded) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    GoalItemsSection(
+                        data = GoalItemsData(
+                            items = facts.items,
+                            girl = girl,
+                            newGoalText = state.newGoalText
+                        ),
+                        context = context,
+                        onTextChange = { state.newGoalText = it },
+                        onAfterChange = { state.afterChange() }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    GoalFocusRow(
+                        minutesToday = facts.focusMinutes,
+                        sessionsToday = facts.focusSessions
+                    )
+                }
             }
         }
         // 1.2.67 Girl celebration: on the day the daily goal is
@@ -312,7 +313,7 @@ internal fun GoalTargetDialog(
 
 @Composable
 internal fun GoalRingBox(snapshot: DailyGoalSnapshot, girl: Boolean, dark: Boolean) {
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(76.dp)) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(56.dp)) {
         val fraction = if (snapshot.hasStudentGoal) {
             DailyGoalMath.progressFraction(snapshot.doneToday, snapshot.goal)
         } else 0f
@@ -369,8 +370,8 @@ internal fun androidx.compose.foundation.layout.BoxScope.GoalRingRoses(fraction:
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .offset(
-                    x = (38f + 34.5f * cos(angleRad).toFloat()).dp - 6.5.dp,
-                    y = (38f + 34.5f * sin(angleRad).toFloat()).dp - 6.5.dp
+                    x = (28f + 25f * cos(angleRad).toFloat()).dp - 6.5.dp,
+                    y = (28f + 25f * sin(angleRad).toFloat()).dp - 6.5.dp
                 )
                 .size(13.dp)
                 .alpha(
@@ -389,7 +390,7 @@ internal fun GoalRingCenterText(snapshot: DailyGoalSnapshot) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             "${snapshot.doneToday}",
-            fontWeight = FontWeight.Bold, fontSize = 17.sp, color = brandInk()
+            fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()
         )
         Text(
             if (snapshot.hasStudentGoal) "من ${snapshot.goal}" else "اليوم",
@@ -404,40 +405,58 @@ internal fun GoalRingHeader(
     snapshot: DailyGoalSnapshot,
     girl: Boolean,
     dark: Boolean,
+    writtenCount: Int = 0,
+    expanded: Boolean = false,
+    onToggleExpanded: () -> Unit = {},
     onEditTarget: () -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         GoalRingBox(snapshot = snapshot, girl = girl, dark = dark)
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text("أهدافي اليوم", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = when {
                     girl && !snapshot.hasStudentGoal ->
-                        "لم تضبطي هدف أسئلة بعد. اضبطي رقمك بنفسك — عدد الأسئلة الذي تنجزينه كل يوم قرارك أنتِ."
+                        "لم تضبطي هدف أسئلة بعد — اضبطي رقمك بنفسك."
                     girl && snapshot.doneToday >= snapshot.goal ->
-                        "هدف الأسئلة: ${snapshot.goal} — أنجزتِه كاملًا اليوم، أحسنتِ."
+                        "هدفك ${snapshot.goal} — أنجزتِه كاملًا اليوم، أحسنتِ."
                     girl ->
-                        "هدف الأسئلة: ${snapshot.goal} سؤالًا في اليوم — أنجزتِ ${snapshot.doneToday} حتى الآن."
+                        "هدفك ${snapshot.goal} سؤالًا — أنجزتِ ${snapshot.doneToday} حتى الآن."
                     !snapshot.hasStudentGoal ->
-                        "لم تضبط هدف أسئلة بعد. اضبط رقمك بنفسك — عدد الأسئلة الذي تنجزه كل يوم قرارك أنت."
+                        "لم تضبط هدف أسئلة بعد — اضبط رقمك بنفسك."
                     snapshot.doneToday >= snapshot.goal ->
-                        "هدف الأسئلة: ${snapshot.goal} — أنجزته كاملًا اليوم، أحسنت."
+                        "هدفك ${snapshot.goal} — أنجزته كاملًا اليوم، أحسنت."
                     else ->
-                        "هدف الأسئلة: ${snapshot.goal} سؤالًا في اليوم — أنجزت ${snapshot.doneToday} حتى الآن."
+                        "هدفك ${snapshot.goal} سؤالًا — أنجزت ${snapshot.doneToday} حتى الآن."
                 },
                 fontSize = 12.sp,
                 lineHeight = 18.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = onEditTarget,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.height(38.dp)
-            ) {
-                Text(if (snapshot.hasStudentGoal) "تعديل هدف الأسئلة" else "ضبط هدف الأسئلة", fontSize = 12.sp)
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(
+                    onClick = onEditTarget,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.heightIn(min = 34.dp)
+                ) {
+                    Text(if (snapshot.hasStudentGoal) "تعديل الهدف" else "ضبط الهدف", fontSize = 12.sp)
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                TextButton(onClick = onToggleExpanded, modifier = Modifier.heightIn(min = 34.dp)) {
+                    Text(
+                        text = when {
+                            expanded -> "طيّ الأهداف المكتوبة"
+                            writtenCount > 0 -> "أهداف مكتوبة ($writtenCount) — توسيع"
+                            else -> "اكتب هدفاً لليوم — توسيع"
+                        },
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = brandInk()
+                    )
+                }
             }
         }
     }

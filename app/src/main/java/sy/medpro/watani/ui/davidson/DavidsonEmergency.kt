@@ -440,7 +440,8 @@ private fun DavEmergencyStats(strings: DavStrings, state: DavDrillState, total: 
                     label,
                     color = Color.White.copy(alpha = ALPHA_TEXT),
                     fontSize = 11.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
         }

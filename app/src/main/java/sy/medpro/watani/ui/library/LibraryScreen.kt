@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -316,7 +317,7 @@ internal fun SummaryStat(value: String, label: String, modifier: Modifier = Modi
         Text(
             value,
             fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-            fontSize = 25.sp, color = LibColors.GoldSoft, lineHeight = 30.sp
+            fontSize = 25.sp, color = LibColors.GoldSoft, lineHeight = 36.sp
         )
         Text(
             label,
@@ -607,7 +608,7 @@ internal fun LibraryEmptyState(onReload: () -> Unit) {
                 onClick = onReload,
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.height(48.dp)
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text("إعادة التحميل")
             }

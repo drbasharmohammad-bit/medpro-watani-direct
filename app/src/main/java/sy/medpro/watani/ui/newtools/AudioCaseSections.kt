@@ -327,7 +327,7 @@ internal fun AudioCaseHeaderCard(theme: NewToolTheme, game: AudioCaseGame) {
                         color = theme.paperText,
                         fontWeight = FontWeight.Bold,
                         fontSize = 21.sp,
-                        lineHeight = 28.sp
+                        lineHeight = 31.sp
                     )
                     case.specialty?.let { specialty ->
                         Spacer(modifier = Modifier.height(10.dp))

@@ -307,7 +307,7 @@ private fun CalculatorsDirectoryScreen(
             item {
                 Text(
                     "كل الحاسبات مرتبة حسب الاختصاص الطبي — اختر اختصاصًا ثم اضغط أي حاسبة لفتحها كاملة بصيغتها ومدخلاتها وتفسيرها.",
-                    fontSize = 13.sp, lineHeight = 20.sp,
+                    fontSize = 13.sp, lineHeight = 22.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                 )
             }
@@ -360,7 +360,7 @@ private fun CalcDirectoryCard(title: String, description: String, onOpen: () -> 
         Column(modifier = Modifier.padding(16.dp)) {
             Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
-            Text(description, fontSize = 13.sp, lineHeight = 20.sp)
+            Text(description, fontSize = 13.sp, lineHeight = 22.sp)
         }
     }
 }
@@ -389,7 +389,7 @@ private fun CalcSpecDetailScreen(spec: CalcSpec, onBack: () -> Unit) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(spec.titleAr, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(spec.formula, fontSize = 13.sp, lineHeight = 20.sp)
+                        Text(spec.formula, fontSize = 13.sp, lineHeight = 22.sp)
                         Spacer(modifier = Modifier.height(8.dp))
                         if (spec.id in scoreSpecIds) {
                             // The 19 interactive scores render their items as
@@ -404,7 +404,7 @@ private fun CalcSpecDetailScreen(spec: CalcSpec, onBack: () -> Unit) {
                                     "• ${input.labelAr} (${input.unit})" +
                                         (if (input.min != null && input.max != null) " — المجال: ${input.min} إلى ${input.max}" else "") +
                                         (if (input.default != null) " — الافتراضي: ${input.default}" else ""),
-                                    fontSize = 13.sp, lineHeight = 20.sp
+                                    fontSize = 13.sp, lineHeight = 22.sp
                                 )
                             }
                         }
@@ -412,10 +412,10 @@ private fun CalcSpecDetailScreen(spec: CalcSpec, onBack: () -> Unit) {
                         SpecComputeBlock(spec)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("التفسير:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
-                        Text(spec.interpretation, fontSize = 13.sp, lineHeight = 20.sp)
+                        Text(spec.interpretation, fontSize = 13.sp, lineHeight = 22.sp)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("مثال محسوب:", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
-                        Text(spec.workedExample, fontSize = 13.sp, lineHeight = 20.sp)
+                        Text(spec.workedExample, fontSize = 13.sp, lineHeight = 22.sp)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text("المصدر: ${spec.source}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                     }

@@ -88,7 +88,7 @@ private fun ScoreResultCard(scoreText: String, band: String, action: String) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("النتيجة: $scoreText", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = brandInk())
             Text("التصنيف: $band", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text(action, fontSize = 13.sp, lineHeight = 20.sp)
+            Text(action, fontSize = 13.sp, lineHeight = 25.sp)
         }
     }
     }

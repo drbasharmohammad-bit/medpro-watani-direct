@@ -211,6 +211,7 @@ fun DavStudyHeader(title: String, onBack: () -> Unit) {
             fontWeight = FontWeight.Bold,
             color = brandInk(),
             maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
     }

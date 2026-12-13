@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,7 +58,7 @@ internal fun ColumnScope.AnkiAllMasteredBox(onBack: () -> Unit) {
             Button(
                 onClick = onBack,
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                modifier = Modifier.height(50.dp),
+                modifier = Modifier.heightIn(min = 50.dp),
                 shape = MaterialTheme.shapes.medium) {
                 Text("رجوع")
             }
@@ -85,7 +86,7 @@ internal fun ColumnScope.AnkiNothingDueBox(onBackToPicker: () -> Unit) {
             Button(
                 onClick = onBackToPicker,
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                modifier = Modifier.height(50.dp),
+                modifier = Modifier.heightIn(min = 50.dp),
                 shape = MaterialTheme.shapes.medium) {
                 Text("اختيار مادة أخرى")
             }
@@ -116,7 +117,7 @@ internal fun ColumnScope.AnkiFinishedBox(session: AnkiSessionState) {
                 Button(
                     onClick = { session.rebuildSession() },
                     colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                    modifier = Modifier.weight(1f).height(50.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 50.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp),
                     shape = MaterialTheme.shapes.medium) {
                     Text("إعادة الجلسة")
@@ -124,7 +125,7 @@ internal fun ColumnScope.AnkiFinishedBox(session: AnkiSessionState) {
                 Button(
                     onClick = { session.backToPicker() },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    modifier = Modifier.weight(1f).height(50.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 50.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp),
                     shape = MaterialTheme.shapes.medium) {
                     Text("اختيار مادة أخرى", color = MaterialTheme.colorScheme.onSurface)
@@ -211,7 +212,7 @@ internal fun AnkiGradeArea(session: AnkiSessionState, card: AnkiCard) {
         Button(
             onClick = { session.showAnswer = true },
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-            modifier = Modifier.fillMaxWidth().height(50.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             shape = MaterialTheme.shapes.medium) {
             Text("إظهار الإجابة", fontSize = 16.sp)
         }

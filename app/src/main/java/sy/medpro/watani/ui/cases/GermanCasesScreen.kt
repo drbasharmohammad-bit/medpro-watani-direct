@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -374,6 +375,8 @@ private fun GermanCaseCardHeader(caseItem: ClinicalCaseDto) {
                 color = goldInk(),
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
+                lineHeight = 17.sp,
+                softWrap = false,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
         }
@@ -391,8 +394,9 @@ private fun GermanCaseTitleBlock(caseItem: ClinicalCaseDto, locked: Boolean) {
                     text = caseItem.title ?: "Klinischer Fall",
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
+                    lineHeight = 25.sp,
                     color = brandInk(),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).padding(top = 2.dp)
                 )
                 if (locked) {
                     Spacer(modifier = Modifier.width(6.dp))
@@ -409,7 +413,8 @@ private fun GermanCaseTitleBlock(caseItem: ClinicalCaseDto, locked: Boolean) {
                 text = caseItem.presentation ?: "",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                maxLines = 2
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

@@ -243,7 +243,7 @@ internal fun EyeProtectionBreakOverlay(state: EyeProtectionState) {
             Text(
                 text = "توقف وانظر إلى شيء بعيد (نحو 20 قدمًا) لمدة 20 ثانية",
                 fontSize = 16.sp,
-                lineHeight = 24.sp,
+                lineHeight = 35.sp,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface
             )

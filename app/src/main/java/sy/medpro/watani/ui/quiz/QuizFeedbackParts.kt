@@ -229,6 +229,7 @@ internal fun QuestionReportDialog(feedback: QuestionFeedbackContext, onDismiss: 
                     label = { Text("ملاحظة إضافية (اختياري)") },
                     placeholder = { Text("اكتب باختصار شو المشكلة…") },
                     maxLines = 3,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (sendState == ReportSendState.SENT) {

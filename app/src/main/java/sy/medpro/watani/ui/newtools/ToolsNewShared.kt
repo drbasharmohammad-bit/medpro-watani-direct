@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.NewToolKind
@@ -89,7 +90,9 @@ fun ToolDarkScaffold(
                 text = title,
                 color = theme.onDark,
                 fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
             )
             if (showPoints) {
                 ScoreChip(theme = theme, points = points)
@@ -114,7 +117,9 @@ fun ScoreChip(theme: NewToolTheme, points: Int) {
             text = "$points نقطة",
             color = MaroonInk,
             fontSize = 13.sp,
-            fontWeight = FontWeight.Bold
+            lineHeight = 19.sp,
+            fontWeight = FontWeight.Bold,
+            softWrap = false
         )
     }
 }
@@ -441,7 +446,9 @@ private fun CaseListCard(
                     text = "ملف رقم ${toolCaseNumber(case.number)}",
                     color = theme.accent,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.weight(1f)
                 )
                 if (caseSolved) {
                     // Solved badge (all four tools, owner order
@@ -453,6 +460,8 @@ private fun CaseListCard(
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                        softWrap = false,
                         modifier = Modifier
                             .background(theme.good, RoundedCornerShape(ToolPalette.BadgeCornerPercent))
                             .padding(horizontal = 10.dp, vertical = 3.dp)
@@ -464,13 +473,18 @@ private fun CaseListCard(
                 text = case.title ?: "",
                 color = theme.paperText,
                 fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
+                fontSize = 15.sp,
+                lineHeight = 23.sp,
+                modifier = Modifier.padding(top = 2.dp)
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = case.intro?.take(ToolPalette.IntroPreviewChars) ?: "",
                 fontSize = 12.sp,
-                color = theme.mutedOnDark
+                lineHeight = 19.sp,
+                color = theme.mutedOnDark,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

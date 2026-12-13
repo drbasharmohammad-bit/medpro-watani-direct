@@ -50,31 +50,46 @@ val TajawalFontFamily = FontFamily(
     Font(R.font.tajawal, FontWeight.Bold)
 )
 
+private val NoTrim = LineHeightStyle(
+    alignment = LineHeightStyle.Alignment.Center,
+    trim = LineHeightStyle.Trim.None
+)
+
+/**
+ * Line heights are generous (≥1.45×) and never trimmed (owner
+ * order 2026-12-13, text-clipping audit): Arabic diacritics and
+ * Latin/German capitals were being shaved at the top of titles
+ * because the default LineHeightStyle trims the first/last line.
+ */
 val Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = ThmanyahFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
-        lineHeight = 42.sp
+        lineHeight = 47.sp,
+        lineHeightStyle = NoTrim
     ),
     headlineMedium = TextStyle(
         fontFamily = NotoKufiFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 24.sp,
-        lineHeight = 34.sp
+        lineHeight = 36.sp,
+        lineHeightStyle = NoTrim
     ),
     titleLarge = TextStyle(
         fontFamily = NotoKufiFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
         lineHeight = 30.sp,
-        letterSpacing = 0.sp
+        letterSpacing = 0.sp,
+        lineHeightStyle = NoTrim
     ),
     titleMedium = TextStyle(
         fontFamily = NotoKufiFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
-        lineHeight = 25.sp
+        lineHeight = 25.sp,
+        lineHeightStyle = NoTrim
     ),
     bodyLarge = TextStyle(
         fontFamily = NotoSansArabicFontFamily,
@@ -82,28 +97,28 @@ val Typography = Typography(
         fontSize = 16.sp,
         lineHeight = 26.sp,
         letterSpacing = 0.15.sp,
-        lineHeightStyle = LineHeightStyle(
-            alignment = LineHeightStyle.Alignment.Center,
-            trim = LineHeightStyle.Trim.None
-        )
+lineHeightStyle = NoTrim
     ),
     bodyMedium = TextStyle(
         fontFamily = NotoSansArabicFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
-        lineHeight = 22.sp
+        lineHeight = 22.sp,
+        lineHeightStyle = NoTrim
     ),
     labelLarge = TextStyle(
         fontFamily = NotoKufiFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
-        lineHeight = 20.sp
+        lineHeight = 21.sp,
+        lineHeightStyle = NoTrim
     ),
     labelSmall = TextStyle(
         fontFamily = NotoKufiFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.2.sp
+        lineHeight = 17.sp,
+        letterSpacing = 0.2.sp,
+        lineHeightStyle = NoTrim
     )
 )

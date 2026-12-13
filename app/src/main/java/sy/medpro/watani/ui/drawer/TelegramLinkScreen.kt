@@ -224,7 +224,7 @@ private fun TelegramLinkIntroCard() {
                 "الربط اختياري تمامًا، وبإمكانك إلغاؤه متى شئت من هذه الشاشة. وبدونه يعمل التطبيق كالمعتاد بكل أقسامه.",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                lineHeight = 20.sp
+                lineHeight = 22.sp
             )
         }
     }
@@ -305,11 +305,11 @@ private fun TelegramLinkNotLinkedState(state: TelegramLinkState, onStartLinking:
         "سيفتح زر الربط بوت «Med Pro» على تليجرام: اضغط «ابدأ» (Start) في البوت ثم عُد إلى هنا.",
         fontSize = 13.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-        lineHeight = 20.sp
+        lineHeight = 22.sp
     )
     if (state.actionMessage != null) {
         Spacer(modifier = Modifier.height(10.dp))
-        Text(state.actionMessage!!, fontSize = 13.sp, color = brandInk(), lineHeight = 20.sp)
+        Text(state.actionMessage!!, fontSize = 13.sp, color = brandInk(), lineHeight = 22.sp)
     }
 }
 
@@ -340,7 +340,7 @@ private fun TelegramLinkLinkedState(
                 "ستصلك تقارير دراستك والنصائح على هذا الحساب. يمكنك إلغاء الربط متى شئت.",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                lineHeight = 20.sp
+                lineHeight = 22.sp
             )
         }
     }
@@ -360,7 +360,7 @@ private fun TelegramLinkLinkedState(
     }
     if (state.actionMessage != null) {
         Spacer(modifier = Modifier.height(10.dp))
-        Text(state.actionMessage!!, fontSize = 13.sp, color = MaterialTheme.colorScheme.error, lineHeight = 20.sp)
+        Text(state.actionMessage!!, fontSize = 13.sp, color = MaterialTheme.colorScheme.error, lineHeight = 22.sp)
     }
 }
 
@@ -377,7 +377,7 @@ private fun TelegramLinkUnlinkConfirm(state: TelegramLinkState, onDoUnlink: () -
             Text(
                 "لن تصلك تقارير الدراسة على تليجرام بعد الإلغاء، ويمكنك إعادة الربط في أي وقت.",
                 fontSize = 13.sp,
-                lineHeight = 20.sp
+                lineHeight = 22.sp
             )
             Spacer(modifier = Modifier.height(12.dp))
             Button(

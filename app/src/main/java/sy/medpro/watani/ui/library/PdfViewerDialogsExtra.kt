@@ -363,7 +363,8 @@ internal fun PdfReaderScope.PdfTextHighlightRow(th: TextHighlightDto) {
         Text(
             th.text.take(HIGHLIGHT_SNIPPET_MAX_CHARS),
             fontSize = 13.sp,
-            maxLines = 2
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
         if (!th.note.isNullOrBlank()) {
             Text(

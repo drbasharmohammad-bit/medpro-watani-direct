@@ -110,7 +110,8 @@ fun SlimBarTitle(
                         text = AnnotatedString(text),
                         style = baseStyle.copy(fontSize = candidate, fontWeight = FontWeight.Bold),
                         softWrap = false,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     ).size.width
                     if (width <= maxWidthPx) break
                     candidate = (candidate.value - SlimBarTitleMetrics.SHRINK_STEP_SP).sp

@@ -70,7 +70,7 @@ internal fun SubjectsGridHeader(onBackToEntries: () -> Unit, onToggleSearch: () 
             Text(
                 "المكتبة",
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-                fontSize = 21.sp, color = libHeading(), lineHeight = 28.sp
+                fontSize = 21.sp, color = libHeading(), lineHeight = 31.sp
             )
             Text(
                 "فيديوهات المواد وكتيّباتها في مكان واحد",
@@ -278,7 +278,7 @@ internal fun SubjectGridCardHeader(subject: LibrarySubject) {
         Text(
             subject.name ?: "موضوع",
             fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
-            fontSize = 15.sp, color = libInk(), lineHeight = 20.sp,
+            fontSize = 15.sp, color = libInk(), lineHeight = 25.sp,
             modifier = Modifier.weight(1f)
         )
     }

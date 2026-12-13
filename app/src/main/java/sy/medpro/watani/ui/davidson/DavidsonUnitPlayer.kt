@@ -282,7 +282,8 @@ private fun DavPlayerTopBar(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = brandInk(),
-                    maxLines = 2
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
             if (subtitle.isNotBlank()) {

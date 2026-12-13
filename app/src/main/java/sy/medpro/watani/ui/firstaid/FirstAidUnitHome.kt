@@ -476,7 +476,7 @@ internal fun FaFlowStep(
                 Text(
                     r.desc,
                     fontFamily = NotoSansArabicFontFamily,
-                    fontSize = 11.8.sp, lineHeight = 18.5.sp, color = faMuted()
+                    fontSize = 11.8.sp, lineHeight = 21.sp, color = faMuted()
                 )
                 if (r.barFraction != null) {
                     FaProgressBar(
