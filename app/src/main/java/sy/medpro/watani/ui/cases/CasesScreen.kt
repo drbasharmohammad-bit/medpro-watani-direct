@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +30,11 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.flow.debounce
 import sy.medpro.watani.data.ClinicalCaseDto
+import sy.medpro.watani.data.ToolsContentRepository
+import sy.medpro.watani.ui.newtools.AudioPlayerController
+import sy.medpro.watani.ui.newtools.AudioPositionPoller
+import sy.medpro.watani.ui.newtools.CaseNarrationPlayer
+import sy.medpro.watani.ui.newtools.appToolTheme
 import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.theme.studySurface
@@ -220,6 +228,42 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
         EarlyDiagnosisDialog(state)
     }
 
+    // German narration (436 cases): downloaded on first open and
+    // kept offline (audioDownloadOnFirstOpen). The controller
+    // lives HERE, above the LazyColumn — never inside a scroll
+    // item (audioKeepsPlayingOnScroll) — and is released when
+    // leaving the case. Arabic cases (german=false) never fetch
+    // or show narration; their player is unchanged.
+    var narrationController by remember(caseItem.id, de) {
+        mutableStateOf<AudioPlayerController?>(null)
+    }
+    var narrationTranscript by remember(caseItem.id, de) { mutableStateOf("") }
+    var narrationLoading by remember(caseItem.id, de) { mutableStateOf(de) }
+    var narrationFailed by remember(caseItem.id, de) { mutableStateOf(false) }
+    var showNarrationText by remember(caseItem.id, de) { mutableStateOf(true) }
+    var narrationRetry by remember(caseItem.id, de) { mutableIntStateOf(0) }
+    LaunchedEffect(caseItem.id, de, narrationRetry) {
+        if (!de) return@LaunchedEffect
+        val caseId = caseItem.id ?: return@LaunchedEffect
+        narrationLoading = true
+        narrationFailed = false
+        val narration = ToolsContentRepository(context).germanNarration(caseId)
+        narrationLoading = false
+        if (narration == null) {
+            narrationFailed = true
+        } else {
+            narrationTranscript = narration.transcript
+            if (narrationController == null) {
+                narrationController = AudioPlayerController(context, narration.file)
+            }
+        }
+    }
+    DisposableEffect(narrationController) {
+        val controller = narrationController
+        onDispose { controller?.release() }
+    }
+    AudioPositionPoller(controller = narrationController)
+
     DrawerScreenScaffold(
         title = caseItem.title ?: localized(de, "محاكي المريض الافتراضي", "Virtueller Patient"),
         onBack = onBack
@@ -234,6 +278,19 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
             contentPadding = PaddingValues(bottom = 28.dp)
         ) {
             caseHeaderItem(state)
+            if (de) {
+                item {
+                    GermanNarrationSection(
+                        controller = narrationController,
+                        transcript = narrationTranscript,
+                        loading = narrationLoading,
+                        failed = narrationFailed,
+                        showText = showNarrationText,
+                        onToggleText = { showNarrationText = !showNarrationText },
+                        onRetry = { narrationRetry++ }
+                    )
+                }
+            }
             caseHistoryBankItems(state)
             caseLegacyHistoryItems(state)
             caseExaminationItems(state)
@@ -241,5 +298,48 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
             caseDiagnosisItems(state)
             caseReportItem(state)
         }
+    }
+}
+
+/**
+ * German narration block inside a German case: the shared
+ * luxury player (speeds, replay, visible German text) once the
+ * slice is downloaded; a loading line while it fetches on first
+ * open; a retry line when offline before first download — the
+ * case itself stays fully playable either way.
+ */
+@Composable
+@Suppress("LongParameterList")
+private fun GermanNarrationSection(
+    controller: AudioPlayerController?,
+    transcript: String,
+    loading: Boolean,
+    failed: Boolean,
+    showText: Boolean,
+    onToggleText: () -> Unit,
+    onRetry: () -> Unit
+) {
+    when {
+        controller != null -> CaseNarrationPlayer(
+            theme = appToolTheme(),
+            controller = controller,
+            title = "Fall anhören (Deutsch)",
+            transcript = transcript,
+            transcriptTitle = "Falltext (Deutsch)",
+            showTranscript = showText,
+            onToggleTranscript = onToggleText,
+            german = true
+        )
+        loading -> Text(
+            text = "Vertonung wird geladen …",
+            modifier = Modifier.padding(vertical = 4.dp)
+        )
+        failed -> Text(
+            text = "Vertonung noch nicht geladen — Verbindung prüfen " +
+                "und hier tippen, um es erneut zu versuchen.",
+            modifier = Modifier
+                .clickable { onRetry() }
+                .padding(vertical = 4.dp)
+        )
     }
 }

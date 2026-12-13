@@ -2,31 +2,47 @@ package sy.medpro.watani.ui.newtools
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -34,31 +50,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.io.File
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.NewToolKind
 import sy.medpro.watani.data.ToolCaseDto
-import sy.medpro.watani.data.ToolsContent
 import sy.medpro.watani.data.ToolsContentRepository
+import sy.medpro.watani.data.ToolsProgressStore
 import sy.medpro.watani.ui.CenteredContent
 import sy.medpro.watani.ui.WidthBreakpoints
+import sy.medpro.watani.ui.theme.MaroonInk
 
 /**
- * حالات سريرية صوتية (audioCasesTool) — English listening cases:
- * the narration MP3 and the English transcript are in front of
- * the student (transcript shown, with a hide/show toggle),
- * investigations are requested one by one (each costs points),
- * then one question with options and an explanation. All audio
- * downloads with the sync (~10 MB for 30 cases) and then works
- * fully offline. Gated like forensic/outbreak/poison: 10 free
- * completions, then activated students.
+ * حالات سريرية صوتية (audioCasesTool) — English listening
+ * cases: narration + transcript, requestable investigations
+ * (−5 points each), one scored question (100 points), instant
+ * feedback and explanation. Gated like forensic/outbreak/
+ * poison: 10 free completions, then activated students.
  *
- * Tablet: content is capped at READING_MAX; at ≥840dp two panes
- * (investigations + question on the right, player + transcript
- * on the left, LTR). English blocks render LTR inside the
- * Arabic UI.
+ * Scale (200 cases): the sync downloads only the cases bundle;
+ * each narration MP3 downloads on its case's first open and is
+ * kept for offline use (audioDownloadOnFirstOpen — see
+ * [ToolsContentRepository]). The list is a LazyColumn (two
+ * columns on tablet ≥840dp) with search and specialty/solved
+ * filters, so 200 cases stay smooth. Sessions are cached per
+ * case while the tool is open: leaving an unfinished case and
+ * returning resumes it; leaving the tool releases every player.
  */
 @Composable
+// One cohesive Compose layout; splitting it would scatter one visual unit.
+@Suppress("LongMethod")
 fun AudioCasesToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     val context = LocalContext.current
     val theme = appToolTheme()
@@ -66,10 +85,12 @@ fun AudioCasesToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     var cases by remember { mutableStateOf<List<ToolCaseDto>>(emptyList()) }
     var syncing by remember { mutableStateOf(true) }
     var syncError by remember { mutableStateOf<String?>(null) }
-    var progressDone by remember { mutableStateOf(0) }
-    var progressTotal by remember { mutableStateOf(0) }
+    var progressDone by remember { mutableIntStateOf(0) }
+    var progressTotal by remember { mutableIntStateOf(0) }
     var downloadComplete by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<ToolCaseDto?>(null) }
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var listVersion by remember { mutableIntStateOf(0) }
+    val sessions = remember { mutableMapOf<String, AudioCaseGame>() }
     val scope = rememberCoroutineScope()
 
     fun refresh() {
@@ -91,168 +112,245 @@ fun AudioCasesToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
         cases = repository.listLocalCases(NewToolKind.AUDIO_CASES)
         refresh()
     }
+    // Leaving the tool releases every cached player.
+    DisposableEffect(Unit) {
+        onDispose { sessions.values.forEach { it.onExitCase() } }
+    }
 
-    val case = selected
-    if (case == null) {
-        ToolDarkScaffold(theme = theme, title = "حالات سريرية صوتية", points = 0, onBack = onBack) {
-            CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Text(
-                        text = "استمع للحالة بالإنجليزية واقرأ نصها، اطلب الاستقصاءات، ثم أجب. " +
-                            "الصوت يُنزَّل مع الحالات (نحو 10 ميغابايت) ويعمل بعدها دون اتصال.",
-                        color = theme.mutedOnDark,
-                        fontSize = 13.sp
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    ToolCaseList(
-                        theme = theme,
-                        cases = cases,
-                        tool = NewToolKind.AUDIO_CASES,
-                        context = context,
-                        syncing = syncing,
-                        syncError = syncError,
-                        progressDone = progressDone,
-                        progressTotal = progressTotal,
-                        downloadComplete = downloadComplete,
-                        onOpen = { selected = it },
-                        onRetrySync = { refresh() },
-                        badgeLabel = { solved -> audioBadgeLabel(solved) }
-                    )
-                }
-            }
-        }
+    val selected = cases.firstOrNull { it.id == selectedId }
+    if (selected == null) {
+        AudioCaseListScreen(
+            theme = theme,
+            context = context,
+            repository = repository,
+            cases = cases,
+            syncing = syncing,
+            syncError = syncError,
+            progressDone = progressDone,
+            progressTotal = progressTotal,
+            downloadComplete = downloadComplete,
+            listVersion = listVersion,
+            onBack = onBack,
+            onOpen = { selectedId = it.id },
+            onRetrySync = { refresh() }
+        )
         return
     }
-    AudioCasePlayerScreen(
-        context = context,
+    val game = sessions.getOrPut(selected.id ?: "") {
+        AudioCaseGame(context, repository, selected)
+    }
+    AudioCasePlayScreen(
         theme = theme,
-        repository = repository,
-        case = case,
-        onExit = { selected = null },
-        onBack = onBack,
+        game = game,
+        onExitToList = {
+            game.onExitCase()
+            selectedId = null
+            listVersion++
+        },
         onOpenMistakes = onOpenMistakes
     )
 }
 
-/** Play state for one audio case: investigations, answer, score, audio file. */
-private class AudioGameState(
-    val context: Context,
-    val repository: ToolsContentRepository,
-    val case: ToolCaseDto
+/** The case library: hero, search, filters, and the lazy case list/grid. */
+@Composable
+@Suppress("LongParameterList")
+// One cohesive Compose layout; splitting it would scatter one visual unit.
+@Suppress("LongMethod")
+private fun AudioCaseListScreen(
+    theme: NewToolTheme,
+    context: Context,
+    repository: ToolsContentRepository,
+    cases: List<ToolCaseDto>,
+    syncing: Boolean,
+    syncError: String?,
+    progressDone: Int,
+    progressTotal: Int,
+    downloadComplete: Boolean,
+    listVersion: Int,
+    onBack: () -> Unit,
+    onOpen: (ToolCaseDto) -> Unit,
+    onRetrySync: () -> Unit
 ) {
-    var requested by mutableStateOf<Set<Int>>(emptySet())
-    var answeredCorrect by mutableStateOf<Boolean?>(null)
-    var finished by mutableStateOf(false)
-    var showTranscript by mutableStateOf(true)
-    var audioFile by mutableStateOf<File?>(null)
-    var audioLoading by mutableStateOf(true)
-    var audioError by mutableStateOf<String?>(null)
-
-    val maxPoints: Int = case.maxPoints ?: DEFAULT_MAX_POINTS
-    val investigationCost: Int = case.investigationCost ?: DEFAULT_INVESTIGATION_COST
-
-    /** Points still reachable: full marks minus requested investigations. */
-    val reachablePoints: Int
-        get() = (maxPoints - requested.size * investigationCost).coerceAtLeast(0)
-
-    val earnedPoints: Int
-        get() = if (answeredCorrect == true) reachablePoints else 0
-
-    val mistakes: Int
-        get() = if (answeredCorrect == false) 1 else 0
-
-    suspend fun loadAudio() {
-        val audio = case.audio
-        if (audio == null) {
-            audioLoading = false
-            audioError = "لا يوجد صوت لهذه الحالة"
-            return
-        }
-        audioLoading = true
-        audioError = null
-        audioFile = repository.localAudioFile(audio) ?: repository.audioFile(audio)
-        audioLoading = false
-        if (audioFile == null) {
-            audioError = "الصوت غير منزَّل بعد — تحقق من الاتصال ثم نزّله"
-        }
+    var query by remember { mutableStateOf("") }
+    var specialty by remember { mutableStateOf<String?>(null) }
+    var solvedFilter by remember { mutableStateOf(AudioSolvedFilter.ALL) }
+    // Solved state is read once per list entry (not per card
+    // recomposition) — 200 cases stay cheap.
+    val bestPoints = remember(cases, listVersion) {
+        cases.mapNotNull { case ->
+            case.id?.takeIf {
+                ToolsProgressStore.isSolved(context, NewToolKind.AUDIO_CASES, it)
+            }?.let {
+                it to ToolsProgressStore.bestPoints(context, NewToolKind.AUDIO_CASES, it)
+            }
+        }.toMap()
     }
-
-    fun requestInvestigation(index: Int) {
-        if (answeredCorrect != null) return
-        requested = requested + index
-    }
-
-    fun recordAnswer(correct: Boolean) {
-        answeredCorrect = correct
-        if (!correct) {
-            val step = case.steps?.firstOrNull()
-            recordToolMistake(
-                context, NewToolKind.AUDIO_CASES, case,
-                stem = step?.question ?: case.title ?: "",
-                options = step?.options.orEmpty(),
-                correctIndex = step?.correctIndex ?: -1,
-                why = step?.why ?: ""
-            )
-        }
-    }
-
-    fun finish() {
-        if (finished) return
-        finished = true
-        recordToolCompletion(
-            context, NewToolKind.AUDIO_CASES, case, earnedPoints, mistakes
+    val filtered = remember(cases, query, specialty, solvedFilter, bestPoints) {
+        AudioCaseLogic.filterCases(
+            cases, query, specialty, solvedFilter, bestPoints.keys
         )
     }
-
-    companion object {
-        const val DEFAULT_MAX_POINTS = 100
-        const val DEFAULT_INVESTIGATION_COST = 5
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(theme.background)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
+            AudioHeader(
+                theme = theme,
+                title = "حالات سريرية صوتية",
+                backLabel = "رجوع",
+                points = bestPoints.values.sum(),
+                onBack = onBack
+            )
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        CenteredContent(
+            maxWidth = WidthBreakpoints.CONTENT_MAX,
+            modifier = Modifier.weight(1f)
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                AudioListHero(
+                    theme = theme,
+                    solved = bestPoints.size,
+                    total = cases.size
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                ToolDownloadStatus(
+                    theme = theme, syncing = syncing, syncError = syncError,
+                    progressDone = progressDone, progressTotal = progressTotal,
+                    downloadComplete = downloadComplete, onRetrySync = onRetrySync
+                )
+                if (cases.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    AudioSearchField(theme = theme, query = query) { query = it }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    AudioFilterChips(
+                        theme = theme,
+                        specialties = AudioCaseLogic.specialties(cases),
+                        specialty = specialty,
+                        solvedFilter = solvedFilter,
+                        onSpecialty = { specialty = it },
+                        onSolvedFilter = { solvedFilter = it }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "${filtered.size} من ${cases.size} حالة",
+                        color = theme.mutedOnDark,
+                        fontSize = 12.sp
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                AudioCaseCards(
+                    theme = theme,
+                    repository = repository,
+                    cases = cases,
+                    filtered = filtered,
+                    bestPoints = bestPoints,
+                    syncing = syncing,
+                    syncError = syncError,
+                    onOpen = onOpen,
+                    onRetrySync = onRetrySync,
+                    onClearFilters = {
+                        query = ""
+                        specialty = null
+                        solvedFilter = AudioSolvedFilter.ALL
+                    }
+                )
+            }
+        }
     }
 }
 
+/** Maroon hero: what the tool is, listening progress, level badge. */
 @Composable
-@Suppress("LongParameterList")
-private fun AudioCasePlayerScreen(
-    context: Context,
-    theme: NewToolTheme,
-    repository: ToolsContentRepository,
-    case: ToolCaseDto,
-    onExit: () -> Unit,
-    onBack: () -> Unit,
-    onOpenMistakes: () -> Unit
-) {
-    val game = remember(case.id) { AudioGameState(context, repository, case) }
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(case.id) { game.loadAudio() }
-
-    val shownPoints = if (game.answeredCorrect == null) {
-        game.reachablePoints
-    } else {
-        game.earnedPoints
-    }
-    ToolDarkScaffold(theme = theme, title = "حالة صوتية", points = shownPoints, onBack = onBack) {
-        CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
-            if (game.finished) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    RevealPanel(
-                        theme = theme,
-                        title = if (game.answeredCorrect == true) {
-                            "إجابة صحيحة ✓"
-                        } else {
-                            "انتهت الحالة"
-                        },
-                        reveal = case.reveal ?: "",
-                        sourceLine = ToolsContent.partialSourceLine(case),
-                        pointsEarned = game.earnedPoints,
-                        maxPoints = game.maxPoints,
-                        mistakes = game.mistakes,
-                        onAnother = onExit,
-                        onMistakes = onOpenMistakes
+// One cohesive Compose layout; splitting it would scatter one visual unit.
+@Suppress("LongMethod")
+private fun AudioListHero(theme: NewToolTheme, solved: Int, total: Int) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(10.dp, RoundedCornerShape(24.dp), clip = false)
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(theme.accent, theme.accent.copy(alpha = 0.78f))
+                )
+            )
+            .border(1.dp, theme.gold.copy(alpha = 0.55f), RoundedCornerShape(24.dp))
+            .padding(horizontal = 20.dp, vertical = 18.dp)
+    ) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(theme.gold),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Headphones,
+                        contentDescription = null,
+                        tint = MaroonInk,
+                        modifier = Modifier.size(28.dp)
                     )
                 }
-            } else {
-                AudioCaseBody(theme = theme, case = case, game = game) {
-                    scope.launch { game.loadAudio() }
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "استمع، استقصِ، شخّص",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 19.sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "حالات بالإنجليزية صوتاً ونصاً — كل استقصاء يخصم 5 نقاط، " +
+                            "والإجابة الصحيحة 100 نقطة. صوت كل حالة يُنزَّل عند أول " +
+                            "فتح لها ويعمل بعدها دون اتصال.",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
+                    )
+                }
+            }
+            if (total > 0) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "$solved من $total محلولة",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White.copy(alpha = 0.18f))
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = AudioCaseLogic.badgeLabel(solved),
+                            color = theme.gold,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Ltr
+                ) {
+                    LinearProgressIndicator(
+                        progress = { solved.toFloat() / total.toFloat() },
+                        modifier = Modifier.fillMaxWidth().height(7.dp)
+                            .clip(RoundedCornerShape(4.dp)),
+                        color = theme.gold,
+                        trackColor = Color.White.copy(alpha = 0.25f)
+                    )
                 }
             }
         }
@@ -260,241 +358,122 @@ private fun AudioCasePlayerScreen(
 }
 
 @Composable
-private fun AudioCaseBody(
+private fun AudioSearchField(
     theme: NewToolTheme,
-    case: ToolCaseDto,
-    game: AudioGameState,
-    onRetryAudio: () -> Unit
+    query: String,
+    onQueryChange: (String) -> Unit
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (maxWidth >= WidthBreakpoints.EXPANDED) {
-            // Two panes (≥840dp): in the RTL row the first pane is
-            // on the right (investigations + question), the second
-            // on the left (player + transcript, LTR).
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item { CaseHeader(theme = theme, case = case) }
-                    item { InvestigationsSection(theme = theme, case = case, game = game) }
-                    item { QuestionSection(theme = theme, case = case, game = game) }
-                }
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item { AudioSection(theme = theme, game = game, onRetryAudio = onRetryAudio) }
-                    item { TranscriptSection(theme = theme, case = case, game = game) }
-                }
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        placeholder = {
+            Text(
+                text = "ابحث برقم الحالة أو عنوانها أو اختصاصها…",
+                color = theme.mutedOnDark,
+                fontSize = 14.sp
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = null,
+                tint = theme.accent
+            )
+        },
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "مسح البحث",
+                    tint = theme.mutedOnDark,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { onQueryChange("") }
+                        .padding(6.dp)
+                )
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item { CaseHeader(theme = theme, case = case) }
-                item { AudioSection(theme = theme, game = game, onRetryAudio = onRetryAudio) }
-                item { TranscriptSection(theme = theme, case = case, game = game) }
-                item { InvestigationsSection(theme = theme, case = case, game = game) }
-                item { QuestionSection(theme = theme, case = case, game = game) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CaseHeader(theme: NewToolTheme, case: ToolCaseDto) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        PaperCard(theme = theme) {
-            Column {
-                Text(
-                    text = case.title ?: "",
-                    color = theme.paperText,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-                case.specialty?.let { specialty ->
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = specialty, color = theme.accent, fontSize = 13.sp)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AudioSection(
-    theme: NewToolTheme,
-    game: AudioGameState,
-    onRetryAudio: () -> Unit
-) {
-    val file = game.audioFile
-    when {
-        file != null -> AudioCasePlayer(theme = theme, file = file)
-        game.audioLoading -> DarkCard(theme = theme) {
-            Text(text = "جارٍ تجهيز الصوت…", color = theme.onDark, fontSize = 14.sp)
-        }
-        else -> DarkCard(theme = theme) {
-            Column {
-                Text(
-                    text = game.audioError ?: "الصوت غير متاح",
-                    color = theme.danger,
-                    fontSize = 14.sp
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Button(
-                    onClick = onRetryAudio,
-                    colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
-                ) {
-                    Text(text = "تنزيل الصوت", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TranscriptSection(theme: NewToolTheme, case: ToolCaseDto, game: AudioGameState) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "نص الحالة (إنجليزي)",
-                color = theme.onDark,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-            )
-            Text(
-                text = if (game.showTranscript) "إخفاء النص" else "إظهار النص",
-                color = theme.accent,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                modifier = Modifier
-                    .clickable { game.showTranscript = !game.showTranscript }
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            )
-        }
-        if (game.showTranscript) {
-            Spacer(modifier = Modifier.height(8.dp))
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                PaperCard(theme = theme) {
-                    Text(
-                        text = case.transcript ?: case.intro ?: "",
-                        color = theme.paperText,
-                        fontSize = 15.sp,
-                        lineHeight = 23.sp
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun InvestigationsSection(theme: NewToolTheme, case: ToolCaseDto, game: AudioGameState) {
-    val investigations = case.investigations.orEmpty()
-    if (investigations.isEmpty()) return
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "الاستقصاءات — كل استقصاء تطلبه يخصم ${game.investigationCost} نقاط",
-            color = theme.onDark,
-            fontWeight = FontWeight.Bold,
-            fontSize = 15.sp
+            null
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = theme.gold,
+            unfocusedBorderColor = theme.outline.copy(alpha = 0.5f),
+            focusedContainerColor = theme.paper,
+            unfocusedContainerColor = theme.paper,
+            focusedTextColor = theme.paperText,
+            unfocusedTextColor = theme.paperText
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        investigations.forEachIndexed { index, investigation ->
-            InvestigationCard(
-                theme = theme,
-                title = investigation.title ?: "",
-                body = investigation.body ?: "",
-                revealed = index in game.requested,
-                enabled = game.answeredCorrect == null,
-                onRequest = { game.requestInvestigation(index) }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-    }
+    )
 }
 
+/** Solved-state chips + one chip per primary specialty (horizontal scroll). */
 @Composable
 @Suppress("LongParameterList")
-private fun InvestigationCard(
+private fun AudioFilterChips(
     theme: NewToolTheme,
-    title: String,
-    body: String,
-    revealed: Boolean,
-    enabled: Boolean,
-    onRequest: () -> Unit
+    specialties: List<String>,
+    specialty: String?,
+    solvedFilter: AudioSolvedFilter,
+    onSpecialty: (String?) -> Unit,
+    onSolvedFilter: (AudioSolvedFilter) -> Unit
 ) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(theme.surfaceVariant, RoundedCornerShape(12.dp))
-                .clickable(enabled = enabled && !revealed) { onRequest() }
-                .padding(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = title,
-                    color = theme.paperText,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
-                if (!revealed) {
-                    Text(
-                        text = "Request",
-                        color = theme.accent,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
-                }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            FilterChip(
+                theme, "الكل", solvedFilter == AudioSolvedFilter.ALL
+            ) { onSolvedFilter(AudioSolvedFilter.ALL) }
+        }
+        item {
+            FilterChip(
+                theme, "غير محلولة", solvedFilter == AudioSolvedFilter.UNSOLVED
+            ) { onSolvedFilter(AudioSolvedFilter.UNSOLVED) }
+        }
+        item {
+            FilterChip(
+                theme, "محلولة ✓", solvedFilter == AudioSolvedFilter.SOLVED
+            ) { onSolvedFilter(AudioSolvedFilter.SOLVED) }
+        }
+        item {
+            FilterChip(theme, "كل الاختصاصات", specialty == null) {
+                onSpecialty(null)
             }
-            if (revealed) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(text = body, color = theme.paperText, fontSize = 14.sp, lineHeight = 20.sp)
+        }
+        items(specialties) { name ->
+            FilterChip(theme, name, specialty == name) {
+                onSpecialty(if (specialty == name) null else name)
             }
         }
     }
 }
 
 @Composable
-private fun QuestionSection(theme: NewToolTheme, case: ToolCaseDto, game: AudioGameState) {
-    val step = case.steps?.firstOrNull() ?: return
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "السؤال",
-            color = theme.onDark,
-            fontWeight = FontWeight.Bold,
-            fontSize = 15.sp
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            DecisionOptions(
-                theme = theme,
-                step = step,
-                onAnswered = { correct -> game.recordAnswer(correct) },
-                onNext = { game.finish() }
+private fun FilterChip(
+    theme: NewToolTheme,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) theme.accent else theme.surfaceVariant)
+            .border(
+                1.dp,
+                if (selected) theme.gold else theme.outline.copy(alpha = 0.35f),
+                RoundedCornerShape(16.dp)
             )
-        }
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = label,
+            color = if (selected) Color.White else theme.paperText,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            fontSize = 13.sp
+        )
     }
 }
 
-private const val BADGE_LISTENER_MAX = 10
-private const val BADGE_CLINICAL_EAR_MAX = 20
-
-private fun audioBadgeLabel(solved: Int): String = when {
-    solved == 0 -> "مستمع"
-    solved < BADGE_LISTENER_MAX -> "طبيب يستمع"
-    solved < BADGE_CLINICAL_EAR_MAX -> "أذن سريرية"
-    else -> "خبير الاستماع"
-}

@@ -25,7 +25,23 @@ import sy.medpro.watani.security.NetworkFactory
  * 4. Case images (radiology main/annotated, forensic figures) are
  *    downloaded in the same sync, best-effort: a failed image
  *    never fails the sync or blocks play, and [imageFile] stays
- *    as the on-demand fallback.
+ *    as the on-demand fallback. Audio-case narrations are the
+ *    exception (audioDownloadOnFirstOpen): with 200 cases the
+ *    sync must not fetch 200 MP3s (~70 MB, 200 requests) up
+ *    front — it downloads only the cases bundle. Narrations
+ *    ship in 8 pack MP3s (25 cases each, Pages file limit):
+ *    the first open of a case downloads its pack ONCE through
+ *    [audioFile], verifies the pack sha256, extracts the
+ *    case's byte slice (slice sha256 verified, atomic write)
+ *    and keeps both, so that case — and the other 24 in the
+ *    pack — then work fully offline. Content without pack
+ *    fields (the old 30 separate MP3s) keeps the old path.
+ *    The German cases' narration (436 cases, 9 bundles under
+ *    `tools/cases_de_audio/`) works the same way through
+ *    [germanNarration]: a Range request for the case's byte
+ *    slice first (~0.4 MB), falling back to downloading the
+ *    bundle once and extracting the slice when the gateway
+ *    does not honour Range.
  * 5. A failed case download is SURFACED in [SyncResult.error] —
  *    never a silent empty list. Local copies stay playable and
  *    the next sync retries only what is missing.
@@ -204,9 +220,10 @@ class ToolsContentRepository(private val context: Context) {
 
     /**
      * Assets this tool's local cases reference that are not on
-     * disk yet (or whose sha256 differs): case images and, for
-     * audio cases, the narration MP3 — all downloaded in the same
-     * sync so every case then works fully offline. Explicitly
+     * disk yet (or whose sha256 differs): case images only.
+     * Narration MP3s are deliberately excluded
+     * (audioDownloadOnFirstOpen, see the class doc) — they are
+     * fetched per case by [audioFile]. Explicitly
      * not-downloaded images (`downloaded == false` — the server
      * has no such file) are skipped, never fetched blindly.
      */
@@ -242,10 +259,7 @@ class ToolsContentRepository(private val context: Context) {
                 jobs.add(AssetJob(path, image.sha256))
             }
         }
-        val audioPath = c.audio?.file
-        if (!audioPath.isNullOrBlank()) {
-            jobs.add(AssetJob(audioPath, c.audio?.sha256))
-        }
+        // No audio job here: audioDownloadOnFirstOpen (class doc).
         return jobs
     }
 
@@ -294,31 +308,210 @@ class ToolsContentRepository(private val context: Context) {
         local
     }
 
-    /** The local narration file when present with a matching sha256, else null. */
+    /**
+     * Cheap presence check for list badges (200 cases): the
+     * extracted narration file exists with the expected size.
+     * No sha256 read — full verification happens in
+     * [localAudioFile] when the case opens.
+     */
+    fun hasLocalAudio(audio: ToolAudioDto): Boolean {
+        val local = audioLocalTarget(audio) ?: return false
+        val expected = audio.packLength ?: audio.size
+        return local.exists() && (expected == null || local.length() == expected)
+    }
+
+    /** Where this narration lives on disk once downloaded. */
+    private fun audioLocalTarget(audio: ToolAudioDto): File? =
+        (audio.extractedFile ?: audio.file)?.let { localFile(it) }
+
+    private fun fileShaMatches(file: File, sha256: String?): Boolean =
+        file.exists() && (sha256 == null ||
+            runCatching { ToolsContent.sha256Hex(file.readBytes()) }
+                .getOrNull() == sha256)
+
+    /**
+     * The local narration file when present with a matching
+     * sha256, else null. For pack content a missing extracted
+     * slice is first re-extracted from the local pack (no
+     * network) when the pack is already on disk.
+     */
     fun localAudioFile(audio: ToolAudioDto): File? {
-        val local = audio.file?.let { localFile(it) }?.takeIf { it.exists() }
-        val shaOk = local != null && (audio.sha256 == null ||
-            runCatching { ToolsContent.sha256Hex(local.readBytes()) }.getOrNull() == audio.sha256)
-        return if (shaOk) local else null
+        val target = audioLocalTarget(audio) ?: return null
+        if (fileShaMatches(target, audio.sha256)) return target
+        val offset = audio.packOffset ?: return null
+        val length = audio.packLength ?: return null
+        val packFile = audio.file?.let { localFile(it) } ?: return null
+        if (!packFile.exists()) return null
+        val slice = runCatching {
+            ToolsContent.extractPackSlice(
+                packFile.readBytes(), offset, length, audio.sha256
+            )
+        }.getOrNull() ?: return null
+        return if (writeAtomically(target, slice)) target else null
     }
 
     /**
-     * A case narration, on demand (audioCasesTool): the local file
-     * when its sha256 matches, otherwise downloaded through the
-     * gateway and verified before it is kept. Null means the audio
-     * could not be fetched — the screen says so and offers retry,
-     * never a dead player. The transcript stays readable either way.
+     * A case narration, on demand (audioCasesTool): the local
+     * file when its sha256 matches, otherwise fetched through
+     * the gateway and verified before it is kept. Pack content
+     * downloads the pack once (pack sha256 verified, kept for
+     * the pack's other cases) and extracts this case's slice
+     * atomically (slice sha256 verified). Null means the audio
+     * could not be fetched — the screen says so and offers
+     * retry, never a dead player. The transcript stays
+     * readable either way.
      */
     suspend fun audioFile(audio: ToolAudioDto): File? = withContext(Dispatchers.IO) {
         localAudioFile(audio)?.let { return@withContext it }
         val serverPath = audio.file ?: return@withContext null
-        val bytes = fetchBytes(serverPath, useContentToken = true) ?: return@withContext null
-        if (audio.sha256 != null && ToolsContent.sha256Hex(bytes) != audio.sha256) {
+        val bytes = fetchBytes(serverPath, useContentToken = true)
+            ?: return@withContext null
+        if (audio.packOffset == null || audio.packLength == null) {
+            // Old separate-MP3 content: behaviour unchanged.
+            if (audio.sha256 != null &&
+                ToolsContent.sha256Hex(bytes) != audio.sha256
+            ) {
+                return@withContext null
+            }
+            val local = localFile(serverPath)
+            if (!writeAtomically(local, bytes)) return@withContext null
+            return@withContext local
+        }
+        // Pack: verify the whole pack, keep it, extract the slice.
+        if (audio.packSha256 != null &&
+            ToolsContent.sha256Hex(bytes) != audio.packSha256
+        ) {
             return@withContext null
         }
-        val local = localFile(serverPath)
-        if (!writeAtomically(local, bytes)) return@withContext null
-        local
+        if (audio.packSize != null && bytes.size.toLong() != audio.packSize) {
+            return@withContext null
+        }
+        writeAtomically(localFile(serverPath), bytes)
+        val slice = ToolsContent.extractPackSlice(
+            bytes, audio.packOffset, audio.packLength, audio.sha256
+        ) ?: return@withContext null
+        val target = audioLocalTarget(audio) ?: return@withContext null
+        if (!writeAtomically(target, slice)) return@withContext null
+        target
+    }
+
+    /** One German case narration: local MP3 + spoken German text. */
+    data class GermanNarration(val file: File, val transcript: String)
+
+    /**
+     * German narration for [caseId], on first open
+     * (audioDownloadOnFirstOpen): the index is fetched once and
+     * cached; the case's slice is requested with a Range header
+     * (~0.4 MB) and, when the gateway answers with the whole
+     * bundle instead (or Range fails), the bundle is downloaded
+     * once, sha256-verified, kept, and the slice extracted
+     * atomically — either way the slice sha256 is verified and
+     * the case then works fully offline. Null = not fetched
+     * (offline first open / unknown id); the case itself stays
+     * fully playable without narration.
+     */
+    suspend fun germanNarration(caseId: String): GermanNarration? =
+        withContext(Dispatchers.IO) {
+            var index = germanAudioIndex() ?: return@withContext null
+            var entry = index.cases.orEmpty().firstOrNull { it.id == caseId }
+            if (entry == null) {
+                // Cached index may predate this case: refresh once.
+                index = germanAudioIndex(forceRefresh = true)
+                    ?: return@withContext null
+                entry = index.cases.orEmpty().firstOrNull { it.id == caseId }
+                    ?: return@withContext null
+            }
+            val transcript = entry.narrationText.orEmpty()
+            val target = File(
+                toolsDir(), "cases_de_audio/audio/$caseId.mp3"
+            )
+            if (fileShaMatches(target, entry.sha256)) {
+                return@withContext GermanNarration(target, transcript)
+            }
+            val slice = germanSliceBytes(index, entry)
+                ?: return@withContext null
+            if (!writeAtomically(target, slice)) return@withContext null
+            GermanNarration(target, transcript)
+        }
+
+    /** Cached German index; fetched (and kept) when missing or stale for the id. */
+    private suspend fun germanAudioIndex(
+        forceRefresh: Boolean = false
+    ): GermanAudioIndexDto? {
+        val local = localFile(GERMAN_AUDIO_INDEX_PATH)
+        if (!forceRefresh && local.exists()) {
+            runCatching { ToolsContent.parseGermanAudioIndex(local.readText()) }
+                .getOrNull()?.let { return it }
+        }
+        val bytes = fetchBytes(GERMAN_AUDIO_INDEX_PATH, useContentToken = true)
+            ?: return null
+        val parsed = ToolsContent.parseGermanAudioIndex(
+            String(bytes, Charsets.UTF_8)
+        ) ?: return null
+        writeAtomically(local, bytes)
+        return parsed
+    }
+
+    /**
+     * The verified narration slice for one German case: local
+     * bundle first, then a Range request, then the whole bundle
+     * (kept locally so its other cases extract offline).
+     */
+    private suspend fun germanSliceBytes(
+        index: GermanAudioIndexDto,
+        entry: GermanAudioCaseDto
+    ): ByteArray? {
+        val bundleName = entry.bundle ?: return null
+        val start = entry.byteStart ?: return null
+        val length = entry.byteLength ?: return null
+        val bundlePath = "tools/cases_de_audio/$bundleName"
+        val bundleFile = localFile(bundlePath)
+        if (bundleFile.exists()) {
+            runCatching {
+                ToolsContent.extractPackSlice(
+                    bundleFile.readBytes(), start, length, entry.sha256
+                )
+            }.getOrNull()?.let { return it }
+        }
+        val bundleSha = index.bundles.orEmpty()
+            .firstOrNull { it.file == bundleName }?.sha256
+        // Range first: only this case's ~0.4 MB when honoured.
+        val ranged = fetchBytes(
+            bundlePath, useContentToken = true,
+            rangeHeader = "bytes=$start-${start + length - 1}"
+        )
+        if (ranged != null) {
+            if (ranged.size.toLong() == length &&
+                (entry.sha256 == null ||
+                    ToolsContent.sha256Hex(ranged) == entry.sha256)
+            ) {
+                return ranged
+            }
+            // Gateway ignored Range and sent the whole bundle:
+            // keep it and extract — no second download.
+            if (bundleSha == null ||
+                ToolsContent.sha256Hex(ranged) == bundleSha
+            ) {
+                ToolsContent.extractPackSlice(
+                    ranged, start, length, entry.sha256
+                )?.let { slice ->
+                    writeAtomically(bundleFile, ranged)
+                    return slice
+                }
+            }
+        }
+        val bundle = fetchBytes(bundlePath, useContentToken = true)
+            ?: return null
+        if (bundleSha != null &&
+            ToolsContent.sha256Hex(bundle) != bundleSha
+        ) {
+            return null
+        }
+        val slice = ToolsContent.extractPackSlice(
+            bundle, start, length, entry.sha256
+        ) ?: return null
+        writeAtomically(bundleFile, bundle)
+        return slice
     }
 
     /**
@@ -329,14 +522,18 @@ class ToolsContentRepository(private val context: Context) {
      * radiology is free for any signed-in student, always).
      * 429 honours Retry-After with exponential back-off (max 3).
      */
-    suspend fun fetchBytes(serverPath: String, useContentToken: Boolean): ByteArray? {
+    suspend fun fetchBytes(
+        serverPath: String,
+        useContentToken: Boolean,
+        rangeHeader: String? = null
+    ): ByteArray? {
         var attempt = 0
         var useToken = useContentToken
         var result: ByteArray? = null
         var retry = true
         while (attempt < MAX_FETCH_ATTEMPTS && retry) {
             attempt++
-            val built = buildFetchRequest(serverPath, useToken)
+            val built = buildFetchRequest(serverPath, useToken, rangeHeader)
             if (built == null) {
                 retry = false
             } else {
@@ -391,7 +588,8 @@ class ToolsContentRepository(private val context: Context) {
 
     private suspend fun buildFetchRequest(
         serverPath: String,
-        useContentToken: Boolean
+        useContentToken: Boolean,
+        rangeHeader: String? = null
     ): BuiltRequest? {
         val tokenRequest = if (useContentToken) {
             ToolsContentToken.validToken(context)?.let { token ->
@@ -406,9 +604,14 @@ class ToolsContentRepository(private val context: Context) {
         } else {
             null
         }
-        return tokenRequest
+        val built = tokenRequest
             ?: WorkerContentGate.contentRequest(context, serverPath)
                 ?.let { BuiltRequest(it, false) }
+        if (built == null || rangeHeader == null) return built
+        return BuiltRequest(
+            built.request.newBuilder().header("Range", rangeHeader).build(),
+            built.usedContentToken
+        )
     }
 
     private sealed interface FetchOutcome {
@@ -455,6 +658,8 @@ class ToolsContentRepository(private val context: Context) {
     }
 
     companion object {
+        /** German narration index under the restricted tools/ prefix. */
+        const val GERMAN_AUDIO_INDEX_PATH = "tools/cases_de_audio/index.json"
         const val MAX_FETCH_ATTEMPTS = 3
         const val MIN_RETRY_WAIT_MS = 1_000L
         const val MAX_RETRY_WAIT_MS = 60_000L

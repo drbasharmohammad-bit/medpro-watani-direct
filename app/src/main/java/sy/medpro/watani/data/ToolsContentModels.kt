@@ -190,7 +190,59 @@ data class ToolAudioDto(
     @Json(name = "file") val file: String?,
     @Json(name = "sha256") val sha256: String?,
     @Json(name = "size") val size: Long?,
-    @Json(name = "duration_sec") val durationSec: Int?
+    @Json(name = "duration_sec") val durationSec: Int?,
+    // Audio packs (200 cases): `file` is a pack MP3 holding 25
+    // narrations back to back (Pages file limit — 200 separate
+    // MP3s do not fit); this case's narration is the byte slice
+    // [packOffset, packOffset+packLength) of the pack, verified
+    // against `sha256` (the slice) and `packSha256` (the pack),
+    // extracted once to `extractedFile` and kept offline. Absent
+    // pack fields = the old separate-MP3 behaviour, unchanged.
+    @Json(name = "pack_offset") val packOffset: Long? = null,
+    @Json(name = "pack_length") val packLength: Long? = null,
+    @Json(name = "pack_sha256") val packSha256: String? = null,
+    @Json(name = "pack_size") val packSize: Long? = null,
+    @Json(name = "extracted_file") val extractedFile: String? = null
+)
+
+/**
+ * German-case narration index (`tools/cases_de_audio/index.json`,
+ * 436 cases): each case's German narration (title + presentation)
+ * is a byte slice of one of 9 bundle MP3s — same pack idea as the
+ * English audio cases, because the Pages file limit leaves no
+ * room for 436 separate MP3s. The bundles live under `tools/`
+ * (already a restricted gateway prefix, mirror list on the
+ * gateway) so they are fetched through the gateway with the
+ * content token exactly like the tools content — never as open
+ * Pages files. `narrationText` is the spoken German text, shown
+ * as the transcript.
+ */
+@JsonClass(generateAdapter = true)
+data class GermanAudioIndexDto(
+    @Json(name = "format_version") val formatVersion: String?,
+    @Json(name = "kind") val kind: String?,
+    @Json(name = "count") val count: Int?,
+    @Json(name = "bundles") val bundles: List<GermanAudioBundleDto>?,
+    @Json(name = "cases") val cases: List<GermanAudioCaseDto>?
+)
+
+@JsonClass(generateAdapter = true)
+data class GermanAudioBundleDto(
+    @Json(name = "file") val file: String?,
+    @Json(name = "bytes") val bytes: Long?,
+    @Json(name = "sha256") val sha256: String?
+)
+
+@JsonClass(generateAdapter = true)
+data class GermanAudioCaseDto(
+    @Json(name = "id") val id: String?,
+    @Json(name = "title") val title: String?,
+    @Json(name = "duration_sec") val durationSec: Double?,
+    @Json(name = "byte_length") val byteLength: Long?,
+    @Json(name = "sha256") val sha256: String?,
+    @Json(name = "narration_text") val narrationText: String?,
+    @Json(name = "bundle") val bundle: String?,
+    @Json(name = "byte_start") val byteStart: Long?
 )
 
 @JsonClass(generateAdapter = true)
@@ -307,6 +359,8 @@ object ToolsContent {
     private val indexAdapter = NetworkFactory.moshi.adapter(ToolsIndexDto::class.java)
     private val caseAdapter = NetworkFactory.moshi.adapter(ToolCaseDto::class.java)
     private val bundleAdapter = NetworkFactory.moshi.adapter(ToolCaseBundleDto::class.java)
+    private val germanAudioAdapter =
+        NetworkFactory.moshi.adapter(GermanAudioIndexDto::class.java)
 
     fun parseIndex(json: String): ToolsIndexDto? =
         runCatching { indexAdapter.fromJson(json) }.getOrNull()
@@ -318,6 +372,30 @@ object ToolsContent {
     fun parseBundle(json: String): List<ToolCaseDto>? =
         runCatching { bundleAdapter.fromJson(json)?.cases }.getOrNull()
             ?.takeIf { it.isNotEmpty() }
+
+    /** German narration index, or null when [json] is not one. */
+    fun parseGermanAudioIndex(json: String): GermanAudioIndexDto? =
+        runCatching { germanAudioAdapter.fromJson(json) }.getOrNull()
+            ?.takeIf { !it.cases.isNullOrEmpty() }
+
+    /**
+     * One narration slice out of a pack/bundle MP3: the bytes
+     * [offset, offset+length), or null when the range is invalid
+     * or the slice sha256 does not match [expectedSha256] (when
+     * given). Pure — unit-tested; the repository writes the
+     * result atomically and keeps it offline.
+     */
+    fun extractPackSlice(
+        pack: ByteArray,
+        offset: Long,
+        length: Long,
+        expectedSha256: String?
+    ): ByteArray? {
+        if (offset < 0 || length <= 0 || offset + length > pack.size) return null
+        val slice = pack.copyOfRange(offset.toInt(), (offset + length).toInt())
+        if (expectedSha256 != null && sha256Hex(slice) != expectedSha256) return null
+        return slice
+    }
 
     fun sha256Hex(bytes: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)

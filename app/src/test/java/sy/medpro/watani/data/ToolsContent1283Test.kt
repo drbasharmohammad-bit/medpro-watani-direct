@@ -478,4 +478,82 @@ class ToolsContent1283Test {
         assertNotNull(case)
         assertTrue(ToolsContent.validateCase(case!!).isNotEmpty())
     }
+
+    @Test
+    fun audioPackFieldsParseAndOldContentHasNone() {
+        val packed = audioCaseJson.replace(
+            "\"size\": 355248, \"duration_sec\": 59}",
+            "\"size\": 355248, \"duration_sec\": 59, " +
+                "\"pack_offset\": 0, \"pack_length\": 355248, " +
+                "\"pack_sha256\": \"52df544bc47dd1ce76768cec67fff695865a172e14e6d211904c13cb86b32209\", " +
+                "\"pack_size\": 8645616, " +
+                "\"extracted_file\": \"tools/audio_cases/audio/001-weakness.mp3\"}"
+        )
+        val case = ToolsContent.parseCase(packed)
+        assertNotNull(case)
+        assertEquals(0L, case!!.audio?.packOffset)
+        assertEquals(355248L, case.audio?.packLength)
+        assertEquals(8645616L, case.audio?.packSize)
+        assertEquals(
+            "tools/audio_cases/audio/001-weakness.mp3",
+            case.audio?.extractedFile
+        )
+        assertTrue(ToolsContent.validateCase(case).isEmpty())
+        // Old separate-MP3 content: no pack fields, unchanged.
+        val old = ToolsContent.parseCase(audioCaseJson)
+        assertNull(old!!.audio?.packOffset)
+        assertNull(old.audio?.extractedFile)
+    }
+
+    @Test
+    fun packSliceExtractionVerifiesRangeAndSha() {
+        val pack = "aaaabbbbcccc".toByteArray()
+        val sliceSha = ToolsContent.sha256Hex("bbbb".toByteArray())
+        val slice = ToolsContent.extractPackSlice(pack, 4, 4, sliceSha)
+        assertNotNull(slice)
+        assertEquals("bbbb", String(slice!!))
+        // Wrong sha, out-of-range and empty slices are refused.
+        assertNull(ToolsContent.extractPackSlice(pack, 4, 4, "00"))
+        assertNull(ToolsContent.extractPackSlice(pack, 10, 4, null))
+        assertNull(ToolsContent.extractPackSlice(pack, -1, 4, null))
+        assertNull(ToolsContent.extractPackSlice(pack, 0, 0, null))
+        // No sha given: range alone decides.
+        assertEquals(
+            "cccc",
+            String(ToolsContent.extractPackSlice(pack, 8, 4, null)!!)
+        )
+    }
+
+    @Test
+    fun germanAudioIndexParsesAndGateCoversItsPath() {
+        val json = """
+            {"format_version": "1.0", "kind": "cases_de_audio", "count": 1,
+             "bundles": [{"file": "bundle-01.mp3", "bytes": 19052064,
+                          "sha256": "41ee1aaf"}],
+             "cases": [{"id": "vp-pt-0023", "title": "Neugeborenes",
+                        "duration_sec": 55.8, "byte_length": 335088,
+                        "sha256": "7311a956", "narration_text": "Neugeborenes …",
+                        "bundle": "bundle-01.mp3", "byte_start": 0}]}
+        """.trimIndent()
+        val index = ToolsContent.parseGermanAudioIndex(json)
+        assertNotNull(index)
+        assertEquals("vp-pt-0023", index!!.cases?.firstOrNull()?.id)
+        assertEquals(335088L, index.cases?.firstOrNull()?.byteLength)
+        assertEquals(
+            "bundle-01.mp3", index.bundles?.firstOrNull()?.file
+        )
+        assertNull(ToolsContent.parseGermanAudioIndex(audioCaseJson))
+        // Under tools/ the bundles are gateway-restricted, like
+        // every tools file — never open Pages files.
+        assertTrue(
+            WorkerContentGate.isRestrictedPath(
+                "tools/cases_de_audio/bundle-01.mp3"
+            )
+        )
+        assertTrue(
+            WorkerContentGate.isRestrictedPath(
+                ToolsContentRepository.GERMAN_AUDIO_INDEX_PATH
+            )
+        )
+    }
 }

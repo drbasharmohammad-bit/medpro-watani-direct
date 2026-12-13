@@ -964,6 +964,104 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  emulator-audio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
+        with:
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+      - name: Enable KVM (emulator hardware acceleration)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Audio cases proof test on emulator (phone list/player/investigations/question/result/German)
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+          WATANI_KEY_ALIAS: watani
+          WATANI_KEY_PASSWORD: ${{ secrets.WATANI_KEY_PASSWORD }}
+          WATANI_KEYSTORE_TYPE: PKCS12
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: sh scripts/run-audio-emulator-test.sh
+
+      - name: Upload Audio cases proof test on emulator (phone list/player/investigations/question/result/German) screenshots + reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-audio-proof
+          path: |
+            audio_screenshots
+            logcat-audio.txt
+            discovery-audio.txt
+            instrument-audio.txt
+            app/build/reports/androidTests
+            app/build/outputs/androidTest-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  emulator-audio-tablet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
+        with:
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+      - name: Enable KVM (emulator hardware acceleration)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Audio cases proof test on emulator (tablet window sw800)
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+          WATANI_KEY_ALIAS: watani
+          WATANI_KEY_PASSWORD: ${{ secrets.WATANI_KEY_PASSWORD }}
+          WATANI_KEYSTORE_TYPE: PKCS12
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: sh scripts/run-audio-tablet-emulator-test.sh
+
+      - name: Upload Audio cases proof test on emulator (tablet window sw800) screenshots + reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-audio-tablet-proof
+          path: |
+            audio_tablet_screenshots
+            logcat-audio-tablet.txt
+            discovery-audio-tablet.txt
+            instrument-audio-tablet.txt
+            app/build/reports/androidTests
+            app/build/outputs/androidTest-results
+          if-no-files-found: ignore
+          retention-days: 14
+
   emulator-minsdk:
     runs-on: ubuntu-24.04
     # Wave-5 (2026-12-03): 20 -> 30. The job's healthy duration is
