@@ -116,7 +116,7 @@ class MeedoProofTest {
             }
         }
         composeRule.onNodeWithText("سلسلة دراستك", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("خمسة أيام", substring = true).assertIsDisplayed()
+        composeRule.onAllNodesWithText("خمسة أيام", substring = true).onFirst().assertIsDisplayed()
         Thread.sleep(900)
         shoot("meedo_1_home_streak.png")
 
@@ -174,9 +174,10 @@ class MeedoProofTest {
         composeRule.onNodeWithText("احتشاء عضلة قلبية سفلي", substring = true)
             .assertIsDisplayed()
             .performClick()
-        composeRule.waitForIdle()
-        Thread.sleep(800)
-        composeRule.onAllNodesWithText("ميدو", substring = true).onFirst().assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("صح!", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         shoot("meedo_4_correct.png")
     }
 
@@ -189,9 +190,10 @@ class MeedoProofTest {
         composeRule.onNodeWithText("نوبة هلع", substring = true)
             .assertIsDisplayed()
             .performClick()
-        composeRule.waitForIdle()
-        Thread.sleep(800)
-        composeRule.onAllNodesWithText("ميدو", substring = true).onFirst().assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("أوه!", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         shoot("meedo_5_wrong.png")
     }
 
@@ -225,7 +227,7 @@ class MeedoProofTest {
             }
         }
         composeRule.onNodeWithText("سلسلة دراستك", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("يومان", substring = true).assertIsDisplayed()
+        composeRule.onAllNodesWithText("يومان", substring = true).onFirst().assertIsDisplayed()
         Thread.sleep(900)
         shoot("meedo_7_girl.png")
     }

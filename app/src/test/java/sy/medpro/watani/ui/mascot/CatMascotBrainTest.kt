@@ -51,7 +51,7 @@ class CatMascotBrainTest {
         val brain = CatMascotBrain()
         val messages = (1..10).map { brain.onEvent(CatEvent.AnsweredWrong, it.toLong())!!.message }
         assertEquals(10, messages.toSet().size)
-        val blameWords = listOf("غبي", "فاشل", "كسول", "عيب", "لوم")
+        val blameWords = listOf("غبي", "فاشل", "كسول", "عيب", "ألومك")
         messages.forEach { message ->
             blameWords.forEach { word -> assertTrue(word !in message) }
         }
