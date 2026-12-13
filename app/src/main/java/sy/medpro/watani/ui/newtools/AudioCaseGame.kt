@@ -124,7 +124,9 @@ internal class AudioCaseGame(
         if (file == null) {
             audioError = "الصوت غير منزَّل بعد — تحقق من الاتصال ثم نزّله"
         } else if (controller == null && inCase) {
-            controller = AudioPlayerController(context, file, savedPositionMs)
+            controller = kotlinx.coroutines.withContext(
+                kotlinx.coroutines.Dispatchers.Main
+            ) { AudioPlayerController(context, file, savedPositionMs) }
         }
     }
 

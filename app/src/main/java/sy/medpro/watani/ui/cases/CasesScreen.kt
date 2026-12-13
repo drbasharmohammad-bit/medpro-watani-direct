@@ -254,7 +254,11 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
         } else {
             narrationTranscript = narration.transcript
             if (narrationController == null) {
-                narrationController = AudioPlayerController(context, narration.file)
+                // ExoPlayer must be created on the main thread,
+                // whatever dispatcher resumed this effect.
+                narrationController = kotlinx.coroutines.withContext(
+                    kotlinx.coroutines.Dispatchers.Main
+                ) { AudioPlayerController(context, narration.file) }
             }
         }
     }
