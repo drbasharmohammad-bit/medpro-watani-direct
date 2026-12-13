@@ -25,23 +25,20 @@ import sy.medpro.watani.security.NetworkFactory
  * 4. Case images (radiology main/annotated, forensic figures) are
  *    downloaded in the same sync, best-effort: a failed image
  *    never fails the sync or blocks play, and [imageFile] stays
- *    as the on-demand fallback. Audio-case narrations are the
- *    exception (audioDownloadOnFirstOpen): with 200 cases the
- *    sync must not fetch 200 MP3s (~70 MB, 200 requests) up
- *    front — it downloads only the cases bundle. Narrations
- *    ship in 8 pack MP3s (25 cases each, Pages file limit):
- *    the first open of a case downloads its pack ONCE through
- *    [audioFile], verifies the pack sha256, extracts the
- *    case's byte slice (slice sha256 verified, atomic write)
- *    and keeps both, so that case — and the other 24 in the
- *    pack — then work fully offline. Content without pack
- *    fields (the old 30 separate MP3s) keeps the old path.
- *    The German cases' narration (436 cases, 9 bundles under
- *    `tools/cases_de_audio/`) works the same way through
- *    [germanNarration]: a Range request for the case's byte
- *    slice first (~0.4 MB), falling back to downloading the
- *    bundle once and extracting the slice when the gateway
- *    does not honour Range.
+ *    as the on-demand fallback. Section narrations are ONE
+ *    download (owner rule 2026-12-13, superseding
+ *    audioDownloadOnFirstOpen): entering the English
+ *    audio-cases section downloads all 8 packs (~70 MB) and
+ *    entering the German section all 9 bundles (~172 MB),
+ *    in the background through SectionAudioDownloads —
+ *    resumable per file, sha256-verified, kept permanently,
+ *    so every case then plays offline with no per-case
+ *    wait. Opening a case mid-download waits for its own
+ *    pack/bundle and extracts its slice offline
+ *    ([audioFile] / [germanNarration]); the old per-case
+ *    fetch remains only as the retry fallback. Content
+ *    without pack fields (the old 30 separate MP3s) keeps
+ *    the old path.
  * 5. A failed case download is SURFACED in [SyncResult.error] —
  *    never a silent empty list. Local copies stay playable and
  *    the next sync retries only what is missing.
@@ -324,7 +321,7 @@ class ToolsContentRepository(private val context: Context) {
     private fun audioLocalTarget(audio: ToolAudioDto): File? =
         (audio.extractedFile ?: audio.file)?.let { localFile(it) }
 
-    private fun fileShaMatches(file: File, sha256: String?): Boolean =
+    internal fun fileShaMatches(file: File, sha256: String?): Boolean =
         file.exists() && (sha256 == null ||
             runCatching { ToolsContent.sha256Hex(file.readBytes()) }
                 .getOrNull() == sha256)
@@ -369,6 +366,17 @@ class ToolsContentRepository(private val context: Context) {
     suspend fun audioFile(audio: ToolAudioDto): File? = withContext(Dispatchers.IO) {
         localAudioFile(audio)?.let { return@withContext it }
         val serverPath = audio.file ?: return@withContext null
+        // Owner rule 2026-12-13: the whole English section
+        // downloads on section entry; opening a case
+        // mid-download waits for ITS pack and extracts
+        // offline instead of fetching the pack a second time.
+        if (audio.packOffset != null &&
+            SectionAudioDownloads.isDownloading(AudioSection.ENGLISH)
+        ) {
+            val packFile = localFile(serverPath)
+            awaitSectionAudio(AudioSection.ENGLISH) { packFile.exists() }
+            localAudioFile(audio)?.let { return@withContext it }
+        }
         val bytes = fetchBytes(serverPath, useContentToken = true)
             ?: return@withContext null
         if (audio.packOffset == null || audio.packLength == null) {
@@ -433,6 +441,19 @@ class ToolsContentRepository(private val context: Context) {
             if (fileShaMatches(target, entry.sha256)) {
                 return@withContext GermanNarration(target, transcript)
             }
+            // Owner rule 2026-12-13: the whole section downloads
+            // on section entry; opening a case mid-download
+            // waits for ITS bundle (bundles land in order) and
+            // extracts offline — no competing whole-bundle
+            // fetch, no silent wait: the player card shows
+            // «عم يتحمّل الصوت» with the section progress.
+            val bundleFile = entry.bundle?.let {
+                localFile("tools/cases_de_audio/$it")
+            }
+            if (bundleFile != null && !bundleFile.exists()) {
+                SectionAudioDownloads.start(context, AudioSection.GERMAN)
+                awaitSectionAudio(AudioSection.GERMAN) { bundleFile.exists() }
+            }
             val slice = germanSliceBytes(index, entry)
                 ?: return@withContext null
             if (!writeAtomically(target, slice)) return@withContext null
@@ -441,7 +462,7 @@ class ToolsContentRepository(private val context: Context) {
 
     /** Cached German index; fetched (and kept) when missing or stale for the id. */
     @Suppress("ReturnCount")
-    private suspend fun germanAudioIndex(
+    internal suspend fun germanAudioIndex(
         forceRefresh: Boolean = false
     ): GermanAudioIndexDto? {
         val local = localFile(GERMAN_AUDIO_INDEX_PATH)
@@ -593,9 +614,9 @@ class ToolsContentRepository(private val context: Context) {
         }
     }
 
-    private data class BuiltRequest(val request: Request, val usedContentToken: Boolean)
+    internal data class BuiltRequest(val request: Request, val usedContentToken: Boolean)
 
-    private suspend fun buildFetchRequest(
+    internal suspend fun buildFetchRequest(
         serverPath: String,
         useContentToken: Boolean,
         rangeHeader: String? = null
@@ -677,5 +698,7 @@ class ToolsContentRepository(private val context: Context) {
         const val HTTP_FORBIDDEN = 403
         const val HTTP_TOO_MANY_REQUESTS = 429
         const val MS_PER_SECOND = 1_000L
+        const val STREAM_BUFFER_BYTES = 64 * 1024
+        const val SECTION_POLL_MS = 500L
     }
 }

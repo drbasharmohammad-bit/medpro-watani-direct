@@ -167,6 +167,15 @@ fun GermanCasesScreen(onBack: () -> Unit) {
     }
 
     LaunchedEffect(Unit) { loadGermanCases(state, context) }
+    // Owner rule 2026-12-13: entering the German section
+    // starts ONE background download of all 436 narrations
+    // (9 bundles, ~172 MB, resumable); every case then plays
+    // offline. Idempotent — a finished section costs nothing.
+    LaunchedEffect(Unit) {
+        sy.medpro.watani.data.SectionAudioDownloads.start(
+            context, sy.medpro.watani.data.AudioSection.GERMAN
+        )
+    }
 
     // F6: the manager announces the pack's fate — completion
     // reloads from disk; failure also reloads, which settles the
@@ -267,6 +276,10 @@ private fun GermanCasesList(state: GermanCasesState, context: android.content.Co
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        sy.medpro.watani.ui.newtools.SectionAudioDownloadBanner(
+            theme = sy.medpro.watani.ui.newtools.appToolTheme(),
+            section = sy.medpro.watani.data.AudioSection.GERMAN
+        )
         OutlinedTextField(
             value = state.searchQuery,
             onValueChange = { state.searchQuery = it },

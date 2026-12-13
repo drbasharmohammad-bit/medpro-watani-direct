@@ -298,7 +298,13 @@ private fun DoctorsBoardContent(data: DoctorsBoardData) {
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "لا فائز هذا الأسبوع — الجولة القادمة تبدأ الأحد",
+                    // خادم قديم: تعادل الأسبوع الماضي المعروض طوال
+                    // الأحد — الجولة الجديدة بدأت فعلًا لا «تبدأ الأحد».
+                    text = if (data.isPreviousWeek) {
+                        "لا فائز الأسبوع الماضي — بدأت الجولة الجديدة"
+                    } else {
+                        "لا فائز هذا الأسبوع — الجولة القادمة تبدأ الأحد"
+                    },
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
@@ -306,6 +312,20 @@ private fun DoctorsBoardContent(data: DoctorsBoardData) {
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+        }
+        // نتيجة الأسبوع الماضي سطرًا صغيرًا تحت الجولة الجارية —
+        // لا تحجب جولة الأحد الجديدة ولا نقاطها من الصفر.
+        val previousLine = boardPreviousWeekLine(data)
+        if (previousLine != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = previousLine,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

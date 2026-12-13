@@ -130,7 +130,7 @@ private fun dockStatusText(game: AudioCaseGame): String {
             "${formatPlayerTime(controller.positionMs)} / " +
                 formatPlayerTime(controller.durationMs) +
                 if (controller.playing) " — يُشغَّل أثناء التمرير والاستقصاءات" else ""
-        game.audioLoading -> "جارٍ تجهيز الصوت…"
+        game.audioLoading -> "عم يتحمّل الصوت…"
         else -> game.audioError ?: "الصوت غير متاح"
     }
 }
@@ -257,9 +257,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.narrationItems(
     tablet: Boolean,
     onRetryAudio: () -> Unit
 ) {
-    item { AudioCaseHeaderCard(theme = theme, game = game) }
+    // Owner rule 2026-12-13: the player is fixed at the TOP
+    // of the case from the first moment (ready, or
+    // «عم يتحمّل الصوت» while the section download runs).
     if (!tablet) {
         item { AudioSection(theme = theme, game = game, onRetryAudio = onRetryAudio) }
+    }
+    item { AudioCaseHeaderCard(theme = theme, game = game) }
+    if (!tablet) {
         item { AudioTranscriptSection(theme = theme, game = game) }
     } else {
         item { NarrationGuideCard(theme = theme, game = game) }
@@ -323,53 +328,23 @@ private fun AudioSection(
     onRetryAudio: () -> Unit
 ) {
     val controller = game.controller
+    val context = androidx.compose.ui.platform.LocalContext.current
     when {
         controller != null -> AudioPlayerCard(theme = theme, controller = controller)
-        game.audioLoading -> AudioCard(theme = theme) {
-            Column {
-                Text(
-                    text = "جارٍ تجهيز الصوت…",
-                    color = theme.paperText,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+        // Fixed player card from the first moment (owner rule
+        // 2026-12-13): «عم يتحمّل الصوت» + section progress
+        // while downloading, clear retry on failure.
+        else -> NarrationPlayerPlaceholder(
+            theme = theme,
+            title = "سرد الحالة بالإنجليزية",
+            section = sy.medpro.watani.data.AudioSection.ENGLISH,
+            failed = !game.audioLoading,
+            onRetry = {
+                sy.medpro.watani.data.SectionAudioDownloads.retry(
+                    context, sy.medpro.watani.data.AudioSection.ENGLISH
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "يُنزَّل صوت هذه الحالة عند أول فتح فقط، ثم يعمل دون اتصال.",
-                    color = theme.mutedOnDark,
-                    fontSize = 13.sp
-                )
+                onRetryAudio()
             }
-        }
-        else -> AudioCard(theme = theme) {
-            Column {
-                Text(
-                    text = game.audioError ?: "الصوت غير متاح",
-                    color = theme.danger,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "يمكنك قراءة النص ومتابعة الحالة، أو تنزيل الصوت الآن.",
-                    color = theme.mutedOnDark,
-                    fontSize = 13.sp
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Button(
-                    onClick = onRetryAudio,
-                    modifier = Modifier.height(50.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
-                ) {
-                    Text(
-                        text = "تنزيل الصوت",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    )
-                }
-            }
-        }
+        )
     }
 }

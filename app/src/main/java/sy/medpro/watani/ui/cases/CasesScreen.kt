@@ -34,6 +34,7 @@ import sy.medpro.watani.data.ToolsContentRepository
 import sy.medpro.watani.ui.newtools.AudioPlayerController
 import sy.medpro.watani.ui.newtools.AudioPositionPoller
 import sy.medpro.watani.ui.newtools.CaseNarrationPlayer
+import sy.medpro.watani.ui.newtools.NarrationPlayerPlaceholder
 import sy.medpro.watani.ui.newtools.appToolTheme
 import sy.medpro.watani.data.WorkerActivationApi
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
@@ -284,7 +285,9 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(bottom = 28.dp)
         ) {
-            caseHeaderItem(state)
+            // Owner rule 2026-12-13: the player is fixed at the
+            // TOP of the case from the first moment — ready, or
+            // «عم يتحمّل الصوت» while the section download runs.
             if (de) {
                 item {
                     GermanNarrationSection(
@@ -298,6 +301,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                     )
                 }
             }
+            caseHeaderItem(state)
             caseHistoryBankItems(state)
             caseLegacyHistoryItems(state)
             caseExaminationItems(state)
@@ -337,16 +341,16 @@ private fun GermanNarrationSection(
             onToggleTranscript = onToggleText,
             german = true
         )
-        loading -> Text(
-            text = "Vertonung wird geladen …",
-            modifier = Modifier.padding(vertical = 4.dp)
-        )
-        failed -> Text(
-            text = "Vertonung noch nicht geladen — Verbindung prüfen " +
-                "und hier tippen, um es erneut zu versuchen.",
-            modifier = Modifier
-                .clickable { onRetry() }
-                .padding(vertical = 4.dp)
+        // Fixed player card from the first moment (owner rule
+        // 2026-12-13): «عم يتحمّل الصوت» + section progress
+        // while downloading, clear retry on failure — never a
+        // tiny loading line, never a sudden pop-in.
+        else -> NarrationPlayerPlaceholder(
+            theme = appToolTheme(),
+            title = "Fall anhören (Deutsch)",
+            section = sy.medpro.watani.data.AudioSection.GERMAN,
+            failed = failed && !loading,
+            onRetry = onRetry
         )
     }
 }

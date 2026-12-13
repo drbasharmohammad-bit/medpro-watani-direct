@@ -146,13 +146,24 @@ internal fun ddxPlayEdits(
             onToggleMnm = { entry, checked ->
                 setters.onMnmChange(if (checked) mnmSelected + entry else mnmSelected - entry)
             },
-            onPick = { entry -> setters.onWorkingChange(working + entry) }
+            // ddxTypingPicksInstantly: a double-tap on a suggestion
+            // (or re-typing a free-text entry) must not add the
+            // same diagnosis twice.
+            onPick = { entry ->
+                if (!ddxIsDuplicateEntry(entry, working)) {
+                    setters.onWorkingChange(working + entry)
+                }
+            }
         ),
         danger = DdxListEditCallbacks(
             onMove = { _, _ -> },
             onRemove = { _, extra -> setters.onDangerChange(dangerExtras - extra) },
             onToggleMnm = { _, _ -> },
-            onPick = { entry -> setters.onDangerChange(dangerExtras + entry) }
+            onPick = { entry ->
+                if (!ddxIsDuplicateEntry(entry, dangerExtras)) {
+                    setters.onDangerChange(dangerExtras + entry)
+                }
+            }
         )
     )
 }

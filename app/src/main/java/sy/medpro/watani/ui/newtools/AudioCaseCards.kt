@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.newtools
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -59,7 +61,13 @@ import sy.medpro.watani.ui.WidthBreakpoints
  * 200 cases compose only what is on screen.
  */
 
-/** The lazy cards: one column on phones, two on tablet (≥840dp). */
+/**
+ * The lazy cards: one column on phones, two on tablet (≥840dp).
+ * Owner order 2026-12-13 (collapsingAudioHeader): the WHOLE screen
+ * scrolls — hero/status are list items that scroll away, and only
+ * the compact search/filter bar sticks to the top.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 // One cohesive Compose layout; splitting it would scatter one visual unit.
 @Suppress("LongParameterList", "LongMethod")
@@ -73,10 +81,14 @@ internal fun AudioCaseCards(
     syncError: String?,
     onOpen: (ToolCaseDto) -> Unit,
     onRetrySync: () -> Unit,
-    onClearFilters: () -> Unit
+    onClearFilters: () -> Unit,
+    header: @Composable () -> Unit = {},
+    stickyBar: @Composable () -> Unit = {}
 ) {
     when {
-        cases.isEmpty() -> AudioListEmpty(
+        cases.isEmpty() -> Column {
+            header(); stickyBar()
+            AudioListEmpty(
             theme = theme,
             text = if (syncing) {
                 "جارٍ تنزيل الحالات…"
@@ -85,14 +97,18 @@ internal fun AudioCaseCards(
             },
             showRetry = !syncing,
             onRetrySync = onRetrySync
-        )
-        filtered.isEmpty() -> AudioListEmpty(
+            )
+        }
+        filtered.isEmpty() -> Column {
+            header(); stickyBar()
+            AudioListEmpty(
             theme = theme,
             text = "لا حالة تطابق البحث أو التصفية",
             showRetry = false,
             onRetrySync = onClearFilters,
             retryLabel = "إظهار كل الحالات"
-        )
+            )
+        }
         else -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             if (maxWidth >= WidthBreakpoints.EXPANDED) {
                 LazyVerticalGrid(
@@ -102,6 +118,9 @@ internal fun AudioCaseCards(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column { header(); stickyBar() }
+                    }
                     gridItems(filtered, key = { it.id ?: it.number.toString() }) { case ->
                         AudioCaseCard(
                             theme, repository, case,
@@ -115,6 +134,15 @@ internal fun AudioCaseCards(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
+                    item(key = "audio-header") { header() }
+                    stickyHeader(key = "audio-sticky-bar") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(theme.background)
+                                .padding(vertical = 6.dp)
+                        ) { stickyBar() }
+                    }
                     items(filtered, key = { it.id ?: it.number.toString() }) { case ->
                         AudioCaseCard(
                             theme, repository, case,

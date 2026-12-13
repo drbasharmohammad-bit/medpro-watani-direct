@@ -320,7 +320,7 @@ internal fun DdxWorkingListCard(
             Spacer(modifier = Modifier.height(10.dp))
             if (play.working.isEmpty()) {
                 Text(
-                    "القائمة فارغة — أضف تشخيصات من المنتقي بالأسفل.",
+                    "القائمة فارغة — اكتب تشخيصاً بالأسفل واضغط الاقتراح لإضافته.",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -330,12 +330,24 @@ internal fun DdxWorkingListCard(
             // ddxPickerAlwaysVisible: the picker must show even when
             // the working list is empty, otherwise the student is
             // stuck with no way to add the first diagnosis.
-            if (play.phase == 0) {
+            // ddxTypingPicksInstantly: it also stays in the commit
+            // phase (1) — a diagnosis remembered only at commit
+            // time must still be addable to the main list; the
+            // lock is the confirm button, not entering phase 1.
+            if (play.phase == 0 || play.phase == 1) {
+                Spacer(modifier = Modifier.height(10.dp))
+                val dangerKeys = commit.dangerExtras.mapNotNull {
+                    it.keyEn?.let { en -> ddxMatchKey(en) }
+                }.toSet()
                 DdxDiagnosisPicker(
                     dictionary = dictionary,
-                    excludedKeys = workingKeys,
+                    excludedKeys = workingKeys + dangerKeys,
                     allowFreeText = true,
-                    fieldLabel = "إضافة تشخيص",
+                    fieldLabel = if (play.phase == 1) {
+                        "إضافة تشخيص آخر إلى القائمة"
+                    } else {
+                        "إضافة تشخيص"
+                    },
                     onPick = { entry -> edit.onPick(entry) }
                 )
             }
@@ -362,7 +374,9 @@ internal fun DdxWorkingRows(
             ),
             onMoveUp = { edit.onMove(index, -1) },
             onMoveDown = { edit.onMove(index, +1) },
-            onRemove = if (phase == 0) {
+            // Removable until the confirm lock (phase 2), commit
+            // phase included — see ddxTypingPicksInstantly above.
+            onRemove = if (phase == 0 || phase == 1) {
                 { edit.onRemove(index, entry) }
             } else null,
             onMnmToggle = if (phase == 1) {

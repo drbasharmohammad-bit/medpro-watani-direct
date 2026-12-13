@@ -105,6 +105,13 @@ fun AudioCasesToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
             syncing = false
             syncError = result.error
             downloadComplete = result.failed.isEmpty() && result.error == null
+            // Owner rule 2026-12-13: entering the section
+            // starts ONE background download of all 200
+            // narrations (8 packs, ~70 MB, resumable); every
+            // case then plays offline. Idempotent.
+            sy.medpro.watani.data.SectionAudioDownloads.start(
+                context, sy.medpro.watani.data.AudioSection.ENGLISH
+            )
         }
     }
 
@@ -209,39 +216,7 @@ private fun AudioCaseListScreen(
             maxWidth = WidthBreakpoints.CONTENT_MAX,
             modifier = Modifier.weight(1f)
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                AudioListHero(
-                    theme = theme,
-                    solved = bestPoints.size,
-                    total = cases.size
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                ToolDownloadStatus(
-                    theme = theme, syncing = syncing, syncError = syncError,
-                    progressDone = progressDone, progressTotal = progressTotal,
-                    downloadComplete = downloadComplete, onRetrySync = onRetrySync
-                )
-                if (cases.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    AudioSearchField(theme = theme, query = query) { query = it }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    AudioFilterChips(
-                        theme = theme,
-                        specialties = AudioCaseLogic.specialties(cases),
-                        specialty = specialty,
-                        solvedFilter = solvedFilter,
-                        onSpecialty = { specialty = it },
-                        onSolvedFilter = { solvedFilter = it }
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "${filtered.size} من ${cases.size} حالة",
-                        color = theme.mutedOnDark,
-                        fontSize = 12.sp
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-                AudioCaseCards(
+            AudioCaseCards(
                     theme = theme,
                     repository = repository,
                     cases = cases,
@@ -255,9 +230,52 @@ private fun AudioCaseListScreen(
                         query = ""
                         specialty = null
                         solvedFilter = AudioSolvedFilter.ALL
+                    },
+                    header = {
+                        Column {
+                            AudioListHero(
+                                theme = theme,
+                                solved = bestPoints.size,
+                                total = cases.size
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            ToolDownloadStatus(
+                                theme = theme, syncing = syncing, syncError = syncError,
+                                progressDone = progressDone, progressTotal = progressTotal,
+                                downloadComplete = downloadComplete, onRetrySync = onRetrySync
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            SectionAudioDownloadBanner(
+                                theme = theme,
+                                section = sy.medpro.watani.data.AudioSection.ENGLISH
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+                    },
+                    stickyBar = {
+                        if (cases.isNotEmpty()) {
+                            Column {
+                                AudioSearchField(theme = theme, query = query) { query = it }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                AudioFilterChips(
+                                    theme = theme,
+                                    specialties = AudioCaseLogic.specialties(cases),
+                                    specialty = specialty,
+                                    solvedFilter = solvedFilter,
+                                    onSpecialty = { specialty = it },
+                                    onSolvedFilter = { solvedFilter = it }
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "${filtered.size} من ${cases.size} حالة",
+                                    color = theme.mutedOnDark,
+                                    fontSize = 12.sp
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+                        }
                     }
                 )
-            }
         }
     }
 }
@@ -307,8 +325,8 @@ private fun AudioListHero(theme: NewToolTheme, solved: Int, total: Int) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "حالات بالإنجليزية صوتاً ونصاً — كل استقصاء يخصم 5 نقاط، " +
-                            "والإجابة الصحيحة 100 نقطة. صوت كل حالة يُنزَّل عند أول " +
-                            "فتح لها ويعمل بعدها دون اتصال.",
+                            "والإجابة الصحيحة 100 نقطة. أصوات القسم كلها تتحمّل " +
+                            "مرة واحدة وبعدها تعمل دون اتصال.",
                         color = Color.White.copy(alpha = 0.85f),
                         fontSize = 13.sp,
                         lineHeight = 19.sp

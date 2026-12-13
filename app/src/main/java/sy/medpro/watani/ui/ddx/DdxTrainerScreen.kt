@@ -1,6 +1,7 @@
 package sy.medpro.watani.ui.ddx
 
 import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -278,7 +279,22 @@ internal fun DdxWorkingRow(
                 }
             }
             if (mnmChecked != null && onMnmToggle != null) {
-                Checkbox(checked = mnmChecked, onCheckedChange = onMnmToggle)
+                // ddxTypingPicksInstantly: the must-not-miss box
+                // carries its own label — an unlabelled checkbox
+                // beside a diagnosis explains nothing. The whole
+                // labelled column is the tap target.
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clickable { onMnmToggle(!mnmChecked) }
+                ) {
+                    Checkbox(checked = mnmChecked, onCheckedChange = onMnmToggle)
+                    Text(
+                        "لا يُفوَّت",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = brandInk()
+                    )
+                }
             }
             IconButton(onClick = onMoveUp, enabled = !isFirst) {
                 Icon(Icons.Default.KeyboardArrowUp, contentDescription = "رفع")

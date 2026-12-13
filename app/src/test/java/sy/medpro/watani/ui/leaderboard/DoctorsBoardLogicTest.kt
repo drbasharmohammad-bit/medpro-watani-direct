@@ -185,4 +185,69 @@ class DoctorsBoardLogicTest {
         // دفاعي فقط (المجموع 100 دائمًا): بلا نسبتين تُعاد 50/50.
         assertEquals(listOf(true to 50f, false to 50f), splitBarSegments(0, 0))
     }
+
+    @Test
+    fun sundayNewRoundParsesWithPreviousWeekResultSeparate() {
+        // عقد الخادم بعد إصلاح 2026-12-13: الأحد جولة جديدة جارية
+        // من الصفر، ونتيجة الأسبوع الماضي منفصلة في previousWeek.
+        val body = """{"ok":true,"weekStart":"2026-12-13","weekEnd":"2026-12-20",""" +
+            """"isPreviousWeek":false,"status":"in_progress",""" +
+            """"female":{"points":0},"male":{"points":0},""" +
+            """"femaleShare":50,"maleShare":50,"gap":0,"leader":null,""" +
+            """"endsInSeconds":518400,""" +
+            """"previousWeek":{"weekStart":"2026-12-06","weekEnd":"2026-12-13",""" +
+            """"status":"final","female":{"points":6700},"male":{"points":34650},""" +
+            """"gap":27950,"leader":"male"}}"""
+        val data = parseDoctorsBoard(body)!!
+        assertEquals(DoctorsBoardStatus.IN_PROGRESS, data.status)
+        assertEquals(false, data.isPreviousWeek)
+        assertEquals(0, data.femalePoints)
+        assertEquals(0, data.malePoints)
+        // لا عبارة فوز على الجولة الجارية؛ الفوز في سطر الأسبوع الماضي فقط.
+        assertNull(boardResultTitle(data))
+        assertEquals(
+            "نتيجة الأسبوع الماضي: فاز الأطباء بفارق 27,950 نقطة",
+            boardPreviousWeekLine(data)
+        )
+    }
+
+    @Test
+    fun oldServerSundayFinalIsNamedLastWeekNotThisWeek() {
+        // خادم قديم يعرض نتيجة الماضي طوال الأحد final: لا «هذا
+        // الأسبوع» ولا «الجولة القادمة تبدأ الأحد» وقد بدأت.
+        val sundayFinal = DoctorsBoardData(
+            femalePoints = 6700, malePoints = 34650, femaleShare = 16, maleShare = 84,
+            gap = 27950, leader = GENDER_MALE, status = DoctorsBoardStatus.FINAL,
+            endsInSeconds = 36000L, isPreviousWeek = true
+        )
+        assertEquals("فاز الأطباء الأسبوع الماضي", boardResultTitle(sundayFinal))
+        assertEquals(
+            "بفارق 27,950 نقطة — بدأت الجولة الجديدة",
+            boardResultSubtitle(sundayFinal)
+        )
+    }
+
+    @Test
+    fun previousWeekLineHiddenWhenAbsentOrZeroZero() {
+        val live = DoctorsBoardData(
+            femalePoints = 100, malePoints = 90, femaleShare = 53, maleShare = 47,
+            gap = 10, leader = GENDER_FEMALE, status = DoctorsBoardStatus.IN_PROGRESS,
+            endsInSeconds = 302400L, isPreviousWeek = false
+        )
+        assertNull(boardPreviousWeekLine(live))
+        val zeroZero = live.copy(
+            previousWeek = DoctorsBoardPreviousWeek(
+                femalePoints = 0, malePoints = 0, gap = 0,
+                leader = null, status = DoctorsBoardStatus.TIE
+            )
+        )
+        assertNull(boardPreviousWeekLine(zeroZero))
+        val tied = live.copy(
+            previousWeek = DoctorsBoardPreviousWeek(
+                femalePoints = 500, malePoints = 500, gap = 0,
+                leader = null, status = DoctorsBoardStatus.TIE
+            )
+        )
+        assertEquals("نتيجة الأسبوع الماضي: تعادل", boardPreviousWeekLine(tied))
+    }
 }

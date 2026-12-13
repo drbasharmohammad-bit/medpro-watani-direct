@@ -35,7 +35,19 @@ data class DoctorsBoardData(
     val leader: String?,
     val status: DoctorsBoardStatus,
     val endsInSeconds: Long,
-    val isPreviousWeek: Boolean
+    val isPreviousWeek: Boolean,
+    /** نتيجة الأسبوع الماضي النهائية، منفصلة عن الجولة الجارية (null من خادم قديم). */
+    val previousWeek: DoctorsBoardPreviousWeek? = null
+)
+
+/** نتيجة الأسبوع المنتهي كما يرسلها الخادم في previousWeek. */
+data class DoctorsBoardPreviousWeek(
+    val femalePoints: Int,
+    val malePoints: Int,
+    val gap: Int,
+    /** "female" أو "male" أو null عند التعادل. */
+    val leader: String?,
+    val status: DoctorsBoardStatus
 )
 
 /**
@@ -76,7 +88,8 @@ fun parseDoctorsBoard(body: String?): DoctorsBoardData? {
         leader = leader,
         status = boardStatusOf(rawStatus, femalePoints, malePoints),
         endsInSeconds = root["endsInSeconds"].asLong(0L),
-        isPreviousWeek = root["isPreviousWeek"].asBool(false)
+        isPreviousWeek = root["isPreviousWeek"].asBool(false),
+        previousWeek = parsePreviousWeek(root)
     )
 }
 
@@ -153,16 +166,39 @@ fun boardGapLine(data: DoctorsBoardData): String? {
     }
 }
 
-/** عنوان النتيجة النهائية: «فازت الطبيبات هذا الأسبوع» / «فاز الأطباء هذا الأسبوع». */
+/**
+ * عنوان النتيجة النهائية. عبارة الفوز بعد انتهاء الأسبوع فقط:
+ * خادم قديم كان يرسل نتيجة الأسبوع الماضي طوال الأحد بصفة final،
+ * فتُسمّى «الأسبوع الماضي» لا «هذا الأسبوع» (عيب 2026-12-13).
+ */
 fun boardResultTitle(data: DoctorsBoardData): String? {
     if (data.status != DoctorsBoardStatus.FINAL) return null
-    return if (data.leader == GENDER_FEMALE) "فازت الطبيبات هذا الأسبوع" else "فاز الأطباء هذا الأسبوع"
+    val whenText = if (data.isPreviousWeek) "الأسبوع الماضي" else "هذا الأسبوع"
+    return if (data.leader == GENDER_FEMALE) "فازت الطبيبات $whenText" else "فاز الأطباء $whenText"
 }
 
-/** سطر النتيجة النهائية تحت العنوان. */
+/** سطر النتيجة النهائية تحت العنوان؛ لا «تبدأ الأحد» وقد بدأت فعلًا. */
 fun boardResultSubtitle(data: DoctorsBoardData): String? {
     if (data.status != DoctorsBoardStatus.FINAL) return null
-    return "بفارق ${formatBoardPoints(data.gap)} نقطة — الجولة القادمة تبدأ الأحد"
+    val tail = if (data.isPreviousWeek) "بدأت الجولة الجديدة" else "الجولة القادمة تبدأ الأحد"
+    return "بفارق ${formatBoardPoints(data.gap)} نقطة — $tail"
+}
+
+/**
+ * سطر نتيجة الأسبوع الماضي تحت الجولة الجارية؛ null إن غابت
+ * النتيجة أو كانت صفرًا بصفر (لا أسبوع ماضيًا فعليًا بعد).
+ */
+fun boardPreviousWeekLine(data: DoctorsBoardData): String? {
+    val prev = data.previousWeek ?: return null
+    if (prev.femalePoints <= 0 && prev.malePoints <= 0) return null
+    return when {
+        prev.status == DoctorsBoardStatus.TIE || prev.leader == null ->
+            "نتيجة الأسبوع الماضي: تعادل"
+        prev.leader == GENDER_FEMALE ->
+            "نتيجة الأسبوع الماضي: فازت الطبيبات بفارق ${formatBoardPoints(prev.gap)} نقطة"
+        else ->
+            "نتيجة الأسبوع الماضي: فاز الأطباء بفارق ${formatBoardPoints(prev.gap)} نقطة"
+    }
 }
 
 /** هل الفريق الفلاني هو الفائز (للتاج)؟ */

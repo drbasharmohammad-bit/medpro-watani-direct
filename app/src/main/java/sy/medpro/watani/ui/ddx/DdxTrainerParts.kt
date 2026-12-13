@@ -297,17 +297,23 @@ internal fun ddxDictionaryOf(cases: List<DdxCaseDto>): List<DdxDictionaryEntry> 
     return byKey.values.toList()
 }
 
-/** The case-list filter, verbatim from DdxTrainerScreen. */
+/** The case-list filter. Search is spelling-insensitive
+ * (ddxTypingPicksInstantly): the same normalization as the
+ * diagnosis picker, so «الم صدر» finds «ألم صدر» instead of
+ * silently filtering the list to nothing. */
 internal fun ddxFilteredCases(
     cases: List<DdxCaseDto>,
     filters: DdxListFilters
-): List<DdxCaseDto> = cases.filter { c ->
-    (filters.systemFilter == null || c.systemAr == filters.systemFilter) &&
-        (filters.difficultyFilter == null || c.difficulty == filters.difficultyFilter) &&
-        (filters.searchQuery.isBlank() ||
-            (c.titleAr ?: "").contains(filters.searchQuery, ignoreCase = true) ||
-            (c.chiefComplaintAr ?: "").contains(filters.searchQuery, ignoreCase = true) ||
-            (c.specialtyAr ?: "").contains(filters.searchQuery, ignoreCase = true))
+): List<DdxCaseDto> {
+    val query = ddxNormalizeSearchText(filters.searchQuery)
+    return cases.filter { c ->
+        (filters.systemFilter == null || c.systemAr == filters.systemFilter) &&
+            (filters.difficultyFilter == null || c.difficulty == filters.difficultyFilter) &&
+            (query.isEmpty() ||
+                ddxNormalizeSearchText(c.titleAr ?: "").contains(query) ||
+                ddxNormalizeSearchText(c.chiefComplaintAr ?: "").contains(query) ||
+                ddxNormalizeSearchText(c.specialtyAr ?: "").contains(query))
+    }
 }
 
 /** The case list: search field, filter chips and the case
