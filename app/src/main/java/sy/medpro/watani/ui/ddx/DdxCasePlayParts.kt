@@ -59,6 +59,7 @@ internal fun rememberDdxPlaySession(
                 working = saved.working
                 mnmSelected = saved.mnmSelected
                 dangerExtras = saved.dangerExtras
+                draftSnapshot = saved.draftSnapshot
             }
         }
     }
@@ -75,12 +76,16 @@ internal fun DdxPlaySaveEffect(session: DdxPlaySessionState, context: Context, c
                 revealedCount = session.revealedCount,
                 working = session.working,
                 mnmSelected = session.mnmSelected,
-                dangerExtras = session.dangerExtras
+                dangerExtras = session.dangerExtras,
+                draftSnapshot = session.draftSnapshot
             )
         }
             .debounce(DDX_PLAY_PROGRESS_DEBOUNCE_MS)
             .collect { snapshot ->
-                if (snapshot.phase == 2) {
+                // Phase 2 = reveal, phase 3 = post-commit
+                // decisive-test step: both are committed plays
+                // and clear the saved progress instead of saving.
+                if (snapshot.phase >= 2) {
                     DdxPlayProgressStore.clear(context, caseId)
                 } else {
                     DdxPlayProgressStore.save(
@@ -90,7 +95,8 @@ internal fun DdxPlaySaveEffect(session: DdxPlaySessionState, context: Context, c
                             revealedCount = snapshot.revealedCount,
                             working = snapshot.working,
                             mnmSelected = snapshot.mnmSelected,
-                            dangerExtras = snapshot.dangerExtras
+                            dangerExtras = snapshot.dangerExtras,
+                            draftSnapshot = snapshot.draftSnapshot
                         )
                     )
                 }
@@ -240,6 +246,19 @@ internal fun DdxDangerStatusCard(score: DdxScoreBreakdown?) {
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
+                }
+                // Audit 2026-12-13: name the false danger flags.
+                // They dilute component B's precision, and the
+                // student previously saw the reduced points with
+                // no named cause.
+                if (score.falseDangerLabels.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        "علّمتَ أيضًا: ${score.falseDangerLabels.joinToString("، ")} — " +
+                            "ليست من مجموعة «لا يُفوَّت» المرجعية، فخفّضت دقة مكوّن الخطر. " +
+                            "الخطر يُعلَّم لما يقتل إن فُوّت، لا لكل ما هو محتمل.",
+                        fontSize = 12.sp
+                    )
                 }
             }
         }

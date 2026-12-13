@@ -61,7 +61,11 @@ data class DdxRevealState(
     val case: DdxCaseDto,
     val score: DdxScoreBreakdown?,
     val dangerRanks: Set<Int>,
-    val practiceRun: Boolean
+    val practiceRun: Boolean,
+    // Audit 2026-12-13 feedback: first-impression draft and
+    // the post-commit decisive-test pick.
+    val draftSnapshot: List<DdxListEntry> = emptyList(),
+    val decisivePick: String? = null
 )
 
 /** List-edit callbacks shared by the working list and the
@@ -119,7 +123,12 @@ internal fun DdxCasePlay(
             onOutcome = { result, wasPractice ->
                 session.breakdown = result
                 session.practiceRun = wasPractice
-                session.phase = 2
+                // Audit 2026-12-13: phase 3 = the post-commit
+                // decisive-test step, only when the case carries
+                // at least two distinct decisive tests; otherwise
+                // straight to the reveal (phase 2) as before.
+                session.phase =
+                    if (ddxDecisiveTestOptions(case).size >= 2) 3 else 2
             }
         )
     )
@@ -133,8 +142,15 @@ internal fun DdxCasePlay(
                 case = case,
                 score = session.breakdown,
                 dangerRanks = dangerRanks,
-                practiceRun = session.practiceRun
-            )
+                practiceRun = session.practiceRun,
+                draftSnapshot = session.draftSnapshot,
+                decisivePick = session.decisivePick
+            ),
+            decisiveOptions = remember(caseId) { ddxDecisiveTestOptions(case) },
+            onDecisivePick = { pick ->
+                session.decisivePick = pick
+                session.phase = 2
+            }
         ),
         args = DdxPlaySectionArgs(
             play = wiring.playState,
@@ -153,6 +169,8 @@ internal fun DdxCasePlay(
             session.dangerExtras = emptyList()
             session.breakdown = null
             session.practiceRun = false
+            session.draftSnapshot = emptyList()
+            session.decisivePick = null
         },
         onExitToList = onExitToList
     )
@@ -210,6 +228,15 @@ internal fun DdxRevealSection(
     DdxFinalDiagnosisCard(case)
     DdxReferenceRankingList(case, score, state.dangerRanks)
     DdxDangerStatusCard(score)
+    DdxDraftComparisonCard(
+        draft = state.draftSnapshot,
+        topDiagnosisAr = score?.topDiagnosisAr,
+        topDiagnosisEn = score?.topDiagnosisEn
+    )
+    DdxDecisiveTestVerdictCard(
+        pick = state.decisivePick,
+        correct = ddxCorrectDecisiveTest(case)
+    )
     DdxRedFlagsCard(case)
     DdxTeachingSummaryCard(case)
     DdxScoreCard(score, state.practiceRun)
@@ -335,7 +362,24 @@ internal fun DdxWorkingListCard(
             // phase (1) — a diagnosis remembered only at commit
             // time must still be addable to the main list; the
             // lock is the confirm button, not entering phase 1.
-            if (play.phase == 0 || play.phase == 1) {
+            if ((play.phase == 0 || play.phase == 1) &&
+                play.working.size >= DDX_MAX_WORKING_LIST
+            ) {
+                // Audit 2026-12-13: list cap reached — say so
+                // instead of silently refusing additions.
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    "بلغت قائمتك الحد الأقصى ($DDX_MAX_WORKING_LIST تشخيصات). " +
+                        "القائمة التفريقية الجيدة مركّزة: احذف الأبعد احتمالًا " +
+                        "قبل إضافة غيره.",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = brandInk()
+                )
+            }
+            if ((play.phase == 0 || play.phase == 1) &&
+                play.working.size < DDX_MAX_WORKING_LIST
+            ) {
                 Spacer(modifier = Modifier.height(10.dp))
                 val dangerKeys = commit.dangerExtras.mapNotNull {
                     it.keyEn?.let { en -> ddxMatchKey(en) }
@@ -527,5 +571,18 @@ internal fun DdxCommitPhaseSection(
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         )
+        // Audit 2026-12-13: an empty danger set silently zeroes
+        // the whole 30-point danger component; warn before the
+        // lock, while it is still fixable.
+        if (commit.mnmSelected.isEmpty() && commit.dangerExtras.isEmpty()) {
+            Text(
+                "تنبيه: لم تعلّم أي تشخيص «لا يُفوَّت» — مكوّن الخطر " +
+                    "(30 نقطة) سيكون صفرًا. علّم بمربع «لا يُفوَّت» كل " +
+                    "تشخيص مهدِّد إن فُوّت، أو أضفه إلى مجموعة الخطر أعلاه.",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
     }
 }

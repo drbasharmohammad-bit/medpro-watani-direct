@@ -782,6 +782,7 @@ class MainActivity : ComponentActivity() {
                             // التطبيق كله — آخر ابن في الصندوق الجذري
                             // فيغطي الدرج والشريط العلوي والمحتوى معًا،
                             // وين ما كان الطالب.
+                            sy.medpro.watani.ui.mascot.CatMascotHost(suppressed = drawerOpen)
                             EyeProtectionAppHost()
                         }
                     }

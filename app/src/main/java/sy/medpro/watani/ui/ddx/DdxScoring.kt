@@ -56,7 +56,13 @@ data class DdxScoreBreakdown(
     val topStudentPosition: Int?,
     val referencePlacements: List<DdxReferencePlacement>,
     val mustNotMissStatus: List<DdxMnmStatus>,
-    val extraStudentCount: Int
+    val extraStudentCount: Int,
+    // Audit 2026-12-13: named feedback, filled by the commit
+    // wiring (the scorer sees identity keys, not labels). The
+    // reveal names the extra diagnoses and the false danger
+    // flags instead of reporting bare counts.
+    val extraLabels: List<String> = emptyList(),
+    val falseDangerLabels: List<String> = emptyList()
 )
 
 // Wave5-C4: scoring constants (values byte-identical to the literals replaced).

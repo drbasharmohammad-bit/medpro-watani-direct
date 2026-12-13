@@ -31,7 +31,10 @@ data class DdxPlayProgress(
     val revealedCount: Int = 0,
     val working: List<DdxListEntry> = emptyList(),
     val mnmSelected: Set<DdxListEntry> = emptySet(),
-    val dangerExtras: List<DdxListEntry> = emptyList()
+    val dangerExtras: List<DdxListEntry> = emptyList(),
+    // Audit 2026-12-13: pre-stage draft snapshot; absent in
+    // records saved before it existed (reads back empty).
+    val draftSnapshot: List<DdxListEntry> = emptyList()
 )
 
 /** One snapshot of a play session, for the snapshotFlow that
@@ -42,7 +45,8 @@ internal data class DdxPlaySnapshot(
     val revealedCount: Int,
     val working: List<DdxListEntry>,
     val mnmSelected: Set<DdxListEntry>,
-    val dangerExtras: List<DdxListEntry>
+    val dangerExtras: List<DdxListEntry>,
+    val draftSnapshot: List<DdxListEntry>
 )
 
 /** The play-save quiet period (ms) — rapid list edits settle
@@ -62,8 +66,9 @@ object DdxPlayProgressStore {
         val working = readEntries(root?.optJSONArray("working"))
         val mnm = readEntries(root?.optJSONArray("mnm")).toSet()
         val danger = readEntries(root?.optJSONArray("danger"))
+        val draft = readEntries(root?.optJSONArray("draft"))
         val untouched = phase == 0 && revealed == 0 && working.isEmpty() &&
-            mnm.isEmpty() && danger.isEmpty()
+            mnm.isEmpty() && danger.isEmpty() && draft.isEmpty()
         if (root == null || phase !in 0..1 || untouched) {
             null
         } else {
@@ -72,7 +77,8 @@ object DdxPlayProgressStore {
                 revealedCount = revealed,
                 working = working,
                 mnmSelected = mnm,
-                dangerExtras = danger
+                dangerExtras = danger,
+                draftSnapshot = draft
             )
         }
     } catch (_: Exception) {
@@ -86,6 +92,7 @@ object DdxPlayProgressStore {
             .put("working", writeEntries(progress.working))
             .put("mnm", writeEntries(progress.mnmSelected.toList()))
             .put("danger", writeEntries(progress.dangerExtras))
+            .put("draft", writeEntries(progress.draftSnapshot))
         context.getSharedPreferences(DDX_PLAY_PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString(playKey(caseId), root.toString()).apply()
     }

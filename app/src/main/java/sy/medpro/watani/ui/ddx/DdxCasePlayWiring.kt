@@ -39,6 +39,11 @@ internal class DdxPlaySessionState {
     var dangerExtras by mutableStateOf<List<DdxListEntry>>(emptyList())
     var breakdown by mutableStateOf<DdxScoreBreakdown?>(null)
     var practiceRun by mutableStateOf(false)
+    // Audit 2026-12-13: the pre-stage draft snapshot (captured
+    // when the first stage opens) and the post-commit
+    // decisive-test pick, both shown in the reveal.
+    var draftSnapshot by mutableStateOf<List<DdxListEntry>>(emptyList())
+    var decisivePick by mutableStateOf<String?>(null)
 }
 
 /** The three editable lists of the play, as one value bundle. */
@@ -80,7 +85,10 @@ internal data class DdxPlayColumnState(
     val case: DdxCaseDto,
     val phase: Int,
     val hasFirstAttempt: Boolean,
-    val reveal: DdxRevealState
+    val reveal: DdxRevealState,
+    // Audit 2026-12-13: post-commit decisive-test step inputs.
+    val decisiveOptions: List<String> = emptyList(),
+    val onDecisivePick: (String?) -> Unit = {}
 )
 
 /** The value inputs of the commit action. */
@@ -150,7 +158,16 @@ internal fun ddxPlayEdits(
             // (or re-typing a free-text entry) must not add the
             // same diagnosis twice.
             onPick = { entry ->
-                if (!ddxIsDuplicateEntry(entry, working)) {
+                // Audit 2026-12-13: cap the probability list.
+                // The discipline factor floors at 0.5, so an
+                // unbounded list appended after a good ranking
+                // cost at most 10 points (a 30-extra shotgun
+                // still scored 90) — the cap restores list
+                // discipline without touching the approved
+                // scoring formula.
+                if (working.size < DDX_MAX_WORKING_LIST &&
+                    !ddxIsDuplicateEntry(entry, working)
+                ) {
                     setters.onWorkingChange(working + entry)
                 }
             }
@@ -185,7 +202,11 @@ internal fun ddxOnCommit(
     // |D| in scoring (design section 14.2).
     val mnmEn: List<String?> = input.mnmSelected.map { it.keyEn } +
         input.dangerExtras.map { it.keyEn }
-    val result = scoreDdxCommit(input.case, rankingEn, mnmEn)
+    val flagged = input.mnmSelected.toList() + input.dangerExtras
+    val result = scoreDdxCommit(input.case, rankingEn, mnmEn).copy(
+        extraLabels = ddxExtraLabels(input.case, input.working),
+        falseDangerLabels = ddxFalseDangerLabels(input.case, flagged)
+    )
     val wasPractice = input.hasFirstAttempt
     if (!wasPractice) {
         saveDdxFirstAttempt(
@@ -224,7 +245,16 @@ internal fun ddxPlayWiring(
         onWorkingChange = { session.working = it },
         onMnmChange = { session.mnmSelected = it },
         onDangerChange = { session.dangerExtras = it },
-        onRevealNext = { session.revealedCount += 1 },
+        onRevealNext = {
+            // Audit 2026-12-13: freeze the pre-stage draft the
+            // moment the first stage opens, so the reveal can
+            // compare first impression against final ranking
+            // (anchoring feedback). An empty draft stays empty.
+            if (session.revealedCount == 0 && session.draftSnapshot.isEmpty()) {
+                session.draftSnapshot = session.working
+            }
+            session.revealedCount += 1
+        },
         onAdvanceToCommit = { session.phase = 1 }
     )
     val commitInput = DdxCommitInput(
@@ -262,9 +292,19 @@ internal fun DdxPlayPhaseContent(
     reveal: DdxRevealState,
     args: DdxPlaySectionArgs,
     onReplay: () -> Unit,
-    onExitToList: () -> Unit
+    onExitToList: () -> Unit,
+    decisiveOptions: List<String> = emptyList(),
+    onDecisivePick: (String?) -> Unit = {}
 ) {
-    if (phase == 2) {
+    if (phase == 3) {
+        // Post-commit decisive-test step (audit 2026-12-13):
+        // the ranking is locked; picking (or skipping) opens
+        // the reveal.
+        DdxDecisiveTestStep(
+            options = decisiveOptions,
+            onPick = onDecisivePick
+        )
+    } else if (phase == 2) {
         DdxRevealSection(
             state = reveal,
             onReplay = onReplay,
@@ -303,7 +343,9 @@ internal fun DdxCasePlayColumn(
             reveal = state.reveal,
             args = args,
             onReplay = onReplay,
-            onExitToList = onExitToList
+            onExitToList = onExitToList,
+            decisiveOptions = state.decisiveOptions,
+            onDecisivePick = state.onDecisivePick
         )
         Spacer(modifier = Modifier.height(24.dp))
     }

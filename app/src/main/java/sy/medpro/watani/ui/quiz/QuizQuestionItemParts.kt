@@ -172,6 +172,7 @@ internal fun recordQuizAttempt(
     val correctIndices = tap.correctIndices
     val index = tap.index
     val isCor = correctIndices.contains(optionIndex)
+    sy.medpro.watani.ui.mascot.CatMascotEvents.answered(isCor)
     // 1.2.71: no score++ here anymore —
     // the score is derived from
     // selectedAnswers above, so a

@@ -95,7 +95,13 @@ internal fun DdxScorePenaltyTexts(score: DdxScoreBreakdown) {
     if (score.extraStudentCount > 0) {
         Spacer(modifier = Modifier.height(6.dp))
         Text(
+            // Audit 2026-12-13: name the extras, not just the count.
             "عناصر إضافية في قائمتك خارج الترتيب المرجعي: ${score.extraStudentCount}" +
+                if (score.extraLabels.isNotEmpty()) {
+                    " (${score.extraLabels.joinToString("، ")})"
+                } else {
+                    ""
+                } +
                 if (score.extraStudentCount <= OVER_INCLUSION_FREE_LIMIT) {
                     " (ضمن حدّ الإفراط: بلا نقاط وبلا عقوبة)."
                 } else {
