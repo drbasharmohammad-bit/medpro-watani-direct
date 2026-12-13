@@ -147,7 +147,7 @@ object MeedoReactions {
                 level = draft.level,
                 line = draft.line,
                 clip = draft.clip,
-                effect = meedoActingEffect(draft.line.masc, draft.effect),
+                effect = meedoActingEffect(draft.line.masculine, draft.effect),
                 state = draft.state
             )
         }
