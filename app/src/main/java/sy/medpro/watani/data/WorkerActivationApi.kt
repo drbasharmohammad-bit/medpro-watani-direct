@@ -438,6 +438,7 @@ object WorkerActivationApi {
         }
     }
 
+    @Suppress("LongParameterList")
     internal fun storeActivation(
         context: Context, uid: String?, code: String, token: String,
         expiresAt: Long, codeExpiresAt: Long = 0L

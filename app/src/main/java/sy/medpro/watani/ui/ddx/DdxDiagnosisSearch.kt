@@ -15,6 +15,9 @@ import sy.medpro.watani.data.DdxListEntry
 // suggestions. Pure functions — unit-tested in
 // DdxDiagnosisSearchTest.
 
+private const val ARTICLE_MIN_LENGTH = 3
+private const val ARTICLE_LENGTH = 2
+
 /** Search-normal form of a diagnosis name or typed query:
  * lower-cased, Arabic diacritics/tatweel dropped, hamza seats and
  * the ة/ه + ى/ي + ؤ/و + ئ/ي variants unified, punctuation turned
@@ -33,9 +36,10 @@ internal fun ddxNormalizeSearchText(text: String): String {
             'ؤ' -> 'و'
             else -> if (ch.isLetterOrDigit()) ch else ' '
         }
-        if (mapped != null &&
-            !(mapped.isLetter() && out.isNotEmpty() && out[out.length - 1] == mapped)
-        ) {
+        val duplicateLetter =
+            mapped != null && mapped.isLetter() && out.isNotEmpty() &&
+                out[out.length - 1] == mapped
+        if (mapped != null && !duplicateLetter) {
             out.append(mapped)
         }
     }
@@ -48,7 +52,11 @@ internal fun ddxNormalizeSearchText(text: String): String {
  * query and the entry words are stripped the same way, so a word
  * whose «ال» is part of it («التهاب») still matches itself. */
 private fun ddxStripArticle(word: String): String =
-    if (word.length > 3 && word.startsWith("ال")) word.drop(2) else word
+    if (word.length > ARTICLE_MIN_LENGTH && word.startsWith("ال")) {
+        word.drop(ARTICLE_LENGTH)
+    } else {
+        word
+    }
 
 /** Normalized search tokens of [text], articles stripped. */
 private fun ddxSearchTokens(text: String): List<String> =

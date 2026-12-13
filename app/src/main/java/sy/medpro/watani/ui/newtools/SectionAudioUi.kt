@@ -71,6 +71,7 @@ internal fun sectionSizeLabel(state: SectionAudioState): String {
  */
 @Composable
 @Suppress("LongParameterList")
+@Suppress("LongMethod")
 internal fun NarrationPlayerPlaceholder(
     theme: NewToolTheme,
     title: String,
@@ -210,6 +211,7 @@ internal fun NarrationPlayerPlaceholder(
  * (the list then simply works offline).
  */
 @Composable
+@Suppress("LongMethod")
 internal fun SectionAudioDownloadBanner(
     theme: NewToolTheme,
     section: AudioSection

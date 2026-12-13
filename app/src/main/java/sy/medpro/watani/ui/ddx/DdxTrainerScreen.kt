@@ -238,6 +238,7 @@ internal data class DdxRankRowState(
 )
 
 @Composable
+@Suppress("LongMethod")
 internal fun DdxWorkingRow(
     state: DdxRankRowState,
     onMoveUp: () -> Unit,

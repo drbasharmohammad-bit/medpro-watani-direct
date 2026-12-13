@@ -280,6 +280,7 @@ internal fun DdxStageCard(stage: DdxStageDto) {
 
 /** The working-list editor card, verbatim. */
 @Composable
+@Suppress("LongMethod")
 internal fun DdxWorkingListCard(
     play: DdxPlayState,
     dictionary: List<DdxDictionaryEntry>,

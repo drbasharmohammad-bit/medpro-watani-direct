@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package sy.medpro.watani.ui.leaderboard
 
 import java.util.Locale
@@ -188,6 +190,7 @@ fun boardResultSubtitle(data: DoctorsBoardData): String? {
  * سطر نتيجة الأسبوع الماضي تحت الجولة الجارية؛ null إن غابت
  * النتيجة أو كانت صفرًا بصفر (لا أسبوع ماضيًا فعليًا بعد).
  */
+@Suppress("ReturnCount")
 fun boardPreviousWeekLine(data: DoctorsBoardData): String? {
     val prev = data.previousWeek ?: return null
     if (prev.femalePoints <= 0 && prev.malePoints <= 0) return null
