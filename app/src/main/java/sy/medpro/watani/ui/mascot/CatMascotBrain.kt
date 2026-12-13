@@ -20,7 +20,7 @@ package sy.medpro.watani.ui.mascot
  * The artwork is the licensed "Sobo" sprout by Patgrivet
  * (CC BY, Rive Marketplace 28761-54484), owner-chosen 2026-12-13
  * to replace the brown cat; her timeline animations ship as
- * rendered sprite sheets (see MeedoSoboFigure). The stored BROWN
+ * original .riv on the real Rive runtime (see MeedoSoboFigure). The stored BROWN
  * colour value now means her natural green («طبيعي»). Attribution
  * lives ONLY in the credits block, never in student UI.
  */
@@ -55,6 +55,9 @@ sealed interface CatEvent {
     data object AnsweredCorrect : CatEvent
     data object AnsweredWrong : CatEvent
     data object Tapped : CatEvent
+
+    /** Every question of the sitting is answered (quiz wiring). */
+    data object SessionEnded : CatEvent
 }
 
 /**
@@ -68,7 +71,11 @@ data class CatPresentation(
     val message: String,
     val durationMs: Long,
     val level: Int = 1,
-    val intensity: Float = 0.4f
+    val intensity: Float = 0.4f,
+    /** Catalogue scene behind this appearance (clip + effect). */
+    val clip: MeedoClipKind? = null,
+    val effect: MeedoEffect = MeedoEffect.NONE,
+    val category: MeedoCategory? = null
 )
 
 /** A sentence in both address forms: masculine (default) and the
@@ -96,7 +103,16 @@ class CatMascotBrain {
     private var welcomed = false
     private var lastStartAtMs = Long.MIN_VALUE / 2
     private var lastTapAtMs = Long.MIN_VALUE / 2
-    private var messageCursor = 0
+
+    // Shuffle-bag over the ~200-reaction catalogue: random order,
+    // never the same line twice in a row from one pool.
+    private val picker = MeedoReactionPicker()
+
+    // Session totals for achievements and the session-end scene.
+    private var sessionAnswered = 0
+    private var sessionCorrect = 0
+    private var sessionEnded = false
+    private val achievementsShown = mutableSetOf<Int>()
 
     // Long-study care (owner's ten suggestions): continuous solving
     // time across quiz hops; a gap resets the clock.
@@ -110,32 +126,54 @@ class CatMascotBrain {
             CatEvent.SessionStarted -> {
                 wrongStreak = 0
                 correctStreak = 0
+                sessionAnswered = 0
+                sessionCorrect = 0
+                sessionEnded = false
+                achievementsShown.clear()
                 when {
                     !welcomed -> {
                         welcomed = true
                         lastStartAtMs = nowMs
-                        present(CatState.WELCOME, pick(WELCOME_MESSAGES, feminine), DUR_WELCOME, 1, 0.6f)
+                        present(
+                            picker.pick(MeedoReactions.pool(MeedoCategory.SESSION_START, 1)),
+                            feminine, DUR_WELCOME, 1, 0.6f
+                        )
                     }
                     nowMs - lastStartAtMs >= START_COOLDOWN_MS -> {
                         lastStartAtMs = nowMs
-                        present(CatState.ENCOURAGE, pick(START_MESSAGES, feminine), DUR_ENCOURAGE, 1, 0.5f)
+                        present(
+                            picker.pick(MeedoReactions.pool(MeedoCategory.SESSION_START, 2)),
+                            feminine, DUR_ENCOURAGE, 1, 0.5f
+                        )
                     }
                     else -> null
                 }
             }
 
             CatEvent.AnsweredCorrect -> {
+                val comeback = wrongStreak >= COMEBACK_WRONG_STREAK
                 wrongStreak = 0
                 correctStreak++
+                sessionAnswered++
+                sessionCorrect++
                 breakReminder(nowMs, feminine) ?: run {
-                    val line = streakLine(CORRECT_MESSAGES, correctStreak)
-                    val state = if (correctStreak >= CELEBRATE_STREAK) {
-                        CatState.CELEBRATE
-                    } else {
-                        CatState.SMILE
+                    val reaction = when {
+                        comeback -> picker.pick(
+                            MeedoReactions.pool(MeedoCategory.SUPPORT, 1)
+                        )
+                        achievementMilestone() ->
+                            picker.pick(MeedoReactions.pool(MeedoCategory.ACHIEVEMENT, 1))
+                        correctStreak > 10 ->
+                            picker.pick(MeedoReactions.pool(MeedoCategory.JOY, 1))
+                        else -> picker.pick(
+                            MeedoReactions.pool(
+                                MeedoCategory.CORRECT_STREAK, correctStreak
+                            )
+                        )
                     }
                     present(
-                        state, line.pick(feminine), DUR_SMILE + correctStreak * DUR_PER_STREAK,
+                        reaction, feminine,
+                        DUR_SMILE + correctStreak.coerceAtMost(10) * DUR_PER_STREAK,
                         correctStreak, intensityFor(correctStreak)
                     )
                 }
@@ -144,29 +182,60 @@ class CatMascotBrain {
             CatEvent.AnsweredWrong -> {
                 correctStreak = 0
                 wrongStreak++
+                sessionAnswered++
                 breakReminder(nowMs, feminine) ?: run {
-                    val line = streakLine(WRONG_MESSAGES, wrongStreak)
-                    val state = when {
-                        wrongStreak <= 1 -> CatState.COMFORT_1
-                        wrongStreak == 2 -> CatState.COMFORT_2
-                        else -> CatState.COMFORT_3
+                    // Beyond ten she stops counting and simply
+                    // consoles — white tear and all (COMFORT pool).
+                    val reaction = if (wrongStreak > 10) {
+                        picker.pick(MeedoReactions.pool(MeedoCategory.COMFORT, 1))
+                    } else {
+                        picker.pick(
+                            MeedoReactions.pool(MeedoCategory.WRONG_STREAK, wrongStreak)
+                        )
                     }
                     present(
-                        state, line.pick(feminine), DUR_COMFORT + wrongStreak * DUR_PER_STREAK,
+                        reaction, feminine,
+                        DUR_COMFORT + wrongStreak.coerceAtMost(10) * DUR_PER_STREAK,
                         wrongStreak, intensityFor(wrongStreak)
                     )
                 }
             }
 
             CatEvent.Tapped -> {
-                // Rapid taps count up 1-2-3-4, each with its own
-                // reaction; a pause (or a fifth tap) restarts at 1.
-                tapCount = if (nowMs - lastTapAtMs <= TAP_WINDOW_MS) tapCount % MAX_TAPS + 1 else 1
+                // Rapid taps count up 1-2-3-4, each count its own
+                // pool; beyond four she has a «نقرات أكثر» pool.
+                // A pause restarts the count at one.
+                tapCount = if (nowMs - lastTapAtMs <= TAP_WINDOW_MS) tapCount + 1 else 1
                 lastTapAtMs = nowMs
+                val level = tapCount.coerceAtMost(MAX_TAP_LEVEL)
                 present(
-                    CatState.GIGGLE, TAP_MESSAGES[tapCount - 1].pick(feminine),
-                    DUR_GIGGLE, tapCount, 0.35f + tapCount * 0.15f
+                    picker.pick(MeedoReactions.pool(MeedoCategory.TAP, level)),
+                    feminine, DUR_GIGGLE, tapCount,
+                    0.35f + level * 0.13f
                 )
+            }
+
+            CatEvent.SessionEnded -> {
+                // Only a sitting she actually watched (answers in
+                // this brain session) earns the end scene, once —
+                // reopening a finished quiz stays silent.
+                if (sessionEnded || sessionAnswered == 0) {
+                    null
+                } else {
+                    sessionEnded = true
+                    val ratio = sessionCorrect.toFloat() / sessionAnswered
+                    val tier = when {
+                        sessionCorrect == sessionAnswered -> 1
+                        ratio >= 0.75f -> 2
+                        ratio >= 0.45f -> 3
+                        else -> 4
+                    }
+                    present(
+                        picker.pick(MeedoReactions.pool(MeedoCategory.SESSION_END, tier)),
+                        feminine, DUR_SESSION_END, tier,
+                        if (tier <= 2) 0.95f else 0.6f
+                    )
+                }
             }
         }
 
@@ -196,28 +265,46 @@ class CatMascotBrain {
         }
         lastBreakReminderAtMs = nowMs
         breakCount++
-        val line = BREAK_MESSAGES[(breakCount - 1) % BREAK_MESSAGES.size]
-        return present(CatState.SLEEPY, line.pick(feminine), DUR_BREAK, breakCount, 0.55f)
+        return present(
+            picker.pick(MeedoReactions.pool(MeedoCategory.LONG_STUDY, 1)),
+            feminine, DUR_BREAK, breakCount, 0.55f
+        )
     }
 
     private fun present(
-        state: CatState,
-        message: String,
+        reaction: MeedoReaction,
+        feminine: Boolean,
         durationMs: Long,
         level: Int,
         intensity: Float
-    ): CatPresentation =
-        CatPresentation(nextId++, state, message, durationMs, level, intensity.coerceIn(0f, 1f))
+    ): CatPresentation = CatPresentation(
+        id = nextId++,
+        state = reaction.state,
+        message = reaction.line.pick(feminine),
+        durationMs = durationMs,
+        level = level,
+        intensity = intensity.coerceIn(0f, 1f),
+        clip = reaction.clip,
+        effect = reaction.effect,
+        category = reaction.category
+    )
 
-    private fun pick(messages: List<MeedoLine>, feminine: Boolean): String {
-        val message = messages[messageCursor % messages.size].pick(feminine)
-        messageCursor++
-        return message
+    /** Session milestones worth an achievement scene, once each. */
+    private fun achievementMilestone(): Boolean {
+        val milestone = ACHIEVEMENT_ANSWERED.firstOrNull { it == sessionAnswered }
+            ?: ACHIEVEMENT_CORRECT.firstOrNull { it == sessionCorrect }
+            ?: return false
+        return achievementsShown.add(milestone)
     }
 
     companion object {
         const val CELEBRATE_STREAK = 3
-        const val MAX_TAPS = 4
+        /** Tap pools exist for counts 1..4 and «أكثر» (level 5). */
+        const val MAX_TAP_LEVEL = 5
+        const val COMEBACK_WRONG_STREAK = 3
+        const val DUR_SESSION_END = 4_500L
+        val ACHIEVEMENT_ANSWERED = listOf(25, 50, 100, 200)
+        val ACHIEVEMENT_CORRECT = listOf(20, 40, 75, 150)
         const val TAP_WINDOW_MS = 1_600L
         const val START_COOLDOWN_MS = 120_000L
         const val DUR_WELCOME = 3_800L
@@ -230,88 +317,28 @@ class CatMascotBrain {
         const val STUDY_GAP_RESET_MS = 10L * 60_000L
         const val DUR_BREAK = 4_200L
 
-        /** Long-study break lines, rotating. */
-        val BREAK_MESSAGES: List<MeedoLine> = listOf(
-            MeedoLine(
-                "صار لنا وقت طويل ندرس سوا… ريّح عيونك دقيقة وارجع لي، أنا ناطرتك",
-                "صار لنا وقت طويل ندرس سوا… ريّحي عيونكِ دقيقة وارجعي لي، أنا ناطرتكِ"
-            ),
-            MeedoLine(
-                "استراحة قصيرة يا بطل: مدّد ظهرك واشرب ماء، الأسئلة ما رح تهرب",
-                "استراحة قصيرة يا بطلة: مدّدي ظهركِ واشربي ماء، الأسئلة ما رح تهرب"
-            ),
-            MeedoLine(
-                "عيونك تعبت؟ أنا ميدو وبأمرك بحب: دقيقة راحة وبعدها نكمل أقوى",
-                "عيونكِ تعبت؟ أنا ميدو وبأمركِ بحب: دقيقة راحة وبعدها نكمل أقوى يا دكتورة"
-            )
-        )
+        /** Long-study break lines (catalogue pool). */
+        val BREAK_MESSAGES: List<MeedoLine> =
+            MeedoReactions.pool(MeedoCategory.LONG_STUDY, 1).map { it.line }
 
         /** Excitement grows with the streak: 1 → gentle, 10 → full. */
         fun intensityFor(streak: Int): Float =
             (0.3f + streak.coerceIn(1, 10) * 0.07f).coerceIn(0f, 1f)
 
-        /**
-         * The sentence for a streak count: counts 1..10 each have
-         * their OWN sentence (never a repeat inside 1..10); beyond
-         * 10 she rotates through the three strongest lines so two
-         * consecutive answers never repeat and the tone stays at
-         * full strength instead of dropping back to the mild first
-         * line.
-         */
-        fun streakLine(messages: List<MeedoLine>, streak: Int): MeedoLine {
-            require(messages.size == 10) { "streak lines must cover counts 1..10" }
-            val count = streak.coerceAtLeast(1)
-            return if (count <= 10) {
-                messages[count - 1]
-            } else {
-                messages[7 + (count - 11) % 3]
-            }
+        /** First sentence of each correct-streak count 1..10. */
+        val CORRECT_MESSAGES: List<MeedoLine> = (1..10).map { count ->
+            MeedoReactions.pool(MeedoCategory.CORRECT_STREAK, count).first().line
         }
 
-        /** Correct-streak sentences, count 1..10 — ميدو's voice. */
-        val CORRECT_MESSAGES: List<MeedoLine> = listOf(
-            MeedoLine("صح! أنا ميدو، وابتسامتي بلّشت تكبر", "صح! أنا ميدو، وابتسامتي بلّشت تكبر يا دكتورة"),
-            MeedoLine("صحتين ورا بعض! هيك الشغل يا بطل", "صحتين ورا بعض! هيك الشغل يا بطلة"),
-            MeedoLine("ثلاثة صح متتالية! عم أقفز من الفرح", "ثلاثة صح متتالية! عم أقفز من الفرح فيكِ"),
-            MeedoLine("أربعة! ما عم توقف، وأنا ما عم أهدأ", "أربعة! ما عم توقفي، وأنا ما عم أهدأ"),
-            MeedoLine("خمسة صح! نصف الطريق للعشرة، كمّل", "خمسة صح! نصف الطريق للعشرة، كمّلي"),
-            MeedoLine("ستة متتالية! عيوني عم تلمع من الحماس", "ستة متتالية! عيوني عم تلمع من الحماس فيكِ"),
-            MeedoLine("سبعة! صرت تخوف الأسئلة نفسها", "سبعة! صرتِ تخوفين الأسئلة نفسها"),
-            MeedoLine("ثمانية صح ورا بعض! هذا مستوى الأوائل", "ثمانية صح ورا بعض! هذا مستوى الأوائل يا دكتورة"),
-            MeedoLine("تسعة! وحدة بس وبتصير عشرة كاملة", "تسعة! وحدة بس وبتصير عشرة كاملة معكِ"),
-            MeedoLine("عشرة صح متتالية! أنا ميدو وبشهد: أنت أسطورة", "عشرة صح متتالية! أنا ميدو وبشهد: أنتِ أسطورة")
-        )
+        /** First sentence of each wrong-streak count 1..10. */
+        val WRONG_MESSAGES: List<MeedoLine> = (1..10).map { count ->
+            MeedoReactions.pool(MeedoCategory.WRONG_STREAK, count).first().line
+        }
 
-        /** Wrong-streak sentences, count 1..10 — comfort, never blame. */
-        val WRONG_MESSAGES: List<MeedoLine> = listOf(
-            MeedoLine("أوه! غلطة وحدة ما بتزعّل، الغلطة بتعلّم", "أوه! غلطة وحدة ما بتزعّل، الغلطة بتعلّم يا دكتورة"),
-            MeedoLine("سؤالين صعبين ورا بعض… أنا جنبك، كمّل", "سؤالين صعبين ورا بعض… أنا جنبكِ، كمّلي"),
-            MeedoLine("ثلاثة؟ أنا زعلانة معك، بس واثقة فيك أكثر", "ثلاثة؟ أنا زعلانة معكِ، بس واثقة فيكِ أكثر"),
-            MeedoLine("أربعة أخطاء… خد نفس عميق، وراجع الشرح على مهل", "أربعة أخطاء… خدي نفس عميق، وراجعي الشرح على مهل"),
-            MeedoLine("خمسة، وأنا بعدني هون ما رحت لمكان. وحدة وحدة", "خمسة، وأنا بعدني هون ما رحت لمكان. وحدة وحدة يا دكتورة"),
-            MeedoLine("ستة صعبة، بعرف. بس كل غلطة عم تثبّت معلومة براسك", "ستة صعبة، بعرف. بس كل غلطة عم تثبّت معلومة براسكِ"),
-            MeedoLine("سبعة… تعبّت؟ استراحة قصيرة وارجع، أنا ناطرتك", "سبعة… تعبّتِ؟ استراحة قصيرة وارجعي، أنا ناطرتكِ"),
-            MeedoLine("ثمانية وما استسلمت! هذا بحد ذاته انتصار", "ثمانية وما استسلمتِ! هذا بحد ذاته انتصار"),
-            MeedoLine("تسعة أخطاء وأنت بعدك عم تحاول… أنا فخورة فيك", "تسعة أخطاء وأنتِ بعدكِ عم تحاولين… أنا فخورة فيكِ"),
-            MeedoLine("عشرة، ولسّا واقف! اللي ما بيوقف ما بيخسر، يلا نكسرها سوا", "عشرة، ولسّا واقفة! اللي ما بتوقف ما بتخسر، يلا نكسرها سوا")
-        )
-
-        /** Tap reactions 1..4 — each count its own joke. */
-        val TAP_MESSAGES: List<MeedoLine> = listOf(
-            MeedoLine("هيهي! أنا ميدو، دغدغتني", "هيهي! أنا ميدو، دغدغتني يا دكتورة"),
-            MeedoLine("ضغطتين؟ صرت تعرف مكاني، يا بطل", "ضغطتين؟ صرتِ تعرفين مكاني، يا بطلة"),
-            MeedoLine("ثلاث ضغطات! عم أدوخ من الضحك، بس كمّل أسئلة", "ثلاث ضغطات! عم أدوخ من الضحك، بس كمّلي أسئلة"),
-            MeedoLine("أربع ضغطات! خلاص، أنا رسمياً صديقتك، يلا نرجع نكسر الأسئلة", "أربع ضغطات! خلاص، أنا رسمياً صديقتكِ، يلا نرجع نكسر الأسئلة")
-        )
-
-        private val WELCOME_MESSAGES = listOf(
-            MeedoLine("أهلاً فيك! أنا ميدو، معك بهالأسئلة من أولها", "أهلاً فيكِ! أنا ميدو، معكِ بهالأسئلة من أولها"),
-            MeedoLine("نوّرت! أنا ميدو، جاهز نحل سوا؟", "نوّرتِ! أنا ميدو، جاهزة نحل سوا؟")
-        )
-        private val START_MESSAGES = listOf(
-            MeedoLine("يلا، أسئلة جديدة وطاقة جديدة! أنا ميدو وجاهزة", "يلا، أسئلة جديدة وطاقة جديدة! أنا ميدو وجاهزة معكِ"),
-            MeedoLine("رجعت؟ أنا ميدو ناطرتك، وأنت قدّها", "رجعتِ؟ أنا ميدو ناطرتكِ، وأنتِ قدّها")
-        )
+        /** First tap sentence for counts 1..4. */
+        val TAP_MESSAGES: List<MeedoLine> = (1..4).map { count ->
+            MeedoReactions.pool(MeedoCategory.TAP, count).first().line
+        }
 
         // ---------------------------------------------------------
         // Study-day streak (home screen)
@@ -395,44 +422,31 @@ class CatMascotBrain {
             else -> n.toString()
         }
 
-        /** Home greeting for a study streak — the longer the run,
-         * the bigger ميدو's smile and the stronger her push for more. */
+        /** Day-streak tier for a run length (catalogue levels). */
+        fun dayStreakTier(days: Int): Int = when {
+            days <= 0 -> 0
+            days == 1 -> 1
+            days == 2 -> 2
+            days in 3..4 -> 3
+            days in 5..6 -> 4
+            days in 7..13 -> 5
+            days in 14..29 -> 6
+            else -> 7
+        }
+
+        /**
+         * Home greeting for a study streak — the longer the run,
+         * the bigger ميدو's smile. The variant rotates by the day
+         * count itself, so recomposition never flickers between
+         * sentences while different days hear different lines.
+         */
         fun streakMessage(days: Int, feminine: Boolean): String {
-            val line = when {
-                days <= 0 -> MeedoLine(
-                    "أنا ميدو! اليوم أول يوم بسلسلتك، حلّ كم سؤال ونبدأ العدّ سوا",
-                    "أنا ميدو! اليوم أول يوم بسلسلتكِ، حلّي كم سؤال ونبدأ العدّ سوا"
-                )
-                days == 1 -> MeedoLine(
-                    "يوم واحد من الدراسة! بداية السلسلة، بكرا منخليها يومين",
-                    "يوم واحد من الدراسة! بداية السلسلة، بكرا منخليها يومين يا دكتورة"
-                )
-                days == 2 -> MeedoLine(
-                    "يومان ورا بعض! ابتسامتي كبرت، كمّل لثلاثة",
-                    "يومان ورا بعض! ابتسامتي كبرت، كمّلي لثلاثة"
-                )
-                days in 3..4 -> MeedoLine(
-                    "${arabicDays(days)} متتالية! عم أقفز، لا توقف هون",
-                    "${arabicDays(days)} متتالية! عم أقفز، لا توقفي هون"
-                )
-                days in 5..6 -> MeedoLine(
-                    "${arabicDays(days)} بلا انقطاع! صرت عادة، وأنا عم أضحك كل يوم أكثر",
-                    "${arabicDays(days)} بلا انقطاع! صرتِ عادة، وأنا عم أضحك كل يوم أكثر"
-                )
-                days in 7..13 -> MeedoLine(
-                    "${arabicDays(days)} متتالية! أسبوع كامل وأكثر، أنت وحش دراسة",
-                    "${arabicDays(days)} متتالية! أسبوع كامل وأكثر، أنتِ وحش دراسة"
-                )
-                days in 14..29 -> MeedoLine(
-                    "${arabicDays(days)}! سلسلتك صارت أسطورة، وأنا ميدو شاهدة عليها",
-                    "${arabicDays(days)}! سلسلتكِ صارت أسطورة، وأنا ميدو شاهدة عليها"
-                )
-                else -> MeedoLine(
-                    "${arabicDays(days)} متتالية! ما عاد في شي يوقفك، ولا يوقفني عن الاحتفال فيك",
-                    "${arabicDays(days)} متتالية! ما عاد في شي يوقفكِ، ولا يوقفني عن الاحتفال فيكِ"
-                )
-            }
-            return line.pick(feminine)
+            val pool = MeedoReactions.pool(
+                MeedoCategory.DAY_STREAK, dayStreakTier(days)
+            )
+            val reaction = pool[days.coerceAtLeast(0) % pool.size]
+            return reaction.line.pick(feminine)
+                .replace("{days}", arabicDays(days))
         }
 
         /** Smile/bounce intensity for a study streak. */

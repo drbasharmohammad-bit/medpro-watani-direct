@@ -61,7 +61,9 @@ class MeedoSensorBrainTest {
         assertNotNull(reaction)
         assertEquals(MeedoSensorKind.SHAKE, reaction?.kind)
         assertEquals(CatState.SHAKEN, reaction?.state)
-        assertEquals("هزيتني حيل!", reaction?.message)
+        assertTrue("هزيتني حيل" in (reaction?.message ?: ""))
+        assertEquals(MeedoCategory.SHAKE, reaction?.category)
+        assertTrue(reaction?.effect in setOf(MeedoEffect.WOBBLE, MeedoEffect.SPIN))
         assertEquals(1, reaction?.level)
     }
 
@@ -92,12 +94,16 @@ class MeedoSensorBrainTest {
             4,
             setOf(first.message, second.message, third.message, fourth.message).size
         )
-        assertTrue("مرة ثانية" in second.message)
-        assertTrue("خلاص" in fourth.message)
-        // Long pause resets the episode count back to the first line.
+        // Each episode speaks from its own escalating pool.
+        assertTrue(second.message in MeedoReactions.pool(MeedoCategory.SHAKE, 4)
+            .map { it.line.masculine })
+        assertTrue(fourth.message in MeedoReactions.pool(MeedoCategory.SHAKE, 6)
+            .map { it.line.masculine })
+        // Long pause resets the episode count; the shuffle-bag
+        // never repeats the previous mild line immediately.
         val afterPause = shake(brain, 60_000L)!!
         assertEquals(1, afterPause.level)
-        assertEquals(first.message, afterPause.message)
+        assertNotEquals(first.message, afterPause.message)
     }
 
     @Test
@@ -287,15 +293,18 @@ class MeedoSensorBrainTest {
         }
         val shaken = shake(settledBrain(), 1_000L, feminine = true)!!
         assertTrue("هزيتني حيل" in shaken.message)
-        assertTrue("دكتورة" in shaken.message)
+        assertTrue(shaken.message in MeedoReactions.pool(MeedoCategory.SHAKE, 1)
+            .map { it.line.feminine })
         val darkBrain = MeedoSensorBrain()
         darkBrain.onLight(2f, 0L, feminine = true)
         val dark = darkBrain.onLight(2f, 2_600L, feminine = true)!!
-        assertTrue("دكتورة" in dark.message)
+        assertTrue(dark.message in MeedoReactions.category(MeedoCategory.DARK)
+            .map { it.line.feminine })
         val nearBrain = MeedoSensorBrain()
         nearBrain.onProximity(0f, 5f, 0L, feminine = true)
         val near = nearBrain.onProximity(0f, 5f, 800L, feminine = true)!!
-        assertTrue("دكتورة" in near.message)
+        assertTrue(near.message in MeedoReactions.category(MeedoCategory.NEAR)
+            .map { it.line.feminine })
     }
 
     @Test

@@ -110,9 +110,10 @@ fun MeedoStreakCard(dailyActivity: Map<String, Int>, modifier: Modifier = Modifi
     val days = remember(dailyActivity) {
         CatMascotBrain.studyStreakDays(dailyActivity, todayEpochDay())
     }
-    var tapMessage by remember { mutableStateOf<String?>(null) }
+    var tapReaction by remember { mutableStateOf<MeedoReaction?>(null) }
     var tapCount by remember { mutableIntStateOf(0) }
     var lastTapAt by remember { mutableLongStateOf(0L) }
+    val tapPicker = remember { MeedoReactionPicker() }
 
     LibCard(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -122,8 +123,11 @@ fun MeedoStreakCard(dailyActivity: Map<String, Int>, modifier: Modifier = Modifi
         ) {
             CatFigure(
                 color = meedo.color,
-                state = sensorReaction?.state
-                    ?: if (tapMessage != null) CatState.GIGGLE else CatState.STREAK,
+                state = sensorReaction?.state ?: tapReaction?.state ?: CatState.STREAK,
+                clip = sensorReaction?.clip ?: tapReaction?.clip
+                    ?: MeedoClipKind.YES,
+                effect = sensorReaction?.effect ?: tapReaction?.effect
+                    ?: if (days >= 7) MeedoEffect.JUMP else MeedoEffect.SPARKLE,
                 intensity = sensorReaction?.intensity
                     ?: CatMascotBrain.streakIntensity(days),
                 girlMode = meedo.girl,
@@ -135,14 +139,18 @@ fun MeedoStreakCard(dailyActivity: Map<String, Int>, modifier: Modifier = Modifi
                         onTap = {
                             val now = System.currentTimeMillis()
                             tapCount = if (now - lastTapAt <= CatMascotBrain.TAP_WINDOW_MS) {
-                                tapCount % CatMascotBrain.MAX_TAPS + 1
+                                tapCount + 1
                             } else {
                                 1
                             }
                             lastTapAt = now
                             sensorReaction = null
-                            tapMessage = CatMascotBrain.TAP_MESSAGES[tapCount - 1]
-                                .pick(meedo.girl)
+                            tapReaction = tapPicker.pick(
+                                MeedoReactions.pool(
+                                    MeedoCategory.TAP,
+                                    tapCount.coerceAtMost(CatMascotBrain.MAX_TAP_LEVEL)
+                                )
+                            )
                         },
                         onLongPress = { MeedoSensorHub.requestHug(meedo.girl) }
                     )
@@ -162,7 +170,7 @@ fun MeedoStreakCard(dailyActivity: Map<String, Int>, modifier: Modifier = Modifi
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = sensorReaction?.message
-                        ?: tapMessage
+                        ?: tapReaction?.line?.pick(meedo.girl)
                         ?: CatMascotBrain.streakMessage(days, meedo.girl),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
@@ -186,6 +194,8 @@ fun MeedoSupportFigure(modifier: Modifier = Modifier): Boolean {
     CatFigure(
         color = meedo.color,
         state = CatState.ENCOURAGE,
+        clip = MeedoClipKind.HELLO,
+        effect = MeedoEffect.SPARKLE,
         intensity = 0.55f,
         girlMode = meedo.girl,
         reduceMotion = meedo.reduceMotion,

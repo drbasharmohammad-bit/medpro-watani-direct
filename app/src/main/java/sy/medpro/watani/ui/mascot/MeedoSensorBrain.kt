@@ -60,10 +60,14 @@ data class MeedoSensorReaction(
     val message: String,
     val durationMs: Long,
     val level: Int,
-    val intensity: Float
+    val intensity: Float,
+    val clip: MeedoClipKind? = null,
+    val effect: MeedoEffect = MeedoEffect.NONE,
+    val category: MeedoCategory? = null
 ) {
-    fun toPresentation(): CatPresentation =
-        CatPresentation(id, state, message, durationMs, level, intensity)
+    fun toPresentation(): CatPresentation = CatPresentation(
+        id, state, message, durationMs, level, intensity, clip, effect, category
+    )
 }
 
 class MeedoSensorBrain {
@@ -72,6 +76,9 @@ class MeedoSensorBrain {
         private set
 
     private var nextId = ID_OFFSET
+
+    // Shuffle-bag over the catalogue: random, no immediate repeat.
+    private val picker = MeedoReactionPicker()
 
     // Gravity low-pass estimate; linear acceleration is what shakes.
     private var gravityReady = false
@@ -216,8 +223,7 @@ class MeedoSensorBrain {
                 lastFlipReactionAtMs = nowMs
                 flipCount++
                 return reaction(
-                    MeedoSensorKind.FLIP, CatState.FLIPPED,
-                    rotating(MeedoSensorLines.FLIP_MESSAGES, flipCount).pick(feminine),
+                    MeedoSensorKind.FLIP, pick(MeedoCategory.FLIP), feminine,
                     DUR_FLIP, flipCount, 0.8f
                 )
             }
@@ -229,8 +235,7 @@ class MeedoSensorBrain {
             ) {
                 lastWakeReactionAtMs = nowMs
                 return reaction(
-                    MeedoSensorKind.FACE_DOWN_WAKE, CatState.SLEEPY,
-                    MeedoSensorLines.FACE_DOWN_WAKE_MESSAGE.pick(feminine),
+                    MeedoSensorKind.FACE_DOWN_WAKE, pick(MeedoCategory.FACE_DOWN_WAKE), feminine,
                     DUR_WAKE, 1, 0.55f
                 )
             }
@@ -241,8 +246,7 @@ class MeedoSensorBrain {
                 lastTiltReactionAtMs = nowMs
                 tiltCount++
                 return reaction(
-                    MeedoSensorKind.TILT, CatState.GIGGLE,
-                    rotating(MeedoSensorLines.TILT_MESSAGES, tiltCount).pick(feminine),
+                    MeedoSensorKind.TILT, pick(MeedoCategory.TILT), feminine,
                     DUR_TILT, tiltCount, 0.5f
                 )
             }
@@ -268,8 +272,7 @@ class MeedoSensorBrain {
                     lastDarkReactionAtMs = nowMs
                     darkCount++
                     return reaction(
-                        MeedoSensorKind.DARK, CatState.SLEEPY,
-                        rotating(MeedoSensorLines.DARK_MESSAGES, darkCount).pick(feminine),
+                        MeedoSensorKind.DARK, pick(MeedoCategory.DARK), feminine,
                         DUR_DARK, darkCount, 0.45f
                     )
                 }
@@ -285,8 +288,7 @@ class MeedoSensorBrain {
                 ) {
                     lastDarkReactionAtMs = nowMs
                     return reaction(
-                        MeedoSensorKind.LIGHT_WAKE, CatState.WELCOME,
-                        MeedoSensorLines.LIGHT_WAKE_MESSAGE.pick(feminine),
+                        MeedoSensorKind.LIGHT_WAKE, pick(MeedoCategory.LIGHT_WAKE), feminine,
                         DUR_WAKE, 1, 0.6f
                     )
                 }
@@ -326,8 +328,7 @@ class MeedoSensorBrain {
                 lastNearReactionAtMs = nowMs
                 nearCount++
                 return reaction(
-                    MeedoSensorKind.NEAR, CatState.NEAR,
-                    rotating(MeedoSensorLines.NEAR_MESSAGES, nearCount).pick(feminine),
+                    MeedoSensorKind.NEAR, pick(MeedoCategory.NEAR), feminine,
                     DUR_NEAR, nearCount, 0.7f
                 )
             }
@@ -341,8 +342,7 @@ class MeedoSensorBrain {
         lastHugReactionAtMs = nowMs
         hugCount++
         return reaction(
-            MeedoSensorKind.HUG, CatState.HUGGED,
-            rotating(MeedoSensorLines.HUG_MESSAGES, hugCount).pick(feminine),
+            MeedoSensorKind.HUG, pick(MeedoCategory.HUG), feminine,
             DUR_HUG, hugCount, 0.85f
         )
     }
@@ -378,8 +378,7 @@ class MeedoSensorBrain {
                 lastChargingReactionAtMs = nowMs
                 chargingCount++
                 return reaction(
-                    MeedoSensorKind.CHARGED_FULL, CatState.CHARGING,
-                    MeedoSensorLines.CHARGED_FULL_MESSAGE.pick(feminine),
+                    MeedoSensorKind.CHARGED_FULL, pick(MeedoCategory.CHARGED_FULL), feminine,
                     DUR_CHARGING, chargingCount, 0.9f
                 )
             }
@@ -389,8 +388,7 @@ class MeedoSensorBrain {
             lastChargingReactionAtMs = nowMs
             chargingCount++
             return reaction(
-                MeedoSensorKind.CHARGING, CatState.CHARGING,
-                rotating(MeedoSensorLines.CHARGING_MESSAGES, chargingCount).pick(feminine),
+                MeedoSensorKind.CHARGING, pick(MeedoCategory.CHARGING), feminine,
                 DUR_CHARGING, chargingCount, 0.75f
             )
         }
@@ -433,9 +431,10 @@ class MeedoSensorBrain {
             1
         }
         lastShakeAtMs = nowMs
-        val line = shakeLine(strength, shakeEpisodes)
         return reaction(
-            MeedoSensorKind.SHAKE, CatState.SHAKEN, line.pick(feminine),
+            MeedoSensorKind.SHAKE,
+            pick(MeedoCategory.SHAKE, shakeLevel(strength, shakeEpisodes)),
+            feminine,
             DUR_SHAKE + shakeEpisodes.coerceAtMost(4) * 150L,
             shakeEpisodes, shakeIntensity(strength)
         )
@@ -477,8 +476,7 @@ class MeedoSensorBrain {
                 walkCount++
                 stepCount = 0
                 return reaction(
-                    MeedoSensorKind.WALKING, CatState.WALKING,
-                    rotating(MeedoSensorLines.WALKING_MESSAGES, walkCount).pick(feminine),
+                    MeedoSensorKind.WALKING, pick(MeedoCategory.WALKING), feminine,
                     DUR_WALKING, walkCount, 0.65f
                 )
             }
@@ -576,16 +574,26 @@ class MeedoSensorBrain {
 
     private fun reaction(
         kind: MeedoSensorKind,
-        state: CatState,
-        message: String,
+        scene: MeedoReaction,
+        feminine: Boolean,
         durationMs: Long,
         level: Int,
         intensity: Float
-    ): MeedoSensorReaction =
-        MeedoSensorReaction(
-            nextId++, kind, state, message, durationMs,
-            level.coerceAtLeast(1), intensity.coerceIn(0f, 1f)
-        )
+    ): MeedoSensorReaction = MeedoSensorReaction(
+        id = nextId++,
+        kind = kind,
+        state = scene.state,
+        message = scene.line.pick(feminine),
+        durationMs = durationMs,
+        level = level.coerceAtLeast(1),
+        intensity = intensity.coerceIn(0f, 1f),
+        clip = scene.clip,
+        effect = scene.effect,
+        category = scene.category
+    )
+
+    private fun pick(category: MeedoCategory, level: Int = 1): MeedoReaction =
+        picker.pick(MeedoReactions.pool(category, level))
 
     companion object {
         const val ID_OFFSET = 1_000_000L
@@ -663,36 +671,24 @@ class MeedoSensorBrain {
             (0.45f + (strength - SHAKE_PEAK_THRESHOLD) / 30f).coerceIn(0.45f, 1f)
 
         /**
-         * The shake sentence: strength decides the first shake,
+         * Shake catalogue level: strength decides the first shake,
          * repetition escalates beyond it. The owner's exact line
          * «هزيتني حيل» leads every strength tier.
          */
-        fun shakeLine(strength: Float, episodes: Int): MeedoLine = when {
-            episodes >= 4 -> MeedoLine(
-                "خلاص خلاص! هزيتني حيل ورأسي عم يدور، رحمتك",
-                "خلاص خلاص! هزيتني حيل ورأسي عم يدور، رحمتكِ يا دكتورة"
-            )
-            episodes == 3 -> MeedoLine(
-                "ثالث مرة! أنا ميدو مو خلاط، هزيتني حيل",
-                "ثالث مرة! أنا ميدو مو خلاط، هزيتني حيل يا دكتورة"
-            )
-            episodes == 2 -> MeedoLine(
-                "مرة ثانية؟ هزيتني حيل، صرت أدوخ وأضحك سوا",
-                "مرة ثانية؟ هزيتني حيل، صرت أدوخ وأضحك سوا معكِ"
-            )
-            strength >= SHAKE_VIOLENT -> MeedoLine(
-                "هزيتني حيل حيل حيل! عيوني صارت نجوم",
-                "هزيتني حيل حيل حيل! عيوني صارت نجوم يا دكتورة"
-            )
-            strength >= SHAKE_STRONG -> MeedoLine(
-                "هزيتني حيل! يا ساتر، دوّختني",
-                "هزيتني حيل! يا ساتر، دوّختيني يا دكتورة"
-            )
-            else -> MeedoLine(
-                "هزيتني حيل!",
-                "هزيتني حيل يا دكتورة!"
-            )
+        fun shakeLevel(strength: Float, episodes: Int): Int = when {
+            episodes >= 4 -> 6
+            episodes == 3 -> 5
+            episodes == 2 -> 4
+            strength >= SHAKE_VIOLENT -> 3
+            strength >= SHAKE_STRONG -> 2
+            else -> 1
         }
+
+        /** First shake sentence of the tier (catalogue pool). */
+        fun shakeLine(strength: Float, episodes: Int): MeedoLine =
+            MeedoReactions.pool(
+                MeedoCategory.SHAKE, shakeLevel(strength, episodes)
+            ).first().line
 
         /** Sleepiness 0..1 from lux, log scale between dim and lit. */
         fun sleepinessForLux(lux: Float): Float {
@@ -702,8 +698,6 @@ class MeedoSensorBrain {
             return value.coerceIn(0f, 1f)
         }
 
-        private fun rotating(messages: List<MeedoLine>, count: Int): MeedoLine =
-            messages[(count - 1).coerceAtLeast(0) % messages.size]
 
     }
 }

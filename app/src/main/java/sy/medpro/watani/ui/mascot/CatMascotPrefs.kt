@@ -84,6 +84,11 @@ object CatMascotEvents {
         enqueue(CatEvent.SessionStarted)
     }
 
+    /** Every question answered: ميدو says her session-end scene. */
+    fun sessionEnded() {
+        enqueue(CatEvent.SessionEnded)
+    }
+
     /** Call once per NEW answer, at the single grading point. */
     fun answered(correct: Boolean) {
         enqueue(if (correct) CatEvent.AnsweredCorrect else CatEvent.AnsweredWrong)

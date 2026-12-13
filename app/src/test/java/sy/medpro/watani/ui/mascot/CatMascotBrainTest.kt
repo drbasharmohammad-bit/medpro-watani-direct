@@ -58,22 +58,29 @@ class CatMascotBrainTest {
     }
 
     @Test
-    fun `beyond ten never repeats consecutively and stays at full strength`() {
+    fun `beyond ten joy and comfort never repeat consecutively`() {
         val correct = CatMascotBrain()
-        val correctMessages = (1..25).map {
-            correct.onEvent(CatEvent.AnsweredCorrect, it.toLong())!!.message
+        val correctShown = (1..25).map {
+            correct.onEvent(CatEvent.AnsweredCorrect, it.toLong())!!
         }
-        correctMessages.zipWithNext().forEach { (a, b) -> assertNotEquals(a, b) }
-        val topCorrect = CatMascotBrain.CORRECT_MESSAGES.takeLast(3).map { it.masculine }.toSet()
-        correctMessages.drop(10).forEach { assertTrue(it in topCorrect) }
+        correctShown.map { it.message }.zipWithNext()
+            .forEach { (a, b) -> assertNotEquals(a, b) }
+        // Beyond ten: pure joy scenes (spin/jump/sparkle).
+        correctShown.drop(10).forEach {
+            assertEquals(MeedoCategory.JOY, it.category)
+        }
 
         val wrong = CatMascotBrain()
-        val wrongMessages = (1..25).map {
-            wrong.onEvent(CatEvent.AnsweredWrong, it.toLong())!!.message
+        val wrongShown = (1..25).map {
+            wrong.onEvent(CatEvent.AnsweredWrong, it.toLong())!!
         }
-        wrongMessages.zipWithNext().forEach { (a, b) -> assertNotEquals(a, b) }
-        val topWrong = CatMascotBrain.WRONG_MESSAGES.takeLast(3).map { it.masculine }.toSet()
-        wrongMessages.drop(10).forEach { assertTrue(it in topWrong) }
+        wrongShown.map { it.message }.zipWithNext()
+            .forEach { (a, b) -> assertNotEquals(a, b) }
+        // Beyond ten: consolation scenes, white tear among them.
+        wrongShown.drop(10).forEach {
+            assertEquals(MeedoCategory.COMFORT, it.category)
+        }
+        assertTrue(wrongShown.drop(10).any { it.effect == MeedoEffect.TEAR })
     }
 
     @Test
@@ -84,19 +91,25 @@ class CatMascotBrainTest {
     }
 
     @Test
-    fun `taps one to four each react differently then restart`() {
+    fun `taps one to four each react differently and beyond has its pool`() {
         val brain = CatMascotBrain()
         val messages = (0..3).map { brain.onEvent(CatEvent.Tapped, it * 300L)!!.message }
         assertEquals(4, messages.toSet().size)
         assertEquals(4, brain.tapCount)
-        // Fifth rapid tap restarts the cycle at one.
+        // Fifth rapid tap: the «نقرات أكثر» pool, still giggling.
         val fifth = brain.onEvent(CatEvent.Tapped, 1_200L)!!
-        assertEquals(messages[0], fifth.message)
+        assertEquals(5, brain.tapCount)
+        assertTrue(fifth.message in MeedoReactions.pool(MeedoCategory.TAP, 5)
+            .map { it.line.masculine })
+        val sixth = brain.onEvent(CatEvent.Tapped, 1_500L)!!
+        assertNotEquals(fifth.message, sixth.message)
+        // A pause restarts the count at one.
+        val afterPause = brain.onEvent(
+            CatEvent.Tapped, 1_500L + CatMascotBrain.TAP_WINDOW_MS + 1
+        )!!
         assertEquals(1, brain.tapCount)
-        // A pause also restarts at one.
-        brain.onEvent(CatEvent.Tapped, 1_500L)
-        val afterPause = brain.onEvent(CatEvent.Tapped, 1_500L + CatMascotBrain.TAP_WINDOW_MS + 1)!!
-        assertEquals(messages[0], afterPause.message)
+        assertTrue(afterPause.message in MeedoReactions.pool(MeedoCategory.TAP, 1)
+            .map { it.line.masculine })
     }
 
     @Test
@@ -177,7 +190,7 @@ class CatMascotBrainTest {
         assertNotEquals(CatState.SLEEPY, stateAt24)
         // At 25 minutes she asks for a break instead, once.
         assertEquals(CatState.SLEEPY, breakLine?.state)
-        assertTrue("عيونك" in (breakLine?.message ?: ""))
+        assertEquals(MeedoCategory.LONG_STUDY, breakLine?.category)
         assertNotEquals(
             CatState.SLEEPY,
             brain.onEvent(CatEvent.AnsweredCorrect, 26 * minute)?.state

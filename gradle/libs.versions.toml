@@ -14,6 +14,11 @@ kotlinxCoroutinesTest = "1.10.2"
 core = "1.6.1"
 runner = "1.6.2"
 lottie = "6.6.0"
+# Rive runtime for ميدو (Sobo original .riv, owner order 2026-12-13).
+# 10.4.1 is the last light legacy-API release: native libs ~7.6MB
+# compressed across all ABIs vs ~12.4MB in 11.x (data-binding rewrite
+# this file does not use; its state machines carry no inputs).
+rive = "10.4.1"
 retrofit = "2.12.0"
 converterMoshi = "2.12.0"
 kotlinxCoroutinesAndroid = "1.10.2"
@@ -71,6 +76,7 @@ androidx-compose-material3 = { group = "androidx.compose.material3", name = "mat
 androidx-compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
 androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "lottie" }
+rive-android = { group = "app.rive", name = "rive-android", version.ref = "rive" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 converter-moshi = { group = "com.squareup.retrofit2", name = "converter-moshi", version.ref = "converterMoshi" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutinesAndroid" }

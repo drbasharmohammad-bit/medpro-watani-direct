@@ -184,6 +184,8 @@ fun CatMascotHost(suppressed: Boolean = false, bottomPadding: Dp = 92.dp) {
                     CatFigure(
                         color = color,
                         state = shown.state,
+                        clip = shown.clip,
+                        effect = shown.effect,
                         intensity = shown.intensity,
                         girlMode = girl,
                         reduceMotion = reduceMotion,
@@ -303,7 +305,9 @@ fun CatFigure(
     modifier: Modifier = Modifier,
     intensity: Float = 0.5f,
     girlMode: Boolean = false,
-    pose: MeedoSensorPose = MeedoSensorPose.NEUTRAL
+    pose: MeedoSensorPose = MeedoSensorPose.NEUTRAL,
+    clip: MeedoClipKind? = null,
+    effect: MeedoEffect = MeedoEffect.NONE
 ) {
     // Sensor pose, smoothed so she glides instead of jittering.
     val targetRotation = if (reduceMotion) {
@@ -350,7 +354,9 @@ fun CatFigure(
             reduceMotion = reduceMotion,
             sleepiness = sleepiness,
             slideX = if (reduceMotion) 0f else pose.slideX,
-            walking = !reduceMotion && pose.walking
+            walking = !reduceMotion && pose.walking,
+            clipKind = clip,
+            effect = effect
         )
     }
 }
