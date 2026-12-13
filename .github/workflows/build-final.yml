@@ -687,6 +687,85 @@ jobs:
           path: flake-attempts.txt
           if-no-files-found: ignore
           retention-days: 14
+  emulator-meedo:
+    runs-on: ubuntu-24.04
+    # Wave-5: run 47103375266 — the proof itself PASSED at 12:19:41
+    # (OK (5 tests), all 6 screenshots pulled), but qemu survived the
+    # action's `adb emu kill` and the step waited on the process
+    # until the 20m job timeout cancelled it (qemu/netsimd/crashpad
+    # orphans killed by job cleanup). The meedo script force-kills
+    # the emulator processes before exiting; 30m is headroom for slow
+    # boots alongside that cure.
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
+        with:
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+      - name: Enable KVM (emulator hardware acceleration)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Assemble debug + androidTest APKs (meedo runner assumes prebuilt APKs)
+        env:
+          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+          WATANI_KEY_ALIAS: watani
+          WATANI_KEY_PASSWORD: ${{ secrets.WATANI_KEY_PASSWORD }}
+          WATANI_KEYSTORE_TYPE: PKCS12
+        run: |
+          ok=""
+          for attempt in 1 2 3; do
+            if gradle :app:assembleProductionDebug :app:assembleProductionDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
+            echo "assemble attempt $attempt failed; retrying in 20s..."; sleep 20
+          done
+          if [ -z "$ok" ]; then echo "gradle-step assemble-debug attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; echo "ERROR: assemble failed after retries" >&2; exit 1; fi
+          echo "gradle-step assemble-debug attempts=$attempt result=pass" >> "$GITHUB_WORKSPACE/flake-attempts.txt"
+
+      - name: Meedo proof test on emulator (streak, bubble, correct, wrong, settings, girl mode)
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+          WATANI_KEY_ALIAS: watani
+          WATANI_KEY_PASSWORD: ${{ secrets.WATANI_KEY_PASSWORD }}
+          WATANI_KEYSTORE_TYPE: PKCS12
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: sh scripts/run-meedo-emulator-test.sh
+
+      - name: Upload Meedo proof screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-meedo-proof
+          path: |
+            meedo_screenshots
+            instrument-meedo.txt
+            app/build/reports/androidTests
+            app/build/outputs/androidTest-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Wave-4 D-11: retry/flake accounting — a pass on
+      # attempt 3 is now distinguishable from a clean pass.
+      - name: Upload retry/flake summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flake-summary-emulator-meedo
+          path: flake-attempts.txt
+          if-no-files-found: ignore
+          retention-days: 14
   emulator-seasonal:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

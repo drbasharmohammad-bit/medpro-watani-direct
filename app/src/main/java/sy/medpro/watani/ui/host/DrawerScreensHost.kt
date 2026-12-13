@@ -51,7 +51,7 @@ internal fun AccountScreensHost(title: String, viewModel: MainViewModel, actions
                 onBack = { actions.onDrawerScreenChange(null) },
                 onActivationChanged = { viewModel.refreshDownloadedSections() }
             )
-            "القطة المشجعة" -> sy.medpro.watani.ui.mascot.CatMascotSettingsScreen(
+            "ميدو" -> sy.medpro.watani.ui.mascot.CatMascotSettingsScreen(
                 onBack = { actions.onDrawerScreenChange(null) }
             )
         else -> return false

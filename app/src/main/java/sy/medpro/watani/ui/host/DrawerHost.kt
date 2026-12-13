@@ -279,7 +279,7 @@ internal val drawerGroups = listOf(
         "الإشعارات والتذكير",
         "إعدادات الويدجت",
         "راحة العينين",
-        "القطة المشجعة",
+        "ميدو",
         "الوضع الليلي",
         "Girl"
     ),
@@ -431,7 +431,7 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "إعدادات الويدجت" to Icons.Default.Widgets,
     "الوضع الليلي" to Icons.Default.DarkMode,
     "راحة العينين" to Icons.Default.Visibility,
-    "القطة المشجعة" to Icons.Default.Pets,
+    "ميدو" to Icons.Default.Pets,
     "Girl" to Icons.Default.LocalFlorist,
     "التواصل" to Icons.Default.SupportAgent,
     "محطات OSCE" to Icons.Default.MedicalServices,
@@ -480,7 +480,7 @@ internal fun DrawerItemBadge(
                 )
             }
         }
-        "القطة المشجعة" -> {
+        "ميدو" -> {
             {
                 val context = androidx.compose.ui.platform.LocalContext.current
                 LaunchedEffect(Unit) {

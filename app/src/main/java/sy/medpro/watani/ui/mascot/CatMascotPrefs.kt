@@ -9,21 +9,27 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Persisted cat settings with live StateFlows, so the root host,
+ * Persisted «ميدو» settings with live StateFlows, so the root host,
  * the drawer switch and the settings screen all observe the same
  * truth without threading state through navigation. Toggling off
- * hides the cat immediately (the host stops composing it).
+ * hides her immediately (the host stops composing her).
  *
- * Owner condition: OFF by default — the student opts in from
- * Settings; it never runs always-on.
+ * Owner order (2026-12-13, corrected): ميدو is ON by default when
+ * the update reaches students — the student who does not like her
+ * turns her off in Settings. The stored key only exists after the
+ * student touches the switch, so an explicit opt-out is kept
+ * forever while everyone else gets her from the first launch.
  */
 object CatMascotPrefs {
+    /** ميدو greets every student from the update; opt-out lives in Settings. */
+    const val MEEDO_ENABLED_BY_DEFAULT: Boolean = true
+
     private const val FILE = "cat_mascot_prefs"
     private const val KEY_ENABLED = "cat_enabled"
     private const val KEY_COLOR = "cat_color"
     private const val KEY_REDUCE_MOTION = "cat_reduce_motion"
 
-    private val _enabled = MutableStateFlow(false)
+    private val _enabled = MutableStateFlow(MEEDO_ENABLED_BY_DEFAULT)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
     private val _color = MutableStateFlow(CatColor.BROWN)
@@ -39,7 +45,7 @@ object CatMascotPrefs {
         if (loaded) return
         loaded = true
         val prefs = prefs(context)
-        _enabled.value = prefs.getBoolean(KEY_ENABLED, false)
+        _enabled.value = prefs.getBoolean(KEY_ENABLED, MEEDO_ENABLED_BY_DEFAULT)
         _color.value = CatColor.fromName(prefs.getString(KEY_COLOR, null))
         _reduceMotionOverride.value = prefs.getBoolean(KEY_REDUCE_MOTION, false)
     }

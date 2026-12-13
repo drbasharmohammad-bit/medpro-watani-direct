@@ -34,13 +34,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.theme.systemReduceMotion
+import sy.medpro.watani.ui.theme.wataniGirlTheme
 
 /**
- * Settings screen for the cat — reached from the drawer «الأدوات»
- * group («القطة المشجعة»). OFF by default; the student enables it
- * here, picks one of four colours with a live preview, and can
- * reduce its motion. No attribution text on this student screen;
- * the CC BY credit lives only in [CatMascotCredits].
+ * Settings screen for «ميدو» — reached from the drawer «الأدوات»
+ * group («ميدو»). ON by default from the update (owner order); the
+ * student who does not like her turns her off here, picks one of
+ * four colours with a live preview, and can reduce her motion.
+ * No attribution text on this student screen; the CC BY credit
+ * lives only in [CatMascotCredits].
  */
 @Composable
 fun CatMascotSettingsScreen(onBack: () -> Unit) {
@@ -50,8 +52,9 @@ fun CatMascotSettingsScreen(onBack: () -> Unit) {
     val color by CatMascotPrefs.color.collectAsState()
     val reduceOverride by CatMascotPrefs.reduceMotionOverride.collectAsState()
     val reduceMotion = reduceOverride || systemReduceMotion(context)
+    val girl = wataniGirlTheme()
 
-    DrawerScreenScaffold(title = "القطة المشجعة", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = "ميدو", onBack = onBack) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -65,9 +68,9 @@ fun CatMascotSettingsScreen(onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("تشغيل القطة المشجعة", fontWeight = FontWeight.Bold)
+                    Text("تشغيل ميدو", fontWeight = FontWeight.Bold)
                     Text(
-                        "اختيارية ومطفأة افتراضياً. إذا شغّلتها تظهر لحظات قصيرة مع الأسئلة والحل وتختفي لحالها، بلا ما تحجب السؤال أو الخيارات",
+                        "ميدو مفعّلة افتراضياً: تظهر مع الأسئلة والحل وفي الصفحة الرئيسية وتشجعك بفقاعتها، بلا ما تحجب السؤال أو الخيارات. إذا ما حبيتها، أوقفها من هون",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -85,13 +88,15 @@ fun CatMascotSettingsScreen(onBack: () -> Unit) {
                 ) {
                     CatFigure(
                         color = color,
-                        state = CatState.SMILE,
+                        state = CatState.CELEBRATE,
+                        intensity = 0.9f,
+                        girlMode = girl,
                         reduceMotion = reduceMotion,
                         modifier = Modifier.width(150.dp)
                     )
                 }
 
-                Text("لون القطة", fontWeight = FontWeight.Bold)
+                Text("لون ميدو", fontWeight = FontWeight.Bold)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -114,7 +119,7 @@ fun CatMascotSettingsScreen(onBack: () -> Unit) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("تقليل الحركة", fontWeight = FontWeight.Bold)
                         Text(
-                            "قطة ثابتة بلا قفز. وإعداد تقليل الحركة بالنظام يُحترم دائماً",
+                            "ميدو ثابتة بلا قفز، وتعابير وجهها تبقى. وإعداد تقليل الحركة بالنظام يُحترم دائماً",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -147,7 +152,7 @@ private fun CatColorOption(
             .semantics {
                 role = Role.RadioButton
                 this.selected = selected
-                contentDescription = "لون القطة ${option.label}"
+                contentDescription = "لون ميدو ${option.label}"
             },
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor),
@@ -183,11 +188,11 @@ fun CatMascotCredits(modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("الاعتمادات", fontWeight = FontWeight.Bold)
         Text(
-            "شخصية القطة المشجعة مقتبسة من عمل «Blue Cat» للمؤلفة marianna.rudakova " +
+            "شخصية «ميدو» مقتبسة من عمل «Blue Cat» للمؤلفة marianna.rudakova " +
                 "(Rive Marketplace: rive.app/marketplace/28394-53976-blue-cat)، " +
                 "مرخّص بموجب رخصة المشاع الإبداعي CC BY 4.0 " +
                 "(creativecommons.org/licenses/by/4.0). " +
-                "أُجريت تعديلات: تغيير لون الجسم (بني وألوان بديلة) وقصّ الشخصية من مشهدها الأصلي.",
+                "أُجريت تعديلات: تغيير لون الجسم (بني وألوان بديلة)، قصّ الشخصية من مشهدها الأصلي، وإضافة تعابير وجه متحركة مرسومة فوقها.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

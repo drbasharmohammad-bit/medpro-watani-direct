@@ -183,6 +183,15 @@ internal fun MyDayGoalsCardBody(
                     onAfterChange = { state.afterChange() }
                 )
 
+                // ميدو inside the daily-progress section with her
+                // bubble line about today's progress (owner order);
+                // nothing renders when she is turned off.
+                Spacer(modifier = Modifier.height(10.dp))
+                sy.medpro.watani.ui.mascot.MeedoDailyProgressRow(
+                    doneToday = facts.snapshot.doneToday,
+                    goal = facts.snapshot.goal
+                )
+
                 Spacer(modifier = Modifier.height(10.dp))
                 GoalFocusRow(
                     minutesToday = facts.focusMinutes,
