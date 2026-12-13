@@ -3,17 +3,12 @@
 package sy.medpro.watani.ui.mascot
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -40,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
@@ -53,40 +47,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import sy.medpro.watani.R
 import sy.medpro.watani.ui.theme.systemReduceMotion
 import sy.medpro.watani.ui.theme.wataniGirlTheme
 
-private const val CAT_ASPECT = 316f / 235f
+private const val CAT_ASPECT = 240f / 234f
 private const val TABLET_MIN_WIDTH_DP = 840
-private val CAT_WIDTH_PHONE = 104.dp
-private val CAT_WIDTH_TABLET = 132.dp
+private val CAT_WIDTH_PHONE = 96.dp
+private val CAT_WIDTH_TABLET = 124.dp
 private val BUBBLE_MAX_PHONE = 230.dp
 private val BUBBLE_MAX_TABLET = 310.dp
 
-internal fun catDrawable(color: CatColor): Int = when (color) {
-    CatColor.BROWN -> R.drawable.mascot_cat_brown
-    CatColor.GRAY -> R.drawable.mascot_cat_gray
-    CatColor.MAROON -> R.drawable.mascot_cat_maroon
-    CatColor.BLUE -> R.drawable.mascot_cat_blue
-    CatColor.PINK -> R.drawable.mascot_cat_pink
-}
-
-/** Fur colour sampled from each artwork, for eyelids that must
- * match her face when they blink or droop. */
-internal fun catFurColor(color: CatColor): Color = when (color) {
-    CatColor.BROWN -> Color(0xFFA96732)
-    CatColor.GRAY -> Color(0xFF7A7F89)
-    CatColor.MAROON -> Color(0xFF7A2036)
-    CatColor.BLUE -> Color(0xFF3375FE)
-    CatColor.PINK -> Color(0xFFF2A7C3)
-}
 
 /**
  * Touching ميدو herself with NO ripple / press indication at all
  * (owner order 2026-12-13): she moves, the screen and background
  * never flash or change behind her. Tap = playful reaction,
- * long-press = hug with purr.
+ * long-press = hug, her leaves dance.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -299,29 +275,25 @@ private fun catStateDescription(state: CatState): String = when (state) {
     CatState.SLEEPY -> "ميدو نعسانة من خفوت الضو"
     CatState.FLIPPED -> "ميدو مقلوبة مع قلب الهاتف"
     CatState.NEAR -> "ميدو متفاجئة من القرب منها"
-    CatState.HUGGED -> "ميدو محضونة وتخرخر"
+    CatState.HUGGED -> "ميدو محضونة وأوراقها ترقص"
     CatState.CHARGING -> "ميدو فرحانة بالشحن"
     CatState.WALKING -> "ميدو تمشي معك"
 }
 
 /**
- * ميدو herself: the licensed artwork as a transparent image with a
- * LIVING face drawn over it in Compose Canvas — brows that rise in
- * surprise and slant in sadness, eyelids that blink and droop, a
- * mouth that smiles wider the longer the streak, opens in an «o»
- * of surprise, turns down in comfort, blush, tear and sparkles.
- * No new artwork files and no runtime: the whole face is vector
- * drawing, so the APK grows by code only. [intensity] 0..1 scales
- * smile depth, bounce and sparkles. Reduced motion freezes the
- * movement but keeps the expression. Female-doctors mode adds a
- * soft pink bow on her ear and a stronger blush — no realistic
- * faces, just a gentle touch.
+ * ميدو herself: the licensed "Sobo" sprout (owner choice
+ * 2026-12-13) playing her own rendered timeline animations —
+ * waving hello, nodding yes, talking, listening, breathing idle —
+ * see [MeedoSoboFigure]. [intensity] 0..1 scales her celebration
+ * bounce and sparkles. Reduced motion freezes one gentle frame but
+ * keeps the expression. Female-doctors mode adds a soft pink bow
+ * by her leaves and rosier cheeks — no realistic faces.
  *
  * [pose] is her sensor body: she tilts and slides downhill with
  * the phone, turns over when it flips, leans in when something is
- * close, and her eyelids droop as the light dims. Reduced motion
+ * close, and grows sleepy as the light dims. Reduced motion
  * cancels every transform (no tilt/slide/flip/lean) while the
- * sleepy expression itself — eyelids, not movement — remains.
+ * sleepy expression itself remains.
  */
 @Composable
 fun CatFigure(
@@ -333,22 +305,6 @@ fun CatFigure(
     girlMode: Boolean = false,
     pose: MeedoSensorPose = MeedoSensorPose.NEUTRAL
 ) {
-    val phase: Float
-    if (reduceMotion) {
-        phase = 0.9f
-    } else {
-        val transition = rememberInfiniteTransition(label = "meedo")
-        val animated by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = (2 * Math.PI).toFloat(),
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = cycleMs(state)),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "meedoPhase"
-        )
-        phase = animated
-    }
     // Sensor pose, smoothed so she glides instead of jittering.
     val targetRotation = if (reduceMotion) {
         0f
@@ -386,12 +342,11 @@ fun CatFigure(
                 scaleY = lean
             }
     ) {
-        MeedoVectorCat(
+        MeedoSoboFigure(
             color = color,
             state = state,
             intensity = intensity,
             girlMode = girlMode,
-            phase = phase,
             reduceMotion = reduceMotion,
             sleepiness = sleepiness,
             slideX = if (reduceMotion) 0f else pose.slideX,
@@ -400,14 +355,3 @@ fun CatFigure(
     }
 }
 
-private fun cycleMs(state: CatState): Int = when (state) {
-    // Shaken wobbles fast; sleepy breathes slowest of all.
-    CatState.SHAKEN -> 480
-    CatState.WALKING -> 800
-    CatState.CELEBRATE, CatState.GIGGLE, CatState.NEAR, CatState.CHARGING -> 900
-    CatState.SMILE, CatState.FLIPPED, CatState.HUGGED -> 1_800
-    // Standing idle breathes slowly; comfort slower still.
-    CatState.WELCOME, CatState.STREAK, CatState.ENCOURAGE -> 2_800
-    CatState.COMFORT_1, CatState.COMFORT_2, CatState.COMFORT_3 -> 2_600
-    CatState.SLEEPY -> 3_600
-}

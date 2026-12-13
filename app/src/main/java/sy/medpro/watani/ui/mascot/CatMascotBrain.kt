@@ -3,13 +3,13 @@
 package sy.medpro.watani.ui.mascot
 
 /**
- * «ميدو» — the Med Pro Watani cat. Pure Kotlin, JVM-testable.
+ * «ميدو» — the Med Pro Watani sprout. Pure Kotlin, JVM-testable.
  *
  * Owner orders (2026-12-13, final): her name is ميدو everywhere in
  * the UI; she is ON by default when the update reaches students and
- * the student may turn her off in Settings; brown by default with
- * three more colours; a living animated face (smile on correct,
- * sad/surprised on wrong, excitement that grows with progress);
+ * the student may turn her off in Settings; natural green by default with
+ * four tint colours; her own living animations (wave, nod,
+ * talk, listen, idle; excitement grows with progress);
  * she greets the home screen with the study-day streak and says
  * the app's encouraging/support messages herself in her speech
  * bubble; taps 1-4 each get their own playful reaction; wrong and
@@ -17,12 +17,15 @@ package sy.medpro.watani.ui.mascot
  * 1..10 (no repeats, no blame, in ميدو's voice); in female-doctors
  * mode every sentence addresses the doctor in the feminine.
  *
- * The artwork is the licensed "Blue Cat" by marianna.rudakova
- * (CC BY 4.0, Rive Marketplace 28394-53976), recoloured. Attribution
+ * The artwork is the licensed "Sobo" sprout by Patgrivet
+ * (CC BY, Rive Marketplace 28761-54484), owner-chosen 2026-12-13
+ * to replace the brown cat; her timeline animations ship as
+ * rendered sprite sheets (see MeedoSoboFigure). The stored BROWN
+ * colour value now means her natural green («طبيعي»). Attribution
  * lives ONLY in the credits block, never in student UI.
  */
 enum class CatColor(val label: String) {
-    BROWN("بني"),
+    BROWN("طبيعي"),
     GRAY("رمادي"),
     MAROON("عنابي"),
     BLUE("أزرق"),
@@ -42,7 +45,7 @@ enum class CatState {
     // surprised by something very close to the proximity sensor.
     SHAKEN, SLEEPY, FLIPPED, NEAR,
 
-    // Long-press hug with purr, charging, walking. (Blow/mic feature
+    // Long-press hug (leaf-dance pulses), charging, walking. (Blow/mic feature
     // cancelled by the owner 2026-12-13 — never re-add it.)
     HUGGED, CHARGING, WALKING
 }

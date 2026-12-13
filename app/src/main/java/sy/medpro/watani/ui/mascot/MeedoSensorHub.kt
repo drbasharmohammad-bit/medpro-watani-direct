@@ -263,7 +263,7 @@ fun meedoErrorVibration(context: Context) {
     }
 }
 
-/** Purr vibration for the long-press hug: gentle repeated pulses. */
+/** Hug-pulse vibration for the long-press hug: gentle repeated pulses. */
 fun meedoPurrVibration(context: Context) {
     val vibrator = meedoVibrator(context) ?: return
     if (!vibrator.hasVibrator()) return

@@ -130,7 +130,7 @@ fun MeedoStreakCard(dailyActivity: Map<String, Int>, modifier: Modifier = Modifi
                 reduceMotion = meedo.reduceMotion,
                 pose = sensorPose,
                 modifier = Modifier
-                    .width(92.dp)
+                    .width(84.dp)
                     .meedoTap(
                         onTap = {
                             val now = System.currentTimeMillis()
@@ -190,7 +190,7 @@ fun MeedoSupportFigure(modifier: Modifier = Modifier): Boolean {
         girlMode = meedo.girl,
         reduceMotion = meedo.reduceMotion,
         modifier = modifier
-            .width(72.dp)
+            .width(68.dp)
             .semantics { contentDescription = "ميدو تقول رسالة داعمة" }
     )
     return true

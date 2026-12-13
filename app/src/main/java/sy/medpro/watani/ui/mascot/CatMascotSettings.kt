@@ -42,7 +42,7 @@ import sy.medpro.watani.ui.theme.wataniGirlTheme
  * Settings screen for «ميدو» — reached from the drawer «الأدوات»
  * group («ميدو»). ON by default from the update (owner order); the
  * student who does not like her turns her off here, picks one of
- * four colours with a live preview, and can reduce her motion.
+ * five colours with a live preview, and can reduce her motion.
  * No attribution text on this student screen; the CC BY credit
  * lives only in [CatMascotCredits].
  */
@@ -78,7 +78,7 @@ fun CatMascotSettingsScreen(onBack: () -> Unit) {
                             "وهي ذكية: إذا هززت الهاتف وهي ظاهرة تهتز وتقول «هزيتني حيل»، " +
                             "وتميل وتتشبّث بالحافة مع ميلانه، وتنقلب مع قلبه، وتنعس بمصباحها " +
                             "إذا خفت الضو، وتلاحظ الشحن والمشي والدراسة الطويلة. " +
-                            "المسها مطولاً تحتضنك وتخرخر. حساساتها تعمل " +
+                            "المسها مطولاً تحتضنك وترقص أوراقها فرحاً. حساساتها تعمل " +
                             "فقط وهي ظاهرة، بلا أي إذن وبلا تسجيل أو إرسال أي شيء. " +
                             "إذا ما حبيتها، أوقفها من هون وتتوقف حساساتها معها",
                         style = MaterialTheme.typography.bodySmall,
@@ -102,7 +102,7 @@ fun CatMascotSettingsScreen(onBack: () -> Unit) {
                         intensity = 0.9f,
                         girlMode = girl,
                         reduceMotion = reduceMotion,
-                        modifier = Modifier.width(150.dp)
+                        modifier = Modifier.width(140.dp)
                     )
                 }
 
@@ -179,7 +179,7 @@ private fun CatColorOption(
                 color = option,
                 state = CatState.ENCOURAGE,
                 reduceMotion = true,
-                modifier = Modifier.width(64.dp)
+                modifier = Modifier.width(60.dp)
             )
             Text(
                 option.label,
@@ -200,11 +200,11 @@ fun CatMascotCredits(modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("الاعتمادات", fontWeight = FontWeight.Bold)
         Text(
-            "شخصية «ميدو» مقتبسة من عمل «Blue Cat» للمؤلفة marianna.rudakova " +
-                "(Rive Marketplace: rive.app/marketplace/28394-53976-blue-cat)، " +
-                "مرخّص بموجب رخصة المشاع الإبداعي CC BY 4.0 " +
+            "شخصية «ميدو» مقتبسة من عمل «Sobo» للمؤلف Patgrivet " +
+                "(Rive Marketplace: rive.app/marketplace/28761-54484-sobo)، " +
+                "مرخّص بموجب رخصة المشاع الإبداعي CC BY " +
                 "(creativecommons.org/licenses/by/4.0). " +
-                "أُجريت تعديلات: تغيير لون الجسم (بني وألوان بديلة)، قصّ الشخصية من مشهدها الأصلي، وإضافة تعابير وجه متحركة مرسومة فوقها.",
+                "أُجريت تعديلات: تحويل حركاتها الأصلية إلى صور متتابعة داخل التطبيق، تلوينات بديلة، وفيونكة وردية في وضع الطبيبات.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

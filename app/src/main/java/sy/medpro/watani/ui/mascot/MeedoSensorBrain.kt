@@ -120,7 +120,7 @@ class MeedoSensorBrain {
     private var nearCount = 0
 
 
-    // Long-press hug + purr.
+    // Long-press hug + leaf-dance pulses.
     private var lastHugReactionAtMs = Long.MIN_VALUE / 2
     private var hugCount = 0
 
@@ -335,7 +335,7 @@ class MeedoSensorBrain {
         return null
     }
 
-    /** Long-press hug: she hugs back and purrs (haptic in the UI). */
+    /** Long-press hug: she hugs back, leaves dancing (haptic in the UI). */
     fun onHug(nowMs: Long, feminine: Boolean = false): MeedoSensorReaction? {
         if (nowMs - lastHugReactionAtMs < HUG_COOLDOWN_MS) return null
         lastHugReactionAtMs = nowMs
