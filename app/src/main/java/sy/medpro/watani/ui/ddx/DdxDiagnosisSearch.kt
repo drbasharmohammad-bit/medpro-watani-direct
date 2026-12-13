@@ -17,6 +17,7 @@ import sy.medpro.watani.data.DdxListEntry
 
 private const val ARTICLE_MIN_LENGTH = 3
 private const val ARTICLE_LENGTH = 2
+private const val RANK_WORD_MATCH = 3
 
 /** Search-normal form of a diagnosis name or typed query:
  * lower-cased, Arabic diacritics/tatweel dropped, hamza seats and
@@ -83,7 +84,7 @@ private fun ddxSuggestionRank(
         ar == normalizedQuery || en == normalizedQuery -> 0
         ar.startsWith(normalizedQuery) || en.startsWith(normalizedQuery) -> 1
         ar.contains(normalizedQuery) || en.contains(normalizedQuery) -> 2
-        else -> 3
+        else -> RANK_WORD_MATCH
     }
 }
 
