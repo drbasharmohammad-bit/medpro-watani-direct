@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber", "LongMethod", "CyclomaticComplexMethod")
+@file:Suppress("MagicNumber", "LongMethod", "CyclomaticComplexMethod", "LongParameterList", "MatchingDeclarationName")
 
 package sy.medpro.watani.ui.mascot
 

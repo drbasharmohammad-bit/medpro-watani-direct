@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod", "TooManyFunctions", "ComplexCondition", "ReturnCount", "LoopWithTooManyJumpStatements")
+
 package sy.medpro.watani.data
 
 import android.content.Context

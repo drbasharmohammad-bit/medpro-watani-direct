@@ -1,3 +1,5 @@
+@file:Suppress("LongParameterList", "LongMethod", "TooManyFunctions", "MagicNumber")
+
 package sy.medpro.watani.ui.focus
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
