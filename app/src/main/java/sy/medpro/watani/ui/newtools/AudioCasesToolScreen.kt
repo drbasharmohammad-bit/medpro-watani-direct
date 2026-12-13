@@ -153,9 +153,8 @@ fun AudioCasesToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
 
 /** The case library: hero, search, filters, and the lazy case list/grid. */
 @Composable
-@Suppress("LongParameterList")
 // One cohesive Compose layout; splitting it would scatter one visual unit.
-@Suppress("LongMethod")
+@Suppress("LongParameterList", "LongMethod")
 private fun AudioCaseListScreen(
     theme: NewToolTheme,
     context: Context,

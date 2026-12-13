@@ -388,8 +388,7 @@ internal fun AudioTranscriptSection(theme: NewToolTheme, game: AudioCaseGame) {
  */
 @Composable
 // One cohesive Compose layout; splitting it would scatter one visual unit.
-@Suppress("LongMethod")
-@Suppress("LongParameterList")
+@Suppress("LongMethod", "LongParameterList")
 internal fun NarrationTranscriptSection(
     theme: NewToolTheme,
     transcript: String,

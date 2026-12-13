@@ -51,9 +51,8 @@ import sy.medpro.watani.ui.WidthBreakpoints
  * capped at READING_MAX on phones.
  */
 @Composable
-@Suppress("LongParameterList")
 // One cohesive Compose layout; splitting it would scatter one visual unit.
-@Suppress("LongMethod")
+@Suppress("LongParameterList", "LongMethod")
 internal fun AudioCasePlayScreen(
     theme: NewToolTheme,
     game: AudioCaseGame,

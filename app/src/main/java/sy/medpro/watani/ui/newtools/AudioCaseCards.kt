@@ -61,9 +61,8 @@ import sy.medpro.watani.ui.WidthBreakpoints
 
 /** The lazy cards: one column on phones, two on tablet (≥840dp). */
 @Composable
-@Suppress("LongParameterList")
 // One cohesive Compose layout; splitting it would scatter one visual unit.
-@Suppress("LongMethod")
+@Suppress("LongParameterList", "LongMethod")
 internal fun AudioCaseCards(
     theme: NewToolTheme,
     repository: ToolsContentRepository,

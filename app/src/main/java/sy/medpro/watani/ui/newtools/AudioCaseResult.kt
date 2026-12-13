@@ -49,9 +49,8 @@ import androidx.compose.ui.unit.sp
  * in [AudioCaseGame.finish].
  */
 @Composable
-@Suppress("LongParameterList")
 // One cohesive Compose layout; splitting it would scatter one visual unit.
-@Suppress("LongMethod")
+@Suppress("LongParameterList", "LongMethod")
 internal fun AudioResultSection(
     theme: NewToolTheme,
     game: AudioCaseGame,
@@ -269,9 +268,8 @@ private fun BreakdownRow(
 
 /** Stage navigation buttons under the content (previous / next with names). */
 @Composable
-@Suppress("LongParameterList")
 // One cohesive Compose layout; splitting it would scatter one visual unit.
-@Suppress("LongMethod")
+@Suppress("LongParameterList", "LongMethod")
 internal fun AudioStageNavButtons(
     theme: NewToolTheme,
     previousLabel: String?,
