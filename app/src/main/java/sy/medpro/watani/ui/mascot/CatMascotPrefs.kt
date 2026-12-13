@@ -1,10 +1,7 @@
 package sy.medpro.watani.ui.mascot
 
 import android.content.Context
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -73,20 +70,35 @@ object CatMascotPrefs {
 }
 
 /**
- * Event bus: the quiz screen reports session start and each new
- * answer; the single root host collects. tryEmit never blocks the
- * answer tap.
+ * Event queue: the quiz screen reports session start and each new
+ * answer; the single root host drains the queue. A queue (not a
+ * SharedFlow) so an event emitted before the host's collector
+ * starts — quiz and host composing in the same frame — is never
+ * lost; emitting never blocks the answer tap.
  */
 object CatMascotEvents {
-    private val _events = MutableSharedFlow<CatEvent>(extraBufferCapacity = 16)
-    val events: SharedFlow<CatEvent> = _events.asSharedFlow()
+    private val _pending = MutableStateFlow<List<CatEvent>>(emptyList())
+    val pending: StateFlow<List<CatEvent>> = _pending.asStateFlow()
 
     fun sessionStarted() {
-        _events.tryEmit(CatEvent.SessionStarted)
+        enqueue(CatEvent.SessionStarted)
     }
 
     /** Call once per NEW answer, at the single grading point. */
     fun answered(correct: Boolean) {
-        _events.tryEmit(if (correct) CatEvent.AnsweredCorrect else CatEvent.AnsweredWrong)
+        enqueue(if (correct) CatEvent.AnsweredCorrect else CatEvent.AnsweredWrong)
     }
+
+    private fun enqueue(event: CatEvent) {
+        _pending.value = (_pending.value + event).takeLast(MAX_PENDING)
+    }
+
+    /** The host takes the queued events and clears the queue. */
+    fun drain(): List<CatEvent> {
+        val events = _pending.value
+        if (events.isNotEmpty()) _pending.value = emptyList()
+        return events
+    }
+
+    private const val MAX_PENDING = 16
 }

@@ -122,9 +122,12 @@ fun CatMascotHost(suppressed: Boolean = false, bottomPadding: Dp = 92.dp) {
             hiddenForSession = false
             return@LaunchedEffect
         }
-        CatMascotEvents.events.collect { event ->
-            val next = brain.onEvent(event, System.currentTimeMillis(), feminine = girl)
-            if (next != null && !hiddenForSession) presentation = next
+        CatMascotEvents.pending.collect { queued ->
+            if (queued.isEmpty()) return@collect
+            CatMascotEvents.drain().forEach { event ->
+                val next = brain.onEvent(event, System.currentTimeMillis(), feminine = girl)
+                if (next != null && !hiddenForSession) presentation = next
+            }
         }
     }
     LaunchedEffect(presentation?.id) {

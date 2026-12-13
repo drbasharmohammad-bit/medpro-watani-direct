@@ -121,7 +121,7 @@ class MeedoProofTest {
         shoot("meedo_1_home_streak.png")
 
         composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText("أهدافي اليوم", substring = true))
+            .performScrollToNode(hasText("أنا ميدو ناطرتك", substring = true))
         composeRule.waitForIdle()
         Thread.sleep(600)
         shoot("meedo_2_daily_progress.png")
