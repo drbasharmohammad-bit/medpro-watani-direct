@@ -133,8 +133,8 @@ class MeedoProofTest {
         shoot("meedo_3_support_bubble.png")
     }
 
-    private fun proofQuestion() = QuestionDto(
-        id = "PROOF-MEEDO-1",
+    private fun proofQuestion(id: String) = QuestionDto(
+        id = id,
         text = "مريض عمره 58 سنة يراجع بألم صدري ضاغط منذ 30 دقيقة ينتشر إلى الذراع اليسرى مع تعرّق غزير. تخطيط القلب يظهر ارتفاع قطعة ST في الاتجاهات II وIII وaVF. ما التشخيص الأرجح؟",
         options = listOf(
             "احتشاء عضلة قلبية سفلي (STEMI)",
@@ -154,11 +154,11 @@ class MeedoProofTest {
     )
 
     @Composable
-    private fun QuizWithMeedo() {
+    private fun QuizWithMeedo(questionId: String) {
         Box(modifier = Modifier.fillMaxSize()) {
             QuizScreen(
                 title = "أسئلة القلبية",
-                questions = listOf(proofQuestion()),
+                questions = listOf(proofQuestion(questionId)),
                 onBack = {}
             )
             CatMascotHost()
@@ -169,10 +169,10 @@ class MeedoProofTest {
     fun quizCorrect_meedoSmiles() {
         seedStreak(days = 3)
         composeRule.setContent {
-            WataniTheme(mode = ThemeMode.LIGHT) { QuizWithMeedo() }
+            WataniTheme(mode = ThemeMode.LIGHT) { QuizWithMeedo("PROOF-MEEDO-CORRECT") }
         }
         // Her welcome bubble proves the event collector is live
-        // before the answer tap (SharedFlow has no replay).
+        // before the answer tap.
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("ميدو", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
@@ -191,10 +191,10 @@ class MeedoProofTest {
     fun quizWrong_meedoComforts() {
         seedStreak(days = 3)
         composeRule.setContent {
-            WataniTheme(mode = ThemeMode.LIGHT) { QuizWithMeedo() }
+            WataniTheme(mode = ThemeMode.LIGHT) { QuizWithMeedo("PROOF-MEEDO-WRONG") }
         }
         // Her welcome bubble proves the event collector is live
-        // before the answer tap (SharedFlow has no replay).
+        // before the answer tap.
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("ميدو", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
