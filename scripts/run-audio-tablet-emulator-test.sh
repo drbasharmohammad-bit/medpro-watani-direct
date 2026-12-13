@@ -38,20 +38,20 @@ if grep -q "^OK (" instrument-audio-tablet.txt; then
 else
   code=1
 fi
-mkdir -p audio-tablet_screenshots
-adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/audio_list.png audio-tablet_screenshots/audio_list.png 2>/dev/null || true
-adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/audio_case_player.png audio-tablet_screenshots/audio_case_player.png 2>/dev/null || true
-adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/audio_investigations.png audio-tablet_screenshots/audio_investigations.png 2>/dev/null || true
-adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/audio_question.png audio-tablet_screenshots/audio_question.png 2>/dev/null || true
-adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/audio_result.png audio-tablet_screenshots/audio_result.png 2>/dev/null || true
-adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/german_case_audio.png audio-tablet_screenshots/german_case_audio.png 2>/dev/null || true
+mkdir -p audio_tablet_screenshots
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/audio_list.png audio_tablet_screenshots/audio_list.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/audio_case_player.png audio_tablet_screenshots/audio_case_player.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/audio_investigations.png audio_tablet_screenshots/audio_investigations.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/audio_question.png audio_tablet_screenshots/audio_question.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/audio_result.png audio_tablet_screenshots/audio_result.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/german_case_audio.png audio_tablet_screenshots/german_case_audio.png 2>/dev/null || true
 for f in audio_list.png audio_case_player.png audio_investigations.png audio_question.png audio_result.png german_case_audio.png; do
-  size=$(stat -c%s "audio-tablet_screenshots/$f" 2>/dev/null || echo 0)
+  size=$(stat -c%s "audio_tablet_screenshots/$f" 2>/dev/null || echo 0)
   if [ "$size" -lt 1000 ]; then
-    adb exec-out run-as sy.medpro.watani cat /storage/emulated/0/Android/data/sy.medpro.watani/files/$f > audio-tablet_screenshots/$f 2>/dev/null || true
+    adb exec-out run-as sy.medpro.watani cat /storage/emulated/0/Android/data/sy.medpro.watani/files/$f > audio_tablet_screenshots/$f 2>/dev/null || true
   fi
 done
-for f in audio-tablet_screenshots/*.png; do
+for f in audio_tablet_screenshots/*.png; do
   size=$(stat -c%s "$f" 2>/dev/null || echo 0)
   if [ "$size" -lt 1000 ]; then rm -f "$f"; fi
 done
