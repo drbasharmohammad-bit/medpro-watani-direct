@@ -171,6 +171,12 @@ class MeedoProofTest {
         composeRule.setContent {
             WataniTheme(mode = ThemeMode.LIGHT) { QuizWithMeedo() }
         }
+        // Her welcome bubble proves the event collector is live
+        // before the answer tap (SharedFlow has no replay).
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("ميدو", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("احتشاء عضلة قلبية سفلي", substring = true)
             .assertIsDisplayed()
             .performClick()
@@ -186,6 +192,12 @@ class MeedoProofTest {
         seedStreak(days = 3)
         composeRule.setContent {
             WataniTheme(mode = ThemeMode.LIGHT) { QuizWithMeedo() }
+        }
+        // Her welcome bubble proves the event collector is live
+        // before the answer tap (SharedFlow has no replay).
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("ميدو", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("نوبة هلع", substring = true)
             .assertIsDisplayed()

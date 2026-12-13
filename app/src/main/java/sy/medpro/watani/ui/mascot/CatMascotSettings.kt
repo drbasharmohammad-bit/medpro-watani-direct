@@ -70,7 +70,9 @@ fun CatMascotSettingsScreen(onBack: () -> Unit) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("تشغيل ميدو", fontWeight = FontWeight.Bold)
                     Text(
-                        "ميدو مفعّلة افتراضياً: تظهر مع الأسئلة والحل وفي الصفحة الرئيسية وتشجعك بفقاعتها، بلا ما تحجب السؤال أو الخيارات. إذا ما حبيتها، أوقفها من هون",
+                        "ميدو مفعّلة افتراضياً: تظهر مع الأسئلة والحل وفي الصفحة الرئيسية " +
+                            "وتشجعك بفقاعتها، بلا ما تحجب السؤال أو الخيارات. " +
+                            "إذا ما حبيتها، أوقفها من هون",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

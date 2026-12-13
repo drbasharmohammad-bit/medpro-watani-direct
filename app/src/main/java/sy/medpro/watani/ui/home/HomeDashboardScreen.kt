@@ -555,31 +555,8 @@ private fun HomeSupportCard(
             // ميدو says the support message herself, in her speech
             // bubble (owner order); plain text only when the
             // student turned her off in Settings.
-            val meedoOn = sy.medpro.watani.ui.mascot.meedoEnabled()
-            if (meedoOn) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    sy.medpro.watani.ui.mascot.MeedoSupportFigure()
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = sy.medpro.watani.ui.mascot.CatMascotBrain.supportHeader(
-                                sy.medpro.watani.ui.mascot.meedoFeminine()
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            color = brandInk()
-                        )
-                        Text(
-                            text = supportMessage.text,
-                            fontFamily = ThmanyahFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            lineHeight = 24.sp
-                        )
-                    }
-                }
+            if (sy.medpro.watani.ui.mascot.meedoEnabled()) {
+                MeedoSupportMessage(supportMessage.text)
             } else {
                 Text(
                     text = supportMessage.text,
@@ -589,6 +566,34 @@ private fun HomeSupportCard(
                     lineHeight = 26.sp
                 )
             }
+        }
+    }
+}
+
+/** ميدو saying the support message in her bubble, beside her figure. */
+@Composable
+private fun MeedoSupportMessage(text: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        sy.medpro.watani.ui.mascot.MeedoSupportFigure()
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = sy.medpro.watani.ui.mascot.CatMascotBrain.supportHeader(
+                    sy.medpro.watani.ui.mascot.meedoFeminine()
+                ),
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                color = brandInk()
+            )
+            Text(
+                text = text,
+                fontFamily = ThmanyahFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                lineHeight = 24.sp
+            )
         }
     }
 }

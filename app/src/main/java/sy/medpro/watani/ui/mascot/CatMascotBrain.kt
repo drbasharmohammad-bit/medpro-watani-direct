@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber", "ReturnCount")
+
 package sy.medpro.watani.ui.mascot
 
 /**
