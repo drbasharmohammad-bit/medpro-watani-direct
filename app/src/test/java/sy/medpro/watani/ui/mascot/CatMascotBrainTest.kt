@@ -161,6 +161,61 @@ class CatMascotBrainTest {
     }
 
     @Test
+    fun `long study asks for a break every twenty five minutes`() {
+        val brain = CatMascotBrain()
+        val minute = 60_000L
+        // Continuous solving: an answer every few minutes.
+        var stateAt24: CatState? = null
+        var breakLine: CatPresentation? = null
+        for (minuteMark in 0..25 step 1) {
+            val presentation = brain.onEvent(
+                CatEvent.AnsweredCorrect, minuteMark * minute
+            )
+            if (minuteMark == 24) stateAt24 = presentation?.state
+            if (minuteMark == 25) breakLine = presentation
+        }
+        assertNotEquals(CatState.SLEEPY, stateAt24)
+        // At 25 minutes she asks for a break instead, once.
+        assertEquals(CatState.SLEEPY, breakLine?.state)
+        assertTrue("عيونك" in (breakLine?.message ?: ""))
+        assertNotEquals(
+            CatState.SLEEPY,
+            brain.onEvent(CatEvent.AnsweredCorrect, 26 * minute)?.state
+        )
+        // Another 25 minutes of solving: a different break line.
+        var secondBreak: CatPresentation? = null
+        for (minuteMark in 27..50 step 1) {
+            val presentation = brain.onEvent(
+                CatEvent.AnsweredWrong, minuteMark * minute
+            )
+            if (minuteMark == 50) secondBreak = presentation
+        }
+        assertEquals(CatState.SLEEPY, secondBreak?.state)
+        assertNotEquals(breakLine?.message, secondBreak?.message)
+        // Feminine break lines address the doctor.
+        CatMascotBrain.BREAK_MESSAGES.forEach { line ->
+            assertNotEquals(line.masculine, line.feminine)
+        }
+    }
+
+    @Test
+    fun `a real gap resets the long study clock`() {
+        val brain = CatMascotBrain()
+        val minute = 60_000L
+        brain.onEvent(CatEvent.AnsweredCorrect, 0L)
+        brain.onEvent(CatEvent.AnsweredCorrect, 20 * minute)
+        // 15-minute gap: the clock restarts, no break nagging.
+        assertNotEquals(
+            CatState.SLEEPY,
+            brain.onEvent(CatEvent.AnsweredCorrect, 35 * minute)?.state
+        )
+        assertNotEquals(
+            CatState.SLEEPY,
+            brain.onEvent(CatEvent.AnsweredCorrect, 55 * minute)?.state
+        )
+    }
+
+    @Test
     fun `unknown colour falls back to brown`() {
         assertEquals(CatColor.BROWN, CatColor.fromName(null))
         assertEquals(CatColor.BROWN, CatColor.fromName("PURPLE"))

@@ -12,10 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -180,8 +178,8 @@ class AudioCasesProofTest {
         }
         // Owner screenshot card 2026-12-13, verbatim: title tops
         // unshaved, «100 نقطة» whole, audio line whole.
-        composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText("Vomiting, Thirst and Deep Breathing", substring = true))
+        composeRule.onNodeWithText("Vomiting, Thirst and Deep Breathing", substring = true)
+            .performScrollTo()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Vomiting, Thirst and Deep Breathing", substring = true)
             .assertIsDisplayed()

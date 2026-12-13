@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.systemReduceMotion
@@ -74,10 +75,36 @@ private fun rememberMeedoHomeState(): MeedoHomeState {
  * stronger her push for one more day. Tapping her cycles the same
  * 1-2-3-4 playful reactions as in the quiz. Nothing renders when
  * the student turned her off in Settings.
+ *
+ * She is permanently visible here, so this is where her senses
+ * (owner order 2026-12-13) mainly live: shake the phone and she
+ * wobbles saying «هزيتني حيل», tilt and she slides, dim the light
+ * and she gets sleepy. Sensors register only while this card is
+ * composed and she is enabled; see [rememberMeedoSensors].
  */
 @Composable
 fun MeedoStreakCard(dailyActivity: Map<String, Int>, modifier: Modifier = Modifier) {
     val meedo = rememberMeedoHomeState()
+    // Sensors subscribe only while she is enabled (and this card is
+    // composed); turning her off releases them immediately.
+    var sensorReaction by remember { mutableStateOf<MeedoSensorReaction?>(null) }
+    val context = LocalContext.current
+    val sensorPose = rememberMeedoSensors(
+        active = meedo.enabled,
+        feminine = meedo.girl
+    ) { reaction ->
+        sensorReaction = reaction
+        if (reaction.kind == MeedoSensorKind.HUG && !meedo.reduceMotion) {
+            meedoPurrVibration(context)
+        }
+    }
+    LaunchedEffect(sensorReaction?.id) {
+        val current = sensorReaction
+        if (current != null) {
+            delay(current.durationMs)
+            if (sensorReaction?.id == current.id) sensorReaction = null
+        }
+    }
     if (!meedo.enabled) return
 
     val days = remember(dailyActivity) {
@@ -95,22 +122,30 @@ fun MeedoStreakCard(dailyActivity: Map<String, Int>, modifier: Modifier = Modifi
         ) {
             CatFigure(
                 color = meedo.color,
-                state = if (tapMessage != null) CatState.GIGGLE else CatState.STREAK,
-                intensity = CatMascotBrain.streakIntensity(days),
+                state = sensorReaction?.state
+                    ?: if (tapMessage != null) CatState.GIGGLE else CatState.STREAK,
+                intensity = sensorReaction?.intensity
+                    ?: CatMascotBrain.streakIntensity(days),
                 girlMode = meedo.girl,
                 reduceMotion = meedo.reduceMotion,
+                pose = sensorPose,
                 modifier = Modifier
                     .width(92.dp)
-                    .meedoTap {
-                        val now = System.currentTimeMillis()
-                        tapCount = if (now - lastTapAt <= CatMascotBrain.TAP_WINDOW_MS) {
-                            tapCount % CatMascotBrain.MAX_TAPS + 1
-                        } else {
-                            1
-                        }
-                        lastTapAt = now
-                        tapMessage = CatMascotBrain.TAP_MESSAGES[tapCount - 1].pick(meedo.girl)
-                    }
+                    .meedoTap(
+                        onTap = {
+                            val now = System.currentTimeMillis()
+                            tapCount = if (now - lastTapAt <= CatMascotBrain.TAP_WINDOW_MS) {
+                                tapCount % CatMascotBrain.MAX_TAPS + 1
+                            } else {
+                                1
+                            }
+                            lastTapAt = now
+                            sensorReaction = null
+                            tapMessage = CatMascotBrain.TAP_MESSAGES[tapCount - 1]
+                                .pick(meedo.girl)
+                        },
+                        onLongPress = { MeedoSensorHub.requestHug(meedo.girl) }
+                    )
                     .semantics { contentDescription = "ميدو، سلسلة أيام الدراسة" }
             )
             Column(modifier = Modifier.weight(1f)) {
@@ -126,7 +161,9 @@ fun MeedoStreakCard(dailyActivity: Map<String, Int>, modifier: Modifier = Modifi
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = tapMessage ?: CatMascotBrain.streakMessage(days, meedo.girl),
+                    text = sensorReaction?.message
+                        ?: tapMessage
+                        ?: CatMascotBrain.streakMessage(days, meedo.girl),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )

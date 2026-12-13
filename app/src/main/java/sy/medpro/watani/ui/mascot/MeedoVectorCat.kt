@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import kotlin.math.abs
 import kotlin.math.sin
@@ -37,7 +38,11 @@ internal fun meedoPalette(color: CatColor): MeedoPalette = when (color) {
  * independently of a breathing body, front paws wave and clap, the
  * tail waves segment by segment with lag, whiskers sway, pupils
  * wander, she blinks, talks, hops with squash-and-stretch and
- * cries a clear white tear. Pure Compose Canvas: no Rive runtime,
+ * cries a clear white tear. OWNER VERDICT 2026-12-13: this original
+ * brown-cat face is the approved ميدو — do NOT redesign her shape.
+ * Sensor reactions are light whole-cat motion + small overlays only
+ * (wobble, bob, lamp glow, heart, Zzz), never new limbs or features.
+ * Pure Compose Canvas: no Rive runtime,
  * no new dependency, colours incl. pink switch instantly.
  * [phase] is one continuous cycle; reduced motion freezes her
  * mid-expression.
@@ -49,11 +54,112 @@ internal fun MeedoVectorCat(
     intensity: Float,
     girlMode: Boolean,
     phase: Float,
-    reduceMotion: Boolean
+    reduceMotion: Boolean,
+    sleepiness: Float = 0f,
+    slideX: Float = 0f,
+    walking: Boolean = false
 ) {
     val palette = meedoPalette(color)
+    // Sensor states reuse her original expressions; the reaction is
+    // carried by light whole-cat motion and overlays, not a new shape.
+    val faceState = when (state) {
+        CatState.SHAKEN, CatState.NEAR -> CatState.COMFORT_1
+        CatState.SLEEPY -> CatState.ENCOURAGE
+        CatState.HUGGED, CatState.CHARGING, CatState.WALKING,
+        CatState.FLIPPED -> CatState.SMILE
+        else -> state
+    }
     Canvas(modifier = Modifier.fillMaxSize()) {
-        drawMeedo(palette, state, intensity, girlMode, phase, reduceMotion)
+        val w = size.width
+        val h = size.height
+        val move = if (reduceMotion) 0f else 1f
+        val wobbleX = when (state) {
+            CatState.SHAKEN -> w * 0.030f * intensity * sin(phase * 3) * move
+            else -> 0f
+        }
+        val bobY = when {
+            walking || state == CatState.WALKING ->
+                -h * 0.020f * abs(sin(phase * 2)) * move
+            state == CatState.HUGGED -> h * 0.008f * sin(phase) * move
+            else -> 0f
+        }
+        val tilt = when (state) {
+            CatState.SHAKEN -> 5f * intensity * sin(phase * 3) * move
+            CatState.SLEEPY -> 4f * sleepiness
+            else -> slideX * 6f * move
+        }
+        val hugScale = if (state == CatState.HUGGED) {
+            1f + 0.03f * sin(phase) * move
+        } else {
+            1f
+        }
+        translate(left = wobbleX, top = bobY) {
+            rotate(degrees = tilt, pivot = Offset(w * 0.5f, h * 0.55f)) {
+                scale(scaleX = hugScale, scaleY = hugScale,
+                    pivot = Offset(w * 0.5f, h * 0.55f)) {
+                    drawMeedo(palette, faceState, intensity, girlMode, phase, reduceMotion)
+                }
+            }
+        }
+        drawSensorOverlay(state, sleepiness, phase, reduceMotion)
+    }
+}
+
+/** Small overlays beside her original face: lamp, heart, bolt, Zzz. */
+private fun DrawScope.drawSensorOverlay(
+    state: CatState,
+    sleepiness: Float,
+    phase: Float,
+    reduceMotion: Boolean
+) {
+    val w = size.width
+    val h = size.height
+    val twinkle = if (reduceMotion) 1f else 0.75f + 0.25f * sin(phase * 2)
+    if (sleepiness > 0.45f || state == CatState.SLEEPY) {
+        // Warm lamp glow at her side + rising Zzz.
+        val lamp = Offset(w * 0.10f, h * 0.82f)
+        drawCircle(Color(0xFFFFD98A).copy(alpha = 0.35f * twinkle), w * 0.13f, lamp)
+        drawCircle(Color(0xFFFFC95E).copy(alpha = 0.85f), w * 0.045f, lamp)
+        drawCircle(Color(0xFFFFF3D6), w * 0.022f, lamp)
+        listOf(0f, 1f, 2f).forEach { i ->
+            val zx = w * (0.80f + i * 0.055f)
+            val zy = h * (0.30f - i * 0.085f) +
+                if (reduceMotion) 0f else h * 0.008f * sin(phase + i)
+            val r = w * (0.016f + i * 0.007f)
+            val ink = Color(0xFF7A6AA8).copy(alpha = 0.9f)
+            drawLine(ink, Offset(zx - r, zy - r), Offset(zx + r, zy - r),
+                strokeWidth = r * 0.55f, cap = StrokeCap.Round)
+            drawLine(ink, Offset(zx + r, zy - r), Offset(zx - r, zy + r),
+                strokeWidth = r * 0.55f, cap = StrokeCap.Round)
+            drawLine(ink, Offset(zx - r, zy + r), Offset(zx + r, zy + r),
+                strokeWidth = r * 0.55f, cap = StrokeCap.Round)
+        }
+    }
+    if (state == CatState.HUGGED) {
+        val cx = w * 0.86f
+        val cy = h * 0.24f + if (reduceMotion) 0f else h * 0.010f * sin(phase)
+        val r = w * 0.035f * twinkle
+        val heart = Path().apply {
+            moveTo(cx, cy + r * 1.1f)
+            cubicTo(cx - r * 1.6f, cy - r * 0.2f, cx - r * 0.7f, cy - r * 1.3f, cx, cy - r * 0.45f)
+            cubicTo(cx + r * 0.7f, cy - r * 1.3f, cx + r * 1.6f, cy - r * 0.2f, cx, cy + r * 1.1f)
+            close()
+        }
+        drawPath(heart, Color(0xFFF28BB4))
+    }
+    if (state == CatState.CHARGING) {
+        val bx = w * 0.88f
+        val by = h * 0.16f
+        val bolt = Path().apply {
+            moveTo(bx + w * 0.020f, by)
+            lineTo(bx - w * 0.030f, by + h * 0.085f)
+            lineTo(bx + w * 0.002f, by + h * 0.085f)
+            lineTo(bx - w * 0.020f, by + h * 0.165f)
+            lineTo(bx + w * 0.038f, by + h * 0.065f)
+            lineTo(bx + w * 0.006f, by + h * 0.065f)
+            close()
+        }
+        drawPath(bolt, Color(0xFFF2B53A).copy(alpha = twinkle))
     }
 }
 

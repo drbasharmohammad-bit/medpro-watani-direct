@@ -5,6 +5,7 @@ package sy.medpro.watani.ui.mascot
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -13,7 +14,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -79,17 +83,24 @@ internal fun catFurColor(color: CatColor): Color = when (color) {
 }
 
 /**
- * Tap on ميدو herself with NO ripple / press indication at all
+ * Touching ميدو herself with NO ripple / press indication at all
  * (owner order 2026-12-13): she moves, the screen and background
- * never flash or change behind her.
+ * never flash or change behind her. Tap = playful reaction,
+ * long-press = hug with purr.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun Modifier.meedoTap(onTap: () -> Unit): Modifier {
+internal fun Modifier.meedoTap(
+    onTap: () -> Unit,
+    onLongPress: (() -> Unit)? = null
+): Modifier {
     val interaction = remember { MutableInteractionSource() }
-    return this.clickable(
+    return this.combinedClickable(
         interactionSource = interaction,
         indication = null,
-        onClick = onTap
+        onClick = onTap,
+        onLongClick = onLongPress,
+        onLongClickLabel = if (onLongPress != null) "احتضان ميدو" else null
     )
 }
 
@@ -104,6 +115,11 @@ internal fun Modifier.meedoTap(onTap: () -> Unit): Modifier {
  * (system or in-app) keeps the expression but stops the movement.
  * In female-doctors mode she speaks in the feminine and wears a
  * soft pink bow. She grows on tablets (>= 840dp wide).
+ *
+ * Sensors (owner order 2026-12-13): while she is actually visible
+ * here she feels the phone — shake («هزيتني حيل»), tilt, flip, dim
+ * light, proximity — via [rememberMeedoSensors]; hidden, suppressed,
+ * turned off or app-paused means the sensors are unregistered.
  */
 @Suppress("LongMethod")
 @Composable
@@ -121,7 +137,7 @@ fun CatMascotHost(suppressed: Boolean = false, bottomPadding: Dp = 92.dp) {
     var lastShown by remember { mutableStateOf<CatPresentation?>(null) }
     var hiddenForSession by remember { mutableStateOf(false) }
 
-    LaunchedEffect(enabled, girl) {
+    LaunchedEffect(enabled, girl, reduceMotion) {
         if (!enabled) {
             presentation = null
             hiddenForSession = false
@@ -131,7 +147,14 @@ fun CatMascotHost(suppressed: Boolean = false, bottomPadding: Dp = 92.dp) {
             if (queued.isEmpty()) return@collect
             CatMascotEvents.drain().forEach { event ->
                 val next = brain.onEvent(event, System.currentTimeMillis(), feminine = girl)
-                if (next != null && !hiddenForSession) presentation = next
+                if (next != null && !hiddenForSession) {
+                    presentation = next
+                    // Error vibration: soft double-pulse, never when
+                    // she is hidden or reduced motion is on.
+                    if (event == CatEvent.AnsweredWrong && !reduceMotion) {
+                        meedoErrorVibration(context)
+                    }
+                }
             }
         }
     }
@@ -141,6 +164,19 @@ fun CatMascotHost(suppressed: Boolean = false, bottomPadding: Dp = 92.dp) {
             lastShown = current
             delay(current.durationMs)
             if (presentation?.id == current.id) presentation = null
+        }
+    }
+
+    // Her senses live only while she is on screen and enabled.
+    val sensorPose = rememberMeedoSensors(
+        active = enabled && !suppressed && !hiddenForSession && presentation != null,
+        feminine = girl
+    ) { reaction ->
+        if (!hiddenForSession) {
+            presentation = reaction.toPresentation()
+            if (reaction.kind == MeedoSensorKind.HUG && !reduceMotion) {
+                meedoPurrVibration(context)
+            }
         }
     }
 
@@ -175,13 +211,18 @@ fun CatMascotHost(suppressed: Boolean = false, bottomPadding: Dp = 92.dp) {
                         intensity = shown.intensity,
                         girlMode = girl,
                         reduceMotion = reduceMotion,
+                        pose = sensorPose,
                         modifier = Modifier
                             .width(if (isTablet) CAT_WIDTH_TABLET else CAT_WIDTH_PHONE)
-                            .meedoTap {
-                                brain.onEvent(
-                                    CatEvent.Tapped, System.currentTimeMillis(), feminine = girl
-                                )?.let { presentation = it }
-                            }
+                            .meedoTap(
+                                onTap = {
+                                    brain.onEvent(
+                                        CatEvent.Tapped, System.currentTimeMillis(),
+                                        feminine = girl
+                                    )?.let { presentation = it }
+                                },
+                                onLongPress = { MeedoSensorHub.requestHug(girl) }
+                            )
                             .semantics { contentDescription = catStateDescription(shown.state) }
                     )
                     MeedoSpeechBubble(
@@ -254,6 +295,13 @@ private fun catStateDescription(state: CatState): String = when (state) {
     CatState.SMILE, CatState.CELEBRATE -> "ميدو فرحانة بإجابتك"
     CatState.COMFORT_1, CatState.COMFORT_2, CatState.COMFORT_3 -> "ميدو تواسيك وتشجعك على الرجوع"
     CatState.GIGGLE -> "ميدو تضحك"
+    CatState.SHAKEN -> "ميدو مهزوزة وتقول هزيتني حيل"
+    CatState.SLEEPY -> "ميدو نعسانة من خفوت الضو"
+    CatState.FLIPPED -> "ميدو مقلوبة مع قلب الهاتف"
+    CatState.NEAR -> "ميدو متفاجئة من القرب منها"
+    CatState.HUGGED -> "ميدو محضونة وتخرخر"
+    CatState.CHARGING -> "ميدو فرحانة بالشحن"
+    CatState.WALKING -> "ميدو تمشي معك"
 }
 
 /**
@@ -268,6 +316,12 @@ private fun catStateDescription(state: CatState): String = when (state) {
  * movement but keeps the expression. Female-doctors mode adds a
  * soft pink bow on her ear and a stronger blush — no realistic
  * faces, just a gentle touch.
+ *
+ * [pose] is her sensor body: she tilts and slides downhill with
+ * the phone, turns over when it flips, leans in when something is
+ * close, and her eyelids droop as the light dims. Reduced motion
+ * cancels every transform (no tilt/slide/flip/lean) while the
+ * sleepy expression itself — eyelids, not movement — remains.
  */
 @Composable
 fun CatFigure(
@@ -276,7 +330,8 @@ fun CatFigure(
     reduceMotion: Boolean,
     modifier: Modifier = Modifier,
     intensity: Float = 0.5f,
-    girlMode: Boolean = false
+    girlMode: Boolean = false,
+    pose: MeedoSensorPose = MeedoSensorPose.NEUTRAL
 ) {
     val phase: Float
     if (reduceMotion) {
@@ -294,8 +349,42 @@ fun CatFigure(
         )
         phase = animated
     }
+    // Sensor pose, smoothed so she glides instead of jittering.
+    val targetRotation = if (reduceMotion) {
+        0f
+    } else {
+        pose.tiltDegrees + if (pose.flipped) 180f else 0f
+    }
+    val rotation by animateFloatAsState(
+        targetValue = targetRotation,
+        animationSpec = tween(durationMillis = if (pose.flipped) 450 else 220),
+        label = "meedoSensorRotation"
+    )
+    val slide by animateFloatAsState(
+        targetValue = if (reduceMotion) 0f else pose.slideX,
+        animationSpec = tween(durationMillis = 220),
+        label = "meedoSensorSlide"
+    )
+    val lean by animateFloatAsState(
+        targetValue = if (!reduceMotion && pose.near) 1.07f else 1f,
+        animationSpec = tween(durationMillis = 300),
+        label = "meedoSensorLean"
+    )
+    val animatedSleepiness by animateFloatAsState(
+        targetValue = pose.sleepiness,
+        animationSpec = tween(durationMillis = 900),
+        label = "meedoSleepiness"
+    )
+    val sleepiness = if (reduceMotion) pose.sleepiness else animatedSleepiness
     Box(
-        modifier = modifier.aspectRatio(CAT_ASPECT)
+        modifier = modifier
+            .aspectRatio(CAT_ASPECT)
+            .graphicsLayer {
+                rotationZ = rotation
+                translationX = slide * 14.dp.toPx()
+                scaleX = lean
+                scaleY = lean
+            }
     ) {
         MeedoVectorCat(
             color = color,
@@ -303,15 +392,22 @@ fun CatFigure(
             intensity = intensity,
             girlMode = girlMode,
             phase = phase,
-            reduceMotion = reduceMotion
+            reduceMotion = reduceMotion,
+            sleepiness = sleepiness,
+            slideX = if (reduceMotion) 0f else pose.slideX,
+            walking = !reduceMotion && pose.walking
         )
     }
 }
 
 private fun cycleMs(state: CatState): Int = when (state) {
-    CatState.CELEBRATE, CatState.GIGGLE -> 900
-    CatState.SMILE -> 1_800
+    // Shaken wobbles fast; sleepy breathes slowest of all.
+    CatState.SHAKEN -> 480
+    CatState.WALKING -> 800
+    CatState.CELEBRATE, CatState.GIGGLE, CatState.NEAR, CatState.CHARGING -> 900
+    CatState.SMILE, CatState.FLIPPED, CatState.HUGGED -> 1_800
     // Standing idle breathes slowly; comfort slower still.
     CatState.WELCOME, CatState.STREAK, CatState.ENCOURAGE -> 2_800
     CatState.COMFORT_1, CatState.COMFORT_2, CatState.COMFORT_3 -> 2_600
+    CatState.SLEEPY -> 3_600
 }

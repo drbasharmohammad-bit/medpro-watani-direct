@@ -34,7 +34,18 @@ enum class CatColor(val label: String) {
     }
 }
 
-enum class CatState { WELCOME, ENCOURAGE, SMILE, CELEBRATE, COMFORT_1, COMFORT_2, COMFORT_3, GIGGLE, STREAK }
+enum class CatState {
+    WELCOME, ENCOURAGE, SMILE, CELEBRATE, COMFORT_1, COMFORT_2, COMFORT_3, GIGGLE, STREAK,
+
+    // Sensor reactions (owner order 2026-12-13, MeedoSensorBrain):
+    // shaken dizzy, sleepy in dim light, flipped upside down, and
+    // surprised by something very close to the proximity sensor.
+    SHAKEN, SLEEPY, FLIPPED, NEAR,
+
+    // Long-press hug with purr, charging, walking. (Blow/mic feature
+    // cancelled by the owner 2026-12-13 — never re-add it.)
+    HUGGED, CHARGING, WALKING
+}
 
 sealed interface CatEvent {
     data object SessionStarted : CatEvent
@@ -84,6 +95,13 @@ class CatMascotBrain {
     private var lastTapAtMs = Long.MIN_VALUE / 2
     private var messageCursor = 0
 
+    // Long-study care (owner's ten suggestions): continuous solving
+    // time across quiz hops; a gap resets the clock.
+    private var studyStartedAtMs: Long? = null
+    private var lastAnswerAtMs: Long? = null
+    private var lastBreakReminderAtMs = Long.MIN_VALUE / 2
+    private var breakCount = 0
+
     fun onEvent(event: CatEvent, nowMs: Long, feminine: Boolean = false): CatPresentation? =
         when (event) {
             CatEvent.SessionStarted -> {
@@ -106,27 +124,35 @@ class CatMascotBrain {
             CatEvent.AnsweredCorrect -> {
                 wrongStreak = 0
                 correctStreak++
-                val line = streakLine(CORRECT_MESSAGES, correctStreak)
-                val state = if (correctStreak >= CELEBRATE_STREAK) CatState.CELEBRATE else CatState.SMILE
-                present(
-                    state, line.pick(feminine), DUR_SMILE + correctStreak * DUR_PER_STREAK,
-                    correctStreak, intensityFor(correctStreak)
-                )
+                breakReminder(nowMs, feminine) ?: run {
+                    val line = streakLine(CORRECT_MESSAGES, correctStreak)
+                    val state = if (correctStreak >= CELEBRATE_STREAK) {
+                        CatState.CELEBRATE
+                    } else {
+                        CatState.SMILE
+                    }
+                    present(
+                        state, line.pick(feminine), DUR_SMILE + correctStreak * DUR_PER_STREAK,
+                        correctStreak, intensityFor(correctStreak)
+                    )
+                }
             }
 
             CatEvent.AnsweredWrong -> {
                 correctStreak = 0
                 wrongStreak++
-                val line = streakLine(WRONG_MESSAGES, wrongStreak)
-                val state = when {
-                    wrongStreak <= 1 -> CatState.COMFORT_1
-                    wrongStreak == 2 -> CatState.COMFORT_2
-                    else -> CatState.COMFORT_3
+                breakReminder(nowMs, feminine) ?: run {
+                    val line = streakLine(WRONG_MESSAGES, wrongStreak)
+                    val state = when {
+                        wrongStreak <= 1 -> CatState.COMFORT_1
+                        wrongStreak == 2 -> CatState.COMFORT_2
+                        else -> CatState.COMFORT_3
+                    }
+                    present(
+                        state, line.pick(feminine), DUR_COMFORT + wrongStreak * DUR_PER_STREAK,
+                        wrongStreak, intensityFor(wrongStreak)
+                    )
                 }
-                present(
-                    state, line.pick(feminine), DUR_COMFORT + wrongStreak * DUR_PER_STREAK,
-                    wrongStreak, intensityFor(wrongStreak)
-                )
             }
 
             CatEvent.Tapped -> {
@@ -140,6 +166,36 @@ class CatMascotBrain {
                 )
             }
         }
+
+    /**
+     * Long-study care: after 25 minutes of continuous solving she
+     * asks for a short break (eyes, back, water) instead of the
+     * answer reaction — once per 25 minutes, streaks untouched.
+     * A 10-minute gap between answers resets the study clock, so
+     * hopping between quizzes keeps counting but a real break does
+     * not get nagged about.
+     */
+    private fun breakReminder(nowMs: Long, feminine: Boolean): CatPresentation? {
+        val started = studyStartedAtMs
+        val lastAnswer = lastAnswerAtMs
+        if (started == null || lastAnswer == null ||
+            nowMs - lastAnswer > STUDY_GAP_RESET_MS
+        ) {
+            studyStartedAtMs = nowMs
+            lastAnswerAtMs = nowMs
+            return null
+        }
+        lastAnswerAtMs = nowMs
+        if (nowMs - started < STUDY_BREAK_MS ||
+            nowMs - lastBreakReminderAtMs < STUDY_BREAK_MS
+        ) {
+            return null
+        }
+        lastBreakReminderAtMs = nowMs
+        breakCount++
+        val line = BREAK_MESSAGES[(breakCount - 1) % BREAK_MESSAGES.size]
+        return present(CatState.SLEEPY, line.pick(feminine), DUR_BREAK, breakCount, 0.55f)
+    }
 
     private fun present(
         state: CatState,
@@ -167,6 +223,25 @@ class CatMascotBrain {
         const val DUR_COMFORT = 2_400L
         const val DUR_PER_STREAK = 120L
         const val DUR_GIGGLE = 2_200L
+        const val STUDY_BREAK_MS = 25L * 60_000L
+        const val STUDY_GAP_RESET_MS = 10L * 60_000L
+        const val DUR_BREAK = 4_200L
+
+        /** Long-study break lines, rotating. */
+        val BREAK_MESSAGES: List<MeedoLine> = listOf(
+            MeedoLine(
+                "صار لنا وقت طويل ندرس سوا… ريّح عيونك دقيقة وارجع لي، أنا ناطرتك",
+                "صار لنا وقت طويل ندرس سوا… ريّحي عيونكِ دقيقة وارجعي لي، أنا ناطرتكِ"
+            ),
+            MeedoLine(
+                "استراحة قصيرة يا بطل: مدّد ظهرك واشرب ماء، الأسئلة ما رح تهرب",
+                "استراحة قصيرة يا بطلة: مدّدي ظهركِ واشربي ماء، الأسئلة ما رح تهرب"
+            ),
+            MeedoLine(
+                "عيونك تعبت؟ أنا ميدو وبأمرك بحب: دقيقة راحة وبعدها نكمل أقوى",
+                "عيونكِ تعبت؟ أنا ميدو وبأمركِ بحب: دقيقة راحة وبعدها نكمل أقوى يا دكتورة"
+            )
+        )
 
         /** Excitement grows with the streak: 1 → gentle, 10 → full. */
         fun intensityFor(streak: Int): Float =
