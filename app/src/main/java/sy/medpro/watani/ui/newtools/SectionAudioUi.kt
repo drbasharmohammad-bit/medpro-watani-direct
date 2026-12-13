@@ -70,8 +70,7 @@ internal fun sectionSizeLabel(state: SectionAudioState): String {
  * and a clear retry when the download failed.
  */
 @Composable
-@Suppress("LongParameterList")
-@Suppress("LongMethod")
+@Suppress("LongParameterList", "LongMethod")
 internal fun NarrationPlayerPlaceholder(
     theme: NewToolTheme,
     title: String,
