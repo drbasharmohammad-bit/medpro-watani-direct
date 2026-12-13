@@ -57,9 +57,9 @@ class MeedoProofTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun shoot(name: String) {
+    private fun shoot(name: String, settle: Boolean = true) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        composeRule.waitForIdle()
+        if (settle) composeRule.waitForIdle()
         runCatching {
             val automation = instrumentation.uiAutomation
             for (window in automation.windows) {
@@ -74,7 +74,7 @@ class MeedoProofTest {
                 Thread.sleep(900)
             }
         }
-        Thread.sleep(700)
+        if (settle) Thread.sleep(700)
         val bitmap = instrumentation.uiAutomation.takeScreenshot()
         val dir = instrumentation.context.getExternalFilesDir(null)
             ?: instrumentation.targetContext.getExternalFilesDir(null)
@@ -357,6 +357,9 @@ class MeedoProofTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("القلبية — قصور القلب", substring = true)
             .assertIsDisplayed()
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText("25 دقيقة — جلسة مكتملة", substring = true))
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("25 دقيقة — جلسة مكتملة", substring = true)
             .assertIsDisplayed()
         Thread.sleep(600)
@@ -389,8 +392,8 @@ class MeedoProofTest {
         // Real emulator frames of her moving, assembled into the
         // short proof video for the owner.
         for (i in 0 until 16) {
-            shoot("meedo_motion_%02d.png".format(i))
-            Thread.sleep(160)
+            shoot("meedo_motion_%02d.png".format(i), settle = false)
+            Thread.sleep(120)
         }
     }
 }

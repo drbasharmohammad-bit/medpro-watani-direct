@@ -165,7 +165,8 @@ class CatMascotBrainTest {
         assertEquals(CatColor.BROWN, CatColor.fromName(null))
         assertEquals(CatColor.BROWN, CatColor.fromName("PURPLE"))
         assertEquals(CatColor.MAROON, CatColor.fromName("MAROON"))
-        assertEquals(4, CatColor.entries.size)
+        assertEquals(CatColor.PINK, CatColor.fromName("PINK"))
+        assertEquals(5, CatColor.entries.size)
     }
 
     @Test
