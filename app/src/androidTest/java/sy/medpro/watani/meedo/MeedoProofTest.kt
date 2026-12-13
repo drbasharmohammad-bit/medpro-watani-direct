@@ -371,6 +371,9 @@ class MeedoProofTest {
         seedStreak(days = 3)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         CatMascotPrefs.setColor(context, CatColor.PINK)
+        // The compose test clock freezes infinite animations;
+        // drive it by hand so each frame is a real animation step.
+        composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             WataniTheme(mode = ThemeMode.LIGHT) {
                 Box(
@@ -392,8 +395,9 @@ class MeedoProofTest {
         // Real emulator frames of her moving, assembled into the
         // short proof video for the owner.
         for (i in 0 until 16) {
+            composeRule.mainClock.advanceTimeBy(90)
             shoot("meedo_motion_%02d.png".format(i), settle = false)
-            Thread.sleep(120)
         }
+        composeRule.mainClock.autoAdvance = true
     }
 }
