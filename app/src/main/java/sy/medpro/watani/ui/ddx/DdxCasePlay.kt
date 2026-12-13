@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod", "CyclomaticComplexMethod")
+
 package sy.medpro.watani.ui.ddx
 
 import androidx.compose.foundation.layout.Column

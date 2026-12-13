@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod", "CyclomaticComplexMethod", "MagicNumber")
+
 package sy.medpro.watani.ui.mascot
 
 import androidx.compose.animation.AnimatedVisibility

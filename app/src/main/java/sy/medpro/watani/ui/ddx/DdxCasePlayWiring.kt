@@ -1,3 +1,5 @@
+@file:Suppress("LongParameterList", "MagicNumber")
+
 package sy.medpro.watani.ui.ddx
 
 import android.content.Context

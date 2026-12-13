@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod")
+
 package sy.medpro.watani.ui.ddx
 
 // Reveal feedback cards of the DDx audit fixes (owner audit

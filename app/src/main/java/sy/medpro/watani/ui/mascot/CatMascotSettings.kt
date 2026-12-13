@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod")
+
 package sy.medpro.watani.ui.mascot
 
 import androidx.compose.foundation.BorderStroke

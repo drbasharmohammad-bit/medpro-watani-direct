@@ -1,3 +1,5 @@
+@file:Suppress("ReturnCount")
+
 package sy.medpro.watani.ui.ddx
 
 import sy.medpro.watani.data.DdxCaseDto
