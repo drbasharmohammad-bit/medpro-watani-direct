@@ -262,7 +262,7 @@ class MeedoProofTest {
     }
 
     @Test
-    fun meedoIdle_cryingWhiteTear_pressedNoRipple() {
+    fun meedoIdle_breathingTail() {
         seedStreak(days = 3)
         composeRule.setContent {
             WataniTheme(mode = ThemeMode.LIGHT) {
@@ -283,7 +283,11 @@ class MeedoProofTest {
         }
         Thread.sleep(1_200)
         shoot("meedo_8_idle_breathing_tail.png")
+    }
 
+    @Test
+    fun meedoCrying_whiteTear() {
+        seedStreak(days = 3)
         composeRule.setContent {
             WataniTheme(mode = ThemeMode.LIGHT) {
                 Box(
@@ -303,7 +307,11 @@ class MeedoProofTest {
         }
         Thread.sleep(700)
         shoot("meedo_9_crying_white_tear.png")
+    }
 
+    @Test
+    fun meedoPressed_noShadowNoRipple() {
+        seedStreak(days = 3)
         // Pressed on home: she reacts, no silver shadow / ripple
         // behind her and the background does not change.
         composeRule.setContent {
@@ -345,7 +353,7 @@ class MeedoProofTest {
             WataniTheme(mode = ThemeMode.LIGHT) { FocusScreen() }
         }
         composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText("تاريخ الجلسات", substring = true))
+            .performScrollToNode(hasText("القلبية — قصور القلب", substring = true))
         composeRule.waitForIdle()
         composeRule.onNodeWithText("القلبية — قصور القلب", substring = true)
             .assertIsDisplayed()
@@ -353,5 +361,36 @@ class MeedoProofTest {
             .assertIsDisplayed()
         Thread.sleep(600)
         shoot("meedo_11_focus_history.png")
+    }
+
+    @Test
+    fun meedoMotion_framesAndPink() {
+        seedStreak(days = 3)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        CatMascotPrefs.setColor(context, CatColor.PINK)
+        composeRule.setContent {
+            WataniTheme(mode = ThemeMode.LIGHT) {
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                        .background(androidx.compose.ui.graphics.Color(0xFFFFF8F0)),
+                    contentAlignment = androidx.compose.ui.Alignment.Center
+                ) {
+                    CatFigure(
+                        color = CatColor.PINK,
+                        state = CatState.CELEBRATE,
+                        intensity = 0.9f,
+                        girlMode = true,
+                        reduceMotion = false,
+                        modifier = Modifier.fillMaxSize(0.75f)
+                    )
+                }
+            }
+        }
+        // Real emulator frames of her moving, assembled into the
+        // short proof video for the owner.
+        for (i in 0 until 16) {
+            shoot("meedo_motion_%02d.png".format(i))
+            Thread.sleep(160)
+        }
     }
 }

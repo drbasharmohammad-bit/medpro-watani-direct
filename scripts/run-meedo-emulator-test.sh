@@ -20,7 +20,7 @@ else
   code=1
 fi
 mkdir -p meedo_screenshots
-for f in meedo_1_home_streak.png meedo_2_daily_progress.png meedo_3_support_bubble.png meedo_4_correct.png meedo_5_wrong.png meedo_6_settings_colors.png meedo_7_girl.png; do
+for f in $(adb shell ls /storage/emulated/0/Android/data/sy.medpro.watani/files/ 2>/dev/null | tr -d "" | grep "^meedo_.*\.png$"); do
   adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/$f meedo_screenshots/$f 2>/dev/null || true
   size=$(stat -c%s "meedo_screenshots/$f" 2>/dev/null || echo 0)
   if [ "$size" -lt 1000 ]; then

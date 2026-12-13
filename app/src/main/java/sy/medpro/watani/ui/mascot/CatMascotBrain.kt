@@ -25,7 +25,8 @@ enum class CatColor(val label: String) {
     BROWN("بني"),
     GRAY("رمادي"),
     MAROON("عنابي"),
-    BLUE("أزرق");
+    BLUE("أزرق"),
+    PINK("زهري");
 
     companion object {
         fun fromName(name: String?): CatColor =

@@ -3,12 +3,17 @@ package sy.medpro.watani.data
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Owner order 2026-12-13: a focus session must be saved honestly —
  * what was studied (subject/section) and how long — and restored
  * exactly. Save/restore round-trip through the persisted JSON.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class FocusHistoryCodecTest {
 
     @Test

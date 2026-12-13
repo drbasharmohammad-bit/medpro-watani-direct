@@ -13,7 +13,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -38,18 +37,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -61,10 +52,8 @@ import kotlinx.coroutines.delay
 import sy.medpro.watani.R
 import sy.medpro.watani.ui.theme.systemReduceMotion
 import sy.medpro.watani.ui.theme.wataniGirlTheme
-import kotlin.math.abs
-import kotlin.math.sin
 
-private const val CAT_ASPECT = 316f / 167f
+private const val CAT_ASPECT = 316f / 235f
 private const val TABLET_MIN_WIDTH_DP = 840
 private val CAT_WIDTH_PHONE = 104.dp
 private val CAT_WIDTH_TABLET = 132.dp
@@ -76,6 +65,7 @@ internal fun catDrawable(color: CatColor): Int = when (color) {
     CatColor.GRAY -> R.drawable.mascot_cat_gray
     CatColor.MAROON -> R.drawable.mascot_cat_maroon
     CatColor.BLUE -> R.drawable.mascot_cat_blue
+    CatColor.PINK -> R.drawable.mascot_cat_pink
 }
 
 /** Fur colour sampled from each artwork, for eyelids that must
@@ -85,6 +75,7 @@ internal fun catFurColor(color: CatColor): Color = when (color) {
     CatColor.GRAY -> Color(0xFF7A7F89)
     CatColor.MAROON -> Color(0xFF7A2036)
     CatColor.BLUE -> Color(0xFF3375FE)
+    CatColor.PINK -> Color(0xFFF2A7C3)
 }
 
 /**
@@ -303,64 +294,10 @@ fun CatFigure(
         )
         phase = animated
     }
-    val hop = abs(sin(phase))
-    val bounceDp: Float
-    val tiltDeg: Float
-    val squash: Float
-    if (reduceMotion) {
-        bounceDp = 0f
-        tiltDeg = 0f
-        squash = 0f
-    } else {
-        // Idle life (owner order 2026-12-13): while she stands she
-        // breathes, sways a little and her tail wags — light and
-        // continuous, never a constant hop. Only celebration hops.
-        when (state) {
-            CatState.CELEBRATE, CatState.GIGGLE -> {
-                bounceDp = -(4f + 8f * intensity) * hop
-                tiltDeg = (2f + 3f * intensity) * sin(phase)
-                squash = 0.05f * sin(phase * 2)
-            }
-            CatState.SMILE -> {
-                bounceDp = -2.5f * hop + 1f * sin(phase)
-                tiltDeg = 1.6f * sin(phase)
-                squash = 0.02f * sin(phase)
-            }
-            CatState.COMFORT_1, CatState.COMFORT_2, CatState.COMFORT_3 -> {
-                bounceDp = 1.2f * sin(phase)
-                tiltDeg = 3f + 1.2f * sin(phase)
-                squash = -0.015f + 0.012f * sin(phase)
-            }
-            CatState.STREAK, CatState.WELCOME, CatState.ENCOURAGE -> {
-                // Standing idle: breathing + gentle sway only.
-                bounceDp = 1.4f * sin(phase)
-                tiltDeg = 1.3f * sin(phase)
-                squash = 0.018f * sin(phase)
-            }
-        }
-    }
-
     Box(
-        modifier = modifier
-            .aspectRatio(CAT_ASPECT)
-            .graphicsLayer {
-                translationY = bounceDp * density
-                rotationZ = tiltDeg
-                scaleX = 1f - squash
-                scaleY = 1f + squash
-                transformOrigin = TransformOrigin(0.5f, 1f)
-            }
+        modifier = modifier.aspectRatio(CAT_ASPECT)
     ) {
-        // Her tail, drawn behind her and wagging while she stands
-        // (owner order). No shadow copy behind her, ever.
-        MeedoTail(color = color, phase = phase, reduceMotion = reduceMotion)
-        Image(
-            painter = painterResource(catDrawable(color)),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize()
-        )
-        MeedoFace(
+        MeedoVectorCat(
             color = color,
             state = state,
             intensity = intensity,
@@ -372,321 +309,9 @@ fun CatFigure(
 }
 
 private fun cycleMs(state: CatState): Int = when (state) {
-    CatState.CELEBRATE, CatState.GIGGLE -> 700
-    CatState.SMILE -> 1_600
+    CatState.CELEBRATE, CatState.GIGGLE -> 900
+    CatState.SMILE -> 1_800
     // Standing idle breathes slowly; comfort slower still.
-    CatState.WELCOME, CatState.STREAK, CatState.ENCOURAGE -> 3_200
+    CatState.WELCOME, CatState.STREAK, CatState.ENCOURAGE -> 2_800
     CatState.COMFORT_1, CatState.COMFORT_2, CatState.COMFORT_3 -> 2_600
-}
-
-/** ميدو's wagging tail: a fur-coloured curve behind her body whose
- * tip swings side to side; still under reduced motion. */
-@Composable
-private fun MeedoTail(color: CatColor, phase: Float, reduceMotion: Boolean) {
-    val fur = catFurColor(color)
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        val wag = if (reduceMotion) 0.25f else sin(phase * 2)
-        val base = Offset(w * 0.80f, h * 0.92f)
-        val mid = Offset(w * (0.97f + 0.015f * wag), h * 0.78f)
-        val tip = Offset(w * (0.93f + 0.045f * wag), h * (0.52f + 0.05f * wag))
-        val path = Path().apply {
-            moveTo(base.x, base.y)
-            quadraticBezierTo(mid.x, mid.y, tip.x, tip.y)
-        }
-        drawPath(
-            path, fur,
-            style = Stroke(width = w * 0.075f, cap = StrokeCap.Round)
-        )
-        drawCircle(color = Color.White.copy(alpha = 0.85f), radius = w * 0.032f, center = tip)
-    }
-}
-
-/**
- * The animated face, in fractions of the artwork (316×167: eyes at
- * x≈0.365/0.635, y≈0.42; nose at 0.50,0.55). Every feature moves
- * with [phase] unless reduced motion freezes it mid-expression.
- */
-@Composable
-private fun MeedoFace(
-    color: CatColor,
-    state: CatState,
-    intensity: Float,
-    girlMode: Boolean,
-    phase: Float,
-    reduceMotion: Boolean
-) {
-    val fur = catFurColor(color)
-    val ink = Color(0xFF3A2415)
-    val gold = Color(0xFFD9A441)
-    val tearEdge = Color(0xFFBFE0F2)
-    val blushPink = Color(0xFFF4A7B9)
-    val bowPink = Color(0xFFF28BB4)
-
-    val happy = state == CatState.SMILE || state == CatState.CELEBRATE ||
-        state == CatState.GIGGLE || state == CatState.WELCOME ||
-        state == CatState.STREAK || state == CatState.ENCOURAGE
-    val surprised = state == CatState.COMFORT_1
-    val sad = state == CatState.COMFORT_2 || state == CatState.COMFORT_3
-
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        val talk = if (reduceMotion) 0.4f else 0.5f + 0.5f * sin(phase * 3)
-        val blink = if (reduceMotion) 0f else blinkAmount(phase)
-
-        // --- Blush: gentle always, stronger when happy / girl mode.
-        val blushAlpha = when {
-            girlMode && happy -> 0.55f
-            happy -> 0.35f + 0.3f * intensity
-            girlMode -> 0.35f
-            else -> 0.15f
-        }
-        listOf(0.235f, 0.765f).forEach { cx ->
-            drawOval(
-                color = blushPink.copy(alpha = blushAlpha),
-                topLeft = Offset(w * (cx - 0.055f), h * 0.60f),
-                size = Size(w * 0.11f, h * 0.13f)
-            )
-        }
-
-        // --- Eyes, drawn true over the artwork (owner order
-        // 2026-12-13 «عيون مضبوطة»): white, iris, pupil and a
-        // highlight, centred on the artwork's eye sockets, pupils
-        // drifting a little while she stands. Fur lids then slide
-        // over them to blink, squeeze in joy, or droop in sadness.
-        val lookX = if (reduceMotion) 0f else 0.012f * sin(phase)
-        val lookY = if (reduceMotion) 0f else 0.010f * sin(phase * 2)
-        listOf(0.365f, 0.635f).forEach { cx ->
-            val eyeW = w * 0.175f
-            val eyeH = h * 0.42f
-            val top = h * 0.42f - eyeH / 2
-            drawOval(
-                color = Color.White,
-                topLeft = Offset(w * cx - eyeW / 2, top),
-                size = Size(eyeW, eyeH)
-            )
-            val irisW = eyeW * 0.62f
-            val irisH = eyeH * 0.78f
-            val irisCx = w * (cx + lookX)
-            val irisCy = h * (0.43f + lookY)
-            drawOval(
-                color = Color(0xFF2A1A3E),
-                topLeft = Offset(irisCx - irisW / 2, irisCy - irisH / 2),
-                size = Size(irisW, irisH)
-            )
-            drawCircle(
-                color = Color.White,
-                radius = w * 0.020f,
-                center = Offset(irisCx - irisW * 0.18f, irisCy - irisH * 0.22f)
-            )
-            drawCircle(
-                color = Color.White.copy(alpha = 0.75f),
-                radius = w * 0.010f,
-                center = Offset(irisCx + irisW * 0.20f, irisCy + irisH * 0.18f)
-            )
-        }
-        val lidDrop = when {
-            sad -> 0.34f + 0.06f * sin(phase)
-            happy && intensity > 0.75f -> 0.20f + 0.08f * abs(sin(phase))
-            else -> blink * 0.92f
-        }.coerceIn(0f, 0.95f)
-        if (lidDrop > 0.02f) {
-            listOf(0.365f, 0.635f).forEach { cx ->
-                val eyeW = w * 0.185f
-                val eyeH = h * 0.44f
-                val top = h * 0.42f - eyeH / 2
-                drawArc(
-                    color = fur,
-                    startAngle = 180f,
-                    sweepAngle = 180f,
-                    useCenter = true,
-                    topLeft = Offset(w * cx - eyeW / 2, top - eyeH * (1f - lidDrop) / 2),
-                    size = Size(eyeW, eyeH * (0.35f + lidDrop))
-                )
-            }
-        }
-
-        // --- Brows: raised in surprise/joy, slanted inner-up in sadness.
-        val browLift = when {
-            surprised -> -0.035f
-            happy -> -0.02f - 0.02f * intensity
-            sad -> 0.015f
-            else -> 0f
-        }
-        val browSlant = when {
-            sad -> 0.045f
-            surprised -> -0.01f
-            else -> 0f
-        }
-        listOf(0.365f to -1f, 0.635f to 1f).forEach { (cx, side) ->
-            val y = h * (0.175f + browLift)
-            val half = w * 0.045f
-            val innerY = y - h * browSlant
-            val outerY = y + h * browSlant * 0.4f
-            val path = Path().apply {
-                moveTo(w * cx - side * half, innerY)
-                quadraticBezierTo(w * cx, y - h * 0.03f, w * cx + side * half, outerY)
-            }
-            drawPath(
-                path, ink.copy(alpha = 0.75f),
-                style = Stroke(width = w * 0.012f, cap = StrokeCap.Round)
-            )
-        }
-
-        // --- Mouth: the heart of the expression.
-        val mouthCx = w * 0.5f
-        val mouthY = h * 0.635f
-        when {
-            surprised -> {
-                // Small «o» of surprise, pulsing as she speaks.
-                val r = w * (0.016f + 0.008f * talk)
-                drawOval(
-                    color = ink.copy(alpha = 0.85f),
-                    topLeft = Offset(mouthCx - r, mouthY - r * 1.25f),
-                    size = Size(r * 2, r * 2.5f)
-                )
-            }
-            sad -> {
-                // Downturned arc; deeper the longer the wrong streak.
-                val depth = h * (0.03f + 0.05f * intensity)
-                val half = w * 0.045f
-                val path = Path().apply {
-                    moveTo(mouthCx - half, mouthY + depth)
-                    quadraticBezierTo(mouthCx, mouthY - depth, mouthCx + half, mouthY + depth)
-                }
-                drawPath(
-                    path, ink.copy(alpha = 0.85f),
-                    style = Stroke(width = w * 0.013f, cap = StrokeCap.Round)
-                )
-            }
-            else -> {
-                // Smile: wider and deeper with intensity; at high
-                // excitement it opens into a laughing mouth that
-                // moves as she talks.
-                val half = w * (0.035f + 0.045f * intensity)
-                val depth = h * (0.04f + 0.09f * intensity)
-                if (intensity > 0.62f) {
-                    val open = depth * (0.55f + 0.45f * talk)
-                    val path = Path().apply {
-                        moveTo(mouthCx - half, mouthY)
-                        quadraticBezierTo(mouthCx, mouthY + open * 2, mouthCx + half, mouthY)
-                        quadraticBezierTo(mouthCx, mouthY + open * 0.35f, mouthCx - half, mouthY)
-                        close()
-                    }
-                    drawPath(path, Color(0xFF7A2E2E).copy(alpha = 0.92f))
-                    // Tongue hint at the bottom of the laugh.
-                    drawOval(
-                        color = blushPink.copy(alpha = 0.9f),
-                        topLeft = Offset(mouthCx - half * 0.45f, mouthY + open * 0.95f),
-                        size = Size(half * 0.9f, open * 0.55f)
-                    )
-                } else {
-                    val path = Path().apply {
-                        moveTo(mouthCx - half, mouthY)
-                        quadraticBezierTo(mouthCx, mouthY + depth * 2, mouthCx + half, mouthY)
-                    }
-                    drawPath(
-                        path, ink.copy(alpha = 0.85f),
-                        style = Stroke(width = w * 0.013f, cap = StrokeCap.Round)
-                    )
-                }
-            }
-        }
-
-        // --- Sparkles for joy, more of them as excitement grows.
-        if (happy && intensity > 0.35f) {
-            val allPoints = listOf(
-                Offset(w * 0.08f, h * 0.12f),
-                Offset(w * 0.92f, h * 0.08f),
-                Offset(w * 0.82f, h * 0.34f),
-                Offset(w * 0.16f, h * 0.38f),
-                Offset(w * 0.5f, h * 0.05f)
-            )
-            val count = (2 + intensity * 3).toInt().coerceIn(2, allPoints.size)
-            val twinkle = if (reduceMotion) 1f else 0.7f + 0.3f * sin(phase * 2)
-            allPoints.take(count).forEach { center ->
-                val r = w * 0.035f * twinkle
-                drawLine(
-                    gold, Offset(center.x - r, center.y), Offset(center.x + r, center.y),
-                    strokeWidth = r * 0.45f, cap = StrokeCap.Round
-                )
-                drawLine(
-                    gold, Offset(center.x, center.y - r), Offset(center.x, center.y + r),
-                    strokeWidth = r * 0.45f, cap = StrokeCap.Round
-                )
-            }
-        }
-
-        // --- A clear WHITE tear when she cries (owner order
-        // 2026-12-13): white fill, pale-blue edge and a highlight
-        // so it reads on every fur colour; small at comfort 2,
-        // larger and sliding at comfort 3.
-        if (state == CatState.COMFORT_2 || state == CatState.COMFORT_3) {
-            val deep = state == CatState.COMFORT_3
-            val slide = if (reduceMotion || !deep) {
-                0.35f
-            } else {
-                (phase / (2 * Math.PI).toFloat()) % 1f
-            }
-            val cx = w * 0.295f
-            val top = h * (0.52f + 0.14f * slide)
-            val tw = w * if (deep) 0.052f else 0.038f
-            val th = h * if (deep) 0.24f else 0.17f
-            val path = Path().apply {
-                moveTo(cx, top)
-                quadraticBezierTo(cx + tw, top + th * 0.55f, cx + tw * 0.72f, top + th * 0.8f)
-                quadraticBezierTo(cx, top + th, cx - tw * 0.72f, top + th * 0.8f)
-                quadraticBezierTo(cx - tw, top + th * 0.55f, cx, top)
-                close()
-            }
-            drawPath(path, Color.White.copy(alpha = 0.97f))
-            drawPath(
-                path, tearEdge,
-                style = Stroke(width = w * 0.008f, cap = StrokeCap.Round)
-            )
-            drawCircle(
-                color = tearEdge,
-                radius = w * 0.011f,
-                center = Offset(cx - tw * 0.30f, top + th * 0.68f)
-            )
-        }
-
-        // --- Female-doctors touch: a soft pink bow on her ear.
-        if (girlMode) {
-            val bowCx = w * 0.715f
-            val bowCy = h * 0.085f
-            val bowW = w * 0.085f
-            val bowH = h * 0.11f
-            val leftWing = Path().apply {
-                moveTo(bowCx, bowCy)
-                quadraticBezierTo(bowCx - bowW, bowCy - bowH, bowCx - bowW, bowCy)
-                quadraticBezierTo(bowCx - bowW, bowCy + bowH, bowCx, bowCy)
-                close()
-            }
-            val rightWing = Path().apply {
-                moveTo(bowCx, bowCy)
-                quadraticBezierTo(bowCx + bowW, bowCy - bowH, bowCx + bowW, bowCy)
-                quadraticBezierTo(bowCx + bowW, bowCy + bowH, bowCx, bowCy)
-                close()
-            }
-            drawPath(leftWing, bowPink)
-            drawPath(rightWing, bowPink)
-            drawCircle(
-                color = Color(0xFFD96C9B),
-                radius = w * 0.022f,
-                center = Offset(bowCx, bowCy)
-            )
-        }
-    }
-}
-
-/** A short blink once per cycle: 0 open → 1 closed → 0. */
-private fun blinkAmount(phase: Float): Float {
-    val t = (phase / (2 * Math.PI).toFloat()) % 1f
-    return when {
-        t in 0.80f..0.87f -> sin((t - 0.80f) / 0.07f * Math.PI.toFloat())
-        else -> 0f
-    }
 }

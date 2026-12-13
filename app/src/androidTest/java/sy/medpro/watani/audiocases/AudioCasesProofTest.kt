@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -300,6 +301,17 @@ class AudioCasesProofTest {
                 }
             }
         }
+        // Owner order 2026-12-13: the German case text appears
+        // ONCE (narration transcript), never duplicated as the
+        // header presentation below it.
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Neugeborenes, sechs Tage alt", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        val copies = composeRule
+            .onAllNodesWithText("Neugeborenes, sechs Tage alt", substring = true)
+            .fetchSemanticsNodes().size
+        assert(copies == 1) { "German case text shown $copies times, expected once" }
         shoot("german_case_audio")
     }
 

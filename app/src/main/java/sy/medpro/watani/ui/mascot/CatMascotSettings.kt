@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,6 +47,7 @@ import sy.medpro.watani.ui.theme.wataniGirlTheme
  * lives only in [CatMascotCredits].
  */
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun CatMascotSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { CatMascotPrefs.ensureLoaded(context) }
@@ -99,16 +102,17 @@ fun CatMascotSettingsScreen(onBack: () -> Unit) {
                 }
 
                 Text("لون ميدو", fontWeight = FontWeight.Bold)
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     CatColor.entries.forEach { option ->
                         CatColorOption(
                             option = option,
                             selected = color == option,
                             onClick = { CatMascotPrefs.setColor(context, option) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.width(76.dp)
                         )
                     }
                 }

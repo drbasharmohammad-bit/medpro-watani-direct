@@ -22,10 +22,10 @@ import sy.medpro.watani.ui.theme.goldInk
  * state holder and its LazyColumn section builders, verbatim. */
 
 
-internal fun LazyListScope.caseHeaderItem(state: CasePlayerState) {
+internal fun LazyListScope.caseHeaderItem(state: CasePlayerState, hidePresentationText: Boolean = false) {
     with(state) {
     item {
-    CaseHeaderCard(state)
+    CaseHeaderCard(state, hidePresentationText)
     }
     }
 }

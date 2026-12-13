@@ -46,7 +46,7 @@ import sy.medpro.watani.ui.theme.successInk
 
 
 @Composable
-internal fun CaseHeaderCard(state: CasePlayerState) {
+internal fun CaseHeaderCard(state: CasePlayerState, hidePresentationText: Boolean = false) {
     with(state) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaroonDeep),
@@ -55,6 +55,11 @@ internal fun CaseHeaderCard(state: CasePlayerState) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
                     CaseHeaderMetaRow(state)
+            // Owner order 2026-12-13: German cases show the case
+            // text ONCE — in the narration transcript above — not
+            // again here as presentation. When narration text is
+            // unavailable this card still carries the story.
+            if (!hidePresentationText) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = if (isV2) localized(de, "المقدّمة السريرية (Opening):", "Einführung (Opening):")
@@ -81,6 +86,7 @@ internal fun CaseHeaderCard(state: CasePlayerState) {
                 fontSize = 15.sp,
                 lineHeight = 23.sp
             )
+            }
         }
     }
 }

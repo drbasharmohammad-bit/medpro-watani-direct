@@ -301,7 +301,7 @@ private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, ger
                     )
                 }
             }
-            caseHeaderItem(state)
+            caseHeaderItem(state, hidePresentationText = de && narrationTranscript.isNotBlank())
             caseHistoryBankItems(state)
             caseLegacyHistoryItems(state)
             caseExaminationItems(state)
