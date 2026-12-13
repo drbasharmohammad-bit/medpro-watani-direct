@@ -99,7 +99,10 @@ internal suspend fun WorkerActivationApi.activateJSONObject(
         if (token.isBlank()) {
             Pair(false, "استجابة التفعيل بلا رمز — أعد المحاولة.")
         } else {
-            storeActivation(context, user.uid, trimmed, token, parseExpiresAt(json))
+            storeActivation(
+                context, user.uid, trimmed, token, parseExpiresAt(json),
+                RestoreResponse.parseCodeExpiresAt(json)
+            )
             // Best-effort FCM token upload: never fails activation.
             try { uploadFcmToken(context) } catch (_: Exception) { }
             Pair(true, "تم تفعيل الحساب والجهاز بنجاح!")

@@ -86,6 +86,11 @@ object WorkerActivationApi {
     private const val KEY_CODE = "activated_code"
     private const val KEY_TOKEN = "activation_token"
     private const val KEY_EXPIRES_AT = "activation_expires_at"
+
+    /** The CODE's own expiry (owner order 2026-12-13): the only local
+     * end of activation besides the owner's manual device release.
+     * 0 = not learned yet (pre-fix installs); never the token expiry. */
+    private const val KEY_CODE_EXPIRES_AT = "code_expires_at"
     private const val KEY_DEVICE_UUID = "device_uuid_fallback"
 
     /** Last FCM token uploaded to /v1/devices/register (dedup key). */
@@ -308,9 +313,11 @@ object WorkerActivationApi {
                 .putString(KEY_CODE, legacy.getString(KEY_CODE, null))
                 .putString(KEY_TOKEN, token)
                 .putLong(KEY_EXPIRES_AT, legacy.getLong(KEY_EXPIRES_AT, 0L))
+                .putLong(KEY_CODE_EXPIRES_AT, legacy.getLong(KEY_CODE_EXPIRES_AT, 0L))
                 .apply()
             legacy.edit()
                 .remove(KEY_ACTIVATED).remove(KEY_CODE).remove(KEY_TOKEN).remove(KEY_EXPIRES_AT)
+                .remove(KEY_CODE_EXPIRES_AT)
                 .apply()
         }
     }
@@ -319,11 +326,14 @@ object WorkerActivationApi {
         currentUid()?.let { uid ->
             adoptLegacyTokenIfOwned(context, uid)
             val prefs = activationPrefs(context, uid)
-            val expiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
-            // expiresAt == 0 means the server gave no expiry: treat as valid.
-            prefs.getBoolean(KEY_ACTIVATED, false) &&
-                !prefs.getString(KEY_TOKEN, null).isNullOrBlank() &&
-                (expiresAt == 0L || expiresAt > System.currentTimeMillis())
+            // Owner order 2026-12-13: token expiry never switches the
+            // student off; only code expiry or owner release ends it.
+            ActivationPersistencePolicy.isActivatedLocally(
+                activatedFlag = prefs.getBoolean(KEY_ACTIVATED, false),
+                token = prefs.getString(KEY_TOKEN, null),
+                codeExpiresAtMs = prefs.getLong(KEY_CODE_EXPIRES_AT, 0L),
+                nowMs = System.currentTimeMillis()
+            )
         } ?: false
 
     /** True when the account was activated before but the token has expired. */
@@ -350,6 +360,7 @@ object WorkerActivationApi {
             .remove(KEY_CODE)
             .remove(KEY_TOKEN)
             .remove(KEY_EXPIRES_AT)
+            .remove(KEY_CODE_EXPIRES_AT)
             .apply()
     }
 
@@ -427,12 +438,21 @@ object WorkerActivationApi {
         }
     }
 
-    internal fun storeActivation(context: Context, uid: String?, code: String, token: String, expiresAt: Long) {
-        activationPrefs(context, uid).edit()
+    internal fun storeActivation(
+        context: Context, uid: String?, code: String, token: String,
+        expiresAt: Long, codeExpiresAt: Long = 0L
+    ) {
+        val prefs = activationPrefs(context, uid)
+        // A refresh that does not report the code expiry must not erase
+        // a previously learned one.
+        val learnedCodeExpiry =
+            if (codeExpiresAt > 0L) codeExpiresAt else prefs.getLong(KEY_CODE_EXPIRES_AT, 0L)
+        prefs.edit()
             .putBoolean(KEY_ACTIVATED, true)
             .putString(KEY_CODE, code)
             .putString(KEY_TOKEN, token)
             .putLong(KEY_EXPIRES_AT, expiresAt)
+            .putLong(KEY_CODE_EXPIRES_AT, learnedCodeExpiry)
             // Gentle lease: every successful server-side activation
             // round-trip (activate / restore / refresh all land here)
             // is a successful verification and restarts the 30-day window.
@@ -500,7 +520,7 @@ object WorkerActivationApi {
                     // manual code-entry path stays exactly as it was.
                     val restored = RestoreResponse.parse(resp.isSuccessful, text)
                         ?: return@withContext false
-                    storeActivation(context, user.uid, restored.code, restored.token, restored.expiresAtMillis)
+                    storeActivation(context, user.uid, restored.code, restored.token, restored.expiresAtMillis, restored.codeExpiresAtMillis)
                     try { uploadFcmToken(context) } catch (_: Exception) { }
                     true
                 }
@@ -657,7 +677,7 @@ object WorkerActivationApi {
                     RefreshResponse.driveRefresh(
                         fetchIdToken = { WorkerContentGate.firebaseIdTokenBlocking() },
                         attempt = { executeRefreshOnce(context, uid, oldToken, it) },
-                        store = { s -> storeActivation(context, uid, prefs.getString(KEY_CODE, null) ?: "", s.token, s.expiresAtMillis) }
+                        store = { s -> storeActivation(context, uid, prefs.getString(KEY_CODE, null) ?: "", s.token, s.expiresAtMillis, s.codeExpiresAtMillis) }
                     )
                 } catch (_: Exception) {
                     null

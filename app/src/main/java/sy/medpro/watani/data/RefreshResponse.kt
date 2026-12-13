@@ -5,7 +5,10 @@ import org.json.JSONObject
 /** The app's verdict on one POST /v1/activate/refresh answer. */
 sealed interface RefreshVerdict {
     /** HTTP success + `ok:true` + a non-blank fresh token. */
-    data class Success(val token: String, val expiresAtMillis: Long) : RefreshVerdict
+    data class Success(
+        val token: String, val expiresAtMillis: Long,
+        val codeExpiresAtMillis: Long = 0L
+    ) : RefreshVerdict
 
     /** HTTP 401/403: the server PROVED the activation is gone. */
     object Revoked : RefreshVerdict
@@ -64,7 +67,10 @@ object RefreshResponse {
                 if (token.isBlank()) {
                     RefreshVerdict.Unavailable
                 } else {
-                    RefreshVerdict.Success(token, RestoreResponse.parseExpiresAt(json))
+                    RefreshVerdict.Success(
+                        token, RestoreResponse.parseExpiresAt(json),
+                        RestoreResponse.parseCodeExpiresAt(json)
+                    )
                 }
             }
         }

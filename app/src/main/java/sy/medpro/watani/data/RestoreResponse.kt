@@ -3,7 +3,10 @@ package sy.medpro.watani.data
 import org.json.JSONObject
 
 /** A successfully restored activation, as answered by POST /v1/activate/restore. */
-data class RestoredActivation(val token: String, val code: String, val expiresAtMillis: Long)
+data class RestoredActivation(
+    val token: String, val code: String, val expiresAtMillis: Long,
+    val codeExpiresAtMillis: Long = 0L
+)
 
 /**
  * Pure parsing of the restore endpoint's answer (activation restore,
@@ -39,9 +42,19 @@ object RestoreResponse {
         val credentialsPresent = token.isNotBlank() && code.isNotBlank()
         val success = json != null && okFlag && credentialsPresent
         return if (success) {
-            RestoredActivation(token, code, parseExpiresAt(json))
+            RestoredActivation(token, code, parseExpiresAt(json), parseCodeExpiresAt(json))
         } else {
             null
+        }
+    }
+
+    /** The code's own expiry, when the gateway reports it. */
+    fun parseCodeExpiresAt(json: JSONObject): Long {
+        if (!json.has("codeExpiresAt") || json.isNull("codeExpiresAt")) return 0L
+        return try {
+            parseRawExpiry(json.opt("codeExpiresAt"))
+        } catch (_: Exception) {
+            0L
         }
     }
 
