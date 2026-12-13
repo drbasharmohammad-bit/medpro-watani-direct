@@ -335,6 +335,9 @@ class ToolsContentRepository(private val context: Context) {
      * slice is first re-extracted from the local pack (no
      * network) when the pack is already on disk.
      */
+    // Guard-clause chain: each return is one verified-or-null
+    // exit of the pack extraction protocol.
+    @Suppress("ReturnCount")
     fun localAudioFile(audio: ToolAudioDto): File? {
         val target = audioLocalTarget(audio) ?: return null
         if (fileShaMatches(target, audio.sha256)) return target
@@ -361,6 +364,8 @@ class ToolsContentRepository(private val context: Context) {
      * retry, never a dead player. The transcript stays
      * readable either way.
      */
+    // One protocol: local, old separate MP3, or pack+slice.
+    @Suppress("CyclomaticComplexMethod", "ReturnCount")
     suspend fun audioFile(audio: ToolAudioDto): File? = withContext(Dispatchers.IO) {
         localAudioFile(audio)?.let { return@withContext it }
         val serverPath = audio.file ?: return@withContext null
@@ -435,6 +440,7 @@ class ToolsContentRepository(private val context: Context) {
         }
 
     /** Cached German index; fetched (and kept) when missing or stale for the id. */
+    @Suppress("ReturnCount")
     private suspend fun germanAudioIndex(
         forceRefresh: Boolean = false
     ): GermanAudioIndexDto? {
@@ -457,6 +463,9 @@ class ToolsContentRepository(private val context: Context) {
      * bundle first, then a Range request, then the whole bundle
      * (kept locally so its other cases extract offline).
      */
+    // Guard-clause chain: local bundle, Range slice, whole
+    // bundle fallback — each exit sha256-verified or null.
+    @Suppress("CyclomaticComplexMethod", "ReturnCount")
     private suspend fun germanSliceBytes(
         index: GermanAudioIndexDto,
         entry: GermanAudioCaseDto

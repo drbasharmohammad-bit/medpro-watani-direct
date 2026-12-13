@@ -281,7 +281,7 @@ internal fun AudioQuestionSection(theme: NewToolTheme, game: AudioCaseGame) {
 
 @Composable
 // One cohesive Compose layout; splitting it would scatter one visual unit.
-@Suppress("LongParameterList", "LongMethod")
+@Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 private fun QuestionOptionCard(
     theme: NewToolTheme,
     game: AudioCaseGame,

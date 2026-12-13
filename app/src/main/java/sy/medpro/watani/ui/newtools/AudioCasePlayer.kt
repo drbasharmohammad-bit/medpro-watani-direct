@@ -1,3 +1,7 @@
+// Player + controller + waveform in one file on purpose;
+// waveform bar heights are a drawn silhouette, not logic.
+@file:Suppress("TooManyFunctions", "MagicNumber")
+
 package sy.medpro.watani.ui.newtools
 
 import android.content.Context
@@ -84,6 +88,7 @@ import sy.medpro.watani.ui.theme.MaroonInk
  * the narration either — audio-focus loss (a call) still
  * pauses through ExoPlayer's focus handling.
  */
+@Suppress("TopLevelPropertyNaming") // marker name is the rule's name
 internal const val audioKeepsPlayingOnScroll = true
 
 private const val SPEED_HALF = 0.5f

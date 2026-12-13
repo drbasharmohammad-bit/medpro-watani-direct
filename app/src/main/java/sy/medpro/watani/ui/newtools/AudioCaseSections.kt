@@ -145,7 +145,7 @@ private val STAGE_NODES = listOf(
  */
 @Composable
 // One cohesive Compose layout; splitting it would scatter one visual unit.
-@Suppress("LongMethod")
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 internal fun AudioStageThread(
     theme: NewToolTheme,
     game: AudioCaseGame

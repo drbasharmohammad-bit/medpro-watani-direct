@@ -391,10 +391,14 @@ object ToolsContent {
         length: Long,
         expectedSha256: String?
     ): ByteArray? {
-        if (offset < 0 || length <= 0 || offset + length > pack.size) return null
-        val slice = pack.copyOfRange(offset.toInt(), (offset + length).toInt())
-        if (expectedSha256 != null && sha256Hex(slice) != expectedSha256) return null
-        return slice
+        val slice = if (offset < 0 || length <= 0 || offset + length > pack.size) {
+            null
+        } else {
+            pack.copyOfRange(offset.toInt(), (offset + length).toInt())
+        }
+        return slice?.takeIf {
+            expectedSha256 == null || sha256Hex(it) == expectedSha256
+        }
     }
 
     fun sha256Hex(bytes: ByteArray): String {

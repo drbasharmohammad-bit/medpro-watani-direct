@@ -183,6 +183,9 @@ fun CasePlayerScreen(caseItem: ClinicalCaseDto, onBack: () -> Unit, german: Bool
 }
 
 @Composable
+// One screen: progress saving, German narration controller
+// (above the scroll container) and the section list.
+@Suppress("LongMethod")
 private fun CasePlayerContent(caseItem: ClinicalCaseDto, onBack: () -> Unit, german: Boolean) {
     val de = german
     BackHandler { onBack() }
