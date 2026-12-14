@@ -155,15 +155,15 @@ class CleanProofTest {
         composeRule.waitUntilAtLeastOneExists(hasText("الأدوات"), 10_000)
         composeRule.onNodeWithText("الأدوات").performClick()
         composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText("راحة العينين"))
-        composeRule.waitUntilAtLeastOneExists(hasText("راحة العينين"), 10_000)
-        composeRule.onNodeWithText("راحة العينين").assertIsDisplayed()
+            .performScrollToNode(hasText("حماية العين والوضعية"))
+        composeRule.waitUntilAtLeastOneExists(hasText("حماية العين والوضعية"), 10_000)
+        composeRule.onNodeWithText("حماية العين والوضعية").assertIsDisplayed()
         composeRule.onNodeWithText("الوضع الليلي").assertIsDisplayed()
-        // Eye rest, night mode, Girl — exactly three switches in
+        // Eye rest, night mode, Girl — exactly four switches in
         // the expanded Tools group, nothing else.
         val switchCount = composeRule.onAllNodes(isToggleable())
             .fetchSemanticsNodes().size
-        assertTrue("expected the three Tools switches", switchCount == 3)
+        assertTrue("expected the four Tools switches", switchCount == 4)
         shoot("clean_2_settings.png")
     }
 

@@ -128,7 +128,7 @@ class Release1281ProofTest {
                         girlMode = false,
                         onCloseDrawer = {},
                         onDrawerAction = { title ->
-                            if (title == "راحة العينين") {
+                            if (title == "حماية العين والوضعية") {
                                 EyeProtectionPrefs.setEnabled(
                                     instrumentation.targetContext,
                                     !EyeProtectionPrefs.isEnabled(instrumentation.targetContext)
@@ -157,16 +157,16 @@ class Release1281ProofTest {
         // is the fourth row of the group — scroll to it so its
         // Switch is composed and visible before the click.
         composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText("راحة العينين"))
-        composeRule.waitUntilAtLeastOneExists(hasText("راحة العينين"), 10_000)
-        composeRule.onNodeWithText("راحة العينين").assertIsDisplayed()
+            .performScrollToNode(hasText("حماية العين والوضعية"))
+        composeRule.waitUntilAtLeastOneExists(hasText("حماية العين والوضعية"), 10_000)
+        composeRule.onNodeWithText("حماية العين والوضعية").assertIsDisplayed()
         composeRule.onNodeWithText("الوضع الليلي").assertIsDisplayed()
         // The eye switch is the first toggleable in the expanded
         // Tools group (eye row, then night mode, then Girl —
-        // three switches).
+        // four switches).
         val switches = composeRule.onAllNodes(isToggleable())
         val switchCount = switches.fetchSemanticsNodes().size
-        assertTrue("expected the three Tools switches", switchCount == 3)
+        assertTrue("expected the four Tools switches", switchCount == 4)
         val eyeSwitch = switches[0]
         eyeSwitch.assertIsDisplayed()
         eyeSwitch.performClick()

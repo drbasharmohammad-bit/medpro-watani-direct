@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
  * Eye rest 20-20-20 (1.2.81): the toggle moved from the quiz top
  * bar to «الإشعارات والتذكير» and the reminder now runs app-wide.
  * These tests pin the contract both sides share: one pref key
- * (`eye_protection_enabled` in `watani_settings`), a 20-minute
+ * (`sensor_system_enabled` in `watani_settings`, the one sensor-system toggle), a 20-minute
  * trigger, and a 20-second break cycle the overlay drives.
  *
  * The break overlay itself is Compose (not unit-tested here); the
@@ -32,12 +32,14 @@ class EyeProtectionTest {
     @Before
     fun clearEyePref() {
         context.getSharedPreferences("watani_settings", Context.MODE_PRIVATE)
-            .edit().remove("eye_protection_enabled").commit()
+            .edit().remove("sensor_system_enabled").commit()
     }
 
     @Test
-    fun defaultsOff() {
-        assertFalse(EyeProtectionPrefs.isEnabled(context))
+    fun defaultsOnWithSensorSystem() {
+        // نظام الحساسات (2026-12-14): مفتاح واحد للنظام كله
+        // ومفعّل افتراضياً — استراحة العين تتبعه.
+        assertTrue(EyeProtectionPrefs.isEnabled(context))
     }
 
     @Test
@@ -48,13 +50,13 @@ class EyeProtectionTest {
         // this exact key — a raw read must see the same value.
         assertTrue(
             context.getSharedPreferences("watani_settings", Context.MODE_PRIVATE)
-                .getBoolean("eye_protection_enabled", false)
+                .getBoolean("sensor_system_enabled", false)
         )
         EyeProtectionPrefs.setEnabled(context, false)
         assertFalse(EyeProtectionPrefs.isEnabled(context))
         assertFalse(
             context.getSharedPreferences("watani_settings", Context.MODE_PRIVATE)
-                .getBoolean("eye_protection_enabled", true)
+                .getBoolean("sensor_system_enabled", true)
         )
     }
 

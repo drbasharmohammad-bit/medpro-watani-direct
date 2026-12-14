@@ -58,6 +58,7 @@ import sy.medpro.watani.data.safeOptionTexts
 import sy.medpro.watani.ui.explanation.explanationContentOf
 import sy.medpro.watani.ui.explanation.explanationKeyOf
 import sy.medpro.watani.ui.explanation.rememberExplanationState
+import sy.medpro.watani.ui.notify.SensorQuizSignal
 import sy.medpro.watani.ui.theme.GirlCelebrationPetals
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
@@ -118,6 +119,77 @@ fun QuizScreen(
         meta = QuizScreenMeta(sourcePath, subjectName),
         callbacks = QuizScreenCallbacks(onBack, onOpenConceptUnit, onRetrySection)
     )
+    ShakeReportHost(session, questions, QuizItemMeta(sourcePath, subjectName, title, ltr))
+}
+
+/**
+ * هزّ الهاتف أثناء سؤال (نظام الحساسات 2026-12-14): يفتح
+ * تأكيداً أولاً — لا بلاغ بالغلط أبداً — والتأكيد يفتح
+ * حوار الإبلاغ المعتاد للسؤال الظاهر الآن، وإرساله يبقى
+ * بيد الطالب وحده. كما يعلن لنظام الحساسات أن سؤالاً
+ * مفتوحاً حتى تُؤجَّل تنبيهات العين والوضعية لبعد الإجابة.
+ */
+@Composable
+private fun ShakeReportHost(
+    session: QuizSessionState,
+    questions: List<QuestionDto>,
+    meta: QuizItemMeta
+) {
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        SensorQuizSignal.quizVisible = true
+        onDispose { SensorQuizSignal.quizVisible = false }
+    }
+    val shakeRequests = SensorQuizSignal.shakeReportRequests
+    val initialRequests = remember { shakeRequests }
+    var confirmVisible by remember { mutableStateOf(false) }
+    var reportVisible by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(shakeRequests) {
+        if (shakeRequests > initialRequests && !confirmVisible && !reportVisible) {
+            confirmVisible = true
+        }
+    }
+    val currentIndex = session.lastVisibleQuestionKey
+        ?.let { session.keys.questionKeys.indexOf(it) }
+        ?.takeIf { it >= 0 }
+        ?: session.keys.displayOrder.firstOrNull()
+        ?: 0
+    val currentQuestion = questions.getOrNull(currentIndex)
+    if (confirmVisible && currentQuestion != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmVisible = false },
+            title = { Text("إبلاغ عن هذا السؤال؟", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+            text = {
+                Text(
+                    "هزّيت الموبايل — بدك تبلّغ عن السؤال الظاهر الآن؟ " +
+                        "ما بينبعت شي إلا إذا أكّدت وأرسلت بنفسك.",
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = { confirmVisible = false; reportVisible = true }
+                ) { Text("إبلاغ") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = { confirmVisible = false }
+                ) { Text("إلغاء") }
+            }
+        )
+    }
+    if (reportVisible && currentQuestion != null) {
+        QuestionReportDialog(
+            feedback = questionFeedbackContextOf(
+                currentQuestion,
+                currentIndex,
+                meta,
+                sy.medpro.watani.data.ShareLinks.subjectLabel(
+                    meta.subjectName, meta.sourcePath, meta.title
+                )
+            ),
+            onDismiss = { reportVisible = false }
+        )
+    }
 }
 
 /**

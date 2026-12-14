@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Widgets
@@ -96,8 +97,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import sy.medpro.watani.ICON_RASTER_SIZE_PX
 import sy.medpro.watani.Z_INDEX_LAYER_PANEL
 import sy.medpro.watani.ui.drawerWidth
-import sy.medpro.watani.ui.notify.rememberEyeProtectionEnabled
-import sy.medpro.watani.ui.notify.rememberProximityGuardEnabled
+import sy.medpro.watani.ui.notify.rememberSensorSystemEnabled
+import sy.medpro.watani.ui.notify.rememberWrongAnswerHapticEnabled
 import sy.medpro.watani.ui.theme.GirlAccent
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
@@ -276,8 +277,8 @@ internal val drawerGroups = listOf(
         "مركز الإعلانات",
         "الإشعارات والتذكير",
         "إعدادات الويدجت",
-        "راحة العينين",
-        "تنبيه قرب الموبايل",
+        "حماية العين والوضعية",
+        "اهتزاز عند الخطأ",
         "الوضع الليلي",
         "Girl"
     ),
@@ -428,8 +429,8 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "الإشعارات والتذكير" to Icons.Default.Notifications,
     "إعدادات الويدجت" to Icons.Default.Widgets,
     "الوضع الليلي" to Icons.Default.DarkMode,
-    "راحة العينين" to Icons.Default.Visibility,
-    "تنبيه قرب الموبايل" to Icons.Default.Visibility,
+    "حماية العين والوضعية" to Icons.Default.Visibility,
+    "اهتزاز عند الخطأ" to Icons.Default.Vibration,
     "Girl" to Icons.Default.LocalFlorist,
     "التواصل" to Icons.Default.SupportAgent,
     "محطات OSCE" to Icons.Default.MedicalServices,
@@ -468,22 +469,22 @@ internal fun DrawerItemBadge(
                 )
             }
         }
-        "راحة العينين" -> {
+        "حماية العين والوضعية" -> {
             {
-                val eyeEnabled = rememberEyeProtectionEnabled()
+                val sensorEnabled = rememberSensorSystemEnabled()
                 Switch(
-                    checked = eyeEnabled,
-                    onCheckedChange = { onDrawerAction("راحة العينين") },
+                    checked = sensorEnabled,
+                    onCheckedChange = { onDrawerAction("حماية العين والوضعية") },
                     colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
                 )
             }
         }
-        "تنبيه قرب الموبايل" -> {
+        "اهتزاز عند الخطأ" -> {
             {
-                val proximityEnabled = rememberProximityGuardEnabled()
+                val hapticEnabled = rememberWrongAnswerHapticEnabled()
                 Switch(
-                    checked = proximityEnabled,
-                    onCheckedChange = { onDrawerAction("تنبيه قرب الموبايل") },
+                    checked = hapticEnabled,
+                    onCheckedChange = { onDrawerAction("اهتزاز عند الخطأ") },
                     colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
                 )
             }

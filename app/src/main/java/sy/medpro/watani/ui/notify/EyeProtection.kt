@@ -48,12 +48,15 @@ import sy.medpro.watani.ui.theme.brandInk
 // SharedPreferences file shared with the app settings (theme
 // state in MainActivity already uses it); the key is unique.
 private const val EYE_PROTECTION_PREFS_NAME = "watani_settings"
-private const val EYE_PROTECTION_ENABLED_KEY = "eye_protection_enabled"
+// نظام الحساسات (2026-12-14): مفتاح واحد للنظام كله —
+// استراحة العين تتبع مفتاح النظام نفسه، لا مفتاحاً منفصلاً.
+private const val EYE_PROTECTION_ENABLED_KEY = "sensor_system_enabled"
 
 // 20 minutes between breaks; 20 seconds per break.
 internal const val EYE_BREAK_INTERVAL_MILLIS = 20L * 60L * 1000L
 internal const val EYE_BREAK_SECONDS = 20
 private const val EYE_BREAK_TICK_MILLIS = 1000L
+private const val EYE_BREAK_DEFER_MAX_MILLIS = 5L * 60L * 1000L
 
 /**
  * The ONE source of truth for the eye-rest toggle: the same
@@ -64,14 +67,10 @@ private const val EYE_BREAK_TICK_MILLIS = 1000L
  */
 internal object EyeProtectionPrefs {
     fun isEnabled(context: Context): Boolean =
-        context.getSharedPreferences(EYE_PROTECTION_PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(EYE_PROTECTION_ENABLED_KEY, false)
+        SensorSystemPrefs.isEnabled(context)
 
     fun setEnabled(context: Context, enabled: Boolean) {
-        context.getSharedPreferences(EYE_PROTECTION_PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(EYE_PROTECTION_ENABLED_KEY, enabled)
-            .apply()
+        SensorSystemPrefs.setEnabled(context, enabled)
     }
 }
 
@@ -189,6 +188,19 @@ internal fun EyeProtectionEffect(state: EyeProtectionState) {
         if (!state.isEnabled) return@LaunchedEffect
         while (true) {
             delay(EYE_BREAK_INTERVAL_MILLIS)
+            // لا مقاطعة أثناء الإجابة (2026-12-14): أثناء سؤال
+            // مفتوح تُؤجَّل الاستراحة حتى يُجاب عنه، وبحد أقصى
+            // خمس دقائق ثم تُتخطى هذه الدورة بهدوء.
+            val dueAt = android.os.SystemClock.elapsedRealtime()
+            var waitedMillis = 0L
+            while (SensorQuizSignal.quizVisible &&
+                SensorQuizSignal.lastAnswerAtMillis <= dueAt &&
+                waitedMillis < EYE_BREAK_DEFER_MAX_MILLIS
+            ) {
+                delay(EYE_BREAK_TICK_MILLIS)
+                waitedMillis += EYE_BREAK_TICK_MILLIS
+            }
+            if (waitedMillis >= EYE_BREAK_DEFER_MAX_MILLIS) continue
             state.showBreak()
             while (state.secondsLeft > 0) {
                 delay(EYE_BREAK_TICK_MILLIS)

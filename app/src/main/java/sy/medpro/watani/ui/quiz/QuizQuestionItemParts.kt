@@ -32,6 +32,8 @@ import sy.medpro.watani.data.safeOptionTexts
 import sy.medpro.watani.data.findConceptUnit
 import sy.medpro.watani.data.getCorrectIndices
 import sy.medpro.watani.ui.explanation.explanationKeyOf
+import sy.medpro.watani.ui.notify.SensorQuizSignal
+import sy.medpro.watani.ui.notify.SensorSystemPrefs
 
 /**
  * Batch 5.4: the per-question lazy item of QuizScreen, its tap
@@ -325,6 +327,7 @@ internal fun QuizQuestionItemBody(
 ) {
     val question = args.question
     val index = args.index
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column {
         if (locals.spanStart != null) {
             DawraSectionHeader(
@@ -338,15 +341,8 @@ internal fun QuizQuestionItemBody(
         // (explanationKeyOf); a question with neither id nor qid
         // falls back to the sitting-stable key the vault uses, so
         // a report is never dropped for a missing id.
-        val feedbackContext = QuestionFeedbackContext(
-            questionKey = explanationKeyOf(question.id, question.qid)
-                ?: "${meta.title}_${index + 1}",
-            questionId = question.id ?: question.qid?.toString() ?: "",
-            sourcePath = meta.sourcePath ?: "",
-            subject = locals.cardSubjectLabel,
-            title = meta.title,
-            questionTextSnippet = question.text?.take(QUESTION_REPORT_SNIPPET_MAX_CHARS) ?: "",
-            ltr = meta.ltr
+        val feedbackContext = questionFeedbackContextOf(
+            question, index, meta, locals.cardSubjectLabel
         )
         QuestionCard(
             questionNumber = args.displayPosition + 1,
@@ -368,6 +364,18 @@ internal fun QuizQuestionItemBody(
                 toggleQuizRuleOut(session, index, locals.selectedOption != null, optIdx)
             },
             onOptionSelected = { optionIndex ->
+                // نظام الحساسات (2026-12-14): إشارة إجابة لتحرير
+                // التنبيهات المؤجلة، واهتزاز خفيف عند الخطأ
+                // بمفتاحه المستقل — لمس الجهاز نفسه، بلا إذن.
+                SensorQuizSignal.noteAnswer()
+                if (locals.correctIndices.isNotEmpty() &&
+                    optionIndex !in locals.correctIndices &&
+                    SensorSystemPrefs.isWrongAnswerHapticEnabled(session.core.context)
+                ) {
+                    haptic.performHapticFeedback(
+                        androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
+                    )
+                }
                 handleQuizOptionTap(
                     session,
                     QuizTapArgs(question, index, locals.options, locals.correctIndices),
@@ -379,3 +387,24 @@ internal fun QuizQuestionItemBody(
         )
     }
 }
+
+
+/**
+ * سياق إبلاغ السؤال — واحد لزر الإبلاغ ولهزّ الهاتف
+ * (نظام الحساسات 2026-12-14) حتى لا يفترق المساران.
+ */
+internal fun questionFeedbackContextOf(
+    question: QuestionDto,
+    index: Int,
+    meta: QuizItemMeta,
+    cardSubjectLabel: String
+): QuestionFeedbackContext = QuestionFeedbackContext(
+    questionKey = explanationKeyOf(question.id, question.qid)
+        ?: "${meta.title}_${index + 1}",
+    questionId = question.id ?: question.qid?.toString() ?: "",
+    sourcePath = meta.sourcePath ?: "",
+    subject = cardSubjectLabel,
+    title = meta.title,
+    questionTextSnippet = question.text?.take(QUESTION_REPORT_SNIPPET_MAX_CHARS) ?: "",
+    ltr = meta.ltr
+)

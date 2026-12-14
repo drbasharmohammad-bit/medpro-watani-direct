@@ -81,7 +81,7 @@ import sy.medpro.watani.ui.host.rememberMaintenance
 import sy.medpro.watani.ui.host.rememberUpdateRequired
 import sy.medpro.watani.ui.host.drawerGroups
 import sy.medpro.watani.ui.notify.EyeProtectionAppHost
-import sy.medpro.watani.ui.notify.ProximityEyeGuardHost
+import sy.medpro.watani.ui.notify.SensorSystemHost
 import sy.medpro.watani.ui.hideTopBarForWidth
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.theme.WataniTheme
@@ -799,7 +799,7 @@ class MainActivity : ComponentActivity() {
                                         uiState.currentTab != AppTab.LEADERBOARD) ||
                                     drawerScreen in drawerGroups.first().second
                                 )
-                            ProximityEyeGuardHost(studyActive = proximityStudyActive)
+                            SensorSystemHost(studyActive = proximityStudyActive)
                         }
                     }
                     GateDialogHost(gateDialogMessage ?: uiState.gateMessage, gateDialogActions)

@@ -4,8 +4,7 @@ import android.content.Context
 import android.widget.Toast
 import com.google.firebase.auth.FirebaseAuth
 import sy.medpro.watani.notify.ReminderScheduler
-import sy.medpro.watani.ui.notify.EyeProtectionPrefs
-import sy.medpro.watani.ui.notify.ProximityEyeGuardPrefs
+import sy.medpro.watani.ui.notify.SensorSystemPrefs
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.viewmodel.AppTab
 import sy.medpro.watani.ui.viewmodel.MainViewModel
@@ -28,38 +27,29 @@ internal fun drawerTitleAction(
         deps.applyThemeMode(
             if (themeMode == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK
         )
-    } else if (title == "راحة العينين") {
-        // راحة العينين 20-20-20 (1.2.81، بأمر الدكتور — مكانها في
-        // «الإشعارات والتذكير» كان خطأ): مفتاح مباشر في مجموعة
-        // «الأدوات» فوق «الوضع الليلي» — يبدّل نفس مفتاح
-        // eye_protection_enabled الذي يقرأه التذكير على مستوى
-        // التطبيق، والدرج يبقى مفتوحًا ليرى الطالب أثر التبديل فورًا.
-        EyeProtectionPrefs.setEnabled(
-            context,
-            !EyeProtectionPrefs.isEnabled(context)
-        )
-    } else if (title == "تنبيه قرب الموبايل") {
-        // تنبيه قرب الموبايل بحسّاس القرب (أمر المالك
-        // 2026-12-14): مفتاح مباشر بجانب «راحة العينين».
-        // جهاز بلا حسّاس قرب: لا تفعيل وهمي — رسالة صريحة
-        // والمفتاح يبقى مطفأً.
-        val target = !ProximityEyeGuardPrefs.isEnabled(context)
-        if (target && !ProximityEyeGuardPrefs.hasProximitySensor(context)) {
-            Toast.makeText(
-                context,
-                "جهازك ما فيه حسّاس قرب، فهالتنبيه ما بيشتغل عليه",
-                Toast.LENGTH_LONG
-            ).show()
-        } else {
-            ProximityEyeGuardPrefs.setEnabled(context, target)
-            if (target) {
-                Toast.makeText(
-                    context,
-                    "اشتغل: إذا قرّب الموبايل كتير من وجهك وأنت تدرس، مننبّهك بلطف",
-                    Toast.LENGTH_LONG
-                ).show()
+    } else if (title == "حماية العين والوضعية") {
+        // نظام الحساسات (أمر المالك 2026-12-14): مفتاح واحد
+        // للنظام كله — حماية العين (قرب + استراحة)، وضعية
+        // الرقبة، والهزّ للإبلاغ. بلا كاميرا وبلا مايك وبلا
+        // أذونات. جهاز بلا حسّاس قرب: الباقي يعمل، ويُقال
+        // ذلك بصراحة بدل وعد كاذب بتنبيه القرب.
+        val target = !SensorSystemPrefs.isEnabled(context)
+        SensorSystemPrefs.setEnabled(context, target)
+        if (target) {
+            val message = if (SensorSystemPrefs.hasProximitySensor(context)) {
+                "اشتغل نظام الحساسات: حماية عين ووضعية رقبة وهزّ للإبلاغ عن سؤال"
+            } else {
+                "اشتغل، بس جهازك ما فيه حسّاس قرب فتنبيه القرب وحده ما بيشتغل عليه"
             }
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }
+    } else if (title == "اهتزاز عند الخطأ") {
+        // اهتزاز خفيف عند إجابة خاطئة — مفتاحه مستقل وحده
+        // عن نظام الحساسات (أمر المالك 2026-12-14).
+        SensorSystemPrefs.setWrongAnswerHapticEnabled(
+            context,
+            !SensorSystemPrefs.isWrongAnswerHapticEnabled(context)
+        )
     } else if (title == "Girl") {
         // وضع «Girl» (1.2.66): طبقة مظهر
         // وردية — تبديل فوري وقابل للعكس من
