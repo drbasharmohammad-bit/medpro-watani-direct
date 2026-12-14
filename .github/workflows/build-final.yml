@@ -38,6 +38,11 @@ name: Build Watani Final APK
 
 on:
   workflow_dispatch:
+    inputs:
+      only_build:
+        description: 'Build job only (skip emulator jobs; avoids Maven 429 from 16 parallel jobs)'
+        type: boolean
+        default: false
   push:
     branches: [main, feature/home-package, feature/pdfium-reader, feature/flexibility-courses, feature/reader-crash-fix, feature/bidi-subtitle-fix, feature/davidson-course, feature/private-update]
 
@@ -335,6 +340,7 @@ jobs:
           retention-days: 14
   emulator-reader:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -402,6 +408,7 @@ jobs:
   # الوطني — واللقطات الثلاث هي أرتيفاكت الإثبات البصري.
   emulator-bidi:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -457,6 +464,7 @@ jobs:
   # البصري المرفق بسجل الإصدار.
   emulator-1281:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -512,6 +520,7 @@ jobs:
   # أرتيفاكت الإثبات البصري المرفق بسجل الإصدار.
   emulator-dark:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -561,6 +570,7 @@ jobs:
 
   emulator-theme:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -610,6 +620,7 @@ jobs:
 
   emulator-girl:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     # Wave-5: run 47103375266 — the proof itself PASSED at 12:19:41
     # (OK (5 tests), all 6 screenshots pulled), but qemu survived the
     # action's `adb emu kill` and the step waited on the process
@@ -689,6 +700,7 @@ jobs:
           retention-days: 14
   emulator-clean:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     # Wave-5: run 47103375266 — the proof itself PASSED at 12:19:41
     # (OK (5 tests), all 6 screenshots pulled), but qemu survived the
     # action's `adb emu kill` and the step waited on the process
@@ -768,6 +780,7 @@ jobs:
           retention-days: 14
   emulator-seasonal:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -845,6 +858,7 @@ jobs:
           retention-days: 14
   emulator-1271:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -924,6 +938,7 @@ jobs:
           retention-days: 14
   emulator-1272:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -996,6 +1011,7 @@ jobs:
           retention-days: 14
   emulator-tablet:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -1045,6 +1061,7 @@ jobs:
 
   emulator-audio:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -1094,6 +1111,7 @@ jobs:
 
   emulator-audio-tablet:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -1143,6 +1161,7 @@ jobs:
 
   emulator-minsdk:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     # Wave-5 (2026-12-03): 20 -> 30. The job's healthy duration is
     # ~6 min (measured on runs 47140029284/47146603340/47155676739),
     # but the API-24 emulator boot stalled past the full 20m cap
@@ -1203,6 +1222,7 @@ jobs:
 
   emulator-clip:
     runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
     timeout-minutes: 20
     steps:
       - name: Checkout
