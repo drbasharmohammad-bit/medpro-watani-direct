@@ -147,7 +147,13 @@ object MeedoReactions {
                 level = draft.level,
                 line = draft.line,
                 clip = draft.clip,
-                effect = meedoActingEffect(draft.line.masculine, draft.effect),
+                // JOY beyond ten is pure spin/jump/sparkle — the
+                // acting override must not replace it (e.g. عيوني).
+                effect = if (draft.category == MeedoCategory.JOY) {
+                    draft.effect
+                } else {
+                    meedoActingEffect(draft.line.masculine, draft.effect)
+                },
                 state = draft.state
             )
         }

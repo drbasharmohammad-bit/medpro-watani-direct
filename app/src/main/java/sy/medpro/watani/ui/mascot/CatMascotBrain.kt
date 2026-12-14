@@ -161,10 +161,12 @@ class CatMascotBrain {
                         comeback -> picker.pick(
                             MeedoReactions.pool(MeedoCategory.SUPPORT, 1)
                         )
-                        achievementMilestone() ->
-                            picker.pick(MeedoReactions.pool(MeedoCategory.ACHIEVEMENT, 1))
+                        // Beyond ten: pure joy scenes, even when a
+                        // session milestone lands inside the streak.
                         correctStreak > 10 ->
                             picker.pick(MeedoReactions.pool(MeedoCategory.JOY, 1))
+                        achievementMilestone() ->
+                            picker.pick(MeedoReactions.pool(MeedoCategory.ACHIEVEMENT, 1))
                         else -> picker.pick(
                             MeedoReactions.pool(
                                 MeedoCategory.CORRECT_STREAK, correctStreak

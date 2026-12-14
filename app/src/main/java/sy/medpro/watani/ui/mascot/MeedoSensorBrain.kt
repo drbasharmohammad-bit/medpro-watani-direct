@@ -366,6 +366,9 @@ class MeedoSensorBrain {
             return null
         }
         if (!plugged) {
+            // Quick plug/unplug cycling is cooled down from the
+            // unplug moment, so a replug seconds later stays silent.
+            if (wasPlugged) lastChargingReactionAtMs = nowMs
             wasPlugged = false
             fullAnnounced = false
             return null
