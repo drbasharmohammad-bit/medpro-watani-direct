@@ -97,6 +97,7 @@ import sy.medpro.watani.ICON_RASTER_SIZE_PX
 import sy.medpro.watani.Z_INDEX_LAYER_PANEL
 import sy.medpro.watani.ui.drawerWidth
 import sy.medpro.watani.ui.notify.rememberEyeProtectionEnabled
+import sy.medpro.watani.ui.notify.rememberProximityGuardEnabled
 import sy.medpro.watani.ui.theme.GirlAccent
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
@@ -276,6 +277,7 @@ internal val drawerGroups = listOf(
         "الإشعارات والتذكير",
         "إعدادات الويدجت",
         "راحة العينين",
+        "تنبيه قرب الموبايل",
         "الوضع الليلي",
         "Girl"
     ),
@@ -427,6 +429,7 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "إعدادات الويدجت" to Icons.Default.Widgets,
     "الوضع الليلي" to Icons.Default.DarkMode,
     "راحة العينين" to Icons.Default.Visibility,
+    "تنبيه قرب الموبايل" to Icons.Default.Visibility,
     "Girl" to Icons.Default.LocalFlorist,
     "التواصل" to Icons.Default.SupportAgent,
     "محطات OSCE" to Icons.Default.MedicalServices,
@@ -471,6 +474,16 @@ internal fun DrawerItemBadge(
                 Switch(
                     checked = eyeEnabled,
                     onCheckedChange = { onDrawerAction("راحة العينين") },
+                    colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
+                )
+            }
+        }
+        "تنبيه قرب الموبايل" -> {
+            {
+                val proximityEnabled = rememberProximityGuardEnabled()
+                Switch(
+                    checked = proximityEnabled,
+                    onCheckedChange = { onDrawerAction("تنبيه قرب الموبايل") },
                     colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
                 )
             }

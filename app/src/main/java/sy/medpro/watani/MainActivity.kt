@@ -79,7 +79,9 @@ import sy.medpro.watani.ui.host.applySeasonalWindowEntry
 import sy.medpro.watani.ui.host.drawerTitleAction
 import sy.medpro.watani.ui.host.rememberMaintenance
 import sy.medpro.watani.ui.host.rememberUpdateRequired
+import sy.medpro.watani.ui.host.drawerGroups
 import sy.medpro.watani.ui.notify.EyeProtectionAppHost
+import sy.medpro.watani.ui.notify.ProximityEyeGuardHost
 import sy.medpro.watani.ui.hideTopBarForWidth
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.theme.WataniTheme
@@ -783,6 +785,21 @@ class MainActivity : ComponentActivity() {
                             // فيغطي الدرج والشريط العلوي والمحتوى معًا،
                             // وين ما كان الطالب.
                             EyeProtectionAppHost()
+                            // تنبيه قرب الموبايل بحسّاس القرب (أمر
+                            // المالك 2026-12-14): الحساس يُسجَّل فقط
+                            // أثناء الدراسة/حل الأسئلة والدرج مغلق —
+                            // شاشات التفاصيل (أسئلة/حالات/دروس)، أو
+                            // تبويبات الدراسة، أو شاشات مجموعة
+                            // «الدراسة» من الدرج. الرئيسية والصدارة
+                            // وشاشات الحساب: لا تسجيل أصلاً.
+                            val proximityStudyActive = !drawerOpen && (
+                                uiState.screenState !is ScreenState.Home ||
+                                    (drawerScreen == null &&
+                                        uiState.currentTab != AppTab.HOME &&
+                                        uiState.currentTab != AppTab.LEADERBOARD) ||
+                                    drawerScreen in drawerGroups.first().second
+                                )
+                            ProximityEyeGuardHost(studyActive = proximityStudyActive)
                         }
                     }
                     GateDialogHost(gateDialogMessage ?: uiState.gateMessage, gateDialogActions)

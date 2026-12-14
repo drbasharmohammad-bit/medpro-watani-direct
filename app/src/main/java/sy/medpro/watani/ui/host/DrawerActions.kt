@@ -1,9 +1,11 @@
 package sy.medpro.watani.ui.host
 
 import android.content.Context
+import android.widget.Toast
 import com.google.firebase.auth.FirebaseAuth
 import sy.medpro.watani.notify.ReminderScheduler
 import sy.medpro.watani.ui.notify.EyeProtectionPrefs
+import sy.medpro.watani.ui.notify.ProximityEyeGuardPrefs
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.viewmodel.AppTab
 import sy.medpro.watani.ui.viewmodel.MainViewModel
@@ -36,6 +38,28 @@ internal fun drawerTitleAction(
             context,
             !EyeProtectionPrefs.isEnabled(context)
         )
+    } else if (title == "تنبيه قرب الموبايل") {
+        // تنبيه قرب الموبايل بحسّاس القرب (أمر المالك
+        // 2026-12-14): مفتاح مباشر بجانب «راحة العينين».
+        // جهاز بلا حسّاس قرب: لا تفعيل وهمي — رسالة صريحة
+        // والمفتاح يبقى مطفأً.
+        val target = !ProximityEyeGuardPrefs.isEnabled(context)
+        if (target && !ProximityEyeGuardPrefs.hasProximitySensor(context)) {
+            Toast.makeText(
+                context,
+                "جهازك ما فيه حسّاس قرب، فهالتنبيه ما بيشتغل عليه",
+                Toast.LENGTH_LONG
+            ).show()
+        } else {
+            ProximityEyeGuardPrefs.setEnabled(context, target)
+            if (target) {
+                Toast.makeText(
+                    context,
+                    "اشتغل: إذا قرّب الموبايل كتير من وجهك وأنت تدرس، مننبّهك بلطف",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     } else if (title == "Girl") {
         // وضع «Girl» (1.2.66): طبقة مظهر
         // وردية — تبديل فوري وقابل للعكس من
