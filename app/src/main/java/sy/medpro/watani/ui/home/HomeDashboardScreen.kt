@@ -111,8 +111,6 @@ fun HomeDashboardScreen(
         sy.medpro.watani.notify.StudyNotifications.refreshCountdownCard(context)
     }
 
-    val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
-
     // Girl mode (1.2.66): the falling petals live ONLY on this home
     // dashboard (the doctor's scope — they stop on every study
     // screen because this composable exists nowhere else).
