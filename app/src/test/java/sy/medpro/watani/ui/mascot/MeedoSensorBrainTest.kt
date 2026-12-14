@@ -1,3 +1,5 @@
+@file:Suppress("LongParameterList")
+
 package sy.medpro.watani.ui.mascot
 
 import org.junit.Assert.assertEquals

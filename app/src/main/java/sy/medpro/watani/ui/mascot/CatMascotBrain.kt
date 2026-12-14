@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber", "ReturnCount")
+@file:Suppress("MagicNumber", "ReturnCount", "LongMethod", "CyclomaticComplexMethod")
 
 package sy.medpro.watani.ui.mascot
 

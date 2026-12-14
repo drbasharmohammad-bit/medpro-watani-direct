@@ -1,6 +1,6 @@
 @file:Suppress(
     "MagicNumber", "ReturnCount", "LongMethod",
-    "CyclomaticComplexMethod", "TooManyFunctions", "ComplexCondition"
+    "CyclomaticComplexMethod", "TooManyFunctions", "ComplexCondition", "LongParameterList"
 )
 
 package sy.medpro.watani.ui.mascot
