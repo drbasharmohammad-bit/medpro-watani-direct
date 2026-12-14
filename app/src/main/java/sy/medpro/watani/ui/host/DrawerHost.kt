@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Biotech
 import androidx.compose.material.icons.filled.Book
@@ -71,8 +70,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -279,7 +276,6 @@ internal val drawerGroups = listOf(
         "الإشعارات والتذكير",
         "إعدادات الويدجت",
         "راحة العينين",
-        "ميدو",
         "الوضع الليلي",
         "Girl"
     ),
@@ -431,7 +427,6 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "إعدادات الويدجت" to Icons.Default.Widgets,
     "الوضع الليلي" to Icons.Default.DarkMode,
     "راحة العينين" to Icons.Default.Visibility,
-    "ميدو" to Icons.Default.Pets,
     "Girl" to Icons.Default.LocalFlorist,
     "التواصل" to Icons.Default.SupportAgent,
     "محطات OSCE" to Icons.Default.MedicalServices,
@@ -477,25 +472,6 @@ internal fun DrawerItemBadge(
                     checked = eyeEnabled,
                     onCheckedChange = { onDrawerAction("راحة العينين") },
                     colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
-                )
-            }
-        }
-        "ميدو" -> {
-            {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                LaunchedEffect(Unit) {
-                    sy.medpro.watani.ui.mascot.CatMascotPrefs.ensureLoaded(context)
-                }
-                val catEnabled by sy.medpro.watani.ui.mascot.CatMascotPrefs.enabled
-                    .collectAsState()
-                Switch(
-                    checked = catEnabled,
-                    onCheckedChange = {
-                        sy.medpro.watani.ui.mascot.CatMascotPrefs.setEnabled(context, it)
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.primary
-                    )
                 )
             }
         }

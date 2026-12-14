@@ -162,11 +162,11 @@ class Release1281ProofTest {
         composeRule.onNodeWithText("راحة العينين").assertIsDisplayed()
         composeRule.onNodeWithText("الوضع الليلي").assertIsDisplayed()
         // The eye switch is the first toggleable in the expanded
-        // Tools group (eye row, then the opt-in cat mascot, then
-        // night mode, then Girl — four switches since the mascot).
+        // Tools group (eye row, then night mode, then Girl —
+        // three switches).
         val switches = composeRule.onAllNodes(isToggleable())
         val switchCount = switches.fetchSemanticsNodes().size
-        assertTrue("expected the four Tools switches", switchCount == 4)
+        assertTrue("expected the three Tools switches", switchCount == 3)
         val eyeSwitch = switches[0]
         eyeSwitch.assertIsDisplayed()
         eyeSwitch.performClick()

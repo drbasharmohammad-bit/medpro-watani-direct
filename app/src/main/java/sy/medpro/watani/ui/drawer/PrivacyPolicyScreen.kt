@@ -99,11 +99,6 @@ fun PrivacyPolicyScreen(onBack: () -> Unit, anchorPart: Int = -1) {
                 items(blocks) { block ->
                     PolicyBlockView(block)
                 }
-                item {
-                    sy.medpro.watani.ui.mascot.CatMascotCredits(
-                        modifier = Modifier.padding(top = 24.dp, bottom = 12.dp)
-                    )
-                }
             }
         }
     }

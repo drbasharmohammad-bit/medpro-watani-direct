@@ -225,14 +225,6 @@ fun HomeDashboardScreen(
             )
         }
 
-        // ميدو on the home page with the study-day streak (owner
-        // order 2026-12-13): consecutive days from the existing
-        // local daily-activity record; her smile and excitement
-        // grow with the run. Renders nothing when turned off.
-        item {
-            sy.medpro.watani.ui.mascot.MeedoStreakCard(dailyActivity = stats.dailyActivity)
-        }
-
         // Owner order 2026-12-13: the «جاهزيتك للامتحان الوطني»
         // card is removed from home entirely; countdown stands alone.
         item { countdownSlot() }
@@ -389,47 +381,12 @@ private fun HomeSupportCard(
                 HomeSupportActions(supportMessage, supportIsFavorite, onNextMessage)
             }
             Spacer(modifier = Modifier.height(8.dp))
-            // ميدو says the support message herself, in her speech
-            // bubble (owner order); plain text only when the
-            // student turned her off in Settings.
-            if (sy.medpro.watani.ui.mascot.meedoEnabled()) {
-                MeedoSupportMessage(supportMessage.text)
-            } else {
-                Text(
-                    text = supportMessage.text,
-                    fontFamily = ThmanyahFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
-                    lineHeight = 26.sp
-                )
-            }
-        }
-    }
-}
-
-/** ميدو saying the support message in her bubble, beside her figure. */
-@Composable
-private fun MeedoSupportMessage(text: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        sy.medpro.watani.ui.mascot.MeedoSupportFigure()
-        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = sy.medpro.watani.ui.mascot.CatMascotBrain.supportHeader(
-                    sy.medpro.watani.ui.mascot.meedoFeminine()
-                ),
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
-                color = brandInk()
-            )
-            Text(
-                text = text,
+                text = supportMessage.text,
                 fontFamily = ThmanyahFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                lineHeight = 24.sp
+                fontSize = 17.sp,
+                lineHeight = 26.sp
             )
         }
     }

@@ -4,11 +4,6 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- ميدو (2026-12-13): short error pulse + hug purr. Normal
-         install-time permission, never prompts; silent when ميدو is
-         off or reduced motion is on. Her sensors (accelerometer,
-         light, proximity, battery) need no permission at all. -->
-    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 1.2.74: question voice notes — the student records a short
          voice note on a question (max 2 minutes). Requested at

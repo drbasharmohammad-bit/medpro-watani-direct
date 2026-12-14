@@ -166,13 +166,6 @@ android {
     resources {
       excludes += "org/bouncycastle/pqc/**"
     }
-    // ميدو Rive runtime: student phones are ARM and CI emulators
-    // are x86_64, so the 32-bit x86 Rive native libs (~2.0MB
-    // compressed) never ship in the universal APK.
-    jniLibs {
-      excludes += "lib/x86/librive-android.so"
-      excludes += "lib/x86/libc++_shared.so"
-    }
   }
 
   // 1.2.70 Z3 (mechanism corrected during the release run): PDFBox's
@@ -264,7 +257,6 @@ dependencies {
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.moshi.kotlin)
   implementation(libs.lottie.compose)
-  implementation(libs.rive.android)
   implementation(libs.okhttp)
   implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)

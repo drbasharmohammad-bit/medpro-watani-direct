@@ -282,9 +282,6 @@ internal fun QuizTimerEffect(session: QuizSessionState, questions: List<Question
     LaunchedEffect(session.selectedAnswers.size) {
         session.activeQuestionTimerSeconds = 0
         if (questions.isNotEmpty() && session.selectedAnswers.size == questions.size) {
-            // ميدو's session-end scene (brain stays silent when the
-            // sitting was merely reopened already finished).
-            sy.medpro.watani.ui.mascot.CatMascotEvents.sessionEnded()
             val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
             if (user != null) {
                 scope.launch(Dispatchers.IO) {

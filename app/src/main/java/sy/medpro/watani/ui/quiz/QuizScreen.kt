@@ -107,9 +107,6 @@ fun QuizScreen(
     QuizScrollPositionEffect(session)
     QuizPersistEffect(session)
     QuizTimerEffect(session, questions)
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        sy.medpro.watani.ui.mascot.CatMascotEvents.sessionStarted()
-    }
     QuizExitSyncEffect(session)
     // 1.2.81: راحة العينين انتقلت إلى الإعدادات («الإشعارات
     // والتذكير») وتشتغل على مستوى التطبيق كله من MainActivity —

@@ -181,7 +181,7 @@ internal fun MyDayGoalsCardBody(
                 // Compact by default (owner order 2026-12-13): the
                 // written-goals editor and focus line only take
                 // space when expanded by tap — no fixed reserved
-                // block, and no ميدو inside this card.
+                // block inside this card.
                 if (state.expanded) {
                     Spacer(modifier = Modifier.height(10.dp))
                     GoalItemsSection(

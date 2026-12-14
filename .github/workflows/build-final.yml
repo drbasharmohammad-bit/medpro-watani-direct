@@ -687,13 +687,13 @@ jobs:
           path: flake-attempts.txt
           if-no-files-found: ignore
           retention-days: 14
-  emulator-meedo:
+  emulator-clean:
     runs-on: ubuntu-24.04
     # Wave-5: run 47103375266 — the proof itself PASSED at 12:19:41
     # (OK (5 tests), all 6 screenshots pulled), but qemu survived the
     # action's `adb emu kill` and the step waited on the process
     # until the 20m job timeout cancelled it (qemu/netsimd/crashpad
-    # orphans killed by job cleanup). The meedo script force-kills
+    # orphans killed by job cleanup). The clean script force-kills
     # the emulator processes before exiting; 30m is headroom for slow
     # boots alongside that cure.
     timeout-minutes: 30
@@ -712,7 +712,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Assemble debug + androidTest APKs (meedo runner assumes prebuilt APKs)
+      - name: Assemble debug + androidTest APKs (clean runner assumes prebuilt APKs)
         env:
           WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
           WATANI_KEY_ALIAS: watani
@@ -727,7 +727,7 @@ jobs:
           if [ -z "$ok" ]; then echo "gradle-step assemble-debug attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; echo "ERROR: assemble failed after retries" >&2; exit 1; fi
           echo "gradle-step assemble-debug attempts=$attempt result=pass" >> "$GITHUB_WORKSPACE/flake-attempts.txt"
 
-      - name: Meedo proof test on emulator (streak, bubble, correct, wrong, settings, girl mode)
+      - name: Clean proof test on emulator (home, settings tools, question, focus history)
         uses: reactivecircus/android-emulator-runner@v2
         env:
           WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
@@ -741,16 +741,16 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: sh scripts/run-meedo-emulator-test.sh
+          script: sh scripts/run-clean-emulator-test.sh
 
-      - name: Upload Meedo proof screenshots
+      - name: Upload clean proof screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: emulator-meedo-proof
+          name: emulator-clean-proof
           path: |
-            meedo_screenshots
-            instrument-meedo.txt
+            clean_screenshots
+            instrument-clean.txt
             app/build/reports/androidTests
             app/build/outputs/androidTest-results
           if-no-files-found: ignore
@@ -762,7 +762,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: flake-summary-emulator-meedo
+          name: flake-summary-emulator-clean
           path: flake-attempts.txt
           if-no-files-found: ignore
           retention-days: 14
