@@ -19,15 +19,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import kotlin.math.abs
 import kotlin.math.asin
 
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import java.time.LocalDate
-import kotlin.math.abs
-import kotlin.math.asin
-import kotlin.math.sqrt
-import kotlinx.coroutines.delay
-import sy.medpro.watani.ui.theme.brandInk
 
 // نظام الحساسات (أمر المالك 2026-12-14) — بلا مايك وبلا كاميرا
 // نهائياً، بلا أي إذن، حساسات فقط عند التفعيل وشاشات الدراسة
