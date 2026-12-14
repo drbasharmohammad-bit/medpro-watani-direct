@@ -82,13 +82,13 @@ import sy.medpro.watani.ui.host.rememberUpdateRequired
 import sy.medpro.watani.ui.host.drawerGroups
 import sy.medpro.watani.ui.notify.EyeProtectionAppHost
 import sy.medpro.watani.ui.notify.SensorSystemHost
+import sy.medpro.watani.ui.notify.isSensorStudyActive
 import sy.medpro.watani.ui.hideTopBarForWidth
 import sy.medpro.watani.ui.theme.ThemeMode
 import sy.medpro.watani.ui.theme.WataniTheme
 import sy.medpro.watani.ui.viewmodel.AppTab
 import sy.medpro.watani.ui.viewmodel.MainViewModel
 import sy.medpro.watani.ui.viewmodel.ScreenState
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S8/T16:
@@ -780,26 +780,14 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                             }
-                            // 1.2.81: راحة العينين (20-20-20) على مستوى
-                            // التطبيق كله — آخر ابن في الصندوق الجذري
-                            // فيغطي الدرج والشريط العلوي والمحتوى معًا،
-                            // وين ما كان الطالب.
+                            // 1.2.81: راحة العينين على مستوى التطبيق كله.
                             EyeProtectionAppHost()
-                            // تنبيه قرب الموبايل بحسّاس القرب (أمر
-                            // المالك 2026-12-14): الحساس يُسجَّل فقط
-                            // أثناء الدراسة/حل الأسئلة والدرج مغلق —
-                            // شاشات التفاصيل (أسئلة/حالات/دروس)، أو
-                            // تبويبات الدراسة، أو شاشات مجموعة
-                            // «الدراسة» من الدرج. الرئيسية والصدارة
-                            // وشاشات الحساب: لا تسجيل أصلاً.
-                            val proximityStudyActive = !drawerOpen && (
-                                uiState.screenState !is ScreenState.Home ||
-                                    (drawerScreen == null &&
-                                        uiState.currentTab != AppTab.HOME &&
-                                        uiState.currentTab != AppTab.LEADERBOARD) ||
-                                    drawerScreen in drawerGroups.first().second
-                                )
-                            SensorSystemHost(studyActive = proximityStudyActive)
+                            // نظام الحساسات: تسجيل أثناء الدراسة فقط.
+                            SensorSystemHost(isSensorStudyActive(
+                                drawerOpen, uiState.screenState !is ScreenState.Home,
+                                uiState.currentTab != AppTab.HOME &&
+                                    uiState.currentTab != AppTab.LEADERBOARD,
+                                drawerScreen, drawerGroups.first().second))
                         }
                     }
                     GateDialogHost(gateDialogMessage ?: uiState.gateMessage, gateDialogActions)

@@ -701,3 +701,21 @@ private fun PostureBanner(onDismiss: () -> Unit) {
         }
     }
 }
+
+
+/**
+ * هل الشاشة الظاهرة شاشة دراسة؟ تفاصيل (أسئلة/حالات/دروس)
+ * أو تبويب دراسة أو شاشة من مجموعة «الدراسة» بالدرج —
+ * والدرج مغلق. الرئيسية والصدارة والحساب: لا تسجيل.
+ */
+internal fun isSensorStudyActive(
+    drawerOpen: Boolean,
+    isDetailScreen: Boolean,
+    isStudyTab: Boolean,
+    drawerScreen: String?,
+    studyDrawerTitles: List<String>
+): Boolean = !drawerOpen && (
+    isDetailScreen ||
+        (drawerScreen == null && isStudyTab) ||
+        drawerScreen in studyDrawerTitles
+    )
