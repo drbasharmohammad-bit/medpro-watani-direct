@@ -37,13 +37,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import java.time.LocalDate
 import kotlin.math.sqrt
 import kotlinx.coroutines.delay
@@ -331,23 +328,6 @@ private fun onAccelerometerSample(state: SensorAlertState, event: SensorEvent) {
 private const val GRAVITY_FILTER_ALPHA = 0.85f
 private const val ACCELEROMETER_AXES = 3
 
-/** هل التطبيق في المقدمة؟ يوقف التسجيل عند الخلفية. */
-@Composable
-private fun rememberResumed(): Boolean {
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var resumed by remember {
-        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-    }
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            resumed = event == Lifecycle.Event.ON_RESUME ||
-                (resumed && event != Lifecycle.Event.ON_PAUSE)
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    return resumed
-}
 
 /**
  * تسكير شاشة حماية العين عند القرب الزائد: يبقى حتى يبعد
