@@ -16,5 +16,9 @@ plugins {
 }
 
 repositories {
+  // Google-hosted Maven Central mirror first (see
+  // buildSrc/settings.gradle.kts): repo.maven.apache.org
+  // rate-limits parallel CI jobs with HTTP 429.
+  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
   mavenCentral()
 }
