@@ -1,0 +1,18 @@
+// buildSrc hosts the C1 file-length gate as a real task class
+// (buildsrc.VerifyFileLengthTask) — the permanent cure recorded
+// as build debt when the gate landed as a script task in
+// 1.2.70 C1 (its script-capturing action could not be serialized
+// by Gradle's configuration cache).
+//
+// 1.2.84 prep (2026-12-15): plain Java buildSrc. The previous
+// Kotlin buildSrc applied the `kotlin-dsl` plugin, whose
+// resolution chain (Gradle Plugin Portal -> repo.maven.apache.org)
+// rate-limits parallel CI jobs with HTTP 429 and killed whole
+// jobs across runs 49610205622 / 49617393412 / 49627876252 /
+// 49633150787. The `java` plugin is a Gradle core plugin: no
+// external plugin resolution, no portal, no 429 — that failure
+// class is deleted entirely. The task class uses only the
+// Gradle API surface, which buildSrc carries automatically.
+plugins {
+  id 'java'
+}

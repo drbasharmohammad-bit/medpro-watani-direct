@@ -15,19 +15,6 @@ pluginManagement {
     mavenCentral()
     gradlePluginPortal()
   }
-  // The kotlin-dsl plugin marker lives only on the Plugin Portal,
-  // whose m2 chain redirects to repo.maven.apache.org — which
-  // rate-limits parallel CI jobs with HTTP 429 (2026-12-15: whole
-  // emulator jobs died resolving kotlin-gradle-plugins-bom).
-  // Map the plugin straight to its implementation module so it
-  // resolves from the mirror above instead of the portal chain.
-  resolutionStrategy {
-    eachPlugin {
-      if (requested.id.id == "org.gradle.kotlin.kotlin-dsl") {
-        useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.21")
-      }
-    }
-  }
 }
 
 // Build 1.2.54: the foojay-resolver-convention settings plugin
