@@ -184,7 +184,11 @@ class AudioCasesProofTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Vomiting, Thirst and Deep Breathing", substring = true)
             .assertIsDisplayed()
-        // Several cards carry «100 نقطة»; assert the first is whole.
+        // Several cards carry «100 نقطة» and the first in the tree
+        // can sit off-screen on phone: scroll it into view first.
+        composeRule.onAllNodesWithText("100 نقطة", substring = true)
+            .onFirst().performScrollTo()
+        composeRule.waitForIdle()
         composeRule.onAllNodesWithText("100 نقطة", substring = true)
             .onFirst().assertIsDisplayed()
         shoot("audio_list")
