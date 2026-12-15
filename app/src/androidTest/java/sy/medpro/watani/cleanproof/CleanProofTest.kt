@@ -205,7 +205,9 @@ class CleanProofTest {
         composeRule.onNodeWithText("احتشاء عضلة قلبية سفلي", substring = true)
             .performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("صح!", substring = true)
+            // «صح!» was the deleted character's bubble; the clean
+            // correct-answer proof is now the progress row accuracy.
+            composeRule.onAllNodesWithText("الدقة: 100%", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
         shoot("clean_4_question_answered.png")

@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
@@ -183,7 +184,9 @@ class AudioCasesProofTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Vomiting, Thirst and Deep Breathing", substring = true)
             .assertIsDisplayed()
-        composeRule.onNodeWithText("100 نقطة", substring = true).assertIsDisplayed()
+        // Several cards carry «100 نقطة»; assert the first is whole.
+        composeRule.onAllNodesWithText("100 نقطة", substring = true)
+            .onFirst().assertIsDisplayed()
         shoot("audio_list")
     }
 
