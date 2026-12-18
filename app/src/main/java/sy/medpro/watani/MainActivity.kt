@@ -80,6 +80,7 @@ import sy.medpro.watani.ui.host.drawerTitleAction
 import sy.medpro.watani.ui.host.rememberMaintenance
 import sy.medpro.watani.ui.host.rememberUpdateRequired
 import sy.medpro.watani.ui.host.drawerGroups
+import sy.medpro.watani.ui.host.drawerStandaloneItems
 import sy.medpro.watani.ui.notify.EyeProtectionAppHost
 import sy.medpro.watani.ui.notify.SensorSystemHost
 import sy.medpro.watani.ui.notify.isSensorStudyActive
@@ -787,7 +788,7 @@ class MainActivity : ComponentActivity() {
                                 drawerOpen, uiState.screenState !is ScreenState.Home,
                                 uiState.currentTab != AppTab.HOME &&
                                     uiState.currentTab != AppTab.LEADERBOARD,
-                                drawerScreen, drawerGroups.first().second))
+                                drawerScreen, drawerStandaloneItems + drawerGroups.first().second))
                         }
                     }
                     GateDialogHost(gateDialogMessage ?: uiState.gateMessage, gateDialogActions)

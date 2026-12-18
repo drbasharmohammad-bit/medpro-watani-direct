@@ -3,6 +3,8 @@ package sy.medpro.watani.ui.logbook
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -117,6 +119,7 @@ internal fun LogbookEditorHeader(onBack: () -> Unit, onDeleteClick: () -> Unit) 
 
 /** The editor form's main lazy items (batch 5.7 extraction,
  * verbatim). */
+@OptIn(ExperimentalLayoutApi::class)
 internal fun LazyListScope.logbookEditorMainItems(
     state: LogbookEditorState,
     update: ((LogbookEntry) -> LogbookEntry) -> Unit
@@ -134,17 +137,21 @@ internal fun LazyListScope.logbookEditorMainItems(
         }
     }
     item {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // 1.2.87: FlowRow — التاريخ وشريحتا اليوم/أمس يلتفان بدل الانضغاط.
+        FlowRow(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Text("تاريخ المشاهدة: ${formatDay(state.draft.seenDate)}", fontSize = 12.sp)
             FilterChip(
                 selected = formatDay(state.draft.seenDate) == formatDay(System.currentTimeMillis()),
                 onClick = { update { it.copy(seenDate = System.currentTimeMillis()) } },
-                label = { Text("اليوم") }
+                label = { Text("اليوم", maxLines = 1) }
             )
             FilterChip(
                 selected = formatDay(state.draft.seenDate) == formatDay(System.currentTimeMillis() - DAY_MILLIS),
                 onClick = { update { it.copy(seenDate = System.currentTimeMillis() - DAY_MILLIS) } },
-                label = { Text("أمس") }
+                label = { Text("أمس", maxLines = 1) }
             )
         }
     }

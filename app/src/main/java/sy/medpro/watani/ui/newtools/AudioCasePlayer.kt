@@ -14,6 +14,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -550,12 +552,14 @@ private fun PlayerIconButton(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SpeedChips(theme: NewToolTheme, controller: AudioPlayerController) {
-    Row(
+    // 1.2.87: FlowRow — شرائح السرعة الخمس تلتف بدل الانضغاط.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         for (speed in AUDIO_SPEEDS) {
             val selected = speed == controller.speed
@@ -570,6 +574,7 @@ private fun SpeedChips(theme: NewToolTheme, controller: AudioPlayerController) {
             ) {
                 Text(
                     text = speedLabel(speed),
+                    maxLines = 1,
                     color = if (selected) MaroonInk else Color.White,
                     fontSize = 13.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal

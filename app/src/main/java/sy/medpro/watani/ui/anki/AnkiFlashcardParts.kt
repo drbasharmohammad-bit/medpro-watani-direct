@@ -397,7 +397,8 @@ internal fun ColumnScope.AnkiPickerBody(
         Spacer(modifier = Modifier.height(12.dp))
         Box(modifier = Modifier.weight(1f)) {
             if (session.myCardsMode) {
-                UserCardsHome()
+                // 1.2.87: مواد المجموعة الجاهزة نفسها لتصنيف «بطاقاتي».
+                UserCardsHome(subjectNames = pickerState.subjects.map { it.name })
             } else {
                 AnkiSubjectPicker(
                     state = pickerState,

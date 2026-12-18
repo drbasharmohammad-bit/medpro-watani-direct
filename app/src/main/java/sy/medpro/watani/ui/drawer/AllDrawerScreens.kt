@@ -207,7 +207,7 @@ fun WrongAnswersScreen(onBack: () -> Unit, onOpenAnkiWrong: (() -> Unit)? = null
     LaunchedEffect(Unit) { OfflineStudyVault.ensureInitialized(context) }
     val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
 
-    DrawerScreenScaffold(title = "سجل أخطائي والاختبارات", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = "سجل الاختبارات", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (stats.wrongFlashcardIds.isNotEmpty() && onOpenAnkiWrong != null) {
                 WrongAnswersAnkiCard(count = stats.wrongFlashcardIds.size) { onOpenAnkiWrong() }

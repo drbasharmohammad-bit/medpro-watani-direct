@@ -241,19 +241,24 @@ private fun DrawerSheetHeader(context: Context) {
     }
 }
 
-// 1.2.86 (أمر المالك بعد تجربة 1.2.85): مجموعة «جديد في
-// التحديث» حُذفت نهائياً. «بحث طبي عالمي» أول بند بالدراسة،
-// و«الكلمات المتقاطعة» بقسم الأدوات. الدراسة خُففت: حُذف منها
-// كل خيار موجود بمكان ثانٍ (تبويب الأدوات أو تبويب رئيسي أو
-// الرئيسية) وبقي غير المكرر فقط — «أخطائي» و«بطاقات FSRS»
-// ظاهران صراحة حتى لا تضيع البطاقات داخل تبويب، والباقي
-// وجهات لا مدخل لها إلا الدرج. المحذوف من الدرج ما زال حياً
-// بمكانه الثاني بنفس العنوان والوجهة والبوابة.
+// 1.2.87 (أمر المالك بالصورة): بطاقات FSRS/Anki الذكية مستقلة
+// تماماً — بند لحاله خارج أي مجموعة، لا داخل قسم يضم «أخطائي»
+// أو غيرها. و«أخطائي» و«المراجعة المتباعدة» و«سجل الاختبارات»
+// كلٌّ بندٌ مستقل لحاله أيضاً، ظاهر دائماً أعلى الدرج بلا مجموعة
+// ولا تبويبات، وكل بند يفتح شاشته مباشرة.
+internal val drawerStandaloneItems = listOf(
+    "بطاقات FSRS",
+    "أخطائي",
+    "المراجعة المتباعدة",
+    "سجل الاختبارات"
+)
+
+// مجموعات الدرج الباقية (1.2.86): «بحث طبي عالمي» أول بند
+// بالدراسة، و«الكلمات المتقاطعة» بقسم الأدوات، والدراسة مخففة
+// لغير المكرر فقط. البنود المستقلة أعلاه ليست داخل أي مجموعة.
 internal val drawerGroups = listOf(
     "الدراسة" to listOf(
         "بحث طبي عالمي",
-        "أخطائي",
-        "بطاقات FSRS",
         "نقاط الضعف",
         "الإنجازات والأوسمة",
         "المفضلة",
@@ -288,8 +293,8 @@ private fun ColumnScope.DrawerSheetList(
     onDrawerAction: (String) -> Unit
 ) {
     var drawerQuery by remember { mutableStateOf("") }
-    // الدراسة مفتوحة افتراضياً: البحث الطبي وأخطائي وبطاقات
-    // FSRS ظاهرة فور فتح الدرج، بلا نقرة إضافية.
+    // الدراسة مفتوحة افتراضياً، والبنود المستقلة الأربعة ظاهرة
+    // دائماً فوق المجموعات فور فتح الدرج، بلا نقرة إضافية.
     var expandedGroup by remember { mutableStateOf<String?>("الدراسة") }
     OutlinedTextField(
         value = drawerQuery,
@@ -323,7 +328,7 @@ private fun ColumnScope.DrawerSheetItems(
         modifier = Modifier.weight(1f)
     ) {
             if (query.isNotEmpty()) {
-                val matches = drawerGroups.flatMap { it.second }
+                val matches = (drawerStandaloneItems + drawerGroups.flatMap { it.second })
                     .filter { it.contains(query.trim()) }
                 if (matches.isEmpty()) {
                     item {
@@ -338,6 +343,8 @@ private fun ColumnScope.DrawerSheetItems(
                     items(matches) { title -> destination(title) }
                 }
             } else {
+            // البنود المستقلة أولاً، خارج أي مجموعة (1.2.87).
+            items(drawerStandaloneItems) { title -> destination(title) }
             drawerGroups.forEach { (groupTitle, groupItems) ->
                 item {
                     DrawerGroupHeader(
@@ -402,11 +409,12 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "ربط التليجرام" to Icons.Default.Send,
     "ادعُ أصدقاءك" to Icons.Default.GroupAdd,
     "الاشتراك وتفعيل الحساب" to Icons.Default.VpnKey,
-    // 1.2.82: the merged «أخطائي» replaces the Anki + history
-    // entries (same Quiz icon the mistakes bank had).
+    // 1.2.87: أربعة بنود مستقلة، لكلٍّ أيقونته.
     "أخطائي" to Icons.Default.Quiz,
     // نفس أيقونة البطاقات داخل شاشة Anki نفسها.
     "بطاقات FSRS" to Icons.Default.Style,
+    "المراجعة المتباعدة" to Icons.Default.Timer,
+    "سجل الاختبارات" to Icons.Default.Assignment,
     "دليل الدراسة" to Icons.Default.Book,
     "المريض الافتراضي" to Icons.Default.LocalHospital,
     "نقاط الضعف" to Icons.Default.Assessment,

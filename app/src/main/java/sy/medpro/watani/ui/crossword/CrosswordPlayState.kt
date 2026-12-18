@@ -75,8 +75,7 @@ internal class CrosswordPlayState(
         message = null
     }
 
-    /** Tap on a letter slot under the clue: moves the cursor
-     * inside the selected word without changing the word. */
+    /** Move the cursor inside the selected word (grid tap). */
     fun selectCell(pos: CellPos) {
         if (pos !in CrosswordEngine.cellsOf(board.words[selectedWord])) return
         selectedCell = pos

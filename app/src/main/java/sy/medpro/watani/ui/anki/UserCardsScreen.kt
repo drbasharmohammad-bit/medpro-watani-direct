@@ -57,6 +57,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import sy.medpro.watani.ui.icons.SubjectIcon
+import sy.medpro.watani.ui.icons.subjectIconRes
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
@@ -83,7 +85,7 @@ import sy.medpro.watani.ui.theme.goldInk
 // with sequential back) — same accepted pattern as the other
 // multi-state section screens in this codebase.
 @Composable
-fun UserCardsHome() {
+fun UserCardsHome(subjectNames: List<String> = emptyList()) {
     val context = LocalContext.current
     val cardsChange by UserCards.changes.collectAsStateWithLifecycle()
     val srsChange by FsrsStore.changes.collectAsStateWithLifecycle()
@@ -107,17 +109,18 @@ fun UserCardsHome() {
         creating || editing != null -> {
             UserCardEditor(
                 initial = editing,
-                onSave = { front, back ->
+                subjectNames = subjectNames,
+                onSave = { front, back, subject ->
                     if (editing != null) {
-                        UserCards.update(context, editing!!.id, front, back)
+                        UserCards.update(context, editing!!.id, front, back, subject)
                     } else {
-                        UserCards.add(context, front, back)
+                        UserCards.add(context, front, back, subject)
                     }
                     editing = null
                     creating = false
                 },
                 onSaveAndAddAnother = if (editing == null) {
-                    { front, back -> UserCards.add(context, front, back) }
+                    { front, back, subject -> UserCards.add(context, front, back, subject) }
                 } else {
                     null
                 },
@@ -137,17 +140,20 @@ fun UserCardsHome() {
             UserCardsList(
                 cards = cards,
                 dueCount = dueCount,
+                subjectNames = subjectNames,
                 onCreate = { creating = true },
                 onEdit = { editing = it },
-                onStudyDue = {
-                    val states = FsrsStore.states(context, cards.map { it.id })
-                    sessionQueue = UserCardLogic.studyQueue(
-                        cards = cards,
-                        dueIds = FsrsStore.dueKeys(context, cards.map { it.id }),
-                        gradedIds = states.keys
-                    )
-                },
-                onStudyAll = { sessionQueue = cards }
+                onStudyDue = { sessionQueue = dueQueue(context, cards) },
+                onStudyAll = { sessionQueue = cards },
+                // دراسة حسب المادة (1.2.87): نفس FSRS وجدولته،
+                // مقصورة على بطاقات المادة المختارة.
+                onStudySubject = { subjectCards, dueOnly ->
+                    sessionQueue = if (dueOnly) {
+                        dueQueue(context, subjectCards)
+                    } else {
+                        subjectCards
+                    }
+                }
             )
         }
     }
@@ -158,10 +164,12 @@ fun UserCardsHome() {
 private fun UserCardsList(
     cards: List<UserCard>,
     dueCount: Int,
+    subjectNames: List<String>,
     onCreate: () -> Unit,
     onEdit: (UserCard) -> Unit,
     onStudyDue: () -> Unit,
-    onStudyAll: () -> Unit
+    onStudyAll: () -> Unit,
+    onStudySubject: (List<UserCard>, Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val hasFresh = remember(cards) {
@@ -215,10 +223,89 @@ private fun UserCardsList(
         if (cards.isEmpty()) {
             UserCardsEmptyState()
         } else {
+            // 1.2.87 (أمر المالك): «بطاقاتي» مجمعة حسب المواد مثل
+            // المجموعة الجاهزة — قسم لكل مادة ببطاقاتها، والقديمة
+            // بلا مادة بقسم «عام / غير مصنفة» أخيراً، لا تضيع.
+            val groups = UserCardLogic.groupBySubject(cards, subjectNames)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(cards, key = { it.id }) { card ->
-                    UserCardRow(card = card, onEdit = { onEdit(card) })
+                groups.forEach { (subject, subjectCards) ->
+                    item(key = "subject:$subject") {
+                        UserCardSubjectHeader(
+                            subject = subject,
+                            subjectCards = subjectCards,
+                            onStudySubject = { dueOnly ->
+                                onStudySubject(subjectCards, dueOnly)
+                            }
+                        )
+                    }
+                    items(subjectCards, key = { it.id }) { card ->
+                        UserCardRow(card = card, onEdit = { onEdit(card) })
+                    }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * One subject section header of «بطاقاتي» (1.2.87), shaped like
+ * the ready deck's subject rows: subject icon + name, card/due
+ * counts, and study-this-subject actions (all of it, or its
+ * due+fresh queue) under the same FSRS scheduler.
+ */
+@Composable
+private fun UserCardSubjectHeader(
+    subject: String,
+    subjectCards: List<UserCard>,
+    onStudySubject: (Boolean) -> Unit
+) {
+    val context = LocalContext.current
+    val dueCount = FsrsStore.dueCount(context, subjectCards.map { it.id })
+    val hasFresh = subjectCards.any { FsrsStore.state(context, it.id) == null }
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = brandInk().copy(alpha = 0.08f)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (subjectIconRes(subject) != null) {
+                    SubjectIcon(subject, Modifier.size(30.dp))
+                    Spacer(modifier = Modifier.size(10.dp))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        subject,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = brandInk()
+                    )
+                    Text(
+                        "${subjectCards.size} بطاقة" +
+                            if (dueCount > 0) " • $dueCount مستحقة اليوم" else "",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { onStudySubject(false) },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.medium
+                ) { Text("دراسة المادة", fontSize = 13.sp, maxLines = 1) }
+                OutlinedButton(
+                    onClick = { onStudySubject(true) },
+                    enabled = dueCount > 0 || hasFresh,
+                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.medium
+                ) { Text("مستحقة المادة ($dueCount)", fontSize = 13.sp, maxLines = 1) }
             }
         }
     }
@@ -352,12 +439,19 @@ private fun UserCardFaceField(
 @Composable
 private fun UserCardEditor(
     initial: UserCard?,
-    onSave: (String, String) -> Unit,
-    onSaveAndAddAnother: ((String, String) -> Unit)?,
+    subjectNames: List<String>,
+    onSave: (String, String, String) -> Unit,
+    onSaveAndAddAnother: ((String, String, String) -> Unit)?,
     onCancel: () -> Unit
 ) {
     var front by remember(initial) { mutableStateOf(initial?.front ?: "") }
     var back by remember(initial) { mutableStateOf(initial?.back ?: "") }
+    // 1.2.87: المادة تُختار عند الإضافة (نفس مواد المجموعة
+    // الجاهزة) فتنزل البطاقة بمادتها؛ «عام» خيار صريح أخير.
+    var subject by remember(initial) {
+        mutableStateOf(initial?.subjectLabel() ?: USER_CARD_GENERAL_SUBJECT)
+    }
+    val subjectOptions = subjectNames.distinct() + USER_CARD_GENERAL_SUBJECT
     val savable = UserCardLogic.isSavable(front, back)
     // Tablet 1.2.75: the card editor form is capped at 560 dp and
     // centred instead of stretching across a tablet.
@@ -376,6 +470,13 @@ private fun UserCardEditor(
                     "والخلف يعطي المعلومة نفسها بصياغة نظيفة.",
                 fontSize = 13.sp, lineHeight = 20.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+            )
+            AnkiDropdown(
+                label = "المادة",
+                options = subjectOptions,
+                selected = subject,
+                onSelected = { subject = it },
+                modifier = Modifier.fillMaxWidth()
             )
             UserCardFaceField(
                 chip = "الوجه",
@@ -399,7 +500,7 @@ private fun UserCardEditor(
                 )
             }
             Button(
-                onClick = { onSave(front, back) },
+                onClick = { onSave(front, back, subject) },
                 enabled = savable,
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -408,7 +509,7 @@ private fun UserCardEditor(
             if (onSaveAndAddAnother != null) {
                 OutlinedButton(
                     onClick = {
-                        onSaveAndAddAnother(front, back)
+                        onSaveAndAddAnother(front, back, subject)
                         front = ""
                         back = ""
                     },
@@ -418,7 +519,7 @@ private fun UserCardEditor(
                 ) { Text("حفظ وإضافة بطاقة أخرى", fontSize = 14.sp) }
             }
             Text(
-                "بعد الحفظ تظهر بطاقتك في قائمة «بطاقاتي» وتُراجع بنفس جدولة FSRS لباقي البطاقات.",
+                "بعد الحفظ تظهر بطاقتك في «بطاقاتي» تحت مادتها وتُراجع بنفس جدولة FSRS لباقي البطاقات.",
                 fontSize = 12.sp, lineHeight = 18.sp, textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 modifier = Modifier.fillMaxWidth()

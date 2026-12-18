@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -107,6 +109,7 @@ internal fun LibFilterChip(text: String, selected: Boolean, onClick: () -> Unit)
     ) {
         Text(
             text,
+            maxLines = 1,
             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 12.5.sp,
             color = if (selected) Color.White else libMuted()
@@ -182,9 +185,14 @@ internal fun SubjectVideosHeader(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SubjectFilterRow(filter: SubjectFilter, bookletCount: Int, onFilterChange: (SubjectFilter) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // 1.2.87: FlowRow — شرائح التصفية تلتف بدل الانضغاط.
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         LibFilterChip("الكل", filter == SubjectFilter.ALL) { onFilterChange(SubjectFilter.ALL) }
         LibFilterChip("المحمّلة فقط", filter == SubjectFilter.DOWNLOADED) { onFilterChange(SubjectFilter.DOWNLOADED) }
         if (bookletCount > 0) {

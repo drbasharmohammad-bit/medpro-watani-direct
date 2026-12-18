@@ -50,6 +50,7 @@ import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.GoldAccentDark
 import sy.medpro.watani.ui.theme.MaroonContainer
+import sy.medpro.watani.ui.theme.MaroonDeep
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.ThmanyahFontFamily
@@ -58,11 +59,14 @@ import sy.medpro.watani.ui.theme.wataniDarkTheme
 import kotlin.math.floor
 
 /**
- * The full board, movable: drag to pan, pinch to zoom (the
- * owner's «شبكة كاملة متحركة سحب وتكبير بإصبعين»), tap any cell
- * to select its word. Columns are mirrored for display so
- * horizontal Arabic words read right-to-left; blocked cells are
- * the mockup's maroon squares.
+ * The big grid itself (1.2.87, the classic crossword form): it
+ * dominates the screen at full width — white cells holding one
+ * letter each, deep-maroon blocked cells separating entries,
+ * small numbers in the corners of starting cells. Drag to pan,
+ * pinch/double-tap to zoom on big boards; tap any cell to select
+ * its word (tap again at a crossing to flip direction). Columns
+ * are mirrored for display so horizontal Arabic words read
+ * right-to-left.
  */
 @Composable
 internal fun CrosswordGrid(state: CrosswordPlayState, modifier: Modifier = Modifier) {
@@ -72,15 +76,14 @@ internal fun CrosswordGrid(state: CrosswordPlayState, modifier: Modifier = Modif
     val density = LocalDensity.current
     BoxWithConstraints(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, lineColor(), RoundedCornerShape(18.dp))
-            .padding(4.dp),
+            .border(2.dp, MaroonPrimary, RoundedCornerShape(10.dp))
+            .padding(3.dp),
         contentAlignment = Alignment.Center
     ) {
-        // 1.2.86: the board owns the top of the screen (the clue
-        // lists no longer share its height), so the cell is
-        // width-bound on a phone — big cells, letters readable.
+        // 1.2.87: the grid is the hero — full width, cell bound
+        // by the grid's own aspect, letters readable inside it.
         val cell = minOf(maxWidth / board.cols, maxHeight / board.rows)
         val gridWidth = cell * board.cols
         val gridHeight = cell * board.rows
@@ -125,8 +128,6 @@ internal fun CrosswordGrid(state: CrosswordPlayState, modifier: Modifier = Modif
                 scale = 1f
                 pan = Offset.Zero
             }
-        } else {
-            ZoomHintChip(Modifier.align(Alignment.BottomStart))
         }
     }
 }
@@ -151,25 +152,6 @@ private fun Modifier.boardTapGestures(
         if (row in 0 until board.rows && displayCol in 0 until board.cols) {
             state.tapCell(CellPos(row, board.cols - 1 - displayCol))
         }
-    }
-}
-
-/** Quiet discoverability hint while the board is at full size. */
-@Composable
-private fun ZoomHintChip(modifier: Modifier) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(MaroonPrimary.copy(alpha = 0.82f))
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-    ) {
-        Text(
-            text = "اسحب وكبّر بإصبعين",
-            color = Color.White,
-            fontFamily = ThmanyahFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 12.sp
-        )
     }
 }
 
@@ -223,9 +205,9 @@ private fun GridCell(state: CrosswordPlayState, pos: CellPos, cell: Dp) {
         modifier = Modifier
             .size(cell)
             .padding(0.5.dp)
-            .clip(RoundedCornerShape(3.dp))
+            .clip(RoundedCornerShape(1.dp))
             .background(cellBackground(state, pos, playable))
-            .border(0.5.dp, lineColor(), RoundedCornerShape(3.dp))
+            .border(0.5.dp, lineColor(), RoundedCornerShape(1.dp))
             .semantics {
                 contentDescription = if (playable) {
                     "خلية ${state.numbering[pos]?.toString() ?: ""} ${letter ?: "فارغة"}"
@@ -261,7 +243,8 @@ private fun GridCell(state: CrosswordPlayState, pos: CellPos, cell: Dp) {
 
 @Composable
 private fun cellBackground(state: CrosswordPlayState, pos: CellPos, playable: Boolean): Color {
-    if (!playable) return MaroonPrimary
+    // Blocked cells: deep maroon, the identity's "black square".
+    if (!playable) return MaroonDeep
     val selectedCells = CrosswordEngine.cellsOf(state.board.words[state.selectedWord])
     return when {
         pos == state.selectedCell -> GoldAccent

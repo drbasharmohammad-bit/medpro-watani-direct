@@ -6,15 +6,12 @@ import sy.medpro.watani.ui.drawer.BadgesScreen
 import sy.medpro.watani.ui.drawer.DailyChallengeScreen
 import sy.medpro.watani.ui.drawer.FavoritesScreen
 import sy.medpro.watani.ui.drawer.FocusTimerScreen
-import sy.medpro.watani.ui.drawer.MyMistakesScreen
-import sy.medpro.watani.ui.drawer.MyMistakesTab
+import sy.medpro.watani.ui.drawer.DrawerStudyScreen
 import sy.medpro.watani.ui.drawer.MyNotesScreen
 import sy.medpro.watani.ui.drawer.ProfileScreen
 import sy.medpro.watani.ui.drawer.StudyGuideScreen
 import sy.medpro.watani.ui.drawer.TelegramLinkScreen
 import sy.medpro.watani.ui.drawer.WeakPointsScreen
-import sy.medpro.watani.ui.drawer.myMistakesTabForTitle
-import sy.medpro.watani.ui.drawer.myMistakesWrongOnlyForTitle
 import sy.medpro.watani.ui.logbook.LogbookScreen
 import sy.medpro.watani.ui.saved.SavedQuestionsScreen
 import sy.medpro.watani.ui.viewmodel.MainViewModel
@@ -67,20 +64,21 @@ internal fun StudyScreensHost(title: String, state: DrawerScreensState, actions:
             "الكلمات المتقاطعة" -> sy.medpro.watani.ui.crossword.CrosswordScreen(
                 onBack = { actions.onDrawerScreenChange(null) }
             )
-            // 1.2.82: the merged «أخطائي» — the canonical title
-            // and the three pre-merge aliases all land on the same
-            // tabbed screen, on the tab the title names (the
-            // notification/widget deep link keeps auto-starting
-            // the spaced-review session on the review tab).
-            "أخطائي", "بنك أخطائي", "سجل أخطائي والاختبارات",
-            "المراجعة الذكية Anki", "المراجعة الذكية Anki - الخاطئة",
-            "بطاقات FSRS" -> MyMistakesScreen(
-                initialTab = myMistakesTabForTitle(title) ?: MyMistakesTab.REVIEW,
-                ankiWrongOnly = myMistakesWrongOnlyForTitle(title),
+            // 1.2.87 (أمر المالك): لا جمع ولا تبويبات — كل عنوان
+            // يفتح شاشته المستقلة مباشرة (FSRS وحده، أخطائي وحدها،
+            // المراجعة المتباعدة وحدها، سجل الاختبارات وحده)،
+            // والعناوين القديمة تصل للشاشة نفسها بلا وسيط.
+            "بطاقات FSRS", "المراجعة الذكية Anki", "المراجعة الذكية Anki - الخاطئة",
+            "أخطائي", "بنك أخطائي", "المراجعة المتباعدة",
+            "سجل الاختبارات", "سجل أخطائي والاختبارات" -> DrawerStudyScreen(
+                title = title,
                 autoStartReview = state.mistakesAutoReview,
                 onBack = {
                     actions.onDrawerScreenChange(null)
                     actions.onMistakesAutoReviewChange(false)
+                },
+                onOpenFsrsWrong = {
+                    actions.onDrawerScreenChange("المراجعة الذكية Anki - الخاطئة")
                 }
             )
             "التحدي اليومي" -> DailyChallengeScreen(onBack = { actions.onDrawerScreenChange(null) })

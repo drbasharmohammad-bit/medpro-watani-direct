@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Schema
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.Icon
@@ -155,12 +156,16 @@ private val TOOL_GROUPS = listOf(
     ToolGroup(
         header = "دراستي وتنظيمي",
         tools = listOf(
-            // 1.2.82 (أمر الدكتور): ONE tools entry — «أخطائي».
-            // «بنك أخطائي» + «سجل أخطائي والاختبارات» + «المراجعة
-            // الذكية Anki» are one idea (my mistakes); the merged
-            // screen keeps all three as tabs inside, same data.
-            ToolEntry("أخطائي", "أخطاؤك من كل البنوك بمراجعة متباعدة، وسجل اختباراتك وبطاقات Anki بمكان واحد",
+            // 1.2.87 (أمر المالك): فُكّ الجمع — كلٌّ مدخلٌ مستقل
+            // يفتح شاشته مباشرة، بلا مكان واحد ولا تبويبات.
+            ToolEntry("بطاقات FSRS", "البطاقات الذكية بالمجموعة الجاهزة وبطاقاتي، بجدولة FSRS",
+                Icons.Default.Style, LibColors.GoldText, "بطاقات FSRS"),
+            ToolEntry("أخطائي", "أخطاؤك من كل البنوك في بنك أخطائي",
                 Icons.Default.Quiz, LibColors.GoldText, "أخطائي"),
+            ToolEntry("المراجعة المتباعدة", "جلسة مراجعة أخطائك المستحقة الآن",
+                Icons.Default.Timer, LibColors.Maroon, "المراجعة المتباعدة"),
+            ToolEntry("سجل الاختبارات", "سجل أخطائك واختباراتك السابقة",
+                Icons.Default.Assignment, LibColors.Green, "سجل الاختبارات"),
             ToolEntry("دليل الدراسة", "خطة دراسة منظمة للامتحان الوطني", Icons.Default.Book, LibColors.GoldText, "دليل الدراسة"),
             ToolEntry("مخطط جدول الدراسة", "توزيع الأيام المتبقية حسب ثقل المواد",
                 Icons.Default.CalendarMonth, LibColors.Maroon, "مخطط جدول الدراسة"),

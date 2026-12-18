@@ -5,7 +5,8 @@ package sy.medpro.watani.ui.ecg
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +36,7 @@ import sy.medpro.watani.ui.theme.goldInk
 // rhythm strip, and the session result. Maroon/gold identity,
 // Thmanyah via the app theme, spacious — the strip is the hero.
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PtbxlStartPane(
     envelope: PtbxlEnvelope,
@@ -78,17 +80,23 @@ internal fun PtbxlStartPane(
         }
     }
     Text("المستوى", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // 1.2.87 (صورة المالك): FlowRow لا Row — أربعة أزرار مستوى
+    // بعرضها الطبيعي تلتف لسطر ثانٍ على الشاشة الضيقة/الخط الكبير
+    // بدل انضغاط «متقدّم» لأحرف عمودية مقصوصة. النص سطر واحد.
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         FilterChip(
             selected = level == null,
             onClick = { onLevel(null) },
-            label = { Text("الكل — متدرّج") }
+            label = { Text("الكل — متدرّج", maxLines = 1) }
         )
         ptbxlLevels(envelope).forEach { candidate ->
             FilterChip(
                 selected = level == candidate,
                 onClick = { onLevel(candidate) },
-                label = { Text(ptbxlLevelName(candidate)) }
+                label = { Text(ptbxlLevelName(candidate), maxLines = 1) }
             )
         }
     }

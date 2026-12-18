@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -141,66 +140,61 @@ fun MedicalCalculatorsScreen(
 }
 
 /**
- * «أخطائي» (1.2.82، أمر الدكتور): مدخل واحد يدمج «بنك أخطائي» +
- * «سجل أخطائي والاختبارات» + «المراجعة الذكية Anki» — نفس سابقة
- * دمج «القلب والإصغاء»: تبويب علوي واحد، والشاشات الثلاث تُستدعى
- * كما هي (بـ Scaffold الخاص بها) فلا يُعاد كتابة محتواها ولا
- * يُحذف منه شيء؛ كل البيانات نفسها (أخطاء كل البنوك، الاختبارات
- * السابقة، بطاقات Anki) تصل من التبويب المقابل.
- *
- * العناوين القديمة أسماء مستعارة تفتح المجموعة على التبويب
- * المقابل (عبر [myMistakesTabForTitle]) فلا تنكسر روابط الرئيسية
- * والودجت والتنبيهات؛ وبطاقة «بطاقات Anki الخاطئة» في تبويب
- * السجل تنتقل إلى تبويب البطاقات بدل شاشة منفصلة.
+ * 1.2.87 (أمر المالك بالصورة): فُكّ جمع 1.2.82 نهائياً. بطاقات
+ * Anki/FSRS الذكية مستقلة تماماً، و«أخطائي» و«المراجعة المتباعدة»
+ * و«سجل الاختبارات» كلٌّ بندٌ لحاله بالدرج يفتح شاشته مباشرة —
+ * لا شاشة واحدة بتبويبات تجمعها، ولا تبويب بطاقات داخل أخطائي.
+ * العناوين القديمة أسماء مستعارة تفتح الشاشة نفسها مباشرة فلا
+ * تنكسر روابط الرئيسية والودجت والتنبيهات.
  */
-enum class MyMistakesTab { REVIEW, HISTORY, ANKI }
+enum class DrawerStudyDestination { FSRS_CARDS, MY_MISTAKES, SPACED_REVIEW, EXAM_HISTORY }
 
-/** Pure alias resolver — which tab a drawer/title opens on. */
-fun myMistakesTabForTitle(title: String): MyMistakesTab? = when (title) {
-    "أخطائي", "بنك أخطائي" -> MyMistakesTab.REVIEW
-    "سجل أخطائي والاختبارات" -> MyMistakesTab.HISTORY
-    // 1.2.86: «بطاقات FSRS» بند ظاهر بالدرج يفتح تبويب
-    // البطاقات مباشرة — نفس الشاشة والبيانات، بلا نظام ثانٍ.
-    "المراجعة الذكية Anki", "المراجعة الذكية Anki - الخاطئة",
-    "بطاقات FSRS" -> MyMistakesTab.ANKI
+/** Pure resolver — which standalone screen a drawer/title opens. */
+fun drawerStudyDestinationForTitle(title: String): DrawerStudyDestination? = when (title) {
+    "بطاقات FSRS", "المراجعة الذكية Anki", "المراجعة الذكية Anki - الخاطئة" ->
+        DrawerStudyDestination.FSRS_CARDS
+    "أخطائي", "بنك أخطائي" -> DrawerStudyDestination.MY_MISTAKES
+    "المراجعة المتباعدة" -> DrawerStudyDestination.SPACED_REVIEW
+    "سجل الاختبارات", "سجل أخطائي والاختبارات" -> DrawerStudyDestination.EXAM_HISTORY
     else -> null
 }
 
-/** Only the «- الخاطئة» alias opens the Anki tab in wrong-only mode. */
-fun myMistakesWrongOnlyForTitle(title: String): Boolean =
+/** Only the «- الخاطئة» alias opens the FSRS cards in wrong-only mode. */
+fun fsrsWrongOnlyForTitle(title: String): Boolean =
     title == "المراجعة الذكية Anki - الخاطئة"
 
+/**
+ * One standalone destination, rendered directly — no tab bar, no
+ * grouping: FSRS cards alone, mistakes bank alone, spaced review
+ * (the bank's due session, started at once) alone, exam history
+ * alone. The history card for wrong flashcards navigates to the
+ * standalone FSRS screen in wrong-only mode.
+ */
 @Composable
-fun MyMistakesScreen(
+fun DrawerStudyScreen(
+    title: String,
+    autoStartReview: Boolean,
     onBack: () -> Unit,
-    initialTab: MyMistakesTab = MyMistakesTab.REVIEW,
-    ankiWrongOnly: Boolean = false,
-    autoStartReview: Boolean = false
+    onOpenFsrsWrong: () -> Unit
 ) {
-    var selected by remember { mutableIntStateOf(initialTab.ordinal) }
-    var ankiWrong by remember { mutableStateOf(ankiWrongOnly) }
-    GroupedTabs(
-        titles = listOf("المراجعة المتباعدة", "سجل الاختبارات", "بطاقات Anki"),
-        selected = selected,
-        onSelect = { selected = it }
-    ) {
-        when (MyMistakesTab.entries[selected]) {
-            MyMistakesTab.REVIEW -> MistakesBankScreen(
-                autoStartReview = autoStartReview,
-                onBack = onBack
-            )
-            MyMistakesTab.HISTORY -> WrongAnswersScreen(
-                onBack = onBack,
-                onOpenAnkiWrong = {
-                    ankiWrong = true
-                    selected = MyMistakesTab.ANKI.ordinal
-                }
-            )
-            // key(wrong): flipping wrong-only must rebuild the
-            // Anki session state — it is remembered without keys.
-            MyMistakesTab.ANKI -> key(ankiWrong) {
-                AnkiFlashcardScreen(onBack = onBack, wrongOnly = ankiWrong)
-            }
+    when (drawerStudyDestinationForTitle(title)) {
+        DrawerStudyDestination.FSRS_CARDS -> key(fsrsWrongOnlyForTitle(title)) {
+            AnkiFlashcardScreen(onBack = onBack, wrongOnly = fsrsWrongOnlyForTitle(title))
         }
+        DrawerStudyDestination.MY_MISTAKES -> MistakesBankScreen(
+            autoStartReview = autoStartReview,
+            onBack = onBack,
+            title = "أخطائي"
+        )
+        DrawerStudyDestination.SPACED_REVIEW -> MistakesBankScreen(
+            autoStartReview = true,
+            onBack = onBack,
+            title = "المراجعة المتباعدة"
+        )
+        DrawerStudyDestination.EXAM_HISTORY -> WrongAnswersScreen(
+            onBack = onBack,
+            onOpenAnkiWrong = onOpenFsrsWrong
+        )
+        null -> Unit
     }
 }

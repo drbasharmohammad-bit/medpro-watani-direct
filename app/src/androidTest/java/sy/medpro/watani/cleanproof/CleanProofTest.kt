@@ -153,8 +153,15 @@ class CleanProofTest {
             .performScrollToNode(hasText("الأدوات"))
         composeRule.waitUntilAtLeastOneExists(hasText("الأدوات"), 10_000)
         composeRule.onNodeWithText("الأدوات").performClick()
+        // Since 1.2.87 the four standalone rows sit above the
+        // groups, so the switch rows (eye, vibration, night
+        // mode, Girl) start below the fold: scrolling only to
+        // the eye row leaves «الوضع الليلي» two rows further
+        // down, off-screen. Scroll to «Girl», the last switch
+        // row, so all four switches are composed and displayed
+        // together.
         composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText("حماية العين والوضعية"))
+            .performScrollToNode(hasText("Girl"))
         composeRule.waitUntilAtLeastOneExists(hasText("حماية العين والوضعية"), 10_000)
         composeRule.onNodeWithText("حماية العين والوضعية").assertIsDisplayed()
         composeRule.onNodeWithText("الوضع الليلي").assertIsDisplayed()

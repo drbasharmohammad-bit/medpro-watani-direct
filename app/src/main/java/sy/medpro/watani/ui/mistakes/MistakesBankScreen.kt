@@ -56,7 +56,11 @@ internal fun dueLabel(entry: MistakeEntry, now: Long): String {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
+fun MistakesBankScreen(
+    onBack: () -> Unit,
+    autoStartReview: Boolean = false,
+    title: String = "بنك أخطائي"
+) {
     val context = LocalContext.current
     val changes by MistakesBank.changes.collectAsStateWithLifecycle()
     val state = remember { MistakesBankScreenState() }
@@ -89,7 +93,7 @@ fun MistakesBankScreen(onBack: () -> Unit, autoStartReview: Boolean = false) {
     }
     androidx.activity.compose.BackHandler { stepBack() }
 
-    DrawerScreenScaffold(title = "بنك أخطائي", onBack = stepBack) { padding ->
+    DrawerScreenScaffold(title = title, onBack = stepBack) { padding ->
         when {
             state.sessionItems != null -> MistakesSessionPane(state, padding)
             state.entries.isEmpty() -> MistakesEmptyPane(padding, onBack)

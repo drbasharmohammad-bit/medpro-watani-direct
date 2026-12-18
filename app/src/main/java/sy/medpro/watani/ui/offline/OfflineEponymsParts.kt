@@ -3,6 +3,8 @@ package sy.medpro.watani.ui.offline
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -170,19 +172,20 @@ internal fun EponymExamKeyBox(item: MedicalEponymEntry) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun EponymCardFooter(item: MedicalEponymEntry, isMastered: Boolean, context: Context) {
-    Row(
+    // 1.2.87: FlowRow — المرجع وشريحة الإتقان يلتفان بدل الانضغاط.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("المرجع: ${item.reference}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
         FilterChip(
             selected = isMastered,
             onClick = { OfflineStudyVault.toggleEponymMastered(context, item.id) },
-            label = { Text(if (isMastered) "محفوظ بذاكرتي ✓" else "تحديد كـ متقن", fontSize = 11.sp) },
+            label = { Text(if (isMastered) "محفوظ بذاكرتي ✓" else "تحديد كـ متقن", fontSize = 11.sp, maxLines = 1) },
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = SuccessGreen,
                 selectedLabelColor = Color.White

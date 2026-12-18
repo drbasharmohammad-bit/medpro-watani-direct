@@ -20,7 +20,7 @@ import sy.medpro.watani.ui.viewmodel.AppTab
  * | التوجيه | الوجهة |
  * |---|---|
  * | focus | شاشة «مؤقت التركيز» (FocusTimerScreen) |
- * | mistakes | شاشة «أخطائي» (MyMistakesScreen، تبويب المراجعة) |
+ * | mistakes | شاشة «أخطائي» المستقلة (بنك أخطائي مباشرة) |
  * | questions | تبويب «بنك الأسئلة» عبر requestTab ببوابتيه |
  * | library | تبويب «المكتبة» عبر requestTab ببوابتيه |
  * | widget_settings | شاشة «إعدادات الويدجت» |

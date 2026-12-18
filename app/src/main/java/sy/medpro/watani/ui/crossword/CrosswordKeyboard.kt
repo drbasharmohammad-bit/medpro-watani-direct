@@ -29,20 +29,27 @@ import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.ThmanyahFontFamily
 import sy.medpro.watani.ui.theme.lineColor
 
-private val KEYBOARD_ROW_SPACING = 6.dp
-private val KEYBOARD_KEY_SPACING = 5.dp
+private val KEYBOARD_ROW_SPACING = 4.dp
+private val KEYBOARD_KEY_SPACING = 4.dp
 private const val KEY_WEIGHT = 1f
 private const val BACKSPACE_KEY_WEIGHT = 1.6f
-private val KEY_MIN_HEIGHT = 48.dp
+private val KEY_MIN_HEIGHT = 42.dp
 private val KEY_CORNER_RADIUS = 10.dp
 private val KEY_BORDER_WIDTH = 1.dp
-private val KEY_LABEL_SIZE = 19.sp
+private val KEY_LABEL_SIZE = 18.sp
 private val BACKSPACE_ICON_SIZE = 22.dp
 
-/** Arabic keyboard covering exactly the pack's alphabet. */
+/**
+ * Compact Arabic keyboard (1.2.87) covering exactly the pack's
+ * alphabet, pinned under the clue lists — it never steals the
+ * screen from the grid.
+ */
 @Composable
-internal fun ArabicKeyboard(state: CrosswordPlayState) {
-    Column(verticalArrangement = Arrangement.spacedBy(KEYBOARD_ROW_SPACING)) {
+internal fun ArabicKeyboard(state: CrosswordPlayState, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(KEYBOARD_ROW_SPACING)
+    ) {
         for (row in CrosswordLetters.KEYBOARD_ROWS) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

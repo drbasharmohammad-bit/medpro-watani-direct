@@ -41,8 +41,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -88,16 +88,17 @@ internal fun AuscContent(
 ) {
     val context = LocalContext.current
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        TabRow(selectedTabIndex = state.selectedTab, containerColor = MaterialTheme.colorScheme.surface) {
+        // 1.2.87: تبويبات قابلة للتمرير — النص الطويل لا ينضغط بنصف الشاشة.
+        ScrollableTabRow(selectedTabIndex = state.selectedTab, containerColor = MaterialTheme.colorScheme.surface, edgePadding = 0.dp) {
             Tab(
                 selected = state.selectedTab == 0,
                 onClick = { state.selectedTab = 0 },
-                text = { Text("مكتبة الأصوات الحقيقية", fontWeight = FontWeight.Bold) }
+                text = { Text("مكتبة الأصوات الحقيقية", fontWeight = FontWeight.Bold, maxLines = 1) }
             )
             Tab(
                 selected = state.selectedTab == 1,
                 onClick = { state.selectedTab = 1; setupAuscQuiz(state, clips) },
-                text = { Text("اختبار الإصغاء (Quiz)", fontWeight = FontWeight.Bold) }
+                text = { Text("اختبار الإصغاء (Quiz)", fontWeight = FontWeight.Bold, maxLines = 1) }
             )
         }
         Spacer(modifier = Modifier.height(16.dp))

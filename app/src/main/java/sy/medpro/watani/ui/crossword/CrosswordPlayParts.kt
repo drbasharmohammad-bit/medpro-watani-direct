@@ -12,14 +12,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,18 +38,14 @@ import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.lineColor
 
 /**
- * The selected word under the board (1.2.86): its clue, then its
- * letter slots — filled letters shown, missing ones empty boxes —
- * so the student sees what is left to fill in the board above.
- * Tapping a slot moves the cursor there; «كل التلميحات» swaps
- * the keyboard for the أفقي/عمودي lists (any word, any order).
+ * The selected clue under the grid (1.2.87, classic form): its
+ * number + direction and the clue text, with previous/next clue
+ * arrows like the newspaper apps. Letters are typed inside the
+ * grid cells themselves — there are NO letter slots outside the
+ * grid, and the full numbered clue lists always sit under it.
  */
 @Composable
-internal fun SelectedClueBar(
-    state: CrosswordPlayState,
-    showClues: Boolean,
-    onToggleClues: () -> Unit
-) {
+internal fun SelectedClueBar(state: CrosswordPlayState) {
     val word = state.board.words[state.selectedWord]
     val number = state.numbering[CellPos(word.row, word.col)] ?: 0
     val direction = if (word.direction == CrosswordDirection.ACROSS) "أفقي" else "عمودي"
@@ -63,28 +56,32 @@ internal fun SelectedClueBar(
             .clip(RoundedCornerShape(14.dp))
             .background(MaroonContainer)
             .border(1.dp, GoldAccent, RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "$number $direction" + if (solved) " · ${word.answer}" else "",
-                fontFamily = ThmanyahFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                color = MaroonPrimary,
-                modifier = Modifier.weight(1f)
-            )
-            CluesToggleChip(showClues, onToggleClues)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ClueNavChip("السابق") { state.selectRelative(-1) }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "$number $direction (${word.letters.length})" +
+                        if (solved) " · ${word.answer}" else "",
+                    fontFamily = ThmanyahFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = MaroonPrimary
+                )
+                Text(
+                    text = word.clue,
+                    fontFamily = ThmanyahFontFamily,
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp,
+                    color = MaroonPrimary
+                )
+            }
+            ClueNavChip("التالي") { state.selectRelative(1) }
         }
-        Text(
-            text = word.clue,
-            fontFamily = ThmanyahFontFamily,
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
-            color = MaroonPrimary
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        WordSlots(state)
         state.message?.let { message ->
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -98,71 +95,24 @@ internal fun SelectedClueBar(
     }
 }
 
-/** Swaps the keyboard for the أفقي/عمودي clue lists and back. */
+/** Previous/next clue chip of the clue bar. */
 @Composable
-private fun CluesToggleChip(showClues: Boolean, onToggleClues: () -> Unit) {
+private fun ClueNavChip(label: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(MaroonPrimary)
-            .clickable(onClick = onToggleClues)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Text(
-            text = if (showClues) "لوحة الأحرف" else "كل التلميحات",
+            text = label,
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
-            color = GoldAccent
+            color = GoldAccent,
+            maxLines = 1
         )
-    }
-}
-
-/** Letter slots of the selected word, first letter at the
- * start (right in RTL) — the missing letters are the empty
- * boxes; the cursor slot is gold. */
-@Composable
-private fun WordSlots(state: CrosswordPlayState) {
-    val word = state.board.words[state.selectedWord]
-    val cells = CrosswordEngine.cellsOf(word)
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        for (pos in cells) {
-            val letter = state.entries[pos]
-            val isCursor = pos == state.selectedCell
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(36.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        when {
-                            isCursor -> GoldAccent
-                            letter != null -> Color.White
-                            else -> Color.White.copy(alpha = 0.45f)
-                        }
-                    )
-                    .border(
-                        1.dp,
-                        if (isCursor) MaroonPrimary else GoldAccent,
-                        RoundedCornerShape(8.dp)
-                    )
-                    .clickable { state.selectCell(pos) },
-                contentAlignment = Alignment.Center
-            ) {
-                if (letter != null) {
-                    Text(
-                        text = letter.toString(),
-                        fontFamily = ThmanyahFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        color = MaroonPrimary
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -196,12 +146,12 @@ private fun ActionButton(
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 44.dp)
             .clip(RoundedCornerShape(50))
             .background(if (filled) MaroonPrimary else MaterialTheme.colorScheme.surface)
             .border(1.dp, if (filled) GoldAccent else lineColor(), RoundedCornerShape(50))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 12.dp),
+            .padding(horizontal = 10.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -209,17 +159,23 @@ private fun ActionButton(
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
+            maxLines = 1,
             color = if (filled) GoldAccent else brandInk()
         )
     }
 }
 
-/** أفقي / عمودي clue lists side by side, like the mockup;
- * tapping a clue selects its word. */
+/**
+ * The numbered clue lists under the grid (1.2.87, the classic
+ * newspaper form): أفقي and عمودي side by side, each clue
+ * numbered to match its starting cell, with its letter count.
+ * Always visible under the grid — tapping any clue selects and
+ * highlights its word in the grid, in any order.
+ */
 @Composable
-internal fun ClueLists(state: CrosswordPlayState, modifier: Modifier = Modifier) {
+internal fun ClueLists(state: CrosswordPlayState) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         ClueColumn(state, CrosswordDirection.ACROSS, "أفقي", Modifier.weight(1f))
@@ -239,7 +195,6 @@ private fun ClueColumn(
         .sortedBy { state.numbering[CellPos(state.board.words[it].row, state.board.words[it].col)] }
     Column(
         modifier = modifier
-            .fillMaxHeight()
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, lineColor(), RoundedCornerShape(16.dp))
@@ -253,9 +208,7 @@ private fun ClueColumn(
             color = brandInk()
         )
         Spacer(modifier = Modifier.height(6.dp))
-        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            for (index in indexes) ClueRow(state, index)
-        }
+        for (index in indexes) ClueRow(state, index)
     }
 }
 
@@ -266,7 +219,8 @@ private fun ClueRow(state: CrosswordPlayState, index: Int) {
     val solved = index in state.solvedWords
     val selected = index == state.selectedWord
     Text(
-        text = "$number ${if (solved) word.answer + " · " else ""}${word.clue}",
+        text = "$number. ${if (solved) word.answer + " · " else ""}" +
+            "${word.clue} (${word.letters.length})",
         fontFamily = ThmanyahFontFamily,
         fontSize = 14.sp,
         lineHeight = 21.sp,

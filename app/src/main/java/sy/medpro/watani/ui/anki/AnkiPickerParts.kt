@@ -3,6 +3,8 @@ package sy.medpro.watani.ui.anki
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -343,17 +345,20 @@ internal fun AnkiEmptyState(title: String, message: String) {
  * Deck switcher (1.2.54): the ready-made rebuilt deck vs the
  * student's own authored cards — both scheduled by FSRS.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DeckSwitcherRow(myCardsMode: Boolean, onSelect: (Boolean) -> Unit) {
-    Row(
+    // 1.2.87: FlowRow بعرض طبيعي — «المجموعة الجاهزة» لا تنضغط
+    // ولا تلتف أحرفها على الشاشة الضيقة/الخط الكبير.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         FilterChip(
             selected = !myCardsMode,
             onClick = { onSelect(false) },
-            label = { Text("المجموعة الجاهزة", fontWeight = FontWeight.Bold) },
-            modifier = Modifier.weight(1f),
+            label = { Text("المجموعة الجاهزة", fontWeight = FontWeight.Bold, maxLines = 1) },
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaroonPrimary,
                 selectedLabelColor = androidx.compose.ui.graphics.Color.White
@@ -362,8 +367,7 @@ internal fun DeckSwitcherRow(myCardsMode: Boolean, onSelect: (Boolean) -> Unit) 
         FilterChip(
             selected = myCardsMode,
             onClick = { onSelect(true) },
-            label = { Text("بطاقاتي", fontWeight = FontWeight.Bold) },
-            modifier = Modifier.weight(1f),
+            label = { Text("بطاقاتي", fontWeight = FontWeight.Bold, maxLines = 1) },
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaroonPrimary,
                 selectedLabelColor = androidx.compose.ui.graphics.Color.White

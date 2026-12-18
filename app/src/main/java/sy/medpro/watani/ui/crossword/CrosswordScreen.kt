@@ -9,9 +9,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -194,13 +198,19 @@ private fun PlayDestination(
     }
 }
 
+/**
+ * Play layout (1.2.87, owner order + the classic newspaper/app
+ * form): the big grid dominates the top at full width — white
+ * cells, deep-maroon blocked cells, numbers in cell corners,
+ * letters typed inside the grid itself — then the selected clue,
+ * the actions, and the numbered أفقي/عمودي clue lists under the
+ * grid (scrolling page, any clue tappable in any order). No
+ * letter slots outside the grid, no hidden clue lists. The
+ * Arabic keyboard is compact and pinned at the bottom so it
+ * never steals the board; drag/pinch zoom stays for big boards.
+ */
 @Composable
-private fun PlayLayout(state: CrosswordPlayState, onBack: () -> Unit) {
-    // 1.2.86 (أمر المالك): اللوحة كبيرة ظاهرة بالأعلى بخلاياها،
-    // تحتها التلميح وخانات الكلمة، والطالب يعبي الأحرف باللوحة.
-    // قوائم التلميحات لا تأكل من اللوحة: تفتح مكان لوحة الأحرف
-    // بنفس الارتفاع عند طلبها، واللوحة تبقى بحجمها.
-    var showClues by remember { mutableStateOf(false) }
+internal fun PlayLayout(state: CrosswordPlayState, onBack: () -> Unit) {
     CrosswordHeader(
         title = "الكلمات المتقاطعة",
         subtitle = "${state.subject.name} · اللوحة ${state.boardIndex + 1} · " +
@@ -208,24 +218,31 @@ private fun PlayLayout(state: CrosswordPlayState, onBack: () -> Unit) {
         points = state.balance,
         onBack = onBack
     )
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        CrosswordGrid(state, modifier = Modifier.weight(1f))
-        SelectedClueBar(
-            state = state,
-            showClues = showClues,
-            onToggleClues = { showClues = !showClues }
-        )
-        CrosswordActions(state)
-        if (showClues) {
-            ClueLists(state, modifier = Modifier.height(168.dp))
-        } else {
-            ArabicKeyboard(state)
+    Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            CrosswordGrid(
+                state,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(
+                        (state.board.cols.toFloat() / state.board.rows)
+                            .coerceAtLeast(0.7f)
+                    )
+            )
+            SelectedClueBar(state = state)
+            CrosswordActions(state)
+            ClueLists(state)
+            Spacer(modifier = Modifier.height(4.dp))
         }
-        Spacer(modifier = Modifier.height(2.dp))
+        ArabicKeyboard(
+            state,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+        )
     }
 }

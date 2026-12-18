@@ -2,6 +2,8 @@ package sy.medpro.watani.ui.ddx
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,16 +60,21 @@ internal fun DdxSystemFilterRow(
 }
 
 /** The difficulty filter chip row of the case list. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DdxDifficultyFilterRow(
     filters: DdxListFilters,
     callbacks: DdxListCallbacks
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // 1.2.87: FlowRow — الشرائح بعرضها الطبيعي تلتف بدل الانضغاط.
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         FilterChip(
             selected = filters.difficultyFilter == null,
             onClick = { callbacks.onDifficultyFilterChange(null) },
-            label = { Text("كل المستويات") }
+            label = { Text("كل المستويات", maxLines = 1) }
         )
         FilterChip(
             selected = filters.difficultyFilter == "core",
@@ -76,7 +83,7 @@ internal fun DdxDifficultyFilterRow(
                     if (filters.difficultyFilter == "core") null else "core"
                 )
             },
-            label = { Text("أساسي") }
+            label = { Text("أساسي", maxLines = 1) }
         )
         FilterChip(
             selected = filters.difficultyFilter == "advanced",
@@ -85,7 +92,7 @@ internal fun DdxDifficultyFilterRow(
                     if (filters.difficultyFilter == "advanced") null else "advanced"
                 )
             },
-            label = { Text("متقدّم") }
+            label = { Text("متقدّم", maxLines = 1) }
         )
     }
 }

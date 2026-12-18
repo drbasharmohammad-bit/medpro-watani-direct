@@ -2,6 +2,8 @@ package sy.medpro.watani.ui.library
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -91,6 +93,7 @@ internal fun PdfReaderScope.PdfOutlineDialog() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PdfReaderScope.PdfTextHighlightsDialog() {
     // Text-highlights list (1.2.37): page + snippet per saved
@@ -115,14 +118,18 @@ internal fun PdfReaderScope.PdfTextHighlightsDialog() {
                 }
             },
             confirmButton = {
-                Row {
+                // 1.2.87: FlowRow — أزرار التصدير/الإغلاق تلتف داخل الحوار الضيق.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     TextButton(onClick = {
                         shareText(
                             context,
                             ReaderHighlightExport.formatText(title, textHighlights),
                             "مشاركة المظللات"
                         )
-                    }) { Text("تصدير نص") }
+                    }) { Text("تصدير نص", maxLines = 1) }
                     TextButton(onClick = {
                         val json = ReaderHighlightExport.formatJson(
                             textHighlightAdapter, textHighlights
@@ -132,8 +139,8 @@ internal fun PdfReaderScope.PdfTextHighlightsDialog() {
                             json ?: ReaderHighlightExport.formatText(title, textHighlights),
                             "مشاركة المظللات"
                         )
-                    }) { Text("تصدير JSON") }
-                    TextButton(onClick = { showTextHighlights = false }) { Text("إغلاق") }
+                    }) { Text("تصدير JSON", maxLines = 1) }
+                    TextButton(onClick = { showTextHighlights = false }) { Text("إغلاق", maxLines = 1) }
                 }
             }
         )

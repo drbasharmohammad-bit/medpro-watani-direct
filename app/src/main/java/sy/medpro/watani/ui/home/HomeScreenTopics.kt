@@ -3,6 +3,8 @@ package sy.medpro.watani.ui.home
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,7 +57,7 @@ import sy.medpro.watani.ui.theme.screenBackdrop
  * سلوكي: TopicSelectionScreen مع TopicRowCard و yearSummaryRows.
  */
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 // LongMethod + CyclomaticComplexMethod + LongParameterList: this
 // screen's size, complexity and parameter count are a pre-existing
@@ -318,16 +320,20 @@ fun TopicSelectionScreen(
                     // so it is hidden and the years view stands alone.
                     if (hasYearsView && !startInYears) {
                         item {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // 1.2.87: FlowRow — شريحتا المواضيع/السنوات تلتفان بدل الانضغاط.
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 FilterChip(
                                     selected = !showYears,
                                     onClick = { byYears = false },
-                                    label = { Text("حسب المواضيع") }
+                                    label = { Text("حسب المواضيع", maxLines = 1) }
                                 )
                                 FilterChip(
                                     selected = showYears,
                                     onClick = { byYears = true },
-                                    label = { Text("حسب السنوات") }
+                                    label = { Text("حسب السنوات", maxLines = 1) }
                                 )
                             }
                             Spacer(modifier = Modifier.height(4.dp))

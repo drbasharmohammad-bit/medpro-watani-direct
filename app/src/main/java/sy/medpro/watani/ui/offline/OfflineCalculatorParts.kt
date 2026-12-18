@@ -19,7 +19,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -249,16 +249,17 @@ internal fun AbgInputRowSecond(state: AbgInputState) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CalcTabRow(selectedTab: Int, onSelect: (Int) -> Unit) {
-    PrimaryTabRow(selectedTabIndex = selectedTab) {
+    // 1.2.87: تبويبات قابلة للتمرير — النص الطويل لا ينضغط بنصف الشاشة.
+    PrimaryScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 0.dp) {
         Tab(
             selected = selectedTab == 0,
             onClick = { onSelect(0) },
-            text = { Text("معيار CURB-65 لذات الرئة", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+            text = { Text("معيار CURB-65 لذات الرئة", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1) }
         )
         Tab(
             selected = selectedTab == 1,
             onClick = { onSelect(1) },
-            text = { Text("مفسر غازات الدم ABG", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+            text = { Text("مفسر غازات الدم ABG", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1) }
         )
     }
 }

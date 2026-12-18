@@ -308,27 +308,31 @@ internal fun FocusMotivationBanner(state: FocusTimerState) {
 }
 
 /** اختيار النمط + عدّادا المدد عند النمط المخصص. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun FocusModePicker(state: FocusTimerState, context: Context) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // 1.2.87: FlowRow — أنماط التركيز تلتف على الضيق/الخط الكبير.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             FilterChip(
                 selected = state.mode == FocusMode.CLASSIC,
                 onClick = { FocusTimerEngine.setMode(context, FocusMode.CLASSIC) },
-                label = { Text("كلاسيك 25/5") },
+                label = { Text("كلاسيك 25/5", maxLines = 1) },
                 colors = focusChipColors()
             )
             FilterChip(
                 selected = state.mode == FocusMode.DEEP,
                 onClick = { FocusTimerEngine.setMode(context, FocusMode.DEEP) },
-                label = { Text("عميق 50/10") },
+                label = { Text("عميق 50/10", maxLines = 1) },
                 colors = focusChipColors()
             )
             FilterChip(
                 selected = state.mode == FocusMode.CUSTOM,
                 onClick = { FocusTimerEngine.setMode(context, FocusMode.CUSTOM) },
-                label = { Text("مخصص") },
+                label = { Text("مخصص", maxLines = 1) },
                 colors = focusChipColors()
             )
         }

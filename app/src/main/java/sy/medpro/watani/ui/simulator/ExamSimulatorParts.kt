@@ -2,6 +2,8 @@ package sy.medpro.watani.ui.simulator
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -147,6 +149,7 @@ internal fun ExamSetupCard(state: ExamSessionState) {
  * or a replay of a downloaded past session — the old
  * «الباطنة والجراحة» / «الأطفال والنسائية» chips did not
  * match the real blocks at all. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExamKindChips(state: ExamSessionState) {
     Text("نوع الامتحان:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -156,17 +159,18 @@ internal fun ExamKindChips(state: ExamSessionState) {
         ExamKind.FULL_EXAM to "دورة كاملة",
         ExamKind.PAST_SESSION to "دورة سابقة"
     )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        kinds.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { (kind, label) ->
-                    FilterChip(
-                        selected = state.examKind == kind,
-                        onClick = { state.examKind = kind },
-                        label = { Text(label, fontSize = 11.sp) }
-                    )
-                }
-            }
+    // 1.2.87: FlowRow واحد بعرض طبيعي بدل صفوف chunked(2) الثابتة
+    // التي تنضغط على الشاشة الضيقة/الخط الكبير.
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        kinds.forEach { (kind, label) ->
+            FilterChip(
+                selected = state.examKind == kind,
+                onClick = { state.examKind = kind },
+                label = { Text(label, fontSize = 11.sp, maxLines = 1) }
+            )
         }
     }
     Text(
@@ -205,6 +209,7 @@ internal fun ExamDurationInfo(state: ExamSessionState) {
 /** The past-session picker (1.2.78): the downloaded sessions
  * replayable as a real exam, and which part of the chosen
  * session to sit. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExamSessionPicker(state: ExamSessionState) {
     Text("اختر الدورة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -231,12 +236,15 @@ internal fun ExamSessionPicker(state: ExamSessionState) {
             }
         }
         Text("نطاق الدورة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             listOf(0 to "الدورة كاملة", 1 to "الكتلة الأولى فقط", 2 to "الكتلة الثانية فقط").forEach { (block, label) ->
                 FilterChip(
                     selected = state.pastSessionBlock == block,
                     onClick = { state.pastSessionBlock = block },
-                    label = { Text(label, fontSize = 11.sp) }
+                    label = { Text(label, fontSize = 11.sp, maxLines = 1) }
                 )
             }
         }

@@ -9,6 +9,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
+/** Section for cards with no subject (old cards, book cards). */
+const val USER_CARD_GENERAL_SUBJECT = "عام / غير مصنفة"
+
 /** A flashcard authored by the student (doctor's order 27 Nov 2026).
  * (1.2.75, P0-1 «ظلِّل ← احفظ»): a card made from a book highlight
  * also carries its source — [sourceBook] (the book title as shown
@@ -22,8 +25,16 @@ data class UserCard(
     val back: String,
     val createdAtMillis: Long,
     val sourceBook: String? = null,
-    val sourcePage: Int? = null
+    val sourcePage: Int? = null,
+    // 1.2.87 (أمر المالك): مادة البطاقة كما في المجموعة الجاهزة —
+    // الطالب يختارها عند الإضافة فتنزل البطاقة بمادتها. null =
+    // بطاقة قديمة/من كتاب بلا مادة: تظهر بقسم «عام / غير مصنفة»
+    // ولا تضيع أبداً (ترحيل آمن: الحقل غائب بالبيانات القديمة).
+    val subject: String? = null
 ) {
+    /** Subject section this card lives in (general when unset). */
+    fun subjectLabel(): String = subject?.takeIf { it.isNotBlank() } ?: USER_CARD_GENERAL_SUBJECT
+
     /** True when this card came from a book highlight. */
     val isFromBook: Boolean get() = sourceBook != null
 
@@ -81,7 +92,10 @@ object UserCards {
                         // a missing page read back as null, so old
                         // cards load exactly as before.
                         sourceBook = o.optString("book", "").takeIf { it.isNotBlank() },
-                        sourcePage = o.optInt("page", -1).takeIf { it >= 0 }
+                        sourcePage = o.optInt("page", -1).takeIf { it >= 0 },
+                        // 1.2.87: absent in pre-subject cards — reads
+                        // back null and lands in the general section.
+                        subject = o.optString("subject", "").takeIf { it.isNotBlank() }
                     )
                 }
         }
@@ -104,18 +118,25 @@ object UserCards {
             // cards — hand-written cards keep the exact old shape.
             if (c.sourceBook != null) obj.put("book", c.sourceBook)
             if (c.sourcePage != null) obj.put("page", c.sourcePage)
+            if (!c.subject.isNullOrBlank()) obj.put("subject", c.subject)
             arr.put(obj)
         }
         prefs(context).edit().putString(KEY, arr.toString()).apply()
         _changes.value = _changes.value + 1
     }
 
-    fun add(context: Context, front: String, back: String): UserCard {
+    fun add(
+        context: Context,
+        front: String,
+        back: String,
+        subject: String? = null
+    ): UserCard {
         val card = UserCard(
             id = "u" + UUID.randomUUID().toString().replace("-", "").take(ID_RANDOM_CHARS),
             front = front.trim(),
             back = back.trim(),
-            createdAtMillis = System.currentTimeMillis()
+            createdAtMillis = System.currentTimeMillis(),
+            subject = normalizedSubject(subject)
         )
         save(context, list(context) + card)
         return card
@@ -148,14 +169,34 @@ object UserCards {
         return card
     }
 
-    fun update(context: Context, id: String, front: String, back: String) {
+    fun update(
+        context: Context,
+        id: String,
+        front: String,
+        back: String,
+        subject: String? = null
+    ) {
         save(
             context,
             list(context).map {
-                if (it.id == id) it.copy(front = front.trim(), back = back.trim()) else it
+                if (it.id == id) {
+                    it.copy(
+                        front = front.trim(),
+                        back = back.trim(),
+                        // null keeps the card's subject (old callers);
+                        // the general label clears it explicitly.
+                        subject = if (subject == null) it.subject else normalizedSubject(subject)
+                    )
+                } else {
+                    it
+                }
             }
         )
     }
+
+    /** Blank/general choice stores as null — the general section. */
+    private fun normalizedSubject(subject: String?): String? =
+        subject?.trim()?.takeIf { it.isNotBlank() && it != USER_CARD_GENERAL_SUBJECT }
 
     fun delete(context: Context, id: String) {
         save(context, list(context).filterNot { it.id == id })
@@ -194,4 +235,30 @@ internal object UserCardLogic {
         val fresh = cards.filter { it.id !in gradedIds }
         return due + fresh
     }
+
+    /**
+     * «بطاقاتي» grouped by subject like the ready deck (1.2.87):
+     * sections follow [subjectOrder] (the ready deck's own subject
+     * order), then any subject not in that order, and the general
+     * section (cards with no subject — old/book cards) always last
+     * so nothing is lost. Empty sections never appear.
+     */
+    fun groupBySubject(
+        cards: List<UserCard>,
+        subjectOrder: List<String>
+    ): List<Pair<String, List<UserCard>>> {
+        val bySubject = cards.groupBy { it.subjectLabel() }
+        val ordered = subjectOrder.distinct().filter { it in bySubject }
+        val extra = bySubject.keys
+            .filter { it !in ordered && it != USER_CARD_GENERAL_SUBJECT }
+            .sorted()
+        val general = listOf(USER_CARD_GENERAL_SUBJECT).filter { it in bySubject }
+        return (ordered + extra + general).map { subject ->
+            subject to bySubject.getValue(subject)
+        }
+    }
+
+    /** The cards of one subject section (general included). */
+    fun cardsOfSubject(cards: List<UserCard>, subject: String): List<UserCard> =
+        cards.filter { it.subjectLabel() == subject }
 }

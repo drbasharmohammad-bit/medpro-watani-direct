@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import sy.medpro.watani.ui.anki.USER_CARD_GENERAL_SUBJECT
 import sy.medpro.watani.ui.anki.UserCard
 import sy.medpro.watani.ui.anki.UserCardLogic
 
@@ -15,11 +16,12 @@ import sy.medpro.watani.ui.anki.UserCardLogic
  */
 class UserCardLogicTest {
 
-    private fun card(id: String) = UserCard(
+    private fun card(id: String, subject: String? = null) = UserCard(
         id = id,
         front = "وجه $id",
         back = "خلف $id",
-        createdAtMillis = 0L
+        createdAtMillis = 0L,
+        subject = subject
     )
 
     @Test
@@ -73,5 +75,47 @@ class UserCardLogicTest {
         assertTrue(
             UserCardLogic.studyQueue(emptyList(), listOf("u1"), setOf("u1")).isEmpty()
         )
+    }
+
+    @Test
+    fun groupsBySubjectInReadyDeckOrderWithGeneralLast() {
+        // 1.2.87: «بطاقاتي» مثل المجموعة الجاهزة — أقسام حسب
+        // المواد بترتيب الجاهزة، والقديمة بلا مادة بالعام أخيراً.
+        val cards = listOf(
+            card("u1"),
+            card("u2", "القلبية"),
+            card("u3", "الأطفال"),
+            card("u4", "القلبية"),
+            card("u5", "مادة غير مدرجة")
+        )
+        val groups = UserCardLogic.groupBySubject(
+            cards = cards,
+            subjectOrder = listOf("الأطفال", "القلبية", "الجراحة")
+        )
+        assertEquals(
+            listOf("الأطفال", "القلبية", "مادة غير مدرجة", USER_CARD_GENERAL_SUBJECT),
+            groups.map { it.first }
+        )
+        assertEquals(listOf("u2", "u4"), groups[1].second.map { it.id })
+        assertEquals(listOf("u1"), groups.last().second.map { it.id })
+        // No card is lost or duplicated by grouping.
+        assertEquals(
+            cards.map { it.id }.sorted(),
+            groups.flatMap { it.second }.map { it.id }.sorted()
+        )
+    }
+
+    @Test
+    fun cardsOfSubjectIncludesGeneralSection() {
+        val cards = listOf(card("u1"), card("u2", "القلبية"), card("u3", ""))
+        assertEquals(
+            listOf("u1", "u3"),
+            UserCardLogic.cardsOfSubject(cards, USER_CARD_GENERAL_SUBJECT).map { it.id }
+        )
+        assertEquals(
+            listOf("u2"),
+            UserCardLogic.cardsOfSubject(cards, "القلبية").map { it.id }
+        )
+        assertTrue(UserCardLogic.groupBySubject(emptyList(), listOf("القلبية")).isEmpty())
     }
 }

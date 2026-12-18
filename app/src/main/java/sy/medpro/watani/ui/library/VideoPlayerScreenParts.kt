@@ -2,6 +2,8 @@ package sy.medpro.watani.ui.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,6 +64,7 @@ internal data class VideoPlayerControls(
     val onHide: () -> Unit
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun VideoPlayerBottomBar(
     modifier: Modifier,
@@ -78,10 +81,11 @@ internal fun VideoPlayerBottomBar(
             .background(MaroonPrimary.copy(alpha = 0.9f))
             .padding(16.dp)
     ) {
-        Row(
+        // 1.2.87: FlowRow — شريط التحكم يلتف بدل انضغاط أزراره النصية.
+        FlowRow(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (hasSubtitles) {
                 TextButton(onClick = onToggleSubtitles) {
@@ -93,21 +97,19 @@ internal fun VideoPlayerBottomBar(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         if (subtitlesEnabled) "إيقاف الترجمة" else "تشغيل الترجمة",
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1
                     )
                 }
-                Spacer(Modifier.width(16.dp))
             }
             // 1.2.82 (إصلاح 6): سرعة التشغيل — زر واحد يدور
             // بين السرعات الست، وتُحفظ السرعة لكل الفيديوهات.
             TextButton(onClick = controls.onCycleSpeed) {
-                Text("السرعة: ${controls.speedLabel}", color = Color.White)
+                Text("السرعة: ${controls.speedLabel}", color = Color.White, maxLines = 1)
             }
-            Spacer(Modifier.width(16.dp))
             TextButton(onClick = onFullscreen) {
-                Text("ملء الشاشة", color = Color.White)
+                Text("ملء الشاشة", color = Color.White, maxLines = 1)
             }
-            Spacer(Modifier.width(16.dp))
             IconButton(onClick = onHide) {
                 Icon(Icons.Default.Close, null, tint = Color.White)
             }

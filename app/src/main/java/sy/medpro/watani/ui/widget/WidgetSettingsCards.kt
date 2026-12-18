@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -246,7 +248,7 @@ internal fun WidgetCountdownStyleCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun WidgetQuickActionsCard(
     settings: WidgetSettings,
@@ -272,9 +274,11 @@ internal fun WidgetQuickActionsCard(
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
         )
         Spacer(modifier = Modifier.height(10.dp))
-        Row(
+        // 1.2.87: FlowRow — أزرار الويدجت الأربعة تلتف بدل الانضغاط.
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             WidgetQuickAction.entries.forEach { action ->
                 val selected = action in settings.quickActions
@@ -290,7 +294,7 @@ internal fun WidgetQuickActionsCard(
                         )
                     },
                     enabled = settings.showButtons,
-                    label = { Text(shortLabel(action), fontSize = 12.sp) },
+                    label = { Text(shortLabel(action), fontSize = 12.sp, maxLines = 1) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaroonPrimary,
                         selectedLabelColor = Color.White

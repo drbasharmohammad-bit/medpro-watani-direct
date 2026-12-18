@@ -1,6 +1,8 @@
 package sy.medpro.watani.ui.tips
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -63,6 +65,7 @@ import sy.medpro.watani.ui.library.libGoldText
 // Add form
 // ---------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 private fun TipsAddContent(
@@ -95,17 +98,17 @@ private fun TipsAddContent(
     ) {
         Text("المادة: $subject", fontWeight = FontWeight.Bold, fontSize = 15.sp)
         Text("القسم", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TipsContract.SECTIONS.chunked(2).forEach { rowSections ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    rowSections.forEach { (id, title) ->
-                        FilterChip(
-                            selected = sectionId == id,
-                            onClick = { sectionId = id },
-                            label = { Text(title, fontSize = 12.sp) }
-                        )
-                    }
-                }
+        // 1.2.87: FlowRow بدل صفوف chunked(2) — الأقسام تلتف بعرضها الطبيعي.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            TipsContract.SECTIONS.forEach { (id, title) ->
+                FilterChip(
+                    selected = sectionId == id,
+                    onClick = { sectionId = id },
+                    label = { Text(title, fontSize = 12.sp, maxLines = 1) }
+                )
             }
         }
         OutlinedTextField(

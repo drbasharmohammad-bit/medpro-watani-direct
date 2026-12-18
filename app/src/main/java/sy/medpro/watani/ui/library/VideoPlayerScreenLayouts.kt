@@ -7,9 +7,10 @@ package sy.medpro.watani.ui.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,6 +82,7 @@ internal fun VideoPlayerMediumLayout(
 /** The info panel below the video: the title (visible even when
  * the overlay controls hide) plus the same subtitle/fullscreen
  * actions as text buttons. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun VideoPlayerInfoPanel(ui: VideoPlayerUiState) {
     Column(
@@ -95,22 +97,23 @@ internal fun VideoPlayerInfoPanel(ui: VideoPlayerUiState) {
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
-        Row(
+        // 1.2.87: FlowRow — الترجمة/السرعة/ملء الشاشة تلتف بدل الانضغاط.
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (ui.hasSubtitles) {
                 OutlinedButton(onClick = { ui.subtitlesEnabled = !ui.subtitlesEnabled }) {
-                    Text(if (ui.subtitlesEnabled) "إيقاف الترجمة" else "تشغيل الترجمة")
+                    Text(if (ui.subtitlesEnabled) "إيقاف الترجمة" else "تشغيل الترجمة", maxLines = 1)
                 }
             }
             // 1.2.82 (إصلاح 6): السرعة في اللوحة أيضًا — تظهر
             // حتى حين تُخفى أشرطة التحكم فوق الفيديو.
             OutlinedButton(onClick = { ui.cycleSpeed() }) {
-                Text("السرعة: ${sy.medpro.watani.data.VideoPlaybackSpeedMath.label(ui.playbackSpeed)}")
+                Text("السرعة: ${sy.medpro.watani.data.VideoPlaybackSpeedMath.label(ui.playbackSpeed)}", maxLines = 1)
             }
             OutlinedButton(onClick = { ui.enterFullscreen() }) {
-                Text("ملء الشاشة")
+                Text("ملء الشاشة", maxLines = 1)
             }
         }
     }

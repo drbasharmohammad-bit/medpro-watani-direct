@@ -28,8 +28,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,9 +62,17 @@ fun AbgLabScreen(onBack: () -> Unit) {
 
     DrawerScreenScaffold(title = "مختبر غازات الدم والشوارد (ABG Interpreter)", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = selectedTab, containerColor = MaterialTheme.colorScheme.surface) {
-                Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("محلل الغازات", fontWeight = FontWeight.Bold) })
-                Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("اختبار الغازات (Quiz)", fontWeight = FontWeight.Bold) })
+            ScrollableTabRow(selectedTabIndex = selectedTab, containerColor = MaterialTheme.colorScheme.surface, edgePadding = 0.dp) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text("محلل الغازات", fontWeight = FontWeight.Bold, maxLines = 1) }
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text("اختبار الغازات (Quiz)", fontWeight = FontWeight.Bold, maxLines = 1) }
+                )
             }
             if (selectedTab == 0) {
                 AbgAnalyzerTab(inputs)
@@ -167,9 +175,17 @@ fun LabValuesLabScreen(onBack: () -> Unit) {
 
     DrawerScreenScaffold(title = "مختبر القيم المخبرية والتحاليل (Lab Values)", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = selectedTab, containerColor = MaterialTheme.colorScheme.surface) {
-                Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("القيم المخبرية", fontWeight = FontWeight.Bold) })
-                Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("اختبار المختبر (Quiz)", fontWeight = FontWeight.Bold) })
+            ScrollableTabRow(selectedTabIndex = selectedTab, containerColor = MaterialTheme.colorScheme.surface, edgePadding = 0.dp) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text("القيم المخبرية", fontWeight = FontWeight.Bold, maxLines = 1) }
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text("اختبار المختبر (Quiz)", fontWeight = FontWeight.Bold, maxLines = 1) }
+                )
             }
             if (selectedTab == 0) {
                 LazyColumn(

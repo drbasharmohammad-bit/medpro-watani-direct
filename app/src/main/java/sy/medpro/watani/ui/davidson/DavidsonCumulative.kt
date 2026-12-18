@@ -3,9 +3,10 @@ package sy.medpro.watani.ui.davidson
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,6 +84,7 @@ fun DavidsonCumulativeScreen(store: DavidsonStore, lang: String, onBack: () -> U
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DavCumulativeBody(
     pool: List<DavidsonExitQuestionDto>,
@@ -120,14 +122,17 @@ private fun DavCumulativeBody(
             }
         }
         item {
-            Row {
+            // 1.2.87: FlowRow — زرا التصحيح/المجموعة الجديدة يلتفان بدل الانضغاط.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Button(onClick = {
                     val correct = DavidsonAccess.gradeExitTest(questions, chosen)
                     val pct = DavidsonAccess.exitScorePercent(correct, questions.size)
                     result = correct.toString() + "/" + questions.size + " (" + pct + "%)"
-                }) { Text(strings.cumulativeGrade) }
-                Spacer(Modifier.width(10.dp))
-                Button(onClick = onRegenerate) { Text(strings.cumulativeRegen) }
+                }) { Text(strings.cumulativeGrade, maxLines = 1) }
+                Button(onClick = onRegenerate) { Text(strings.cumulativeRegen, maxLines = 1) }
             }
             val r = result
             if (r != null) {

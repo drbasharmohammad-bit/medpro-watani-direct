@@ -21,13 +21,21 @@ import java.util.zip.GZIPInputStream
  * AND added to the gateway's restricted list — three changes
  * outside this package, on the server side. Until the coordinator
  * does that registration, the pack rides in the APK compressed:
- * 2,017,776 bytes total for all 28 subjects (≈1.9 MiB, measured
+ * 2,009,354 bytes total for all 28 subjects (≈1.9 MiB, measured
  * on the generated files), loaded one subject at a time, fully
  * offline. The loader is the single seam: when the server pack
  * lands, only [loadSubject] changes its source.
  *
  * Slim keys (s/b/r/c/w/a/l/d/q/src/ref/k) keep the pack small;
  * the mapping is pinned by CrosswordPackTest.
+ *
+ * 1.2.87: boards re-packed into compact classic grids (same
+ * 2,800 boards, same words/clues/sources verbatim, positions
+ * only): average board area 257 -> 164 cells, playable share
+ * ~26% -> ~40%, so the big numbered grid reads like the
+ * newspaper form instead of a sparse lattice. In-progress
+ * letters from the private 1.2.85/1.2.86 builds keyed by cell
+ * position do not carry over; awarded words (by index) do.
  */
 @JsonClass(generateAdapter = true)
 data class CrosswordPackDto(
