@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -103,24 +104,10 @@ internal fun CrosswordGrid(state: CrosswordPlayState, modifier: Modifier = Modif
         Box(
             modifier = Modifier
                 .size(gridWidth, gridHeight)
-                .pointerInput(board, cell) {
-                    detectTapGestures(
-                        onDoubleTap = {
-                            // نقرة مزدوجة: تكبير سريع أو رجوع للحجم الكامل.
-                            scale = if (scale > 1.05f) 1f else 2f
-                            pan = clampPan(pan, scale)
-                        }
-                    ) { tap ->
-                        // Hit testing already maps through the
-                        // graphicsLayer transform, so the tap is in
-                        // unscaled grid coordinates at any zoom.
-                        val cellPx = with(density) { cell.toPx() }
-                        val displayCol = floor(tap.x / cellPx).toInt()
-                        val row = floor(tap.y / cellPx).toInt()
-                        if (row in 0 until board.rows && displayCol in 0 until board.cols) {
-                            state.tapCell(CellPos(row, board.cols - 1 - displayCol))
-                        }
-                    }
+                .boardTapGestures(state, cell, density) {
+                    // نقرة مزدوجة: تكبير سريع أو رجوع للحجم الكامل.
+                    scale = if (scale > 1.05f) 1f else 2f
+                    pan = clampPan(pan, scale)
                 }
                 .transformable(transformState)
                 .graphicsLayer {
@@ -140,6 +127,29 @@ internal fun CrosswordGrid(state: CrosswordPlayState, modifier: Modifier = Modif
             }
         } else {
             ZoomHintChip(Modifier.align(Alignment.BottomStart))
+        }
+    }
+}
+
+/**
+ * Tap a cell to select its word; double-tap toggles zoom. Hit
+ * testing maps through the graphicsLayer transform, so the tap
+ * is in unscaled grid coordinates at any zoom. Columns are
+ * mirrored for display (Arabic reads right-to-left).
+ */
+private fun Modifier.boardTapGestures(
+    state: CrosswordPlayState,
+    cell: Dp,
+    density: Density,
+    onDoubleTap: () -> Unit
+): Modifier = pointerInput(state.board, cell) {
+    detectTapGestures(onDoubleTap = { onDoubleTap() }) { tap ->
+        val board = state.board
+        val cellPx = with(density) { cell.toPx() }
+        val displayCol = floor(tap.x / cellPx).toInt()
+        val row = floor(tap.y / cellPx).toInt()
+        if (row in 0 until board.rows && displayCol in 0 until board.cols) {
+            state.tapCell(CellPos(row, board.cols - 1 - displayCol))
         }
     }
 }

@@ -330,21 +330,10 @@ private fun RadiologyRequestPhase(
         Column(modifier = Modifier.fillMaxSize()) {
             PaperCard(theme = theme) {
                 Column {
-                    Text(
-                        text = "نموذج طلب أشعة",
-                        color = theme.accent,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    )
+                    Text(text = "نموذج طلب أشعة", color = theme.accent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Spacer(modifier = Modifier.height(8.dp))
-                    // File number only — the case title IS the
-                    // diagnosis, shown after answering (reveal).
-                    Text(
-                        text = "ملف رقم ${toolCaseNumber(case.number)}",
-                        color = theme.paperText,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp
-                    )
+                    // File number only — the title IS the diagnosis (reveal only).
+                    Text(text = "ملف رقم ${toolCaseNumber(case.number)}", color = theme.paperText, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Spacer(modifier = Modifier.height(6.dp))
                     val request = case.request
                     if (request != null) {
@@ -356,21 +345,11 @@ private fun RadiologyRequestPhase(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(text = request.story ?: "", color = theme.paperText, fontSize = 14.sp)
                         Spacer(modifier = Modifier.height(4.dp))
-                        // Safe category, not the raw modality:
-                        // some modalities name the finding itself.
-                        Text(
-                            text = "نوع الفحص: ${ToolsContent.radiologyCategoryLabel(request.modality)}",
-                            color = theme.paperText,
-                            fontSize = 14.sp
-                        )
+                        // Safe category, not the raw modality (it may name the finding).
+                        Text(text = "نوع الفحص: ${ToolsContent.radiologyCategoryLabel(request.modality)}", color = theme.paperText, fontSize = 14.sp)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "أين الآفة؟",
-                        color = theme.accent,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
-                    )
+                    Text(text = "أين الآفة؟", color = theme.accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))

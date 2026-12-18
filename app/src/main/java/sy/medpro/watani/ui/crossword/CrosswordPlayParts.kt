@@ -78,21 +78,7 @@ internal fun SelectedClueBar(
                 color = MaroonPrimary,
                 modifier = Modifier.weight(1f)
             )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(MaroonPrimary)
-                    .clickable(onClick = onToggleClues)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = if (showClues) "لوحة الأحرف" else "كل التلميحات",
-                    fontFamily = ThmanyahFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = GoldAccent
-                )
-            }
+            CluesToggleChip(showClues, onToggleClues)
         }
         Text(
             text = word.clue,
@@ -113,6 +99,26 @@ internal fun SelectedClueBar(
                 color = goldInk()
             )
         }
+    }
+}
+
+/** Swaps the keyboard for the أفقي/عمودي clue lists and back. */
+@Composable
+private fun CluesToggleChip(showClues: Boolean, onToggleClues: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(MaroonPrimary)
+            .clickable(onClick = onToggleClues)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = if (showClues) "لوحة الأحرف" else "كل التلميحات",
+            fontFamily = ThmanyahFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            color = GoldAccent
+        )
     }
 }
 
