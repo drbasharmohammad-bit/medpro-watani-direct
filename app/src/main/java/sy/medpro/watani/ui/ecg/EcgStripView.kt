@@ -1,7 +1,10 @@
+@file:Suppress("LongParameterList", "TooManyFunctions", "LoopWithTooManyJumpStatements") // 1.2.85 new-feature UI/logic bundles; reviewed against detekt report.
+
 package sy.medpro.watani.ui.ecg
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
@@ -31,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.EcgStripDto
+import sy.medpro.watani.ui.theme.GoldAccentDark
 import sy.medpro.watani.ui.theme.MaroonDark
 import sy.medpro.watani.ui.theme.MaroonLight
 import sy.medpro.watani.ui.theme.MaroonPrimary
@@ -148,7 +152,10 @@ data class EcgStripSpec(
     val fs: Int,
     val label: String?,
     val seconds: Double = DEFAULT_STRIP_SECONDS,
-    val interactive: Boolean = true
+    val interactive: Boolean = true,
+    /** Sample indices to mark with a gold rule + dot (post-answer
+     * R-peak markers of the PTB-XL trainer); empty = plain strip. */
+    val markers: List<Int> = emptyList()
 )
 
 @Composable
@@ -190,6 +197,7 @@ fun EcgStripView(
             val pxPerMm = basePxPerMm * zoom
             drawEcgGrid(pxPerMm, offsetX)
             drawEcgTrace(EcgTraceSpec(samples, 0, totalSamples, pxPerMm, offsetX, fs))
+            drawEcgMarkers(spec.markers, samples, pxPerMm, offsetX, fs)
         }
         if (!label.isNullOrBlank()) {
             Text(
@@ -203,6 +211,37 @@ fun EcgStripView(
     }
 }
 
+private const val MARKER_RULE_STROKE_PX = 2f
+private const val MARKER_DOT_RADIUS_PX = 5f
+private const val MARKER_RULE_ALPHA = 0.55f
+
+/** Gold rules + dots at [markers] (sample indices), following the
+ * same pan/zoom geometry as the trace. */
+private fun DrawScope.drawEcgMarkers(
+    markers: List<Int>,
+    samples: List<Int>,
+    pxPerMm: Float,
+    offsetX: Float,
+    fs: Int
+) {
+    if (markers.isEmpty() || samples.isEmpty()) return
+    val stepPx = (pxPerMm * EcgMath.mmPerSample(fs)).toFloat()
+    val centerY = size.height / 2f
+    for (index in markers) {
+        if (index !in samples.indices) continue
+        val x = offsetX + index * stepPx
+        if (x < 0f || x > size.width) continue
+        drawLine(
+            color = GoldAccentDark.copy(alpha = MARKER_RULE_ALPHA),
+            start = Offset(x, 0f),
+            end = Offset(x, size.height),
+            strokeWidth = MARKER_RULE_STROKE_PX
+        )
+        val y = centerY - (EcgMath.mmForMicrovolts(samples[index]) * pxPerMm).toFloat()
+        drawCircle(GoldAccentDark, radius = MARKER_DOT_RADIUS_PX, center = Offset(x, y))
+    }
+}
+
 /** Convenience: one lead of an [EcgStripDto] as a scrolling rhythm view. */
 @Composable
 fun EcgRhythmView(
@@ -210,7 +249,8 @@ fun EcgRhythmView(
     lead: String,
     modifier: Modifier = Modifier,
     seconds: Double = DEFAULT_STRIP_SECONDS,
-    interactive: Boolean = true
+    interactive: Boolean = true,
+    markers: List<Int> = emptyList()
 ) {
     EcgStripView(
         spec = EcgStripSpec(
@@ -218,7 +258,8 @@ fun EcgRhythmView(
             fs = strip.sampleRate(),
             label = lead,
             seconds = seconds,
-            interactive = interactive
+            interactive = interactive,
+            markers = markers
         ),
         modifier = modifier
     )
@@ -247,17 +288,28 @@ private fun EcgLeadCell(
     lead: String,
     startSample: Int,
     count: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false
 ) {
-    Box(modifier = modifier.background(sy.medpro.watani.ui.theme.EcgPaper)) {
+    Box(
+        modifier = modifier
+            .background(sy.medpro.watani.ui.theme.EcgPaper)
+            .then(
+                if (highlighted) {
+                    Modifier.border(2.dp, GoldAccentDark)
+                } else {
+                    Modifier
+                }
+            )
+    ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             drawStaticLead(strip.leadSamples(lead), startSample, count, strip.sampleRate())
         }
         Text(
-            text = lead,
+            text = if (highlighted) "$lead ◆" else lead,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            color = MaroonPrimary,
+            color = if (highlighted) GoldAccentDark else MaroonPrimary,
             modifier = Modifier.padding(3.dp)
         )
     }
@@ -269,7 +321,11 @@ private fun EcgLeadCell(
  * lead-II rhythm strip at the bottom.
  */
 @Composable
-fun EcgTwelveLeadView(strip: EcgStripDto, modifier: Modifier = Modifier) {
+fun EcgTwelveLeadView(
+    strip: EcgStripDto,
+    modifier: Modifier = Modifier,
+    highlightedLeads: Set<String> = emptySet()
+) {
     val fs = strip.sampleRate()
     val windowSamples = (LEAD_WINDOW_SECONDS * fs).toInt()
     val columns = listOf(
@@ -288,7 +344,8 @@ fun EcgTwelveLeadView(strip: EcgStripDto, modifier: Modifier = Modifier) {
                         count = windowSamples,
                         modifier = Modifier
                             .weight(1f)
-                            .height(64.dp)
+                            .height(64.dp),
+                        highlighted = lead in highlightedLeads
                     )
                 }
             }

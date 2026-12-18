@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod") // 1.2.85 new-feature UI/logic bundles; reviewed against detekt report.
+
 package sy.medpro.watani.data
 
 import com.squareup.moshi.Moshi
@@ -48,6 +50,7 @@ class SectionFamilyGuardTest {
             "auscultation.json" to SectionFamily.AUSCULTATION,
             "osce.json" to SectionFamily.OSCE,
             "ecg.json" to SectionFamily.ECG,
+            "ecg_ptbxl.json" to SectionFamily.ECG_PTBXL,
             "osce_procedures.json" to SectionFamily.OSCE_PROCEDURES,
             "dosing_drills.json" to SectionFamily.DOSING_DRILLS,
             "concepts.json" to SectionFamily.CONCEPTS,
@@ -156,6 +159,12 @@ class SectionFamilyGuardTest {
             Triple("auscultation.json", """{"count":1,"clips":[{"id":"a1"}]}""", 1),
             Triple("osce.json", """{"version":"1","count":1,"stations":[{"id":"s1"}]}""", 1),
             Triple("ecg.json", """{"patterns":[{"id":"p1"}],"strips":[]}""", 1),
+            Triple(
+                "ecg_ptbxl.json",
+                """{"version":1,"count":1,"diagnoses":[{"code":"NORM"}],
+                    "strips":[{"id":"ptbxl-00001","code":"NORM"}]}""",
+                1
+            ),
             Triple("osce_procedures.json", """[{"id":"pr1"}]""", 1),
             Triple("dosing_drills.json", """[{"id":"dr1"}]""", 1),
             Triple("concepts.json", """{"units":[{"id":"u1"}]}""", 1),

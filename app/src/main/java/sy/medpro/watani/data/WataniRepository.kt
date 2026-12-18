@@ -494,6 +494,10 @@ class WataniRepository(context: Context) {
 
     suspend fun getEcgEnvelope(): EcgEnvelope? = pack.getEcgEnvelope()
 
+    suspend fun getPtbxlEnvelope(): PtbxlEnvelope? = pack.getPtbxlEnvelope()
+
+    suspend fun getBundledPtbxlEnvelope(): PtbxlEnvelope? = pack.getBundledPtbxlEnvelope()
+
     // ---------------- First Aid - Med Pro (firstaid/, 1.2.36) ----------------
     // 1.2.70 C2: implemented by FirstAidRepository (extracted
     // domain); these delegates keep the public surface identical.

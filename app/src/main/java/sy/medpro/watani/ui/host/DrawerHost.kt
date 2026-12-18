@@ -48,6 +48,8 @@ import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Science
@@ -250,6 +252,11 @@ private fun DrawerSheetHeader(context: Context) {
 // list. No item added, removed,
 // renamed or re-routed.
 internal val drawerGroups = listOf(
+    // 1.2.85 — إضافات التحديث الكبير في المقدمة حتى يجدها الطالب فوراً.
+    "جديد في التحديث" to listOf(
+        "بحث طبي عالمي",
+        "الكلمات المتقاطعة"
+    ),
     "الدراسة" to listOf(
         "أخطائي",
         "دليل الدراسة",
@@ -300,7 +307,7 @@ private fun ColumnScope.DrawerSheetList(
     onDrawerAction: (String) -> Unit
 ) {
     var drawerQuery by remember { mutableStateOf("") }
-    var expandedGroup by remember { mutableStateOf<String?>("الدراسة") }
+    var expandedGroup by remember { mutableStateOf<String?>("جديد في التحديث") }
     OutlinedTextField(
         value = drawerQuery,
         onValueChange = { drawerQuery = it },
@@ -443,6 +450,8 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "كاشف السموم" to Icons.Default.Biotech,
     "اعثر على الآفة" to Icons.Default.ZoomIn,
     "حالات سريرية صوتية" to Icons.Default.Headphones,
+    "بحث طبي عالمي" to Icons.Default.Language,
+    "الكلمات المتقاطعة" to Icons.Default.Extension,
     "سياسة الخصوصية والشروط" to Icons.Default.Policy
 )
 

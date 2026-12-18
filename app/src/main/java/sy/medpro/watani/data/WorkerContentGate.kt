@@ -77,7 +77,7 @@ object WorkerContentGate {
         "concepts.json", "uworld.json", "cases.json", "cases_de.json",
         "osce.json", "guide.json", "ddx.json", "reverse.json",
         "questions.json", "questions_en.json", "auscultation.json",
-        "auscultation_ar.json", "ecg.json", "osce_procedures.json",
+        "auscultation_ar.json", "ecg.json", "ecg_ptbxl.json", "osce_procedures.json",
         "dosing_drills.json", "courses.json"
     )
 

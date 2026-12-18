@@ -162,3 +162,36 @@ object UserCards {
         FsrsStore.forget(context, id)
     }
 }
+
+/**
+ * Pure decisions of the manual-card flow (1.2.85), kept Android-free
+ * so they are unit-tested directly: when a hand-filled draft may be
+ * saved, and which cards a due-study session contains. Scheduling
+ * itself stays in [FsrsStore] — a student card's id IS its FSRS key,
+ * exactly like the built-in deck's stringified ids.
+ */
+internal object UserCardLogic {
+
+    /** A card is savable only when BOTH faces carry real text —
+     * whitespace alone on either face never saves. */
+    fun isSavable(front: String, back: String): Boolean =
+        front.isNotBlank() && back.isNotBlank()
+
+    /**
+     * Due-session queue: due cards first, in the order [dueIds]
+     * gives them (FsrsStore.dueKeys sorts earliest-due first), then
+     * never-graded cards in list order. A graded card that is not
+     * due yet stays out of the session — its FSRS date stands.
+     * Ids in [dueIds] with no matching card are ignored.
+     */
+    fun studyQueue(
+        cards: List<UserCard>,
+        dueIds: List<String>,
+        gradedIds: Set<String>
+    ): List<UserCard> {
+        val byId = cards.associateBy { it.id }
+        val due = dueIds.mapNotNull { byId[it] }
+        val fresh = cards.filter { it.id !in gradedIds }
+        return due + fresh
+    }
+}

@@ -58,6 +58,9 @@ class SectionStreamingCountTest {
             "auscultation.json" to """{"count":2,"clips":[{"id":"1"},{"id":"2"}]}""",
             "osce.json" to """{"version":"1","count":2,"stations":[{"id":"1"},{"id":"2"}]}""",
             "ecg.json" to """{"version":1,"patterns":[{"id":"1"}],"strips":[{"id":"1"},{"id":"2"}]}""",
+            "ecg_ptbxl.json" to
+                """{"version":1,"count":2,"diagnoses":[{"code":"NORM"}],
+                    "strips":[{"id":"1"},{"id":"2"}]}""",
             "firstaid/unit.json" to """{"unit":{},"quiz":[{"id":"1"},{"id":"2"}]}""",
             "firstaid/banks_step2.json" to
                 """{"version":"1","count":2,"tests":[{"test":"t","questions":[{"n":1},{"n":2}]}]}""",

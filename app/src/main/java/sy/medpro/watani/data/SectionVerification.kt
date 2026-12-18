@@ -18,6 +18,7 @@ enum class SectionFamily {
     AUSCULTATION,
     OSCE,
     ECG,
+    ECG_PTBXL,
     OSCE_PROCEDURES,
     DOSING_DRILLS,
     CONCEPTS,
@@ -176,6 +177,7 @@ object SectionVerification {
         path == "auscultation.json" -> SectionFamily.AUSCULTATION
         path == "osce.json" -> SectionFamily.OSCE
         path == "ecg.json" -> SectionFamily.ECG
+        path == "ecg_ptbxl.json" -> SectionFamily.ECG_PTBXL
         path == "osce_procedures.json" -> SectionFamily.OSCE_PROCEDURES
         path == "dosing_drills.json" -> SectionFamily.DOSING_DRILLS
         path == "concepts.json" -> SectionFamily.CONCEPTS
@@ -251,6 +253,7 @@ private fun rootPackCountA(
     SectionFamily.AUSCULTATION -> SectionCountChecks.verifyAuscultationCount(jsonString, moshi)
     SectionFamily.OSCE -> SectionCountChecks.verifyOsceCount(jsonString, moshi)
     SectionFamily.ECG -> SectionCountChecks.verifyEcgCount(jsonString, moshi)
+    SectionFamily.ECG_PTBXL -> SectionCountChecks.verifyPtbxlCount(jsonString, moshi)
     else -> null
 }
 

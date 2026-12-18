@@ -34,6 +34,26 @@ suspend fun WataniPackRepository.getBundledEcgEnvelope(): EcgEnvelope? = withCon
 }
 
 /**
+ * Bundled first batch of the PTB-XL strip pack
+ * (assets/ecg_ptbxl.json, CC BY 4.0): the trainer works offline
+ * from first open; a downloaded server batch (same file name,
+ * more strips) always wins when present.
+ */
+// Catch convention: same documented keep as getBundledEcgEnvelope
+// above — fail-closed null, caller keeps the downloaded pack.
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
+suspend fun WataniPackRepository.getBundledPtbxlEnvelope(): PtbxlEnvelope? =
+    withContext(Dispatchers.IO) {
+        try {
+            val jsonString = context.assets.open("ecg_ptbxl.json")
+                .bufferedReader(Charsets.UTF_8).use { it.readText() }
+            moshi.adapter(PtbxlEnvelope::class.java).fromJson(jsonString)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+/**
  * OSCE procedures pack (build 1.2.6): the downloaded
  * "osce_procedures.json" section file from sections_cache — a BARE
  * ARRAY of procedures (see SkillsModels), parsed leniently; null

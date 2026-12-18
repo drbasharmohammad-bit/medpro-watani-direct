@@ -62,7 +62,7 @@ internal data class UnitEntry(
 /** Internal destinations of the ECG course (single-activity, no nav graph). */
 internal enum class EcgDest {
     HOME, METHOD, METHOD_COURSE, PATTERNS, PATTERN_DETAIL, COMPARE, GUIDED_LIST, GUIDED,
-    DRILL, LEAD_MAP, CALIPERS, AUSCULTATION, AUSC_QUIZ
+    DRILL, PTBXL, LEAD_MAP, CALIPERS, AUSCULTATION, AUSC_QUIZ
 }
 
 /** One entry of the course's internal back stack (1.2.22): the
@@ -233,6 +233,7 @@ private fun EcgDestDispatchB(
                 handled = false
             }
         }
+        EcgDest.PTBXL -> PtbxlTrainerScreen(store = store, onBack = stepBack)
         EcgDest.LEAD_MAP -> {
             if (envelope != null) {
                 LeadMapScreen(envelope = envelope, store = store, onBack = stepBack)

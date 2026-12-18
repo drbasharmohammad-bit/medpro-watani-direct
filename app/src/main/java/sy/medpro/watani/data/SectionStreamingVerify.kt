@@ -67,6 +67,10 @@ private fun rootPackFileCountA(family: SectionFamily, scan: SectionScan): Int? =
         "خطأ في تطابق عدد محطات الأوسكي الداخلي", true
     )
     SectionFamily.ECG -> verifyEcgFileCount(scan)
+    SectionFamily.ECG_PTBXL -> verifyDeclaredAgainstArray(
+        scan, STREAM_STRIPS_FIELD,
+        "خطأ في تطابق عدد شرائط التخطيط الحقيقية الداخلي", true
+    )
     else -> null
 }
 

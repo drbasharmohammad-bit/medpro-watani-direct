@@ -60,6 +60,13 @@ internal fun AccountScreensHost(title: String, viewModel: MainViewModel, actions
 internal fun StudyScreensHost(title: String, state: DrawerScreensState, actions: DrawerScreensActions): Boolean {
     when (title) {
             "دليل الدراسة" -> StudyGuideScreen(onBack = { actions.onDrawerScreenChange(null) })
+            // 1.2.85 — شاشتا التحديث الكبير المعزولتان.
+            "بحث طبي عالمي" -> sy.medpro.watani.ui.medsearch.MedSearchScreen(
+                onBack = { actions.onDrawerScreenChange(null) }
+            )
+            "الكلمات المتقاطعة" -> sy.medpro.watani.ui.crossword.CrosswordScreen(
+                onBack = { actions.onDrawerScreenChange(null) }
+            )
             // 1.2.82: the merged «أخطائي» — the canonical title
             // and the three pre-merge aliases all land on the same
             // tabbed screen, on the tab the title names (the

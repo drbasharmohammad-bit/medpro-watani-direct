@@ -183,6 +183,10 @@ internal fun ecgUnitEntries(
             EcgDest.GUIDED_LIST),
         UnitEntry("تدريب اللمحات", "10 شرائط × 10 ثوانٍ — ويتكيّف مع أخطائك",
             Icons.Default.Speed, false, EcgDest.DRILL),
+        UnitEntry("بنك الشرائط الحقيقية",
+            "شرائط موثّقة التشخيص متدرّجة المستوى — اقرأ وخمّن ثم راجع العلامات " +
+                "(أفضل جلسة: ${store.ptbxlBestScore()}/$PTBXL_ROUNDS)",
+            Icons.Default.Favorite, false, EcgDest.PTBXL),
         UnitEntry("الفرجار والقياس", "قِس الفواصل بنفسك واحسب المعدّل وQTc",
             Icons.Default.Straighten, false, EcgDest.CALIPERS),
         UnitEntry("خريطة الاتجاهات", "أي اتجاهات = أي جدار وأي شريان",

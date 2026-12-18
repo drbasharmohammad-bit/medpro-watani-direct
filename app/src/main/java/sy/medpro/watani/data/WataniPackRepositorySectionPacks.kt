@@ -35,6 +35,17 @@ suspend fun WataniPackRepository.getEcgEnvelope(): EcgEnvelope? =
     // path still reads through the central crypto point.
     getCachedPack("ecg.json") { moshi.adapter(EcgEnvelope::class.java).fromJson(it) }
 
+/**
+ * PTB-XL real-strip pack of the ECG course — mirrors
+ * [getEcgEnvelope] exactly: the downloaded "ecg_ptbxl.json"
+ * section file from sections_cache, parsed leniently; null when
+ * the server batch has not been downloaded yet (the trainer then
+ * runs on the bundled first batch and pulls the server copy
+ * through the same manifest + downloadSection path).
+ */
+suspend fun WataniPackRepository.getPtbxlEnvelope(): PtbxlEnvelope? =
+    getCachedPack("ecg_ptbxl.json") { moshi.adapter(PtbxlEnvelope::class.java).fromJson(it) }
+
 suspend fun WataniPackRepository.getDdxEnvelope(): DdxEnvelope? =
     getCachedPack("ddx.json") { moshi.adapter(DdxEnvelope::class.java).fromJson(it) }
 

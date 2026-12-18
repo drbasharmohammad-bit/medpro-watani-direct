@@ -104,6 +104,24 @@ object SectionCountChecks {
         return if (stripCount > 0) stripCount else patternCount
     }
 
+    fun verifyPtbxlCount(jsonString: String, moshi: Moshi): Int {
+        // PTB-XL strip pack of the ECG course: declared count vs
+        // actual strips, same honesty rule as the other envelopes,
+        // plus at least one described diagnosis to answer with.
+        val env = moshi.adapter(PtbxlEnvelope::class.java).fromJson(jsonString)
+        val declaredCount = env?.count ?: 0
+        val actualCount = env?.strips?.size ?: 0
+        check(env != null && actualCount > 0 && (env.diagnoses?.size ?: 0) > 0) {
+            "خطأ في تطابق عدد شرائط التخطيط الحقيقية الداخلي " +
+                "(المتوقع $declaredCount والفعلي $actualCount)"
+        }
+        check(declaredCount <= 0 || actualCount == declaredCount) {
+            "خطأ في تطابق عدد شرائط التخطيط الحقيقية الداخلي " +
+                "(المتوقع $declaredCount والفعلي $actualCount)"
+        }
+        return actualCount
+    }
+
     fun verifyProceduresCount(jsonString: String, moshi: Moshi): Int {
         // Build 1.2.6: the OSCE procedures pack is a BARE ARRAY of
         // procedures (no envelope, no declared count) — without this

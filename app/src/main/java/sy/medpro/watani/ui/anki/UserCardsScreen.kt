@@ -1,6 +1,9 @@
+@file:Suppress("LongParameterList", "MagicNumber") // 1.2.85 new-feature UI/logic bundles; reviewed against detekt report.
+
 package sy.medpro.watani.ui.anki
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,14 +13,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -29,35 +33,50 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.errorInk
+import sy.medpro.watani.ui.theme.goldInk
 
 /**
  * «بطاقاتي» home (build 1.2.54, doctor's order): the student authors
- * their own flashcards (front + back), stored locally per account,
- * and studies them with the same FSRS scheduler as the built-in
- * deck, with a daily due counter. Three internal states — list,
- * editor (create/edit), study session — with sequential back
- * navigation (session/editor step back to the list first).
+ * their own flashcards by hand — front filled separately from back,
+ * no voice anywhere — stored locally per account, listed in the same
+ * list shape as the built-in deck's cards, and studied with the same
+ * mechanism and the same FSRS scheduler/store (the card id is its
+ * FSRS key): front only, tap to flip, back only, four grade buttons.
+ * 1.2.85 reshapes only the fill-in entry and the review chrome to
+ * the approved mockup (kitchen-ui-mockups/mockup-fsrs-v4): face
+ * panels with «الوجه»/«الخلف» chips, a gold-edged card, a pill flip
+ * button and the «كيف كان تذكّرك؟» grade prompt. Three internal
+ * states — list, editor (create/edit), study session — with
+ * sequential back navigation (session/editor step back to the list
+ * first).
  */
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 // One cohesive screen state machine (list/editor/study switching
@@ -97,6 +116,11 @@ fun UserCardsHome() {
                     editing = null
                     creating = false
                 },
+                onSaveAndAddAnother = if (editing == null) {
+                    { front, back -> UserCards.add(context, front, back) }
+                } else {
+                    null
+                },
                 onCancel = {
                     editing = null
                     creating = false
@@ -110,111 +134,90 @@ fun UserCardsHome() {
             )
         }
         else -> {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("بطاقاتي", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
-                        Text(
-                            when {
-                                cards.isEmpty() -> "لم تنشئ أي بطاقة بعد — اكتب بطاقاتك بنفسك وادرسها بتكرار متباعد ذكي (FSRS)."
-                                dueCount > 0 -> "لديك ${cards.size} بطاقة، منها $dueCount مستحقة اليوم."
-                                else -> "لديك ${cards.size} بطاقة، ولا مستحقات اليوم."
-                            },
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                        )
-                    }
-                    Button(
-                        onClick = { creating = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("بطاقة جديدة", fontSize = 13.sp)
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                if (cards.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                val due = FsrsStore.dueKeys(context, cards.map { it.id }).toSet()
-                                val fresh = cards.filter { FsrsStore.state(context, it.id) == null }
-                                val dueCards = cards.filter { it.id in due }
-                                sessionQueue = dueCards + fresh
-                            },
-                            enabled = dueCount > 0 || cards.any { FsrsStore.state(context, it.id) == null },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                            modifier = Modifier.weight(1f),
-                            shape = MaterialTheme.shapes.medium
-                        ) { Text("دراسة المستحقة ($dueCount)", fontSize = 13.sp) }
-                        OutlinedButton(
-                            onClick = { sessionQueue = cards },
-                            modifier = Modifier.weight(1f),
-                            shape = MaterialTheme.shapes.medium
-                        ) { Text("دراسة الكل", fontSize = 13.sp) }
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-                if (cards.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(56.dp))
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                "بطاقة جيدة = معلومة واحدة: الوجه يطلبها والخلف يعطيها.",
-                                fontSize = 13.sp,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                            )
-                        }
-                    }
-                } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(cards, key = { it.id }) { card ->
-                            val state = FsrsStore.state(context, card.id)
-                            Card(
-                                shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(card.front, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2)
-                                        Text(
-                                            card.back,
-                                            fontSize = 12.sp,
-                                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                        )
-                                        Text(
-                                            when {
-                                                state == null -> "جديدة — لم تُدرس بعد"
-                                                state.dueAtMillis <= System.currentTimeMillis() -> "مستحقة الآن"
-                                                else -> "مراجعتها القادمة مجدولة"
-                                            },
-                                            fontSize = 11.sp,
-                                            color = brandInk()
-                                        )
-                                    }
-                                    IconButton(onClick = { editing = card }) {
-                                        Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = brandInk())
-                                    }
-                                    IconButton(onClick = { UserCards.delete(context, card.id) }) {
-                                        Icon(Icons.Default.Delete, contentDescription = "حذف", tint = errorInk())
-                                    }
-                                }
-                            }
-                        }
-                    }
+            UserCardsList(
+                cards = cards,
+                dueCount = dueCount,
+                onCreate = { creating = true },
+                onEdit = { editing = it },
+                onStudyDue = {
+                    val states = FsrsStore.states(context, cards.map { it.id })
+                    sessionQueue = UserCardLogic.studyQueue(
+                        cards = cards,
+                        dueIds = FsrsStore.dueKeys(context, cards.map { it.id }),
+                        gradedIds = states.keys
+                    )
+                },
+                onStudyAll = { sessionQueue = cards }
+            )
+        }
+    }
+}
+
+@Suppress("LongMethod") // one list surface: header, study actions, cards/empty state
+@Composable
+private fun UserCardsList(
+    cards: List<UserCard>,
+    dueCount: Int,
+    onCreate: () -> Unit,
+    onEdit: (UserCard) -> Unit,
+    onStudyDue: () -> Unit,
+    onStudyAll: () -> Unit
+) {
+    val context = LocalContext.current
+    val hasFresh = remember(cards) {
+        cards.any { FsrsStore.state(context, it.id) == null }
+    }
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("بطاقاتي", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
+                Text(
+                    when {
+                        cards.isEmpty() -> "لم تنشئ أي بطاقة بعد — اكتب بطاقاتك بنفسك وادرسها بتكرار متباعد ذكي (FSRS)."
+                        dueCount > 0 -> "لديك ${cards.size} بطاقة، منها $dueCount مستحقة اليوم."
+                        else -> "لديك ${cards.size} بطاقة، ولا مستحقات اليوم."
+                    },
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+            }
+            Button(
+                onClick = onCreate,
+                colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("بطاقة جديدة", fontSize = 13.sp)
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        if (cards.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onStudyDue,
+                    enabled = dueCount > 0 || hasFresh,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.medium
+                ) { Text("دراسة المستحقة ($dueCount)", fontSize = 13.sp) }
+                OutlinedButton(
+                    onClick = onStudyAll,
+                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.medium
+                ) { Text("دراسة الكل", fontSize = 13.sp) }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+        if (cards.isEmpty()) {
+            UserCardsEmptyState()
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(cards, key = { it.id }) { card ->
+                    UserCardRow(card = card, onEdit = { onEdit(card) })
                 }
             }
         }
@@ -222,62 +225,242 @@ fun UserCardsHome() {
 }
 
 @Composable
+private fun UserCardsEmptyState() {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(56.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                "بطاقة جيدة = معلومة واحدة: الوجه يطلبها والخلف يعطيها.",
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun UserCardRow(card: UserCard, onEdit: () -> Unit) {
+    val context = LocalContext.current
+    val state = FsrsStore.state(context, card.id)
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(card.front, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2)
+                Text(
+                    card.back,
+                    fontSize = 12.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+                card.sourceLabel()?.let { source ->
+                    Text(source, fontSize = 11.sp, color = goldInk(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text(
+                    when {
+                        state == null -> "جديدة — لم تُدرس بعد"
+                        state.dueAtMillis <= System.currentTimeMillis() -> "مستحقة الآن"
+                        else -> "مراجعتها القادمة مجدولة"
+                    },
+                    fontSize = 11.sp,
+                    color = brandInk()
+                )
+            }
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = brandInk())
+            }
+            IconButton(onClick = { UserCards.delete(context, card.id) }) {
+                Icon(Icons.Default.Delete, contentDescription = "حذف", tint = errorInk())
+            }
+        }
+    }
+}
+
+/** Small «الوجه»/«الخلف» chip of the approved mockup. */
+@Composable
+private fun FaceChip(label: String) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Text(
+            label,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = goldInk(),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+        )
+    }
+}
+
+/**
+ * One face of the manual fill-in: a spacious gold-edged panel in the
+ * review card's own shape, the face chip on top and the student's
+ * own text inside — front and back are filled separately, by hand.
+ */
+@Composable
+private fun UserCardFaceField(
+    chip: String,
+    hint: String,
+    value: String,
+    minLines: Int,
+    onValueChange: (String) -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.65f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            FaceChip(chip)
+            OutlinedTextField(
+                value = value,
+                onValueChange = onValueChange,
+                placeholder = {
+                    Text(
+                        hint,
+                        fontSize = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                    )
+                },
+                textStyle = TextStyle(fontSize = 17.sp, lineHeight = 26.sp),
+                modifier = Modifier.fillMaxWidth(),
+                minLines = minLines,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent
+                )
+            )
+        }
+    }
+}
+
+@Suppress("LongMethod") // one editor surface: title, two face panels, actions
+@Composable
 private fun UserCardEditor(
     initial: UserCard?,
     onSave: (String, String) -> Unit,
+    onSaveAndAddAnother: ((String, String) -> Unit)?,
     onCancel: () -> Unit
 ) {
     var front by remember(initial) { mutableStateOf(initial?.front ?: "") }
     var back by remember(initial) { mutableStateOf(initial?.back ?: "") }
+    val savable = UserCardLogic.isSavable(front, back)
     // Tablet 1.2.75: the card editor form is capped at 560 dp and
     // centred instead of stretching across a tablet.
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-    Column(
-        modifier = Modifier.widthIn(max = 560.dp).fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            if (initial == null) "بطاقة جديدة" else "تعديل البطاقة",
-            fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk()
-        )
-        Text(
-            "الوجه يطلب معلومة واحدة محددة، والخلف يعطي المعلومة نفسها بصياغة نظيفة.",
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-        )
-        OutlinedTextField(
-            value = front,
-            onValueChange = { front = it },
-            label = { Text("الوجه — ماذا تطلب البطاقة؟") },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 2
-        )
-        OutlinedTextField(
-            value = back,
-            onValueChange = { back = it },
-            label = { Text("الخلف — المعلومة") },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 3
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.widthIn(max = 560.dp).fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                if (initial == null) "بطاقة جديدة" else "تعديل البطاقة",
+                fontWeight = FontWeight.Bold, fontSize = 20.sp, color = brandInk()
+            )
+            Text(
+                "عبّئ الوجه والخلف بنفسك: الوجه يطلب معلومة واحدة محددة، " +
+                    "والخلف يعطي المعلومة نفسها بصياغة نظيفة.",
+                fontSize = 13.sp, lineHeight = 20.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+            )
+            UserCardFaceField(
+                chip = "الوجه",
+                hint = "ماذا تطلب البطاقة؟ اكتب السؤال أو المعلومة المطلوبة…",
+                value = front,
+                minLines = 3,
+                onValueChange = { front = it }
+            )
+            UserCardFaceField(
+                chip = "الخلف",
+                hint = "المعلومة نفسها بصياغة نظيفة…",
+                value = back,
+                minLines = 4,
+                onValueChange = { back = it }
+            )
+            if (!savable) {
+                Text(
+                    "املأ الوجه والخلف معاً ليُفعَّل الحفظ.",
+                    fontSize = 12.sp,
+                    color = goldInk()
+                )
+            }
             Button(
                 onClick = { onSave(front, back) },
-                enabled = front.isNotBlank() && back.isNotBlank(),
+                enabled = savable,
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                modifier = Modifier.weight(1f),
-                shape = MaterialTheme.shapes.medium
-            ) { Text("حفظ البطاقة") }
-            OutlinedButton(
-                onClick = onCancel,
-                modifier = Modifier.weight(1f),
-                shape = MaterialTheme.shapes.medium
-            ) { Text("إلغاء") }
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = RoundedCornerShape(50)
+            ) { Text("حفظ البطاقة", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+            if (onSaveAndAddAnother != null) {
+                OutlinedButton(
+                    onClick = {
+                        onSaveAndAddAnother(front, back)
+                        front = ""
+                        back = ""
+                    },
+                    enabled = savable,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(50)
+                ) { Text("حفظ وإضافة بطاقة أخرى", fontSize = 14.sp) }
+            }
+            Text(
+                "بعد الحفظ تظهر بطاقتك في قائمة «بطاقاتي» وتُراجع بنفس جدولة FSRS لباقي البطاقات.",
+                fontSize = 12.sp, lineHeight = 18.sp, textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                modifier = Modifier.fillMaxWidth()
+            )
+            TextButton(onClick = onCancel, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text("إلغاء")
+            }
+            Spacer(modifier = Modifier.height(8.dp))
         }
-    }
     }
 }
 
-@Suppress("LongMethod") // one study-session flow: card, reveal, grade row, finish state
+@Composable
+private fun UserCardSessionDone(reviewed: Int, onExit: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(56.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+        Text("أنهيت الجلسة", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
+        Text(
+            "راجعت $reviewed بطاقة — ستعود إليك كل بطاقة في موعدها المجدول بـFSRS.",
+            fontSize = 13.sp, textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Button(
+            onClick = onExit,
+            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+            shape = MaterialTheme.shapes.medium
+        ) { Text("عودة لبطاقاتي") }
+    }
+}
+
+/**
+ * The review itself — the base card's mechanism exactly, nothing
+ * else: front only, tap (or the pill button) flips to back only,
+ * then the same four FSRS grade buttons grade through the same
+ * FsrsStore under the card's own id.
+ */
+@Suppress("LongMethod") // one study-session flow: progress, card, flip, grade row
 @Composable
 private fun UserCardStudySession(queue: List<UserCard>, onExit: () -> Unit) {
     val context = LocalContext.current
@@ -286,79 +469,76 @@ private fun UserCardStudySession(queue: List<UserCard>, onExit: () -> Unit) {
     var reviewed by remember(queue) { mutableStateOf(0) }
 
     if (index >= queue.size) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(56.dp))
-            Spacer(modifier = Modifier.height(12.dp))
-            Text("أنهيت الجلسة", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
-            Text("راجعت $reviewed بطاقة — ستعود إليك كل بطاقة في موعدها المجدول بـFSRS.", fontSize = 13.sp, textAlign = TextAlign.Center)
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = onExit,
-                colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                shape = MaterialTheme.shapes.medium
-            ) { Text("عودة لبطاقاتي") }
-        }
+        UserCardSessionDone(reviewed = reviewed, onExit = onExit)
         return
     }
 
     val card = queue[index]
     Column(modifier = Modifier.fillMaxSize()) {
+        LinearProgressIndicator(
+            progress = { ((index + 1).toFloat() / queue.size.toFloat()).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().height(6.dp),
+            color = GoldAccent,
+            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+        )
         Text(
             "بطاقة ${index + 1} من ${queue.size}",
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(10.dp))
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.65f)),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
             modifier = Modifier.fillMaxWidth().weight(1f).clickable { showAnswer = !showAnswer }
         ) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxSize().padding(24.dp)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    if (!showAnswer) "الوجه (انقر لعرض الخلف):" else "الخلف:",
-                    fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 14.sp
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                FlashcardFaceText(
-                    text = if (!showAnswer) card.front else card.back
-                )
+                FaceChip(if (!showAnswer) "الوجه" else "الخلف")
+                Spacer(modifier = Modifier.height(20.dp))
+                FlashcardFaceText(text = if (!showAnswer) card.front else card.back)
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(14.dp))
         if (showAnswer) {
-            fun gradeCurrent(grade: AnkiGrade) {
-                FsrsStore.grade(context, card.id, grade)
-                showAnswer = false
-                reviewed++
-                index++
-            }
+            Text(
+                "كيف كان تذكّرك؟",
+                fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
             FsrsGradeButtons(
                 intervals = AnkiGrade.values().associateWith { g ->
-                    formatFsrsInterval(
-                        FsrsStore.previewIntervalDays(context, card.id, g)
-                    )
+                    formatFsrsInterval(FsrsStore.previewIntervalDays(context, card.id, g))
                 },
-                onGrade = { gradeCurrent(it) }
+                onGrade = { grade ->
+                    FsrsStore.grade(context, card.id, grade)
+                    showAnswer = false
+                    reviewed++
+                    index++
+                }
             )
         } else {
             Button(
                 onClick = { showAnswer = true },
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = MaterialTheme.shapes.medium
-            ) { Text("إظهار الخلف", fontSize = 16.sp) }
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = RoundedCornerShape(50)
+            ) { Text("اضغط البطاقة لقلبها", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                "تذكّر الجواب بنفسك قبل القلب — الخلف مخفي تماماً حتى تضغط.",
+                fontSize = 12.sp, textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         TextButton(onClick = onExit, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text("إنهاء الجلسة")

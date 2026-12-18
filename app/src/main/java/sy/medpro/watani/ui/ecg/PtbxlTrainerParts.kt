@@ -1,0 +1,288 @@
+@file:Suppress("MagicNumber", "LongParameterList", "LongMethod") // dp/sp literals of the layout
+
+package sy.medpro.watani.ui.ecg
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import sy.medpro.watani.data.EcgStripDto
+import sy.medpro.watani.data.PtbxlDiagnosisDto
+import sy.medpro.watani.data.PtbxlEnvelope
+import sy.medpro.watani.ui.theme.MaroonPrimary
+import sy.medpro.watani.ui.theme.brandInk
+import sy.medpro.watani.ui.theme.goldInk
+
+// Panes of the PTB-XL trainer: start (level choice + coverage +
+// attribution), answer option, post-answer verdict with marked
+// rhythm strip, and the session result. Maroon/gold identity,
+// Thmanyah via the app theme, spacious — the strip is the hero.
+
+@Composable
+internal fun PtbxlStartPane(
+    envelope: PtbxlEnvelope,
+    store: EcgProgressStore,
+    level: Int?,
+    onLevel: (Int?) -> Unit,
+    onStart: () -> Unit
+) {
+    val strips = envelope.usableStrips()
+    val diagnoses = envelope.diagnoses ?: emptyList()
+    Text(
+        "شرائط حقيقية موثّقة التشخيص، بلا مؤقّت: اقرأ الاتجاهات الاثني عشر " +
+            "على مهل، اختر التشخيص، ثم راجع العلامات مظلَّلة على الشريط نفسه.",
+        fontSize = 14.sp
+    )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                "${strips.size} شريطًا • ${diagnoses.size} تشخيصًا • " +
+                    "قرأت ${store.ptbxlSeenCount()} شريطًا حتى الآن",
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp
+            )
+            if (store.ptbxlAnswered() > 0) {
+                Text(
+                    "أفضل جلسة: ${store.ptbxlBestScore()}/$PTBXL_ROUNDS • " +
+                        "إجاباتك الصحيحة: ${store.ptbxlCorrect()}/${store.ptbxlAnswered()}",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+    Text("المستوى", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = level == null,
+            onClick = { onLevel(null) },
+            label = { Text("الكل — متدرّج") }
+        )
+        ptbxlLevels(envelope).forEach { candidate ->
+            FilterChip(
+                selected = level == candidate,
+                onClick = { onLevel(candidate) },
+                label = { Text(ptbxlLevelName(candidate)) }
+            )
+        }
+    }
+    Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
+        Text("ابدأ جلسة من $PTBXL_ROUNDS شرائط")
+    }
+    envelope.attribution?.let { attribution ->
+        Spacer(Modifier.height(8.dp))
+        Text(
+            attribution,
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+internal fun ptbxlLevelName(level: Int): String = when (level) {
+    1 -> "مبتدئ"
+    2 -> "متوسط"
+    else -> "متقدّم"
+}
+
+@Composable
+internal fun PtbxlOptionCard(
+    option: PtbxlDiagnosisDto,
+    answered: Boolean,
+    isCorrect: Boolean,
+    isPicked: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(enabled = !answered) { onClick() },
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = when {
+                !answered -> MaterialTheme.colorScheme.surface
+                isCorrect -> MaterialTheme.colorScheme.surfaceVariant
+                isPicked -> MaterialTheme.colorScheme.errorContainer
+                else -> MaterialTheme.colorScheme.surface
+            }
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Text(
+            (option.ar ?: option.en ?: "") +
+                if (answered && isCorrect) " ✓" else if (answered && isPicked) " ✗" else "",
+            modifier = Modifier.padding(14.dp),
+            fontSize = 15.sp,
+            fontWeight = if (answered && isCorrect) FontWeight.Bold else FontWeight.Normal
+        )
+    }
+}
+
+/** Post-answer verdict: correct diagnosis, where to look (focus
+ * leads, already gold on the printout above), the rhythm lead
+ * with machine-detected R peaks + RR intervals, and the short
+ * Arabic explanation. */
+@Composable
+internal fun PtbxlAnswerPane(
+    question: PtbxlQuestion,
+    strip: EcgStripDto,
+    fs: Int,
+    pickedCode: String?,
+    isLast: Boolean,
+    onNext: () -> Unit
+) {
+    val correct = question.correct
+    val wasRight = pickedCode == correct.code
+    val (rhythmLead, peaks) = remember(strip.id) {
+        ptbxlMarkerLead(strip.samples ?: emptyMap(), fs)
+    }
+    val rr = remember(strip.id) { ptbxlRrMs(peaks, fs) }
+    PtbxlVerdictCard(correct, wasRight)
+    val focus = correct.focusLeads ?: emptyList()
+    if (focus.isNotEmpty()) {
+        Text(
+            "انظر إلى الاتجاهات المظلَّلة بالذهبي: ${focus.joinToString("، ")}",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = goldInk()
+        )
+    }
+    EcgRhythmView(
+        strip = strip,
+        lead = rhythmLead,
+        modifier = Modifier.fillMaxWidth().height(110.dp),
+        markers = peaks
+    )
+    if (rr.isNotEmpty()) {
+        Text(
+            "قمم R مكتشفة آليًا — فواصل RR (مللي ثانية): ${rr.joinToString("، ")}",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    correct.explainAr?.let { explain ->
+        Text(explain, fontSize = 14.sp)
+    }
+    Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) {
+        Text(if (isLast) "النتيجة" else "الشريط التالي")
+    }
+}
+
+
+@Composable
+private fun PtbxlVerdictCard(correct: PtbxlDiagnosisDto, wasRight: Boolean) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaroonPrimary)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                if (wasRight) "صحيح — أحسنت القراءة" else "التشخيص الموثّق لهذا الشريط:",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+            )
+            Text(
+                correct.ar ?: "",
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+            correct.en?.let { en ->
+                Text(
+                    en,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PtbxlFinishedPane(
+    envelope: PtbxlEnvelope,
+    store: EcgProgressStore,
+    score: Int,
+    total: Int,
+    missedCodes: List<String>,
+    onRestart: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text("انتهت الجلسة", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(
+                "نتيجتك: $score/$total — الأفضل حتى الآن: " +
+                    "${store.ptbxlBestScore()}/$PTBXL_ROUNDS",
+                fontSize = 14.sp
+            )
+            Text(
+                "قرأت حتى الآن ${store.ptbxlSeenCount()} شريطًا من " +
+                    "${envelope.usableStrips().size}",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+    val missed = missedCodes.distinct()
+        .mapNotNull { envelope.diagnosis(it) }
+    if (missed.isNotEmpty()) {
+        Text(
+            "تشخيصات أخطأت فيها — راجع علاماتها:",
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            color = brandInk()
+        )
+        missed.forEach { diagnosis ->
+            Column {
+                Text(
+                    "• ${diagnosis.ar ?: ""}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+                diagnosis.explainAr?.let { explain ->
+                    Text(explain, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+    Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) {
+        Text("جلسة جديدة")
+    }
+}
