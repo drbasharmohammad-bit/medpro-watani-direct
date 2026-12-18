@@ -17,13 +17,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -288,67 +284,4 @@ private fun ClueRow(state: CrosswordPlayState, index: Int) {
             .clickable { state.selectWord(index) }
             .padding(horizontal = 8.dp, vertical = 7.dp)
     )
-}
-
-/** Arabic keyboard covering exactly the pack's alphabet. */
-@Composable
-internal fun ArabicKeyboard(state: CrosswordPlayState) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (row in CrosswordLetters.KEYBOARD_ROWS) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                for (letter in row) {
-                    KeyButton(letter.toString(), Modifier.weight(1f)) {
-                        state.typeLetter(letter)
-                    }
-                }
-                if (row == CrosswordLetters.KEYBOARD_ROWS.last()) {
-                    BackspaceKey(Modifier.weight(1.6f)) { state.backspace() }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun KeyButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, lineColor(), RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            fontFamily = ThmanyahFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 19.sp,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-@Composable
-private fun BackspaceKey(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaroonContainer)
-            .border(1.dp, GoldAccent, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            Icons.AutoMirrored.Filled.Backspace,
-            contentDescription = "حذف حرف",
-            tint = MaroonPrimary,
-            modifier = Modifier.size(22.dp)
-        )
-    }
 }

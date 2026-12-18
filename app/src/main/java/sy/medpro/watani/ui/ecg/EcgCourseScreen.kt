@@ -198,7 +198,6 @@ private fun EcgDestDispatchA2(
             val strip = envelope?.strips?.firstOrNull { it.id == navTop.stripId }
             if (envelope != null && strip != null) {
                 GuidedReaderScreen(
-                    envelope = envelope,
                     strip = strip,
                     store = store,
                     onBack = stepBack

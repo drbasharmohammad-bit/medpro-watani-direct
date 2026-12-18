@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sy.medpro.watani.data.EcgEnvelope
 import sy.medpro.watani.ui.isWideWindow
 import sy.medpro.watani.data.EcgStripDto
 import sy.medpro.watani.ui.theme.brandInk
@@ -51,7 +50,6 @@ private const val STRIP_COLUMN_WEIGHT = 1.25f
  */
 @Composable
 fun GuidedReaderScreen(
-    envelope: EcgEnvelope,
     strip: EcgStripDto,
     store: EcgProgressStore,
     onBack: () -> Unit

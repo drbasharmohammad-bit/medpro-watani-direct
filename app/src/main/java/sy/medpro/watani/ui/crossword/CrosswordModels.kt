@@ -101,3 +101,7 @@ object CrosswordSubjects {
     fun dailyBoardIndex(dayOfYear: Int): Int =
         ((dayOfYear - 1) % BOARDS_PER_SUBJECT + BOARDS_PER_SUBJECT) % BOARDS_PER_SUBJECT
 }
+
+/** A cell is locked when it belongs to a solved word. */
+internal fun CrosswordPlayState.isLocked(cell: CellPos): Boolean =
+    CrosswordEngine.wordIndexesAt(board, cell).any { it in solvedWords }

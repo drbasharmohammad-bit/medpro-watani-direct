@@ -85,7 +85,7 @@ internal class CrosswordPlayState(
 
     fun typeLetter(raw: Char) {
         val cell = selectedCell ?: return
-        if (cell in revealed || isLocked(cell)) return
+        if (cell in revealed || this.isLocked(cell)) return
         val letter = CrosswordLetters.normalize(raw)
         entries = entries + (cell to letter)
         wrongMarked = wrongMarked - cell
@@ -95,7 +95,7 @@ internal class CrosswordPlayState(
 
     fun backspace() {
         val cell = selectedCell ?: return
-        if (cell !in revealed && !isLocked(cell) && entries[cell] != null) {
+        if (cell !in revealed && !this.isLocked(cell) && entries[cell] != null) {
             entries = entries - cell
             wrongMarked = wrongMarked - cell
             afterChange()
@@ -144,17 +144,13 @@ internal class CrosswordPlayState(
     fun clearWord() {
         val word = board.words[selectedWord]
         val removable = CrosswordEngine.cellsOf(word)
-            .filter { it !in revealed && !isLocked(it) }
+            .filter { it !in revealed && !this.isLocked(it) }
             .toSet()
         entries = entries - removable
         wrongMarked = wrongMarked - removable
         selectedCell = CrosswordEngine.cellsOf(word).firstOrNull()
         afterChange()
     }
-
-    /** A cell is locked when it belongs to a solved word. */
-    fun isLocked(cell: CellPos): Boolean =
-        CrosswordEngine.wordIndexesAt(board, cell).any { it in solvedWords }
 
     private fun advanceFrom(cell: CellPos) {
         val word = board.words[selectedWord]
