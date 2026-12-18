@@ -91,6 +91,9 @@ object ToolGate {
      * gated by the same single counter instead of slipping
      * through ungated. */
     private val LEGACY_TITLES: Map<String, String> = mapOf(
+        // 1.2.86: بند الدرج الظاهر «بطاقات FSRS» — نفس أداة
+        // «أخطائي» وعدادها، فلا يفتح البطاقات بلا بوابة.
+        "بطاقات FSRS" to "my_mistakes",
         "المراجعة الذكية Anki" to "my_mistakes",
         "المراجعة الذكية Anki - الخاطئة" to "my_mistakes",
         "بنك أخطائي" to "my_mistakes",

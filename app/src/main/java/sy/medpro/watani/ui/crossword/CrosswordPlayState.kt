@@ -75,6 +75,14 @@ internal class CrosswordPlayState(
         message = null
     }
 
+    /** Tap on a letter slot under the clue: moves the cursor
+     * inside the selected word without changing the word. */
+    fun selectCell(pos: CellPos) {
+        if (pos !in CrosswordEngine.cellsOf(board.words[selectedWord])) return
+        selectedCell = pos
+        message = null
+    }
+
     fun typeLetter(raw: Char) {
         val cell = selectedCell ?: return
         if (cell in revealed || isLocked(cell)) return

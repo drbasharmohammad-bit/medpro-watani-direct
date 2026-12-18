@@ -259,7 +259,9 @@ private fun ForensicStepsPhase(
                     theme = theme,
                     current = stepIndex + 1,
                     total = steps.size,
-                    label = "لوحة الأدلة — ${case.title ?: ""}"
+                    // No case title here: forensic titles name
+                    // the cause/manner the student must decide.
+                    label = "لوحة الأدلة"
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
@@ -364,8 +366,10 @@ private fun ForensicIntro(
                         fontSize = 13.sp
                     )
                     Spacer(modifier = Modifier.height(6.dp))
+                    // Generic headline — the case title names
+                    // the cause/manner (the final decision).
                     Text(
-                        text = case.title ?: "",
+                        text = "ملف قضية شرعية",
                         color = theme.paperText,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp

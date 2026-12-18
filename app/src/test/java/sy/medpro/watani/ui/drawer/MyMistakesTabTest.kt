@@ -36,6 +36,14 @@ class MyMistakesTabTest {
     }
 
     @Test
+    fun fsrsDrawerTitleOpensOnAnkiTab() {
+        // 1.2.86: «بطاقات FSRS» بند ظاهر بالدرج — يفتح تبويب
+        // البطاقات مباشرة، وبوضع كل البطاقات لا الخاطئة فقط.
+        assertEquals(MyMistakesTab.ANKI, myMistakesTabForTitle("بطاقات FSRS"))
+        assertFalse(myMistakesWrongOnlyForTitle("بطاقات FSRS"))
+    }
+
+    @Test
     fun unknownTitlesClaimNoTab() {
         assertNull(myMistakesTabForTitle("مؤقت التركيز"))
         assertNull(myMistakesTabForTitle("دليل الدراسة"))

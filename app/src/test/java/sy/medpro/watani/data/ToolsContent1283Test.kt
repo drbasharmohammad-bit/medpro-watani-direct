@@ -270,6 +270,60 @@ class ToolsContent1283Test {
     }
 
     @Test
+    fun caseListHeadlineNeverNamesTheAnswer() {
+        // Owner report 2026-12-18: the radiology list showed
+        // the diagnosis («سرطان رئة صغير الخلايا») before the
+        // case was opened. List headlines are category only —
+        // the function never even receives title/intro.
+        assertEquals(
+            "صورة صدر",
+            ToolsContent.caseListHeadline(
+                NewToolKind.RADIOLOGY, "صورة صدر بالأشعة السينية (أمامية-خلفية)"
+            )
+        )
+        assertEquals(
+            "صورة صدر وبطن",
+            ToolsContent.caseListHeadline(
+                NewToolKind.RADIOLOGY, "طبقي صدر وبطن مع حقن (أربع لوحات)"
+            )
+        )
+        assertEquals(
+            "صورة بطن وحوض",
+            ToolsContent.caseListHeadline(
+                NewToolKind.RADIOLOGY, "طبقي بطن وحوض مع حقن (إكليلي)"
+            )
+        )
+        // A modality that names the finding itself still maps
+        // to the organ only.
+        assertEquals(
+            "صورة دماغ",
+            ToolsContent.caseListHeadline(
+                NewToolKind.RADIOLOGY,
+                "طبقي دماغ بدون حقن (محوري) — صورة من لوحتين: " +
+                    "علامة الشريان عالي الكثافة + الاحتشاء"
+            )
+        )
+        assertEquals(
+            "حالة أشعة",
+            ToolsContent.caseListHeadline(NewToolKind.RADIOLOGY, null)
+        )
+        // Same leak in the sibling tools: poison titles name
+        // the poison, forensic titles name cause/manner.
+        assertEquals(
+            "ملف حالة تسمم",
+            ToolsContent.caseListHeadline(NewToolKind.POISON, null)
+        )
+        assertEquals(
+            "ملف قضية شرعية",
+            ToolsContent.caseListHeadline(NewToolKind.FORENSIC, null)
+        )
+        assertEquals(
+            "ملف تفشٍّ وبائي",
+            ToolsContent.caseListHeadline(NewToolKind.OUTBREAK, null)
+        )
+    }
+
+    @Test
     fun partialSourceLineNullForNonRadiologyTools() {
         // Owner order 2026-12-11: no source details in student
         // text — forensic/outbreak/poison never show a source

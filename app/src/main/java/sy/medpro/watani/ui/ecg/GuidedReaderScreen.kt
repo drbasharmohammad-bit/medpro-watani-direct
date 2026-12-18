@@ -101,7 +101,7 @@ fun GuidedReaderScreen(
                         modifier = Modifier.weight(STRIP_COLUMN_WEIGHT),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        GuidedStripsBlock(envelope, strip)
+                        GuidedStripsBlock(strip)
                     }
                     Column(
                         modifier = Modifier.weight(1f),
@@ -111,7 +111,7 @@ fun GuidedReaderScreen(
                     }
                 }
             } else {
-                GuidedStripsBlock(envelope, strip)
+                GuidedStripsBlock(strip)
                 GuidedPanel(ui, strip, options, store)
             }
         }
@@ -173,12 +173,13 @@ private val GUIDED_STEP_TITLES = listOf("المعدّل", "النظم", "الم�
 /** The strips column (batch 5.7 extraction of [GuidedReaderScreen]'s
  * strips block, verbatim). */
 @Composable
-private fun GuidedStripsBlock(envelope: EcgEnvelope, strip: EcgStripDto) {
+private fun GuidedStripsBlock(strip: EcgStripDto) {
+    // Age/sex only — the pattern category («الإقفار والاحتشاء»)
+    // would hint the conclusion before the guided steps.
     Text(
         listOfNotNull(
             strip.age?.let { "العمر $it" },
-            strip.sex,
-            envelope.patterns?.firstOrNull { it.id == strip.patternId }?.category
+            strip.sex
         ).joinToString(" • "),
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant

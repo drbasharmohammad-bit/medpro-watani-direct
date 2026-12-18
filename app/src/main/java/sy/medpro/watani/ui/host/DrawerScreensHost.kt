@@ -73,7 +73,8 @@ internal fun StudyScreensHost(title: String, state: DrawerScreensState, actions:
             // notification/widget deep link keeps auto-starting
             // the spaced-review session on the review tab).
             "أخطائي", "بنك أخطائي", "سجل أخطائي والاختبارات",
-            "المراجعة الذكية Anki", "المراجعة الذكية Anki - الخاطئة" -> MyMistakesScreen(
+            "المراجعة الذكية Anki", "المراجعة الذكية Anki - الخاطئة",
+            "بطاقات FSRS" -> MyMistakesScreen(
                 initialTab = myMistakesTabForTitle(title) ?: MyMistakesTab.REVIEW,
                 ankiWrongOnly = myMistakesWrongOnlyForTitle(title),
                 autoStartReview = state.mistakesAutoReview,

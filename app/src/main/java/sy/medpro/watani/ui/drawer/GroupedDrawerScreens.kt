@@ -159,7 +159,10 @@ enum class MyMistakesTab { REVIEW, HISTORY, ANKI }
 fun myMistakesTabForTitle(title: String): MyMistakesTab? = when (title) {
     "أخطائي", "بنك أخطائي" -> MyMistakesTab.REVIEW
     "سجل أخطائي والاختبارات" -> MyMistakesTab.HISTORY
-    "المراجعة الذكية Anki", "المراجعة الذكية Anki - الخاطئة" -> MyMistakesTab.ANKI
+    // 1.2.86: «بطاقات FSRS» بند ظاهر بالدرج يفتح تبويب
+    // البطاقات مباشرة — نفس الشاشة والبيانات، بلا نظام ثانٍ.
+    "المراجعة الذكية Anki", "المراجعة الذكية Anki - الخاطئة",
+    "بطاقات FSRS" -> MyMistakesTab.ANKI
     else -> null
 }
 

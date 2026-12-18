@@ -196,6 +196,11 @@ private fun PlayDestination(
 
 @Composable
 private fun PlayLayout(state: CrosswordPlayState, onBack: () -> Unit) {
+    // 1.2.86 (أمر المالك): اللوحة كبيرة ظاهرة بالأعلى بخلاياها،
+    // تحتها التلميح وخانات الكلمة، والطالب يعبي الأحرف باللوحة.
+    // قوائم التلميحات لا تأكل من اللوحة: تفتح مكان لوحة الأحرف
+    // بنفس الارتفاع عند طلبها، واللوحة تبقى بحجمها.
+    var showClues by remember { mutableStateOf(false) }
     CrosswordHeader(
         title = "الكلمات المتقاطعة",
         subtitle = "${state.subject.name} · اللوحة ${state.boardIndex + 1} · " +
@@ -206,14 +211,21 @@ private fun PlayLayout(state: CrosswordPlayState, onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        CrosswordGrid(state, modifier = Modifier.weight(1.15f))
-        SelectedClueBar(state)
+        CrosswordGrid(state, modifier = Modifier.weight(1f))
+        SelectedClueBar(
+            state = state,
+            showClues = showClues,
+            onToggleClues = { showClues = !showClues }
+        )
         CrosswordActions(state)
-        ClueLists(state, modifier = Modifier.weight(0.85f))
-        ArabicKeyboard(state)
+        if (showClues) {
+            ClueLists(state, modifier = Modifier.height(168.dp))
+        } else {
+            ArabicKeyboard(state)
+        }
         Spacer(modifier = Modifier.height(2.dp))
     }
 }

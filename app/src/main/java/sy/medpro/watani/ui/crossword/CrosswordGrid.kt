@@ -68,27 +68,49 @@ internal fun CrosswordGrid(state: CrosswordPlayState, modifier: Modifier = Modif
     val board = state.board
     var scale by remember(board) { mutableFloatStateOf(1f) }
     var pan by remember(board) { mutableStateOf(Offset.Zero) }
-    val transformState = rememberTransformableState { zoomChange, panChange, _ ->
-        scale = (scale * zoomChange).coerceIn(1f, 3.5f)
-        pan = if (scale <= 1f) Offset.Zero else pan + panChange
-    }
+    val density = LocalDensity.current
     BoxWithConstraints(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, lineColor(), RoundedCornerShape(18.dp))
-            .padding(8.dp),
+            .padding(4.dp),
         contentAlignment = Alignment.Center
     ) {
+        // 1.2.86: the board owns the top of the screen (the clue
+        // lists no longer share its height), so the cell is
+        // width-bound on a phone — big cells, letters readable.
         val cell = minOf(maxWidth / board.cols, maxHeight / board.rows)
         val gridWidth = cell * board.cols
         val gridHeight = cell * board.rows
-        val density = LocalDensity.current
+        val gridWidthPx = with(density) { gridWidth.toPx() }
+        val gridHeightPx = with(density) { gridHeight.toPx() }
+        // Pan is clamped to the zoom overflow around the centre,
+        // so the board can never be dragged off-screen and lost.
+        fun clampPan(candidate: Offset, atScale: Float): Offset {
+            if (atScale <= 1f) return Offset.Zero
+            val maxX = gridWidthPx * (atScale - 1f) / 2f
+            val maxY = gridHeightPx * (atScale - 1f) / 2f
+            return Offset(
+                candidate.x.coerceIn(-maxX, maxX),
+                candidate.y.coerceIn(-maxY, maxY)
+            )
+        }
+        val transformState = rememberTransformableState { zoomChange, panChange, _ ->
+            scale = (scale * zoomChange).coerceIn(1f, 3.5f)
+            pan = clampPan(pan + panChange, scale)
+        }
         Box(
             modifier = Modifier
                 .size(gridWidth, gridHeight)
                 .pointerInput(board, cell) {
-                    detectTapGestures { tap ->
+                    detectTapGestures(
+                        onDoubleTap = {
+                            // نقرة مزدوجة: تكبير سريع أو رجوع للحجم الكامل.
+                            scale = if (scale > 1.05f) 1f else 2f
+                            pan = clampPan(pan, scale)
+                        }
+                    ) { tap ->
                         // Hit testing already maps through the
                         // graphicsLayer transform, so the tap is in
                         // unscaled grid coordinates at any zoom.
@@ -106,7 +128,7 @@ internal fun CrosswordGrid(state: CrosswordPlayState, modifier: Modifier = Modif
                     scaleY = scale
                     translationX = pan.x
                     translationY = pan.y
-                    transformOrigin = TransformOrigin(0f, 0f)
+                    transformOrigin = TransformOrigin(0.5f, 0.5f)
                 }
         ) {
             GridCells(state, cell)
@@ -116,7 +138,28 @@ internal fun CrosswordGrid(state: CrosswordPlayState, modifier: Modifier = Modif
                 scale = 1f
                 pan = Offset.Zero
             }
+        } else {
+            ZoomHintChip(Modifier.align(Alignment.BottomStart))
         }
+    }
+}
+
+/** Quiet discoverability hint while the board is at full size. */
+@Composable
+private fun ZoomHintChip(modifier: Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(MaroonPrimary.copy(alpha = 0.82f))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = "اسحب وكبّر بإصبعين",
+            color = Color.White,
+            fontFamily = ThmanyahFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp
+        )
     }
 }
 
@@ -169,10 +212,10 @@ private fun GridCell(state: CrosswordPlayState, pos: CellPos, cell: Dp) {
     Box(
         modifier = Modifier
             .size(cell)
-            .padding(1.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .padding(0.5.dp)
+            .clip(RoundedCornerShape(3.dp))
             .background(cellBackground(state, pos, playable))
-            .border(0.5.dp, lineColor(), RoundedCornerShape(4.dp))
+            .border(0.5.dp, lineColor(), RoundedCornerShape(3.dp))
             .semantics {
                 contentDescription = if (playable) {
                     "خلية ${state.numbering[pos]?.toString() ?: ""} ${letter ?: "فارغة"}"

@@ -684,6 +684,74 @@ object ToolsContent {
         return cleaned.ifBlank { null }
     }
 
+    // Organ keywords for [radiologyCategoryLabel], first match
+    // wins — specific organs before the broad chest/abdomen ones.
+    private val RADIOLOGY_CATEGORY_KEYWORDS = listOf(
+        "أوعية رئوية" to "صورة أوعية رئوية",
+        "دماغ" to "صورة دماغ",
+        "وجه" to "صورة وجه",
+        "حجاج" to "صورة وجه",
+        "فكين" to "صورة وجه",
+        "رقبة" to "صورة رقبة",
+        "رقبي" to "صورة رقبة",
+        "قطني" to "صورة قطنية",
+        "صدر" to "صورة صدر",
+        "بطن" to "صورة بطن",
+        "حوض" to "صورة حوض",
+        "كتف" to "صورة كتف",
+        "ترقوة" to "صورة ترقوة",
+        "ساعد" to "صورة ساعد",
+        "مرفق" to "صورة مرفق",
+        "رسغ" to "صورة رسغ",
+        "إبهام" to "صورة إبهام",
+        "يد" to "صورة يد",
+        "ورك" to "صورة ورك",
+        "ركبة" to "صورة ركبة",
+        "كاحل" to "صورة كاحل",
+        "قدم" to "صورة قدم",
+        "ساق" to "صورة ساق"
+    )
+
+    /**
+     * Safe organ/category label for a radiology case, derived
+     * from the request modality by keyword whitelist only. The
+     * raw modality is never shown in a list: some modalities
+     * name the finding itself («…علامة الشريان عالي الكثافة +
+     * الاحتشاء»), which would give the diagnosis away.
+     */
+    fun radiologyCategoryLabel(modality: String?): String {
+        val text = modality.orEmpty()
+        val chest = "صدر" in text
+        val abdomen = "بطن" in text
+        val pelvis = "حوض" in text
+        return when {
+            chest && abdomen -> "صورة صدر وبطن"
+            abdomen && pelvis -> "صورة بطن وحوض"
+            else -> RADIOLOGY_CATEGORY_KEYWORDS
+                .firstOrNull { it.first in text }?.second ?: "حالة أشعة"
+        }
+    }
+
+    /**
+     * Headline of one case in a tool's case list — file
+     * category only, never the case title or intro. Content
+     * titles name the answer (radiology: the diagnosis itself,
+     * poison: the poison, forensic: cause/manner), so showing
+     * them in the list gives the answer before the case is even
+     * opened (owner report 2026-12-18). The title stays inside
+     * the reveal/mistakes flow, after answering. This function
+     * deliberately never receives the title or intro, so no
+     * future content can leak through the list.
+     */
+    fun caseListHeadline(tool: NewToolKind, modality: String?): String =
+        when (tool) {
+            NewToolKind.RADIOLOGY -> radiologyCategoryLabel(modality)
+            NewToolKind.FORENSIC -> "ملف قضية شرعية"
+            NewToolKind.OUTBREAK -> "ملف تفشٍّ وبائي"
+            NewToolKind.POISON -> "ملف حالة تسمم"
+            NewToolKind.AUDIO_CASES -> "حالة سريرية صوتية"
+        }
+
     /** A radiology hit zone is scorable only once pinned (x/y/r present). */
     fun radiologyHitZonePinned(c: ToolCaseDto): Boolean {
         val t = c.target ?: return false

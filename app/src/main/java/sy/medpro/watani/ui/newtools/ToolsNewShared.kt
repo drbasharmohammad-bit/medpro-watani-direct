@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.NewToolKind
@@ -469,8 +468,12 @@ private fun CaseListCard(
                 }
             }
             Spacer(modifier = Modifier.height(6.dp))
+            // No case title / intro in the list: content titles
+            // name the answer (diagnosis / poison / cause), so
+            // the card shows the file number above plus a safe
+            // category headline only (ToolsContent.caseListHeadline).
             Text(
-                text = case.title ?: "",
+                text = ToolsContent.caseListHeadline(tool, case.request?.modality),
                 color = theme.paperText,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
@@ -479,13 +482,31 @@ private fun CaseListCard(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = case.intro?.take(ToolPalette.IntroPreviewChars) ?: "",
+                text = caseListSubtitle(tool, case),
                 fontSize = 12.sp,
                 lineHeight = 19.sp,
-                color = theme.mutedOnDark,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
+                color = theme.mutedOnDark
             )
         }
     }
+}
+
+/**
+ * Secondary line of a case-list card. Radiology shows the
+ * request age/sex (presentation, no finding); every other tool
+ * gets a neutral open-the-file line. Never the intro: radiology
+ * intros describe the finding itself.
+ */
+private fun caseListSubtitle(tool: NewToolKind, case: ToolCaseDto): String {
+    val request = case.request
+    if (tool != NewToolKind.RADIOLOGY || request == null) {
+        return "اضغط لفتح الملف"
+    }
+    val sex = when (request.sex) {
+        "male" -> "ذكر"
+        "female" -> "أنثى"
+        else -> null
+    }
+    val parts = listOfNotNull(request.age?.let { "العمر $it" }, sex)
+    return if (parts.isEmpty()) "اضغط لفتح الملف" else parts.joinToString(" — ")
 }

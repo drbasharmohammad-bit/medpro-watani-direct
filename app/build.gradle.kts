@@ -28,8 +28,8 @@ android {
     targetSdk = 36
     // Release diary for 1.2.19–1.2.57 moved to BUILD_STATUS.md
     // (1.2.70 C10: the build file describes the present only).
-    versionCode = 74360
-    versionName = "1.2.85"
+    versionCode = 74361
+    versionName = "1.2.86"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

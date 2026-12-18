@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Vibration
@@ -240,47 +241,27 @@ private fun DrawerSheetHeader(context: Context) {
     }
 }
 
-// تجميع 28 أكتوبر 2026 (بأمر الدكتور): كل فكرة واحدة تحت
-// تبويب واحد — القلب والإصغاء، المختبرات وغازات الدم،
-// المراجعة الذكية، والتواصل — بلا حذف أي محتوى.
-// Premium grouping: the SAME 24
-// items with the SAME titles and
-// destinations, presented under
-// small gold group headers
-// (study / tools / account &
-// support) instead of one flat
-// list. No item added, removed,
-// renamed or re-routed.
+// 1.2.86 (أمر المالك بعد تجربة 1.2.85): مجموعة «جديد في
+// التحديث» حُذفت نهائياً. «بحث طبي عالمي» أول بند بالدراسة،
+// و«الكلمات المتقاطعة» بقسم الأدوات. الدراسة خُففت: حُذف منها
+// كل خيار موجود بمكان ثانٍ (تبويب الأدوات أو تبويب رئيسي أو
+// الرئيسية) وبقي غير المكرر فقط — «أخطائي» و«بطاقات FSRS»
+// ظاهران صراحة حتى لا تضيع البطاقات داخل تبويب، والباقي
+// وجهات لا مدخل لها إلا الدرج. المحذوف من الدرج ما زال حياً
+// بمكانه الثاني بنفس العنوان والوجهة والبوابة.
 internal val drawerGroups = listOf(
-    // 1.2.85 — إضافات التحديث الكبير في المقدمة حتى يجدها الطالب فوراً.
-    "جديد في التحديث" to listOf(
-        "بحث طبي عالمي",
-        "الكلمات المتقاطعة"
-    ),
     "الدراسة" to listOf(
+        "بحث طبي عالمي",
         "أخطائي",
-        "دليل الدراسة",
-        "المريض الافتراضي",
+        "بطاقات FSRS",
         "نقاط الضعف",
-        "مؤقت التركيز",
         "الإنجازات والأوسمة",
         "المفضلة",
         "أسئلتي المحفوظة",
-        "ملاحظاتي",
-        "سجلّ حالاتي",
-        "زوادة الطالب",
-        "محطات OSCE",
-        "القلب والإصغاء",
-        "غرفة الطوارئ",
-        "المختبرات وغازات الدم",
-        // 1.2.83 — the four new server-driven investigation tools.
-        "المحقّق الشرعيّ",
-        "محقّق الأوبئة",
-        "كاشف السموم",
-        "اعثر على الآفة",
-        "حالات سريرية صوتية"
+        "ملاحظاتي"
     ),
     "الأدوات" to listOf(
+        "الكلمات المتقاطعة",
         "مركز الإعلانات",
         "الإشعارات والتذكير",
         "إعدادات الويدجت",
@@ -307,7 +288,9 @@ private fun ColumnScope.DrawerSheetList(
     onDrawerAction: (String) -> Unit
 ) {
     var drawerQuery by remember { mutableStateOf("") }
-    var expandedGroup by remember { mutableStateOf<String?>("جديد في التحديث") }
+    // الدراسة مفتوحة افتراضياً: البحث الطبي وأخطائي وبطاقات
+    // FSRS ظاهرة فور فتح الدرج، بلا نقرة إضافية.
+    var expandedGroup by remember { mutableStateOf<String?>("الدراسة") }
     OutlinedTextField(
         value = drawerQuery,
         onValueChange = { drawerQuery = it },
@@ -422,6 +405,8 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     // 1.2.82: the merged «أخطائي» replaces the Anki + history
     // entries (same Quiz icon the mistakes bank had).
     "أخطائي" to Icons.Default.Quiz,
+    // نفس أيقونة البطاقات داخل شاشة Anki نفسها.
+    "بطاقات FSRS" to Icons.Default.Style,
     "دليل الدراسة" to Icons.Default.Book,
     "المريض الافتراضي" to Icons.Default.LocalHospital,
     "نقاط الضعف" to Icons.Default.Assessment,

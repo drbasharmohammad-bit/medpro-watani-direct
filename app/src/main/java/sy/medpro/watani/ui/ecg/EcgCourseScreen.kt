@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -437,15 +438,13 @@ private fun EcgGuidedListScreen(
     onBack: () -> Unit
 ) {
     val strips = envelope?.strips ?: emptyList()
-    val patternsById = (envelope?.patterns ?: emptyList()).associateBy { it.id }
     EcgSubScaffold(title = "القارئ الموجَّه", onBack = onBack) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(strips) { strip ->
-                val pattern = patternsById[strip.patternId]
+            itemsIndexed(strips) { index, strip ->
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable {
                         strip.id?.let { onOpenStrip(it) }
@@ -459,16 +458,19 @@ private fun EcgGuidedListScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
+                            // Strip number only: the pattern name
+                            // IS the guided-read conclusion, and
+                            // the heart rate is its first step —
+                            // neither belongs in the list.
                             Text(
-                                pattern?.ar ?: "شريط تدريبي",
+                                "شريط تدريبي رقم ${index + 1}",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             )
                             Text(
                                 listOfNotNull(
                                     strip.age?.let { "العمر $it" },
-                                    strip.sex,
-                                    strip.hr?.let { "النبض $it" }
+                                    strip.sex
                                 ).joinToString(" • "),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant

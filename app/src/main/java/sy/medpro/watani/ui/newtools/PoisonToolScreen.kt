@@ -425,8 +425,10 @@ private fun PoisonIntro(
         Column(modifier = Modifier.fillMaxSize()) {
             PaperCard(theme = theme) {
                 Column {
+                    // Generic headline — poison titles name the
+                    // poison itself (the final decision).
                     Text(
-                        text = case.title ?: "",
+                        text = "ملف حالة تسمم",
                         color = theme.paperText,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp

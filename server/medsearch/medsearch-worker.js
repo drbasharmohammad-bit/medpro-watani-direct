@@ -39,13 +39,22 @@ function fail(error, status) {
 }
 
 async function fetchJson(url) {
-  const res = await fetch(url, {
-    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    headers: { accept: "application/json", "user-agent": "MedProWatani/1.2.85 (medsearch)" },
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`upstream ${res.status}`);
-  return res.json();
+  // محاولة ثانية واحدة عند 502/503 العابرة من المصدر (Europe PMC
+  // يعيدها أحياناً) قبل إعلان المصدر غير متاح.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      headers: { accept: "application/json", "user-agent": "MedProWatani/1.2.85 (medsearch)" },
+    });
+    if (res.status === 404) return null;
+    if (res.ok) return res.json();
+    if ((res.status === 502 || res.status === 503) && attempt === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      continue;
+    }
+    throw new Error(`upstream ${res.status}`);
+  }
+  throw new Error("upstream unavailable");
 }
 
 function trimSection(text) {
@@ -67,16 +76,46 @@ async function searchDrugs(query) {
   const q = query.replace(/"/g, " ").trim();
   const search = `(openfda.generic_name:"${q}" OR openfda.brand_name:"${q}")`;
   const fdaUrl =
-    "https://api.fda.gov/drug/label.json?limit=5&search=" + encodeURIComponent(search);
+    "https://api.fda.gov/drug/label.json?limit=20&search=" + encodeURIComponent(search);
   const dailyUrl =
     "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json?pagesize=5&drug_name=" +
     encodeURIComponent(q);
   const [fda, daily] = await Promise.allSettled([fetchJson(fdaUrl), fetchJson(dailyUrl)]);
+  // فشل المصدرين معاً خطأ مصدر (502) لا «لا نتائج»: الفراغ الصامت
+  // هنا هو ما أخفى عطل دمج 1.2.85 على تلفون المالك.
+  if (fda.status === "rejected" && daily.status === "rejected") {
+    throw new Error("drug upstreams unavailable");
+  }
   const labels = fda.status === "fulfilled" && fda.value ? fda.value.results || [] : [];
   const spls = daily.status === "fulfilled" && daily.value ? daily.value.data || [] : [];
 
   if (labels.length > 0) {
-    return labels.map((label) => {
+    // openFDA يرتب المركبات أولاً أحياناً (ZITUVIMET قبل Metformin
+    // وحده): الدواء المطلوب نفسه أولاً، ثم ما يبدأ باسمه.
+    const needle = q.toLowerCase();
+    const rank = (label) => {
+      const o = label.openfda || {};
+      const generic = ((o.generic_name || [])[0] || "").toLowerCase();
+      const brand = ((o.brand_name || [])[0] || "").toLowerCase();
+      if (generic === needle || brand === needle) return 0;
+      if (generic.startsWith(needle)) return 1;
+      if (brand.startsWith(needle)) return 2;
+      return 3;
+    };
+    const seen = new Set();
+    const ranked = labels
+      .slice()
+      .sort((a, b) => rank(a) - rank(b))
+      .filter((label) => {
+        const o = label.openfda || {};
+        const key =
+          ((o.brand_name || [])[0] || "") + "|" + ((o.generic_name || [])[0] || "");
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, 5);
+    return ranked.map((label) => {
       const openfda = label.openfda || {};
       const setId = (openfda.spl_set_id || [])[0] || null;
       const spl = spls.find((s) => s.setid === setId) || null;
@@ -130,14 +169,61 @@ async function searchDrugs(query) {
   }));
 }
 
-// ---------- الأبحاث: Europe PMC ----------
+// ---------- الأبحاث: Europe PMC، وPubMed احتياطاً عند تعطلها ----------
+
+async function searchResearchPubMed(query) {
+  // NCBI E-utilities (نطاق عام): بحث ثم ملخصات ببليوغرافية.
+  const base = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils";
+  const found = await fetchJson(
+    `${base}/esearch.fcgi?db=pubmed&retmode=json&retmax=10&sort=relevance&term=` +
+      encodeURIComponent(query)
+  );
+  const ids =
+    (found && found.esearchresult && found.esearchresult.idlist) || [];
+  if (ids.length === 0) return [];
+  const summary = await fetchJson(
+    `${base}/esummary.fcgi?db=pubmed&retmode=json&id=` + ids.join(",")
+  );
+  const result = (summary && summary.result) || {};
+  return ids
+    .map((id) => {
+      const r = result[id] || {};
+      const doi = ((r.articleids || []).find((a) => a.idtype === "doi") || {}).value || null;
+      const pmc = ((r.articleids || []).find((a) => a.idtype === "pmc") || {}).value || null;
+      return {
+        id: String(id),
+        title: r.title || "",
+        authors:
+          (r.authors || []).map((a) => a.name).filter(Boolean).join(", ") || null,
+        journal: r.fulljournalname || r.source || null,
+        year: r.pubdate ? String(r.pubdate).slice(0, 4) : null,
+        abstract: null,
+        isOpenAccess: Boolean(pmc),
+        fullTextUrl: pmc
+          ? `https://europepmc.org/article/PMC/${pmc}`
+          : doi
+            ? `https://doi.org/${doi}`
+            : null,
+        doi,
+        source: "PubMed (NCBI)",
+      };
+    })
+    .filter((r) => r.title);
+}
 
 async function searchResearch(query) {
   const url =
     "https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json" +
     "&resultType=core&pageSize=10&query=" +
     encodeURIComponent(query);
-  const data = await fetchJson(url);
+  let data;
+  try {
+    data = await fetchJson(url);
+  } catch (e) {
+    // Europe PMC متعطلة (503 شوهدت حياً 2026-12-18): PubMed بدل
+    // إظهار خطأ للطالب، والمصدر مكتوب على كل نتيجة كما هو.
+    return searchResearchPubMed(query);
+  }
   const results = (data && data.resultList && data.resultList.result) || [];
   return results.map((r) => {
     const urls = (r.fullTextUrlList && r.fullTextUrlList.fullTextUrl) || [];
@@ -184,6 +270,14 @@ function deepFindText(obj, keyPattern) {
     if (keyPattern.test(key) && typeof value === "string" && value.trim()) {
       return value.trim();
     }
+    // Orphadata يعيد الوراثة وسن البدء مصفوفتي نصوص
+    // (TypeOfInheritance: ["Autosomal dominant"]) لا نصاً مفرداً.
+    if (keyPattern.test(key) && Array.isArray(value)) {
+      const joined = value
+        .filter((v) => typeof v === "string" && v.trim())
+        .join(", ");
+      if (joined) return joined;
+    }
     if (value && typeof value === "object") {
       const found = deepFindText(value, keyPattern);
       if (found) return found;
@@ -194,14 +288,17 @@ function deepFindText(obj, keyPattern) {
 
 function mapRare(item, matchedSigns) {
   const code = pick(item, ["ORPHAcode", "orphacode", "OrphaCode", "code"]);
-  const synonymsRaw = pick(item, ["SynonymList", "synonyms", "Synonyms"]) || [];
+  // أسماء الحقول الحية في Orphadata (تحقق 2026-12-18): الاسم
+  // "Preferred term" بمسافة، والمرادفات "Synonym" مصفوفة نصوص.
+  const synonymsRaw = pick(item, ["Synonym", "SynonymList", "synonyms", "Synonyms"]) || [];
   const synonyms = (Array.isArray(synonymsRaw) ? synonymsRaw : [synonymsRaw])
     .map((s) => (typeof s === "string" ? s : pick(s, ["Synonym", "name", "label"])))
     .filter(Boolean)
     .slice(0, 6);
   return {
     orphaCode: code != null ? String(code) : "",
-    name: pick(item, ["PreferredTerm", "preferredTerm", "name", "label"]) || "",
+    name:
+      pick(item, ["Preferred term", "PreferredTerm", "preferredTerm", "name", "label"]) || "",
     synonyms,
     definition: trimSection(
       pick(item, ["Definition", "definition"]) || deepFindText(item, /^definition$/i)
@@ -254,19 +351,25 @@ async function searchRareBySigns(signIds) {
     signIds.map(encodeURIComponent).join(",") +
     "?language=en";
   const items = orphaResults(await fetchJson(url));
-  // ترتيب بسيط صادق: عدد العلامات المطابقة إن أعادها المصدر، وإلا ترتيبه.
+  // البنية الحية (تحقق 2026-12-18): كل عنصر { Disorder: {
+  // ORPHAcode, "Preferred term", HPODisorderAssociation:
+  // [{ HPO: { HPOId, HPOTerm } }] } } — المطابقة بعدد علامات
+  // الطالب الموجودة فعلاً في ارتباطات المرض.
   const diseases = items
     .map((item) => {
+      const disorder = (item && item.Disorder) || item;
       const phenotypes =
-        pick(item, ["HPODisorderAssociation", "phenotypes", "HPOList"]) || [];
+        pick(disorder, ["HPODisorderAssociation", "phenotypes", "HPOList"]) || [];
       const matched = (Array.isArray(phenotypes) ? phenotypes : [])
-        .map((p) =>
-          typeof p === "string"
-            ? p
-            : pick(p, ["HPOTerm", "hpoTerm", "name", "label", "HPOId", "hpoId"])
-        )
+        .map((p) => {
+          const hpo = (p && p.HPO) || p;
+          const id = hpo && pick(hpo, ["HPOId", "hpoId", "id"]);
+          return id && signIds.includes(id)
+            ? pick(hpo, ["HPOTerm", "hpoTerm", "name", "label"]) || id
+            : null;
+        })
         .filter(Boolean);
-      return mapRare(item, matched.slice(0, MAX_SIGNS));
+      return mapRare(disorder, matched.slice(0, MAX_SIGNS));
     })
     .filter((d) => d.name)
     .sort((a, b) => b.matchedSigns.length - a.matchedSigns.length)
@@ -353,8 +456,10 @@ export async function handleMedSearch(request, env, uid) {
     return fail("bad_query", 400);
   }
 
+  // v2: كاش v1 تسمم بنتائج فارغة من عطل دمج 1.2.85 (أدوية
+  // Metformin فارغة 7 أيام) فلا يقرأ بعد الإصلاح أبداً.
   const cacheKey =
-    "medsearch:" + tab + ":" + (signIds ? signIds.sort().join(",") : query.toLowerCase());
+    "medsearch:v2:" + tab + ":" + (signIds ? signIds.sort().join(",") : query.toLowerCase());
   const cached = await cacheGet(env, cacheKey).catch(() => null);
   if (cached) return json({ ...cached, cached: true });
 
@@ -381,6 +486,10 @@ export async function handleMedSearch(request, env, uid) {
     fetchedAt: Date.now(),
     results,
   };
-  await cachePut(env, cacheKey, body, TTL_SECONDS[tab]).catch(() => {});
+  // الفراغ لا يخزن: نتيجة فارغة قد تكون عطل مصدر عابراً، وتخزينها
+  // يجعلها تبدو حقيقة لأيام (هذا ما حدث في 1.2.85).
+  if (results.length > 0) {
+    await cachePut(env, cacheKey, body, TTL_SECONDS[tab]).catch(() => {});
+  }
   return json(body);
 }

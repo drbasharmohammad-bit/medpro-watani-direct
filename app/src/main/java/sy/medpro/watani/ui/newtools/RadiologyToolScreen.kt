@@ -337,7 +337,14 @@ private fun RadiologyRequestPhase(
                         fontSize = 15.sp
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = case.title ?: "", color = theme.paperText, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    // File number only — the case title IS the
+                    // diagnosis, shown after answering (reveal).
+                    Text(
+                        text = "ملف رقم ${toolCaseNumber(case.number)}",
+                        color = theme.paperText,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp
+                    )
                     Spacer(modifier = Modifier.height(6.dp))
                     val request = case.request
                     if (request != null) {
@@ -349,7 +356,13 @@ private fun RadiologyRequestPhase(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(text = request.story ?: "", color = theme.paperText, fontSize = 14.sp)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = "نوع الفحص: ${request.modality ?: ""}", color = theme.paperText, fontSize = 14.sp)
+                        // Safe category, not the raw modality:
+                        // some modalities name the finding itself.
+                        Text(
+                            text = "نوع الفحص: ${ToolsContent.radiologyCategoryLabel(request.modality)}",
+                            color = theme.paperText,
+                            fontSize = 14.sp
+                        )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(

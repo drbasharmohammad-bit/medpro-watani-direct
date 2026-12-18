@@ -198,7 +198,9 @@ internal fun DdxTrainerContent(
         topBar = {
             // Slim chrome (1.2.7): 48dp sub-bar instead of the 64dp block.
             SlimSubBar(onBack = { if (selectedCase != null) callbacks.onExitCase() else callbacks.onBack() }) {
-                SlimBarTitle(selectedCase?.titleAr ?: "مدرّب التشخيص التفريقي")
+                // Chief complaint, never the case title: a title
+                // may name the final diagnosis before answering.
+                SlimBarTitle(selectedCase?.chiefComplaintAr ?: "مدرّب التشخيص التفريقي")
             }
         }
     ) { padding ->
@@ -309,8 +311,10 @@ internal fun ddxFilteredCases(
     return cases.filter { c ->
         (filters.systemFilter == null || c.systemAr == filters.systemFilter) &&
             (filters.difficultyFilter == null || c.difficulty == filters.difficultyFilter) &&
+            // Search matches complaint/specialty only — matching
+            // the title would let a diagnosis name fish out its
+            // case from the list.
             (query.isEmpty() ||
-                ddxNormalizeSearchText(c.titleAr ?: "").contains(query) ||
                 ddxNormalizeSearchText(c.chiefComplaintAr ?: "").contains(query) ||
                 ddxNormalizeSearchText(c.specialtyAr ?: "").contains(query))
     }
@@ -334,7 +338,7 @@ internal fun DdxCaseList(
             value = filters.searchQuery,
             onValueChange = callbacks.onSearchChange,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("بحث بعنوان الحالة أو الشكاية أو الاختصاص") },
+            placeholder = { Text("بحث بالشكاية أو الاختصاص") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             singleLine = true
         )
@@ -354,7 +358,7 @@ internal fun DdxCaseList(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-            items(filtered, key = { it.id ?: (it.titleAr ?: "") }) { c ->
+            items(filtered, key = { it.id ?: (it.chiefComplaintAr ?: "") }) { c ->
                 DdxCaseCard(case = c, record = attemptRecords[c.id], onClick = { callbacks.onSelectCase(c.id) })
             }
             }
@@ -375,14 +379,13 @@ internal fun DdxCaseCard(case: DdxCaseDto, record: DdxAttemptRecord?, onClick: (
             .clickable { onClick() }
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
+            // Complaint + system/specialty only — no case title
+            // in the list (it may name the final diagnosis).
             Text(
-                c.chiefComplaintAr ?: c.titleAr ?: "حالة تفريقية",
+                c.chiefComplaintAr ?: "حالة تفريقية",
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp
             )
-            if (!c.titleAr.isNullOrBlank() && c.titleAr != c.chiefComplaintAr) {
-                Text(c.titleAr, fontSize = 13.sp)
-            }
             Spacer(modifier = Modifier.height(6.dp))
             DdxCaseCardMetaRows(c)
             DdxCaseRecordRow(record)
