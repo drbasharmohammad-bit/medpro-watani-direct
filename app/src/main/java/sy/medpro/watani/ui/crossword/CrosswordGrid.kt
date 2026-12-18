@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -209,10 +210,10 @@ private fun GridCell(state: CrosswordPlayState, pos: CellPos, cell: Dp) {
             .background(cellBackground(state, pos, playable))
             .border(0.5.dp, lineColor(), RoundedCornerShape(1.dp))
             .semantics {
-                contentDescription = if (playable) {
-                    "خلية ${state.numbering[pos]?.toString() ?: ""} ${letter ?: "فارغة"}"
-                } else {
-                    "خلية مغلقة"
+                contentDescription = when {
+                    !playable -> "خلية مغلقة"
+                    pos in state.givenCells -> "حرف معطى ${letter ?: ""}"
+                    else -> "خلية ${state.numbering[pos]?.toString() ?: ""} ${letter ?: "فارغة"}"
                 }
             },
         contentAlignment = Alignment.Center
@@ -232,9 +233,27 @@ private fun GridCell(state: CrosswordPlayState, pos: CellPos, cell: Dp) {
                 Text(
                     text = letter.toString(),
                     fontFamily = ThmanyahFontFamily,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = if (pos in state.givenCells) {
+                        FontWeight.ExtraBold
+                    } else {
+                        FontWeight.Bold
+                    },
                     fontSize = (cell.value * 0.58f).sp,
                     color = letterColor(state, pos)
+                )
+            }
+            if (pos in state.givenCells) {
+                // Corner dot: the quiet "this letter was given"
+                // mark, readable even when the cell is selected.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .offset(x = 2.dp, y = (-2).dp)
+                        .size((cell.value * 0.16f).coerceAtLeast(3f).dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (wataniDarkTheme()) GoldAccent else MaroonPrimary
+                        )
                 )
             }
         }
@@ -249,6 +268,13 @@ private fun cellBackground(state: CrosswordPlayState, pos: CellPos, playable: Bo
     return when {
         pos == state.selectedCell -> GoldAccent
         pos in state.wrongMarked -> ErrorRed.copy(alpha = 0.20f)
+        // Given letters (1.2.88): a clear gold wash that stays
+        // visible inside the selected word too, distinct from
+        // the cream selection and from a paid hint's gold letter
+        // on white. Dark theme keeps the same gold family.
+        pos in state.givenCells ->
+            if (wataniDarkTheme()) GoldAccent.copy(alpha = 0.38f)
+            else Color(0xFFF0D488)
         pos in selectedCells -> MaroonContainer
         state.isLocked(pos) -> SuccessGreen.copy(alpha = 0.16f)
         wataniDarkTheme() -> DarkMaroonSurfaceVariant
@@ -258,6 +284,11 @@ private fun cellBackground(state: CrosswordPlayState, pos: CellPos, playable: Bo
 
 @Composable
 private fun letterColor(state: CrosswordPlayState, pos: CellPos): Color = when {
+    // Given: deep maroon on the gold wash (pale gold at night),
+    // never the paid hint's gold-on-white.
+    pos in state.givenCells ->
+        if (wataniDarkTheme() && pos != state.selectedCell) Color(0xFFFFE3A3)
+        else MaroonPrimary
     pos in state.revealed -> if (wataniDarkTheme()) GoldAccent else GoldAccentDark
     pos == state.selectedCell -> MaroonPrimary
     else -> MaterialTheme.colorScheme.onSurface

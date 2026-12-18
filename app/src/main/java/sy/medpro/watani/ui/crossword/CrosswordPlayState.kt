@@ -24,16 +24,29 @@ internal class CrosswordPlayState(
 
     private val saved = CrosswordProgressStore.loadBoard(context, subject.id, boardIndex)
 
-    var entries by mutableStateOf(saved.entries)
+    /** Free fixed given letters (1.2.88), derived from the board
+     * itself — never stored, never charged, never erasable. */
+    val givenCells: Set<CellPos> = CrosswordEngine.givenCells(board)
+
+    // Saved letters first, givens on top: a given cell always
+    // shows its correct letter even over an old save.
+    private val initialEntries = saved.entries + CrosswordEngine.givenEntries(board)
+
+    var entries by mutableStateOf(initialEntries)
         private set
-    var revealed by mutableStateOf(saved.revealed)
+    var revealed by mutableStateOf(saved.revealed - givenCells)
         private set
     private var awardedWords: Set<Int> = saved.awardedWords
     private var completionAwarded: Boolean = saved.completionAwarded
 
-    var selectedWord by mutableIntStateOf(firstUnsolvedWord(board, saved.entries))
+    var selectedWord by mutableIntStateOf(firstUnsolvedWord(board, initialEntries))
         private set
-    var selectedCell by mutableStateOf<CellPos?>(firstCellOf(board, selectedWord))
+    var selectedCell by mutableStateOf<CellPos?>(
+        board.words.getOrNull(selectedWord)?.let { word ->
+            CrosswordEngine.firstOpenCell(word, initialEntries, givenCells)
+                ?: CellPos(word.row, word.col)
+        }
+    )
         private set
     var wrongMarked by mutableStateOf<Set<CellPos>>(emptySet())
         private set
@@ -45,6 +58,10 @@ internal class CrosswordPlayState(
         get() = CrosswordEngine.solvedWordIndexes(board, entries)
     val isComplete: Boolean
         get() = CrosswordEngine.isBoardComplete(board, entries)
+
+    /** Cells the student cannot edit: free givens + paid hints. */
+    val fixedCells: Set<CellPos>
+        get() = givenCells + revealed
 
     /** Tap on a grid cell: selects a word through it; tapping a
      * crossing cell of the already-selected word flips direction. */
@@ -69,8 +86,7 @@ internal class CrosswordPlayState(
         if (index !in board.words.indices) return
         selectedWord = index
         val word = board.words[index]
-        selectedCell = CrosswordEngine.cellsOf(word)
-            .firstOrNull { entries[it] != solution[it] }
+        selectedCell = CrosswordEngine.firstOpenCell(word, entries, fixedCells)
             ?: CellPos(word.row, word.col)
         message = null
     }
@@ -84,7 +100,13 @@ internal class CrosswordPlayState(
 
     fun typeLetter(raw: Char) {
         val cell = selectedCell ?: return
-        if (cell in revealed || this.isLocked(cell)) return
+        // Typing on a fixed (given/revealed) or solved cell never
+        // edits it and never sticks: the cursor just moves on to
+        // the next cell that still needs a letter.
+        if (cell in fixedCells || this.isLocked(cell)) {
+            advanceFrom(cell)
+            return
+        }
         val letter = CrosswordLetters.normalize(raw)
         entries = entries + (cell to letter)
         wrongMarked = wrongMarked - cell
@@ -94,21 +116,21 @@ internal class CrosswordPlayState(
 
     fun backspace() {
         val cell = selectedCell ?: return
-        if (cell !in revealed && !this.isLocked(cell) && entries[cell] != null) {
+        if (cell !in fixedCells && !this.isLocked(cell) && entries[cell] != null) {
             entries = entries - cell
             wrongMarked = wrongMarked - cell
             afterChange()
             return
         }
-        val cells = CrosswordEngine.cellsOf(board.words[selectedWord])
-        val index = cells.indexOf(cell)
-        if (index > 0) selectedCell = cells[index - 1]
+        CrosswordEngine.previousEditableCell(
+            board.words[selectedWord], cell, fixedCells
+        )?.let { selectedCell = it }
     }
 
     /** Paid hint: reveals one letter of the selected word. */
     fun useHint() {
         val word = board.words[selectedWord]
-        val target = CrosswordEngine.hintCell(word, entries, revealed)
+        val target = CrosswordEngine.hintCell(word, entries, fixedCells)
         if (target == null) {
             message = "هذه الكلمة محلولة، اختر كلمة ثانية"
             return
@@ -122,7 +144,8 @@ internal class CrosswordPlayState(
         entries = entries + (target to word.letters[
             CrosswordEngine.cellsOf(word).indexOf(target)
         ])
-        selectedCell = target
+        selectedCell = CrosswordEngine.firstOpenCell(word, entries, fixedCells)
+            ?: target
         message = "كشفنا لك حرفاً مقابل ${CrosswordScoring.HINT_COST} نقاط"
         afterChange()
     }
@@ -138,16 +161,17 @@ internal class CrosswordPlayState(
         }
     }
 
-    /** Clears the selected word's own letters (revealed and
-     * crossing-solved letters stay). */
+    /** Clears the selected word's own letters (given, revealed
+     * and crossing-solved letters stay). */
     fun clearWord() {
         val word = board.words[selectedWord]
         val removable = CrosswordEngine.cellsOf(word)
-            .filter { it !in revealed && !this.isLocked(it) }
+            .filter { it !in fixedCells && !this.isLocked(it) }
             .toSet()
         entries = entries - removable
         wrongMarked = wrongMarked - removable
-        selectedCell = CrosswordEngine.cellsOf(word).firstOrNull()
+        selectedCell = CrosswordEngine.firstOpenCell(word, entries, fixedCells)
+            ?: CrosswordEngine.cellsOf(word).firstOrNull()
         afterChange()
     }
 
@@ -176,9 +200,15 @@ internal class CrosswordPlayState(
             awardedWords = awardedWords + solved
             if (isComplete) completionAwarded = true
         }
+        // Givens are derived on every open, so they are filtered
+        // out of the save: merely opening a board never marks it
+        // started, and pre-1.2.88 saves read back unchanged.
         CrosswordProgressStore.saveBoard(
             context, subject.id, boardIndex,
-            CrosswordBoardProgress(entries, revealed, awardedWords, completionAwarded)
+            CrosswordBoardProgress(
+                entries - givenCells, revealed - givenCells,
+                awardedWords, completionAwarded
+            )
         )
         if (isComplete) message = "أكملت اللوحة كلها، أحسنت"
     }
@@ -189,6 +219,3 @@ private fun firstUnsolvedWord(board: CrosswordBoard, entries: Map<CellPos, Char>
     board.words.indices.firstOrNull {
         !CrosswordEngine.isWordSolved(board.words[it], entries)
     } ?: 0
-
-private fun firstCellOf(board: CrosswordBoard, wordIndex: Int): CellPos? =
-    board.words.getOrNull(wordIndex)?.let { CellPos(it.row, it.col) }

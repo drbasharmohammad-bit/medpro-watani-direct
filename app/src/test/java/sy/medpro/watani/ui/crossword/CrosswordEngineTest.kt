@@ -2,6 +2,7 @@ package sy.medpro.watani.ui.crossword
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -202,4 +203,107 @@ class CrosswordSubjectsTest {
         assertEquals(0, CrosswordSubjects.dailyBoardIndex(101))
         assertEquals(64, CrosswordSubjects.dailyBoardIndex(365))
     }
+}
+
+/**
+ * Given letters (1.2.88): every word starts with at least one
+ * free fixed letter, long words (8-9) with two, crossings first,
+ * never two side by side in one word, deterministic per board,
+ * and within the ≈22% cap. Board (crossings at (2,4) and (5,4)):
+ *   أفقي 9 at row 2, عمودي 8 at col 4, أفقي 4 at row 5.
+ */
+class CrosswordGivenLettersTest {
+
+    private fun word(
+        letters: String,
+        row: Int,
+        col: Int,
+        direction: CrosswordDirection
+    ) = CrosswordWord(
+        answer = letters, letters = letters, row = row, col = col,
+        direction = direction, clue = "دليل", source = "مصدر", ref = "1", kind = "نوع"
+    )
+
+    private val board = CrosswordBoard(
+        rows = 8, cols = 9,
+        words = listOf(
+            word("التهابكبد", 2, 0, CrosswordDirection.ACROSS),
+            word("قصاريانت", 0, 4, CrosswordDirection.DOWN),
+            word("مراض", 5, 2, CrosswordDirection.ACROSS)
+        )
+    )
+
+    @Test
+    fun everyWordGetsAGivenAndLongWordsGetTwo() {
+        val given = CrosswordEngine.givenCells(board)
+        for (word in board.words) {
+            val count = CrosswordEngine.cellsOf(word).count { it in given }
+            assertTrue("word ${word.letters} has $count givens", count >= 1)
+            if (word.letters.length >= 8) {
+                assertTrue("long word ${word.letters} has $count givens", count >= 2)
+            }
+        }
+    }
+
+    @Test
+    fun givensAreDeterministicCorrectAndWithinCap() {
+        val given = CrosswordEngine.givenCells(board)
+        assertEquals(given, CrosswordEngine.givenCells(board))
+        val solution = CrosswordEngine.solutionGrid(board)
+        val entries = CrosswordEngine.givenEntries(board)
+        assertEquals(given, entries.keys)
+        for ((pos, letter) in entries) assertEquals(solution[pos], letter)
+        assertTrue(
+            "given ratio ${given.size}/${solution.size}",
+            given.size * 100 <= solution.size * 22
+        )
+    }
+
+    @Test
+    fun givensPreferCrossingsAndNeverSitSideBySide() {
+        val given = CrosswordEngine.givenCells(board)
+        assertTrue(CellPos(2, 4) in given)
+        assertTrue(CellPos(5, 4) in given)
+        for (word in board.words) {
+            val cells = CrosswordEngine.cellsOf(word)
+            for (i in 0 until cells.size - 1) {
+                assertFalse(
+                    "adjacent givens in ${word.letters} at $i",
+                    cells[i] in given && cells[i + 1] in given
+                )
+            }
+        }
+    }
+
+    @Test
+    fun hintBuysANewLetterNeverAGivenOne() {
+        val given = CrosswordEngine.givenCells(board)
+        val entries = CrosswordEngine.givenEntries(board)
+        for (word in board.words) {
+            val hint = CrosswordEngine.hintCell(word, entries, given)
+            assertNotNull(hint)
+            assertFalse(hint in given)
+            assertTrue(entries[hint] != solutionLetter(word, hint!!))
+        }
+    }
+
+    @Test
+    fun cursorHelpersSkipFixedCells() {
+        val given = CrosswordEngine.givenCells(board)
+        val entries = CrosswordEngine.givenEntries(board)
+        val word = board.words[0]
+        val open = CrosswordEngine.firstOpenCell(word, entries, given)
+        assertNotNull(open)
+        assertFalse(open in given)
+        val cells = CrosswordEngine.cellsOf(word)
+        val givenAt = cells.indexOfFirst { it in given }
+        assertTrue(givenAt > 0)
+        val before = CrosswordEngine.previousEditableCell(
+            word, cells[givenAt + 1], given
+        )
+        assertEquals(cells[givenAt - 1], before)
+    }
+
+    private fun solutionLetter(word: CrosswordWord, pos: CellPos): Char =
+        word.letters[CrosswordEngine.cellsOf(word).indexOf(pos)]
 }

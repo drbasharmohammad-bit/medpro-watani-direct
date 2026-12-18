@@ -76,17 +76,19 @@ object CrosswordEngine {
 
     /**
      * The cell a paid hint reveals in [word]: the first cell (in
-     * reading order) that is empty or wrong and not already
-     * revealed; null when the word needs no hint.
+     * reading order) that is empty or wrong and not fixed —
+     * neither a free given letter nor already hint-revealed, so
+     * the -5 hint always buys a NEW letter. Null when the word
+     * needs no hint.
      */
     fun hintCell(
         word: CrosswordWord,
         entries: Map<CellPos, Char>,
-        revealed: Set<CellPos>
+        fixed: Set<CellPos>
     ): CellPos? {
         val cells = cellsOf(word)
         return cells.indices
-            .firstOrNull { entries[cells[it]] != word.letters[it] && cells[it] !in revealed }
+            .firstOrNull { entries[cells[it]] != word.letters[it] && cells[it] !in fixed }
             ?.let { cells[it] }
     }
 
@@ -111,6 +113,169 @@ object CrosswordEngine {
 
     /** Data column → display column (mirror for RTL reading). */
     fun displayCol(board: CrosswordBoard, col: Int): Int = board.cols - 1 - col
+
+    // ── الأحرف المعطاة (1.2.88) ──────────────────────────────
+    // Derived, never stored: the same board always yields the
+    // same given cells, so the 2,800-board pack needs no new
+    // field and old saves stay valid. Every word gets at least
+    // one free given letter; long words (8-9 letters, the pack's
+    // longest) get a second. Crossings are preferred (one given
+    // serves two words), then internal letters over a word's
+    // first/last, and two givens never sit side by side in one
+    // word when an alternative exists. Measured over the whole
+    // pack: ≈15.2% of playable cells, max board ≈19.7% — inside
+    // the 15-22% band of educational given-letter puzzles.
+
+    private const val LONG_WORD_MIN = 8
+    private const val LONG_WORD_GIVENS = 2
+    private const val TIE_RANGE = 1000
+    private const val BINARY_RADIX = 2
+    private const val TERNARY_RADIX = 3
+    private const val FNV_OFFSET = 2166136261L
+    private const val FNV_PRIME = 16777619L
+    private const val FNV_MASK = 0xffffffffL
+
+    /** The board's fixed given cells (deterministic per board). */
+    fun givenCells(board: CrosswordBoard): Set<CellPos> {
+        if (board.words.isEmpty()) return emptySet()
+        val wordCells = board.words.map { cellsOf(it) }
+        val cellWords = mutableMapOf<CellPos, MutableList<Int>>()
+        wordCells.forEachIndexed { index, cells ->
+            cells.forEach { cellWords.getOrPut(it) { mutableListOf() }.add(index) }
+        }
+        val tie = givenTieBreaks(board, cellWords.keys)
+        val chosen = mutableSetOf<CellPos>()
+
+        fun adjacentToGiven(pos: CellPos): Boolean =
+            cellWords.getValue(pos).any { index ->
+                val cells = wordCells[index]
+                val at = cells.indexOf(pos)
+                (at > 0 && cells[at - 1] in chosen) ||
+                    (at + 1 < cells.size && cells[at + 1] in chosen)
+            }
+
+        // Packed lexicographic score: words covered first, then
+        // non-adjacency, crossing, internal letters, non-endpoint,
+        // and finally the board's deterministic tie-break.
+        fun score(pos: CellPos, need: Set<Int>): Int {
+            val through = cellWords.getValue(pos)
+            val cover = through.count { it in need }
+            val internal = through.count { index ->
+                val at = wordCells[index].indexOf(pos)
+                at > 0 && at + 1 < wordCells[index].size
+            }
+            var packed = cover
+            packed = packed * BINARY_RADIX + if (adjacentToGiven(pos)) 0 else 1
+            packed = packed * BINARY_RADIX + if (through.size > 1) 1 else 0
+            packed = packed * TERNARY_RADIX + internal
+            packed = packed * TERNARY_RADIX +
+                (BINARY_RADIX - (through.size - internal))
+            return packed * TIE_RANGE + tie.getValue(pos)
+        }
+
+        coverEveryWord(wordCells, cellWords, chosen, ::score)
+        topUpLongWords(board, wordCells, chosen, ::score)
+        return chosen
+    }
+
+    /** Phase 1: greedily give until every word holds a given. */
+    private fun coverEveryWord(
+        wordCells: List<List<CellPos>>,
+        cellWords: Map<CellPos, List<Int>>,
+        chosen: MutableSet<CellPos>,
+        score: (CellPos, Set<Int>) -> Int
+    ) {
+        var done = false
+        while (!done) {
+            val uncovered = wordCells.indices
+                .filter { index -> wordCells[index].none { it in chosen } }
+                .toSet()
+            val best = if (uncovered.isEmpty()) {
+                null
+            } else {
+                cellWords.keys
+                    .filter { pos ->
+                        pos !in chosen &&
+                            cellWords.getValue(pos).any { it in uncovered }
+                    }
+                    .maxByOrNull { score(it, uncovered) }
+            }
+            if (best == null) done = true else chosen.add(best)
+        }
+    }
+
+    /** Phase 2: long words (8-9 letters) get a second given. */
+    private fun topUpLongWords(
+        board: CrosswordBoard,
+        wordCells: List<List<CellPos>>,
+        chosen: MutableSet<CellPos>,
+        score: (CellPos, Set<Int>) -> Int
+    ) {
+        board.words.forEachIndexed { index, word ->
+            while (word.letters.length >= LONG_WORD_MIN &&
+                wordCells[index].count { it in chosen } < LONG_WORD_GIVENS
+            ) {
+                val best = wordCells[index]
+                    .filter { it !in chosen }
+                    .maxByOrNull { score(it, setOf(index)) } ?: break
+                chosen.add(best)
+            }
+        }
+    }
+
+    /** Given cells with their (always correct) solution letters. */
+    fun givenEntries(board: CrosswordBoard): Map<CellPos, Char> {
+        val solution = solutionGrid(board)
+        return givenCells(board).associateWith { solution.getValue(it) }
+    }
+
+    /**
+     * First cell of [word] the student still has to fill: not yet
+     * correct and not fixed (given or hint-revealed). Null when
+     * the word needs no typing.
+     */
+    fun firstOpenCell(
+        word: CrosswordWord,
+        entries: Map<CellPos, Char>,
+        fixed: Set<CellPos>
+    ): CellPos? {
+        val cells = cellsOf(word)
+        return cells.indices
+            .firstOrNull { entries[cells[it]] != word.letters[it] && cells[it] !in fixed }
+            ?.let { cells[it] }
+    }
+
+    /** Editable cell before [from] in [word] (backspace target):
+     * fixed given/revealed cells are stepped over, never erased. */
+    fun previousEditableCell(
+        word: CrosswordWord,
+        from: CellPos,
+        fixed: Set<CellPos>
+    ): CellPos? {
+        val cells = cellsOf(word)
+        val at = cells.indexOf(from)
+        if (at <= 0) return null
+        return cells.subList(0, at).lastOrNull { it !in fixed }
+    }
+
+    /** Stable per-board tie-break per cell (FNV-1a over the
+     * board's identity), so givens differ board to board yet are
+     * identical on every open, device and reinstall. */
+    private fun givenTieBreaks(
+        board: CrosswordBoard,
+        cells: Set<CellPos>
+    ): Map<CellPos, Int> {
+        val fingerprint = board.words.joinToString(";") { word ->
+            "${word.letters},${word.row},${word.col},${word.direction.ordinal}"
+        }
+        return cells.associateWith { pos ->
+            var hash = FNV_OFFSET
+            for (char in "$fingerprint|${pos.row},${pos.col}") {
+                hash = ((hash xor char.code.toLong()) * FNV_PRIME) and FNV_MASK
+            }
+            (hash % TIE_RANGE).toInt()
+        }
+    }
 }
 
 /** Letter folding for typed input: the pack's letters are

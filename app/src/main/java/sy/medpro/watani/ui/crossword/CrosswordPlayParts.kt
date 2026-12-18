@@ -92,6 +92,14 @@ internal fun SelectedClueBar(state: CrosswordPlayState) {
                 color = goldInk()
             )
         }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "الخلايا الذهبية المنقّطة: أحرف معطاة ثابتة مجانية",
+            fontFamily = ThmanyahFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            color = goldInk()
+        )
     }
 }
 
