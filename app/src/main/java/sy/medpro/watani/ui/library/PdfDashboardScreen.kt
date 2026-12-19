@@ -104,6 +104,13 @@ internal class DashEditState {
     val redoByPage = mutableStateMapOf<Int, List<List<DashStroke>>>()
 }
 
+/** Recycle [old] only when this surface rendered it: never the
+ * shared reading-cache seed, never the bitmap just installed. */
+private fun recycleOwned(old: Bitmap?, installed: Bitmap, seed: Bitmap?) {
+    if (old == null || old === installed || old === seed) return
+    if (!old.isRecycled) old.recycle()
+}
+
 @Composable
 internal fun PdfDashboardEditSurface(
     pdfFile: File,
@@ -150,17 +157,13 @@ internal fun PdfDashboardEditSurface(
         if (fast != null && !fast.isRecycled) {
             val old = pageBitmap
             pageBitmap = fast
-            if (old != null && old !== fast && old !== initialBitmap &&
-                !old.isRecycled
-            ) old.recycle()
+            recycleOwned(old, fast, initialBitmap)
         }
         val full = runCatching { renderPageFull(page) }.getOrNull()
         if (full != null && !full.isRecycled) {
             val old = pageBitmap
             pageBitmap = full
-            if (old != null && old !== full && old !== initialBitmap &&
-                !old.isRecycled
-            ) old.recycle()
+            recycleOwned(old, full, initialBitmap)
         } else if (pageBitmap == null) {
             renderFailed = true
         }

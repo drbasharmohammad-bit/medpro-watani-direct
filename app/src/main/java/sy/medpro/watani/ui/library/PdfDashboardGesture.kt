@@ -76,6 +76,7 @@ internal object DashGestureMath {
      * scale follows the finger distance — zoom and pan in one
      * motion, exactly the notes-app model.
      */
+    @Suppress("LongParameterList") // centroid+distance pairs are the gesture
     fun pinch(
         t: DashTransform,
         prevCentroidX: Float,
