@@ -109,6 +109,7 @@ internal fun PdfDashboardEditSurface(
     pdfFile: File,
     title: String,
     initialPage: Int,
+    initialBitmap: Bitmap? = null,
     totalPages: Int,
     pageAspectFor: (Int) -> Float,
     renderPageFast: suspend (Int) -> Bitmap?,
@@ -122,7 +123,9 @@ internal fun PdfDashboardEditSurface(
     var page by remember(pdfFile.absolutePath) {
         mutableStateOf(initialPage.coerceIn(0, (totalPages - 1).coerceAtLeast(0)))
     }
-    var pageBitmap by remember(pdfFile.absolutePath) { mutableStateOf<Bitmap?>(null) }
+    var pageBitmap by remember(pdfFile.absolutePath) {
+        mutableStateOf(initialBitmap)
+    }
     var renderFailed by remember(pdfFile.absolutePath) { mutableStateOf(false) }
     var renderAttempt by remember(pdfFile.absolutePath) { mutableStateOf(0) }
 
@@ -147,20 +150,26 @@ internal fun PdfDashboardEditSurface(
         if (fast != null && !fast.isRecycled) {
             val old = pageBitmap
             pageBitmap = fast
-            if (old != null && old !== fast && !old.isRecycled) old.recycle()
+            if (old != null && old !== fast && old !== initialBitmap &&
+                !old.isRecycled
+            ) old.recycle()
         }
         val full = runCatching { renderPageFull(page) }.getOrNull()
         if (full != null && !full.isRecycled) {
             val old = pageBitmap
             pageBitmap = full
-            if (old != null && old !== full && !old.isRecycled) old.recycle()
+            if (old != null && old !== full && old !== initialBitmap &&
+                !old.isRecycled
+            ) old.recycle()
         } else if (pageBitmap == null) {
             renderFailed = true
         }
     }
     DisposableEffect(pdfFile.absolutePath) {
         onDispose {
-            pageBitmap?.let { if (!it.isRecycled) it.recycle() }
+            pageBitmap?.let {
+                if (it !== initialBitmap && !it.isRecycled) it.recycle()
+            }
         }
     }
 
@@ -194,7 +203,9 @@ internal fun PdfDashboardEditSurface(
         val clamped = target.coerceIn(0, (totalPages - 1).coerceAtLeast(0))
         if (clamped != page) {
             autosave(page)
-            pageBitmap?.let { if (!it.isRecycled) it.recycle() }
+            pageBitmap?.let {
+                if (it !== initialBitmap && !it.isRecycled) it.recycle()
+            }
             pageBitmap = null
             state.live = null
             page = clamped

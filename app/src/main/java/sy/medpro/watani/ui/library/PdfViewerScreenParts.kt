@@ -220,6 +220,10 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
     // 1.2.89 داشبورد: وضع تعديل بهامش موسع فوق القارئ النظيف.
     var dashboardEdit by remember { mutableStateOf(false) }
     with(scope) {
+        // 1.2.90: مؤثر الإخلاء خارج فرع القراءة — دخول التعديل
+        // لا يُتلف كاش صور الصفحات، فالخروج للقراءة وإعادة
+        // الدخول فوريّان بلا إعادة رسم متكدسة (صفحة بيضاء).
+        PdfEvictionEffect()
         if (dashboardEdit) {
             // 1.2.90: سطح التعديل يرسم صفحته بنفسه عبر خط
             // الرسم المحدود بمهلة — لا يعتمد على كاش القراءة
@@ -228,6 +232,8 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
                 pdfFile = pdfFile,
                 title = title,
                 initialPage = currentPage,
+                initialBitmap = bitmapCache[currentPage]
+                    ?.takeIf { !it.isRecycled },
                 totalPages = totalPages,
                 pageAspectFor = { pg ->
                     val sizes = pageSizesPt.getOrNull(pg)
@@ -256,7 +262,6 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
         }
         PdfPageTurnEffects()
         PdfSearchEffects()
-        PdfEvictionEffect()
         PdfHiResEffects()
         PdfLinksEffect()
         PdfReadingSessionEffect()
