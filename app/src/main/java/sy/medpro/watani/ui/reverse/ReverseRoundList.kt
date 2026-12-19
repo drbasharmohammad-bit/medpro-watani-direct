@@ -158,12 +158,17 @@ internal fun ReversePatternFilterRow(patternFilter: String?, onPatternFilter: (S
 internal fun ReverseDifficultyFilterRow(difficultyFilter: Int?, onDifficultyFilter: (Int?) -> Unit) {
     Text("الصعوبة", fontWeight = FontWeight.Bold, fontSize = 14.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-        FilterChip(selected = difficultyFilter == null, onClick = { onDifficultyFilter(null) }, label = { Text("الكل") })
+        // 1.2.89: WrapChip لا FilterChip (قصّ الارتفاع الثابت).
+        sy.medpro.watani.ui.WrapChip(
+            label = "الكل",
+            selected = difficultyFilter == null,
+            onClick = { onDifficultyFilter(null) }
+        )
         listOf(1, 2, DIFFICULTY_HIGH).forEach { level ->
-            FilterChip(
+            sy.medpro.watani.ui.WrapChip(
+                label = difficultyLabel(level),
                 selected = difficultyFilter == level,
-                onClick = { onDifficultyFilter(level) },
-                label = { Text(difficultyLabel(level)) }
+                onClick = { onDifficultyFilter(level) }
             )
         }
     }

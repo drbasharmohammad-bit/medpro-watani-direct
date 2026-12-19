@@ -61,9 +61,13 @@ fun PtbxlTrainerScreen(store: EcgProgressStore, onBack: () -> Unit) {
             envelope = cached
             loading = false
             if (repo.refreshSectionIfStale("ecg_ptbxl.json")) {
-                envelope = repo.getPtbxlEnvelope() ?: cached
+                envelope = ptbxlPreferLarger(cached, repo.getPtbxlEnvelope())
             }
         } else {
+            // 1.2.89: المدمجة (312) مؤقتة فقط — الحزمة الخادمية
+            // الكاملة (1000) تُنزَّل الآن وتحل محلها فور وصولها،
+            // مع شريط تقدم وزر إعادة عند الفشل (لا صمت بعد اليوم:
+            // غياب مدخل المانيفست قبل 2026-12-19 أبقى 312 صامتاً).
             envelope = repo.getBundledPtbxlEnvelope()
             loading = false
             PackDownloadManager.startDownload(context, "ecg_ptbxl.json")
@@ -72,12 +76,15 @@ fun PtbxlTrainerScreen(store: EcgProgressStore, onBack: () -> Unit) {
     val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["ecg_ptbxl.json"]) {
         if ((packState.completedRuns["ecg_ptbxl.json"] ?: 0) > 0) {
-            repo.getPtbxlEnvelope()?.let { envelope = it }
+            envelope = ptbxlPreferLarger(envelope, repo.getPtbxlEnvelope())
         }
     }
 
     EcgSubScaffold(title = "بنك الشرائط الحقيقية", onBack = onBack) {
         CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
+            PtbxlPackBanner(packState) {
+                PackDownloadManager.startDownload(context, "ecg_ptbxl.json")
+            }
             when {
                 loading -> CircularProgressIndicator(
                     modifier = Modifier.padding(32.dp),
@@ -145,7 +152,9 @@ internal class PtbxlSessionState(
  * result. Panes are in PtbxlTrainerParts. */
 @Composable
 private fun PtbxlSession(envelope: PtbxlEnvelope, store: EcgProgressStore) {
-    val state = remember { PtbxlSessionState(envelope, store) }
+    val state = remember(envelope.version, envelope.count) {
+        PtbxlSessionState(envelope, store)
+    }
     val scrollState = rememberScrollState()
     // New strip starts at the top; answering glides down to the
     // verdict + marked rhythm strip below the options.

@@ -85,6 +85,24 @@ internal fun ptbxlQuestion(
     )
 }
 
+/**
+ * 1.2.89 (المالك عالق على 312): الحزمة الأكبر تفوز دائماً.
+ * المدمجة 312/16 كانت تظهر لأن المانيفست لم يحمل مدخل
+ * ecg_ptbxl.json أصلاً حتى 2026-12-19، ففشل التنزيل صامتاً
+ * وبقيت المدمجة. بعد نشر حزمة 1000/26 خادمياً: أي نسخة منزّلة
+ * أكبر تحل محل المدمجة/الأقدم فور وصولها، ولا نسخة أصغر
+ * ترجع بالعدد للوراء أبداً.
+ */
+internal fun ptbxlPreferLarger(
+    current: PtbxlEnvelope?,
+    candidate: PtbxlEnvelope?
+): PtbxlEnvelope? = when {
+    candidate == null -> current
+    current == null -> candidate
+    candidate.usableStrips().size >= current.usableStrips().size -> candidate
+    else -> current
+}
+
 /** Levels actually present in the pack, ascending (for the chips). */
 internal fun ptbxlLevels(envelope: PtbxlEnvelope): List<Int> =
     envelope.usableStrips()

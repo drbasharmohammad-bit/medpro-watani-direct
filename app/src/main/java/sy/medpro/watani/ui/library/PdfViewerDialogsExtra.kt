@@ -1,5 +1,15 @@
 package sy.medpro.watani.ui.library
 
+import androidx.compose.ui.graphics.Color
+
+import androidx.compose.ui.draw.clip
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+
+import androidx.compose.foundation.rememberScrollState
+
+import androidx.compose.foundation.horizontalScroll
+
 // Reader dialogs, split out of PdfViewerDialogs.kt (1.2.75):
 // the note editor, password, thumbnail-grid and named-bookmark
 // dialogs live here so the dialogs file stays under detekt's
@@ -278,28 +288,57 @@ internal fun PdfNamedBookmarkColorRow(
 /** The flashcard dialog's body: the front field, the highlighted
  * text, and the source line. */
 @Composable
-internal fun PdfReaderScope.PdfFlashcardDialogText(th: TextHighlightDto) {
+@Suppress("LongParameterList", "MagicNumber")
+internal fun PdfReaderScope.PdfFlashcardDialogText(
+    th: TextHighlightDto,
+    back: String,
+    onBackChange: (String) -> Unit,
+    subject: String,
+    subjects: List<String>,
+    onSubjectChange: (String) -> Unit,
+    onSwap: () -> Unit
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            "السؤال / المصطلح (الوجه الأمامي):",
-            fontSize = 12.sp, color = brandInk()
-        )
+        Text("الوجه — سؤال أو مصطلح:", fontSize = 12.sp, color = brandInk())
         TextField(
             value = flashcardFront,
             onValueChange = { flashcardFront = it },
-            singleLine = true,
             placeholder = { Text("اكتب سؤالاً أو مصطلحاً…") },
             modifier = Modifier.fillMaxWidth()
         )
-        Text(
-            "النص المظلل (الوجه الخلفي):",
-            fontSize = 12.sp, color = brandInk()
+        TextButton(onClick = onSwap, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text("⇄ تبديل الوجه والظهر")
+        }
+        Text("الظهر — قابل للتعديل قبل الحفظ:", fontSize = 12.sp, color = brandInk())
+        TextField(
+            value = back,
+            onValueChange = onBackChange,
+            placeholder = { Text("الجواب بصياغة نظيفة…") },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)
         )
+        Text("المادة:", fontSize = 12.sp, color = brandInk())
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            for (option in subjects) {
+                val active = option == subject
+                Text(
+                    option,
+                    Modifier.clip(RoundedCornerShape(50))
+                        .background(
+                            if (active) sy.medpro.watani.ui.theme.MaroonPrimary
+                            else sy.medpro.watani.ui.theme.GoldAccent.copy(alpha = 0.25f)
+                        )
+                        .clickable { onSubjectChange(option) }
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                    fontSize = 13.sp,
+                    color = if (active) Color.White else brandInk()
+                )
+            }
+        }
         Text(
-            th.text, fontSize = 13.sp, maxLines = 4
-        )
-        Text(
-            "$title — صفحة ${th.page + 1}",
+            "$title — صفحة ${th.page + 1} • تظهر في «بطاقاتي» وتُراجع بنفس جدولة FSRS",
             fontSize = 11.sp, color = brandInk()
         )
     }
@@ -341,7 +380,7 @@ internal fun PdfReaderScope.PdfSelectionMenuActions(th: TextHighlightDto) {
             showSelectionMenu = false
             pendingSelectionHighlight = null
             showFlashcardDialog = true
-        }) { Text("احفظها كبطاقة") }
+        }) { Text("بطاقة FSRS") }
     }
 }
 
@@ -385,7 +424,7 @@ internal fun PdfReaderScope.PdfTextHighlightRow(th: TextHighlightDto) {
                 showFlashcardDialog = true
             }
         ) {
-            Text("احفظها كبطاقة", fontSize = 12.sp)
+            Text("بطاقة FSRS", fontSize = 12.sp)
         }
     }
 }

@@ -163,4 +163,21 @@ class PtbxlTrainerTest {
         assertEquals(listOf(0, 100, -50, 1000, -1000, 12345), strip.leadSamples("II"))
         assertEquals("II", strip.rhythmLead())
     }
+
+    @Test
+    fun largerPackAlwaysWinsOverBundled312() {
+        // 1.2.89: المدمجة 312 لا ترجع فوق المنزّلة 1000 أبداً.
+        fun envOf(n: Int) = PtbxlEnvelope(
+            version = 2, count = n, fs = 100, leads = null,
+            source = null, license = null, attribution = null,
+            diagnoses = listOf(diagnosis("NORM", "الأساسيات", 1)),
+            strips = (1..n).map { strip("s$it", "NORM", 1) }
+        )
+        val bundled = envOf(312)
+        val full = envOf(1000)
+        assertEquals(1000, ptbxlPreferLarger(bundled, full)!!.usableStrips().size)
+        assertEquals(1000, ptbxlPreferLarger(full, bundled)!!.usableStrips().size)
+        assertEquals(312, ptbxlPreferLarger(bundled, null)!!.usableStrips().size)
+        assertEquals(1000, ptbxlPreferLarger(null, full)!!.usableStrips().size)
+    }
 }

@@ -18,6 +18,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -303,39 +305,58 @@ internal fun PdfReaderScope.PdfSelectionMenuDialog() {
 }
 
 /**
- * The «ظلِّل ← احفظ» dialog (1.2.75, P0-1): the highlight becomes
- * a review card. The front is the student's own question/term
- * (prefilled with the highlight's first line, editable); the back
- * is the highlighted text with its book + page. Saving stores the
- * card through UserCards.addFromBook — it enters FSRS on its
- * first grade in the study session, exactly like a hand-written
- * card — and the cards screen's «بطاقاتي من الكتب» section lists
- * it with its book and page.
+ * بطاقة FSRS من التحديد (1.2.89): الوجه والظهر قابلان للتعديل
+ * قبل الحفظ، زر تبديل بينهما، واختيار مادة — تنزل البطاقة
+ * بمادتها في «بطاقاتي» وبنفس نظام البطاقات وجدولة FSRS.
  */
 @Composable
+@Suppress("LongMethod")
 internal fun PdfReaderScope.PdfFlashcardDialog() {
     val th = pendingFlashcardHighlight
     if (showFlashcardDialog && th != null) {
+        var back by androidx.compose.runtime.remember(th) {
+            androidx.compose.runtime.mutableStateOf(th.text)
+        }
+        val subjects = androidx.compose.runtime.remember(th) {
+            (sy.medpro.watani.ui.anki.UserCards.list(context)
+                .mapNotNull { it.subject?.takeIf { s -> s.isNotBlank() } }
+                .distinct() + sy.medpro.watani.ui.anki.USER_CARD_GENERAL_SUBJECT)
+        }
+        var subject by androidx.compose.runtime.remember(th) {
+            androidx.compose.runtime.mutableStateOf(subjects.last())
+        }
         AlertDialog(
             onDismissRequest = {
                 showFlashcardDialog = false
                 pendingFlashcardHighlight = null
             },
-            title = { Text("احفظها كبطاقة") },
+            title = { Text("بطاقة FSRS") },
             text = {
-                PdfFlashcardDialogText(th)
+                PdfFlashcardDialogText(
+                    th = th,
+                    back = back,
+                    onBackChange = { back = it },
+                    subject = subject,
+                    subjects = subjects,
+                    onSubjectChange = { subject = it },
+                    onSwap = {
+                        val front = flashcardFront
+                        flashcardFront = back
+                        back = front
+                    }
+                )
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val front = flashcardFront.trim()
-                        if (front.isNotEmpty()) {
+                        if (flashcardFront.isNotBlank() && back.isNotBlank()) {
                             sy.medpro.watani.ui.anki.UserCards.addFromBook(
                                 context,
-                                front,
-                                "${th.text}\n\n$title — صفحة ${th.page + 1}",
+                                flashcardFront.trim(),
+                                back.trim() + "\n\n$title — صفحة ${th.page + 1}",
                                 title,
-                                th.page
+                                th.page,
+                                subject
                             )
                             android.widget.Toast.makeText(
                                 context, "تم حفظ البطاقة — راجعها من «بطاقاتي»",
@@ -345,7 +366,7 @@ internal fun PdfReaderScope.PdfFlashcardDialog() {
                         showFlashcardDialog = false
                         pendingFlashcardHighlight = null
                     },
-                    enabled = flashcardFront.trim().isNotEmpty()
+                    enabled = flashcardFront.isNotBlank() && back.isNotBlank()
                 ) { Text("حفظ البطاقة") }
             },
             dismissButton = {

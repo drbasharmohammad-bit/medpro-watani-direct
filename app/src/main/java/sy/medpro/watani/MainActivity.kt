@@ -99,7 +99,6 @@ import sy.medpro.watani.ui.viewmodel.ScreenState
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
-    // Offline-activation fix: connectivity callback (registered in
     // onCreate, unregistered in onDestroy).
     private var revocationNetworkCallback: ConnectivityManager.NetworkCallback? = null
 
@@ -167,6 +166,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        sy.medpro.watani.ui.library.ExternalPdfRouter.request(intent)
         // Audit fix (21 Nov 2026, SEC-P1): a route extra is honored
         // only when it carries this install's route nonce (stamped
         // by the app's own widget/notification PendingIntents) —
@@ -183,6 +183,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        sy.medpro.watani.ui.library.ExternalPdfRouter.request(intent)
         // Widget quick-action routing (cold start): same handoff as
         // onNewIntent — stored in WidgetRouter until the signed-in
         // UI composes and consumes it exactly once.
@@ -781,9 +782,8 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                             }
-                            // 1.2.81: راحة العينين على مستوى التطبيق كله.
                             EyeProtectionAppHost()
-                            // نظام الحساسات: تسجيل أثناء الدراسة فقط.
+                            sy.medpro.watani.ui.library.ExternalPdfHost()
                             SensorSystemHost(isSensorStudyActive(
                                 drawerOpen, uiState.screenState !is ScreenState.Home,
                                 uiState.currentTab != AppTab.HOME &&

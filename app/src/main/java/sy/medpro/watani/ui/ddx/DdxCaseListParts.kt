@@ -71,28 +71,30 @@ internal fun DdxDifficultyFilterRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        FilterChip(
+        // 1.2.89: WrapChip لا FilterChip — الارتفاع الثابت قصّ
+        // «متقدّم» على جهاز المالك رغم FlowRow (انظر WrapChip).
+        sy.medpro.watani.ui.WrapChip(
+            label = "كل المستويات",
             selected = filters.difficultyFilter == null,
-            onClick = { callbacks.onDifficultyFilterChange(null) },
-            label = { Text("كل المستويات", maxLines = 1) }
+            onClick = { callbacks.onDifficultyFilterChange(null) }
         )
-        FilterChip(
+        sy.medpro.watani.ui.WrapChip(
+            label = "أساسي",
             selected = filters.difficultyFilter == "core",
             onClick = {
                 callbacks.onDifficultyFilterChange(
                     if (filters.difficultyFilter == "core") null else "core"
                 )
-            },
-            label = { Text("أساسي", maxLines = 1) }
+            }
         )
-        FilterChip(
+        sy.medpro.watani.ui.WrapChip(
+            label = "متقدّم",
             selected = filters.difficultyFilter == "advanced",
             onClick = {
                 callbacks.onDifficultyFilterChange(
                     if (filters.difficultyFilter == "advanced") null else "advanced"
                 )
-            },
-            label = { Text("متقدّم", maxLines = 1) }
+            }
         )
     }
 }

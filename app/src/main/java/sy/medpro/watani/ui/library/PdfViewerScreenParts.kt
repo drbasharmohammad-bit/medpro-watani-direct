@@ -10,7 +10,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -204,8 +215,32 @@ internal fun rememberReaderDisplay(prefs: SharedPreferences, girlReader: Boolean
  * the enclosing BoxScope exactly as they did inline.
  */
 @Composable
+@Suppress("LongMethod", "MagicNumber")
 internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
+    // 1.2.89 داشبورد: وضع تعديل بهامش موسع فوق القارئ النظيف.
+    var dashboardEdit by remember { mutableStateOf(false) }
     with(scope) {
+        if (dashboardEdit) {
+            val sizes = pageSizesPt.getOrNull(currentPage)
+            PdfDashboardEditSurface(
+                pdfFile = pdfFile,
+                title = title,
+                page = currentPage,
+                totalPages = totalPages,
+                pageBitmap = bitmapCache[currentPage],
+                pageAspect = if (sizes != null && sizes.widthPt > 0f) {
+                    sizes.heightPt.toFloat() / sizes.widthPt.toFloat()
+                } else {
+                    1.414f
+                },
+                notesFor = { pg ->
+                    textHighlights.filter { it.page == pg }
+                        .mapNotNull { it.note?.takeIf { n -> n.isNotBlank() } }
+                },
+                onClose = { dashboardEdit = false }
+            )
+            return@with
+        }
         PdfPageTurnEffects()
         PdfSearchEffects()
         PdfEvictionEffect()
@@ -239,5 +274,16 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
             PdfViewerChrome(scope)
             PdfViewerDialogs()
         }
+        // زر التبديل قراءة/تعديل (1.2.89): ظاهر دائماً فوق الصفحة.
+        Text(
+            "✎ تعديل — اكتب حولها",
+            Modifier.align(Alignment.BottomCenter)
+                .padding(bottom = 86.dp)
+                .clip(RoundedCornerShape(50))
+                .background(sy.medpro.watani.ui.theme.MaroonPrimary)
+                .clickable { dashboardEdit = true }
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold
+        )
     }
 }

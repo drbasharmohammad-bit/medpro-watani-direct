@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,37 +79,48 @@ internal fun PtbxlStartPane(
         }
     }
     Text("المستوى", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-    // 1.2.87 (صورة المالك): FlowRow لا Row — أربعة أزرار مستوى
-    // بعرضها الطبيعي تلتف لسطر ثانٍ على الشاشة الضيقة/الخط الكبير
-    // بدل انضغاط «متقدّم» لأحرف عمودية مقصوصة. النص سطر واحد.
+    // 1.2.87 FlowRow + 1.2.89 WrapChip (صورة المالك مرتين):
+    // FilterChip بارتفاعها الثابت قصّت «متقدّم» عمودياً على جهازه
+    // رغم الالتفاف. WrapChip تقيس النص نفسه بلا ارتفاع ثابت،
+    // وFlowRow يلفّها لسطر ثانٍ على الضيق/الخط الكبير.
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        FilterChip(
+        sy.medpro.watani.ui.WrapChip(
+            label = "الكل — متدرّج",
             selected = level == null,
-            onClick = { onLevel(null) },
-            label = { Text("الكل — متدرّج", maxLines = 1) }
+            onClick = { onLevel(null) }
         )
         ptbxlLevels(envelope).forEach { candidate ->
-            FilterChip(
+            sy.medpro.watani.ui.WrapChip(
+                label = ptbxlLevelName(candidate),
                 selected = level == candidate,
-                onClick = { onLevel(candidate) },
-                label = { Text(ptbxlLevelName(candidate), maxLines = 1) }
+                onClick = { onLevel(candidate) }
             )
         }
     }
     Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
         Text("ابدأ جلسة من $PTBXL_ROUNDS شرائط")
     }
-    envelope.attribution?.let { attribution ->
-        Spacer(Modifier.height(8.dp))
-        Text(
-            attribution,
-            fontSize = 11.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    // نسب PTB-XL الظاهر (CC BY 4.0 يشترط النسب): سطر ثابت أسفل
+    // شاشة بنك التخطيطات مع رابط المصدر، لا يعتمد على بيانات الحزمة.
+    Spacer(Modifier.height(8.dp))
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    Text(
+        "تخطيطات القلب من قاعدة PTB-XL (Wagner وآخرون، 2020) عبر " +
+            "PhysioNet، بترخيص CC BY 4.0، مع شرح عربي من Med Pro.",
+        fontSize = 11.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Text(
+        "https://doi.org/10.13026/qgmg-0d46",
+        fontSize = 11.sp,
+        color = goldInk(),
+        modifier = Modifier.clickable {
+            uriHandler.openUri("https://doi.org/10.13026/qgmg-0d46")
+        }
+    )
 }
 
 internal fun ptbxlLevelName(level: Int): String = when (level) {
@@ -292,5 +302,48 @@ internal fun PtbxlFinishedPane(
     }
     Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) {
         Text("جلسة جديدة")
+    }
+}
+
+/**
+ * شريط حالة تنزيل الحزمة الكاملة (1.2.89): التنزيل كان صامتاً
+ * تماماً، فبقي المالك على المدمجة 312 بلا أي إشارة. الآن:
+ * تقدم ظاهر أثناء التنزيل، وزر إعادة صريح عند الفشل.
+ */
+@Composable
+internal fun PtbxlPackBanner(
+    packState: sy.medpro.watani.data.PackDownloadState,
+    onRetry: () -> Unit
+) {
+    val path = "ecg_ptbxl.json"
+    when {
+        path in packState.downloading -> Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                "جارٍ تنزيل حزمة الشرائط الكاملة (1000 شريط)… " +
+                    "${((packState.progress[path] ?: 0f) * 100).toInt()}%",
+                fontSize = 13.sp,
+                color = brandInk()
+            )
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = { packState.progress[path] ?: 0f },
+                modifier = Modifier.fillMaxWidth(),
+                color = MaroonPrimary
+            )
+        }
+        path in packState.failed -> Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                "تعذّر تنزيل حزمة الشرائط الكاملة — المعروض الآن النسخة المدمجة. " +
+                    "تحقق من الاتصال وأعد المحاولة.",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.error
+            )
+            Button(onClick = onRetry) { Text("إعادة تنزيل الحزمة الكاملة") }
+        }
     }
 }

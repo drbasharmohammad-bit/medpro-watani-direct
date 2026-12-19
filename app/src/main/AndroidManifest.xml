@@ -68,7 +68,24 @@
             android:label="@string/app_name"
             android:theme="@style/Theme.MyApplication"
             android:launchMode="singleTop"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden">
+            <!-- 1.2.89: افتح أي PDF عند الطالب بقارئنا — يظهر
+                 بمنتقي «فتح بواسطة» وبالمشاركة، بلا إذن جديد،
+                 ويمر بتسجيل الدخول أولاً (ExternalPdfRouter). -->
+            <intent-filter android:label="افتح بـ Med Pro">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+            <intent-filter android:label="افتح بـ Med Pro">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+        </activity>
 
         <!-- Seasonal launcher icon (build 1.2.70, package A3):
              the LAUNCHER entry lives on two activity-aliases of

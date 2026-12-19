@@ -150,12 +150,14 @@ object UserCards {
      * on its first grade in the study session (FsrsStore), so no
      * scheduling state is written here.
      */
+    @Suppress("LongParameterList")
     fun addFromBook(
         context: Context,
         front: String,
         back: String,
         book: String,
-        page: Int
+        page: Int,
+        subject: String? = null
     ): UserCard {
         val card = UserCard(
             id = "u" + UUID.randomUUID().toString().replace("-", "").take(ID_RANDOM_CHARS),
@@ -163,7 +165,8 @@ object UserCards {
             back = back.trim(),
             createdAtMillis = System.currentTimeMillis(),
             sourceBook = book,
-            sourcePage = page.coerceAtLeast(0)
+            sourcePage = page.coerceAtLeast(0),
+            subject = normalizedSubject(subject)
         )
         save(context, list(context) + card)
         return card
