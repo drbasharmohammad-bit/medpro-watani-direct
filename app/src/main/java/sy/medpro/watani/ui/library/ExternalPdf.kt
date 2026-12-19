@@ -179,11 +179,10 @@ internal object ExternalPdfImporter {
             while (true) {
                 val read = input.read(buffer)
                 if (read <= 0) break
-                if (!headerChecked) {
-                    headerChecked = true
-                    val head = String(buffer, 0, minOf(read, 5), Charsets.US_ASCII)
-                    if (!head.startsWith("%PDF-")) return null
+                if (!headerChecked && !startsWithPdfHeader(buffer, read)) {
+                    return null
                 }
+                headerChecked = true
                 digest.update(buffer, 0, read)
                 out.write(buffer, 0, read)
                 total += read
@@ -195,6 +194,10 @@ internal object ExternalPdfImporter {
         }
         return total
     }
+
+    private fun startsWithPdfHeader(buffer: ByteArray, read: Int): Boolean =
+        String(buffer, 0, minOf(read, 5), Charsets.US_ASCII)
+            .startsWith("%PDF-")
 
     fun import(
         context: Context,
