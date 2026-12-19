@@ -69,7 +69,7 @@ internal fun PdfReaderScope.PdfNoteEditorDialog() {
             title = { Text("ملاحظة على التظليل") },
             text = {
                 Column(
-                    Modifier.imePadding().heightIn(max = 520.dp)
+                    Modifier.imePadding().heightIn(max = 430.dp)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -122,7 +122,7 @@ internal fun PdfReaderScope.PdfPasswordDialog() {
             title = { Text("هذا الكتاب مقفل بكلمة مرور") },
             text = {
                 Column(
-                    Modifier.imePadding().heightIn(max = 520.dp)
+                    Modifier.imePadding().heightIn(max = 430.dp)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -225,7 +225,7 @@ internal fun PdfReaderScope.PdfNamedBookmarkDialog() {
             title = { Text("إشارة مسماة — صفحة ${currentPage + 1}") },
             text = {
                 Column(
-                    Modifier.imePadding().heightIn(max = 520.dp)
+                    Modifier.imePadding().heightIn(max = 430.dp)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -313,7 +313,7 @@ internal fun PdfReaderScope.PdfFlashcardDialogText(
     onSwap: () -> Unit
 ) {
     Column(
-                    Modifier.imePadding().heightIn(max = 520.dp)
+                    Modifier.imePadding().heightIn(max = 430.dp)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

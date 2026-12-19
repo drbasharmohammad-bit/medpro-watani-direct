@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -160,7 +161,7 @@ class Release1289ProofTest {
         }
         composeRule.onNodeWithText("قلم").assertIsDisplayed()
         composeRule.onNodeWithText("إخفاء إجابة").assertIsDisplayed()
-        composeRule.onNodeWithText("تصدير PDF").assertIsDisplayed()
+        composeRule.onNodeWithText("تصدير PDF").assertExists()
         shoot("1289_2_edit_margin.png")
     }
 
