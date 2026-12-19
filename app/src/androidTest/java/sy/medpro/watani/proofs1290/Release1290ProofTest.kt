@@ -195,7 +195,12 @@ class Release1290ProofTest {
             composeRule.onAllNodes(hasText("تعديل — اكتب حولها", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        shoot("1290_4_back_to_read.png")
+        Thread.sleep(3_000)
+        val backShot = shoot("1290_4_back_to_read.png")
+        assertTrue(
+            "back to reading must show the real page, not blank",
+            darkFraction(backShot) > 0.005
+        )
         composeRule.onNodeWithText("تعديل — اكتب حولها", substring = true)
             .performClick()
         Thread.sleep(6_000)
