@@ -1379,3 +1379,57 @@ jobs:
             app/build/outputs/androidTest-results
           if-no-files-found: ignore
           retention-days: 14
+
+  # ─── بوابة إثبات 1.2.89 ───
+  # Release1289ProofTest: القسم المجاني واضح لغير المفعّل
+  # (مجاني/للمفعّلين)، ويختفي بعد التفعيل، ودورة محمّلة
+  # مقفلة مع طلب التفعيل — واللقطات هي أرتيفاكت الإثبات.
+  emulator-1289:
+    runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
+        with:
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+
+      - name: Enable KVM (emulator hardware acceleration)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: 1.2.89 proof test on emulator (free section + dawrat lock)
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+          WATANI_KEY_ALIAS: watani
+          WATANI_KEY_PASSWORD: ${{ secrets.WATANI_KEY_PASSWORD }}
+          WATANI_KEYSTORE_TYPE: PKCS12
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: sh scripts/run-1289-emulator-test.sh
+
+      - name: Upload 1.2.89 proof screenshots + reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-1289-proof
+          path: |
+            screenshots_1289
+            logcat-1289.txt
+            discovery-1289.txt
+            app/build/reports/androidTests
+            app/build/outputs/androidTest-results
+          if-no-files-found: ignore
+          retention-days: 14

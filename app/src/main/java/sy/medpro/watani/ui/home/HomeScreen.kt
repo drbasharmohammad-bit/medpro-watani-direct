@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -251,7 +252,10 @@ fun SectionCard(
 internal fun SectionCardContent(
     state: SectionCardState,
     onDownloadClick: () -> Unit,
-    onOpenClick: () -> Unit
+    onOpenClick: () -> Unit,
+    // 1.2.89: proof seam — null reads the real activation state;
+    // the emulator proof passes both states explicitly.
+    accessActivated: Boolean? = null
 ) {
     // Approved identity (models 01/02): clean white LibCard, no
     // coloured border; the meta line shows the question count and
@@ -307,6 +311,17 @@ internal fun SectionCardContent(
                         text = sectionCardMetaText(state.entry, state.download, downloadedSizeText),
                         fontSize = 13.sp,
                         color = libMuted()
+                    )
+                    // 1.2.89: the free section is unmistakable for a
+                    // non-activated student («مجاني» / «للمفعّلين»
+                    // with a lock); an activated student sees no
+                    // free/paid detail at all.
+                    val badgeActivated = accessActivated
+                        ?: sy.medpro.watani.data.WorkerActivationApi.isActivated(appContext)
+                    SubjectAccessBadgeChip(
+                        badge = sy.medpro.watani.data.accessBadgeForSubject(
+                            state.path, badgeActivated
+                        )
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
@@ -469,5 +484,44 @@ fun UniversitySubjectsScreen(
             }
             universitySubjectItems(state, univFiles, yearsOnlyFiles, onDownloadSection, onOpenSubject, onOpenYearsSubject)
         }
+    }
+}
+
+/** The «مجاني» / «للمفعّلين» pill of a subject card (1.2.89),
+ * in the card's own gold identity; nothing renders for an
+ * activated student or a non-bank card. */
+@Composable
+internal fun SubjectAccessBadgeChip(
+    badge: sy.medpro.watani.data.SubjectAccessBadge
+) {
+    if (badge == sy.medpro.watani.data.SubjectAccessBadge.NONE) return
+    val free = badge == sy.medpro.watani.data.SubjectAccessBadge.FREE
+    Spacer(modifier = Modifier.height(6.dp))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(RoundedCornerShape(99.dp))
+            .background(libGoldTint())
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    ) {
+        if (!free) {
+            Icon(
+                Icons.Default.Lock,
+                contentDescription = null,
+                tint = sy.medpro.watani.ui.library.libGoldText(),
+                modifier = Modifier.size(13.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+        }
+        Text(
+            text = if (free) "مجاني" else "للمفعّلين",
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            color = if (free) {
+                sy.medpro.watani.ui.library.libGreenText()
+            } else {
+                sy.medpro.watani.ui.library.libGoldText()
+            }
+        )
     }
 }

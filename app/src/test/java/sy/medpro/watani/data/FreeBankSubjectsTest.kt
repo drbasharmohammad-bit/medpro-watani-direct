@@ -55,20 +55,8 @@ class FreeBankSubjectsTest {
         "questions_en/القلبية.json",
         "questions_en/الكلية والشوارد.json",
         // Damascus: short forms, both views (topics + years twin).
-        "dawrat_jami3at/damascus/قلبية.json",
-        "dawrat_jami3at/damascus/توليد.json",
-        "dawrat_jami3at/damascus/كلية.json",
-        "dawrat_jami3at/damascus_years/القلبية.json",
-        "dawrat_jami3at/damascus_years/كلية.json",
         // Hama / Idlib: canonical names.
-        "dawrat_jami3at/hama/القلبية.json",
-        "dawrat_jami3at/idlib/التوليد.json",
         // Aleppo / Homs / Lattakia: their own subject names.
-        "dawrat_jami3at/aleppo/باطنة قلبية.json",
-        "dawrat_jami3at/aleppo/طب التوليد.json",
-        "dawrat_jami3at/homs/باطنة قلبية.json",
-        "dawrat_jami3at/lattakia/أمراض الكلية الباطنة.json",
-        "dawrat_jami3at/tartus/التوليد.json",
         // Explanation shards (both naming schemes) + the layer index.
         "explanations/القلبية.json",
         "explanations/قلبية.json",
@@ -98,6 +86,16 @@ class FreeBankSubjectsTest {
         "books/كتاب القلب.pdf",
         "library/subject/index.json",
         "dawrat/القلبية.json",
+        // 1.2.89: the free subjects inside the university dawrat
+        // banks are locked too — dawrat questions are
+        // activation-only in full, free aliases included.
+        "dawrat_jami3at/damascus/قلبية.json",
+        "dawrat_jami3at/damascus/توليد.json",
+        "dawrat_jami3at/damascus/كلية.json",
+        "dawrat_jami3at/damascus_years/القلبية.json",
+        "dawrat_jami3at/hama/القلبية.json",
+        "dawrat_jami3at/aleppo/باطنة قلبية.json",
+        "dawrat_jami3at/lattakia/أمراض الكلية الباطنة.json",
         // Shape violations: too deep, too shallow, wrong extension.
         "questions/القلبية/extra.json",
         "dawrat_jami3at/القلبية.json",
@@ -141,10 +139,6 @@ class FreeBankSubjectsTest {
         val freeFiles = listOf(
             "questions_القلبية.json.json",
             "questions_en_الكلية والشوارد.json.json",
-            "dawrat_jami3at_damascus_قلبية.json.json",
-            "dawrat_jami3at_damascus_years_التوليد.json.json",
-            "dawrat_jami3at_aleppo_باطنة قلبية.json.json",
-            "dawrat_jami3at_lattakia_أمراض الكلية الباطنة.json.json",
             "questions_التوليد.json.json.tmp"
         )
         for (name in freeFiles) {
@@ -157,7 +151,9 @@ class FreeBankSubjectsTest {
             "dawrat_jami3at_damascus_جراحة القلب.json.json",
             "uworld_2025.json.json",
             "library.json.json",
-            "dawrat_sessions_شباط 2019.json.json"
+            "dawrat_sessions_شباط 2019.json.json",
+            "dawrat_jami3at_damascus_قلبية.json.json",
+            "dawrat_jami3at_damascus_years_التوليد.json.json"
         )
         for (name in lockedFiles) {
             assertFalse("expected locked cache file: $name", FreeBankSubjects.isFreeBankCacheFile(name))

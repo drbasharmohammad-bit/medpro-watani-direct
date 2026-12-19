@@ -110,9 +110,11 @@ class FreeBankGateIntegrationTest {
         // The exact function MainViewModel's quiz gates consult.
         assertFalse(WorkerActivationApi.requiresActivation(context, "questions/القلبية.json"))
         assertFalse(WorkerActivationApi.requiresActivation(context, "questions/التوليد.json"))
-        assertFalse(WorkerActivationApi.requiresActivation(context, "dawrat_jami3at/damascus/كلية.json"))
-        assertFalse(WorkerActivationApi.requiresActivation(context, "dawrat_jami3at/damascus_years/قلبية.json"))
-        assertFalse(WorkerActivationApi.requiresActivation(context, "dawrat_jami3at/aleppo/باطنة قلبية.json"))
+        // 1.2.89: dawrat questions are activation-only in full —
+        // the free subjects inside the university banks included.
+        assertTrue(WorkerActivationApi.requiresActivation(context, "dawrat_jami3at/damascus/كلية.json"))
+        assertTrue(WorkerActivationApi.requiresActivation(context, "dawrat_jami3at/damascus_years/قلبية.json"))
+        assertTrue(WorkerActivationApi.requiresActivation(context, "dawrat_jami3at/aleppo/باطنة قلبية.json"))
         assertTrue(WorkerActivationApi.requiresActivation(context, "questions/الجراحة العامة.json"))
         assertTrue(WorkerActivationApi.requiresActivation(context, "questions/الغدية والسكري.json"))
         assertTrue(WorkerActivationApi.requiresActivation(context, "uworld/2025.json"))
@@ -127,14 +129,22 @@ class FreeBankGateIntegrationTest {
         for (path in listOf(
             "questions/الجراحة العامة.json",
             "questions_en/الغدية والسكري.json",
-            "dawrat_jami3at/damascus/الجراحة العامة.json",
             "explanations/الغدية والسكري.json",
             "uworld/2025.json",
             "library.json",
-            "books/كتاب القلب.pdf",
-            "dawrat_sessions/شباط 2019.json"
+            "books/كتاب القلب.pdf"
         )) {
             assertFalse("free mode opens: $path", WorkerActivationApi.requiresActivation(context, path))
+        }
+        // 1.2.89: free payment mode never opens dawrat questions.
+        for (path in listOf(
+            "dawrat/القلبية.json",
+            "dawrat_jami3at/damascus/قلبية.json",
+            "dawrat_jami3at/damascus_years/الجراحة العامة.json",
+            "dawrat_sessions/شباط 2019.json",
+            "dawrat_sessions.json"
+        )) {
+            assertTrue("free mode keeps dawrat locked: $path", WorkerActivationApi.requiresActivation(context, path))
         }
         // The fetch still fails closed with no credential at all:
         // signed out means no request, even in free mode.
@@ -268,12 +278,14 @@ class FreeBankGateIntegrationTest {
         fun sectionFile(path: String) =
             File(File(context.filesDir, "sections_cache"), path.replace('/', '_') + ".json")
         assertTrue("free section survives", sectionFile(freeSection).exists())
-        assertTrue("free years twin survives", sectionFile(freeYears).exists())
+        // 1.2.89: a downloaded dawrat file is restricted content
+        // now — the revocation wipe drops it and its registry entry.
+        assertFalse("dawrat years twin wiped", sectionFile(freeYears).exists())
         assertFalse("locked section wiped", sectionFile(lockedSection).exists())
         assertFalse("uworld wiped", sectionFile(lockedUworld).exists())
         assertFalse("library wiped", sectionFile("library.json").exists())
         assertTrue("free registry entry survives", registry.contains(freeSection))
-        assertTrue("free years registry entry survives", registry.contains(freeYears))
+        assertFalse("dawrat years registry entry wiped", registry.contains(freeYears))
         assertFalse("locked registry entry wiped", registry.contains(lockedSection))
         assertFalse("uworld registry entry wiped", registry.contains(lockedUworld))
         assertTrue("free explanation shard survives", freeShard.exists())

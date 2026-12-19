@@ -320,19 +320,20 @@ object WorkerActivationApi {
         }
     }
 
-    fun isActivated(context: Context): Boolean =
+    // 1.2.89: fail closed pre-Firebase-init — not activated is safe.
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    fun isActivated(context: Context): Boolean = try {
         currentUid()?.let { uid ->
             adoptLegacyTokenIfOwned(context, uid)
             val prefs = activationPrefs(context, uid)
-            // Owner order 2026-12-13: token expiry never switches the
-            // student off; only code expiry or owner release ends it.
+            // Owner 2026-12-13: only code expiry / owner release ends it.
             ActivationPersistencePolicy.isActivatedLocally(
                 activatedFlag = prefs.getBoolean(KEY_ACTIVATED, false),
                 token = prefs.getString(KEY_TOKEN, null),
                 codeExpiresAtMs = prefs.getLong(KEY_CODE_EXPIRES_AT, 0L),
-                nowMs = System.currentTimeMillis()
-            )
+                nowMs = System.currentTimeMillis())
         } ?: false
+    } catch (_: Exception) { false }
 
     /** True when the account was activated before but the token has expired. */
     fun hasExpiredToken(context: Context): Boolean =

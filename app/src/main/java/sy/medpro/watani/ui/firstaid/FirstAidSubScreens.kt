@@ -60,7 +60,7 @@ internal fun FaIntegrationScreen(
     Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
         FaScreenHeader(
             title = "طبقة التكامل",
-            subtitle = "روابط مواضيع موثّقة بين الكتابين — وجلسات التكامل للمفعّلين بالكود",
+            subtitle = "روابط مواضيع موثّقة بين الكتابين وجلسات التكامل",
             onBack = onBack
         )
         if (integration == null) {

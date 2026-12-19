@@ -59,6 +59,12 @@ data class MistakeEntry(
     /** Rebuilds the question exactly as the shared QuestionCard expects
      * it, so a review renders (and reveals its explanation) identically
      * to the original quiz. */
+    /** 1.2.89: a mistake recorded from a dawrat question file —
+     * dawrat questions are activation-only, so the entry is
+     * hidden (never deleted) while the student is not activated. */
+    fun isDawratSourced(): Boolean =
+        bank in DAWRAT_BANKS || WorkerContentGate.isDawratLockedPath(file)
+
     fun toDto(): QuestionDto = QuestionDto(
         id = questionId.ifBlank { null },
         text = stem,
@@ -85,6 +91,9 @@ data class MistakeEntry(
  * retain neither (the daily challenge pools questions out of their
  * files) fall back to a content hash of the normalized stem.
  */
+/** Bank heads whose questions are dawrat questions (1.2.89). */
+private val DAWRAT_BANKS = setOf("dawrat", "dawrat_jami3at", "dawrat_sessions")
+
 object MistakeKeys {
     private const val FNV_OFFSET_BASIS_64_SIGNED = -3750763034362895579L
     private const val FNV_PRIME_64 = 1099511628211L
@@ -272,14 +281,28 @@ object MistakesBank {
         _changes.value = _changes.value + 1
     }
 
-    /** Snapshot of every recorded mistake (active + mastered). */
+    /** The entries this student may see (1.2.89): dawrat-sourced
+     * mistakes are hidden while not activated — the payload is a
+     * dawrat question with its answer, so the mistakes bank must
+     * not become a side door around the dawrat lock. Nothing is
+     * deleted; activating brings them back exactly as recorded. */
+    private fun visibleLocked(context: Context): List<MistakeEntry> {
+        val all = loadLocked(context)
+        return if (WorkerActivationApi.isActivated(context)) {
+            all.toList()
+        } else {
+            all.filter { !it.isDawratSourced() }
+        }
+    }
+
+    /** Snapshot of every visible recorded mistake (active + mastered). */
     fun entries(context: Context): List<MistakeEntry> = synchronized(lock) {
-        loadLocked(context).toList()
+        visibleLocked(context)
     }
 
     fun stats(context: Context, nowMillis: Long = System.currentTimeMillis()): MistakesStats =
         synchronized(lock) {
-            val all = loadLocked(context)
+            val all = visibleLocked(context)
             MistakesStats(
                 total = all.count { !it.mastered },
                 dueToday = all.count { MistakesSrs.isDue(it, nowMillis) },
@@ -293,7 +316,7 @@ object MistakesBank {
         limit: Int = 20,
         subject: String? = null
     ): List<MistakeEntry> = synchronized(lock) {
-        val all = loadLocked(context)
+        val all = visibleLocked(context)
         val scoped = if (subject.isNullOrBlank()) all else all.filter { it.subject == subject }
         MistakesSrs.buildSessionQueue(scoped, nowMillis, limit)
     }

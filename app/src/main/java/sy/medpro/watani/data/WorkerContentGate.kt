@@ -146,11 +146,33 @@ object WorkerContentGate {
      * subjects are for registered students, per the order).
      */
     fun isFreeForSignedIn(context: Context, rel: String): Boolean {
+        // 1.2.89 — dawrat questions are activation-only, always:
+        // the gateway refuses them to a non-activated student even
+        // while paymentMode is 'free', and the app mirrors it so a
+        // previously downloaded dawra stays locked offline too.
+        // This exclusion beats every opening below (free payment
+        // mode, the free-bank subjects, the free-national window).
+        if (isDawratLockedPath(rel)) return false
         val nationalOpen = FreeNationalStore.isActive(context) &&
             FreeNationalWindow.isNationalBankPath(rel)
         return isFreeForeverPath(rel) ||
             FreeBankSubjects.isFreeBankPath(rel) ||
             PaymentModeStore.isFree(context) || nationalOpen
+    }
+
+    /**
+     * 1.2.89 — the dawrat families (mirror of the gateway rule):
+     * `dawrat/`, `dawrat_jami3at/` (every university, including the
+     * «حسب السنوات» twins and subjects that used to be free inside
+     * the university banks), `dawrat_sessions/` and its index
+     * `dawrat_sessions.json`. Pure path classification, unit-tested.
+     */
+    fun isDawratLockedPath(path: String): Boolean {
+        val rel = normalizeRelativePath(path).substringBefore('?').substringBefore('#')
+        return rel == "dawrat_sessions.json" ||
+            rel.startsWith("dawrat/") ||
+            rel.startsWith("dawrat_jami3at/") ||
+            rel.startsWith("dawrat_sessions/")
     }
 
     private fun encodeRelativePath(rel: String): String =

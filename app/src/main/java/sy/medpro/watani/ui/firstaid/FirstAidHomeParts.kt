@@ -247,7 +247,7 @@ internal fun FaIntegrationStrip(integration: FirstAidIntegrationDto, linkCount: 
             Text(
                 "$linkCount رابط مواضيع موثّقًا + " +
                     "${integration.integrationSessions?.step1.orEmpty().size} جلسة Step 1 و" +
-                    "${integration.integrationSessions?.step2.orEmpty().size} جلسات Step 2 — جلسات التكامل للمفعّلين بالكود.",
+                    "${integration.integrationSessions?.step2.orEmpty().size} جلسات Step 2.",
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 11.3.sp, lineHeight = 18.sp,
                 color = if (sy.medpro.watani.ui.theme.wataniDarkTheme()) faGoldDeepText() else sy.medpro.watani.ui.theme.FaHeroGoldText
@@ -442,7 +442,7 @@ internal fun LazyListScope.faIntegrationSessionItems(
     if (sessions1.isNotEmpty() || sessions2.isNotEmpty()) {
         item {
             Text(
-                "جلسات التكامل (اختبار 25 سؤالًا — للمفعّلين بالكود)",
+                "جلسات التكامل (اختبار 25 سؤالًا)",
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 14.5.sp, color = faHeading(),
                 modifier = Modifier.padding(top = 6.dp)

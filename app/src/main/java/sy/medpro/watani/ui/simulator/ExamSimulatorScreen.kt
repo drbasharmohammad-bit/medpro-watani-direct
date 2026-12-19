@@ -84,6 +84,19 @@ private fun isQuestionBankFile(name: String): Boolean =
         !name.contains("guide") && !name.contains("osce") &&
         !name.startsWith(DAWRA_CACHE_PREFIX)
 
+/** 1.2.89: a sections_cache file holding dawrat questions
+ * (`dawrat_…`, `dawrat_jami3at_…`, `dawrat_sessions_…` — the
+ * sanitized cache names of the locked dawrat paths). The
+ * simulator pool must not become a side door around the dawrat
+ * lock: for a non-activated student these files contribute no
+ * questions and no replayable sessions. */
+internal fun isDawratCacheFile(name: String): Boolean =
+    name.startsWith("dawrat_") || name.startsWith("dawrat_jami3at_") ||
+        name.startsWith(DAWRA_CACHE_PREFIX)
+
+private fun dawratLockedFor(context: android.content.Context): Boolean =
+    !sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
+
 @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
 internal fun buildExamQuestions(
     context: android.content.Context,
@@ -138,8 +151,10 @@ private fun readShardCandidates(
     if (dir.exists() && dir.isDirectory) {
         val moshi = sy.medpro.watani.security.NetworkFactory.moshi
         val adapter = moshi.adapter(SubjectEnvelope::class.java)
+        val dawratLocked = dawratLockedFor(context)
         dir.listFiles()?.forEach { file ->
             if (!isQuestionBankFile(file.name)) return@forEach
+            if (dawratLocked && isDawratCacheFile(file.name)) return@forEach
             try {
                 val text = sy.medpro.watani.data.SectionCacheCrypto.readText(context, file)
                     ?: return@forEach
@@ -190,6 +205,9 @@ internal fun buildSessionExam(
     sessionName: String,
     block: Int?
 ): List<ExamPoolQuestion> {
+    // 1.2.89: a past-session replay is dawrat questions — locked
+    // for a non-activated student even when already downloaded.
+    if (dawratLockedFor(context)) return emptyList()
     val file = File(
         File(context.filesDir, "sections_cache"),
         DAWRA_CACHE_PREFIX + sessionName.trim() + DAWRA_CACHE_SUFFIX
@@ -206,6 +224,9 @@ internal fun buildSessionExam(
 internal fun listDownloadedSessions(
     context: android.content.Context
 ): List<DownloadedSession> {
+    // 1.2.89: no replayable sessions are offered while dawrat
+    // questions are locked for this student.
+    if (dawratLockedFor(context)) return emptyList()
     val dir = File(context.filesDir, "sections_cache")
     if (!dir.exists() || !dir.isDirectory) return emptyList()
     val sessions = mutableListOf<DownloadedSession>()

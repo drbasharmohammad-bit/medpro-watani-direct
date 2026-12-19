@@ -7,8 +7,8 @@ import java.security.MessageDigest
  * policy of 23 Nov 2026): the question banks are LOCKED by default
  * for signed-in-but-not-activated students, with exactly THREE
  * subjects open in full (questions + explanations + every view +
- * offline download) in the national bank and in EVERY university
- * bank alike:
+ * offline download) in the national bank (1.2.89: the university
+ * dawrat banks are activation-only in full):
  *
  *   القلبية — التوليد — الكلية والشوارد
  *   (cardiology, obstetrics, nephrology)
@@ -80,7 +80,11 @@ object FreeBankSubjects {
      * banks (including the Damascus years twin, which lives one
      * level deeper under dawrat_jami3at/), and the explanation
      * layer (one shard per subject, named like the banks). */
-    private val FREE_HEADS = setOf("questions", "questions_en", "dawrat_jami3at", "explanations")
+    // 1.2.89: dawrat_jami3at left the free heads — university
+    // dawrat questions are activation-only in full (gateway +
+    // WorkerContentGate.isDawratLockedPath), so the free subjects
+    // are free in the national bank (and its explanations) only.
+    private val FREE_HEADS = setOf("questions", "questions_en", "explanations")
 
     /**
      * True when [rawPath] is one of the free subjects' own files:
@@ -96,7 +100,6 @@ object FreeBankSubjects {
     /** Segment counts of the two free-path shapes: head/<file>,
      * and head/<university>/<file> for the university banks. */
     private const val SUBJECT_PATH_SEGMENTS = 2
-    private const val UNIVERSITY_PATH_SEGMENTS = 3
 
     fun isFreeBankPath(rawPath: String): Boolean {
         val rel = rawPath.trim().trimStart('/').substringBefore('?').substringBefore('#')
@@ -105,7 +108,6 @@ object FreeBankSubjects {
         // Shape: head/<file> or head/<university>/<file> — the
         // university banks are the only three-segment family.
         val shapeOk = when (segments.firstOrNull()) {
-            "dawrat_jami3at" -> segments.size == UNIVERSITY_PATH_SEGMENTS
             in FREE_HEADS -> segments.size == SUBJECT_PATH_SEGMENTS
             else -> false
         }
@@ -116,8 +118,11 @@ object FreeBankSubjects {
 
     /** Bank section-file prefixes inside sections_cache (the
      * sanitized form of the path heads above). */
+    // 1.2.89: dawrat_jami3at_ left the list with the free heads —
+    // a revocation wipe now drops downloaded dawrat files like any
+    // restricted download (the gate locks them meanwhile).
     private val CACHE_PREFIXES = listOf(
-        "questions_", "questions_en_", "dawrat_jami3at_", "explanations_"
+        "questions_", "questions_en_", "explanations_"
     )
 
     /**

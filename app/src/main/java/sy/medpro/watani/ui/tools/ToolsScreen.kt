@@ -320,7 +320,12 @@ private fun ToolTile(
             Text(tool.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 19.sp)
             Spacer(modifier = Modifier.height(3.dp))
             Text(
-                tool.subtitle,
+                // 1.2.89: once activated, no free/paid detail shows.
+                if (gate.activated) {
+                    tool.subtitle.replace(" — مجانية للأبد", "")
+                } else {
+                    tool.subtitle
+                },
                 fontSize = 11.5.sp,
                 lineHeight = 16.sp,
                 // 1.2.80: وصف البلاطة بلون النص الكامل بدل المتغير
