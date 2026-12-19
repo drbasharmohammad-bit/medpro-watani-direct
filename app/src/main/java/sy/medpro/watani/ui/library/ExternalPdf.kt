@@ -173,23 +173,25 @@ internal object ExternalPdfImporter {
     ): Long? {
         var total = 0L
         var headerChecked = false
-        input.use { stream ->
-            tmp.outputStream().use { out ->
-                val buffer = ByteArray(CHUNK)
-                while (true) {
-                    val read = stream.read(buffer)
-                    if (read <= 0) break
-                    if (!headerChecked) {
-                        headerChecked = true
-                        val head = String(buffer, 0, minOf(read, 5), Charsets.US_ASCII)
-                        if (!head.startsWith("%PDF-")) return null
-                    }
-                    digest.update(buffer, 0, read)
-                    out.write(buffer, 0, read)
-                    total += read
-                    onProgress(total)
+        val out = tmp.outputStream()
+        try {
+            val buffer = ByteArray(CHUNK)
+            while (true) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                if (!headerChecked) {
+                    headerChecked = true
+                    val head = String(buffer, 0, minOf(read, 5), Charsets.US_ASCII)
+                    if (!head.startsWith("%PDF-")) return null
                 }
+                digest.update(buffer, 0, read)
+                out.write(buffer, 0, read)
+                total += read
+                onProgress(total)
             }
+        } finally {
+            runCatching { out.close() }
+            runCatching { input.close() }
         }
         return total
     }
