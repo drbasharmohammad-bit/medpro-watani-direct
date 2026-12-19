@@ -221,23 +221,34 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
     var dashboardEdit by remember { mutableStateOf(false) }
     with(scope) {
         if (dashboardEdit) {
-            val sizes = pageSizesPt.getOrNull(currentPage)
+            // 1.2.90: سطح التعديل يرسم صفحته بنفسه عبر خط
+            // الرسم المحدود بمهلة — لا يعتمد على كاش القراءة
+            // الذي كان يُتلف عند دخول التعديل (صفحة بيضاء).
             PdfDashboardEditSurface(
                 pdfFile = pdfFile,
                 title = title,
-                page = currentPage,
+                initialPage = currentPage,
                 totalPages = totalPages,
-                pageBitmap = bitmapCache[currentPage],
-                pageAspect = if (sizes != null && sizes.widthPt > 0f) {
-                    sizes.heightPt.toFloat() / sizes.widthPt.toFloat()
-                } else {
-                    1.414f
+                pageAspectFor = { pg ->
+                    val sizes = pageSizesPt.getOrNull(pg)
+                    if (sizes != null && sizes.widthPt > 0f) {
+                        sizes.heightPt.toFloat() / sizes.widthPt.toFloat()
+                    } else {
+                        1.414f
+                    }
+                },
+                renderPage = { pg ->
+                    renderStage(pg, ReaderPagePipeline.Stage.FULL)
+                        ?: renderStage(pg, ReaderPagePipeline.Stage.FAST)
                 },
                 notesFor = { pg ->
                     textHighlights.filter { it.page == pg }
                         .mapNotNull { it.note?.takeIf { n -> n.isNotBlank() } }
                 },
-                onClose = { dashboardEdit = false }
+                onClose = { editedPage ->
+                    dashboardEdit = false
+                    scrollToPage(editedPage)
+                }
             )
             return@with
         }

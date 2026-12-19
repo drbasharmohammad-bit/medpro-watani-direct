@@ -230,9 +230,14 @@ class Release1289ProofTest {
         )
 
         // Import copies inside by fingerprint; reopening lands on it.
-        val imported = ExternalPdfImporter.import(context, Uri.fromFile(source))
-        assertNotNull("external import must succeed", imported)
-        assertEquals("$originalHash.pdf", imported!!.file.name)
+        val importResult = ExternalPdfImporter.import(context, Uri.fromFile(source))
+        assertTrue(
+            "external import must succeed",
+            importResult is sy.medpro.watani.ui.library.ExternalImportResult.Ok
+        )
+        val imported =
+            (importResult as sy.medpro.watani.ui.library.ExternalImportResult.Ok).pdf
+        assertEquals("$originalHash.pdf", imported.file.name)
         val fingerprint = seedMarginInk(imported.file)
 
         // Export opens in an external renderer; original untouched.

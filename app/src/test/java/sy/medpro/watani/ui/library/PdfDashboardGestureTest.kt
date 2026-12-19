@@ -1,0 +1,134 @@
+package sy.medpro.watani.ui.library
+
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.nio.file.Files
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * 1.2.90: one-finger tool / two-finger pan+pinch arbiter,
+ * stroke cancellation on the second finger, ink coordinates
+ * stable under zoom, and the external-PDF import (single-pass
+ * copy+fingerprint, header validation, timeout).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class PdfDashboardGestureTest {
+
+    @Test
+    fun arbiterOneFingerDrawsTwoFingersTransform() {
+        assertEquals(
+            DashGestureMode.DRAWING,
+            DashGestureMath.modeFor(1, DashGestureMode.IDLE)
+        )
+        assertEquals(
+            DashGestureMode.TRANSFORMING,
+            DashGestureMath.modeFor(2, DashGestureMode.DRAWING)
+        )
+        assertTrue(DashGestureMath.cancelsStrokeOnSecondFinger(DashGestureMode.DRAWING))
+        // One finger left after a pinch must not start a stroke.
+        assertEquals(
+            DashGestureMode.WAIT_ALL_UP,
+            DashGestureMath.modeFor(1, DashGestureMode.TRANSFORMING)
+        )
+        assertEquals(
+            DashGestureMode.IDLE,
+            DashGestureMath.modeFor(0, DashGestureMode.WAIT_ALL_UP)
+        )
+    }
+
+    @Test
+    fun inkPointStableUnderPinchZoomAndPan() {
+        val base = DashGestureMath.basePageRect(1080f, 2200f, 1.414f)
+        // Page fills most of the width — never a small centred page.
+        assertTrue(base[2] > 1080f * 0.8f)
+        val ink = 0.35f to 0.42f
+        val before = DashGestureMath.pageToScreen(ink.first, ink.second, base, DashTransform())
+        val zoomed = DashGestureMath.pinch(
+            DashTransform(), 500f, 900f, 200f, 560f, 860f, 420f
+        )
+        assertTrue(zoomed.scale > 2f)
+        val after = DashGestureMath.pageToScreen(ink.first, ink.second, base, zoomed)
+        val back = DashGestureMath.screenToPage(after.first, after.second, base, zoomed)
+        assertEquals(ink.first, back.first, 0.0001f)
+        assertEquals(ink.second, back.second, 0.0001f)
+        // The ink moved on screen with the page (pan+zoom applied)…
+        assertTrue(kotlin.math.abs(after.first - before.first) > 10f)
+        // …and the centroid anchor holds: page point under the
+        // fingers stays under them.
+        val anchorPage = DashGestureMath.screenToPage(500f, 900f, base, DashTransform())
+        val anchorScreen = DashGestureMath.pageToScreen(
+            anchorPage.first, anchorPage.second, base, zoomed
+        )
+        assertEquals(560f, anchorScreen.first, 1f)
+        assertEquals(860f, anchorScreen.second, 1f)
+    }
+
+    @Test
+    fun pinchClampsScale() {
+        val huge = DashGestureMath.pinch(
+            DashTransform(), 0f, 0f, 10f, 0f, 0f, 10000f
+        )
+        assertEquals(DashGestureMath.MAX_SCALE, huge.scale, 0.001f)
+        val tiny = DashGestureMath.pinch(
+            DashTransform(), 0f, 0f, 10000f, 0f, 0f, 10f
+        )
+        assertEquals(DashGestureMath.MIN_SCALE, tiny.scale, 0.001f)
+    }
+
+    @Test
+    fun externalImportSinglePassProgressAndFingerprint() {
+        val dir = Files.createTempDirectory("extpdf").toFile()
+        val bytes = "%PDF-1.7\n".toByteArray() + ByteArray(200_000) { 7 }
+        var lastProgress = 0L
+        val result = ExternalPdfImporter.importFromStream(
+            ByteArrayInputStream(bytes), dir, "كتاب"
+        ) { lastProgress = it }
+        assertTrue(result is ExternalImportResult.Ok)
+        val pdf = (result as ExternalImportResult.Ok).pdf
+        assertEquals(bytes.size.toLong(), pdf.file.length())
+        assertEquals(bytes.size.toLong(), lastProgress)
+        assertEquals(
+            PdfDashboardStore.fingerprint(pdf.file) + ".pdf", pdf.file.name
+        )
+        // Re-import of the same bytes lands on the same copy.
+        val again = ExternalPdfImporter.importFromStream(
+            ByteArrayInputStream(bytes), dir, "كتاب"
+        )
+        assertEquals(pdf.file.name, (again as ExternalImportResult.Ok).pdf.file.name)
+    }
+
+    @Test
+    fun externalImportRejectsNonPdfAndEmpty() {
+        val dir = Files.createTempDirectory("extpdf2").toFile()
+        val notPdf = ExternalPdfImporter.importFromStream(
+            ByteArrayInputStream("hello".toByteArray()), dir, "x"
+        )
+        assertTrue(notPdf is ExternalImportResult.Failed)
+        val empty = ExternalPdfImporter.importFromStream(
+            ByteArrayInputStream(ByteArray(0)), dir, "x"
+        )
+        assertTrue(empty is ExternalImportResult.Failed)
+        assertTrue(dir.listFiles().orEmpty().none { it.name.endsWith(".pdf") })
+    }
+
+    @Test
+    fun externalImportTimeoutResolvesToNull() = runBlocking {
+        val slow = ExternalPdfImporter.withImportTimeout(50L) {
+            delay(5_000L)
+            "never"
+        }
+        assertNull(slow)
+        val fast = ExternalPdfImporter.withImportTimeout(5_000L) { "ok" }
+        assertEquals("ok", fast)
+        Unit
+    }
+}

@@ -9,6 +9,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.verticalScroll
 
 // Reader dialogs, split out of PdfViewerDialogs.kt (1.2.75):
 // the note editor, password, thumbnail-grid and named-bookmark
@@ -66,7 +68,11 @@ internal fun PdfReaderScope.PdfNoteEditorDialog() {
             onDismissRequest = { editingNoteHighlight = null },
             title = { Text("ملاحظة على التظليل") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    Modifier.imePadding().heightIn(max = 520.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
                         th.text.take(HIGHLIGHT_SNIPPET_MAX_CHARS),
                         fontSize = 13.sp, maxLines = 2
@@ -115,7 +121,11 @@ internal fun PdfReaderScope.PdfPasswordDialog() {
             onDismissRequest = { onBack() },
             title = { Text("هذا الكتاب مقفل بكلمة مرور") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    Modifier.imePadding().heightIn(max = 520.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     if (passwordError) {
                         Text(
                             "كلمة المرور غير صحيحة — جرّب مرة أخرى",
@@ -214,7 +224,11 @@ internal fun PdfReaderScope.PdfNamedBookmarkDialog() {
             onDismissRequest = { showNamedBookmarkDialog = false },
             title = { Text("إشارة مسماة — صفحة ${currentPage + 1}") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    Modifier.imePadding().heightIn(max = 520.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     TextField(
                         value = titleDraft,
                         onValueChange = { titleDraft = it },
@@ -298,7 +312,11 @@ internal fun PdfReaderScope.PdfFlashcardDialogText(
     onSubjectChange: (String) -> Unit,
     onSwap: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+                    Modifier.imePadding().heightIn(max = 520.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
         Text("الوجه — سؤال أو مصطلح:", fontSize = 12.sp, color = brandInk())
         TextField(
             value = flashcardFront,
