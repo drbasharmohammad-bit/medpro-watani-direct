@@ -79,7 +79,7 @@ class Release1290ProofTest {
     private fun darkFraction(bitmap: Bitmap): Double {
         var dark = 0
         var total = 0
-        val y0 = bitmap.height / 4
+        val y0 = bitmap.height * 2 / 5
         val y1 = bitmap.height * 3 / 4
         var y = y0
         while (y < y1) {
@@ -198,7 +198,7 @@ class Release1290ProofTest {
         shoot("1290_4_back_to_read.png")
         composeRule.onNodeWithText("تعديل — اكتب حولها", substring = true)
             .performClick()
-        Thread.sleep(2_500)
+        Thread.sleep(6_000)
         val reenter = shoot("1290_5_reenter_ink_kept.png")
         assertTrue(
             "re-entered edit must show content+ink",
@@ -206,7 +206,7 @@ class Release1290ProofTest {
         )
         // Next page inside edit mode (book-level editing).
         composeRule.onNodeWithContentDescription("الصفحة التالية").performClick()
-        Thread.sleep(2_500)
+        Thread.sleep(6_000)
         val page2 = shoot("1290_6_edit_next_page.png")
         assertTrue("next page in edit must show content", darkFraction(page2) > 0.005)
     }

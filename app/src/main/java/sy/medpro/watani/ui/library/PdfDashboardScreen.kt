@@ -69,7 +69,7 @@ import java.io.File
  * ومستهلك لمس واحد فقط — إصبع واحد للأداة، إصبعان للتحريك
  * والتكبير أثناء التحرير، ولمسة الإصبع الثاني تلغي الضربة
  * الجارية. الصفحة كبيرة تملأ الشاشة ومحتواها الحقيقي ظاهر
- * دائماً: السطح يرسم صفحته بنفسه عبر [renderPage] ولا يعتمد
+ * دائماً: السطح يرسم صفحته بنفسه عبر [renderPageFast]/[renderPageFull] ولا يعتمد
  * على كاش القراءة (سبب الصفحة البيضاء بـ1.2.89: دخول التعديل
  * فكّ مؤثر إخلاء الكاش فأتلف صور الصفحات وبقيت صفحة بيضاء).
  * شريط أدوات صغير عائم واحد، وزر «تم — قراءة» واضح يحفظ
@@ -111,7 +111,8 @@ internal fun PdfDashboardEditSurface(
     initialPage: Int,
     totalPages: Int,
     pageAspectFor: (Int) -> Float,
-    renderPage: suspend (Int) -> Bitmap?,
+    renderPageFast: suspend (Int) -> Bitmap?,
+    renderPageFull: suspend (Int) -> Bitmap?,
     notesFor: (Int) -> List<String>,
     onClose: (Int) -> Unit
 ) {
@@ -139,12 +140,21 @@ internal fun PdfDashboardEditSurface(
     // page, never a recycled reading-cache bitmap.
     LaunchedEffect(pdfFile.absolutePath, page, renderAttempt) {
         renderFailed = false
-        val bmp = runCatching { renderPage(page) }.getOrNull()
-        if (bmp != null && !bmp.isRecycled) {
+        // Two stages like reading: the fast paint lands first so
+        // the real page is visible at once, then the full render
+        // swaps in sharper — never a blank page while waiting.
+        val fast = runCatching { renderPageFast(page) }.getOrNull()
+        if (fast != null && !fast.isRecycled) {
             val old = pageBitmap
-            pageBitmap = bmp
-            if (old != null && old !== bmp && !old.isRecycled) old.recycle()
-        } else {
+            pageBitmap = fast
+            if (old != null && old !== fast && !old.isRecycled) old.recycle()
+        }
+        val full = runCatching { renderPageFull(page) }.getOrNull()
+        if (full != null && !full.isRecycled) {
+            val old = pageBitmap
+            pageBitmap = full
+            if (old != null && old !== full && !old.isRecycled) old.recycle()
+        } else if (pageBitmap == null) {
             renderFailed = true
         }
     }

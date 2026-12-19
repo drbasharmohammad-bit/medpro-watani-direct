@@ -237,9 +237,11 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
                         1.414f
                     }
                 },
-                renderPage = { pg ->
+                renderPageFast = { pg ->
+                    renderStage(pg, ReaderPagePipeline.Stage.FAST)
+                },
+                renderPageFull = { pg ->
                     renderStage(pg, ReaderPagePipeline.Stage.FULL)
-                        ?: renderStage(pg, ReaderPagePipeline.Stage.FAST)
                 },
                 notesFor = { pg ->
                     textHighlights.filter { it.page == pg }
