@@ -116,6 +116,10 @@ internal object ExternalPdfImporter {
      * validated, and the destination is keyed by SHA-256 so
      * reopening the same file lands on the same copy and notes.
      */
+    // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented
+    // keep — any provider/IO failure resolves to an explicit
+    // Arabic failure state, never a hang or a crash.
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
     fun importFromStream(
         input: InputStream,
         dir: File,
@@ -126,30 +130,13 @@ internal object ExternalPdfImporter {
         val tmp = File(dir, "import-${System.nanoTime()}.tmp")
         return try {
             val digest = MessageDigest.getInstance("SHA-256")
-            var total = 0L
-            var headerChecked = false
-            input.use { stream ->
-                tmp.outputStream().use { out ->
-                    val buffer = ByteArray(CHUNK)
-                    while (true) {
-                        val read = stream.read(buffer)
-                        if (read <= 0) break
-                        if (!headerChecked) {
-                            headerChecked = true
-                            val head = String(buffer, 0, minOf(read, 5), Charsets.US_ASCII)
-                            if (!head.startsWith("%PDF-")) {
-                                return ExternalImportResult.Failed(
-                                    "هذا الملف ليس PDF سليماً"
-                                )
-                            }
-                        }
-                        digest.update(buffer, 0, read)
-                        out.write(buffer, 0, read)
-                        total += read
-                        onProgress(total)
-                    }
+            val total = copyAndDigest(input, tmp, digest, onProgress)
+                ?: run {
+                    tmp.delete()
+                    return ExternalImportResult.Failed(
+                        "هذا الملف ليس PDF سليماً"
+                    )
                 }
-            }
             if (total == 0L) {
                 ExternalImportResult.Failed("الملف فارغ — تأكد أنه PDF سليم")
             } else {
@@ -174,6 +161,37 @@ internal object ExternalPdfImporter {
                 "تعذّر قراءة الملف من مصدره — جرّب تنزيله على الجهاز أولاً ثم افتحه"
             )
         }
+    }
+
+    /** Copy [input] to [tmp] while digesting; null when the
+     * header is not %PDF-, else total bytes copied. */
+    private fun copyAndDigest(
+        input: InputStream,
+        tmp: File,
+        digest: MessageDigest,
+        onProgress: (Long) -> Unit
+    ): Long? {
+        var total = 0L
+        var headerChecked = false
+        input.use { stream ->
+            tmp.outputStream().use { out ->
+                val buffer = ByteArray(CHUNK)
+                while (true) {
+                    val read = stream.read(buffer)
+                    if (read <= 0) break
+                    if (!headerChecked) {
+                        headerChecked = true
+                        val head = String(buffer, 0, minOf(read, 5), Charsets.US_ASCII)
+                        if (!head.startsWith("%PDF-")) return null
+                    }
+                    digest.update(buffer, 0, read)
+                    out.write(buffer, 0, read)
+                    total += read
+                    onProgress(total)
+                }
+            }
+        }
+        return total
     }
 
     fun import(
