@@ -1,7 +1,7 @@
 package sy.medpro.watani.data
 
 /**
- * «دورة كاملة» HARD LOCK (build 1.2.49, doctor's order 24 Nov
+ * «دورة كاملة» OPENED 1.2.91 by owner order 2026-12-19 (was HARD LOCK build 1.2.49, doctor's order 24 Nov
  * 2026): the full-dawra feature is closed for EVERYONE — signed
  * in, activated, owner; no exceptions.
  *
@@ -23,7 +23,7 @@ package sy.medpro.watani.data
 object FullDawraLock {
 
     /** The one switch. True = «دورة كاملة» is closed for all. */
-    const val isLocked: Boolean = true
+    const val isLocked: Boolean = false
 
     /** The badge text on the entry card, exactly as the doctor
      * worded it: the lock must be visible from OUTSIDE, before

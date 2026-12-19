@@ -89,23 +89,18 @@ class NavigationStateIntegrationTest {
     }
 
     @Test
-    fun tabSwitchResetsToTabHomeAndFullDawraStaysLocked() {
+    fun tabSwitchResetsToTabHomeAndFullDawraOpens() {
         val vm = viewModel()
         vm.setTab(AppTab.CASES)
         var state = vm.uiState.value
         assertEquals(AppTab.CASES, state.currentTab)
         assertEquals(ScreenState.Home, state.screenState)
 
-        // 1.2.49 hard lock: the list entry point refuses — the
-        // state stays on the tab home and only the lock message is
-        // surfaced. (Before the lock this pushed FullDawraList.)
+        // 1.2.91: the owner opened the full-dawra list — the entry
+        // point pushes FullDawraList with no lock message.
         vm.openFullDawraList()
         state = vm.uiState.value
-        assertEquals(ScreenState.Home, state.screenState)
-        assertEquals(
-            sy.medpro.watani.data.FullDawraLock.LOCK_MESSAGE,
-            state.gateMessage
-        )
+        assertEquals(ScreenState.FullDawraList, state.screenState)
 
         vm.goBack()
         state = vm.uiState.value

@@ -68,16 +68,26 @@ object FreeNationalWindow {
      * or `questions_en/` with one subject file, or an
      * `explanations/` shard of a national subject — plus the
      * layer index itself (metadata the shards cannot be reached
-     * without). Everything else — university banks
-     * (`dawrat_jami3at/`), UWorld, books, library, dawra
-     * sessions — is false.
+     * without). Owner order 2026-12-19 (1.2.91): the full-dawra
+     * session files (`dawrat_sessions/<دورة>.json` + their index)
+     * are national-bank files too, so «دورة كاملة» by years opens
+     * to signed-in students inside the same window. Everything
+     * else — university banks (`dawrat_jami3at/`), UWorld, books,
+     * library — is false.
      */
     fun isNationalBankPath(rawPath: String): Boolean {
         val rel = rawPath.trim().trimStart('/').substringBefore('?').substringBefore('#')
-        if (rel == "explanations/index.json") return true
         val segments = rel.split('/').filter { it.isNotEmpty() }
-        return segments.size == NATIONAL_PATH_SEGMENTS && isNationalSubjectFile(segments)
+        return rel == "explanations/index.json" ||
+            rel == "dawrat_sessions.json" ||
+            isDawraSessionFile(segments) ||
+            (segments.size == NATIONAL_PATH_SEGMENTS && isNationalSubjectFile(segments))
     }
+
+    private fun isDawraSessionFile(segments: List<String>): Boolean =
+        segments.size == NATIONAL_PATH_SEGMENTS &&
+            segments.firstOrNull() == "dawrat_sessions" &&
+            segments.lastOrNull()?.endsWith(".json") == true
 
     /** A two-segment national file: a questions/questions_en/
      * explanations head plus a `<subject>.json` name from the 27. */

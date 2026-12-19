@@ -131,8 +131,7 @@ class FreeBankGateIntegrationTest {
             "explanations/الغدية والسكري.json",
             "uworld/2025.json",
             "library.json",
-            "books/كتاب القلب.pdf",
-            "dawrat_sessions/شباط 2019.json"
+            "books/كتاب القلب.pdf"
         )) {
             assertFalse("free mode opens: $path", WorkerActivationApi.requiresActivation(context, path))
         }
@@ -157,7 +156,10 @@ class FreeBankGateIntegrationTest {
             "questions/الجراحة العامة.json",
             "questions_en/الغدية والسكري.json",
             "explanations/الجراحة العامة.json",
-            "explanations/index.json"
+            "explanations/index.json",
+            // 1.2.91: national dawrat-by-years files join the window.
+            "dawrat_sessions/شباط 2019.json",
+            "dawrat_sessions.json"
         )) {
             assertFalse("window opens: $path", WorkerActivationApi.requiresActivation(context, path))
         }
@@ -170,8 +172,7 @@ class FreeBankGateIntegrationTest {
             "dawrat_jami3at/damascus_years/الجراحة العامة.json",
             "uworld/2025.json",
             "library.json",
-            "books/كتاب القلب.pdf",
-            "dawrat_sessions/شباط 2019.json"
+            "books/كتاب القلب.pdf"
         )) {
             assertTrue("window keeps locked: $path", WorkerActivationApi.requiresActivation(context, path))
         }

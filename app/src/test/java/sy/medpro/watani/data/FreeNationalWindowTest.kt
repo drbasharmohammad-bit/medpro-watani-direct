@@ -48,6 +48,8 @@ class FreeNationalWindowTest {
             assertTrue("explanations/$subject", FreeNationalWindow.isNationalBankPath("explanations/$subject.json"))
         }
         assertTrue("layer index", FreeNationalWindow.isNationalBankPath("explanations/index.json"))
+        assertTrue("dawra session", FreeNationalWindow.isNationalBankPath("dawrat_sessions/شباط 2019.json"))
+        assertTrue("dawra index", FreeNationalWindow.isNationalBankPath("dawrat_sessions.json"))
     }
 
     @Test
@@ -63,7 +65,6 @@ class FreeNationalWindowTest {
             "uworld/2025.json",
             "library.json",
             "books/كتاب القلب.pdf",
-            "dawrat_sessions/شباط 2019.json",
             "dawrat/القلبية.json",
             "cases.json",
             // Shape violations: too deep, too shallow, wrong extension.
