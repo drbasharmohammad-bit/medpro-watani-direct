@@ -29,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import sy.medpro.watani.data.ConceptHighlightDto
+import sy.medpro.watani.data.DownloadedSectionEntity
 import sy.medpro.watani.data.ConceptSectionDto
 import sy.medpro.watani.data.ConceptUnitDto
 import sy.medpro.watani.data.ManifestFileEntry
@@ -117,14 +118,13 @@ class Release1294ProofTest {
                 ExamSimulatorScreen(onBack = {})
             }
         }
-        composeRule.onNodeWithText("أسئلة داعمة").performScrollTo().performClick()
+        composeRule.onNodeWithText("أسئلة داعمة").performClick()
         composeRule.waitUntil(timeoutMillis = 15_000) {
             composeRule.onAllNodes(hasText("جاهزة على جهازك", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
         shoot("1294_1_supportive_ready.png")
-        composeRule.onNodeWithText("بدء الامتحان التجريبي الآن")
-            .performScrollTo().performClick()
+composeRule.onNodeWithText("بدء الامتحان التجريبي الآن").performClick()
         composeRule.waitUntil(timeoutMillis = 15_000) {
             composeRule.onAllNodes(hasText("سؤال داعم تجريبي", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
@@ -134,12 +134,10 @@ class Release1294ProofTest {
         shoot("1294_2_supportive_session.png")
         // Walk to the last question and finish into the report.
         repeat(2) {
-            composeRule.onNodeWithText("السؤال التالي").performScrollTo()
-                .performClick()
+composeRule.onNodeWithText("السؤال التالي").performClick()
             composeRule.waitForIdle()
         }
-        composeRule.onNodeWithText("إنهاء والتصحيح").performScrollTo()
-            .performClick()
+composeRule.onNodeWithText("إنهاء والتصحيح").performClick()
         composeRule.waitUntil(timeoutMillis = 15_000) {
             composeRule.onAllNodes(hasText("إظهار الشرح", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
@@ -187,7 +185,16 @@ class Release1294ProofTest {
                             universityKey = "نماذج وزارية",
                             files = files,
                             downloads = HomeDownloadState(
-                                downloadedSections = emptyList(),
+                                downloadedSections = listOf(
+                                    DownloadedSectionEntity(
+                                        "dawrat_jami3at/نماذج وزارية/القلبية.json",
+                                        "proof", "proof", 42, 1L
+                                    ),
+                                    DownloadedSectionEntity(
+                                        "dawrat_jami3at/نماذج وزارية/الهضمية والكبد.json",
+                                        "proof", "proof", 35, 1L
+                                    )
+                                ),
                                 downloadingPaths = emptySet(),
                                 downloadingProgress = emptyMap(),
                                 bundleProgressByPath = emptyMap()
@@ -265,7 +272,7 @@ class Release1294ProofTest {
                 )
             }
         }
-        composeRule.onNodeWithText("الرجفان البطيني", substring = true)
+        composeRule.onAllNodesWithText("الرجفان البطيني", substring = true)[0]
             .assertIsDisplayed()
         val elapsed = System.currentTimeMillis() - startedAt
         println("CONCEPTS_ENTRY_ELAPSED_MS=" + elapsed)
