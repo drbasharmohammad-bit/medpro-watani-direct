@@ -122,6 +122,11 @@ internal fun BoxScope.DrawerHost(
     onDrawerAction: (String) -> Unit
 ) {
     val context = LocalContext.current
+    // Warm the audio-case + concepts parses on IO while the
+    // drawer is open, before any tap (first-frame content).
+    androidx.compose.runtime.LaunchedEffect(drawerOpen) {
+        if (drawerOpen) sy.medpro.watani.data.AudioCasesWarm.warm(context)
+    }
     // ورقة الدرج: لا تُركَّب أصلًا ما دامت مغلقة؛
     // تنزلق من حافة البداية عند فتحها بفعل مستخدم،
     // وسحبها نحو حافتها يغلقها.

@@ -71,6 +71,15 @@ private fun rootPackFileCountA(family: SectionFamily, scan: SectionScan): Int? =
         scan, STREAM_STRIPS_FIELD,
         "خطأ في تطابق عدد شرائط التخطيط الحقيقية الداخلي", true
     )
+    // «الأسئلة الداعمة» pack: this branch was missing, so the
+    // fully-downloaded pack fell through to the unknown-family
+    // rejection on the owner's phone (1.2.93) after reaching
+    // 100% on every retry. The String verifier always had it;
+    // the streaming dispatch must mirror it family for family.
+    SectionFamily.PARALLEL_QUESTIONS -> verifyDeclaredAgainstArray(
+        scan, STREAM_QUESTIONS_FIELD,
+        "خطأ في تطابق عدد الأسئلة الداعمة الداخلي", true
+    )
     else -> null
 }
 

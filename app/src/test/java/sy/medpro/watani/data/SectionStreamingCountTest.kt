@@ -61,6 +61,15 @@ class SectionStreamingCountTest {
             "ecg_ptbxl.json" to
                 """{"version":1,"count":2,"diagnoses":[{"code":"NORM"}],
                     "strips":[{"id":"1"},{"id":"2"}]}""",
+            // Regression (owner phone, 1.2.93): the supportive
+            // pack downloaded to 100% then died as an unknown
+            // family because this parity case was missing.
+            "parallel_questions.json" to
+                """{"version":1,"count":2,"questions":[
+                    {"id":"PAR-1","subject":"القلبية","topic":"قصور القلب",
+                     "stem":"سؤال","options":["أ","ب"],"correct":0,"explanation":"شرح"},
+                    {"id":"PAR-2","subject":"القلبية","topic":"قصور القلب",
+                     "stem":"سؤال","options":["أ","ب"],"correct":1,"explanation":"شرح"}]}""",
             "firstaid/unit.json" to """{"unit":{},"quiz":[{"id":"1"},{"id":"2"}]}""",
             "firstaid/banks_step2.json" to
                 """{"version":"1","count":2,"tests":[{"test":"t","questions":[{"n":1},{"n":2}]}]}""",

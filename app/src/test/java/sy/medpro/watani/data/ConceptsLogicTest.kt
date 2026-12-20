@@ -194,6 +194,41 @@ class ConceptsLogicTest {
     }
 
     @Test
+    fun highlightsAndGuideParseAndLocate() {
+        val envelope = parseEnvelope(
+            """{"version":1,"units":[{"id":"u1","subject":"أذنية","topic":"التهاب",
+            "explanation":[{"h":"ح","body":"جوار الأذن يفسر مضاعفاتها هنا"}],
+            "highlights":[{"text":"جوار الأذن يفسر مضاعفاتها",
+            "qids":["10117","NAT-OZN-0013"],"watani_count":3,
+            "last_course":"تشرين 2024"}],
+            "guide":{"system":"الجهاز","weight_questions":24,
+            "section":"Rheumatologic Conditions","guide_topics":["Gout"]}}]}"""
+        )
+        val unit = envelope.units!![0]
+        assertEquals(3, unit.highlights!![0].wataniCount)
+        assertEquals("تشرين 2024", unit.highlights!![0].lastCourse)
+        assertEquals(24, unit.guide!!.weightQuestions)
+        val spans = conceptHighlightSpans(
+            "جوار الأذن يفسر مضاعفاتها هنا", unit.highlights!!
+        )
+        assertEquals(1, spans.size)
+        assertEquals(0, spans[0].start)
+        assertEquals(
+            "وطني ×3 — آخر دورة تشرين 2024",
+            conceptHighlightBadge(unit.highlights!![0])
+        )
+        // Nested phrase never splits the longer highlight.
+        val nested = conceptHighlightSpans(
+            "جوار الأذن يفسر مضاعفاتها هنا",
+            unit.highlights!! + ConceptHighlightDto("الأذن", listOf("1"), 1, null)
+        )
+        assertEquals(1, nested.size)
+        assertEquals("وطني ×1", conceptHighlightBadge(
+            ConceptHighlightDto("الأذن", listOf("1"), 1, null)
+        ))
+    }
+
+    @Test
     fun cardKindAlwaysRendersExactlyOneCard() {
         // Build 1.2.21 (root-cause fix): the Library ALWAYS renders
         // one concepts card in the entries state — the pre-fix

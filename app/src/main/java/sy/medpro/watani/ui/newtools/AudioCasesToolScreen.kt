@@ -88,13 +88,12 @@ fun AudioCasesToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     // yet (a background refresh over a shown list never
     // shifts the layout).
     var cases by remember {
+        // First frame seeds ONLY from the process cache (warmed
+        // on IO when the drawer opened). The local bundle parse
+        // never runs on the main thread during composition; on a
+        // cold cache the IO load in refresh() fills the list.
         mutableStateOf(
-            // Cache hit on repeat entry; on the very first entry
-            // the local bundle parse the screen always paid is
-            // paid BEFORE the first frame instead of behind an
-            // empty one — content at once, never a blink.
-            repository.peekLocalCases(NewToolKind.AUDIO_CASES)
-                ?: repository.listLocalCases(NewToolKind.AUDIO_CASES)
+            repository.peekLocalCases(NewToolKind.AUDIO_CASES).orEmpty()
         )
     }
     var syncing by remember { mutableStateOf(cases.isEmpty()) }
@@ -111,11 +110,28 @@ fun AudioCasesToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
         scope.launch {
             if (cases.isEmpty()) syncing = true
             downloadComplete = false
+            // Cold cache: local parse on IO first, shown at once;
+            // the network sync then only replaces the list when
+            // its ids actually changed (no blink, no scroll reset).
+            if (cases.isEmpty()) {
+                val local = kotlinx.coroutines.withContext(
+                    kotlinx.coroutines.Dispatchers.IO
+                ) { repository.listLocalCases(NewToolKind.AUDIO_CASES) }
+                if (local.isNotEmpty()) {
+                    cases = local
+                    syncing = false
+                }
+            }
             val result = repository.sync(NewToolKind.AUDIO_CASES) { done, total ->
                 progressDone = done
                 progressTotal = total
             }
-            cases = repository.listLocalCases(NewToolKind.AUDIO_CASES)
+            val fresh = kotlinx.coroutines.withContext(
+                kotlinx.coroutines.Dispatchers.IO
+            ) { repository.listLocalCases(NewToolKind.AUDIO_CASES) }
+            if (!sy.medpro.watani.data.sameToolCaseIds(cases, fresh)) {
+                cases = fresh
+            }
             syncing = false
             syncError = result.error
             downloadComplete = result.failed.isEmpty() && result.error == null

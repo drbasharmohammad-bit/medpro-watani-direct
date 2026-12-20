@@ -110,8 +110,12 @@ private suspend fun reloadGermanCases(state: GermanCasesState, context: android.
             env = repo.getCasesDeEnvelope() ?: env
         }
         if (env != null && !env.cases.isNullOrEmpty()) {
-            state.cases = env.cases!!
-        } else {
+            // Keep the shown instance when ids are unchanged:
+            // swapping the list is the visible blink.
+            if (!sy.medpro.watani.data.sameClinicalCaseIds(state.cases, env.cases!!)) {
+                state.cases = env.cases!!
+            }
+        } else if (state.cases.isEmpty()) {
             state.errorMessage = "تعذر تحميل الحالات الألمانية. تحقق من الاتصال وحاول مجددًا."
         }
     } catch (e: Exception) {

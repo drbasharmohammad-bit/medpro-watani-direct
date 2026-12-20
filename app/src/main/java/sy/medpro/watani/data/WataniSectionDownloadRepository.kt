@@ -312,15 +312,23 @@ class WataniSectionDownloadRepository internal constructor(
             //      stale entry was the problem (and the fresh entry
             //      is the one the install registers against; the
             //      fetch also refreshes the on-disk manifest cache).
-            //   2. A remaining mismatch (or a failed fresh fetch)
-            //      does NOT fail here: the parse check below
-            //      (F-02/F-03/F-04) is the arbiter — a well-formed
-            //      file is accepted, a corrupt/partial one fails
-            //      there (temp deleted, exactly as before). The
-            //      registry records the hash/count COMPUTED from the
-            //      file itself (see installStagedSectionDownload),
-            //      so a parse-fallback install never looks stale.
+            //   2. A remaining mismatch REJECTS the staged file
+            //      (temp deleted, caller retries): accepting a
+            //      well-formed but stale cached copy and
+            //      registering its own hash made the update
+            //      "succeed" with old content and never retry.
             val effectiveEntry = effectiveEntryForStagedFile(path, tempFile, entry)
+                ?: run {
+                    // Matches neither the seeded nor a fresh
+                    // manifest entry: proven wrong/stale bytes.
+                    // Delete the temp (a Range resume would keep
+                    // serving them) and fail so the caller retries
+                    // the download; the installed copy is untouched.
+                    tempFile.delete()
+                    return@withContext Result.failure(
+                        Exception("وصلت نسخة قديمة من الملف — أعد المحاولة.")
+                    )
+                }
             val computedHash = SectionVerification.manifestHashHex(path, tempFile)
 
             // F-02/F-03/F-04: content verification (streaming core
@@ -358,25 +366,28 @@ class WataniSectionDownloadRepository internal constructor(
      * [stageSectionDownload]). Returns the manifest entry the
      * staged file should be registered against: the FRESH entry
      * when a fresh manifest fetch re-checks the file as matching
-     * (the seeded entry was stale), the ORIGINAL entry otherwise.
-     * A remaining mismatch is deliberately NOT an error here —
-     * the caller falls through to the parse check, which is the
-     * arbiter for a well-formed file vs a corrupt one — so this
-     * function never fails the download; it only ever refreshes
-     * the entry.
+     * (the seeded entry was stale), the ORIGINAL entry when it
+     * already matches, and null when the file matches neither —
+     * the caller then deletes the temp and fails for a retry.
      */
     private suspend fun effectiveEntryForStagedFile(
         path: String,
         tempFile: File,
         entry: ManifestFileEntry
-    ): ManifestFileEntry {
+    ): ManifestFileEntry? {
         val entryMismatch = SectionVerification.manifestMismatch(
             path, tempFile, entry.size, entry.hash
         ) != null
-        val freshEntry = if (entryMismatch) host.fetchManifest().getOrNull()?.files?.get(path) else null
-        return freshEntry?.takeIf {
-            SectionVerification.manifestMismatch(path, tempFile, it.size, it.hash) == null
-        } ?: entry
+        if (!entryMismatch) return entry
+        val freshEntry = host.fetchManifest().getOrNull()?.files?.get(path)
+        val freshMismatch = freshEntry?.let {
+            SectionVerification.manifestMismatch(path, tempFile, it.size, it.hash) != null
+        }
+        return if (SectionVerification.manifestAcceptsStagedFile(true, freshMismatch)) {
+            freshEntry
+        } else {
+            null
+        }
     }
 
     /**

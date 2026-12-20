@@ -270,7 +270,10 @@ class WataniPackRepository internal constructor(
                 val text = host.readSectionText(path) ?: return@withContext null
                 val parsed = parse(text) ?: return@withContext null
                 packFileStamp(path)?.let {
-                    WataniRepository.sharedPackEnvelopeCache.put(path, it, text.length, parsed as Any)
+                    WataniRepository.sharedPackEnvelopeCache.put(
+                        path, it, text.length, parsed as Any,
+                        pinned = path == "cases_de.json" || path == "cases.json"
+                    )
                 }
                 parsed
             } catch (e: Exception) {
@@ -289,41 +292,88 @@ class WataniPackRepository internal constructor(
      */
     suspend fun getConcepts(): ConceptsEnvelope? = withContext(Dispatchers.IO) {
         try {
-            // Cache (1.2.31): served only when the entry was parsed
-            // from bytes with the registry's current hash for
-            // concepts.json — a republished pack swaps the hash and
-            // the stale parse is dropped inside get(). Without a
-            // registry entry there is nothing to guard against, so
-            // the pack is read fresh exactly as before.
+            // Join the registry load first (like getYearsEnvelope /
+            // loadSubjectEnvelope): racing it saw a null hash, the
+            // 16MB parse was never stamped into the process cache,
+            // and the next entry paid the full AES+JSON parse again.
+            host.registryLoadJob.join()
             val registryHash = host.downloadedSectionsState.value
                 .firstOrNull { it.sectionPath == "concepts.json" }?.hash
             if (registryHash != null) {
                 host.conceptsEnvelopeCache.get("concepts.json", registryHash)
                     ?.let { return@withContext it }
             }
-            // Encrypted sections_cache (phase-2 hardening): read through
-            // the central crypto point like every other section getter.
-            val jsonString = host.readSectionText("concepts.json") ?: return@withContext null
-            val parsed = moshi.adapter(ConceptsEnvelope::class.java).fromJson(jsonString)
-            if (parsed != null && registryHash != null) {
-                host.conceptsEnvelopeCache.put("concepts.json", registryHash, jsonString.length, parsed)
-                // Item Z: persist the renderable summary (same
-                // filters the UI applies: non-blank id for topics;
-                // non-blank subject+topic for the subject count) so
-                // the Library card renders instantly next launch.
-                val allUnits = parsed.units.orEmpty()
-                val unitCount = allUnits.count { !it.id.isNullOrBlank() }
-                val subjectCount = allUnits
-                    .filter { !it.subject.isNullOrBlank() && !it.topic.isNullOrBlank() }
-                    .map { it.subject!!.trim() }
-                    .distinct()
-                    .size
-                WataniRepository.persistConceptsSummary(context, registryHash, unitCount, subjectCount)
+            // In-flight dedup keyed by the registry hash: concurrent
+            // first entries (Library card + subjects + quiz link)
+            // share ONE decrypt+parse instead of one each. A
+            // re-download swaps the hash, so a stale in-flight parse
+            // is never joined by a caller of the new pack.
+            val key = registryHash ?: "unregistered"
+            val deferred = conceptsInFlightMutex.withLock {
+                val existing = conceptsInFlight
+                if (existing != null && existing.first == key) {
+                    existing.second
+                } else {
+                    val created = conceptsInFlightScope.async {
+                        loadConcepts(registryHash)
+                    }
+                    conceptsInFlight = key to created
+                    created
+                }
             }
-            parsed
+            try {
+                deferred.await()
+            } finally {
+                withContext(NonCancellable) {
+                    conceptsInFlightMutex.withLock {
+                        if (conceptsInFlight?.second == deferred && deferred.isCompleted) {
+                            conceptsInFlight = null
+                        }
+                    }
+                }
+            }
         } catch (e: Exception) {
             null
         }
+    }
+
+    /** The decrypt + parse half of [getConcepts], run once per
+     * registry hash through the in-flight dedup above. */
+    private suspend fun loadConcepts(registryHash: String?): ConceptsEnvelope? =
+        withContext(Dispatchers.IO) {
+            try {
+                val jsonString = host.readSectionText("concepts.json")
+                    ?: return@withContext null
+                val parsed = moshi.adapter(ConceptsEnvelope::class.java)
+                    .fromJson(jsonString)
+                if (parsed != null && registryHash != null) {
+                    host.conceptsEnvelopeCache.put(
+                        "concepts.json", registryHash, jsonString.length, parsed
+                    )
+                    val allUnits = parsed.units.orEmpty()
+                    val unitCount = allUnits.count { !it.id.isNullOrBlank() }
+                    val subjectCount = allUnits
+                        .filter { !it.subject.isNullOrBlank() && !it.topic.isNullOrBlank() }
+                        .map { it.subject!!.trim() }
+                        .distinct()
+                        .size
+                    WataniRepository.persistConceptsSummary(
+                        context, registryHash, unitCount, subjectCount
+                    )
+                }
+                parsed
+            } catch (e: Exception) {
+                null
+            }
+        }
+
+    companion object {
+        // Process-wide concepts in-flight parse (repositories are
+        // rebuilt per screen, so instance state would not dedup).
+        private val conceptsInFlightScope =
+            CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val conceptsInFlightMutex = Mutex()
+        private var conceptsInFlight: Pair<String, Deferred<ConceptsEnvelope?>>? = null
     }
 
     /** The question-id index for the CURRENT downloaded set,

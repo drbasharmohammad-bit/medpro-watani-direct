@@ -24,7 +24,7 @@ private const val LINKED_HASH_MAP_LOAD_FACTOR = 0.75f
 class EnvelopeCache<V>(
     private val maxWeight: Int = DEFAULT_MAX_WEIGHT
 ) {
-    private class Entry<V>(val hash: String, val weight: Int, val value: V)
+    private class Entry<V>(val hash: String, val weight: Int, val value: V, val pinned: Boolean)
 
     // Access-ordered: iteration order is least-recently-used first.
     private val entries = LinkedHashMap<String, Entry<V>>(0, LINKED_HASH_MAP_LOAD_FACTOR, true)
@@ -44,18 +44,22 @@ class EnvelopeCache<V>(
      * until the total weight fits the budget. An entry heavier than
      * the budget itself is not stored (and evicts nothing). */
     @Synchronized
-    fun put(path: String, hash: String, weight: Int, value: V) {
-        if (weight > maxWeight) {
+    fun put(path: String, hash: String, weight: Int, value: V, pinned: Boolean = false) {
+        // A pinned entry (the German/English audio packs) is stored
+        // even past the shared budget and is never LRU-evicted by
+        // other packs: eviction was what made every re-entry pay
+        // the full parse behind a skeleton again.
+        if (weight > maxWeight && !pinned) {
             removeLocked(path)
             return
         }
         removeLocked(path)
-        entries[path] = Entry(hash, weight, value)
+        entries[path] = Entry(hash, weight, value, pinned)
         totalWeight += weight
         val iterator = entries.entries.iterator()
         while (totalWeight > maxWeight && iterator.hasNext()) {
             val eldest = iterator.next()
-            if (eldest.key == path) break
+            if (eldest.key == path || eldest.value.pinned) continue
             totalWeight -= eldest.value.weight
             iterator.remove()
         }

@@ -173,7 +173,7 @@ fun LibraryScreen(
     // installed pack is usable fully offline, and the entries list
     // ALWAYS renders one concepts card (entry / download /
     // unverified — conceptsCardKind), never silence (1.2.21 fix).
-    val conceptState = rememberConceptUnits(holder.conceptsRefreshKey)
+    val conceptState = rememberConceptUnits(holder.conceptsRefreshKey, autoUpdate = true)
     // «ادرس مع ميد برو» explicit pack download/update: since
     // 1.2.21 the download runs in ConceptsPackManager (process
     // scope, shared StateFlow). Leaving the Library tab no longer

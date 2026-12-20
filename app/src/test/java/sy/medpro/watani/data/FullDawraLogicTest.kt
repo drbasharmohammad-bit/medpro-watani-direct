@@ -57,6 +57,9 @@ class FullDawraLogicTest {
         )
         buckets.forEach { assertFalse("must reject: $it", isNamedDawra(it)) }
         assertFalse(isNamedDawra(null))
+        // «نماذج وزارية» is its own subject section now, not a dawra.
+        assertFalse(isNamedDawra("نماذج وزارية"))
+        assertFalse(isNamedDawra("نموذج وزاري 2026"))
     }
 
     @Test

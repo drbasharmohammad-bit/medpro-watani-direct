@@ -511,10 +511,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // 1.2.32: the signature covers BOTH sources of dawra tables —
         // the questions/ shards and the standalone dawrat_sessions
         // files — so downloading (or refreshing) either one rebuilds.
+        // Downloaded sections the current manifest no longer
+        // carries are excluded (e.g. the old single-file
+        // «نماذج وزارية» 345 pack, replaced by per-subject files):
+        // they must not resurrect a section the server retired.
+        // An empty manifest (not loaded yet / offline first run)
+        // excludes nothing — the local copy stays authoritative.
+        val manifestFiles = uiStateFlow.value.files
         val signature = downloadedSections.value
             .filter {
                 (it.sectionPath.startsWith("questions/") || it.sectionPath.startsWith(DAWRA_SESSIONS_PREFIX)) &&
-                    it.sectionPath.endsWith(".json")
+                    it.sectionPath.endsWith(".json") &&
+                    (manifestFiles.isEmpty() || it.sectionPath in manifestFiles)
             }
             .associate { it.sectionPath to it.hash }
         if (signature == fullDawraInputsSignature &&

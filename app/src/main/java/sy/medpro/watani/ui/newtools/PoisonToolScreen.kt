@@ -33,6 +33,7 @@ import sy.medpro.watani.data.ToolCaseDto
 import sy.medpro.watani.data.ToolStepDto
 import sy.medpro.watani.data.ToolsContent
 import sy.medpro.watani.data.ToolsContentRepository
+import sy.medpro.watani.data.withIo
 
 /**
  * 1.2.83 — كاشف السموم (DESIGN poison-tool §2/§4).
@@ -49,8 +50,8 @@ fun PoisonToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     val context = LocalContext.current
     val theme = appToolTheme()
     val repository = remember { ToolsContentRepository(context) }
-    var cases by remember { mutableStateOf<List<ToolCaseDto>>(emptyList()) }
-    var syncing by remember { mutableStateOf(true) }
+    var cases by remember { mutableStateOf(repository.peekLocalCases(NewToolKind.POISON).orEmpty()) }
+    var syncing by remember { mutableStateOf(cases.isEmpty()) }
     var syncError by remember { mutableStateOf<String?>(null) }
     var progressDone by remember { mutableStateOf(0) }
     var progressTotal by remember { mutableStateOf(0) }
@@ -60,13 +61,14 @@ fun PoisonToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
 
     fun refresh() {
         scope.launch {
-            syncing = true
+            if (cases.isEmpty()) syncing = true
             downloadComplete = false
             val result = repository.sync(NewToolKind.POISON) { done, total ->
                 progressDone = done
                 progressTotal = total
             }
-            cases = repository.listLocalCases(NewToolKind.POISON)
+            val fresh = withIo { repository.listLocalCases(NewToolKind.POISON) }
+            if (!sy.medpro.watani.data.sameToolCaseIds(cases, fresh)) cases = fresh
             syncing = false
             syncError = result.error
             downloadComplete = result.failed.isEmpty() && result.error == null
@@ -74,7 +76,13 @@ fun PoisonToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     }
 
     LaunchedEffect(Unit) {
-        cases = repository.listLocalCases(NewToolKind.POISON)
+        if (cases.isEmpty()) {
+            val local = withIo { repository.listLocalCases(NewToolKind.POISON) }
+            if (local.isNotEmpty()) {
+                cases = local
+                syncing = false
+            }
+        }
         refresh()
     }
 

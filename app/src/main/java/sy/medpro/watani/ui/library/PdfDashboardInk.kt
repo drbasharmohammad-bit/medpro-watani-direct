@@ -39,7 +39,7 @@ import kotlin.math.hypot
 /** Marker grepped in source + APK before delivery (release discipline). */
 internal const val PDF_DASHBOARD_MARKER = "pdfDashboard1290"
 
-internal enum class DashTool { PEN, HIGHLIGHT, UNDERLINE, ERASER, HIDE, SPACE, HAND, LASSO }
+internal enum class DashTool { PEN, HIGHLIGHT, UNDERLINE, ERASER, HIDE, SPACE, HAND, LASSO, TEXT_SELECT }
 
 /** Pen types (1.2.93, owner's order): fountain (pressure),
  * pencil (thin, soft), brush (wide, pressure). */
@@ -109,15 +109,20 @@ internal object DashInkMath {
         }
     }
 
-    /** Hide-answer bars are stored as two corner points. */
+    /** Hide-answer bars are stored as two corner points. Height
+     * is capped at a fifth of the page: an accidental long drag
+     * can never paint a red half-screen over the book. */
     fun hideRect(stroke: DashStroke): FloatArray {
         val a = stroke.points.firstOrNull() ?: DashPoint(0f, 0f)
         val b = stroke.points.lastOrNull() ?: a
+        val top = minOf(a.y, b.y)
         return floatArrayOf(
-            minOf(a.x, b.x), minOf(a.y, b.y),
-            maxOf(a.x, b.x), maxOf(a.y, b.y)
+            minOf(a.x, b.x), top,
+            maxOf(a.x, b.x), minOf(maxOf(a.y, b.y), top + MAX_HIDE_HEIGHT_FRAC)
         )
     }
+
+    const val MAX_HIDE_HEIGHT_FRAC = 0.2f
 }
 
 /**

@@ -42,13 +42,20 @@ internal fun DashCanvas(
     pageAspect: Float,
     onCommit: (List<DashStroke>) -> Unit,
     onLiveStrokes: (List<DashStroke>) -> Unit,
-    onEraseDone: (List<DashStroke>) -> Unit
+    onEraseDone: (List<DashStroke>) -> Unit,
+    reading: Boolean = false,
+    textHighlightRects: List<sy.medpro.watani.data.WordBox> = emptyList(),
+    onTextSelect: (DashPoint, DashPoint) -> Unit = { _, _ -> },
+    onTapPage: (DashPoint) -> Unit = {}
 ) {
     val aspect = if (pageAspect > 0f) pageAspect else 1.414f
     val currentStrokes by rememberUpdatedState(strokes)
     val currentCommit by rememberUpdatedState(onCommit)
     val currentLive by rememberUpdatedState(onLiveStrokes)
     val currentEraseDone by rememberUpdatedState(onEraseDone)
+    val currentTextSelect by rememberUpdatedState(onTextSelect)
+    val currentTapPage by rememberUpdatedState(onTapPage)
+    val currentReading by rememberUpdatedState(reading)
     Canvas(
         Modifier.fillMaxSize()
             .semantics { contentDescription = "هامش الكتابة حول الصفحة" }
@@ -62,6 +69,9 @@ internal fun DashCanvas(
                 var eraseBefore: List<DashStroke>? = null
                 var prevCentroid: FloatArray? = null
                 var handLast: Offset? = null
+                var handStart: Offset? = null
+                var selectStart: DashPoint? = null
+                var selectLast: DashPoint? = null
                 var lassoSelected = emptySet<Long>()
                 var lassoMoveBefore: List<DashStroke>? = null
                 var lassoLast: DashPoint? = null
@@ -106,10 +116,14 @@ internal fun DashCanvas(
                                     pressed[1].position.x, pressed[1].position.y
                                 )
                                 prevCentroid?.let { prev ->
-                                    state.transform = DashGestureMath.pinch(
-                                        state.transform,
-                                        prev[0], prev[1], prev[2],
-                                        cd[0], cd[1], cd[2]
+                                    state.transform = DashGestureMath.clampTransform(
+                                        DashGestureMath.pinch(
+                                            state.transform,
+                                            prev[0], prev[1], prev[2],
+                                            cd[0], cd[1], cd[2]
+                                        ),
+                                        size.width.toFloat(),
+                                        size.height.toFloat(), aspect
                                     )
                                 }
                                 prevCentroid = cd
@@ -118,7 +132,26 @@ internal fun DashCanvas(
                             pressed.size == 1 -> {
                                 prevCentroid = null
                                 val change = pressed[0]
-                                if (state.tool == DashTool.LASSO) {
+                                if (state.tool == DashTool.TEXT_SELECT) {
+                                    // Direct text selection in
+                                    // reading: drag (or tap) over
+                                    // words; release hands the
+                                    // page-normalised rect to the
+                                    // reader's highlight/FSRS path.
+                                    val p = norm(change.position, 0.5f)
+                                    if (mode == DashGestureMode.IDLE) {
+                                        mode = DashGestureMode.DRAWING
+                                        selectStart = p
+                                    }
+                                    selectLast = p
+                                    selectStart?.let { s0 ->
+                                        state.lassoRect = floatArrayOf(
+                                            minOf(s0.x, p.x), minOf(s0.y, p.y),
+                                            maxOf(s0.x, p.x), maxOf(s0.y, p.y)
+                                        )
+                                    }
+                                    change.consume()
+                                } else if (state.tool == DashTool.LASSO) {
                                     // Lasso (GoodNotes-style): drag a
                                     // rectangle to select ink, then
                                     // drag inside it to move it.
@@ -183,13 +216,19 @@ internal fun DashCanvas(
                                 } else if (state.tool == DashTool.HAND) {
                                     // Hand tool (1.2.93): one
                                     // finger pans the page.
+                                    if (handLast == null) handStart = change.position
                                     handLast?.let { prev ->
-                                        state.transform = state.transform.copy(
-                                            offsetX = state.transform.offsetX +
-                                                (change.position.x - prev.x),
-                                            offsetY = state.transform.offsetY +
-                                                (change.position.y - prev.y)
-                                        )
+                                        state.transform =
+                                            DashGestureMath.clampTransform(
+                                                state.transform.copy(
+                                                    offsetX = state.transform.offsetX +
+                                                        (change.position.x - prev.x),
+                                                    offsetY = state.transform.offsetY +
+                                                        (change.position.y - prev.y)
+                                                ),
+                                                size.width.toFloat(),
+                                                size.height.toFloat(), aspect
+                                            )
                                     }
                                     handLast = change.position
                                     change.consume()
@@ -257,7 +296,29 @@ internal fun DashCanvas(
                             }
                             else -> {
                                 prevCentroid = null
+                                if (state.tool == DashTool.TEXT_SELECT &&
+                                    mode == DashGestureMode.DRAWING
+                                ) {
+                                    val s0 = selectStart
+                                    val l0 = selectLast
+                                    state.lassoRect = null
+                                    selectStart = null
+                                    selectLast = null
+                                    mode = DashGestureMode.IDLE
+                                    if (s0 != null && l0 != null) {
+                                        currentTextSelect(s0, l0)
+                                    }
+                                } else if (currentReading &&
+                                    state.tool == DashTool.HAND &&
+                                    handStart != null && handLast != null &&
+                                    (handLast!! - handStart!!).getDistance() < 14f
+                                ) {
+                                    // A tap on a word in reading
+                                    // highlights it directly.
+                                    currentTapPage(norm(handLast!!, 0.5f))
+                                }
                                 handLast = null
+                                handStart = null
                                 if (state.tool == DashTool.LASSO &&
                                     mode == DashGestureMode.DRAWING
                                 ) {
@@ -445,7 +506,19 @@ internal fun DashCanvas(
             Offset(rect[0], rect[1]), Size(rect[2], rect[3]),
             style = Stroke(width = 1.6f)
         )
+        // Saved yellow text highlights, in page space.
+        for (w in textHighlightRects) {
+            drawRect(
+                Color(0xFFFFEB3B),
+                Offset(rect[0] + w.x0 * rect[2], rect[1] + w.y0 * rect[3]),
+                Size((w.x1 - w.x0) * rect[2], (w.y1 - w.y0) * rect[3]),
+                alpha = 0.45f
+            )
+        }
         for (stroke in strokes + listOfNotNull(state.live)) {
+            // Hide-answer bars are an EDIT/self-test layer: they
+            // never cover the page in reading (the red half-screen).
+            if (reading && stroke.tool == DashTool.HIDE) continue
             drawDashStroke(stroke, rect)
         }
         state.spaceLineY?.let { y ->

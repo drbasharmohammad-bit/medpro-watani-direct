@@ -218,13 +218,13 @@ internal fun rememberReaderDisplay(prefs: SharedPreferences, girlReader: Boolean
 @Suppress("LongMethod", "MagicNumber")
 internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
     // 1.2.89 داشبورد: وضع تعديل بهامش موسع فوق القارئ النظيف.
-    var dashboardEdit by remember { mutableStateOf(false) }
+    var classicReading by remember { mutableStateOf(false) }
     with(scope) {
         // 1.2.90: مؤثر الإخلاء خارج فرع القراءة — دخول التعديل
         // لا يُتلف كاش صور الصفحات، فالخروج للقراءة وإعادة
         // الدخول فوريّان بلا إعادة رسم متكدسة (صفحة بيضاء).
         PdfEvictionEffect()
-        if (dashboardEdit) {
+        if (!classicReading) {
             // 1.2.90: سطح التعديل يرسم صفحته بنفسه عبر خط
             // الرسم المحدود بمهلة — لا يعتمد على كاش القراءة
             // الذي كان يُتلف عند دخول التعديل (صفحة بيضاء).
@@ -253,11 +253,45 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
                     textHighlights.filter { it.page == pg }
                         .mapNotNull { it.note?.takeIf { n -> n.isNotBlank() } }
                 },
-                onClose = { editedPage ->
-                    dashboardEdit = false
-                    scrollToPage(editedPage)
+                onClose = { onBack() },
+                onOpenClassic = { pg ->
+                    classicReading = true
+                    scrollToPage(pg)
+                },
+                onTextSelect = { pg, s, e ->
+                    selectionStart = androidx.compose.ui.geometry.Offset(s.x, s.y)
+                    selectionEnd = androidx.compose.ui.geometry.Offset(e.x, e.y)
+                    selectionPage = pg
+                    finishTextSelection(pg)
+                },
+                onTapPage = { pg, point ->
+                    // Tap a word: a tiny rect around the point
+                    // selects exactly that word; the selection
+                    // menu then offers highlight note / FSRS.
+                    selectionStart = androidx.compose.ui.geometry.Offset(
+                        point.x - 0.008f, point.y - 0.004f
+                    )
+                    selectionEnd = androidx.compose.ui.geometry.Offset(
+                        point.x + 0.008f, point.y + 0.004f
+                    )
+                    selectionPage = pg
+                    finishTextSelection(pg)
+                },
+                onPageChange = { pg ->
+                    prefs.edit()
+                        .putInt("last_page_${pdfFile.nameWithoutExtension}", pg)
+                        .apply()
+                    updateRecentPage(pg)
+                    onProgress?.invoke(pg, totalPages)
+                },
+                onPagePainted = { firstPagePainted = true },
+                textHighlightRectsFor = { pg ->
+                    textHighlights.filter { it.page == pg }
+                        .flatMap { it.rects }
                 }
             )
+            PdfReaderBackupEffect()
+            PdfViewerDialogs()
             return@with
         }
         PdfPageTurnEffects()
@@ -292,14 +326,15 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
             PdfViewerChrome(scope)
             PdfViewerDialogs()
         }
-        // زر التبديل قراءة/تعديل (1.2.89): ظاهر دائماً فوق الصفحة.
+        // Small edge button back to the dashboard — never a
+        // floating button over the page centre.
         Text(
-            "✎ تعديل — اكتب حولها",
-            Modifier.align(Alignment.BottomCenter)
-                .padding(bottom = 86.dp)
+            "داشبورد",
+            Modifier.align(Alignment.BottomStart)
+                .padding(start = 10.dp, bottom = 86.dp)
                 .clip(RoundedCornerShape(50))
                 .background(sy.medpro.watani.ui.theme.MaroonPrimary)
-                .clickable { dashboardEdit = true }
+                .clickable { classicReading = false }
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold
         )

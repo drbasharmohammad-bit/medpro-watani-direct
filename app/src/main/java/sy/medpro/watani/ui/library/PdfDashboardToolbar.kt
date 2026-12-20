@@ -9,6 +9,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -41,7 +42,7 @@ internal fun DashFloatingToolbar(
     onExport: () -> Unit
 ) {
     Row(
-        modifier.clip(RoundedCornerShape(50)).background(MaroonPrimary)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaroonPrimary)
             .border(1.dp, GoldAccent, RoundedCornerShape(50))
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 6.dp, vertical = 7.dp),
@@ -59,9 +60,6 @@ internal fun DashFloatingToolbar(
             "جاف",
             state.tool == DashTool.PEN && state.penType == DashPenType.BALL
         ) { state.tool = DashTool.PEN; state.penType = DashPenType.BALL }
-        DashToolButton("إخفاء إجابة", state.tool == DashTool.HIDE) {
-            state.tool = DashTool.HIDE
-        }
         DashToolButton(
             "فرشاة",
             state.tool == DashTool.PEN && state.penType == DashPenType.BRUSH
@@ -78,6 +76,9 @@ internal fun DashFloatingToolbar(
         }
         DashToolButton("ممحاة", state.tool == DashTool.ERASER) {
             state.tool = DashTool.ERASER
+        }
+        DashToolButton("إخفاء إجابة", state.tool == DashTool.HIDE) {
+            state.tool = DashTool.HIDE
         }
         DashToolButton("تحديد", state.tool == DashTool.LASSO) {
             state.tool = DashTool.LASSO

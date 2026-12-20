@@ -140,10 +140,10 @@ class Release1290ProofTest {
             }
         }
         composeRule.waitUntil(timeoutMillis = 60_000) {
-            composeRule.onAllNodes(hasText("تعديل — اكتب حولها", substring = true))
+            composeRule.onAllNodes(hasText("✎ تعديل", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("تعديل — اكتب حولها", substring = true)
+        composeRule.onNodeWithText("✎ تعديل", substring = true)
             .performClick()
         composeRule.waitUntil(timeoutMillis = 30_000) {
             composeRule.onAllNodesWithContentDescription(
@@ -192,7 +192,7 @@ class Release1290ProofTest {
         // Exit via تم — قراءة, then re-enter: ink must persist.
         composeRule.onNodeWithText("تم — قراءة", substring = true).performClick()
         composeRule.waitUntil(timeoutMillis = 30_000) {
-            composeRule.onAllNodes(hasText("تعديل — اكتب حولها", substring = true))
+            composeRule.onAllNodes(hasText("✎ تعديل", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
         Thread.sleep(3_000)
@@ -201,7 +201,7 @@ class Release1290ProofTest {
             "back to reading must show the real page, not blank",
             darkFraction(backShot) > 0.005
         )
-        composeRule.onNodeWithText("تعديل — اكتب حولها", substring = true)
+        composeRule.onNodeWithText("✎ تعديل", substring = true)
             .performClick()
         Thread.sleep(6_000)
         val reenter = shoot("1290_5_reenter_ink_kept.png")
@@ -226,7 +226,7 @@ class Release1290ProofTest {
         }
         ExternalPdfRouter.request(intent)
         composeRule.waitUntil(timeoutMillis = 60_000) {
-            composeRule.onAllNodes(hasText("تعديل — اكتب حولها", substring = true))
+            composeRule.onAllNodes(hasText("✎ تعديل", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
         Thread.sleep(1_500)

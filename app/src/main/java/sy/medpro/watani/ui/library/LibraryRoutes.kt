@@ -66,7 +66,10 @@ internal fun LibraryConceptsRoute(
         is LibraryRoute.ConceptsSubjects -> ConceptsSubjectsScreen(
             units = conceptState.units,
             onSubjectClick = { onNavigate(LibraryRoute.ConceptsTopics(it)) },
-            onBack = { onNavigate(LibraryRoute.Entries) }
+            onBack = { onNavigate(LibraryRoute.Entries) },
+            loading = !conceptState.cacheLoadFinished,
+            updating = conceptState.updating,
+            updateProgress = conceptState.updateProgress
         )
         is LibraryRoute.ConceptsTopics -> ConceptsTopicsScreen(
             subject = route.subject,

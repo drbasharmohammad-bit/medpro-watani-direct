@@ -144,6 +144,19 @@ object SectionVerification {
         }
     }
 
+    /**
+     * Accept/reject for a staged file vs the manifest: matching
+     * the seeded entry accepts; mismatching it accepts ONLY when
+     * a freshly fetched manifest entry matches the file (the
+     * seeded entry was stale). A file matching NEITHER is rejected
+     * — accepting it and registering its own computed hash made a
+     * stale cached copy look like a successful update forever.
+     */
+    fun manifestAcceptsStagedFile(
+        originalMismatch: Boolean,
+        freshMismatch: Boolean?
+    ): Boolean = !originalMismatch || freshMismatch == false
+
     /** F-01: size + hash agreement with the manifest entry. */
     fun manifestMismatch(path: String, bytes: ByteArray, declaredSize: Long?, declaredHash: String?): String? {
         val hash = declaredHash?.trim().orEmpty()

@@ -73,6 +73,32 @@ class PdfDashboardGestureTest {
     }
 
     @Test
+    fun clampKeepsPageOnScreen() {
+        val thrown = DashTransform(scale = 2f, offsetX = -5000f, offsetY = 5000f)
+        val clamped = DashGestureMath.clampTransform(thrown, 1080f, 2200f, 1.414f)
+        val base = DashGestureMath.basePageRect(1080f, 2200f, 1.414f)
+        val rect = DashGestureMath.transformedRect(base, clamped)
+        assertTrue(rect[0] + rect[2] >= DashGestureMath.KEEP_VISIBLE_PX - 0.01f)
+        assertTrue(rect[1] <= 2200f - DashGestureMath.KEEP_VISIBLE_PX + 0.01f)
+        // An in-bounds transform is untouched.
+        val fine = DashTransform(scale = 1.5f, offsetX = 10f, offsetY = -20f)
+        assertEquals(
+            fine,
+            DashGestureMath.clampTransform(fine, 1080f, 2200f, 1.414f)
+        )
+    }
+
+    @Test
+    fun hideBarHeightIsCapped() {
+        val stroke = DashStroke(
+            1L, DashTool.HIDE, 0, 0.01f,
+            listOf(DashPoint(0.1f, 0.1f), DashPoint(0.9f, 0.95f))
+        )
+        val r = DashInkMath.hideRect(stroke)
+        assertTrue(r[3] - r[1] <= DashInkMath.MAX_HIDE_HEIGHT_FRAC + 0.0001f)
+    }
+
+    @Test
     fun pinchClampsScale() {
         val huge = DashGestureMath.pinch(
             DashTransform(), 0f, 0f, 10f, 0f, 0f, 10000f

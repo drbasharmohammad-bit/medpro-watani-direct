@@ -81,6 +81,10 @@ private val knownUniversityNames = mapOf(
     // (years: dawrat_jami3at/important_years/<subject>.json).
     "important" to "دورات هامة للوطني",
     "watani_important" to "دورات هامة للوطني",
+    // «نماذج وزارية»: subject-divided ministry model exams at
+    // dawrat_jami3at/نماذج وزارية/<subject>.json, beside the
+    // university names like watani_important.
+    "نماذج وزارية" to "نماذج وزارية",
     "private" to "جامعة خاصة"
 )
 

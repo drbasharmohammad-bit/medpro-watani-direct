@@ -122,7 +122,7 @@ internal fun PdfReaderScope.handlePointerFrame(
     down: List<androidx.compose.ui.input.pointer.PointerInputChange>
 ): Map<Long, Offset> {
     var prev = prevIn
-if (!textHighlightMode && down.size >= 2) {
+if (down.size >= 2) {
     val cur = down.associate { it.id.value to it.position }
     val ids = cur.keys.intersect(prev.keys).take(2)
     if (ids.size == 2) {
@@ -134,7 +134,7 @@ if (!textHighlightMode && down.size >= 2) {
         applyPinchZoom(oldDist, newDist, oldC, newC, down)
     }
     prev = cur
-} else if (!textHighlightMode && down.size == 1 && zoom > ZOOM_PAN_THRESHOLD) {
+} else if (down.size == 1 && zoom > ZOOM_PAN_THRESHOLD && !textHighlightMode) {
     val c = down[0]
     val p = prev[c.id.value]
     if (p != null && c.position != p) {

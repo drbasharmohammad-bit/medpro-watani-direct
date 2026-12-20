@@ -44,7 +44,11 @@ data class ConceptUnitsState(
     // [cacheLoadFinished]; until then the screen is LOADING and
     // shows its skeleton. Deliberately separate from [loaded],
     // whose seed-time meaning other callers rely on.
-    val cacheLoadFinished: Boolean = false
+    val cacheLoadFinished: Boolean = false,
+    // Auto-update in flight (ConceptsPackManager): subjects screen
+    // shows its progress instead of a silent stale pack.
+    val updating: Boolean = false,
+    val updateProgress: Float = 0f
 ) {
     /** A pack is installed when the parsed units are in hand OR the
      * persisted summary already proves one (item Z). */

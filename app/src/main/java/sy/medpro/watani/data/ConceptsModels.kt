@@ -76,8 +76,67 @@ data class ConceptUnitDto(
      * content root (e.g. "concept-images/<file>"); null/blank when
      * the unit has none. Defaulted so older packs and older call
      * sites are unaffected. */
-    @Json(name = "image") val image: String? = null
+    @Json(name = "image") val image: String? = null,
+    /** Guide highlights: explanation phrases that already came in
+     * national-exam questions, with their question ids, count and
+     * latest course. Defaulted: older packs parse as before. */
+    @Json(name = "highlights") val highlights: List<ConceptHighlightDto>? = null,
+    @Json(name = "guide") val guide: ConceptGuideDto? = null
 )
+
+@JsonClass(generateAdapter = true)
+data class ConceptHighlightDto(
+    @Json(name = "text") val text: String?,
+    @Json(name = "qids") val qids: List<String>?,
+    @Json(name = "watani_count") val wataniCount: Int?,
+    @Json(name = "last_course") val lastCourse: String?
+)
+
+@JsonClass(generateAdapter = true)
+data class ConceptGuideDto(
+    @Json(name = "system") val system: String?,
+    @Json(name = "system_en") val systemEn: String?,
+    @Json(name = "weight_questions") val weightQuestions: Int?,
+    @Json(name = "section") val section: String?,
+    @Json(name = "guide_topics") val guideTopics: List<String>?
+)
+
+/** One highlight located inside a rendered text line. */
+data class ConceptHighlightSpan(
+    val start: Int,
+    val end: Int,
+    val highlight: ConceptHighlightDto
+)
+
+/**
+ * Locates [highlights] inside [line] (exact phrase match — the
+ * publisher asserts each phrase occurs in the explanation body).
+ * Overlapping phrases resolve longest-first so a short phrase
+ * nested in a longer one never splits it; the result is in line
+ * order, non-overlapping.
+ */
+fun conceptHighlightSpans(
+    line: String,
+    highlights: List<ConceptHighlightDto>
+): List<ConceptHighlightSpan> {
+    val found = highlights.mapNotNull { hl ->
+        val phrase = hl.text?.trim().orEmpty()
+        val start = if (phrase.isEmpty()) -1 else line.indexOf(phrase)
+        if (start < 0) null else ConceptHighlightSpan(start, start + phrase.length, hl)
+    }.sortedWith(compareByDescending<ConceptHighlightSpan> { it.end - it.start }.thenBy { it.start })
+    val kept = mutableListOf<ConceptHighlightSpan>()
+    for (span in found) {
+        if (kept.none { span.start < it.end && it.start < span.end }) kept += span
+    }
+    return kept.sortedBy { it.start }
+}
+
+/** Badge beside a highlighted phrase: «وطني ×3 — آخر دورة تشرين 2024». */
+fun conceptHighlightBadge(hl: ConceptHighlightDto): String {
+    val count = hl.wataniCount ?: hl.qids?.size ?: 0
+    val course = hl.lastCourse?.trim().orEmpty()
+    return if (course.isEmpty()) "وطني ×$count" else "وطني ×$count — آخر دورة $course"
+}
 
 @JsonClass(generateAdapter = true)
 data class ConceptSectionDto(

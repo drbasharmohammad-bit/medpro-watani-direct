@@ -1,6 +1,7 @@
 package sy.medpro.watani.ui.concepts
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.ConceptDiffTableDto
+import sy.medpro.watani.data.ConceptHighlightDto
 import sy.medpro.watani.data.ConceptSelfTestDto
+import sy.medpro.watani.data.conceptHighlightBadge
+import sy.medpro.watani.data.conceptHighlightSpans
 import sy.medpro.watani.data.resolveSelfTestCorrectIndex
 import sy.medpro.watani.data.safeOptionTexts
 import sy.medpro.watani.ui.theme.MaroonPrimary
@@ -246,7 +250,10 @@ internal fun ConceptRichText(
     text: String,
     modifier: Modifier = Modifier,
     fontSize: androidx.compose.ui.unit.TextUnit = 14.sp,
-    fontWeight: FontWeight = FontWeight.Normal
+    fontWeight: FontWeight = FontWeight.Normal,
+    highlights: List<ConceptHighlightDto> = emptyList(),
+    bankQids: Set<String> = emptySet(),
+    onOpenQuestionById: (String) -> Unit = {}
 ) {
     val lines = remember(text) { text.split('\n') }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -262,26 +269,110 @@ internal fun ConceptRichText(
                         fontWeight = FontWeight.Bold,
                         color = brandInk()
                     )
-                    Text(
-                        text = conceptAnnotated(line.removePrefix("- ")),
+                    ConceptLineText(
+                        line = line.removePrefix("- "),
                         fontSize = fontSize,
-                        lineHeight = 22.sp,
                         fontWeight = fontWeight,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        highlights = highlights,
+                        bankQids = bankQids,
+                        onOpenQuestionById = onOpenQuestionById,
                         modifier = Modifier.weight(1f)
                     )
                 }
             } else {
-                Text(
-                    text = conceptAnnotated(line),
+                ConceptLineText(
+                    line = line,
                     fontSize = fontSize,
-                    lineHeight = 22.sp,
                     fontWeight = fontWeight,
-                    color = MaterialTheme.colorScheme.onSurface
+                    highlights = highlights,
+                    bankQids = bankQids,
+                    onOpenQuestionById = onOpenQuestionById
                 )
             }
         }
     }
+}
+
+/**
+ * One explanation line. Without a located highlight it is the
+ * plain [Text] it always was; with one, the phrase is painted
+ * yellow, its «وطني ×N — آخر دورة …» badge follows inline, and
+ * tapping the badge opens the first of its questions that is
+ * actually in a downloaded bank (no dead tap otherwise).
+ */
+@Composable
+private fun ConceptLineText(
+    line: String,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    fontWeight: FontWeight,
+    highlights: List<ConceptHighlightDto>,
+    bankQids: Set<String>,
+    onOpenQuestionById: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val spans = remember(line, highlights) { conceptHighlightSpans(line, highlights) }
+    if (spans.isEmpty()) {
+        Text(
+            text = conceptAnnotated(line),
+            fontSize = fontSize,
+            lineHeight = 22.sp,
+            fontWeight = fontWeight,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = modifier
+        )
+        return
+    }
+    val annotated = remember(line, spans, bankQids) {
+        conceptAnnotated(line, spans, bankQids)
+    }
+    ClickableText(
+        text = annotated,
+        style = androidx.compose.ui.text.TextStyle(
+            fontSize = fontSize,
+            lineHeight = 22.sp,
+            fontWeight = fontWeight,
+            color = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = modifier,
+        onClick = { offset ->
+            annotated.getStringAnnotations("conceptQid", offset, offset)
+                .firstOrNull()?.item?.takeIf { it.isNotEmpty() }
+                ?.let(onOpenQuestionById)
+        }
+    )
+}
+
+/** [conceptAnnotated] plus yellow guide highlights and badges. */
+internal fun conceptAnnotated(
+    line: String,
+    spans: List<sy.medpro.watani.data.ConceptHighlightSpan>,
+    bankQids: Set<String>
+): AnnotatedString = buildAnnotatedString {
+    var cursor = 0
+    for (span in spans) {
+        if (span.start > cursor) appendConceptSpans(line.substring(cursor, span.start), 0)
+        withStyle(
+            SpanStyle(
+                background = androidx.compose.ui.graphics.Color(0xFFFFEB3B),
+                color = androidx.compose.ui.graphics.Color(0xFF3E2723),
+                fontWeight = FontWeight.Bold
+            )
+        ) { append(line.substring(span.start, span.end)) }
+        val qid = span.highlight.qids.orEmpty()
+            .map { it.trim() }.firstOrNull { it in bankQids }.orEmpty()
+        pushStringAnnotation("conceptQid", qid)
+        withStyle(
+            SpanStyle(
+                background = androidx.compose.ui.graphics.Color(0xFFFFF59D),
+                color = androidx.compose.ui.graphics.Color(0xFF6D1B2E),
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp
+            )
+        ) { append(" ${conceptHighlightBadge(span.highlight)} ") }
+        pop()
+        cursor = span.end
+    }
+    if (cursor < line.length) appendConceptSpans(line.substring(cursor), 0)
 }
 
 /** The **bold** span scanner of [ConceptRichText] (batch 5.3:

@@ -354,6 +354,13 @@ class Release1293ProofTest {
             }
         }
         composeRule.waitForIdle()
+        // Reading is the first surface: dotted dashboard, small
+        // edge bar (edit / text-select / classic), side nav.
+        composeRule.onNodeWithText("✎ تعديل").assertIsDisplayed()
+        composeRule.onNodeWithText("تظليل نص").assertIsDisplayed()
+        composeRule.onNodeWithText("أدوات القراءة").assertIsDisplayed()
+        shoot("1293_11a_dashboard_reading_first.png")
+        composeRule.onNodeWithText("✎ تعديل").performClick()
         composeRule.onNodeWithText("قلم").assertIsDisplayed()
         composeRule.onNodeWithText("رصاص").performScrollTo()
             .assertIsDisplayed()

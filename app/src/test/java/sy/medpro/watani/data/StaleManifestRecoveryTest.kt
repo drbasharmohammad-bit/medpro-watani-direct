@@ -77,12 +77,11 @@ class StaleManifestRecoveryTest {
     }
 
     @Test
-    fun wellFormedFileWithStaleManifestEntryIsAcceptedViaParseFallback() {
-        // The recovery's step (b): the manifest entry is stale AND
-        // the fresh entry still disagrees — yet the file itself is
-        // well-formed (valid JSON, real count 2, own declared count
-        // agreeing with the parsed count), so the parse check
-        // accepts it. A mismatch alone never rejects a file now.
+    fun wellFormedFileMatchingNeitherManifestIsRejected() {
+        // The file is well-formed but matches NEITHER the seeded
+        // nor a fresh manifest entry: it is a stale cached copy,
+        // and accepting it (registering its own hash) made updates
+        // "succeed" with old content. It must be rejected.
         val bytes = validSubjectJson.toByteArray(Charsets.UTF_8)
         assertNotNull(
             "stale entry must still mismatch",
@@ -93,6 +92,10 @@ class StaleManifestRecoveryTest {
             SectionVerification.manifestMismatch(PATH, bytes, WRONG_SIZE, WRONG_HASH)
         )
         assertEquals(2, SectionVerification.verifySectionCount(PATH, validSubjectJson, moshi))
+        assertTrue(!SectionVerification.manifestAcceptsStagedFile(true, true))
+        assertTrue(!SectionVerification.manifestAcceptsStagedFile(true, null))
+        assertTrue(SectionVerification.manifestAcceptsStagedFile(true, false))
+        assertTrue(SectionVerification.manifestAcceptsStagedFile(false, null))
     }
 
     @Test

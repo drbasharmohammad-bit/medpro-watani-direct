@@ -103,6 +103,35 @@ internal object DashGestureMath {
         )
     }
 
+    /**
+     * Keeps at least [KEEP_VISIBLE_PX] of the page on screen:
+     * pinch/pan can never throw the page into the void (the
+     * «قساوة/أخطاء تقريب» complaint), in reading and edit alike.
+     */
+    fun clampTransform(
+        t: DashTransform,
+        canvasW: Float,
+        canvasH: Float,
+        aspect: Float
+    ): DashTransform {
+        val base = basePageRect(canvasW, canvasH, aspect)
+        val rect = transformedRect(base, t)
+        val keep = KEEP_VISIBLE_PX
+        val dx = when {
+            rect[0] + rect[2] < keep -> keep - (rect[0] + rect[2])
+            rect[0] > canvasW - keep -> (canvasW - keep) - rect[0]
+            else -> 0f
+        }
+        val dy = when {
+            rect[1] + rect[3] < keep -> keep - (rect[1] + rect[3])
+            rect[1] > canvasH - keep -> (canvasH - keep) - rect[1]
+            else -> 0f
+        }
+        return t.copy(offsetX = t.offsetX + dx, offsetY = t.offsetY + dy)
+    }
+
+    const val KEEP_VISIBLE_PX = 80f
+
     fun centroidAndDistance(
         x0: Float,
         y0: Float,

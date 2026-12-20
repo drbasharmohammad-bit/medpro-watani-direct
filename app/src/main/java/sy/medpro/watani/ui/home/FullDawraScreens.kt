@@ -227,38 +227,7 @@ fun FullDawraListScreen(
                                 item {
                                     DawraListHeader()
                                 }
-                                // «نماذج وزارية» (owner's order): ministry
-                                // model exams live as standalone files
-                                // dawrat_sessions/نموذج وزاري ….json and
-                                // group under their own header here.
-                                val wizari = dawrat.filter {
-                                    (it.name.startsWith("نموذج وزاري") || it.name.startsWith("نماذج وزارية"))
-                                }
-                                val regular = dawrat.filter {
-                                    !(it.name.startsWith("نموذج وزاري") || it.name.startsWith("نماذج وزارية"))
-                                }
-                                item {
-                                    Text(
-                                        "نماذج وزارية",
-                                        fontFamily = NotoKufiFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 17.sp,
-                                        color = libHeading()
-                                    )
-                                }
-                                if (wizari.isEmpty()) {
-                                    item {
-                                        Text(
-                                            "نماذج وزارية محلولة ومشروحة — تظهر هنا فور تجهيزها.",
-                                            fontSize = 13.sp,
-                                            color = libMuted()
-                                        )
-                                    }
-                                }
-                                items(wizari) { dawra ->
-                                    DawraListRow(dawra = dawra, onClick = { onDawraClick(dawra.name) })
-                                }
-                                items(regular) { dawra ->
+                                items(dawrat) { dawra ->
                                     DawraListRow(dawra = dawra, onClick = { onDawraClick(dawra.name) })
                                 }
                             }

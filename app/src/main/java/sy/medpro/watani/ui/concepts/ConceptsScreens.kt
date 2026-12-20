@@ -32,6 +32,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
@@ -108,7 +109,7 @@ import sy.medpro.watani.ui.theme.brandInk
  * running pack download.
  */
 @Composable
-fun rememberConceptUnits(refreshKey: Int = 0): ConceptUnitsState {
+fun rememberConceptUnits(refreshKey: Int = 0, autoUpdate: Boolean = false): ConceptUnitsState {
     val context = LocalContext.current
     // Item Z (21 Nov 2026): the initial state is seeded from the
     // persisted pack summary — synchronously, during composition —
@@ -171,6 +172,15 @@ fun rememberConceptUnits(refreshKey: Int = 0): ConceptUnitsState {
         // offline meanwhile.
         try {
             val status = repo.conceptsServerStatusDetailed()
+            // Auto-update (owner's order): an installed pack that
+            // the manifest moved past downloads itself through
+            // ConceptsPackManager (progress on the Library card and
+            // the subjects screen; completedRuns reloads the pack).
+            // Only the Library entry opts in — a quiz never starts
+            // a 16MB download mid-exam. First install stays explicit.
+            if (autoUpdate && status.known && status.updateAvailable && state.hasPack) {
+                sy.medpro.watani.data.ConceptsPackManager.startDownload(context)
+            }
             state = if (status.known) {
                 state.copy(
                     serverCount = status.serverCount,
@@ -188,7 +198,12 @@ fun rememberConceptUnits(refreshKey: Int = 0): ConceptUnitsState {
             state = state.copy(loaded = true)
         }
     }
-    return state
+    val downloadState by sy.medpro.watani.data.ConceptsPackManager.state
+        .collectAsState()
+    return state.copy(
+        updating = downloadState.downloading,
+        updateProgress = downloadState.progress
+    )
 }
 
 /**
@@ -565,7 +580,10 @@ fun ConceptsImagesIncompleteCard(
 fun ConceptsSubjectsScreen(
     units: List<ConceptUnitDto>,
     onSubjectClick: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    loading: Boolean = false,
+    updating: Boolean = false,
+    updateProgress: Float = 0f
 ) {
     BackHandler { onBack() }
     val groups = remember(units) { groupConceptsBySubject(units) }
@@ -588,6 +606,17 @@ fun ConceptsSubjectsScreen(
     // Tablet pass (1.2.68): same column widening as the library grid.
     val subjectColumns = sy.medpro.watani.ui.gridColumns()
     DrawerScreenScaffold(title = "ادرس مع ميد برو", onBack = onBack) { padding ->
+        if (units.isEmpty() && loading) {
+            // First entry while the pack decrypts/parses: a real
+            // loading state, never a blank subjects page.
+            Box(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
+                sy.medpro.watani.ui.PremiumListSkeleton(caption = "جاري تحميل ادرس مع ميد برو...")
+            }
+            return@DrawerScreenScaffold
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -598,6 +627,23 @@ fun ConceptsSubjectsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
+            if (updating) {
+                item {
+                    Column {
+                        Text(
+                            "جاري تحديث المحتوى تلقائيًا…",
+                            fontSize = 12.5.sp,
+                            color = sy.medpro.watani.ui.library.libMuted()
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        LinearProgressIndicator(
+                            progress = { updateProgress },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = GoldAccent
+                        )
+                    }
+                }
+            }
             item {
                 Text(
                     "المواد مرتّبة بمجموع أسئلة البنك في مواضيعها — الأعلى أولًا.",

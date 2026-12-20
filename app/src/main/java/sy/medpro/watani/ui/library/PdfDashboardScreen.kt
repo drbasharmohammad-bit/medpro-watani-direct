@@ -110,11 +110,23 @@ internal fun PdfDashboardEditSurface(
     renderPageFast: suspend (Int) -> Bitmap?,
     renderPageFull: suspend (Int) -> Bitmap?,
     notesFor: (Int) -> List<String>,
-    onClose: (Int) -> Unit
+    onClose: (Int) -> Unit,
+    onOpenClassic: (Int) -> Unit = {},
+    onTextSelect: (Int, DashPoint, DashPoint) -> Unit = { _, _, _ -> },
+    onTapPage: (Int, DashPoint) -> Unit = { _, _ -> },
+    onPageChange: (Int) -> Unit = {},
+    onPagePainted: () -> Unit = {},
+    textHighlightRectsFor: (Int) -> List<sy.medpro.watani.data.WordBox> = { emptyList() }
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val state = remember(pdfFile.absolutePath) { DashEditState() }
+    val state = remember(pdfFile.absolutePath) {
+        DashEditState().also { it.tool = DashTool.HAND }
+    }
+    // One surface, two modes: READING is the first thing the
+    // student sees (dotted dashboard, side page buttons, pinch/
+    // pan, tap-a-word highlight); EDIT swaps only the toolbar.
+    var editing by remember(pdfFile.absolutePath) { mutableStateOf(false) }
     var page by remember(pdfFile.absolutePath) {
         mutableStateOf(initialPage.coerceIn(0, (totalPages - 1).coerceAtLeast(0)))
     }
@@ -124,7 +136,14 @@ internal fun PdfDashboardEditSurface(
     var renderFailed by remember(pdfFile.absolutePath) { mutableStateOf(false) }
     var renderAttempt by remember(pdfFile.absolutePath) { mutableStateOf(0) }
 
-    BackHandler { onClose(page) }
+    BackHandler {
+        if (editing) {
+            editing = false
+            state.tool = DashTool.HAND
+        } else {
+            onClose(page)
+        }
+    }
 
     // Fingerprint once per book (not per page), off the main thread.
     LaunchedEffect(pdfFile.absolutePath) {
@@ -151,6 +170,7 @@ internal fun PdfDashboardEditSurface(
         }
         if (targetPage != page) return@LaunchedEffect
         if (fast != null && !fast.isRecycled) {
+            onPagePainted()
             val old = pageBitmap
             pageBitmap = fast
             recycleOwned(old, fast, initialBitmap)
@@ -221,6 +241,7 @@ internal fun PdfDashboardEditSurface(
             pageBitmap = null
             state.live = null
             page = clamped
+            onPageChange(clamped)
         }
     }
 
@@ -237,6 +258,10 @@ internal fun PdfDashboardEditSurface(
             pageAspect = pageAspectFor(page),
             onCommit = ::commit,
             onLiveStrokes = { next -> state.strokesByPage[page] = next },
+            reading = !editing,
+            textHighlightRects = textHighlightRectsFor(page),
+            onTextSelect = { s, e -> onTextSelect(page, s, e) },
+            onTapPage = { p -> onTapPage(page, p) },
             onEraseDone = { before ->
                 state.undoByPage[page] =
                     state.undoByPage[page].orEmpty() + listOf(before)
@@ -276,7 +301,16 @@ internal fun PdfDashboardEditSurface(
             page = page,
             totalPages = totalPages,
             state = state,
-            onDone = { autosave(page); onClose(page) },
+            editing = editing,
+            onDone = {
+                if (editing) {
+                    autosave(page)
+                    editing = false
+                    state.tool = DashTool.HAND
+                } else {
+                    onClose(page)
+                }
+            },
             onPrev = { goToPage(page - 1) },
             onNext = { goToPage(page + 1) }
         )
@@ -294,7 +328,23 @@ internal fun PdfDashboardEditSurface(
             modifier = Modifier.align(Alignment.CenterEnd)
                 .padding(end = 6.dp)
         ) { goToPage(page + 1) }
-        DashFloatingToolbar(
+        if (!editing) {
+            DashReadingBar(
+                selecting = state.tool == DashTool.TEXT_SELECT,
+                modifier = Modifier.align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                onEdit = { editing = true; state.tool = DashTool.PEN },
+                onToggleSelect = {
+                    state.tool = if (state.tool == DashTool.TEXT_SELECT) {
+                        DashTool.HAND
+                    } else {
+                        DashTool.TEXT_SELECT
+                    }
+                },
+                onClassic = { onOpenClassic(page) }
+            )
+        } else DashFloatingToolbar(
             state = state,
             modifier = Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding()
@@ -374,6 +424,7 @@ private fun DashTopBar(
     page: Int,
     totalPages: Int,
     state: DashEditState,
+    editing: Boolean = true,
     onDone: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit
@@ -392,7 +443,7 @@ private fun DashTopBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            "✓ تم — قراءة",
+            if (editing) "✓ تم — قراءة" else "رجوع",
             Modifier.clip(RoundedCornerShape(50)).background(MaroonPrimary)
                 .border(1.dp, GoldAccent, RoundedCornerShape(50))
                 .clickable { onDone() }
@@ -408,7 +459,12 @@ private fun DashTopBar(
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
             Text(
-                "صفحة ${page + 1} من $totalPages — إصبع للكتابة وإصبعان للتحريك والتكبير" +
+                "صفحة ${page + 1} من $totalPages — " +
+                    (if (editing) {
+                        "إصبع للكتابة وإصبعان للتحريك والتكبير"
+                    } else {
+                        "إصبعان للتقريب والتحريك، واضغط كلمة لتظليلها"
+                    }) +
                     if (scalePct != 100) {
                         " — $scalePct٪"
                     } else {
@@ -459,5 +515,46 @@ private fun DashSideNavButton(
         fontFamily = ThmanyahFontFamily, fontSize = 26.sp,
         fontWeight = FontWeight.Bold, color = Color.White,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center
+    )
+}
+
+/** Small edge toolbar for reading: edit, text-select, classic
+ * tools. Never a floating button over the page centre. */
+@Composable
+private fun DashReadingBar(
+    selecting: Boolean,
+    modifier: Modifier = Modifier,
+    onEdit: () -> Unit,
+    onToggleSelect: () -> Unit,
+    onClassic: () -> Unit
+) {
+    Row(
+        modifier.clip(RoundedCornerShape(50)).background(MaroonPrimary)
+            .border(1.dp, GoldAccent, RoundedCornerShape(50))
+            .padding(horizontal = 6.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        DashReadingButton("✎ تعديل", false, onEdit)
+        DashReadingButton(
+            if (selecting) "تظليل نص ✓" else "تظليل نص",
+            selecting, onToggleSelect
+        )
+        DashReadingButton("أدوات القراءة", false, onClassic)
+    }
+}
+
+@Composable
+private fun DashReadingButton(label: String, active: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        Modifier.clip(RoundedCornerShape(50))
+            .background(if (active) GoldAccent else Color.Transparent)
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .semantics { contentDescription = label },
+        fontFamily = ThmanyahFontFamily, fontSize = 14.sp,
+        fontWeight = FontWeight.Bold,
+        color = if (active) MaroonPrimary else Color.White, maxLines = 1
     )
 }

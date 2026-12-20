@@ -144,14 +144,14 @@ class Release1289ProofTest {
             }
         }
         composeRule.waitUntil(timeoutMillis = 60_000) {
-            composeRule.onAllNodes(hasText("تعديل — اكتب حولها", substring = true))
+            composeRule.onAllNodes(hasText("✎ تعديل", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("تعديل — اكتب حولها", substring = true)
+        composeRule.onNodeWithText("✎ تعديل", substring = true)
             .assertIsDisplayed()
         shoot("1289_1_read_mode.png")
 
-        composeRule.onNodeWithText("تعديل — اكتب حولها", substring = true)
+        composeRule.onNodeWithText("✎ تعديل", substring = true)
             .performClick()
         composeRule.waitUntil(timeoutMillis = 30_000) {
             composeRule.onAllNodesWithContentDescription(
@@ -272,7 +272,7 @@ class Release1289ProofTest {
             }
         }
         composeRule.waitUntil(timeoutMillis = 60_000) {
-            composeRule.onAllNodes(hasText("تعديل — اكتب حولها", substring = true))
+            composeRule.onAllNodes(hasText("✎ تعديل", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
         shoot("1289_4_external_pdf.png")

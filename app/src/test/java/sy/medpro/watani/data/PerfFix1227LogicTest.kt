@@ -69,6 +69,16 @@ class PerfFix1227LogicTest {
         assertNull(cache.get("a", "h2"))
     }
 
+    @Test
+    fun pinnedEntrySurvivesEvictionAndOversize() {
+        val cache = EnvelopeCache<String>(maxWeight = 300)
+        cache.put("cases_de.json", "h", 5000, "DE", pinned = true)
+        cache.put("a", "h", 200, "A")
+        cache.put("b", "h", 200, "B")
+        assertEquals("DE", cache.peek("cases_de.json"))
+        assertEquals("B", cache.get("b", "h"))
+    }
+
     // ---------------- SectionIndex ----------------
 
     private fun q(id: String) = QuestionDto(

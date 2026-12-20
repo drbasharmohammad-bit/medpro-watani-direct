@@ -129,7 +129,9 @@ private fun ConceptUnitScreenContent(
     var bankQids by remember(unitId) { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(unit?.id) {
         val selfTests = unit?.selfTest.orEmpty()
-        if (selfTests.isEmpty()) return@LaunchedEffect
+        val highlightQids = unit?.highlights.orEmpty()
+            .flatMap { it.qids.orEmpty() }
+        if (selfTests.isEmpty() && highlightQids.isEmpty()) return@LaunchedEffect
         try {
             val repo = WataniRepository(context)
             // 1.2.31: ONE batch lookup through the repository's
@@ -137,9 +139,9 @@ private fun ConceptUnitScreenContent(
             // per self-test, and each call rescanned every downloaded
             // shard from the top — the unit page's buttons took
             // seconds to appear on a big install.
-            val qids = selfTests.mapNotNull {
+            val qids = (selfTests.mapNotNull {
                 it.qid?.trim()?.takeIf { qid -> qid.isNotEmpty() }
-            }
+            } + highlightQids.map { it.trim() }.filter { it.isNotEmpty() }).distinct()
             bankQids = repo.findQuestionsByIds(qids).keys
         } catch (_: Exception) {
             // Lookup failure hides the buttons — never a dead button.
@@ -240,7 +242,7 @@ private fun ConceptUnitContent(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {        conceptUnitHeaderItems(unit)
-        conceptUnitExplanationItems(unit)
+        conceptUnitExplanationItems(unit, bankQids, onOpenQuestionById)
         conceptUnitTrapsItems(unit)
         conceptUnitSelfTestItems(unit, bankQids, onOpenQuestionById)
         conceptUnitDiffTableItem(unit)
@@ -306,7 +308,11 @@ internal fun LazyListScope.conceptUnitHeaderItems(unit: ConceptUnitDto) {
 }
 
 /** 1) شرح الفكرة — explanation sections in pack order. */
-internal fun LazyListScope.conceptUnitExplanationItems(unit: ConceptUnitDto) {
+internal fun LazyListScope.conceptUnitExplanationItems(
+    unit: ConceptUnitDto,
+    bankQids: Set<String> = emptySet(),
+    onOpenQuestionById: (String) -> Unit = {}
+) {
     // 1) شرح الفكرة — explanation sections in pack order.
     val sections = unit.explanation.orEmpty()
         .filter { !it.h.isNullOrBlank() || !it.body.isNullOrBlank() }
@@ -324,7 +330,12 @@ internal fun LazyListScope.conceptUnitExplanationItems(unit: ConceptUnitDto) {
                     Spacer(modifier = Modifier.height(4.dp))
                 }
                 if (!section.body.isNullOrBlank()) {
-                    ConceptRichText(section.body)
+                    ConceptRichText(
+                        section.body,
+                        highlights = unit.highlights.orEmpty(),
+                        bankQids = bankQids,
+                        onOpenQuestionById = onOpenQuestionById
+                    )
                 }
             }
         }

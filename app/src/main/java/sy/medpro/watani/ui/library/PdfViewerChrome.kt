@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -102,6 +103,7 @@ internal fun BoxScope.PdfTopBar(scope: PdfReaderScope) {
             .fillMaxWidth()
             .align(Alignment.TopCenter)
             .background(MaroonPrimary.copy(alpha = 0.88f))
+            .statusBarsPadding()
             .height(48.dp)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -183,6 +185,7 @@ internal fun BoxScope.PdfToolsPanel(scope: PdfReaderScope) {
         Column(
             Modifier
                 .align(Alignment.TopEnd)
+                .statusBarsPadding()
                 .padding(top = 52.dp, end = 8.dp)
                 .width(248.dp)
                 .background(
