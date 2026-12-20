@@ -54,7 +54,9 @@ fun isNamedDawra(sessionName: String?): Boolean {
     return when {
         // «نماذج وزارية» live as their own subject-divided section
         // (dawrat_jami3at/نماذج وزارية/<subject>.json), never as a
-        // named dawra here — no special case, no empty header.
+        // named dawra here — a leftover «نموذج وزاري 2026» file
+        // must never resurrect as a dawra row either.
+        name.startsWith("نماذج وزارية") || name.startsWith("نموذج وزاري") -> false
         name.isEmpty() -> false
         name.startsWith("دورة") || name.startsWith("دورات") || name.startsWith("بنك") -> false
         name.contains("قديمة") -> false
