@@ -239,6 +239,47 @@ class ExamPoolBuilderTest {
     }
 
     @Test
+    fun dashedSupportingSubjectNamesNormalizeIntoTheirBlocks() {
+        // 1.2.92: the supporting pack's source files dash the
+        // subject names; no subject may fall out of its block.
+        assertEquals("الهضمية والكبد", ExamPoolBuilder.normalizeSubjectName("الهضمية-والكبد"))
+        assertEquals("الأطفال 1", ExamPoolBuilder.normalizeSubjectName("الأطفال-1"))
+        assertTrue(ExamPoolBuilder.scopeMatches(ExamScope.BLOCK_1, "الهضمية-والكبد"))
+        assertTrue(ExamPoolBuilder.scopeMatches(ExamScope.BLOCK_1, "الأطفال-1"))
+        assertTrue(ExamPoolBuilder.scopeMatches(ExamScope.BLOCK_1, "الأطفال-2"))
+        assertTrue(ExamPoolBuilder.scopeMatches(ExamScope.BLOCK_1, "الكلية-والشوارد"))
+        assertTrue(ExamPoolBuilder.scopeMatches(ExamScope.BLOCK_1, "الغدية-والسكري"))
+        assertTrue(ExamPoolBuilder.scopeMatches(ExamScope.BLOCK_1, "الطب-النفسي"))
+        assertTrue(ExamPoolBuilder.scopeMatches(ExamScope.BLOCK_2, "الجراحة-العامة"))
+        assertTrue(ExamPoolBuilder.scopeMatches(ExamScope.BLOCK_2, "جراحة-الأطفال"))
+        assertEquals(1, ExamPoolBuilder.blockOfSubject("الهضمية-والكبد"))
+        assertEquals(2, ExamPoolBuilder.blockOfSubject("جراحة-القلب"))
+    }
+
+    @Test
+    fun supportingPoolSplitsByTheRealBlocksAndMixedDedupes() {
+        val supporting = listOf(
+            q("PAR-1", "القلبية"), q("PAR-2", "الأطفال-1"),
+            q("PAR-3", "التوليد"), q("PAR-4", "الجراحة-العامة"),
+            q("PAR-5", "العينية"), q("PAR-6", "الجلدية")
+        )
+        assertEquals(
+            listOf("PAR-1", "PAR-2", "PAR-6"),
+            ExamPoolBuilder.buildPool(supporting, ExamScope.BLOCK_1).map { it.id }
+        )
+        assertEquals(
+            listOf("PAR-3", "PAR-4", "PAR-5"),
+            ExamPoolBuilder.buildPool(supporting, ExamScope.BLOCK_2).map { it.id }
+        )
+        // Mixed: national + supporting merged, an id served once.
+        val mixed = supporting + q("NAT-1", "القلبية") + q("PAR-1", "القلبية")
+        assertEquals(
+            listOf("PAR-1", "PAR-2", "PAR-6", "NAT-1"),
+            ExamPoolBuilder.buildPool(mixed, ExamScope.BLOCK_1).map { it.id }
+        )
+    }
+
+    @Test
     fun passRuleIsSixtyPercentPerBlock() {
         assertTrue(ExamPoolBuilder.isPass(72, 120))
         assertFalse(ExamPoolBuilder.isPass(71, 120))

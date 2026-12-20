@@ -51,6 +51,7 @@ class SectionFamilyGuardTest {
             "osce.json" to SectionFamily.OSCE,
             "ecg.json" to SectionFamily.ECG,
             "ecg_ptbxl.json" to SectionFamily.ECG_PTBXL,
+            "parallel_questions.json" to SectionFamily.PARALLEL_QUESTIONS,
             "osce_procedures.json" to SectionFamily.OSCE_PROCEDURES,
             "dosing_drills.json" to SectionFamily.DOSING_DRILLS,
             "concepts.json" to SectionFamily.CONCEPTS,
@@ -163,6 +164,13 @@ class SectionFamilyGuardTest {
                 "ecg_ptbxl.json",
                 """{"version":1,"count":1,"diagnoses":[{"code":"NORM"}],
                     "strips":[{"id":"ptbxl-00001","code":"NORM"}]}""",
+                1
+            ),
+            Triple(
+                "parallel_questions.json",
+                """{"version":1,"count":1,"questions":[{"id":"PAR-1","subject":"القلبية",
+                    "topic":"قصور القلب","stem":"سؤال","options":["أ","ب"],"correct":0,
+                    "explanation":"شرح"}]}""",
                 1
             ),
             Triple("osce_procedures.json", """[{"id":"pr1"}]""", 1),

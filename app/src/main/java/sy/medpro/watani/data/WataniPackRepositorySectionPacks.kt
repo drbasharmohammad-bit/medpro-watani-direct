@@ -46,6 +46,16 @@ suspend fun WataniPackRepository.getEcgEnvelope(): EcgEnvelope? =
 suspend fun WataniPackRepository.getPtbxlEnvelope(): PtbxlEnvelope? =
     getCachedPack("ecg_ptbxl.json") { moshi.adapter(PtbxlEnvelope::class.java).fromJson(it) }
 
+/** «الأسئلة الداعمة» pack (1.2.92) — mirrors [getPtbxlEnvelope]
+ * exactly: the downloaded "parallel_questions.json" section file
+ * from sections_cache; null until the first download lands (the
+ * simulator setup then pulls it through PackDownloadManager with
+ * visible progress and a retry button). */
+suspend fun WataniPackRepository.getParallelEnvelope(): ParallelEnvelope? =
+    getCachedPack(ParallelEnvelope.PACK_PATH) {
+        moshi.adapter(ParallelEnvelope::class.java).fromJson(it)
+    }
+
 suspend fun WataniPackRepository.getDdxEnvelope(): DdxEnvelope? =
     getCachedPack("ddx.json") { moshi.adapter(DdxEnvelope::class.java).fromJson(it) }
 

@@ -126,8 +126,17 @@ object ExamPoolBuilder {
         "النسائية والتوليد"
     )
 
+    /** Subject-name normalization (1.2.92): the supporting pack's
+     * source files name subjects with dashes («الهضمية-والكبد»,
+     * «الأطفال-1») while the block scopes carry the bank names
+     * («الهضمية والكبد», «الأطفال 1») — dashes become spaces and
+     * runs of whitespace collapse, so no subject silently falls
+     * out of its block. */
+    fun normalizeSubjectName(subjectName: String): String =
+        subjectName.trim().replace('-', ' ').replace(Regex("\\s+"), " ")
+
     fun scopeMatches(scope: ExamScope, subjectName: String): Boolean {
-        val name = subjectName.trim()
+        val name = normalizeSubjectName(subjectName)
         return when (scope) {
             ExamScope.BLOCK_1 ->
                 name in INTERNAL_SUBJECTS || name in PEDS_MEDICAL_SUBJECTS ||
@@ -143,7 +152,7 @@ object ExamPoolBuilder {
      * when the subject is in neither block (a non-exam subject
      * such as an archival bucket). */
     fun blockOfSubject(subjectName: String): Int? {
-        val name = subjectName.trim()
+        val name = normalizeSubjectName(subjectName)
         return when {
             scopeMatches(ExamScope.BLOCK_1, name) -> 1
             scopeMatches(ExamScope.BLOCK_2, name) -> 2

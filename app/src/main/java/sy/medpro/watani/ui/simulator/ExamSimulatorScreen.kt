@@ -86,11 +86,11 @@ private fun isQuestionBankFile(name: String): Boolean =
 
 @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
 internal fun buildExamQuestions(
-    context: android.content.Context,
+    candidates: List<ExamPoolQuestion>,
     scope: ExamScope,
     size: Int
 ): List<ExamPoolQuestion> {
-    val pool = ExamPoolBuilder.buildPool(readShardCandidates(context), scope)
+    val pool = ExamPoolBuilder.buildPool(candidates, scope)
     return if (pool.isEmpty()) {
         ExamPoolBuilder.fallbackExam(kotlin.random.Random.Default)
     } else {
@@ -108,9 +108,8 @@ internal fun buildExamQuestions(
  * incomplete.
  */
 internal fun buildFullExamQuestions(
-    context: android.content.Context
+    candidates: List<ExamPoolQuestion>
 ): List<ExamPoolQuestion> {
-    val candidates = readShardCandidates(context)
     val first = ExamPoolBuilder.takeExam(
         ExamPoolBuilder.buildPool(candidates, ExamScope.BLOCK_1),
         ExamPoolBuilder.BLOCK_QUESTIONS, kotlin.random.Random.Default
@@ -130,7 +129,7 @@ internal fun buildFullExamQuestions(
 /** The shard candidates: every usable question of every
  * downloaded subject envelope, before scope and dedup. */
 @Suppress("NestedBlockDepth")
-private fun readShardCandidates(
+internal fun readShardCandidates(
     context: android.content.Context
 ): List<ExamPoolQuestion> {
     val candidates = mutableListOf<ExamPoolQuestion>()
@@ -281,8 +280,12 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
     // the setup screen is entered, so a session downloaded
     // from «الدورات» appears without restarting the screen.
     LaunchedEffect(state.mode) {
-        if (state.mode == "SETUP") state.loadSessions(scope)
+        if (state.mode == "SETUP") {
+            state.loadSessions(scope)
+            state.loadSupporting(scope)
+        }
     }
+    ExamSupportingPackEffect(state, scope)
 
     // Back-navigation fix (1.2.22): the system back button steps
     // exactly like the top-bar back — from RUNNING/REPORT it returns

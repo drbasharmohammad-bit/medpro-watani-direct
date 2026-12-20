@@ -78,7 +78,7 @@ object WorkerContentGate {
         "osce.json", "guide.json", "ddx.json", "reverse.json",
         "questions.json", "questions_en.json", "auscultation.json",
         "auscultation_ar.json", "ecg.json", "ecg_ptbxl.json", "osce_procedures.json",
-        "dosing_drills.json", "courses.json"
+        "dosing_drills.json", "courses.json", "parallel_questions.json"
     )
 
     // ------------------------------------------------------------------

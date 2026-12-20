@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.WorkspacePremium
@@ -75,7 +77,6 @@ internal fun ExamModeContent(state: ExamSessionState, padding: PaddingValues) {
                 .fillMaxSize()
                 .padding(padding)
                 .background(MaterialTheme.colorScheme.background)
-                .padding(20.dp)
         )
         "RUNNING" -> ExamRunningColumn(
             state = state,
@@ -89,14 +90,36 @@ internal fun ExamModeContent(state: ExamSessionState, padding: PaddingValues) {
     }
 }
 
+/**
+ * Setup layout (1.2.92 — owner screenshot: no start button on
+ * screen). The old setup was one non-scrolling Column: hero +
+ * a tall setup card pushed ExamStartButton below the fold with
+ * no way to reach it, worst on short screens / large fonts.
+ * Now the setup content scrolls in full and the start button is
+ * a sticky bar pinned above the navigation bar, always visible.
+ */
 @Composable
 internal fun ExamSetupColumn(state: ExamSessionState, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        ExamSetupHero()
-        ExamSetupCard(state = state)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Column(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            ExamSetupHero()
+            ExamSetupCard(state = state)
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp)
+        ) {
+            ExamStartButton(state = state, onStart = { state.startExam(scope) })
+        }
     }
 }
 
@@ -126,7 +149,6 @@ internal fun ExamSetupHero() {
 
 @Composable
 internal fun ExamSetupCard(state: ExamSessionState) {
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -135,12 +157,14 @@ internal fun ExamSetupCard(state: ExamSessionState) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("تخصيص جلسة المحاكاة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             ExamKindChips(state = state)
+            if (state.examKind != ExamKind.PAST_SESSION) {
+                ExamSourceChips(state = state)
+                SupportingPackBanner(state = state)
+            }
             ExamDurationInfo(state = state)
             if (state.examKind == ExamKind.PAST_SESSION) {
                 ExamSessionPicker(state = state)
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            ExamStartButton(state = state, onStart = { state.startExam(scope) })
         }
     }
 }
@@ -253,7 +277,9 @@ internal fun ExamSessionPicker(state: ExamSessionState) {
 
 @Composable
 internal fun ExamStartButton(state: ExamSessionState, onStart: () -> Unit) {
-    val canStart = !state.buildingExam &&
+    val waitingPack = state.examKind != ExamKind.PAST_SESSION &&
+        state.examSource != ExamSource.NATIONAL && !state.supportingReady
+    val canStart = !state.buildingExam && !waitingPack &&
         !(state.examKind == ExamKind.PAST_SESSION && state.selectedSession == null)
     Button(
         onClick = onStart,
@@ -263,7 +289,15 @@ internal fun ExamStartButton(state: ExamSessionState, onStart: () -> Unit) {
             .height(52.dp),
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
         shape = MaterialTheme.shapes.medium) {
-        if (state.buildingExam) {
+        if (waitingPack && !state.buildingExam) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = Color.White
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("جارٍ تنزيل الأسئلة الداعمة…", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        } else if (state.buildingExam) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
                 strokeWidth = 2.dp,

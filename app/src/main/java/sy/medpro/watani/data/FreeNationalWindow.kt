@@ -80,6 +80,7 @@ object FreeNationalWindow {
         val segments = rel.split('/').filter { it.isNotEmpty() }
         return rel == "explanations/index.json" ||
             rel == "dawrat_sessions.json" ||
+            rel == "parallel_questions.json" ||
             isDawraSessionFile(segments) ||
             (segments.size == NATIONAL_PATH_SEGMENTS && isNationalSubjectFile(segments))
     }

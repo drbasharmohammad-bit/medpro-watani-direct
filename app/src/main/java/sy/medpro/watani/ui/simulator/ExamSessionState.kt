@@ -19,6 +19,12 @@ import sy.medpro.watani.data.QuestionAttempt
  */
 enum class ExamKind { BLOCK_1, BLOCK_2, FULL_EXAM, PAST_SESSION }
 
+/** The question source of a generated sitting (1.2.92): the
+ * national bank, the supporting pack (5,560 parallel questions),
+ * or both merged. A past session ignores this — it always serves
+ * its own real questions. */
+enum class ExamSource { NATIONAL, SUPPORTING, MIXED }
+
 /**
  * The session state of [ExamSimulatorScreen], held in one
  * remembered object (the DosingLoadState pattern): setup choices,
@@ -28,6 +34,11 @@ enum class ExamKind { BLOCK_1, BLOCK_2, FULL_EXAM, PAST_SESSION }
 internal class ExamSessionState(private val context: Context) {
     var mode by mutableStateOf("SETUP") // SETUP, RUNNING, REPORT
     var examKind by mutableStateOf(ExamKind.BLOCK_1)
+    var examSource by mutableStateOf(ExamSource.NATIONAL)
+    /** Usable supporting questions on device; 0 until the pack
+     * download lands (the setup banner shows progress/retry). */
+    var supportingCount by mutableStateOf(0)
+    val supportingReady: Boolean get() = supportingCount > 0
     // PAST_SESSION only: the chosen downloaded session, and
     // which part of it to sit (0 = the whole session, 1 / 2 =
     // one block alone).
@@ -92,11 +103,48 @@ internal class ExamSessionState(private val context: Context) {
         }
     }
 
+    /** Checks the supporting pack on device; when the student
+     * picks a supporting/mixed source and the pack is absent, its
+     * first download starts (PackDownloadManager — progress and
+     * retry live in the setup banner, exactly like the ECG strip
+     * pack). When present, a silent refresh picks up a republish. */
+    fun loadSupporting(scope: CoroutineScope) {
+        scope.launch {
+            val repo = sy.medpro.watani.data.WataniRepository(context)
+            val cached = repo.getParallelEnvelope()
+            supportingCount = cached?.usableQuestions()?.size ?: 0
+            if (cached != null) {
+                if (repo.refreshSectionIfStale(
+                        sy.medpro.watani.data.ParallelEnvelope.PACK_PATH
+                    )
+                ) {
+                    supportingCount =
+                        repo.getParallelEnvelope()?.usableQuestions()?.size ?: supportingCount
+                }
+            } else if (examSource != ExamSource.NATIONAL) {
+                sy.medpro.watani.data.PackDownloadManager.startDownload(
+                    context, sy.medpro.watani.data.ParallelEnvelope.PACK_PATH
+                )
+            }
+        }
+    }
+
+    fun chooseSource(source: ExamSource, scope: CoroutineScope) {
+        examSource = source
+        if (source != ExamSource.NATIONAL && !supportingReady) loadSupporting(scope)
+    }
+
     fun startExam(scope: CoroutineScope) {
-        if (buildingExam) return
-        if (examKind == ExamKind.PAST_SESSION && selectedSession == null) return
+        // A supporting/mixed sitting waits for its pack: starting
+        // on a silently national-only pool would mislabel the exam.
+        val blocked = buildingExam ||
+            (examKind == ExamKind.PAST_SESSION && selectedSession == null) ||
+            (examKind != ExamKind.PAST_SESSION &&
+                examSource != ExamSource.NATIONAL && !supportingReady)
+        if (blocked) return
         buildingExam = true
         val kind = examKind
+        val source = examSource
         val session = selectedSession
         val sessionBlock = if (pastSessionBlock == 0) null else pastSessionBlock
         // 1.2.71 B-1: the pool is built on
@@ -107,7 +155,7 @@ internal class ExamSessionState(private val context: Context) {
             val built = kotlinx.coroutines.withContext(
                 kotlinx.coroutines.Dispatchers.IO
             ) {
-                buildSitting(kind, session, sessionBlock)
+                buildSitting(kind, session, sessionBlock, source)
             }
             activeQuestions = built
             answers = emptyMap()
@@ -134,25 +182,31 @@ internal class ExamSessionState(private val context: Context) {
      * mixed 240 draw. When nothing is downloaded the five
      * built-in samples are served (the caller labels them).
      */
-    private fun buildSitting(
+    private suspend fun buildSitting(
         kind: ExamKind,
         session: String?,
-        sessionBlock: Int?
+        sessionBlock: Int?,
+        source: ExamSource
     ): List<ExamPoolQuestion> {
+        val candidates = if (kind == ExamKind.PAST_SESSION) {
+            emptyList()
+        } else {
+            candidatesForSource(context, source)
+        }
         return when (kind) {
+            ExamKind.BLOCK_1 -> buildExamQuestions(
+                candidates, ExamScope.BLOCK_1, ExamPoolBuilder.BLOCK_QUESTIONS
+            )
+            ExamKind.BLOCK_2 -> buildExamQuestions(
+                candidates, ExamScope.BLOCK_2, ExamPoolBuilder.BLOCK_QUESTIONS
+            )
+            ExamKind.FULL_EXAM -> buildFullExamQuestions(candidates)
             ExamKind.PAST_SESSION -> {
-                val name = session ?: return emptyList()
-                val served = buildSessionExam(context, name, sessionBlock)
+                val served = session?.let { buildSessionExam(context, it, sessionBlock) }
+                    ?: emptyList()
                 if (served.isNotEmpty()) served
                 else ExamPoolBuilder.fallbackExam(kotlin.random.Random.Default)
             }
-            ExamKind.BLOCK_1 -> buildExamQuestions(
-                context, ExamScope.BLOCK_1, ExamPoolBuilder.BLOCK_QUESTIONS
-            )
-            ExamKind.BLOCK_2 -> buildExamQuestions(
-                context, ExamScope.BLOCK_2, ExamPoolBuilder.BLOCK_QUESTIONS
-            )
-            ExamKind.FULL_EXAM -> buildFullExamQuestions(context)
         }
     }
 

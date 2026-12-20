@@ -122,6 +122,21 @@ object SectionCountChecks {
         return actualCount
     }
 
+    fun verifyParallelCount(jsonString: String, moshi: Moshi): Int {
+        // «الأسئلة الداعمة» pack (1.2.92): declared count vs actual
+        // usable questions — every question must carry stem, options,
+        // a valid key and an explanation, or the pack is rejected
+        // whole instead of serving a silently short pool.
+        val env = moshi.adapter(ParallelEnvelope::class.java).fromJson(jsonString)
+        val declaredCount = env?.count ?: 0
+        val actualCount = env?.usableQuestions()?.size ?: 0
+        check(env != null && actualCount > 0 && actualCount == declaredCount) {
+            "خطأ في تطابق عدد الأسئلة الداعمة الداخلي " +
+                "(المتوقع $declaredCount والفعلي $actualCount)"
+        }
+        return actualCount
+    }
+
     fun verifyProceduresCount(jsonString: String, moshi: Moshi): Int {
         // Build 1.2.6: the OSCE procedures pack is a BARE ARRAY of
         // procedures (no envelope, no declared count) — without this

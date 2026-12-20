@@ -19,6 +19,7 @@ enum class SectionFamily {
     OSCE,
     ECG,
     ECG_PTBXL,
+    PARALLEL_QUESTIONS,
     OSCE_PROCEDURES,
     DOSING_DRILLS,
     CONCEPTS,
@@ -170,20 +171,8 @@ object SectionVerification {
     /** The root self-loading packs, by exact file name (plus the
      * cases contains-check the historical branch order starts
      * with). Null when [path] is not one of them. */
-    private fun rootPackFamily(path: String): SectionFamily? = when {
-        path.contains("cases.json") || path == "cases_de.json" -> SectionFamily.CASES
-        path == "guide.json" -> SectionFamily.GUIDE
-        path == "ddx.json" -> SectionFamily.DDX
-        path == "auscultation.json" -> SectionFamily.AUSCULTATION
-        path == "osce.json" -> SectionFamily.OSCE
-        path == "ecg.json" -> SectionFamily.ECG
-        path == "ecg_ptbxl.json" -> SectionFamily.ECG_PTBXL
-        path == "osce_procedures.json" -> SectionFamily.OSCE_PROCEDURES
-        path == "dosing_drills.json" -> SectionFamily.DOSING_DRILLS
-        path == "concepts.json" -> SectionFamily.CONCEPTS
-        path == "reverse.json" -> SectionFamily.REVERSE
-        else -> null
-    }
+    private fun rootPackFamily(path: String): SectionFamily? =
+        rootPackFamilyA(path) ?: rootPackFamilyB(path)
 
     /** The prefix families: First Aid, the UWorld enrichment
      * files (build 1.2.64 — the 1.2.63 files classified UNKNOWN
@@ -254,6 +243,7 @@ private fun rootPackCountA(
     SectionFamily.OSCE -> SectionCountChecks.verifyOsceCount(jsonString, moshi)
     SectionFamily.ECG -> SectionCountChecks.verifyEcgCount(jsonString, moshi)
     SectionFamily.ECG_PTBXL -> SectionCountChecks.verifyPtbxlCount(jsonString, moshi)
+    SectionFamily.PARALLEL_QUESTIONS -> SectionCountChecks.verifyParallelCount(jsonString, moshi)
     else -> null
 }
 
@@ -292,3 +282,26 @@ private fun bankFamilyCount(
         "عائلة ملف غير معروفة لهذا القسم — أعد التحميل."
     )
 }
+
+/** Root-pack classification halves (file level, like the count
+ * dispatch halves, so the object stays under its function budget). */
+private fun rootPackFamilyA(path: String): SectionFamily? = when {
+    path.contains("cases.json") || path == "cases_de.json" -> SectionFamily.CASES
+    path == "guide.json" -> SectionFamily.GUIDE
+    path == "ddx.json" -> SectionFamily.DDX
+    path == "auscultation.json" -> SectionFamily.AUSCULTATION
+    path == "osce.json" -> SectionFamily.OSCE
+    path == "ecg.json" -> SectionFamily.ECG
+    else -> null
+}
+
+private fun rootPackFamilyB(path: String): SectionFamily? = when {
+    path == "ecg_ptbxl.json" -> SectionFamily.ECG_PTBXL
+    path == "parallel_questions.json" -> SectionFamily.PARALLEL_QUESTIONS
+    path == "osce_procedures.json" -> SectionFamily.OSCE_PROCEDURES
+    path == "dosing_drills.json" -> SectionFamily.DOSING_DRILLS
+    path == "concepts.json" -> SectionFamily.CONCEPTS
+    path == "reverse.json" -> SectionFamily.REVERSE
+    else -> null
+}
+

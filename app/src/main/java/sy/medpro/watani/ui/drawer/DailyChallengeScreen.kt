@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Whatshot
@@ -76,8 +78,12 @@ internal fun DailyChallengeContent(
     val options = safeOptionTexts(q.options)
     val correctIndices = getCorrectIndices(q, options)
     val correctIdx = correctIndices.firstOrNull() ?: 0
+    // 1.2.92: same defect class as the exam setup — a tall
+    // non-scrolling column pushed the submit button (and the
+    // result card after it) below the fold on short screens /
+    // large fonts. The whole challenge scrolls now.
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         DailyChallengeHeaderCard(subj = subj)

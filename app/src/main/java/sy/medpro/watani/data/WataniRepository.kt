@@ -496,6 +496,8 @@ class WataniRepository(context: Context) {
 
     suspend fun getPtbxlEnvelope(): PtbxlEnvelope? = pack.getPtbxlEnvelope()
 
+    suspend fun getParallelEnvelope(): ParallelEnvelope? = pack.getParallelEnvelope()
+
     suspend fun getBundledPtbxlEnvelope(): PtbxlEnvelope? = pack.getBundledPtbxlEnvelope()
 
     // ---------------- First Aid - Med Pro (firstaid/, 1.2.36) ----------------
