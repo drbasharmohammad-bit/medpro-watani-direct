@@ -64,6 +64,7 @@ enum class SectionFamily {
  * zero count. SectionFamilyGuardTest pins the classification of
  * every family the live manifest carries.
  */
+@Suppress("TooManyFunctions") // one verifier entry per section family
 object SectionVerification {
     // Wave5-C4: named constants (values byte-identical).
     private const val SHA256_HEX_PREFIX_LENGTH = 16

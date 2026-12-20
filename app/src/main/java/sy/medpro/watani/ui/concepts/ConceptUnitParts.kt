@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // one cohesive unit-screen parts file
+
 package sy.medpro.watani.ui.concepts
 
 import androidx.compose.foundation.BorderStroke
@@ -49,6 +51,13 @@ import sy.medpro.watani.data.safeOptionTexts
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.successInk
+
+
+/** Guide highlight paints: phrase yellow + badge pale yellow. */
+private val HighlightYellow = androidx.compose.ui.graphics.Color(0xFFFFEB3B)
+private val HighlightInk = androidx.compose.ui.graphics.Color(0xFF3E2723)
+private val HighlightBadgeYellow = androidx.compose.ui.graphics.Color(0xFFFFF59D)
+private val HighlightBadgeInk = androidx.compose.ui.graphics.Color(0xFF6D1B2E)
 
 /**
  * Self-test / diff-table / rich-text family of the concepts unit
@@ -245,6 +254,7 @@ internal fun ConceptBlockTitle(title: String, icon: androidx.compose.ui.graphics
     }
 }
 
+@Suppress("LongParameterList") // text style + highlight wiring, one call shape
 @Composable
 internal fun ConceptRichText(
     text: String,
@@ -300,6 +310,7 @@ internal fun ConceptRichText(
  * tapping the badge opens the first of its questions that is
  * actually in a downloaded bank (no dead tap otherwise).
  */
+@Suppress("LongParameterList") // mirrors ConceptRichText wiring
 @Composable
 private fun ConceptLineText(
     line: String,
@@ -353,8 +364,8 @@ internal fun conceptAnnotated(
         if (span.start > cursor) appendConceptSpans(line.substring(cursor, span.start), 0)
         withStyle(
             SpanStyle(
-                background = androidx.compose.ui.graphics.Color(0xFFFFEB3B),
-                color = androidx.compose.ui.graphics.Color(0xFF3E2723),
+                background = HighlightYellow,
+                color = HighlightInk,
                 fontWeight = FontWeight.Bold
             )
         ) { append(line.substring(span.start, span.end)) }
@@ -363,8 +374,8 @@ internal fun conceptAnnotated(
         pushStringAnnotation("conceptQid", qid)
         withStyle(
             SpanStyle(
-                background = androidx.compose.ui.graphics.Color(0xFFFFF59D),
-                color = androidx.compose.ui.graphics.Color(0xFF6D1B2E),
+                background = HighlightBadgeYellow,
+                color = HighlightBadgeInk,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp
             )

@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // pack DTOs + highlight helpers, one contract
+
 package sy.medpro.watani.data
 
 import com.squareup.moshi.Json

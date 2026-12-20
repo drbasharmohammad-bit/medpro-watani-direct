@@ -108,6 +108,7 @@ import sy.medpro.watani.ui.theme.brandInk
  * «new topics» badge/status and can never cancel or restart a
  * running pack download.
  */
+@Suppress("LongMethod") // cache-then-manifest load, one cohesive effect
 @Composable
 fun rememberConceptUnits(refreshKey: Int = 0, autoUpdate: Boolean = false): ConceptUnitsState {
     val context = LocalContext.current
@@ -178,7 +179,9 @@ fun rememberConceptUnits(refreshKey: Int = 0, autoUpdate: Boolean = false): Conc
             // the subjects screen; completedRuns reloads the pack).
             // Only the Library entry opts in — a quiz never starts
             // a 16MB download mid-exam. First install stays explicit.
-            if (autoUpdate && status.known && status.updateAvailable && state.hasPack) {
+            val shouldAutoUpdate = autoUpdate && status.known &&
+                status.updateAvailable && state.hasPack
+            if (shouldAutoUpdate) {
                 sy.medpro.watani.data.ConceptsPackManager.startDownload(context)
             }
             state = if (status.known) {
@@ -576,6 +579,7 @@ fun ConceptsImagesIncompleteCard(
     }
 }
 
+@Suppress("LongMethod", "LongParameterList") // one cohesive subjects screen
 @Composable
 fun ConceptsSubjectsScreen(
     units: List<ConceptUnitDto>,
