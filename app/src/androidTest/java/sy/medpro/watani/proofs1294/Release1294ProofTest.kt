@@ -220,7 +220,8 @@ composeRule.onNodeWithText("إنهاء والتصحيح").performClick()
         composeRule.onNodeWithText("الهضمية والكبد").performScrollTo()
             .assertIsDisplayed()
         shoot("1294_6_wizari_subjects.png")
-        composeRule.onNodeWithText("القلبية").performScrollTo().performClick()
+        composeRule.onAllNodesWithText("فتح القسم")[0].performScrollTo()
+            .performClick()
         composeRule.waitForIdle()
         assertTrue(
             "subject open: $openedSubject",
