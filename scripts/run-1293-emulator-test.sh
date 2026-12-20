@@ -51,6 +51,7 @@ adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/1293_7_simulato
 adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/1293_8_self_test_ordinary_screen.png screenshots_1293/1293_8_self_test_ordinary_screen.png 2>/dev/null || true
 adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/1293_9_audio_cases_no_flicker.png screenshots_1293/1293_9_audio_cases_no_flicker.png 2>/dev/null || true
 adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/1293_10_personal_files.png screenshots_1293/1293_10_personal_files.png 2>/dev/null || true
+adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/1293_11a_dashboard_reading_first.png screenshots_1293/1293_11a_dashboard_reading_first.png 2>/dev/null || true
 adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/1293_11_dashboard_dotted_pens.png screenshots_1293/1293_11_dashboard_dotted_pens.png 2>/dev/null || true
 adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/1293_12_dashboard_draw_hand_pan.png screenshots_1293/1293_12_dashboard_draw_hand_pan.png 2>/dev/null || true
 adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/1293_13_dashboard_page2_save.png screenshots_1293/1293_13_dashboard_page2_save.png 2>/dev/null || true

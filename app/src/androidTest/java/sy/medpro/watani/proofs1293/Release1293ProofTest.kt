@@ -472,35 +472,29 @@ class Release1293ProofTest {
 
     @Test
     fun wizariModelsSectionInNationalDawrat() {
+        // 1.2.94: «نماذج وزارية» is its own subject-divided
+        // section beside the universities — no dawra-list header.
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
-                FullDawraListScreen(
-                    state = FullDawraListState(
-                        inputs = emptyList(),
-                        loading = false,
-                        files = mapOf(
-                            "dawrat_sessions/نماذج وزارية.json" to
-                                ManifestFileEntry(
-                                    hash = "proof", size = 1024L,
-                                    count = 240, version = "proof"
-                                ),
-                            "dawrat_sessions/أيار 2026.json" to
-                                ManifestFileEntry(
-                                    hash = "proof", size = 1024L,
-                                    count = 240, version = "proof"
-                                )
-                        )
+                UniversityTabContent(
+                    files = mapOf(
+                        "dawrat_jami3at/نماذج وزارية/القلبية.json" to
+                            ManifestFileEntry(
+                                hash = "proof", size = 1024L,
+                                count = 42, version = "proof"
+                            ),
+                        "dawrat_jami3at/damascus/القلبية.json" to
+                            ManifestFileEntry(
+                                hash = "proof", size = 1024L,
+                                count = 10, version = "proof"
+                            )
                     ),
-                    onDawraClick = {},
-                    onBack = {}
+                    onOpenUniversity = { _, _ -> }
                 )
             }
         }
-        // Header + the model row itself both carry the name.
-        assertTrue(
-            composeRule.onAllNodesWithText("نماذج وزارية", substring = true)
-                .fetchSemanticsNodes().size >= 2
-        )
+        composeRule.onNodeWithText("نماذج وزارية").performScrollTo()
+            .assertIsDisplayed()
         shoot("1293_16_wizari_models.png")
     }
 
