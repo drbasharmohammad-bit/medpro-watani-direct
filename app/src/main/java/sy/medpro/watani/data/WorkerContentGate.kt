@@ -148,7 +148,13 @@ object WorkerContentGate {
     fun isFreeForSignedIn(context: Context, rel: String): Boolean {
         val nationalOpen = FreeNationalStore.isActive(context) &&
             FreeNationalWindow.isNationalBankPath(rel)
-        return isFreeForeverPath(rel) ||
+        // 1.2.93: the supporting pack is part of the national
+        // simulator for signed-in students — never gated on a
+        // locally-stale window/payment snapshot (owner's phone:
+        // its download failed although he was signed in). The
+        // gateway mirror serves it to signed-in students too.
+        return rel == "parallel_questions.json" ||
+            isFreeForeverPath(rel) ||
             FreeBankSubjects.isFreeBankPath(rel) ||
             PaymentModeStore.isFree(context) || nationalOpen
     }

@@ -182,6 +182,13 @@ class FirstAidRepository internal constructor(
 
         private val sharedFirstAidCache = EnvelopeCache<Any>()
 
+        /** 1.2.93 flicker fix: first-frame seed of a step index
+         * from the process parse cache (null until parsed once
+         * this process); the background load still validates. */
+        fun peekFirstAidIndex(step: Int): FirstAidIndexDto? =
+            sharedFirstAidCache.peek("firstaid/index_step$step.json")
+                as? FirstAidIndexDto
+
         internal val firstAidRefreshScope = kotlinx.coroutines.CoroutineScope(
             kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
         )

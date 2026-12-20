@@ -285,6 +285,20 @@ class WataniRepository(context: Context) {
          * file and the stale parse drops itself. */
         internal val sharedPackEnvelopeCache = EnvelopeCache<Any>()
 
+        /** 1.2.93 flicker fix: synchronous first-frame seeds
+         * from the process parse caches (null until the pack
+         * was parsed once this process). The screens' normal
+         * background loads still run and replace the seed with
+         * the stamp-validated value. */
+        fun peekGermanCases(): List<ClinicalCaseDto>? =
+            (sharedPackEnvelopeCache.peek("cases_de.json") as? CasesEnvelope)
+                ?.cases?.takeIf { it.isNotEmpty() }
+
+        fun peekConceptsUnits(): List<ConceptUnitDto>? =
+            sharedConceptsEnvelopeCache.peek("concepts.json")
+                ?.units?.filter { !it.id.isNullOrBlank() }
+                ?.takeIf { it.isNotEmpty() }
+
         // The First Aid load-path pieces this comment block used to
         // introduce moved with their domain to FirstAidRepository
         // (1.2.70 C2); the block itself travels with them.

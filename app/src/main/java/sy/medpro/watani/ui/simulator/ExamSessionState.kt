@@ -35,6 +35,12 @@ internal class ExamSessionState(private val context: Context) {
     var mode by mutableStateOf("SETUP") // SETUP, RUNNING, REPORT
     var examKind by mutableStateOf(ExamKind.BLOCK_1)
     var examSource by mutableStateOf(ExamSource.NATIONAL)
+    // 1.2.93 (owner's order — a varied simulator): the student
+    // picks the subject (null = all subjects of the chosen
+    // kind), the question type (examSource above) and the time
+    // (null = the real exam duration) before starting.
+    var selectedSubject by mutableStateOf<String?>(null)
+    var selectedMinutes by mutableStateOf<Int?>(null)
     /** Usable supporting questions on device; 0 until the pack
      * download lands (the setup banner shows progress/retry). */
     var supportingCount by mutableStateOf(0)
@@ -66,6 +72,9 @@ internal class ExamSessionState(private val context: Context) {
     // it runs the Start button shows its loading state instead of
     // freezing on the tap.
     var buildingExam by mutableStateOf(false)
+    /** Explicit start failure (timeout) shown in setup — the
+     * button never stays on «جارٍ تجهيز الأسئلة» forever. */
+    var startError by mutableStateOf<String?>(null)
 
     /** The real duration of the chosen kind, in minutes. */
     fun kindMinutes(): Int = when (examKind) {
@@ -75,6 +84,9 @@ internal class ExamSessionState(private val context: Context) {
             if (pastSessionBlock == 0) ExamPoolBuilder.FULL_EXAM_MINUTES
             else ExamPoolBuilder.BLOCK_MINUTES
     }
+
+    /** The sitting's minutes: the student's pick, else real. */
+    fun sittingMinutes(): Int = selectedMinutes ?: kindMinutes()
 
     /** The real question count of the chosen kind. */
     fun kindTarget(): Int = when (examKind) {
@@ -143,8 +155,10 @@ internal class ExamSessionState(private val context: Context) {
                 examSource != ExamSource.NATIONAL && !supportingReady)
         if (blocked) return
         buildingExam = true
+        startError = null
         val kind = examKind
         val source = examSource
+        val subject = if (kind == ExamKind.PAST_SESSION) null else selectedSubject
         val session = selectedSession
         val sessionBlock = if (pastSessionBlock == 0) null else pastSessionBlock
         // 1.2.71 B-1: the pool is built on
@@ -152,10 +166,24 @@ internal class ExamSessionState(private val context: Context) {
         // ready (the button shows the
         // loading state meanwhile).
         scope.launch {
-            val built = kotlinx.coroutines.withContext(
-                kotlinx.coroutines.Dispatchers.IO
+            // Explicit ceiling (1.2.93): from the candidates
+            // cache this is sub-second; if a cold parse ever
+            // hangs, the student gets a clear retry instead of
+            // a stuck «جارٍ تجهيز الأسئلة» button.
+            val built = kotlinx.coroutines.withTimeoutOrNull(
+                START_TIMEOUT_MS
             ) {
-                buildSitting(kind, session, sessionBlock, source)
+                kotlinx.coroutines.withContext(
+                    kotlinx.coroutines.Dispatchers.IO
+                ) {
+                    buildSitting(kind, session, sessionBlock, source, subject)
+                }
+            }
+            if (built == null) {
+                buildingExam = false
+                startError = "تأخر تجهيز الأسئلة — حاول البدء مجددًا، " +
+                    "وإن تكرر فأعد فتح المحاكاة."
+                return@launch
             }
             activeQuestions = built
             answers = emptyMap()
@@ -163,8 +191,17 @@ internal class ExamSessionState(private val context: Context) {
             flaggedQuestions = emptySet()
             currentIndex = 0
             buildingExam = false
-            timerMinutes = kindMinutes()
-            examTarget = kindTarget()
+            timerMinutes = sittingMinutes()
+            // A single-subject sitting serves what that subject
+            // holds — its target is the served count, never a
+            // false «incomplete exam» against the full 120/240.
+            examTarget = if (subject != null &&
+                built.firstOrNull()?.id?.startsWith("SAMPLE") != true
+            ) {
+                built.size
+            } else {
+                kindTarget()
+            }
             isSampleExam = built.firstOrNull()?.id?.startsWith("SAMPLE") == true
             mode = "RUNNING"
             // بوابة الأدوات (1.2.54): بدء امتحان
@@ -186,12 +223,31 @@ internal class ExamSessionState(private val context: Context) {
         kind: ExamKind,
         session: String?,
         sessionBlock: Int?,
-        source: ExamSource
+        source: ExamSource,
+        subject: String?
     ): List<ExamPoolQuestion> {
         val candidates = if (kind == ExamKind.PAST_SESSION) {
             emptyList()
         } else {
             candidatesForSource(context, source)
+        }
+        if (subject != null) {
+            // One subject only (1.2.93): the deduped usable pool
+            // of that subject alone, up to the kind's real size.
+            val wanted = ExamPoolBuilder.normalizeSubjectName(subject)
+            val pool = ExamPoolBuilder.buildPool(
+                candidates.filter {
+                    ExamPoolBuilder.normalizeSubjectName(it.specialty) == wanted
+                },
+                ExamScope.FULL_EXAM
+            )
+            return if (pool.isEmpty()) {
+                ExamPoolBuilder.fallbackExam(kotlin.random.Random.Default)
+            } else {
+                ExamPoolBuilder.takeExam(
+                    pool, kindTarget(), kotlin.random.Random.Default
+                )
+            }
         }
         return when (kind) {
             ExamKind.BLOCK_1 -> buildExamQuestions(
@@ -260,3 +316,6 @@ internal class ExamSessionState(private val context: Context) {
         }
     }
 }
+
+/** Ceiling for building one sitting (1.2.93). */
+private const val START_TIMEOUT_MS = 30_000L

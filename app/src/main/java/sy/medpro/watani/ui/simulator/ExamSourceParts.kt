@@ -26,7 +26,7 @@ import sy.medpro.watani.ui.theme.brandInk
 @Composable
 internal fun ExamSourceChips(state: ExamSessionState) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    Text("مصدر الأسئلة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    Text("نوع الأسئلة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     val sources = listOf(
         ExamSource.NATIONAL to "أسئلة الوطني",
         ExamSource.SUPPORTING to "أسئلة داعمة",
@@ -87,7 +87,9 @@ internal fun SupportingPackBanner(state: ExamSessionState) {
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                "تعذّر تنزيل الأسئلة الداعمة — تحقق من الاتصال وأعد المحاولة.",
+                "تعذّر تنزيل الأسئلة الداعمة" +
+                    (packState.errors[path]?.let { " — $it" }
+                        ?: " — تحقق من الاتصال وأعد المحاولة."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.error
             )

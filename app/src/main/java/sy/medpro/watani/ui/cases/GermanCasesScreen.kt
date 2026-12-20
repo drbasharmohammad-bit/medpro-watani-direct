@@ -97,7 +97,9 @@ private class GermanCasesState {
 // Catch convention: T13 documented keep — same visible-error reload pattern as T9.
 @Suppress("TooGenericExceptionCaught")
 private suspend fun reloadGermanCases(state: GermanCasesState, context: android.content.Context) {
-    state.isLoading = true
+    // 1.2.93: a refresh over already-shown cases never swaps
+    // the list for the skeleton (the visible blink).
+    if (state.cases.isEmpty()) state.isLoading = true
     state.errorMessage = null
     try {
         val repo = WataniRepository(context)
@@ -141,7 +143,17 @@ fun GermanCasesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state = remember {
-        GermanCasesState().also { it.activated = WorkerActivationApi.isActivated(context) }
+        GermanCasesState().also {
+            it.activated = WorkerActivationApi.isActivated(context)
+            // 1.2.93 flicker fix: seed from the process parse
+            // cache so a repeat entry renders the list on the
+            // first frame — no skeleton blink. The background
+            // load below still validates and refreshes.
+            WataniRepository.peekGermanCases()?.let { cached ->
+                it.cases = cached
+                it.isLoading = false
+            }
+        }
     }
 
     // ---- Unified activation gate (same pattern as FirstAidSectionScreen) ----

@@ -402,7 +402,9 @@ internal data class QuestionCardBodyData(
     val figureRepo: WataniRepository,
     // 1.2.74: null hides the report + voice-note buttons (1.2.76:
     // also the written note + bookmark).
-    val feedback: QuestionFeedbackContext? = null
+    val feedback: QuestionFeedbackContext? = null,
+    val solutionHidden: Boolean = false,
+    val allowChangeAnswer: Boolean = false
 )
 
 @Composable
@@ -446,7 +448,11 @@ internal fun QuestionCardBody(
         QuestionStemBlock(question.text ?: "", data.highlightKeywords, data.figureRepo, data.enrichment)
         QuestionOptionsColumn(
             options = data.options,
-            state = QuestionOptionState(data.selectedOption, data.correctIndices, data.isAnswered, data.ruledOutIndices, data.girl, data.dark),
+            state = QuestionOptionState(
+                data.selectedOption, data.correctIndices,
+                data.isAnswered, data.ruledOutIndices, data.girl,
+                data.dark, data.solutionHidden, data.allowChangeAnswer
+            ),
             enrichment = data.enrichment,
             callbacks = optionCallbacks
         )
@@ -455,7 +461,7 @@ internal fun QuestionCardBody(
     QuestionConceptLink(data.conceptUnitId, onOpenConceptUnit)
 
     AnimatedVisibility(
-        visible = data.isAnswered,
+        visible = data.isAnswered && !data.solutionHidden,
         enter = expandVertically(animationSpec = tween(EXPLANATION_EXPAND_MS)) + fadeIn(),
         exit = shrinkVertically(animationSpec = tween(EXPLANATION_COLLAPSE_MS)) + fadeOut()
     ) {

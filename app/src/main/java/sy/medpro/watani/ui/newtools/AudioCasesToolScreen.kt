@@ -82,8 +82,22 @@ fun AudioCasesToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     val context = LocalContext.current
     val theme = appToolTheme()
     val repository = remember { ToolsContentRepository(context) }
-    var cases by remember { mutableStateOf<List<ToolCaseDto>>(emptyList()) }
-    var syncing by remember { mutableStateOf(true) }
+    // 1.2.93 flicker fix: seed from the process cache so a
+    // repeat entry shows the cases on the first frame; the
+    // sync banner only appears when there is nothing to show
+    // yet (a background refresh over a shown list never
+    // shifts the layout).
+    var cases by remember {
+        mutableStateOf(
+            // Cache hit on repeat entry; on the very first entry
+            // the local bundle parse the screen always paid is
+            // paid BEFORE the first frame instead of behind an
+            // empty one — content at once, never a blink.
+            repository.peekLocalCases(NewToolKind.AUDIO_CASES)
+                ?: repository.listLocalCases(NewToolKind.AUDIO_CASES)
+        )
+    }
+    var syncing by remember { mutableStateOf(cases.isEmpty()) }
     var syncError by remember { mutableStateOf<String?>(null) }
     var progressDone by remember { mutableIntStateOf(0) }
     var progressTotal by remember { mutableIntStateOf(0) }
@@ -95,7 +109,7 @@ fun AudioCasesToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
 
     fun refresh() {
         scope.launch {
-            syncing = true
+            if (cases.isEmpty()) syncing = true
             downloadComplete = false
             val result = repository.sync(NewToolKind.AUDIO_CASES) { done, total ->
                 progressDone = done
@@ -115,10 +129,7 @@ fun AudioCasesToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
         }
     }
 
-    LaunchedEffect(Unit) {
-        cases = repository.listLocalCases(NewToolKind.AUDIO_CASES)
-        refresh()
-    }
+    LaunchedEffect(Unit) { refresh() }
     // Leaving the tool releases every cached player.
     DisposableEffect(Unit) {
         onDispose { sessions.values.forEach { it.onExitCase() } }

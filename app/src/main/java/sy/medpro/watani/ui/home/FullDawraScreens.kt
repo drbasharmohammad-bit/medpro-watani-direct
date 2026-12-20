@@ -27,7 +27,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -176,13 +178,22 @@ private fun FullDawraLockBadge() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@Suppress("LongMethod") // one cohesive list layout
 fun FullDawraListScreen(
     state: FullDawraListState,
     onDawraClick: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    // 1.2.93: pull-to-refresh refetches the manifest/data.
+    onRefresh: () -> Unit = {}
 ) {
     val dawrat = remember(state.inputs, state.fileInputs, state.files) {
         mergeDawraInfos(listDawrat(state.inputs), listDawrat(state.fileInputs), manifestDawraCounts(state.files))
+    }
+    var isRefreshing by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    androidx.compose.runtime.LaunchedEffect(state.refreshing) {
+        if (!state.refreshing) isRefreshing = false
     }
     Scaffold(
         topBar = {
@@ -191,31 +202,69 @@ fun FullDawraListScreen(
             }
         }
     ) { padding ->
-        Box(
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = { isRefreshing = true; onRefresh() },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .background(libScreenBackground())
-                .padding(16.dp)
         ) {
-            CenteredContent(maxWidth = 720.dp) {
-            when {
-                state.loading && dawrat.isEmpty() -> DawraListLoading()
-                dawrat.isEmpty() -> DawraListEmpty(inputsEmpty = state.inputs.isEmpty())
-                else -> {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        item {
-                            DawraListHero(totalQuestions = dawrat.sumOf { it.totalQuestions })
-                        }
-                        item {
-                            DawraListHeader()
-                        }
-                        items(dawrat) { dawra ->
-                            DawraListRow(dawra = dawra, onClick = { onDawraClick(dawra.name) })
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp)
+            ) {
+                CenteredContent(maxWidth = 720.dp) {
+                    when {
+                        state.loading && dawrat.isEmpty() -> DawraListLoading()
+                        dawrat.isEmpty() -> DawraListEmpty(inputsEmpty = state.inputs.isEmpty())
+                        else -> {
+                            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                item {
+                                    DawraListHero(totalQuestions = dawrat.sumOf { it.totalQuestions })
+                                }
+                                item {
+                                    DawraListHeader()
+                                }
+                                // «نماذج وزارية» (owner's order): ministry
+                                // model exams live as standalone files
+                                // dawrat_sessions/نموذج وزاري ….json and
+                                // group under their own header here.
+                                val wizari = dawrat.filter {
+                                    (it.name.startsWith("نموذج وزاري") || it.name.startsWith("نماذج وزارية"))
+                                }
+                                val regular = dawrat.filter {
+                                    !(it.name.startsWith("نموذج وزاري") || it.name.startsWith("نماذج وزارية"))
+                                }
+                                item {
+                                    Text(
+                                        "نماذج وزارية",
+                                        fontFamily = NotoKufiFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 17.sp,
+                                        color = libHeading()
+                                    )
+                                }
+                                if (wizari.isEmpty()) {
+                                    item {
+                                        Text(
+                                            "نماذج وزارية محلولة ومشروحة — تظهر هنا فور تجهيزها.",
+                                            fontSize = 13.sp,
+                                            color = libMuted()
+                                        )
+                                    }
+                                }
+                                items(wizari) { dawra ->
+                                    DawraListRow(dawra = dawra, onClick = { onDawraClick(dawra.name) })
+                                }
+                                items(regular) { dawra ->
+                                    DawraListRow(dawra = dawra, onClick = { onDawraClick(dawra.name) })
+                                }
+                            }
                         }
                     }
                 }
-            }
             }
         }
     }
@@ -223,11 +272,14 @@ fun FullDawraListScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@Suppress("LongMethod") // one cohesive screen layout
 fun FullDawraDetailScreen(
     state: FullDawraDetailState,
     onDownloadSection: (String, ManifestFileEntry) -> Unit,
     onStart: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    // 1.2.93: pull-to-refresh refetches the manifest/data.
+    onRefresh: () -> Unit = {}
 ) {
     // Coverage is computed from the manifest vs the local registry:
     // a subject is «missing» only when its shard is not on the
@@ -241,6 +293,40 @@ fun FullDawraDetailScreen(
         bundleProgressByPath = state.bundleProgressByPath
     )
 
+    // 1.2.93 auto-download (owner's order): opening the dawra
+    // starts its complete-questions download by itself, once.
+    // A failure does NOT loop — it lands on the explicit retry
+    // card; the retry tap is the student's own step.
+    val sessionPath = coverage.session.sessionPath
+    val sessionEntry = coverage.session.sessionEntry
+    val sessionDownloaded = coverage.session.sessionDownloaded
+    val sessionDownloading = state.downloadingPaths.contains(sessionPath)
+    var autoAttempted by androidx.compose.runtime.saveable.rememberSaveable(state.dawraName) {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    var autoFailed by androidx.compose.runtime.saveable.rememberSaveable(state.dawraName) {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    androidx.compose.runtime.LaunchedEffect(sessionPath, sessionEntry, sessionDownloaded) {
+        if (sessionEntry != null && !sessionDownloaded && !autoAttempted) {
+            autoAttempted = true
+            onDownloadSection(sessionPath, sessionEntry)
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(sessionDownloading, sessionDownloaded, state.downloadError, autoAttempted) {
+        if (sessionDownloaded) {
+            autoFailed = false
+        } else if (autoAttempted && !sessionDownloading && state.downloadError != null) {
+            autoFailed = true
+        }
+    }
+    var isRefreshing by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    androidx.compose.runtime.LaunchedEffect(state.refreshing) {
+        if (!state.refreshing) isRefreshing = false
+    }
+
     Scaffold(
         topBar = {
             SlimSubBar(onBack = onBack, containerColor = MaterialTheme.colorScheme.primary) {
@@ -248,26 +334,42 @@ fun FullDawraDetailScreen(
             }
         }
     ) { padding ->
-        CenteredContent(maxWidth = 720.dp) {
-        LazyColumn(
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = { isRefreshing = true; onRefresh() },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .background(libScreenBackground())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            dawraDetailItems(
-                coverage = coverage,
-                downloads = downloads,
-                files = state.files,
-                dawraName = state.dawraName,
-                callbacks = DawraDetailCallbacks(
-                    onDownloadSection = onDownloadSection,
-                    onStart = onStart
-                )
-            )
-        }
+            CenteredContent(maxWidth = 720.dp) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    dawraDetailItems(
+                        coverage = coverage,
+                        downloads = downloads,
+                        files = state.files,
+                        dawraName = state.dawraName,
+                        callbacks = DawraDetailCallbacks(
+                            onDownloadSection = onDownloadSection,
+                            onStart = onStart,
+                            onRetryDownload = {
+                                autoFailed = false
+                                sessionEntry?.let { onDownloadSection(sessionPath, it) }
+                            }
+                        ),
+                        autoDownloadError = if (autoFailed) {
+                            state.downloadError ?: "تحقق من الاتصال وحاول مجددًا."
+                        } else {
+                            null
+                        }
+                    )
+                }
+            }
         }
     }
 }

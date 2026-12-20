@@ -101,6 +101,10 @@ internal fun ExamModeContent(state: ExamSessionState, padding: PaddingValues) {
 @Composable
 internal fun ExamSetupColumn(state: ExamSessionState, modifier: Modifier = Modifier) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val setupContext = androidx.compose.ui.platform.LocalContext.current
+    // 1.2.93: parse the candidates in the background while the
+    // student picks — Start then begins from memory at once.
+    LaunchedEffect(Unit) { ExamCandidatesCache.prewarm(setupContext) }
     Column(modifier = modifier) {
         Column(
             modifier = Modifier
@@ -118,6 +122,14 @@ internal fun ExamSetupColumn(state: ExamSessionState, modifier: Modifier = Modif
                 .background(MaterialTheme.colorScheme.background)
                 .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp)
         ) {
+            state.startError?.let { error ->
+                Text(
+                    error,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
             ExamStartButton(state = state, onStart = { state.startExam(scope) })
         }
     }
@@ -158,10 +170,16 @@ internal fun ExamSetupCard(state: ExamSessionState) {
             Text("تخصيص جلسة المحاكاة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             ExamKindChips(state = state)
             if (state.examKind != ExamKind.PAST_SESSION) {
+                // Source and time first (visible at once); the
+                // 27-subject picker last so it never pushes the
+                // question-type choice below the fold.
                 ExamSourceChips(state = state)
                 SupportingPackBanner(state = state)
             }
-            ExamDurationInfo(state = state)
+            ExamTimeChips(state = state)
+            if (state.examKind != ExamKind.PAST_SESSION) {
+                ExamSubjectChips(state = state)
+            }
             if (state.examKind == ExamKind.PAST_SESSION) {
                 ExamSessionPicker(state = state)
             }
@@ -204,27 +222,6 @@ internal fun ExamKindChips(state: ExamSessionState) {
             ExamKind.FULL_EXAM -> "240 سؤالاً • 4 ساعات — الكتلتان معاً"
             ExamKind.PAST_SESSION -> "جلسة سابقة كاملة بأسئلتها الحقيقية وترتيبها"
         },
-        fontSize = 12.sp,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
-    )
-}
-
-/** The real timing (1.2.78): the timer is the exam's real
- * duration, never a 10/15/30-minute pick — the old chips
- * were the fake part of the simulation. */
-@Composable
-internal fun ExamDurationInfo(state: ExamSessionState) {
-    Text("الزمن الحقيقي للجلسة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-    val minutes = state.kindMinutes()
-    val hours = minutes / SECONDS_PER_MINUTE
-    Text(
-        if (hours > 1) "$hours ساعات ($minutes دقيقة)" else "$minutes دقيقة",
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        color = brandInk()
-    )
-    Text(
-        "الصيغة الحقيقية: كتلتان، كل كتلة 120 سؤالاً في ساعتين، والنجاح 60% في كل كتلة.",
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
     )

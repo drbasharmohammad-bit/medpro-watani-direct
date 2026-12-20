@@ -1,3 +1,5 @@
+@file:Suppress("ThrowsCount", "UseCheckOrError") // retry loop rethrows real reasons
+
 package sy.medpro.watani.data
 
 import android.content.Context
@@ -21,7 +23,10 @@ data class PackDownloadState(
     val downloading: Set<String> = emptySet(),
     val progress: Map<String, Float> = emptyMap(),
     val failed: Set<String> = emptySet(),
-    val completedRuns: Map<String, Int> = emptyMap()
+    val completedRuns: Map<String, Int> = emptyMap(),
+    /** Last real failure reason per path (1.2.93) — banners
+     * show it instead of a generic «check your connection». */
+    val errors: Map<String, String> = emptyMap()
 )
 
 /**
@@ -68,14 +73,38 @@ object PackDownloadManager {
             // downloadSection already report their own failures as
             // Result; anything escaping them (construction, IO) is
             // simply this pack's failure mark.
-            val ok = runCatching {
-                val repo = WataniRepository(appContext)
-                val entry = repo.fetchManifest().getOrNull()?.files?.get(path)
-                entry != null && repo.downloadSection(path, entry) { p ->
-                    markProgress(path, p)
-                }.isSuccess
-            }.getOrDefault(false)
-            markFinished(path, ok)
+            // 1.2.93 (owner's phone: supporting pack failed
+            // with a generic message): retry the whole fetch
+            // up to 3 times with backoff — a transient gateway/
+            // network failure no longer ends the download —
+            // and keep the REAL last reason for the banner.
+            var lastError: String? = null
+            var ok = false
+            for (attempt in 1..MAX_ATTEMPTS) {
+                val result = runCatching {
+                    val repo = WataniRepository(appContext)
+                    val entry = repo.fetchManifest()
+                        .getOrElse { throw it }?.files?.get(path)
+                        ?: throw IllegalStateException(
+                            "الحزمة غير موجودة في فهرس المحتوى"
+                        )
+                    repo.downloadSection(path, entry) { p ->
+                        markProgress(path, p)
+                    }.getOrElse { throw it }
+                }
+                if (result.isSuccess) {
+                    ok = true
+                    break
+                }
+                lastError = result.exceptionOrNull()?.message
+                    ?.takeIf { it.isNotBlank() }
+                if (attempt < MAX_ATTEMPTS) {
+                    kotlinx.coroutines.delay(
+                        RETRY_BACKOFF_MS * attempt
+                    )
+                }
+            }
+            markFinished(path, ok, lastError)
         }
     }
 
@@ -103,12 +132,17 @@ object PackDownloadManager {
     /** Settles [path]'s download: success bumps its completedRuns
      * (the screens' reload trigger) and clears the failure mark;
      * failure marks it failed and leaves completedRuns untouched. */
-    internal fun markFinished(path: String, success: Boolean) {
+    internal fun markFinished(path: String, success: Boolean, error: String? = null) {
         _state.update { st ->
             st.copy(
                 downloading = st.downloading - path,
                 progress = st.progress - path,
                 failed = if (success) st.failed - path else st.failed + path,
+                errors = if (success || error == null) {
+                    st.errors - path
+                } else {
+                    st.errors + (path to error)
+                },
                 completedRuns = if (success) {
                     st.completedRuns + (path to ((st.completedRuns[path] ?: 0) + 1))
                 } else {
@@ -122,4 +156,7 @@ object PackDownloadManager {
     internal fun resetForTest() {
         _state.value = PackDownloadState()
     }
+
+    private const val MAX_ATTEMPTS = 3
+    private const val RETRY_BACKOFF_MS = 2_000L
 }

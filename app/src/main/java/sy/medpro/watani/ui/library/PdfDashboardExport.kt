@@ -207,7 +207,8 @@ internal object PdfDashboardExport {
         pageH: Float
     ) {
         paint.color = stroke.colorArgb
-        paint.alpha = 255
+        // Keep the stroke's own alpha (pencil is soft/translucent).
+        paint.alpha = Color.alpha(stroke.colorArgb)
         if (stroke.points.size == 1) {
             val p = stroke.points.first()
             paint.style = Paint.Style.FILL

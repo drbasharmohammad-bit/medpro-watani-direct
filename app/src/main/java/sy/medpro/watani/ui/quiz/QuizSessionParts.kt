@@ -55,6 +55,7 @@ internal class QuizAnswerStates(
     val order: MutableState<List<Int>?>
 )
 
+@Suppress("LongParameterList") // the session's UI state bundle
 internal class QuizUiStates(
     val timer: MutableState<Int>,
     val highlight: MutableState<Boolean>,
@@ -66,7 +67,10 @@ internal class QuizUiStates(
     // QuizProgress.lastQuestionKey). The scroll effect below
     // keeps it current; the persist effect saves it with the
     // answers, so one record carries the whole sitting.
-    val position: MutableState<String?>
+    val position: MutableState<String?>,
+    // 1.2.93 «اختبر نفسك»: full-dawra self-test mode — while ON
+    // the solution/explanation stay hidden after answering.
+    val selfTest: MutableState<Boolean>
 )
 
 internal class QuizDerivedKeys(
@@ -99,6 +103,7 @@ internal class QuizSessionState(
     var progressRestored by ui.restored
     var showResetConfirm by ui.reset
     var lastVisibleQuestionKey by ui.position
+    var selfTestMode by ui.selfTest
 }
 
 @Composable
@@ -106,7 +111,9 @@ internal fun rememberQuizSessionState(
     questions: List<QuestionDto>,
     sourcePath: String?,
     subjectName: String?,
-    title: String
+    title: String,
+    // 1.2.93: «اختبر نفسك» is offered on every question screen.
+    selfTestAvailable: Boolean = false
 ): QuizSessionState {
     val context = androidx.compose.ui.platform.LocalContext.current
     // «ادرس مع ميد برو» (1.2.13): the downloaded concepts pack, if
@@ -136,17 +143,22 @@ internal fun rememberQuizSessionState(
     val orderState = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<List<Int>?>(null) }
     val resetState = remember { mutableStateOf(false) }
     val positionState = remember { mutableStateOf<String?>(null) }
+    // 1.2.93: the saved student choice (default ON the first
+    // time) decides the full-dawra sitting's opening state.
+    val selfTestState = remember {
+        mutableStateOf(selfTestAvailable && SelfTestModePrefs.isEnabled(context))
+    }
     val derived = rememberQuizDerived(
         questions,
         QuizAnswerStates(answersState, ruledOutState, timesState, orderState),
-        QuizUiStates(timerState, highlightState, referenceState, restoredState, resetState, positionState),
+        QuizUiStates(timerState, highlightState, referenceState, restoredState, resetState, positionState, selfTestState),
         QuizSourceMeta(sourcePath, subjectName, title)
     )
     val listState = rememberLazyListState()
     return QuizSessionState(
         core = QuizSessionCore(context, scope, recordMutex, conceptState, listState),
         answers = QuizAnswerStates(answersState, ruledOutState, timesState, orderState),
-        ui = QuizUiStates(timerState, highlightState, referenceState, restoredState, resetState, positionState),
+        ui = QuizUiStates(timerState, highlightState, referenceState, restoredState, resetState, positionState, selfTestState),
         keys = derived.first,
         stats = derived.second
     )

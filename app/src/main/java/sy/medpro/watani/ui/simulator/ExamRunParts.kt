@@ -7,39 +7,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.StrikethroughS
-import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.ui.theme.MaroonPrimary
@@ -96,62 +83,28 @@ internal fun ExamQuestionNavRow(state: ExamSessionState) {
     }
 }
 
+/**
+ * The question inside the sitting (1.2.93, owner's order):
+ * the SAME normal question card the student sees everywhere
+ * else ([sy.medpro.watani.ui.quiz.QuestionCard]) — no parallel
+ * exam-only question UI. The solution stays hidden for the
+ * whole sitting (solutionHidden) and the answer may be changed
+ * before submitting (allowChangeAnswer); the flag chip and the
+ * question navigator are session chrome around the card.
+ */
 @Composable
+@Suppress("LongMethod") // flag row + the normal card, one unit
 internal fun androidx.compose.foundation.layout.ColumnScope.ExamQuestionCard(state: ExamSessionState, q: ExamPoolQuestion) {
     val selectedOpt = state.answers[state.currentIndex]
     val ruledOutSet = state.ruledOut[state.currentIndex] ?: emptySet()
     val isFlagged = state.flaggedQuestions.contains(state.currentIndex)
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxWidth()
-    ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            item {
-                ExamQuestionHeader(
-                    q = q,
-                    isFlagged = isFlagged,
-                    onToggleFlag = {
-                        state.flaggedQuestions =
-                            if (isFlagged) state.flaggedQuestions - state.currentIndex
-                            else state.flaggedQuestions + state.currentIndex
-                    }
-                )
-            }
-
-            itemsIndexed(q.options) { optIdx, optText ->
-                ExamOptionSurface(
-                    optText = optText,
-                    isSel = selectedOpt == optIdx,
-                    isRule = ruledOutSet.contains(optIdx),
-                    onSelect = {
-                        state.answers = state.answers.toMutableMap().apply { put(state.currentIndex, optIdx) }
-                    },
-                    onToggleRule = {
-                        val isRule = ruledOutSet.contains(optIdx)
-                        val nextSet = if (isRule) ruledOutSet - optIdx else ruledOutSet + optIdx
-                        state.ruledOut = state.ruledOut.toMutableMap().apply { put(state.currentIndex, nextSet) }
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ExamQuestionHeader(q: ExamPoolQuestion, isFlagged: Boolean, onToggleFlag: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Session chrome only: the question's subject, as the
+        // sitting always showed it; the card itself is normal.
         Surface(color = brandInk().copy(alpha = 0.12f), shape = RoundedCornerShape(6.dp)) {
             Text(
                 q.specialty,
@@ -162,59 +115,69 @@ internal fun ExamQuestionHeader(q: ExamPoolQuestion, isFlagged: Boolean, onToggl
             )
         }
         AssistChip(
-            onClick = onToggleFlag,
+            onClick = {
+                state.flaggedQuestions =
+                    if (isFlagged) state.flaggedQuestions - state.currentIndex
+                    else state.flaggedQuestions + state.currentIndex
+            },
             label = { Text(if (isFlagged) "مُعلّم للمراجعة ★" else "تعليم السؤال", fontSize = 11.sp) }
         )
     }
     Spacer(modifier = Modifier.height(8.dp))
-    Text(q.stem, fontSize = 16.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium)
-    Spacer(modifier = Modifier.height(8.dp))
-}
-
-@Composable
-internal fun ExamOptionSurface(
-    optText: String,
-    isSel: Boolean,
-    isRule: Boolean,
-    onSelect: () -> Unit,
-    onToggleRule: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (isSel) brandInk().copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.5.dp, if (isSel) brandInk() else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+    LazyColumn(
         modifier = Modifier
+            .weight(1f)
             .fillMaxWidth()
-            .alpha(if (isRule) RULED_OUT_ALPHA else 1f)
-            .clickable { onSelect() }
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RadioButton(selected = isSel, onClick = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = optText,
-                modifier = Modifier.weight(1f),
-                fontSize = 14.sp,
-                style = LocalTextStyle.current.copy(
-                    textDecoration = if (isRule) TextDecoration.LineThrough else TextDecoration.None
-                )
+        item {
+            sy.medpro.watani.ui.quiz.QuestionCard(
+                questionNumber = state.currentIndex + 1,
+                question = examPoolQuestionDto(q),
+                options = q.options,
+                selectedOption = selectedOpt,
+                correctIndices = listOf(q.correctIndex),
+                isAnswered = selectedOpt != null,
+                ruledOutIndices = ruledOutSet,
+                subjectLabel = q.specialty,
+                solutionHidden = true,
+                allowChangeAnswer = true,
+                onToggleRuleOut = { optIdx ->
+                    val nextSet = if (ruledOutSet.contains(optIdx)) {
+                        ruledOutSet - optIdx
+                    } else {
+                        ruledOutSet + optIdx
+                    }
+                    state.ruledOut = state.ruledOut.toMutableMap().apply {
+                        put(state.currentIndex, nextSet)
+                    }
+                },
+                onOptionSelected = { optIdx ->
+                    state.answers = state.answers.toMutableMap().apply {
+                        put(state.currentIndex, optIdx)
+                    }
+                }
             )
-            IconButton(
-                onClick = onToggleRule,
-                modifier = Modifier.size(30.dp)
-            ) {
-                Icon(
-                    imageVector = if (isRule) Icons.Default.Undo else Icons.Default.StrikethroughS,
-                    contentDescription = "شطب",
-                    modifier = Modifier.size(18.dp)
-                )
-            }
         }
     }
 }
+
+/** The pool question as the normal card's DTO — stem, options
+ * and explanation verbatim; nothing is reworded for the exam. */
+internal fun examPoolQuestionDto(q: ExamPoolQuestion): sy.medpro.watani.data.QuestionDto =
+    sy.medpro.watani.data.QuestionDto(
+        id = q.id,
+        text = q.stem,
+        options = q.options,
+        optionLabels = null,
+        correct = q.correctIndex,
+        correctIndices = null,
+        explanation = q.explanation.ifBlank { null },
+        years = null,
+        source = null,
+        session = null,
+        topics = null,
+        free = null
+    )
 
 @Composable
 internal fun ExamNavButtons(state: ExamSessionState) {

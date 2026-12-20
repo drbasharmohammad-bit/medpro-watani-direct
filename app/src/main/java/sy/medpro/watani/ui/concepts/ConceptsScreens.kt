@@ -119,7 +119,19 @@ fun rememberConceptUnits(refreshKey: Int = 0): ConceptUnitsState {
     // per process, not once per screen).
     var state by remember {
         mutableStateOf(
-            WataniRepository.conceptsInstalledSummary(context)?.let { summary ->
+            // 1.2.93 delay fix: when the pack was already parsed
+            // this process, seed the FULL unit list on the first
+            // frame (subjects/topics render at once); otherwise
+            // the persisted summary seeds the counts as before.
+            WataniRepository.peekConceptsUnits()?.let { units ->
+                ConceptUnitsState(
+                    units = units,
+                    loaded = true,
+                    cacheLoadFinished = true,
+                    unitCount = units.size,
+                    subjectCount = groupConceptsBySubject(units).size
+                )
+            } ?: WataniRepository.conceptsInstalledSummary(context)?.let { summary ->
                 ConceptUnitsState(
                     loaded = true,
                     unitCount = summary.unitCount,

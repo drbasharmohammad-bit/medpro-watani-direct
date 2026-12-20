@@ -207,6 +207,9 @@ internal fun QuizStatsHeader(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
+            // 1.2.93 «اختبر نفسك»: the switch sits at the very top
+            // of every question screen.
+            SelfTestToggleRow(session)
             QuizTimerRow(session)
             Spacer(modifier = Modifier.height(10.dp))
             QuizProgressRow(session, totalQuestions)
@@ -262,7 +265,11 @@ internal fun QuizProgressRow(session: QuizSessionState, totalQuestions: Int) {
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            "الدقة: ${session.stats.accuracyPercent}% (${session.keys.score} صحيحة)",
+            if (session.selfTestMode) {
+                "الدقة مخفية بوضع اختبر نفسك"
+            } else {
+                "الدقة: ${session.stats.accuracyPercent}% (${session.keys.score} صحيحة)"
+            },
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
             fontSize = 13.sp,
             color = if (session.stats.accuracyPercent >= 60) successInk() else brandInk()
@@ -496,7 +503,8 @@ internal fun QuizQuestionList(
                 DawraResultsCard(
                     sections = args.sections,
                     questions = args.questions,
-                    selectedAnswers = session.selectedAnswers
+                    selectedAnswers = session.selectedAnswers,
+                    solutionHidden = session.selfTestMode
                 )
             }
         }

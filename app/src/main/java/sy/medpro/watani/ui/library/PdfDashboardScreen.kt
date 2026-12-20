@@ -1,15 +1,17 @@
-@file:Suppress("MagicNumber", "LongParameterList", "LongMethod", "CyclomaticComplexMethod") // layout/geometry literals of the dashboard
+@file:Suppress(
+    "MagicNumber", "LongParameterList", "LongMethod",
+    "CyclomaticComplexMethod", "TooGenericExceptionCaught",
+    "SwallowedException"
+) // dashboard layout/geometry literals
 
 package sy.medpro.watani.ui.library
 
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +20,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,27 +34,15 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -78,26 +69,23 @@ import java.io.File
  */
 
 private val DashPaper = Color(0xFFFBF6EC)
-private val DashDot = Color(0xFFD8C9A8)
-private val DashInkColors = listOf(
+internal val DashInkColors = listOf(
     Color(0xFF5E1224), Color(0xFF1D4ED8), Color(0xFF15803D),
     Color(0xFFDC2626), Color(0xFF111111), Color(0xFFC2A059)
 )
-private val DashWidths = listOf(0.0022f, 0.004f, 0.007f)
-private const val HIGHLIGHT_WIDTH_FRAC = 0.028f
-private const val UNDERLINE_WIDTH_FRAC = 0.0035f
-private const val ERASER_RADIUS_FRAC = 0.03f
-private const val SPACE_MIN_GAP = 0.03f
-private const val DOT_STEP_PX = 34f
-private const val DOT_RADIUS_PX = 2.2f
+internal val DashWidths = listOf(0.0022f, 0.004f, 0.007f)
 
 internal class DashEditState {
     var tool by mutableStateOf(DashTool.PEN)
+    var penType by mutableStateOf(DashPenType.FOUNTAIN)
     var color by mutableStateOf(DashInkColors.first())
     var widthFrac by mutableStateOf(DashWidths[1])
     var fingerprint by mutableStateOf<String?>(null)
     var transform by mutableStateOf(DashTransform())
     var live by mutableStateOf<DashStroke?>(null)
+    var liveTick by mutableStateOf(0)
+    var paperStyle by mutableStateOf(DashPaperStyle.DOTTED)
+    var lassoRect by mutableStateOf<FloatArray?>(null)
     var spaceLineY by mutableStateOf<Float?>(null)
     val strokesByPage = mutableStateMapOf<Int, List<DashStroke>>()
     val undoByPage = mutableStateMapOf<Int, List<List<DashStroke>>>()
@@ -153,13 +141,28 @@ internal fun PdfDashboardEditSurface(
         // Two stages like reading: the fast paint lands first so
         // the real page is visible at once, then the full render
         // swaps in sharper — never a blank page while waiting.
-        val fast = runCatching { renderPageFast(page) }.getOrNull()
+        val targetPage = page
+        val fast = try {
+            renderPageFast(targetPage)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        if (targetPage != page) return@LaunchedEffect
         if (fast != null && !fast.isRecycled) {
             val old = pageBitmap
             pageBitmap = fast
             recycleOwned(old, fast, initialBitmap)
         }
-        val full = runCatching { renderPageFull(page) }.getOrNull()
+        val full = try {
+            renderPageFull(targetPage)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        if (targetPage != page) return@LaunchedEffect
         if (full != null && !full.isRecycled) {
             val old = pageBitmap
             pageBitmap = full
@@ -186,10 +189,16 @@ internal fun PdfDashboardEditSurface(
         }
     }
 
+    // Ordered single-thread saves: two rapid strokes can never
+    // land out of order and resurrect older ink (reader audit).
+    val saveDispatcher = remember {
+        Dispatchers.IO.limitedParallelism(1)
+    }
+
     fun autosave(forPage: Int) {
         val fp = state.fingerprint ?: return
         val snapshot = state.strokesByPage[forPage].orEmpty()
-        scope.launch(Dispatchers.IO) {
+        scope.launch(saveDispatcher) {
             PdfDashboardStore.save(context, fp, forPage, snapshot)
         }
     }
@@ -266,14 +275,29 @@ internal fun PdfDashboardEditSurface(
             title = title,
             page = page,
             totalPages = totalPages,
-            scale = state.transform.scale,
+            state = state,
             onDone = { autosave(page); onClose(page) },
             onPrev = { goToPage(page - 1) },
             onNext = { goToPage(page + 1) }
         )
+        // Big side page buttons (1.2.93): page turning without
+        // hunting the small top arrows.
+        DashSideNavButton(
+            label = "›", description = "الصفحة السابقة كبيرة",
+            enabled = page > 0,
+            modifier = Modifier.align(Alignment.CenterStart)
+                .padding(start = 6.dp)
+        ) { goToPage(page - 1) }
+        DashSideNavButton(
+            label = "‹", description = "الصفحة التالية كبيرة",
+            enabled = page < totalPages - 1,
+            modifier = Modifier.align(Alignment.CenterEnd)
+                .padding(end = 6.dp)
+        ) { goToPage(page + 1) }
         DashFloatingToolbar(
             state = state,
             modifier = Modifier.align(Alignment.BottomCenter)
+                .navigationBarsPadding()
                 .padding(horizontal = 10.dp, vertical = 10.dp),
             onUndo = {
                 val prev = state.undoByPage[page]?.lastOrNull()
@@ -296,14 +320,36 @@ internal fun PdfDashboardEditSurface(
                 }
             },
             onResetView = { state.transform = DashTransform() },
+            onSave = {
+                if (state.fingerprint == null) {
+                    Toast.makeText(
+                        context, "جهّز الملف أولًا ثم احفظ",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    state.strokesByPage.keys.forEach { autosave(it) }
+                    autosave(page)
+                    Toast.makeText(
+                        context, "انحفظت تعديلاتك على الجهاز",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
             onExport = {
                 val fp = state.fingerprint
                 if (fp == null) {
-                    Toast.makeText(context, "جهّز الملف أولاً ثم صدّر", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "جهّز الملف أولًا ثم صدّر", Toast.LENGTH_SHORT).show()
                 } else {
-                    autosave(page)
+                    val inkSnapshot = state.strokesByPage.toMap()
                     scope.launch {
                         val file = withContext(Dispatchers.IO) {
+                            // Flush the newest ink BEFORE exporting —
+                            // the exporter reads the store, so an
+                            // async autosave could lose the last
+                            // stroke from the exported file.
+                            inkSnapshot.forEach { (pg, strokes) ->
+                                PdfDashboardStore.save(context, fp, pg, strokes)
+                            }
                             PdfDashboardExport.export(context, pdfFile, title, fp, notesFor)
                         }
                         if (file != null) {
@@ -327,13 +373,21 @@ private fun DashTopBar(
     title: String,
     page: Int,
     totalPages: Int,
-    scale: Float,
+    state: DashEditState,
     onDone: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit
 ) {
+    // Quantised zoom % read in THIS composition only: pinch/pan
+    // never recomposes the whole edit surface (smoothness fix).
+    val scalePct by remember {
+        androidx.compose.runtime.derivedStateOf {
+            (state.transform.scale * 20).toInt() * 5
+        }
+    }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().statusBarsPadding()
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -350,12 +404,13 @@ private fun DashTopBar(
         Column(Modifier.weight(1f)) {
             Text(
                 title, fontFamily = ThmanyahFontFamily, fontSize = 15.sp,
-                fontWeight = FontWeight.Bold, color = MaroonPrimary, maxLines = 1
+                fontWeight = FontWeight.Bold, color = MaroonPrimary, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
             Text(
                 "صفحة ${page + 1} من $totalPages — إصبع للكتابة وإصبعان للتحريك والتكبير" +
-                    if (scale > 1.01f || scale < 0.99f) {
-                        " — ${(scale * 100).toInt()}٪"
+                    if (scalePct != 100) {
+                        " — $scalePct٪"
                     } else {
                         ""
                     },
@@ -384,367 +439,25 @@ private fun DashNavButton(label: String, description: String, onClick: () -> Uni
 }
 
 @Composable
-private fun DashCanvas(
-    state: DashEditState,
-    strokes: List<DashStroke>,
-    pageBitmap: Bitmap?,
-    pageAspect: Float,
-    onCommit: (List<DashStroke>) -> Unit,
-    onLiveStrokes: (List<DashStroke>) -> Unit,
-    onEraseDone: (List<DashStroke>) -> Unit
-) {
-    val aspect = if (pageAspect > 0f) pageAspect else 1.414f
-    val currentStrokes by rememberUpdatedState(strokes)
-    val currentCommit by rememberUpdatedState(onCommit)
-    val currentLive by rememberUpdatedState(onLiveStrokes)
-    val currentEraseDone by rememberUpdatedState(onEraseDone)
-    Canvas(
-        Modifier.fillMaxSize()
-            .semantics { contentDescription = "هامش الكتابة حول الصفحة" }
-            .pointerInput(state.tool, state.color, state.widthFrac) {
-                // ONE touch consumer for the whole edit surface:
-                // one finger = tool, two fingers = pan+pinch.
-                var mode = DashGestureMode.IDLE
-                var points = mutableListOf<DashPoint>()
-                var start: DashPoint? = null
-                var last: DashPoint? = null
-                var eraseBefore: List<DashStroke>? = null
-                var prevCentroid: FloatArray? = null
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val pressed = event.changes.filter { it.pressed }
-                        val base = DashGestureMath.basePageRect(
-                            size.width.toFloat(), size.height.toFloat(), aspect
-                        )
-                        fun norm(offset: Offset, pressure: Float): DashPoint {
-                            val (px, py) = DashGestureMath.screenToPage(
-                                offset.x, offset.y, base, state.transform
-                            )
-                            return DashPoint(
-                                px, py,
-                                pressure.coerceIn(0f, 1f).takeIf { it > 0f } ?: 0.5f
-                            )
-                        }
-                        when {
-                            pressed.size >= 2 -> {
-                                if (DashGestureMath.cancelsStrokeOnSecondFinger(mode)) {
-                                    // Second finger cancels the live
-                                    // stroke — no stray line, and an
-                                    // in-progress erase is undone.
-                                    state.live = null
-                                    state.spaceLineY = null
-                                    eraseBefore?.let { currentLive(it) }
-                                    eraseBefore = null
-                                    points = mutableListOf()
-                                    start = null
-                                }
-                                mode = DashGestureMode.TRANSFORMING
-                                val cd = DashGestureMath.centroidAndDistance(
-                                    pressed[0].position.x, pressed[0].position.y,
-                                    pressed[1].position.x, pressed[1].position.y
-                                )
-                                prevCentroid?.let { prev ->
-                                    state.transform = DashGestureMath.pinch(
-                                        state.transform,
-                                        prev[0], prev[1], prev[2],
-                                        cd[0], cd[1], cd[2]
-                                    )
-                                }
-                                prevCentroid = cd
-                                pressed.forEach { it.consume() }
-                            }
-                            pressed.size == 1 -> {
-                                prevCentroid = null
-                                val change = pressed[0]
-                                if (mode == DashGestureMode.IDLE) {
-                                    mode = DashGestureMode.DRAWING
-                                    val p = norm(change.position, change.pressure)
-                                    start = p
-                                    last = p
-                                    points = mutableListOf(p)
-                                    if (state.tool == DashTool.ERASER) {
-                                        eraseBefore = currentStrokes
-                                        currentLive(
-                                            DashInkMath.eraseAt(
-                                                currentStrokes, p.x, p.y,
-                                                ERASER_RADIUS_FRAC, aspect
-                                            )
-                                        )
-                                    }
-                                } else if (mode == DashGestureMode.DRAWING) {
-                                    val point = norm(change.position, change.pressure)
-                                    last = point
-                                    when (state.tool) {
-                                        DashTool.PEN -> {
-                                            points.add(point)
-                                            state.live = DashStroke(
-                                                0L, DashTool.PEN, state.color.toArgb(),
-                                                state.widthFrac, points.toList()
-                                            )
-                                        }
-                                        DashTool.ERASER -> currentLive(
-                                            DashInkMath.eraseAt(
-                                                currentStrokes, point.x, point.y,
-                                                ERASER_RADIUS_FRAC, aspect
-                                            )
-                                        )
-                                        DashTool.SPACE ->
-                                            state.spaceLineY = start?.y
-                                        else -> start?.let { s ->
-                                            state.live = DashStroke(
-                                                0L, state.tool, liveColor(state),
-                                                liveWidth(state), listOf(s, point)
-                                            )
-                                        }
-                                    }
-                                }
-                                // TRANSFORMING/WAIT_ALL_UP with one
-                                // finger left: wait for full lift so
-                                // no stroke starts mid-gesture.
-                                if (mode == DashGestureMode.TRANSFORMING) {
-                                    mode = DashGestureMode.WAIT_ALL_UP
-                                }
-                                change.consume()
-                            }
-                            else -> {
-                                prevCentroid = null
-                                if (mode == DashGestureMode.DRAWING) {
-                                    val s = start
-                                    val l = last
-                                    state.live = null
-                                    state.spaceLineY = null
-                                    when (state.tool) {
-                                        DashTool.PEN -> if (points.isNotEmpty()) {
-                                            currentCommit(
-                                                currentStrokes + DashStroke(
-                                                    System.nanoTime(), DashTool.PEN,
-                                                    state.color.toArgb(),
-                                                    state.widthFrac, points.toList()
-                                                )
-                                            )
-                                        }
-                                        DashTool.ERASER ->
-                                            eraseBefore?.let { currentEraseDone(it) }
-                                        DashTool.SPACE -> if (s != null && l != null) {
-                                            val gap = (l.y - s.y)
-                                                .coerceAtLeast(SPACE_MIN_GAP)
-                                            currentCommit(
-                                                DashInkMath.insertSpace(currentStrokes, s.y, gap)
-                                            )
-                                        }
-                                        else -> if (s != null && l != null) {
-                                            currentCommit(
-                                                currentStrokes + DashStroke(
-                                                    System.nanoTime(), state.tool,
-                                                    liveColor(state), liveWidth(state),
-                                                    listOf(s, l)
-                                                )
-                                            )
-                                        }
-                                    }
-                                }
-                                eraseBefore = null
-                                points = mutableListOf()
-                                start = null
-                                last = null
-                                mode = DashGestureMode.IDLE
-                            }
-                        }
-                    }
-                }
-            }
-    ) {
-        val base = DashGestureMath.basePageRect(size.width, size.height, aspect)
-        val rect = DashGestureMath.transformedRect(base, state.transform)
-        // Dotted margin paper, drawn in page space so it moves
-        // and zooms with the page (one transform for everything).
-        val step = DOT_STEP_PX * state.transform.scale
-        var dx = rect[0] - step * 14
-        val right = rect[0] + rect[2] + step * 14
-        val bottom = rect[1] + rect[3] + step * 8
-        while (dx < right) {
-            var dy = rect[1] - step * 8
-            while (dy < bottom) {
-                drawCircle(
-                    DashDot, DOT_RADIUS_PX * state.transform.scale, Offset(dx, dy)
-                )
-                dy += step
-            }
-            dx += step
-        }
-        // Page shadow + the real page content, always.
-        drawRoundRect(
-            Color(0x22000000),
-            Offset(rect[0] + 6f, rect[1] + 8f), Size(rect[2], rect[3]),
-            CornerRadius(10f, 10f)
-        )
-        drawRoundRect(
-            Color.White, Offset(rect[0], rect[1]), Size(rect[2], rect[3]),
-            CornerRadius(10f, 10f)
-        )
-        if (pageBitmap != null && !pageBitmap.isRecycled) {
-            drawImage(
-                pageBitmap.asImageBitmap(),
-                dstOffset = IntOffset(rect[0].toInt(), rect[1].toInt()),
-                dstSize = IntSize(
-                    rect[2].toInt().coerceAtLeast(1),
-                    rect[3].toInt().coerceAtLeast(1)
-                )
-            )
-        }
-        drawRect(
-            GoldAccent.copy(alpha = 0.55f),
-            Offset(rect[0], rect[1]), Size(rect[2], rect[3]),
-            style = Stroke(width = 1.6f)
-        )
-        for (stroke in strokes + listOfNotNull(state.live)) {
-            drawDashStroke(stroke, rect)
-        }
-        state.spaceLineY?.let { y ->
-            val py = rect[1] + y * rect[3]
-            drawLine(
-                GoldAccent, Offset(0f, py), Offset(size.width, py),
-                strokeWidth = 2.5f
-            )
-        }
-    }
-}
-
-private fun liveColor(state: DashEditState): Int = when (state.tool) {
-    DashTool.HIGHLIGHT -> Color(0xFFFACC15).toArgb()
-    DashTool.HIDE -> MaroonPrimary.toArgb()
-    else -> state.color.toArgb()
-}
-
-private fun liveWidth(state: DashEditState): Float = when (state.tool) {
-    DashTool.HIGHLIGHT -> HIGHLIGHT_WIDTH_FRAC
-    DashTool.UNDERLINE -> UNDERLINE_WIDTH_FRAC
-    else -> state.widthFrac
-}
-
-private fun DrawScope.drawDashStroke(stroke: DashStroke, rect: FloatArray) {
-    fun px(p: DashPoint) = Offset(rect[0] + p.x * rect[2], rect[1] + p.y * rect[3])
-    when (stroke.tool) {
-        DashTool.HIDE -> {
-            val r = DashInkMath.hideRect(stroke)
-            drawRoundRect(
-                Color(stroke.colorArgb),
-                Offset(rect[0] + r[0] * rect[2], rect[1] + r[1] * rect[3]),
-                Size((r[2] - r[0]) * rect[2], (r[3] - r[1]) * rect[3]),
-                CornerRadius(8f, 8f)
-            )
-            drawRoundRect(
-                GoldAccent,
-                Offset(rect[0] + r[0] * rect[2], rect[1] + r[1] * rect[3]),
-                Size((r[2] - r[0]) * rect[2], (r[3] - r[1]) * rect[3]),
-                CornerRadius(8f, 8f),
-                style = Stroke(width = 2f)
-            )
-        }
-        DashTool.HIGHLIGHT, DashTool.UNDERLINE -> {
-            val a = stroke.points.firstOrNull() ?: return
-            val b = stroke.points.lastOrNull() ?: return
-            drawLine(
-                Color(stroke.colorArgb).copy(
-                    alpha = if (stroke.tool == DashTool.HIGHLIGHT) 0.38f else 1f
-                ),
-                px(a), px(b),
-                strokeWidth = stroke.widthFrac * rect[2],
-                cap = StrokeCap.Round
-            )
-        }
-        else -> {
-            if (stroke.points.size == 1) {
-                val p = stroke.points.first()
-                drawCircle(
-                    Color(stroke.colorArgb),
-                    DashInkMath.sampleWidth(stroke.widthFrac, p.pressure) * rect[2] / 2f,
-                    px(p)
-                )
-            }
-            for (i in 1 until stroke.points.size) {
-                val a = stroke.points[i - 1]
-                val b = stroke.points[i]
-                drawLine(
-                    Color(stroke.colorArgb), px(a), px(b),
-                    strokeWidth = DashInkMath.sampleWidth(
-                        stroke.widthFrac, b.pressure
-                    ) * rect[2],
-                    cap = StrokeCap.Round
-                )
-            }
-        }
-    }
-}
-
-/** شريط واحد صغير عائم قابل للتمرير أفقياً — لا يأكل الشاشة. */
-@Composable
-private fun DashFloatingToolbar(
-    state: DashEditState,
+private fun DashSideNavButton(
+    label: String,
+    description: String,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
-    onUndo: () -> Unit,
-    onRedo: () -> Unit,
-    onResetView: () -> Unit,
-    onExport: () -> Unit
+    onClick: () -> Unit
 ) {
-    Row(
-        modifier.clip(RoundedCornerShape(50)).background(MaroonPrimary)
-            .border(1.dp, GoldAccent, RoundedCornerShape(50))
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        DashToolButton("قلم", state.tool == DashTool.PEN) { state.tool = DashTool.PEN }
-        DashToolButton("تظليل", state.tool == DashTool.HIGHLIGHT) {
-            state.tool = DashTool.HIGHLIGHT
-        }
-        DashToolButton("تسطير", state.tool == DashTool.UNDERLINE) {
-            state.tool = DashTool.UNDERLINE
-        }
-        DashToolButton("ممحاة", state.tool == DashTool.ERASER) {
-            state.tool = DashTool.ERASER
-        }
-        DashToolButton("إخفاء إجابة", state.tool == DashTool.HIDE) {
-            state.tool = DashTool.HIDE
-        }
-        DashToolButton("إدراج مساحة", state.tool == DashTool.SPACE) {
-            state.tool = DashTool.SPACE
-        }
-        for (color in DashInkColors) {
-            Box(
-                Modifier.size(26.dp).clip(CircleShape).background(color)
-                    .border(
-                        if (state.color == color) 3.dp else 1.dp,
-                        if (state.color == color) GoldAccent else Color.White,
-                        CircleShape
-                    )
-                    .clickable { state.color = color; state.tool = DashTool.PEN }
-                    .semantics { contentDescription = "لون الحبر" }
-            )
-        }
-        DashToolButton("سماكة", false) {
-            val idx = DashWidths.indexOf(state.widthFrac)
-            state.widthFrac = DashWidths[(idx + 1) % DashWidths.size]
-        }
-        DashToolButton("تراجع", false, onUndo)
-        DashToolButton("إعادة", false, onRedo)
-        DashToolButton("ملء الشاشة", false, onResetView)
-        DashToolButton("تصدير PDF", false, onExport)
-    }
-}
-
-@Composable
-private fun DashToolButton(label: String, active: Boolean, onClick: () -> Unit) {
     Text(
         label,
-        Modifier.clip(RoundedCornerShape(50))
-            .background(if (active) GoldAccent else Color.Transparent)
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        fontFamily = ThmanyahFontFamily, fontSize = 13.sp,
-        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-        color = if (active) MaroonPrimary else Color.White, maxLines = 1
+        modifier.size(48.dp).clip(CircleShape)
+            .background(
+                if (enabled) MaroonPrimary else MaroonPrimary.copy(alpha = 0.25f)
+            )
+            .border(1.dp, GoldAccent, CircleShape)
+            .clickable(enabled = enabled) { onClick() }
+            .padding(top = 6.dp)
+            .semantics { contentDescription = description },
+        fontFamily = ThmanyahFontFamily, fontSize = 26.sp,
+        fontWeight = FontWeight.Bold, color = Color.White,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center
     )
 }

@@ -38,12 +38,16 @@ import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 /** The detail screen's whole lazy column: header, start button,
  * the standalone-file block, the missing-subjects machinery and
  * the per-subject counts. */
+@Suppress("LongMethod", "LongParameterList", "CyclomaticComplexMethod", "ComplexCondition") // one cohesive lazy column
 internal fun androidx.compose.foundation.lazy.LazyListScope.dawraDetailItems(
     coverage: DawraCoverage,
     downloads: DawraDownloadMaps,
     files: Map<String, ManifestFileEntry>,
     dawraName: String,
-    callbacks: DawraDetailCallbacks
+    callbacks: DawraDetailCallbacks,
+    // 1.2.93 auto-download state: failure text (retry card) —
+    // the download itself starts on open, no manual card.
+    autoDownloadError: String? = null
 ) {
     item {
         DawraDetailHeader(coverage = coverage, dawraName = dawraName)
@@ -55,21 +59,43 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.dawraDetailItems(
 
     // 1.2.32: the standalone dawra file — one download makes
     // the whole dawra work offline from its own file alone.
+    // 1.2.93: that download starts BY ITSELF when the dawra is
+    // opened (the screen's auto effect) — here it only shows:
+    // animated progress while running, explicit retry on failure.
     if (coverage.fromStandaloneFile) {
         item {
             DawraStandaloneNote()
         }
     } else if (coverage.session.sessionEntry != null && !coverage.session.sessionDownloaded) {
-        item {
-            DawraSessionTeaserCard()
-        }
-        item {
-            DawraSessionDownloadCard(
-                coverage = coverage,
-                downloads = downloads,
-                dawraName = dawraName,
-                onDownloadSection = callbacks.onDownloadSection
-            )
+        val sessionPath = coverage.session.sessionPath
+        if (downloads.downloadingPaths.contains(sessionPath)) {
+            item {
+                DawraAutoDownloadCard(
+                    dawraName = dawraName,
+                    progress = downloads.downloadingProgress[sessionPath],
+                    bundleProgressText = downloads.bundleProgressByPath[sessionPath]?.let {
+                        sy.medpro.watani.data.bundlePhaseText(it)
+                    }
+                )
+            }
+        } else if (autoDownloadError != null) {
+            item {
+                DawraAutoDownloadFailedCard(
+                    dawraName = dawraName,
+                    error = autoDownloadError,
+                    onRetry = callbacks.onRetryDownload
+                )
+            }
+        } else {
+            // The auto effect fires on open; this covers the first
+            // frame (and a gate that has not answered yet).
+            item {
+                DawraAutoDownloadCard(
+                    dawraName = dawraName,
+                    progress = null,
+                    bundleProgressText = null
+                )
+            }
         }
     }
 
@@ -83,7 +109,13 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.dawraDetailItems(
             downloads = downloads,
             onDownloadSection = callbacks.onDownloadSection
         )
-    } else if (!coverage.fromStandaloneFile) {
+    } else if (
+        !coverage.fromStandaloneFile && coverage.totalForDawra > 0 &&
+        (coverage.session.sessionEntry == null ||
+            coverage.session.sessionDownloaded)
+    ) {
+        // Never claim «complete» while the auto-download above is
+        // still running (screenshot: complete with 0 questions).
         item {
             DawraCompleteNote(totalForDawra = coverage.totalForDawra)
         }
@@ -157,52 +189,6 @@ internal fun DawraStandaloneNote() {
             modifier = Modifier.padding(16.dp)
         )
     }
-}
-
-@Composable
-internal fun DawraSessionTeaserCard() {
-    LibCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                "الأسرع: ملف الدورة المستقل",
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = libAccentText()
-            )
-            Text(
-                "حمّل ملف هذه الدورة كاملًا بضغطة واحدة فتعمل عندك كاملة أوفلاين من ملفها وحده — بدل تحميل مواد البنك كلها.",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-            )
-        }
-    }
-}
-
-@Composable
-internal fun DawraSessionDownloadCard(
-    coverage: DawraCoverage,
-    downloads: DawraDownloadMaps,
-    dawraName: String,
-    onDownloadSection: (String, ManifestFileEntry) -> Unit
-) {
-    val sessionEntry = coverage.session.sessionEntry ?: return
-    SectionCardContent(
-        state = SectionCardState(
-            path = coverage.session.sessionPath,
-            displayName = "ملف دورة $dawraName الكامل",
-            entry = sessionEntry,
-            download = SectionDownloadState(
-                isDownloaded = false,
-                isDownloading = downloads.downloadingPaths.contains(coverage.session.sessionPath),
-                downloadProgress = downloads.downloadingProgress[coverage.session.sessionPath],
-                bundleProgressText = downloads.bundleProgressByPath[coverage.session.sessionPath]?.let {
-                    sy.medpro.watani.data.bundlePhaseText(it)
-                }
-            )
-        ),
-        onDownloadClick = { onDownloadSection(coverage.session.sessionPath, sessionEntry) },
-        onOpenClick = {}
-    )
 }
 
 @Composable

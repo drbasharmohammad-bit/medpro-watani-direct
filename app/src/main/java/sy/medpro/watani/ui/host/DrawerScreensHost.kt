@@ -101,6 +101,9 @@ internal fun StudyRecordsHost(title: String, actions: DrawerScreensActions): Boo
             "المفضلة" -> FavoritesScreen(onBack = { actions.onDrawerScreenChange(null) })
             "أسئلتي المحفوظة" -> SavedQuestionsScreen(onBack = { actions.onDrawerScreenChange(null) })
             "ملاحظاتي" -> MyNotesScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "ملفاتي المفتوحة" -> sy.medpro.watani.ui.library.PersonalFilesScreen(
+                onBack = { actions.onDrawerScreenChange(null) }
+            )
             "سجلّ حالاتي" -> LogbookScreen(onBack = { actions.onDrawerScreenChange(null) })
         else -> return false
     }

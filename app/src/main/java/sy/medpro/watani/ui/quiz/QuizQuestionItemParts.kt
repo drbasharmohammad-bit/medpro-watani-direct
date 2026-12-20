@@ -358,6 +358,7 @@ internal fun QuizQuestionItemBody(
             subjectLabel = locals.cardSubjectLabel,
             enrichment = args.enrichmentOne,
             conceptUnitId = locals.conceptUnitId,
+            solutionHidden = session.selfTestMode,
             feedback = feedbackContext,
             onOpenConceptUnit = onOpenConceptUnit,
             onToggleRuleOut = { optIdx ->
@@ -368,8 +369,11 @@ internal fun QuizQuestionItemBody(
                 // التنبيهات المؤجلة، واهتزاز خفيف عند الخطأ
                 // بمفتاحه المستقل — لمس الجهاز نفسه، بلا إذن.
                 SensorQuizSignal.noteAnswer()
-                if (locals.correctIndices.isNotEmpty() &&
-                    optionIndex !in locals.correctIndices &&
+                // «اختبر نفسك»: no wrong-answer vibration either —
+                // it would reveal the solution by touch.
+                val wrongAnswer = locals.correctIndices.isNotEmpty() &&
+                    optionIndex !in locals.correctIndices
+                if (!session.selfTestMode && wrongAnswer &&
                     SensorSystemPrefs.isWrongAnswerHapticEnabled(session.core.context)
                 ) {
                     haptic.performHapticFeedback(

@@ -30,14 +30,20 @@ internal object DashGestureMath {
      * by panning / zooming out, never by shrinking the page. */
     fun basePageRect(canvasW: Float, canvasH: Float, aspect: Float): FloatArray {
         val safeAspect = if (aspect > 0f) aspect else 1.414f
-        var pageW = canvasW * 0.88f
+        // 1.2.93 (owner's screenshot: small page in a big
+        // void): the page spans the full width and sits at
+        // the top under the bar; the dotted dashboard fills
+        // the rest as writing margin.
+        var pageW = canvasW * 0.98f
         var pageH = pageW * safeAspect
-        val maxH = canvasH * 0.92f
+        val maxH = canvasH * 0.86f
         if (pageH > maxH) {
             pageH = maxH
             pageW = pageH / safeAspect
         }
-        return floatArrayOf((canvasW - pageW) / 2f, (canvasH - pageH) / 2f, pageW, pageH)
+        return floatArrayOf(
+            (canvasW - pageW) / 2f, canvasH * 0.07f, pageW, pageH
+        )
     }
 
     /** Page rect after the single shared transform. */

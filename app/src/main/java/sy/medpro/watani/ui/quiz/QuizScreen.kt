@@ -102,7 +102,11 @@ fun QuizScreen(
     onRetrySection: (() -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
-    val session = rememberQuizSessionState(questions, sourcePath, subjectName, title)
+    val session = rememberQuizSessionState(
+        questions, sourcePath, subjectName, title,
+        // «اختبر نفسك» on EVERY question screen (owner's order).
+        selfTestAvailable = true
+    )
     QuizInitEffect(session)
     QuizRestoreEffect(session)
     QuizScrollPositionEffect(session)
@@ -264,7 +268,9 @@ private fun dawraSpanCounts(
 internal fun DawraResultsCard(
     sections: List<QuizSectionSpan>,
     questions: List<QuestionDto>,
-    selectedAnswers: Map<Int, Int>
+    selectedAnswers: Map<Int, Int>,
+    // 1.2.93 «اختبر نفسك»: while ON the result stays hidden too.
+    solutionHidden: Boolean = false
 ) {
     val rows = remember(sections, questions, selectedAnswers) {
         dawraSpanCounts(sections, questions, selectedAnswers)
@@ -296,6 +302,13 @@ internal fun DawraResultsCard(
                 color = brandInk()
             )
             Spacer(modifier = Modifier.height(8.dp))
+            if (solutionHidden) {
+                Text(
+                    "نتيجتك مخفية بوضع «اختبر نفسك» — طفّيه من فوق الشاشة لتشوفها.",
+                    fontSize = 13.sp,
+                    color = brandInk()
+                )
+            } else {
             DawraResultRows(rows)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -304,9 +317,10 @@ internal fun DawraResultsCard(
                 fontSize = 13.sp,
                 color = brandInk()
             )
+            }
         }
     }
-    if (girl) {
+    if (girl && !solutionHidden) {
         GirlCelebrationPetals(
             trigger = allAnswered && !reduceMotion,
             modifier = Modifier.matchParentSize()
@@ -372,6 +386,13 @@ fun QuestionCard(
     // 1.2.74 «إبلاغ» + «ملاحظة صوتية»: null hides both buttons
     // (the mistakes bank calls this card without feedback).
     feedback: QuestionFeedbackContext? = null,
+    // 1.2.93 «اختبر نفسك»: hide colours/marks/explanation after
+    // answering until the student turns the mode off at the top.
+    solutionHidden: Boolean = false,
+    // 1.2.93 simulator: inside an exam sitting the student may
+    // change his answer before submitting (the solution stays
+    // hidden); ordinary quizzes keep the locked first answer.
+    allowChangeAnswer: Boolean = false,
     onOpenConceptUnit: (String) -> Unit = {},
     onToggleRuleOut: (Int) -> Unit = {},
     onOptionSelected: (Int) -> Unit
@@ -443,7 +464,9 @@ fun QuestionCard(
                         girl = girl,
                         dark = dark,
                         figureRepo = figureRepo,
-                        feedback = feedback
+                        feedback = feedback,
+                        solutionHidden = solutionHidden,
+                        allowChangeAnswer = allowChangeAnswer
                     ),
                     optionCallbacks = QuestionOptionCallbacks(onToggleRuleOut, onOptionSelected),
                     onOpenConceptUnit = onOpenConceptUnit

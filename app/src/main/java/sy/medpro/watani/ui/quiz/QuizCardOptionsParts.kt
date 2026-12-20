@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.NotInterested
 import androidx.compose.material.icons.filled.Undo
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -48,13 +49,17 @@ import sy.medpro.watani.ui.theme.errorInk
  * card; the state bundle carries exactly the values that loop
  * read).
  */
+@Suppress("LongParameterList") // the option loop's state bundle
 internal class QuestionOptionState(
     val selectedOption: Int?,
     val correctIndices: List<Int>,
     val isAnswered: Boolean,
     val ruledOutIndices: Set<Int>,
     val girl: Boolean,
-    val dark: Boolean
+    val dark: Boolean,
+    // 1.2.93 «اختبر نفسك»: answered but not revealed.
+    val solutionHidden: Boolean = false,
+    val allowChangeAnswer: Boolean = false
 )
 
 internal class QuestionOptionCallbacks(
@@ -62,13 +67,15 @@ internal class QuestionOptionCallbacks(
     val onOptionSelected: (Int) -> Unit
 )
 
+@Suppress("LongParameterList") // one option row's state bundle
 internal class QuestionOptionSideState(
     val optIndex: Int,
     val isAnswered: Boolean,
     val isRuledOut: Boolean,
     val isCorrectOpt: Boolean,
     val isSelected: Boolean,
-    val choicePct: Int?
+    val choicePct: Int?,
+    val solutionHidden: Boolean = false
 )
 
 @Composable
@@ -109,7 +116,9 @@ internal fun QuestionOptionRow(
             .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .alpha(if (isRuledOut) RULED_OUT_ALPHA else 1f)
-            .clickable(enabled = !state.isAnswered) { callbacks.onOptionSelected(optIndex) }
+            .clickable(enabled = !state.isAnswered || state.allowChangeAnswer) {
+                callbacks.onOptionSelected(optIndex)
+            }
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -131,7 +140,8 @@ internal fun QuestionOptionRow(
                         isRuledOut = isRuledOut,
                         isCorrectOpt = isCorrectOpt,
                         isSelected = isSelected,
-                        choicePct = enrichment?.stats?.choicePercents?.getOrNull(optIndex)
+                        choicePct = enrichment?.stats?.choicePercents?.getOrNull(optIndex),
+                        solutionHidden = state.solutionHidden
                     ),
                     callbacks.onToggleRuleOut
                 )
@@ -145,7 +155,15 @@ internal fun QuestionOptionSide(
     side: QuestionOptionSideState,
     onToggleRuleOut: (Int) -> Unit
 ) {
-    if (!side.isAnswered) {
+    if (side.isAnswered && side.solutionHidden) {
+        // «اختبر نفسك»: the choice is saved, nothing is revealed.
+        Icon(
+            imageVector = Icons.Default.VisibilityOff,
+            contentDescription = "الحل مخفي بوضع اختبر نفسك",
+            tint = brandInk().copy(alpha = 0.7f),
+            modifier = Modifier.size(18.dp)
+        )
+    } else if (!side.isAnswered) {
         IconButton(
             onClick = { onToggleRuleOut(side.optIndex) },
             // Tablet 1.2.75: 48 dp touch target (was 32 dp).
@@ -194,8 +212,8 @@ internal fun optionBorderColor(state: QuestionOptionState, isSelected: Boolean, 
     // semantic green #2E7D5B for correct, quiet red for
     // wrong — at 1.5.dp so the state stays legible.
     return when {
-        state.isAnswered && isCorrectOpt -> LibColors.Green
-        state.isAnswered && isSelected && !isCorrectOpt -> ErrorRed
+        state.isAnswered && !state.solutionHidden && isCorrectOpt -> LibColors.Green
+        state.isAnswered && !state.solutionHidden && isSelected && !isCorrectOpt -> ErrorRed
         isSelected && state.girl -> GirlAccent.copy(alpha = 0.55f)
         // 1.2.67 night palette: raw maroon measured 1.25:1
         // on the dark surface — the selection state was
@@ -208,8 +226,8 @@ internal fun optionBorderColor(state: QuestionOptionState, isSelected: Boolean, 
 
 internal fun optionBorderWidth(state: QuestionOptionState, isSelected: Boolean, isCorrectOpt: Boolean): androidx.compose.ui.unit.Dp {
     return when {
-        state.isAnswered && isCorrectOpt -> 1.5.dp
-        state.isAnswered && isSelected && !isCorrectOpt -> 1.5.dp
+        state.isAnswered && !state.solutionHidden && isCorrectOpt -> 1.5.dp
+        state.isAnswered && !state.solutionHidden && isSelected && !isCorrectOpt -> 1.5.dp
         isSelected -> 1.5.dp
         else -> 1.dp
     }
@@ -218,8 +236,8 @@ internal fun optionBorderWidth(state: QuestionOptionState, isSelected: Boolean, 
 @Composable
 internal fun optionBackgroundColor(state: QuestionOptionState, isSelected: Boolean, isCorrectOpt: Boolean): androidx.compose.ui.graphics.Color {
     return when {
-        state.isAnswered && isCorrectOpt -> LibColors.Green.copy(alpha = 0.10f)
-        state.isAnswered && isSelected && !isCorrectOpt -> ErrorRed.copy(alpha = 0.10f)
+        state.isAnswered && !state.solutionHidden && isCorrectOpt -> LibColors.Green.copy(alpha = 0.10f)
+        state.isAnswered && !state.solutionHidden && isSelected && !isCorrectOpt -> ErrorRed.copy(alpha = 0.10f)
         isSelected && state.girl -> GirlAccent.copy(alpha = 0.10f)
         // 1.2.80: the selected option shades the WHOLE row, not
         // just the radio dot — a maroon wash in light mode, the

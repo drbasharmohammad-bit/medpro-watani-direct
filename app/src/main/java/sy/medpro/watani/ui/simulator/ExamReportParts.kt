@@ -232,16 +232,23 @@ internal fun ExamReportQuestionCard(idx: Int, q: ExamPoolQuestion, userAns: Int?
     // Unified explanation rule (Nov 2026): the embedded
     // explanation is already rendered above — the layer
     // lookup runs only when it is blank.
-    val simExplanationState = rememberExplanationState(
-        normalizeExplanationKey(q.id),
-        enabled = q.explanation.isBlank()
-    )
     // «إظهار الشرح» (build 1.2.3): the embedded
     // explanation in the review list is gated by
     // the same button as everywhere else.
     var simShowExplanation by androidx.compose.runtime.saveable.rememberSaveable(
         q.id ?: idx.toString()
     ) { mutableStateOf(false) }
+    // 1.2.93 (owner's phone: «تعذر تحميل الشرح» in the
+    // report): the layer lookup runs ONLY when the student
+    // taps «إظهار الشرح» on THIS card. Before, every visible
+    // report card with a blank embedded explanation fetched
+    // its shard at once — a burst of competing downloads that
+    // timed out and painted failures the student never asked
+    // for.
+    val simExplanationState = rememberExplanationState(
+        normalizeExplanationKey(q.id),
+        enabled = q.explanation.isBlank() && simShowExplanation
+    )
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -263,6 +270,23 @@ internal fun ExamReportQuestionCard(idx: Int, q: ExamPoolQuestion, userAns: Int?
                     showExplanation = simShowExplanation,
                     onShow = { simShowExplanation = true }
                 )
+            } else if (!simShowExplanation) {
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = { simShowExplanation = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, brandInk()),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = brandInk()
+                    )
+                ) {
+                    Text(
+                        "إظهار الشرح",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
         ExamExplanationLayer(state = simExplanationState)

@@ -109,8 +109,15 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
     val repo = remember { WataniRepository(context) }
     val scope = rememberCoroutineScope()
 
-    var index1 by remember { mutableStateOf<FirstAidIndexDto?>(null) }
-    var index2 by remember { mutableStateOf<FirstAidIndexDto?>(null) }
+    // 1.2.93 flicker fix: seed both indexes from the process
+    // parse cache — a repeat entry renders structure on the
+    // first frame instead of blinking the skeleton.
+    var index1 by remember {
+        mutableStateOf(sy.medpro.watani.data.FirstAidRepository.peekFirstAidIndex(1))
+    }
+    var index2 by remember {
+        mutableStateOf(sy.medpro.watani.data.FirstAidRepository.peekFirstAidIndex(2))
+    }
     var integration by remember { mutableStateOf<FirstAidIntegrationDto?>(null) }
     var banks by remember { mutableStateOf<FirstAidBanksDto?>(null) }
     // Step 1 practice bank (1.2.63): index + links land in the
@@ -123,7 +130,7 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
     var step1Loaded by remember { mutableStateOf(false) }
     var bankLangAr by remember { mutableStateOf(false) }
     var bankBusy by remember { mutableStateOf(false) }
-    var loading by remember { mutableStateOf(true) }
+    var loading by remember { mutableStateOf(index1 == null && index2 == null) }
     var failed by remember { mutableStateOf(false) }
     // 1.2.45: bumping the tick re-runs the section load — the failed
     // state below carries a real retry button (no dead-end states).
@@ -156,7 +163,7 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
     // layer and the printed banks land in the background and fill
     // their cards in (both are null-guarded at every read site).
     LaunchedEffect(loadTick) {
-        loading = true
+        if (index1 == null && index2 == null) loading = true
         failed = false
         kotlinx.coroutines.coroutineScope {
             val dIntegration = async { repo.getFirstAidIntegration() }

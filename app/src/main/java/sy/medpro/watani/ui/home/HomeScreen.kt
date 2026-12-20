@@ -75,6 +75,12 @@ private val knownUniversityNames = mapOf(
     "hama" to "جامعة حماة",
     "idlib" to "جامعة إدلب",
     "tartus" to "جامعة طرطوس",
+    // «دورات هامة للوطني» (owner's order): a subject-divided
+    // section beside the university names, no team name. Its
+    // files live at dawrat_jami3at/important/<subject>.json
+    // (years: dawrat_jami3at/important_years/<subject>.json).
+    "important" to "دورات هامة للوطني",
+    "watani_important" to "دورات هامة للوطني",
     "private" to "جامعة خاصة"
 )
 
@@ -85,7 +91,7 @@ private val knownUniversityNames = mapOf(
  * list would drop it entirely — it is the only known university
  * with no manifest files (verified against the live manifest,
  * 2026-12-08: all other seven have files). */
-private val permanentUniversities = setOf("private")
+private val permanentUniversities = setOf("private", "watani_important")
 
 /** Manifest-driven university list (1.2.78): the university keys
  * are the second path segment of files under `dawrat_jami3at/<key>/`,

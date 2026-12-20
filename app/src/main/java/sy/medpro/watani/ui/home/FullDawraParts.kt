@@ -56,7 +56,9 @@ data class FullDawraListState(
     // a dawra is listed (and complete) from its own file alone, and
     // even before anything is downloaded its file shows as available.
     val fileInputs: List<DawraSubjectSessions> = emptyList(),
-    val files: Map<String, ManifestFileEntry> = emptyMap()
+    val files: Map<String, ManifestFileEntry> = emptyMap(),
+    // 1.2.93: pull-to-refresh indicator (manifest refetch).
+    val refreshing: Boolean = false
 )
 
 /**
@@ -76,7 +78,11 @@ data class FullDawraDetailState(
     // files. When this dawra's own file is among them it is the
     // coverage source — the dawra is complete from that file alone
     // and the missing-subjects machinery below steps aside.
-    val fileInputs: List<DawraSubjectSessions> = emptyList()
+    val fileInputs: List<DawraSubjectSessions> = emptyList(),
+    // 1.2.93: the auto-download's failure text (explicit retry
+    // card) and the pull-to-refresh indicator.
+    val downloadError: String? = null,
+    val refreshing: Boolean = false
 )
 
 /** The live download maps the detail cards read, bundled. */

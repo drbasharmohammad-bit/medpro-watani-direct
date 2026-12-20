@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /** The candidates of the chosen source (1.2.92): the national
  * bank shards, the supporting pack, or both merged (mixed — the
@@ -15,9 +16,72 @@ internal suspend fun candidatesForSource(
     context: android.content.Context,
     source: ExamSource
 ): List<ExamPoolQuestion> = when (source) {
-    ExamSource.NATIONAL -> readShardCandidates(context)
-    ExamSource.SUPPORTING -> readSupportingCandidates(context)
-    ExamSource.MIXED -> readShardCandidates(context) + readSupportingCandidates(context)
+    ExamSource.NATIONAL -> ExamCandidatesCache.national(context)
+    ExamSource.SUPPORTING -> ExamCandidatesCache.supporting(context)
+    ExamSource.MIXED ->
+        ExamCandidatesCache.national(context) +
+            ExamCandidatesCache.supporting(context)
+}
+
+/**
+ * Process cache of the sitting candidates (1.2.93, owner's
+ * phone: «جارٍ تجهيز الأسئلة» stuck for a long time). Building a
+ * sitting used to decrypt+parse EVERY downloaded bank shard
+ * (and re-map the 5,560 supporting questions) on every Start
+ * tap. The parsed candidates are now kept for the process,
+ * keyed by the cache files' fingerprint (name+mtime+length),
+ * and pre-warmed when the setup screen opens — Start then
+ * draws from memory and begins at once. A changed download
+ * changes the fingerprint and the next read re-parses.
+ */
+internal object ExamCandidatesCache {
+    @Volatile private var nationalKey: String? = null
+    @Volatile private var nationalValue: List<ExamPoolQuestion> = emptyList()
+    @Volatile private var supportingKey: String? = null
+    @Volatile private var supportingValue: List<ExamPoolQuestion> = emptyList()
+
+    private fun fingerprint(context: android.content.Context): String {
+        val dir = java.io.File(context.filesDir, "sections_cache")
+        val files = dir.listFiles().orEmpty()
+            .filter { it.name.endsWith(".json") }
+            .sortedBy { it.name }
+        return files.joinToString("|") {
+            "${it.name}:${it.lastModified()}:${it.length()}"
+        }
+    }
+
+    @Synchronized
+    fun national(context: android.content.Context): List<ExamPoolQuestion> {
+        val key = fingerprint(context)
+        if (key != nationalKey) {
+            nationalValue = readShardCandidates(context)
+            nationalKey = key
+        }
+        return nationalValue
+    }
+
+    suspend fun supporting(
+        context: android.content.Context
+    ): List<ExamPoolQuestion> {
+        val key = fingerprint(context)
+        if (key != supportingKey) {
+            supportingValue = readSupportingCandidates(context)
+            supportingKey = key
+        }
+        return supportingValue
+    }
+
+    /** Warms both pools in the background (setup entry). */
+    fun prewarm(context: android.content.Context) {
+        val appContext = context.applicationContext
+        kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() +
+                kotlinx.coroutines.Dispatchers.IO
+        ).launch {
+            runCatching { national(appContext) }
+            runCatching { supporting(appContext) }
+        }
+    }
 }
 
 /** The supporting pack's candidates (1.2.92): the downloaded

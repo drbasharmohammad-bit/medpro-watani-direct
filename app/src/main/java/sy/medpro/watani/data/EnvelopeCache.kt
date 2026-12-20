@@ -61,6 +61,16 @@ class EnvelopeCache<V>(
         }
     }
 
+    /** First-frame seed (1.2.93 flicker fix): the cached value
+     * for [path] whatever stamp it was parsed under, or null.
+     * Screens seed their initial state from this during the
+     * first composition so a repeat entry renders content at
+     * once instead of blinking a skeleton for one frame; the
+     * normal stamped [get] in the background load still
+     * validates freshness and replaces a stale seed. */
+    @Synchronized
+    fun peek(path: String): V? = entries[path]?.value
+
     @Synchronized
     fun evict(path: String) = removeLocked(path)
 

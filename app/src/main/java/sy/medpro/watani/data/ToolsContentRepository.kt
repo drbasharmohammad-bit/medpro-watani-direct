@@ -97,8 +97,16 @@ class ToolsContentRepository(private val context: Context) {
                 if (ToolsContent.validateCase(parsed).isEmpty()) out.add(parsed)
             }
         }
-        return out.sortedBy { it.number ?: Int.MAX_VALUE }
+        val sorted = out.sortedBy { it.number ?: Int.MAX_VALUE }
+        if (sorted.isNotEmpty()) localCasesCache[tool.key] = sorted
+        return sorted
     }
+
+    /** 1.2.93 flicker fix: the last parsed local list of [tool]
+     * this process, for first-frame seeding; null until parsed
+     * once. The normal sync still runs and replaces it. */
+    fun peekLocalCases(tool: NewToolKind): List<ToolCaseDto>? =
+        localCasesCache[tool.key]
 
     /**
      * Cases in one local index file: a single case, or every case
@@ -688,6 +696,12 @@ class ToolsContentRepository(private val context: Context) {
     }
 
     companion object {
+        // Process-wide parsed local lists (1.2.93): screens are
+        // rebuilt per entry and listLocalCases re-reads+re-parses
+        // the bundle every time, behind an empty first frame.
+        private val localCasesCache =
+            java.util.concurrent.ConcurrentHashMap<String, List<ToolCaseDto>>()
+
         /** German narration index under the restricted tools/ prefix. */
         const val GERMAN_AUDIO_INDEX_PATH = "tools/cases_de_audio/index.json"
         const val MAX_FETCH_ATTEMPTS = 3

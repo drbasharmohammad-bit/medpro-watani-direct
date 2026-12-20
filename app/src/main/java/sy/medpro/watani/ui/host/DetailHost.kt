@@ -121,10 +121,16 @@ sy.medpro.watani.ui.home.FullDawraListScreen(
         inputs = state.uiState.fullDawraInputs,
         loading = state.uiState.fullDawraLoading,
         fileInputs = state.uiState.fullDawraFileInputs,
-        files = state.uiState.files
+        files = state.uiState.files,
+        refreshing = state.uiState.isLoadingManifest
     ),
     onDawraClick = { name -> viewModel.openFullDawraDetail(name) },
-    onBack = { viewModel.goBack() }
+    onBack = { viewModel.goBack() },
+    // 1.2.93 pull-to-refresh: refetch the manifest + dawra tables.
+    onRefresh = {
+        viewModel.fetchManifest()
+        viewModel.loadFullDawraData()
+    }
 )
 }
 
@@ -146,11 +152,17 @@ sy.medpro.watani.ui.home.FullDawraDetailScreen(
         downloadingPaths = state.uiState.downloadingPaths,
         downloadingProgress = state.uiState.downloadingProgress,
         bundleProgressByPath = state.uiState.bundleProgressByPath,
-        fileInputs = state.uiState.fullDawraFileInputs
+        fileInputs = state.uiState.fullDawraFileInputs,
+        downloadError = state.uiState.downloadError,
+        refreshing = state.uiState.isLoadingManifest
     ),
     onDownloadSection = { path, entry -> viewModel.downloadSection(path, entry) },
     onStart = { viewModel.openFullDawra(screen.dawraName) },
-    onBack = { viewModel.goBack() }
+    onBack = { viewModel.goBack() },
+    onRefresh = {
+        viewModel.fetchManifest()
+        viewModel.loadFullDawraData()
+    }
 )
 }
 

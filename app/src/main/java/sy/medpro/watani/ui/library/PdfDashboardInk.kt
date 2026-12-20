@@ -39,7 +39,14 @@ import kotlin.math.hypot
 /** Marker grepped in source + APK before delivery (release discipline). */
 internal const val PDF_DASHBOARD_MARKER = "pdfDashboard1290"
 
-internal enum class DashTool { PEN, HIGHLIGHT, UNDERLINE, ERASER, HIDE, SPACE }
+internal enum class DashTool { PEN, HIGHLIGHT, UNDERLINE, ERASER, HIDE, SPACE, HAND, LASSO }
+
+/** Pen types (1.2.93, owner's order): fountain (pressure),
+ * pencil (thin, soft), brush (wide, pressure). */
+internal enum class DashPenType { FOUNTAIN, BALL, PENCIL, BRUSH }
+
+/** Paper templates (GoodNotes-style): dotted / grid / lined / blank. */
+internal enum class DashPaperStyle { DOTTED, GRID, LINED, BLANK }
 
 internal data class DashPoint(val x: Float, val y: Float, val pressure: Float = 0.5f)
 

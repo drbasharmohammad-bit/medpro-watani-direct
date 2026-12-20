@@ -52,6 +52,10 @@ fun isNamedDawra(sessionName: String?): Boolean {
     // The head must be Arabic words/spaces only — no digits, dashes
     // or parentheses (those mark the archival/range buckets).
     return when {
+        // «نماذج وزارية» (owner's order): ministry model exams
+        // surface as their own section in the dawra list.
+        name.startsWith("نماذج وزارية") ||
+            name.startsWith("نموذج وزاري") -> true
         name.isEmpty() -> false
         name.startsWith("دورة") || name.startsWith("دورات") || name.startsWith("بنك") -> false
         name.contains("قديمة") -> false
@@ -172,7 +176,7 @@ fun mergeDawraInfos(
         merged += info.copy(standaloneFile = true, inManifest = info.name in manifestCounts)
     }
     val manifestOnly = manifestCounts.keys
-        .filter { it !in seen && isNamedDawra(it) }
+        .filter { it !in seen && (isNamedDawra(it) || it.startsWith("نموذج وزاري")) }
         .sortedWith(
             compareByDescending<String> { dawraYear(it) ?: Int.MIN_VALUE }
                 .thenBy { it }

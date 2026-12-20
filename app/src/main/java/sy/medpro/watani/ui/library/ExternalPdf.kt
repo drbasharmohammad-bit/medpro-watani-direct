@@ -199,6 +199,37 @@ internal object ExternalPdfImporter {
         String(buffer, 0, minOf(read, 5), Charsets.US_ASCII)
             .startsWith("%PDF-")
 
+    /** Saved personal files for the drawer's «ملفاتي المفتوحة»
+     * (1.2.93): newest first, title from its sidecar. Local
+     * only — never synced or uploaded. */
+    fun listSaved(context: Context): List<ImportedPdf> {
+        val dir = File(context.filesDir, DIR)
+        return dir.listFiles().orEmpty()
+            .filter { it.isFile && it.name.endsWith(".pdf") }
+            .sortedByDescending { it.lastModified() }
+            .map { file ->
+                val title = runCatching {
+                    File(dir, file.nameWithoutExtension + ".title")
+                        .readText().trim()
+                }.getOrNull()?.takeIf { it.isNotBlank() }
+                    ?: "ملف PDF"
+                ImportedPdf(file, title)
+            }
+    }
+
+    /** Removes the saved copy + title (dashboard writings are
+     * keyed by fingerprint and stay, so reopening the same
+     * file later restores them). */
+    fun deleteSaved(pdf: ImportedPdf) {
+        runCatching { pdf.file.delete() }
+        runCatching {
+            File(
+                pdf.file.parentFile,
+                pdf.file.nameWithoutExtension + ".title"
+            ).delete()
+        }
+    }
+
     fun import(
         context: Context,
         uri: Uri,
