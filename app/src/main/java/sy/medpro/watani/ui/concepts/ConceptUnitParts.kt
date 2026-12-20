@@ -54,9 +54,13 @@ import sy.medpro.watani.ui.theme.successInk
 
 
 /** Guide highlight paints: phrase yellow + badge pale yellow. */
+@Suppress("MagicNumber") // the literal IS the highlight colour
 private val HighlightYellow = androidx.compose.ui.graphics.Color(0xFFFFEB3B)
+@Suppress("MagicNumber") // the literal IS the highlight colour
 private val HighlightInk = androidx.compose.ui.graphics.Color(0xFF3E2723)
+@Suppress("MagicNumber") // the literal IS the highlight colour
 private val HighlightBadgeYellow = androidx.compose.ui.graphics.Color(0xFFFFF59D)
+@Suppress("MagicNumber") // the literal IS the highlight colour
 private val HighlightBadgeInk = androidx.compose.ui.graphics.Color(0xFF6D1B2E)
 
 /**
