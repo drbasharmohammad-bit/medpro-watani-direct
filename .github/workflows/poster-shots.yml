@@ -73,6 +73,42 @@ jobs:
           with concurrent.futures.ThreadPoolExecutor(16) as ex:
               list(ex.map(lambda j: fetch(*j), imgs))
           print("images", len(imgs))
+          # Audio bundle: the published file carries the raw case
+          # fields (narrative/question/points); the app DTO reads
+          # intro/transcript/steps/max_points. Map the real fields
+          # 1:1 (no invented content) so the seeded cache parses
+          # exactly as a converted download would.
+          bundle_path = f"{ROOT}/tools/audio_cases/cases.json"
+          bundle = json.load(open(bundle_path))
+          converted = []
+          for c in bundle["cases"]:
+              q = c.get("question") or {}
+              pts = c.get("points") or {}
+              converted.append({
+                  "format_version": "1.0", "tool": "audio_cases",
+                  "id": c.get("id"), "number": c.get("number"),
+                  "title": c.get("title"), "intro": c.get("narrative"),
+                  "specialty": c.get("specialty"),
+                  "transcript": c.get("narration_text"),
+                  "max_points": pts.get("max_points", 100),
+                  "investigation_cost": pts.get("each_investigation_cost", 5),
+                  "investigations": [
+                      {"title": i.get("name"), "body": i.get("result")}
+                      for i in c.get("investigations") or []],
+                  "steps": [{
+                      "n": 1, "title": "Diagnosis",
+                      "evidence": c.get("narrative"),
+                      "question": q.get("stem"),
+                      "options": q.get("options"),
+                      "correct_index": q.get("correct_index"),
+                      "why": q.get("explanation"),
+                      "points": pts.get("correct_answer_points", 100)}],
+                  "reveal": q.get("explanation"),
+                  "audio": c.get("audio")})
+          json.dump({"format_version": "1.0", "tool": "audio_cases",
+                     "count": len(converted), "cases": converted},
+                    open(bundle_path, "w"), ensure_ascii=False)
+          print("audio converted", len(converted))
           PY
           du -sh app/src/androidTest/assets/poster
 

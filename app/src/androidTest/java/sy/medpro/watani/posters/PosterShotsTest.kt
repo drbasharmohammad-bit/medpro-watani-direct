@@ -13,7 +13,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -240,10 +244,25 @@ class PosterShotsTest {
 
     private fun swipe() {
         try {
-            composeRule.onRoot().performTouchInput { swipeUp() }
+            composeRule.onRoot().performTouchInput {
+                swipeUp(startY = height * 0.82f, endY = height * 0.42f)
+            }
             composeRule.waitForIdle()
             Thread.sleep(600)
         } catch (_: Exception) {
+        }
+    }
+
+    private fun scrollTo(sub: String): Boolean {
+        return try {
+            composeRule.onAllNodes(hasScrollAction()).onFirst()
+                .performScrollToNode(hasText(sub, substring = true))
+            composeRule.waitForIdle()
+            Thread.sleep(600)
+            true
+        } catch (e: Exception) {
+            log("SCROLL-MISS: $sub ${e.message}")
+            false
         }
     }
 
@@ -267,12 +286,31 @@ class PosterShotsTest {
     private fun signInAnonymous(): String? {
         val auth = FirebaseAuth.getInstance()
         auth.currentUser?.let { return it.uid }
+        // Anonymous auth is disabled; use a throwaway email test
+        // account (created here, deleted by deleteTestUser()).
+        val email = "qa-poster@medpro.invalid"
+        val password = "PosterQa-2026-test"
         return try {
-            val result = Tasks.await(auth.signInAnonymously(), 30, TimeUnit.SECONDS)
+            val result = try {
+                Tasks.await(auth.signInWithEmailAndPassword(email, password), 30, TimeUnit.SECONDS)
+            } catch (_: Exception) {
+                Tasks.await(auth.createUserWithEmailAndPassword(email, password), 30, TimeUnit.SECONDS)
+            }
             result.user?.uid
         } catch (e: Exception) {
-            log("ANON-FAIL ${e.message}")
+            log("TESTUSER-FAIL ${e.message}")
             null
+        }
+    }
+
+    private fun deleteTestUser() {
+        try {
+            val user = FirebaseAuth.getInstance().currentUser ?: return
+            Tasks.await(user.delete(), 30, TimeUnit.SECONDS)
+            log("TESTUSER-DELETED")
+        } catch (e: Exception) {
+            log("TESTUSER-DELETE-FAIL ${e.message}")
+            FirebaseAuth.getInstance().signOut()
         }
     }
 
@@ -284,9 +322,9 @@ class PosterShotsTest {
         Thread.sleep(2500) // let the (doomed) sync settle, then scroll its banner away
         swipe()
         shot("$slug-1")
-        if (!clickText(caseTitle)) {
+        if (!clickText("ملف رقم")) {
             swipe()
-            clickText(caseTitle)
+            clickText("ملف رقم")
         }
         waitText(startButton, 10_000)
         shot("$slug-2")
@@ -307,14 +345,12 @@ class PosterShotsTest {
     @Test
     fun radiology() {
         openDrawer("اعثر على الآفة")
-        waitText("ملف رقم")
+        waitText("درس رقم", 30_000)
         Thread.sleep(2500)
-        swipe(); swipe()
+        scrollTo("ملف رقم 08")
         shot("radiology-1")
-        // first playable case is file 08 (1-7 are lessons)
         var opened = clickText("ملف رقم 08")
-        if (!opened) { swipe(); opened = clickText("ملف رقم 08") }
-        if (!opened) clickText("ملف رقم")
+        if (!opened) opened = clickText("ملف رقم")
         waitText("افتح الصورة", 10_000)
         shot("radiology-2")
         clickText("افتح الصورة")
@@ -342,11 +378,13 @@ class PosterShotsTest {
     fun ddx() {
         openDrawer("مدرّب التشخيص التفريقي")
         waitText("ألم صدري", 30_000)
+        swipe()
         shot("ddx-1")
         clickText("ألم صدري حاد")
         Thread.sleep(1500)
         shot("ddx-2")
-        swipe()
+        clickText("فتح المرحلة التالية")
+        Thread.sleep(1200)
         shot("ddx-3")
     }
 
@@ -359,7 +397,7 @@ class PosterShotsTest {
         Thread.sleep(1200)
         shot("dosing-2")
         // answer the first option to reveal the sourced explanation
-        clickText("أدرينالين 0.5 mg IM")
+        clickText("فوروسيميد 40 ملغ وريديًا")
         Thread.sleep(1200)
         shot("dosing-3")
     }
@@ -424,12 +462,11 @@ class PosterShotsTest {
         clickText("القلبية")
         Thread.sleep(1200)
         shot("algo-2")
-        swipe()
-        // open the first algorithm card below the specialty header
-        val nodes = composeRule.onAllNodesWithText("خطوة", substring = true)
-        if (nodes.fetchSemanticsNodes().isEmpty()) clickText("احتشاء")
-        Thread.sleep(1200)
+        clickText("ألم الصدر الحاد والمتلازمة الإكليلية")
+        Thread.sleep(1500)
         shot("algo-3")
+        swipe()
+        shot("algo-4")
     }
 
     @Test
@@ -437,7 +474,7 @@ class PosterShotsTest {
         openDrawer("الخطوط العلاجية الأولى")
         Thread.sleep(2000)
         shot("firstline-1")
-        swipe()
+        scrollTo("التهاب السحايا الجرثومي")
         shot("firstline-2")
     }
 
@@ -452,6 +489,12 @@ class PosterShotsTest {
 
     @Test
     fun planner() {
+        val farDate = java.time.LocalDate.now().plusDays(150).toString()
+        sy.medpro.watani.data.OfflineStudyVault.applyAdminExamDate(context, farDate)
+        sy.medpro.watani.data.OfflineStudyVault.setExamDate(
+            context,
+            System.currentTimeMillis() + 150L * 24 * 3600 * 1000
+        )
         openDrawer("مخطط جدول الدراسة")
         waitText("الأيام المتبقية", 15_000)
         Thread.sleep(600)
@@ -465,10 +508,11 @@ class PosterShotsTest {
     @Test
     fun focus() {
         openDrawer("مؤقت التركيز")
-        waitText("بدء جلسة التركيز", 15_000)
+        waitText("جلسة تركيز", 15_000)
         shot("focus-1")
+        scrollTo("بدء جلسة التركيز")
         clickText("بدء جلسة التركيز")
-        Thread.sleep(2500)
+        Thread.sleep(3000)
         shot("focus-2")
         swipe()
         shot("focus-3")
@@ -514,6 +558,9 @@ class PosterShotsTest {
         clickText("ألم صدري ضاغط")
         Thread.sleep(1200)
         shot("logbook-2")
+        swipe()
+        shot("logbook-3")
+        deleteTestUser()
     }
 
     @Test
@@ -540,9 +587,12 @@ class PosterShotsTest {
             Thread.sleep(1000)
         }
         Thread.sleep(1500)
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        Thread.sleep(800)
         shot("search-2")
         swipe()
         shot("search-3")
+        deleteTestUser()
     }
 
     // ------------------------------------------------ library: ادرس + BnB
@@ -561,12 +611,24 @@ class PosterShotsTest {
         shot("study-2")
         swipe()
         shot("study-3")
-        // open a unit with yellow highlights: scroll back up and tap first unit card
-        clickText("الرجفان البطيني")
+        clickText("فيزيولوجيا القلب والدورة الدموية")
         Thread.sleep(2000)
         shot("study-4")
-        swipe()
+        // open a unit card (clickable nodes after the header)
+        log("STUDY-UNITS ${texts().take(16)}")
+        try {
+            val clickables = composeRule.onAllNodes(hasClickAction())
+            val count = clickables.fetchSemanticsNodes().size
+            log("STUDY-CLICKABLES $count")
+            if (count > 2) clickables[2].performClick()
+            composeRule.waitForIdle()
+        } catch (e: Exception) {
+            log("STUDY-UNIT-FAIL ${e.message}")
+        }
+        Thread.sleep(2000)
         shot("study-5")
+        swipe()
+        shot("study-6")
     }
 
     @Test
