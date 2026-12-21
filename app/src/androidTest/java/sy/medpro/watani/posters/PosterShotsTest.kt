@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -337,7 +338,7 @@ class PosterShotsTest {
     fun forensic() = serverTool("forensic", "المحقّق الشرعيّ", "السقوط القاتل", "ابدأ التحقيق")
 
     @Test
-    fun outbreak() = serverTool("outbreak", "محقّق الأوبئة", "أنفاس تختنق", "ابدأ التحقيق")
+    fun outbreak() = serverTool("outbreak", "محقّق الأوبئة", "أنفاس تختنق", "افتح الملف")
 
     @Test
     fun poison() = serverTool("poison", "كاشف السموم", "تسمم الأسبرين", "استقبل المريض")
@@ -361,12 +362,12 @@ class PosterShotsTest {
     @Test
     fun audioCases() {
         openDrawer("حالات سريرية صوتية")
-        waitText("فتح الحالة", 30_000)
+        waitText("Sudden Breathlessness", 30_000)
         Thread.sleep(2000)
         swipe()
         shot("audio-1")
-        clickText("فتح الحالة")
-        Thread.sleep(2500)
+        if (!clickText("Elevated Blood Pressure")) clickText("Sudden Breathlessness")
+        Thread.sleep(3000)
         shot("audio-2")
         swipe()
         shot("audio-3")
@@ -397,7 +398,7 @@ class PosterShotsTest {
         Thread.sleep(1200)
         shot("dosing-2")
         // answer the first option to reveal the sourced explanation
-        clickText("فوروسيميد 40 ملغ وريديًا")
+        if (!clickText("غلوكونات الكالسيوم 10%")) clickText("ملغ")
         Thread.sleep(1200)
         shot("dosing-3")
     }
@@ -553,7 +554,7 @@ class PosterShotsTest {
             )
         }
         openDrawer("سجلّ حالاتي")
-        Thread.sleep(3000)
+        Thread.sleep(6000)
         shot("logbook-1")
         clickText("ألم صدري ضاغط")
         Thread.sleep(1200)
@@ -570,13 +571,14 @@ class PosterShotsTest {
         waitText("ابحث بالإنجليزية", 15_000)
         shot("search-1")
         try {
-            composeRule.onAllNodes(hasSetTextAction()).onFirst()
-                .performTextInput("metformin")
+            val field = composeRule.onAllNodes(hasSetTextAction()).onFirst()
+            field.performTextInput("metformin")
+            composeRule.waitForIdle()
+            field.performImeAction()
             composeRule.waitForIdle()
         } catch (e: Exception) {
             log("SEARCH-TYPE-FAIL ${e.message}")
         }
-        clickText("ابحث")
         // results or an honest failure — wait for either to settle
         val deadline = System.currentTimeMillis() + 45_000
         while (System.currentTimeMillis() < deadline) {
@@ -627,8 +629,10 @@ class PosterShotsTest {
         }
         Thread.sleep(2000)
         shot("study-5")
-        swipe()
+        swipe(); swipe()
         shot("study-6")
+        swipe(); swipe()
+        shot("study-7")
     }
 
     @Test
