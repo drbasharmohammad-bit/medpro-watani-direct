@@ -69,7 +69,11 @@ internal fun SpecialtiesTab(
             )
         )
     }
-    Column(modifier = Modifier.fillMaxSize()) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
         SpecialtyFilters(
             context = context,
             inputs = inputs,
@@ -82,21 +86,17 @@ internal fun SpecialtiesTab(
             sort = sort, onSort = { sort = it },
             onlyAvailable = onlyAvailable, onOnlyAvailable = { onlyAvailable = it }
         )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "النتائج: ${results.size} من ${all.size} حدًا سابقًا",
-            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = libAccentText()
-        )
-        Spacer(Modifier.height(8.dp))
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(results, key = { "${it.type}|${it.year}|${it.admission}|${it.province}|${it.branch}" }) { item ->
-                SpecialtyCard(item, mark)
-            }
-            item { Spacer(Modifier.height(8.dp)) }
         }
+        item {
+            Text(
+                "النتائج: ${results.size} من ${all.size} حدًا سابقًا",
+                fontSize = 14.sp, fontWeight = FontWeight.Bold, color = libAccentText()
+            )
+        }
+        items(results, key = { "${it.type}|${it.year}|${it.admission}|${it.province}|${it.branch}" }) { item ->
+            SpecialtyCard(item, mark)
+        }
+        item { Spacer(Modifier.height(8.dp)) }
     }
 }
 
