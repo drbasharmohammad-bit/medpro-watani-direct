@@ -21,7 +21,7 @@ internal data class DashTransform(
 internal enum class DashGestureMode { IDLE, DRAWING, TRANSFORMING, WAIT_ALL_UP }
 
 internal object DashGestureMath {
-    const val MIN_SCALE = 0.55f
+    const val MIN_SCALE = 1f
     const val MAX_SCALE = 4f
 
     /** Base page rect (left, top, width, height) in canvas px:
@@ -30,31 +30,32 @@ internal object DashGestureMath {
      * by panning / zooming out, never by shrinking the page. */
     fun basePageRect(canvasW: Float, canvasH: Float, aspect: Float): FloatArray {
         val safeAspect = if (aspect > 0f) aspect else 1.414f
-        // 1.2.93 (owner's screenshot: small page in a big
-        // void): the page spans the full width and sits at
-        // the top under the bar; the dotted dashboard fills
-        // the rest as writing margin.
-        // 1.2.95 (owner's landscape photo: small page amid a
-        // big void): in landscape the page FILLS the height
-        // (99%) and centres horizontally — thin overlay bars
-        // float over the dotted margin, never shrink it.
-        if (canvasW > canvasH) {
-            val pageH = canvasH * 0.99f
-            val pageW = pageH / safeAspect
-            return floatArrayOf(
-                (canvasW - pageW) / 2f, canvasH * 0.005f, pageW, pageH
-            )
-        }
-        var pageW = canvasW * 0.98f
+        // 1.2.96 (owner photo: small page in a void, fullscreen
+        // landscape): fit-page contain at 100% of the limiting
+        // dimension, centred — the real-reader model (PDFium
+        // viewers: fit page / fit width, min zoom = fit). No
+        // 86% cap, no top offset, no shrink for bars: bars are
+        // thin overlays, the page owns the screen.
+        var pageW = canvasW
         var pageH = pageW * safeAspect
-        val maxH = canvasH * 0.86f
-        if (pageH > maxH) {
-            pageH = maxH
+        if (pageH > canvasH) {
+            pageH = canvasH
             pageW = pageH / safeAspect
         }
         return floatArrayOf(
-            (canvasW - pageW) / 2f, canvasH * 0.07f, pageW, pageH
+            (canvasW - pageW) / 2f, (canvasH - pageH) / 2f, pageW, pageH
         )
+    }
+
+    /** Horizontal swipe page-turn decision (fullscreen/reading):
+     * a dominant horizontal drag at fit zoom turns the page —
+     * +1 next (Arabic book flow: swipe right), -1 previous,
+     * 0 = pan/tap, not a turn. */
+    fun swipeTurn(dx: Float, dy: Float, scale: Float): Int {
+        if (scale > 1.05f) return 0
+        if (kotlin.math.abs(dx) < 120f) return 0
+        if (kotlin.math.abs(dx) < kotlin.math.abs(dy) * 1.6f) return 0
+        return if (dx > 0f) 1 else -1 // Arabic book: swipe right = next
     }
 
     /** Page rect after the single shared transform. */

@@ -111,6 +111,37 @@ class PdfDashboardGestureTest {
     }
 
     @Test
+    fun fitPageFillsScreenAndSwipeTurnsAndHideClips() {
+        // Portrait A4-ish: width-limited, fills 100% width.
+        val port = DashGestureMath.basePageRect(1080f, 2400f, 1.414f)
+        assertEquals(1080f, port[2], 0.01f)
+        assertEquals(0f, port[0], 0.01f)
+        // Landscape: height-limited, fills 100% height, centred.
+        val land = DashGestureMath.basePageRect(2400f, 1080f, 1.414f)
+        assertEquals(1080f, land[3], 0.01f)
+        assertEquals(0f, land[1], 0.01f)
+        assertTrue(land[0] > 0f)
+        // Min zoom is fit: pinch-out can never shrink the page
+        // into a void again.
+        assertEquals(1f, DashGestureMath.MIN_SCALE, 0.001f)
+        // Swipe: Arabic flow, fit zoom only, dominant horizontal.
+        assertEquals(1, DashGestureMath.swipeTurn(300f, 20f, 1f))
+        assertEquals(-1, DashGestureMath.swipeTurn(-300f, 20f, 1f))
+        assertEquals(0, DashGestureMath.swipeTurn(300f, 20f, 2f))
+        assertEquals(0, DashGestureMath.swipeTurn(60f, 10f, 1f))
+        assertEquals(0, DashGestureMath.swipeTurn(200f, 300f, 1f))
+        // Hide bar drawn in the margin clips to the page (no
+        // stray red block beside it); fully outside = empty.
+        val margin = DashStroke(
+            2L, DashTool.HIDE, 0, 0.01f,
+            listOf(DashPoint(1.2f, 0.2f), DashPoint(1.6f, 0.5f))
+        )
+        val r = DashInkMath.hideRect(margin)
+        assertTrue(r[0] in 0f..1f && r[2] in 0f..1f)
+        assertTrue(r[2] - r[0] < 0.005f)
+    }
+
+    @Test
     fun externalImportSinglePassProgressAndFingerprint() {
         val dir = Files.createTempDirectory("extpdf").toFile()
         val bytes = "%PDF-1.7\n".toByteArray() + ByteArray(200_000) { 7 }

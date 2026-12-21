@@ -115,10 +115,14 @@ internal object DashInkMath {
     fun hideRect(stroke: DashStroke): FloatArray {
         val a = stroke.points.firstOrNull() ?: DashPoint(0f, 0f)
         val b = stroke.points.lastOrNull() ?: a
-        val top = minOf(a.y, b.y)
+        // 1.2.96: clipped to the page itself — a hide bar drawn
+        // in the margin must never render as a stray red block
+        // floating beside the page (owner photo).
+        val top = minOf(a.y, b.y).coerceIn(0f, 1f)
         return floatArrayOf(
-            minOf(a.x, b.x), top,
-            maxOf(a.x, b.x), minOf(maxOf(a.y, b.y), top + MAX_HIDE_HEIGHT_FRAC)
+            minOf(a.x, b.x).coerceIn(0f, 1f), top,
+            maxOf(a.x, b.x).coerceIn(0f, 1f),
+            minOf(maxOf(a.y, b.y), top + MAX_HIDE_HEIGHT_FRAC).coerceIn(0f, 1f)
         )
     }
 

@@ -46,7 +46,8 @@ internal fun DashCanvas(
     reading: Boolean = false,
     textHighlightRects: List<sy.medpro.watani.data.WordBox> = emptyList(),
     onTextSelect: (DashPoint, DashPoint) -> Unit = { _, _ -> },
-    onTapPage: (DashPoint) -> Unit = {}
+    onTapPage: (DashPoint) -> Unit = {},
+    onSwipeTurn: (Int) -> Unit = {}
 ) {
     val aspect = if (pageAspect > 0f) pageAspect else 1.414f
     val currentStrokes by rememberUpdatedState(strokes)
@@ -56,6 +57,7 @@ internal fun DashCanvas(
     val currentTextSelect by rememberUpdatedState(onTextSelect)
     val currentTapPage by rememberUpdatedState(onTapPage)
     val currentReading by rememberUpdatedState(reading)
+    val currentSwipeTurn by rememberUpdatedState(onSwipeTurn)
     Canvas(
         Modifier.fillMaxSize()
             .semantics { contentDescription = "هامش الكتابة حول الصفحة" }
@@ -308,6 +310,25 @@ internal fun DashCanvas(
                                     if (s0 != null && l0 != null) {
                                         currentTextSelect(s0, l0)
                                     }
+                                } else if (state.tool == DashTool.HAND &&
+                                    handStart != null && handLast != null &&
+                                    DashGestureMath.swipeTurn(
+                                        handLast!!.x - handStart!!.x,
+                                        handLast!!.y - handStart!!.y,
+                                        state.transform.scale
+                                    ) != 0
+                                ) {
+                                    // Swipe turns the page at fit
+                                    // zoom (reading, editing-hand and
+                                    // fullscreen alike) — fullscreen
+                                    // must never trap the reader.
+                                    val dir = DashGestureMath.swipeTurn(
+                                        handLast!!.x - handStart!!.x,
+                                        handLast!!.y - handStart!!.y,
+                                        state.transform.scale
+                                    )
+                                    state.transform = DashTransform()
+                                    currentSwipeTurn(dir)
                                 } else if (currentReading &&
                                     state.tool == DashTool.HAND &&
                                     handStart != null && handLast != null &&
@@ -548,6 +569,7 @@ private fun DrawScope.drawDashStroke(stroke: DashStroke, rect: FloatArray) {
     when (stroke.tool) {
         DashTool.HIDE -> {
             val r = DashInkMath.hideRect(stroke)
+            if (r[2] - r[0] < 0.005f || r[3] - r[1] < 0.003f) return
             drawRoundRect(
                 Color(stroke.colorArgb).copy(alpha = 0.94f),
                 Offset(rect[0] + r[0] * rect[2], rect[1] + r[1] * rect[3]),

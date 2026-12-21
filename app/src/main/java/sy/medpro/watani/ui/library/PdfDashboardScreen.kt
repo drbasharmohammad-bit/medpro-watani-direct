@@ -37,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -248,13 +249,24 @@ internal fun PdfDashboardEditSurface(
             }
             pageBitmap = null
             state.live = null
+            state.transform = DashTransform()
             page = clamped
             onPageChange(clamped)
         }
     }
 
+    var wasLandscape by remember(pdfFile.absolutePath) {
+        mutableStateOf<Boolean?>(null)
+    }
     Box(
         Modifier.fillMaxSize().background(DashPaper)
+            .onSizeChanged { sz ->
+                val land = sz.width > sz.height
+                if (wasLandscape != null && wasLandscape != land) {
+                    state.transform = DashTransform()
+                }
+                wasLandscape = land
+            }
             .semantics {
                 contentDescription = "داشبورد تعديل الصفحة $PDF_DASHBOARD_MARKER"
             }
@@ -270,6 +282,7 @@ internal fun PdfDashboardEditSurface(
             textHighlightRects = textHighlightRectsFor(page),
             onTextSelect = { s, e -> onTextSelect(page, s, e) },
             onTapPage = { p -> onTapPage(page, p) },
+            onSwipeTurn = { dir -> goToPage(page + dir) },
             onEraseDone = { before ->
                 state.undoByPage[page] =
                     state.undoByPage[page].orEmpty() + listOf(before)
@@ -337,24 +350,51 @@ internal fun PdfDashboardEditSurface(
                 .padding(end = 6.dp)
         ) { goToPage(page + 1) }
         if (fullscreen) {
-            // Thin exit chip only — the page owns the screen.
-            Text(
-                "خروج من ملء الشاشة",
-                Modifier.align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(MaroonPrimary.copy(alpha = 0.85f))
-                    .border(1.dp, GoldAccent, RoundedCornerShape(50))
-                    .clickable { fullscreen = false }
-                    .padding(horizontal = 12.dp, vertical = 5.dp)
-                    .semantics {
-                        contentDescription = "خروج من ملء الشاشة"
-                    },
-                fontFamily = ThmanyahFontFamily, fontSize = 12.sp,
-                fontWeight = FontWeight.Bold, color = Color.White,
-                maxLines = 1
-            )
+            // Fullscreen keeps page turning (owner trapped with
+            // no way to change pages): thin exit + counter on
+            // top, thin prev/next at the sides, swipe also turns.
+            Row(
+                Modifier.align(Alignment.TopEnd).statusBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "${page + 1} / $totalPages",
+                    Modifier.clip(RoundedCornerShape(50))
+                        .background(MaroonPrimary.copy(alpha = 0.85f))
+                        .border(1.dp, GoldAccent, RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                        .semantics { contentDescription = "رقم الصفحة بملء الشاشة" },
+                    fontFamily = ThmanyahFontFamily, fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold, color = Color.White,
+                    maxLines = 1
+                )
+                Text(
+                    "خروج من ملء الشاشة",
+                    Modifier.clip(RoundedCornerShape(50))
+                        .background(MaroonPrimary.copy(alpha = 0.85f))
+                        .border(1.dp, GoldAccent, RoundedCornerShape(50))
+                        .clickable { fullscreen = false }
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .semantics { contentDescription = "خروج من ملء الشاشة" },
+                    fontFamily = ThmanyahFontFamily, fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold, color = Color.White,
+                    maxLines = 1
+                )
+            }
+            DashSideNavButton(
+                label = "›", description = "الصفحة السابقة بملء الشاشة",
+                enabled = page > 0,
+                modifier = Modifier.align(Alignment.CenterStart)
+                    .padding(start = 6.dp)
+            ) { goToPage(page - 1) }
+            DashSideNavButton(
+                label = "‹", description = "الصفحة التالية بملء الشاشة",
+                enabled = page < totalPages - 1,
+                modifier = Modifier.align(Alignment.CenterEnd)
+                    .padding(end = 6.dp)
+            ) { goToPage(page + 1) }
         } else if (!editing) {
             DashReadingBar(
                 selecting = state.tool == DashTool.TEXT_SELECT,
@@ -370,7 +410,7 @@ internal fun PdfDashboardEditSurface(
                     }
                 },
                 onClassic = { onOpenClassic(page) },
-                onFullscreen = { fullscreen = true }
+                onFullscreen = { state.transform = DashTransform(); fullscreen = true }
             )
         } else DashFloatingToolbar(
             state = state,
@@ -398,7 +438,7 @@ internal fun PdfDashboardEditSurface(
                 }
             },
             onResetView = { state.transform = DashTransform() },
-            onFullscreen = { fullscreen = true },
+            onFullscreen = { state.transform = DashTransform(); fullscreen = true },
             onSave = {
                 if (state.fingerprint == null) {
                     Toast.makeText(
