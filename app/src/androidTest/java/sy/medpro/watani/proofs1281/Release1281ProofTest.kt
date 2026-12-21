@@ -155,10 +155,11 @@ class Release1281ProofTest {
         composeRule.onNodeWithText("الأدوات").performClick()
         // Expanding «الأدوات» collapses «الدراسة». Since 1.2.87
         // the four standalone rows sit above the groups, so the
-        // switch rows (eye, vibration, night mode, Girl) start
+        // switch rows (eye, night mode, Girl — the vibration
+        // switch was removed in 1.2.100) start
         // below the fold: scrolling only to the eye row leaves
         // «الوضع الليلي» two rows further down, off-screen.
-        // Scroll to «Girl», the last switch row, so all four
+        // Scroll to «Girl», the last switch row, so all three
         // switches are composed and displayed together.
         composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText("Girl"))
@@ -167,10 +168,10 @@ class Release1281ProofTest {
         composeRule.onNodeWithText("الوضع الليلي").assertIsDisplayed()
         // The eye switch is the first toggleable in the expanded
         // Tools group (eye row, then night mode, then Girl —
-        // four switches).
+        // three switches since 1.2.100).
         val switches = composeRule.onAllNodes(isToggleable())
         val switchCount = switches.fetchSemanticsNodes().size
-        assertTrue("expected the four Tools switches", switchCount == 4)
+        assertTrue("expected the three Tools switches", switchCount == 3)
         val eyeSwitch = switches[0]
         eyeSwitch.assertIsDisplayed()
         eyeSwitch.performClick()

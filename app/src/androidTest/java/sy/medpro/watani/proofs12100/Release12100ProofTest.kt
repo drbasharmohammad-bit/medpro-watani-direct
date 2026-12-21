@@ -52,15 +52,15 @@ class Release12100ProofTest {
         assertTrue("blank shot $name", target.length() > 5_000)
     }
 
-    private fun question(id: String, stem: String, correct: Int) = QuestionDto(
+    private fun question(
+        id: String,
+        stem: String,
+        correct: Int,
+        options: List<String>
+    ) = QuestionDto(
         id = id,
         text = stem,
-        options = listOf(
-            "تخطيط السمع النغمي يقيّم عتبة السمع بالتوصيلين الهوائي والعظمي",
-            "اختبار رينيه يقارن التوصيل العظمي بالهوائي في الأذن نفسها",
-            "اختبار ويبر يُجرى بوضع الشوكة الرنانة على منتصف الجبهة",
-            "منعكس الركابة يقيّم سلامة العصب الوجهي وقوس المنعكس"
-        ),
+        options = options,
         optionLabels = null,
         correct = correct,
         correctIndices = null,
@@ -74,9 +74,23 @@ class Release12100ProofTest {
 
     private fun setQuizContent() {
         val questions = listOf(
-            question("proof12100-1", "في اختبارات السمع، أيٌّ مما يلي صحيح؟", 0),
-            question("proof12100-2", "أيُّ اختبار يقارن التوصيلين في الأذن نفسها؟", 1),
-            question("proof12100-3", "أين توضع الشوكة الرنانة في اختبار ويبر؟", 2)
+            question(
+                "proof12100-1", "في اختبارات السمع، أيٌّ مما يلي صحيح؟", 0,
+                listOf(
+                    "تخطيط السمع النغمي يقيّم عتبة السمع بالتوصيلين الهوائي والعظمي",
+                    "اختبار رينيه يقارن التوصيل العظمي بالهوائي في الأذن نفسها",
+                    "اختبار ويبر يُجرى بوضع الشوكة الرنانة على منتصف الجبهة",
+                    "منعكس الركابة يقيّم سلامة العصب الوجهي وقوس المنعكس"
+                )
+            ),
+            question(
+                "proof12100-2", "أيُّ اختبار يقارن التوصيلين في الأذن نفسها؟", 1,
+                listOf("ويبر", "رينيه", "شواباخ", "بينغ")
+            ),
+            question(
+                "proof12100-3", "أين توضع الشوكة الرنانة في اختبار ويبر؟", 2,
+                listOf("على الخشاء", "أمام الصيوان", "على منتصف الجبهة", "على قمة الرأس")
+            )
         )
         composeRule.setContent {
             WataniTheme(mode = ThemeMode.LIGHT) {
