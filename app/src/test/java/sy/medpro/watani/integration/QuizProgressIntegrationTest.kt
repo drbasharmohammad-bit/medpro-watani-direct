@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -74,7 +75,7 @@ class QuizProgressIntegrationTest {
         composeHarness(sourcePath = "questions/القلبية-answers.json")
         answerQuestion(correctOptionText = "خيار 1-2")
         assertProgress(answered = 1, total = 4)
-        composeRule.onAllNodesWithText("100% (1 صحيحة)", substring = true)
+        composeRule.onAllNodesWithText("100٪", substring = true)
             .fetchSemanticsNodes().let { assertTrue(it.isNotEmpty()) }
 
         leaveQuiz()
@@ -84,7 +85,7 @@ class QuizProgressIntegrationTest {
         // thread): wait for the header to show the saved answer.
         IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) { progressShows(1, 4) }
         IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
-            composeRule.onAllNodesWithText("100% (1 صحيحة)", substring = true)
+            composeRule.onAllNodesWithText("100٪", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
     }
@@ -95,7 +96,7 @@ class QuizProgressIntegrationTest {
         answerQuestion(correctOptionText = "خيار 1-2")
         assertProgress(answered = 1, total = 4)
 
-        tapClickableWithText("إعادة تعيين")
+        tapClickableWithDescription("إعادة تعيين")
         // Frozen clock: pump so the confirm dialog composes before
         // its own button is fetched (under the old auto-advancing
         // clock the fetch's internal idle wait did this implicitly).
@@ -142,7 +143,7 @@ class QuizProgressIntegrationTest {
             .performScrollToIndex(HEADER_ITEM_INDEX)
         IntegrationTestSupport.pumpSettle(composeRule)
         assertProgress(answered = 1, total = 4)
-        tapClickableWithText("خلط الأسئلة")
+        tapClickableWithDescription("خلط الأسئلة")
         IntegrationTestSupport.pumpSettle(composeRule)
 
         assertProgress(answered = 1, total = 4)
@@ -157,7 +158,7 @@ class QuizProgressIntegrationTest {
         //     have landed on whichever question took slot 3 —
         //     correct index 1, 0 or 3 — and scored 0 instead.
         IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
-            composeRule.onAllNodesWithText("100% (1 صحيحة)", substring = true)
+            composeRule.onAllNodesWithText("100٪", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
         // (2) The durable store itself: this quiz's entry maps
@@ -287,8 +288,21 @@ class QuizProgressIntegrationTest {
         collection[count - 1].performSemanticsAction(SemanticsActions.OnClick)
     }
 
+
+    /** 1.2.100: shuffle/reset are top-bar icons now — tap by
+     * their content description, same deepest-clickable rule. */
+    private fun tapClickableWithDescription(description: String) {
+        val collection = composeRule.onAllNodes(
+            hasClickAction() and hasAnyDescendant(hasContentDescription(description)),
+            useUnmergedTree = true
+        )
+        val count = collection.fetchSemanticsNodes().size
+        assertTrue("no clickable node described: $description", count > 0)
+        collection[count - 1].performSemanticsAction(SemanticsActions.OnClick)
+    }
+
     private fun progressShows(answered: Int, total: Int): Boolean =
-        composeRule.onAllNodesWithText("نجز: $answered / $total", substring = true)
+        composeRule.onAllNodesWithText("$answered/$total", substring = true)
             .fetchSemanticsNodes().isNotEmpty()
 
     private fun assertProgress(answered: Int, total: Int) {
@@ -354,7 +368,7 @@ class QuizProgressIntegrationTest {
          * (Q3 = item 3) — the same layout FullDawraOffline proved
          * with its Q3_ITEM_INDEX = 3. */
         const val HEADER_ITEM_INDEX = 0
-        const val Q3_ITEM_INDEX = 3
+        const val Q3_ITEM_INDEX = 2
 
         const val WAIT_MS = 15_000L
         const val TITLE = "موضوع التقدم التجريبي"

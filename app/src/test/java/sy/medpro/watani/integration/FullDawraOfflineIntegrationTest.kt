@@ -124,7 +124,7 @@ class FullDawraOfflineIntegrationTest {
             pumpClock()
             // Subject span headers render over the flat list.
             composeRule.onNodeWithText("القلبية", substring = true).assertExists()
-            composeRule.onNodeWithText("المُنجز: 0 / 4").assertIsDisplayed()
+            composeRule.onNodeWithText("0/4").assertIsDisplayed()
             // Q1: tap the correct option, pump, then read the
             // live counters. Option taps go through the node's own
             // OnClick semantics action: the production handler is
@@ -135,8 +135,8 @@ class FullDawraOfflineIntegrationTest {
             composeRule.onNodeWithText(IntegrationTestSupport.DAWRA_Q1_CORRECT_OPTION)
                 .performSemanticsAction(SemanticsActions.OnClick)
             pumpClock()
-            composeRule.onNodeWithText("المُنجز: 1 / 4").assertIsDisplayed()
-            composeRule.onNodeWithText("الدقة: 100% (1 صحيحة)").assertExists()
+            composeRule.onNodeWithText("1/4").assertIsDisplayed()
+            composeRule.onNodeWithText("100٪").assertExists()
             // Q3 (list item 3: header card, Q1, Q2, Q3): scroll it
             // into composition and tap a wrong option.
             composeRule.onNode(hasScrollAction()).performScrollToIndex(Q3_ITEM_INDEX)
@@ -154,8 +154,8 @@ class FullDawraOfflineIntegrationTest {
             // from the app, it was uncomposed.)
             composeRule.onNode(hasScrollAction()).performScrollToIndex(0)
             pumpClock()
-            composeRule.onNodeWithText("المُنجز: 2 / 4").assertIsDisplayed()
-            composeRule.onNodeWithText("الدقة: 50% (1 صحيحة)").assertIsDisplayed()
+            composeRule.onNodeWithText("2/4").assertIsDisplayed()
+            composeRule.onNodeWithText("50٪").assertIsDisplayed()
         }
     }
 
@@ -171,6 +171,6 @@ class FullDawraOfflineIntegrationTest {
         const val EXPECTED_QUESTIONS = 4
         const val EXPECTED_SUBJECTS = 2
         const val EXPECTED_PER_SUBJECT = 2
-        const val Q3_ITEM_INDEX = 3
+        const val Q3_ITEM_INDEX = 2
     }
 }
