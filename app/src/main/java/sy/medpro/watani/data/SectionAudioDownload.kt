@@ -349,9 +349,7 @@ suspend fun ToolsContentRepository.downloadSectionFile(
                     return@withContext false
                 }
                 if (file.sha256 != null &&
-                    runCatching {
-                        ToolsContent.sha256Hex(part.readBytes())
-                    }.getOrNull() != file.sha256
+                    fileSha256Hex(part) != file.sha256
                 ) {
                     part.delete()
                     return@withContext false

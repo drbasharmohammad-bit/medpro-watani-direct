@@ -87,6 +87,8 @@ class WataniLibraryRepository internal constructor(
                         delay(WataniRepository.RETRY_BACKOFF_BASE_MS * attempt)
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 lastError = e
                 if (attempt < retries) delay(WataniRepository.RETRY_BACKOFF_BASE_MS * attempt) // 1.2.70 M9: was Thread.sleep

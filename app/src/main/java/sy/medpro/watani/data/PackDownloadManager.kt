@@ -69,10 +69,10 @@ object PackDownloadManager {
         if (!markStarted(path)) return
         val appContext = context.applicationContext
         scope.launch {
-            // runCatching, not a swallowed catch: fetchManifest and
-            // downloadSection already report their own failures as
-            // Result; anything escaping them (construction, IO) is
-            // simply this pack's failure mark.
+            // fetchManifest and downloadSection already report
+            // their own failures as Result; anything escaping them
+            // (construction, IO) is simply this pack's failure
+            // mark — except CancellationException, rethrown below.
             // 1.2.93 (owner's phone: supporting pack failed
             // with a generic message): retry the whole fetch
             // up to 3 times with backoff — a transient gateway/
@@ -80,32 +80,56 @@ object PackDownloadManager {
             // and keep the REAL last reason for the banner.
             var lastError: String? = null
             var ok = false
-            for (attempt in 1..MAX_ATTEMPTS) {
-                val result = runCatching {
-                    val repo = WataniRepository(appContext)
-                    val entry = repo.fetchManifest()
-                        .getOrElse { throw it }?.files?.get(path)
-                        ?: throw IllegalStateException(
-                            "الحزمة غير موجودة في فهرس المحتوى"
+            try {
+                for (attempt in 1..MAX_ATTEMPTS) {
+                    val result = downloadAttempt(appContext, path)
+                    if (result.isSuccess) {
+                        ok = true
+                        break
+                    }
+                    lastError = result.exceptionOrNull()?.message
+                        ?.takeIf { it.isNotBlank() }
+                    if (attempt < MAX_ATTEMPTS) {
+                        kotlinx.coroutines.delay(
+                            RETRY_BACKOFF_MS * attempt
                         )
-                    repo.downloadSection(path, entry) { p ->
-                        markProgress(path, p)
-                    }.getOrElse { throw it }
+                    }
                 }
-                if (result.isSuccess) {
-                    ok = true
-                    break
-                }
-                lastError = result.exceptionOrNull()?.message
-                    ?.takeIf { it.isNotBlank() }
-                if (attempt < MAX_ATTEMPTS) {
-                    kotlinx.coroutines.delay(
-                        RETRY_BACKOFF_MS * attempt
-                    )
-                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // Never leave the path marked downloading forever:
+                // settle it as failed (retry stays possible), then
+                // let the cancellation propagate.
+                markFinished(path, false, lastError)
+                throw e
             }
             markFinished(path, ok, lastError)
         }
+    }
+
+    /** One manifest+download attempt: failure as Result, except
+     * CancellationException, which always propagates (never a
+     * retryable download failure). */
+    // Catch convention: any attempt failure becomes the pack's
+    // failure mark after retries; cancellation rethrows.
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun downloadAttempt(
+        appContext: Context,
+        path: String
+    ): Result<Unit> = try {
+        val repo = WataniRepository(appContext)
+        val entry = repo.fetchManifest()
+            .getOrElse { throw it }?.files?.get(path)
+            ?: throw IllegalStateException(
+                "الحزمة غير موجودة في فهرس المحتوى"
+            )
+        repo.downloadSection(path, entry) { p ->
+            markProgress(path, p)
+        }.getOrElse { throw it }
+        Result.success(Unit)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 
     /** Marks [path] downloading; false when it already was (the

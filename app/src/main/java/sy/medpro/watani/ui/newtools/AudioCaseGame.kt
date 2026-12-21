@@ -118,6 +118,8 @@ internal class AudioCaseGame(
         }
         audioLoading = true
         audioError = null
+        // Both lookups run on Dispatchers.IO inside the repository
+        // (pack slice read + streaming sha256) — never on main.
         val file = repository.localAudioFile(audio) ?: repository.audioFile(audio)
         audioFile = file
         audioLoading = false

@@ -274,8 +274,7 @@ class ToolsContentRepository(private val context: Context) {
         return when {
             !local.exists() -> true
             sha == null -> false
-            else -> runCatching { ToolsContent.sha256Hex(local.readBytes()) }
-                .getOrNull() != sha
+            else -> fileSha256Hex(local) != sha
         }
     }
 
@@ -298,9 +297,7 @@ class ToolsContentRepository(private val context: Context) {
         val serverPath = image.file ?: return@withContext null
         val local = localFile(serverPath)
         if (local.exists() && image.sha256 != null) {
-            val actual = runCatching {
-                ToolsContent.sha256Hex(local.readBytes())
-            }.getOrNull()
+            val actual = fileSha256Hex(local)
             if (actual == image.sha256) return@withContext local
         } else if (local.exists() && image.sha256 == null) {
             return@withContext local
@@ -330,9 +327,32 @@ class ToolsContentRepository(private val context: Context) {
         (audio.extractedFile ?: audio.file)?.let { localFile(it) }
 
     internal fun fileShaMatches(file: File, sha256: String?): Boolean =
-        file.exists() && (sha256 == null ||
-            runCatching { ToolsContent.sha256Hex(file.readBytes()) }
-                .getOrNull() == sha256)
+        file.exists() && (sha256 == null || fileSha256Hex(file) == sha256)
+
+    /** Streaming sha256 of a file on disk (packs/bundles are
+     * hashed in chunks, never read whole); null on any IO failure. */
+    internal fun fileSha256Hex(file: File): String? = runCatching {
+        file.inputStream().use { ToolsContent.sha256Hex(it) }
+    }.getOrNull()
+
+    /** Only the [offset, offset+length) slice of a pack/bundle
+     * file — the whole pack is never read for one case's audio.
+     * Null when the range is invalid or the file is truncated. */
+    private fun readFileSlice(file: File, offset: Long, length: Long): ByteArray? {
+        if (offset < 0 || length <= 0 || length > Int.MAX_VALUE ||
+            offset + length > file.length()
+        ) {
+            return null
+        }
+        return runCatching {
+            java.io.RandomAccessFile(file, "r").use { raf ->
+                val slice = ByteArray(length.toInt())
+                raf.seek(offset)
+                raf.readFully(slice)
+                slice
+            }
+        }.getOrNull()
+    }
 
     /**
      * The local narration file when present with a matching
@@ -343,20 +363,22 @@ class ToolsContentRepository(private val context: Context) {
     // Guard-clause chain: each return is one verified-or-null
     // exit of the pack extraction protocol.
     @Suppress("ReturnCount")
-    fun localAudioFile(audio: ToolAudioDto): File? {
-        val target = audioLocalTarget(audio) ?: return null
-        if (fileShaMatches(target, audio.sha256)) return target
-        val offset = audio.packOffset ?: return null
-        val length = audio.packLength ?: return null
-        val packFile = audio.file?.let { localFile(it) } ?: return null
-        if (!packFile.exists()) return null
-        val slice = runCatching {
-            ToolsContent.extractPackSlice(
-                packFile.readBytes(), offset, length, audio.sha256
-            )
-        }.getOrNull() ?: return null
-        return if (writeAtomically(target, slice)) target else null
-    }
+    suspend fun localAudioFile(audio: ToolAudioDto): File? =
+        withContext(Dispatchers.IO) {
+            val target = audioLocalTarget(audio) ?: return@withContext null
+            if (fileShaMatches(target, audio.sha256)) return@withContext target
+            val offset = audio.packOffset ?: return@withContext null
+            val length = audio.packLength ?: return@withContext null
+            val packFile = audio.file?.let { localFile(it) }
+                ?: return@withContext null
+            if (!packFile.exists()) return@withContext null
+            val rawSlice = readFileSlice(packFile, offset, length)
+                ?: return@withContext null
+            val slice = ToolsContent.extractPackSlice(
+                rawSlice, 0L, length, audio.sha256
+            ) ?: return@withContext null
+            if (writeAtomically(target, slice)) target else null
+        }
 
     /**
      * A case narration, on demand (audioCasesTool): the local
@@ -505,11 +527,11 @@ class ToolsContentRepository(private val context: Context) {
         val bundlePath = "tools/cases_de_audio/$bundleName"
         val bundleFile = localFile(bundlePath)
         if (bundleFile.exists()) {
-            runCatching {
+            readFileSlice(bundleFile, start, length)?.let { rawSlice ->
                 ToolsContent.extractPackSlice(
-                    bundleFile.readBytes(), start, length, entry.sha256
-                )
-            }.getOrNull()?.let { return it }
+                    rawSlice, 0L, length, entry.sha256
+                )?.let { return it }
+            }
         }
         val bundleSha = index.bundles.orEmpty()
             .firstOrNull { it.file == bundleName }?.sha256

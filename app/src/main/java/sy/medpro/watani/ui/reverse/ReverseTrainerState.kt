@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.PackDownloadManager
@@ -48,23 +49,39 @@ internal class ReverseTrainerState(
     // download belongs to PackDownloadManager (below), so it
     // survives leaving this screen; a reload that itself started
     // downloads would loop on the manager's completion signal.
+    // Catch convention: a reload failure keeps the shown envelope
+    // (or the empty state's retry); it never crashes the screen.
+    @Suppress("TooGenericExceptionCaught")
     fun reloadPack() {
         scope.launch {
-            isLoading = true
-            val repo = WataniRepository(context)
-            var env = repo.getReverseEnvelope()
-            // 1.2.6: silently refresh a stale local pack (see
-            // WataniRepository.refreshSectionIfStale).
-            if (env != null && repo.refreshSectionIfStale("reverse.json")) {
-                env = repo.getReverseEnvelope() ?: env
+            // Skeleton only when nothing is shown yet (GermanCases pattern).
+            if (reverseEnvelope?.rounds.isNullOrEmpty()) isLoading = true
+            try {
+                val repo = WataniRepository(context)
+                var env = repo.getReverseEnvelope()
+                // 1.2.6: silently refresh a stale local pack (see
+                // WataniRepository.refreshSectionIfStale).
+                if (env != null && repo.refreshSectionIfStale("reverse.json")) {
+                    env = repo.getReverseEnvelope() ?: env
+                }
+                // An empty reload never blanks shown rounds.
+                if (!env?.rounds.isNullOrEmpty() ||
+                    reverseEnvelope?.rounds.isNullOrEmpty()
+                ) {
+                    reverseEnvelope = env
+                }
+                val rounds = reverseEnvelope?.rounds.orEmpty()
+                bestScores = loadBestScores(context, rounds)
+                val prefs = context.getSharedPreferences(REVERSE_PREFS, Context.MODE_PRIVATE)
+                intruderStreak = prefs.getInt(KEY_STREAK, 0)
+                intruderBestStreak = prefs.getInt(KEY_BEST_STREAK, 0)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("ReverseTrainer", "reverse pack reload failed", e)
+            } finally {
+                isLoading = false
             }
-            reverseEnvelope = env
-            val rounds = env?.rounds.orEmpty()
-            bestScores = loadBestScores(context, rounds)
-            val prefs = context.getSharedPreferences(REVERSE_PREFS, Context.MODE_PRIVATE)
-            intruderStreak = prefs.getInt(KEY_STREAK, 0)
-            intruderBestStreak = prefs.getInt(KEY_BEST_STREAK, 0)
-            isLoading = false
         }
     }
 
@@ -77,7 +94,7 @@ internal class ReverseTrainerState(
                 // observers below reload from disk the moment it
                 // lands (or settle the failure state), and leaving
                 // this screen no longer kills the transfer.
-                isLoading = true
+                if (reverseEnvelope?.rounds.isNullOrEmpty()) isLoading = true
                 PackDownloadManager.startDownload(context, "reverse.json")
             } else {
                 reloadPack()

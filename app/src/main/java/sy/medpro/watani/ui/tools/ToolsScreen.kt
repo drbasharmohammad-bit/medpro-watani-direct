@@ -81,7 +81,7 @@ import sy.medpro.watani.ui.library.libScreenBackground
  *   repeated (the old list repeated Assessment/LocalHospital/
  *   MedicalServices/Timer/Book/EmojiEvents across different tools).
  */
-private data class ToolEntry(
+internal data class ToolEntry(
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
@@ -89,12 +89,12 @@ private data class ToolEntry(
     val target: String
 )
 
-private data class ToolGroup(
+internal data class ToolGroup(
     val header: String,
     val tools: List<ToolEntry>
 )
 
-private val TOOL_GROUPS = listOf(
+internal val TOOL_GROUPS = listOf(
     // 1.2.83 — the four new server-driven investigation tools.
     // Content lives as JSON on the gateway (never hard-coded);
     // radiology is free forever and never shows a lock.

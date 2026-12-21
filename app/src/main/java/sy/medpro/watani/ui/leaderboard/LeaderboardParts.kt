@@ -62,7 +62,10 @@ internal class LeaderboardLoadState {
     var needsSignIn by mutableStateOf(false)
 
     suspend fun load() {
-        isLoading = true
+        // Full-screen spinner only when nothing is shown yet
+        // (GermanCases pattern): pull-to-refresh over shown rows
+        // keeps them on screen.
+        if (users.isEmpty()) isLoading = true
         errorMessage = null
         notActivated = false
         needsSignIn = false
@@ -78,10 +81,14 @@ internal class LeaderboardLoadState {
             // رمز Google ID للمصادقة، و403 تعني «للمفعّلين فقط».
             val result = WorkerActivationApi.getFromWorker(user, "/v1/leaderboard?limit=50")
             applyResult(result)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
+            // A failed refresh keeps the shown rows; the error
+            // state only replaces an empty list.
             errorMessage = "تعذر الاتصال بالخادم. يرجى التحقق من اتصال الإنترنت والإعادة."
+        } finally {
             isLoading = false
-            users = emptyList()
         }
     }
 
@@ -108,12 +115,10 @@ internal class LeaderboardLoadState {
                 // refreshed — NOT the same as signed out. A distinct
                 // error keeps this from ever reading as "sign in".
                 errorMessage = "تعذر تحديث جلسة الدخول — أعد فتح الصدارة، وإن استمرت سجّل دخولك من جديد."
-                users = emptyList()
                 isLoading = false
             }
             else -> {
                 errorMessage = "تعذر الاتصال بالخادم. يرجى التحقق من اتصال الإنترنت والإعادة."
-                users = emptyList()
                 isLoading = false
             }
         }

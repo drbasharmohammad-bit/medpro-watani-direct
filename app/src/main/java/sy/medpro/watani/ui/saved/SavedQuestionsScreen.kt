@@ -154,7 +154,7 @@ private fun SavedQuestionRow(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
                     Icon(
                         Icons.Default.Delete,
                         contentDescription = "إلغاء الحفظ",
@@ -242,6 +242,11 @@ private fun SavedQuestionReview(entry: SavedQuestion, onBack: () -> Unit) {
     var selected by rememberSaveable(entry.key) {
         mutableStateOf<Int?>(null)
     }
+    // Rule-out («شطب الخيار») strikes for this review, same rule as
+    // the quiz: toggleable only before answering.
+    var ruledOut by remember(entry.key) {
+        mutableStateOf<Set<Int>>(emptySet())
+    }
     val feedback = remember(entry.key) {
         QuestionFeedbackContext(
             questionKey = entry.key,
@@ -268,8 +273,14 @@ private fun SavedQuestionReview(entry: SavedQuestion, onBack: () -> Unit) {
                     selectedOption = selected,
                     correctIndices = correctIndices,
                     isAnswered = selected != null,
+                    ruledOutIndices = ruledOut,
                     subjectLabel = entry.subject,
                     feedback = feedback,
+                    onToggleRuleOut = { optIdx ->
+                        if (selected == null) {
+                            ruledOut = if (optIdx in ruledOut) ruledOut - optIdx else ruledOut + optIdx
+                        }
+                    },
                     onOptionSelected = { selected = it }
                 )
             }

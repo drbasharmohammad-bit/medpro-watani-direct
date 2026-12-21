@@ -1774,3 +1774,76 @@ jobs:
             app/build/outputs/androidTest-results
           if-no-files-found: ignore
           retention-days: 14
+
+  emulator-crawl:
+    runs-on: ubuntu-24.04
+    if: ${{ inputs.only_build != true }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Shared build setup (Wave-4 D-11 composite action)
+        uses: ./.github/actions/setup-build
+        with:
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+      - name: Enable KVM (emulator hardware acceleration)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Assemble debug + androidTest APKs (clean runner assumes prebuilt APKs)
+        env:
+          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+          WATANI_KEY_ALIAS: watani
+          WATANI_KEY_PASSWORD: ${{ secrets.WATANI_KEY_PASSWORD }}
+          WATANI_KEYSTORE_TYPE: PKCS12
+        run: |
+          ok=""
+          for attempt in 1 2 3; do
+            if gradle :app:assembleProductionDebug :app:assembleProductionDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
+            echo "assemble attempt $attempt failed; retrying in 20s..."; sleep 20
+          done
+          if [ -z "$ok" ]; then echo "gradle-step assemble-debug attempts=3 result=fail" >> "$GITHUB_WORKSPACE/flake-attempts.txt"; echo "ERROR: assemble failed after retries" >&2; exit 1; fi
+          echo "gradle-step assemble-debug attempts=$attempt result=pass" >> "$GITHUB_WORKSPACE/flake-attempts.txt"
+
+      - name: Full-surface crawl on emulator (every tab, drawer title, tools tile)
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+          WATANI_KEY_ALIAS: watani
+          WATANI_KEY_PASSWORD: ${{ secrets.WATANI_KEY_PASSWORD }}
+          WATANI_KEYSTORE_TYPE: PKCS12
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: sh scripts/run-crawl-emulator-test.sh
+
+      - name: Upload crawl screenshots + manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-crawl-proof
+          path: |
+            crawl_screenshots
+            instrument-crawl.txt
+            logcat-crawl.txt
+            app/build/reports/androidTests
+            app/build/outputs/androidTest-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload retry/flake summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flake-summary-emulator-crawl
+          path: flake-attempts.txt
+          if-no-files-found: ignore
+          retention-days: 14

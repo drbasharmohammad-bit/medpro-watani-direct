@@ -28,7 +28,9 @@ internal class ProceduresLoadState(private val context: Context) {
     // reload that did would loop on the manager's completion
     // signal.
     suspend fun reload() {
-        isLoading = true
+        // Skeleton only when nothing is shown yet (GermanCases pattern):
+        // a reload over shown procedures must not blank them.
+        if (procedures.isEmpty()) isLoading = true
         errorMessage = null
         try {
             val repo = WataniRepository(context)
@@ -43,11 +45,11 @@ internal class ProceduresLoadState(private val context: Context) {
             }
             if (!list.isNullOrEmpty()) {
                 procedures = list
-            } else {
+            } else if (procedures.isEmpty()) {
                 errorMessage = "تعذر تحميل الإجراءات. يرجى التحقق من اتصال الإنترنت وإعادة المحاولة."
             }
         } catch (e: Exception) {
-            errorMessage = "خطأ في الاتصال: ${e.localizedMessage ?: "تأكد من اتصالك بالإنترنت"}"
+            if (procedures.isEmpty()) errorMessage = "خطأ في الاتصال: ${e.localizedMessage ?: "تأكد من اتصالك بالإنترنت"}"
         } finally {
             isLoading = false
         }
@@ -61,7 +63,7 @@ internal class ProceduresLoadState(private val context: Context) {
     suspend fun load() {
         val repo = WataniRepository(context)
         if (repo.getOsceProcedures().isNullOrEmpty()) {
-            isLoading = true
+            if (procedures.isEmpty()) isLoading = true
             errorMessage = null
             PackDownloadManager.startDownload(context, "osce_procedures.json")
         } else {

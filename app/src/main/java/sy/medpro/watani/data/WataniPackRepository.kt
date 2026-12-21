@@ -276,6 +276,8 @@ class WataniPackRepository internal constructor(
                     )
                 }
                 parsed
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 null
             }

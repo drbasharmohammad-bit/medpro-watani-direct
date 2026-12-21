@@ -335,6 +335,10 @@ enum class NewToolKind(val key: String, val titleAr: String) {
 object ToolsContent {
 
     const val INDEX_PATH = "tools/index.json"
+
+    /** Read chunk for the streaming sha256 below. */
+    private const val SHA_STREAM_BUFFER_BYTES = 64 * 1024
+
     const val FORMAT_VERSION = "1.0"
 
     /** `type` value marking a reading lesson instead of a playable case. */
@@ -401,8 +405,24 @@ object ToolsContent {
         }
     }
 
-    fun sha256Hex(bytes: ByteArray): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+    fun sha256Hex(bytes: ByteArray): String =
+        hexOf(MessageDigest.getInstance("SHA-256").digest(bytes))
+
+    /** Streaming sha256: a pack/bundle file is hashed in chunks,
+     * never read whole into memory. Caller owns (and closes) the
+     * stream. */
+    fun sha256Hex(input: java.io.InputStream): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(SHA_STREAM_BUFFER_BYTES)
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            digest.update(buffer, 0, read)
+        }
+        return hexOf(digest.digest())
+    }
+
+    private fun hexOf(digest: ByteArray): String {
         val out = StringBuilder(digest.size * 2)
         for (b in digest) out.append(String.format(java.util.Locale.ROOT, "%02x", b))
         return out.toString()

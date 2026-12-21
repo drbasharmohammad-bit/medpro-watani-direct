@@ -118,7 +118,7 @@ internal fun QuestionFeedbackButtons(
 ) {
     IconButton(
         onClick = onReportClick,
-        modifier = Modifier.size(32.dp)
+        modifier = Modifier.size(48.dp)
     ) {
         Icon(
             imageVector = Icons.Default.Flag,
@@ -143,7 +143,7 @@ internal fun QuestionFeedbackButtons(
     )
 }
 
-/** One 32dp feedback button with a dot when something is saved
+/** One 48dp feedback button (minimum touch target) with a dot when something is saved
  * on this question (voice note, written note). Extracted so
  * QuestionFeedbackButtons stays under detekt's LongMethod cap —
  * the mic and the note buttons are the same shape. */
@@ -154,10 +154,10 @@ private fun FeedbackDotButton(
     hasDot: Boolean,
     onClick: () -> Unit
 ) {
-    Box(modifier = Modifier.size(32.dp)) {
+    Box(modifier = Modifier.size(48.dp)) {
         IconButton(
             onClick = onClick,
-            modifier = Modifier.size(32.dp)
+            modifier = Modifier.size(48.dp)
         ) {
             Icon(
                 imageVector = icon,

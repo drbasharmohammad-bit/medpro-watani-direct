@@ -37,9 +37,16 @@ object ImageDecode {
      * highest common densities). */
     const val WAVEFORM_TARGET_HEIGHT_PX = 256
 
+    /** Hard ceiling on decoded pixels (width x height), whatever
+     * the target: a width cap alone lets a very tall figure decode
+     * to tens of megapixels (4M px = 16 MB as ARGB_8888). */
+    const val MAX_DECODED_PIXELS = 4_000_000L
+
     /** Largest power-of-two sample size whose decode still covers
-     * [targetWidthPx] (and [targetHeightPx] when > 0). Never
-     * upsamples: a source at or under the target decodes at 1. */
+     * [targetWidthPx] (and [targetHeightPx] when > 0), then raised
+     * further when needed so the decoded pixel count stays under
+     * [MAX_DECODED_PIXELS] — the pixel ceiling wins over covering
+     * the target. Never upsamples. */
     fun sampleSize(
         sourceWidth: Int,
         sourceHeight: Int,
@@ -57,6 +64,13 @@ object ImageDecode {
                 if (widthOk && heightOk) sample = next else break
             }
         }
+        if (usableSource) {
+            while ((sourceWidth / sample).toLong() * (sourceHeight / sample) >
+                MAX_DECODED_PIXELS
+            ) {
+                sample *= 2
+            }
+        }
         return sample
     }
 
@@ -69,7 +83,9 @@ object ImageDecode {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-            BitmapFactory.decodeFile(path)
+            // Bounds failed: never fall back to a full-size decode
+            // of an unknown (possibly huge) image.
+            null
         } else {
             val options = BitmapFactory.Options().apply {
                 inSampleSize = sampleSize(
@@ -95,7 +111,7 @@ object ImageDecode {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeResource(resources, resId, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-            BitmapFactory.decodeResource(resources, resId)
+            null
         } else {
             val options = BitmapFactory.Options().apply {
                 inSampleSize = sampleSize(

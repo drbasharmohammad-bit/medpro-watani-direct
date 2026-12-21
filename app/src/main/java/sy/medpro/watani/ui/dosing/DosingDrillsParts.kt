@@ -30,7 +30,8 @@ internal class DosingLoadState {
     // Catch convention: T9 documented keep — reload failure sets a visible Arabic errorMessage and finally ends loading.
     @Suppress("TooGenericExceptionCaught")
     suspend fun reload(context: android.content.Context) {
-        isLoading = true
+        // Skeleton only when nothing is shown yet (GermanCases pattern).
+        if (drills.isEmpty()) isLoading = true
         errorMessage = null
         try {
             val repo = WataniRepository(context)
@@ -49,11 +50,11 @@ internal class DosingLoadState {
             } ?: emptyList()
             if (usable.isNotEmpty()) {
                 drills = usable
-            } else {
+            } else if (drills.isEmpty()) {
                 errorMessage = "تعذر تحميل تدريبات الجرعات. يرجى التحقق من اتصال الإنترنت وإعادة المحاولة."
             }
         } catch (e: Exception) {
-            errorMessage = "خطأ في الاتصال: ${e.localizedMessage ?: "تأكد من اتصالك بالإنترنت"}"
+            if (drills.isEmpty()) errorMessage = "خطأ في الاتصال: ${e.localizedMessage ?: "تأكد من اتصالك بالإنترنت"}"
         } finally {
             isLoading = false
         }
@@ -67,7 +68,7 @@ internal class DosingLoadState {
     suspend fun load(context: android.content.Context) {
         val repo = WataniRepository(context)
         if (repo.getDosingDrills().isNullOrEmpty()) {
-            isLoading = true
+            if (drills.isEmpty()) isLoading = true
             errorMessage = null
             PackDownloadManager.startDownload(context, "dosing_drills.json")
         } else {

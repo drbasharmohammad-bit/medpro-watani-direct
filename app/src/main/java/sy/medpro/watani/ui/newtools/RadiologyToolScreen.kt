@@ -1,7 +1,6 @@
 package sy.medpro.watani.ui.newtools
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -488,9 +486,9 @@ internal fun ZoomableViewer(
 ) {
     var scale by remember(file) { mutableStateOf(1f) }
     var offset by remember(file) { mutableStateOf(Offset.Zero) }
-    val bitmap = remember(file) {
-        BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
-    }
+    val bitmap = rememberDecodedImageBitmap(
+        file, sy.medpro.watani.ui.ImageDecode.ENRICH_FIGURE_TARGET_WIDTH_PX
+    )
 
     @Composable
     fun TapMarker() {

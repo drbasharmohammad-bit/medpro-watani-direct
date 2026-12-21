@@ -120,7 +120,7 @@ internal fun CaseHeaderMetaRow(state: CasePlayerState) {
             Spacer(modifier = Modifier.width(8.dp))
             IconButton(
                 onClick = { toggleFav() },
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,

@@ -36,9 +36,6 @@ fun LeaderboardScreen(onOpenProfile: (() -> Unit)? = null) {
     // سطر «لم تحدد جنسك» فور تحديده من الملف الشخصي.
     val userGender = remember(reloadTrigger) { localBoardGender(context) }
     var isRefreshing by remember { mutableStateOf(false) }
-    LaunchedEffect(loadState.isLoading) {
-        if (!loadState.isLoading) isRefreshing = false
-    }
 
     // Your-points header (Nov 2026 leaderboard fix): the server list
     // alone left students wondering whether their own points move at
@@ -51,8 +48,15 @@ fun LeaderboardScreen(onOpenProfile: (() -> Unit)? = null) {
     }
 
     LaunchedEffect(reloadTrigger) {
-        loadState.load()
-        boardLoadState.load()
+        // The pull indicator settles when the loads finish, not
+        // on an isLoading toggle: a refresh over shown rows never
+        // raises isLoading, so the old toggle never fired.
+        try {
+            loadState.load()
+            boardLoadState.load()
+        } finally {
+            isRefreshing = false
+        }
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {

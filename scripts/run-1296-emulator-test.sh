@@ -1,7 +1,7 @@
 #!/bin/sh
-# 1.2.93 proof runner: Release1296ProofTest — dawra auto-download
-# progress + retry, pull-to-refresh, self-test switch, simulator
-# subject/type/time choices. Manual am-instrument mechanism.
+# 1.2.96 proof runner: Release1296ProofTest — reader fullscreen
+# page turning (buttons + swipe), real rotation, real PDF.
+# Manual am-instrument mechanism.
 set +e
 code=1
 attempt=1

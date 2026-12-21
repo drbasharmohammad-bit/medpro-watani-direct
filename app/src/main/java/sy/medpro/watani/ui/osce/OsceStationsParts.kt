@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Checklist
@@ -75,7 +75,8 @@ internal class OsceLoadState(private val context: Context) {
     // starts a download — a reload that did would loop on the
     // manager's completion signal.
     suspend fun reload() {
-        isLoading = true
+        // Skeleton only when nothing is shown yet (GermanCases pattern).
+        if (stations.isEmpty()) isLoading = true
         errorMessage = null
         try {
             val repo = WataniRepository(context)
@@ -87,11 +88,11 @@ internal class OsceLoadState(private val context: Context) {
             }
             if (env != null && !env.stations.isNullOrEmpty()) {
                 stations = env.stations!!
-            } else {
+            } else if (stations.isEmpty()) {
                 errorMessage = "تعذر تحميل محطات الـ OSCE. يرجى التحقق من اتصال الإنترنت وإعادة المحاولة."
             }
         } catch (e: Exception) {
-            errorMessage = "خطأ في الاتصال: ${e.localizedMessage ?: "تأكد من اتصالك بالإنترنت"}"
+            if (stations.isEmpty()) errorMessage = "خطأ في الاتصال: ${e.localizedMessage ?: "تأكد من اتصالك بالإنترنت"}"
         } finally {
             isLoading = false
         }
@@ -105,7 +106,7 @@ internal class OsceLoadState(private val context: Context) {
     suspend fun load() {
         val repo = WataniRepository(context)
         if (repo.getOsceEnvelope() == null) {
-            isLoading = true
+            if (stations.isEmpty()) isLoading = true
             errorMessage = null
             PackDownloadManager.startDownload(context, "osce.json")
         } else {
@@ -222,17 +223,23 @@ internal fun OsceStationList(loadState: OsceLoadState, nav: OsceNavState) {
         // Tablet 1.2.75: two station cards per row at ≥600 dp
         // (chunked rows); one per row on phones, unchanged.
         if (mediumWidth) {
-            val rows = loadState.stations.chunked(2)
-            items(rows, key = { it.first().id ?: it.first().title ?: "" }) { row ->
+            val rows = loadState.stations.withIndex().chunked(2)
+            itemsIndexed(
+                rows,
+                key = { _, row ->
+                    val first = row.first()
+                    "${first.value.id ?: first.value.title ?: "station"}-${first.index}"
+                }
+            ) { _, row ->
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    row.forEach { station ->
+                    row.forEach { indexed ->
                         Box(modifier = Modifier.weight(1f)) {
                             OsceStationRow(
-                                station = station,
-                                onClick = { nav.selectedStation = station }
+                                station = indexed.value,
+                                onClick = { nav.selectedStation = indexed.value }
                             )
                         }
                     }
@@ -240,7 +247,12 @@ internal fun OsceStationList(loadState: OsceLoadState, nav: OsceNavState) {
                 }
             }
         } else {
-            items(loadState.stations, key = { it.id ?: it.title ?: "" }) { station ->
+            itemsIndexed(
+                loadState.stations,
+                key = { index, station ->
+                    "${station.id ?: station.title ?: "station"}-$index"
+                }
+            ) { _, station ->
                 OsceStationRow(
                     station = station,
                     onClick = { nav.selectedStation = station }

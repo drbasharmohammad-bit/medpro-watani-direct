@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -116,7 +116,10 @@ fun CoursesListScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(courses, key = { it.id ?: "" }) { course ->
+            itemsIndexed(
+                courses,
+                key = { index, course -> "${course.id ?: course.title ?: "course"}-$index" }
+            ) { _, course ->
                 CourseCard(course = course, onClick = { onCourseClick(course) })
             }
         }

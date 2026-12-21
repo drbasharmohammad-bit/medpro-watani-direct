@@ -113,6 +113,11 @@ class Performance1248LogicTest {
         assertEquals(4, ImageDecode.sampleSize(4000, 2000, 1000, 250))
         // Degenerate inputs stay at 1.
         assertEquals(1, ImageDecode.sampleSize(0, 0, 1200))
-        assertEquals(1, ImageDecode.sampleSize(4000, 3000, 0, 0))
+        // No target still respects the total-pixel ceiling:
+        // 4000x3000 = 12M px, /2 = 2000x1500 = 3M px.
+        assertEquals(2, ImageDecode.sampleSize(4000, 3000, 0, 0))
+        // Very tall figure: width alone allows /2 (1200 wide) but
+        // 1200x8000 = 9.6M px exceeds the ceiling, so /4.
+        assertEquals(4, ImageDecode.sampleSize(2400, 16000, 1200))
     }
 }

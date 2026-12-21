@@ -203,7 +203,13 @@ internal fun CasesListColumn(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             val rows = filteredCases.chunked(2)
-            items(rows, key = { it.first().value.id ?: it.first().value.title ?: "" }) { row ->
+            items(
+                rows,
+                key = {
+                    val first = it.first()
+                    "${first.value.id ?: first.value.title ?: "case"}-${first.index}"
+                }
+            ) { row ->
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -231,7 +237,10 @@ internal fun CasesListColumn(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
-        items(filteredCases, key = { it.value.id ?: it.value.title ?: "" }) { indexed ->
+        items(
+            filteredCases,
+            key = { "${it.value.id ?: it.value.title ?: "case"}-${it.index}" }
+        ) { indexed ->
             val caseItem = indexed.value
             val rankInFamily = familyRanks.getOrElse(indexed.index) { Int.MAX_VALUE }
             val locked = CaseAccessRules.isLockedRank(rankInFamily, activated)

@@ -52,7 +52,7 @@ import sy.medpro.watani.ui.WidthBreakpoints
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DrawerScreenScaffold(title: String, onBack: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
+fun DrawerScreenScaffold(title: String, onBack: (() -> Unit)?, content: @Composable (PaddingValues) -> Unit) {
     Scaffold(
         topBar = {
             // Slim chrome (1.2.7): 48dp sub-bar instead of the 64dp block.

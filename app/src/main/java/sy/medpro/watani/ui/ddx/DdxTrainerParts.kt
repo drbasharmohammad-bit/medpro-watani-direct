@@ -44,6 +44,7 @@ import sy.medpro.watani.ui.CenteredContent
 import sy.medpro.watani.ui.WidthBreakpoints
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.DdxCaseDto
@@ -107,19 +108,35 @@ class DdxPackState {
      * download belongs to PackDownloadManager, so it survives
      * leaving this screen; a reload that itself started downloads
      * would loop on the manager's completion signal. */
+    // Catch convention: a reload failure keeps the shown envelope
+    // (or the empty state's retry); it never crashes the screen.
+    @Suppress("TooGenericExceptionCaught")
     fun reload(context: Context, scope: CoroutineScope) {
         scope.launch {
-            isLoading = true
-            val repo = WataniRepository(context)
-            var env = repo.getDdxEnvelope()
-            // 1.2.6: silently refresh a stale local pack (see
-            // WataniRepository.refreshSectionIfStale).
-            if (env != null && repo.refreshSectionIfStale("ddx.json")) {
-                env = repo.getDdxEnvelope() ?: env
+            // Skeleton only when nothing is shown yet (GermanCases pattern).
+            if (envelope?.cases.isNullOrEmpty()) isLoading = true
+            try {
+                val repo = WataniRepository(context)
+                var env = repo.getDdxEnvelope()
+                // 1.2.6: silently refresh a stale local pack (see
+                // WataniRepository.refreshSectionIfStale).
+                if (env != null && repo.refreshSectionIfStale("ddx.json")) {
+                    env = repo.getDdxEnvelope() ?: env
+                }
+                // An empty reload never blanks shown cases.
+                if (!env?.cases.isNullOrEmpty() ||
+                    envelope?.cases.isNullOrEmpty()
+                ) {
+                    envelope = env
+                }
+                attemptRecords = readDdxAttemptRecords(context)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("DdxTrainer", "ddx pack reload failed", e)
+            } finally {
+                isLoading = false
             }
-            envelope = env
-            attemptRecords = readDdxAttemptRecords(context)
-            isLoading = false
         }
     }
 
@@ -133,7 +150,7 @@ class DdxPackState {
                 // moment it lands (or settle the failure state),
                 // and leaving this screen no longer kills the
                 // transfer.
-                isLoading = true
+                if (envelope?.cases.isNullOrEmpty()) isLoading = true
                 PackDownloadManager.startDownload(context, "ddx.json")
             } else {
                 reload(context, scope)

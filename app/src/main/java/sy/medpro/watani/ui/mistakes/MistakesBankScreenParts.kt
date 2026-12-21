@@ -36,6 +36,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -70,6 +74,12 @@ internal fun MistakesSessionPane(state: MistakesBankScreenState, padding: Paddin
         getCorrectIndices(entry.toDto(), entry.options).contains(sel)
     }
     val finished = answeredCount == items.size && items.isNotEmpty()
+    // Rule-out («شطب الخيار») state, keyed by entry like the quiz's
+    // per-question map: hoisted here so a card scrolled off-screen
+    // keeps its strikes, and reset when a new session list starts.
+    var ruledOutByKey by remember(items) {
+        mutableStateOf<Map<String, Set<Int>>>(emptyMap())
+    }
     Column(modifier = Modifier.fillMaxSize().padding(padding)) {
         MistakesSessionHeader(state, finished, correctCount, answeredCount, items.size)
         LazyColumn(
@@ -89,7 +99,17 @@ internal fun MistakesSessionPane(state: MistakesBankScreenState, padding: Paddin
                     selectedOption = selected,
                     correctIndices = correctIndices,
                     isAnswered = selected != null,
+                    ruledOutIndices = ruledOutByKey[entry.key].orEmpty(),
                     subjectLabel = entry.subject,
+                    onToggleRuleOut = { optIdx ->
+                        // Same rule as the quiz: strikes only before
+                        // answering (the card also hides them after).
+                        if (selected == null) {
+                            val current = ruledOutByKey[entry.key].orEmpty()
+                            val updated = if (optIdx in current) current - optIdx else current + optIdx
+                            ruledOutByKey = ruledOutByKey + (entry.key to updated)
+                        }
+                    },
                     onOptionSelected = { optIdx -> state.answer(context, entry, optIdx, correctIndices) }
                 )
             }

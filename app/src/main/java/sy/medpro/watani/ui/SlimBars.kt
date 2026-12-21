@@ -198,9 +198,15 @@ fun SlimMainBar(
     }
 }
 
+/**
+ * [onBack] is nullable: a top-level tab screen with nowhere to go
+ * back to passes null and NO arrow is drawn (a dead arrow that
+ * swallows the tap is worse than none). Every existing caller
+ * passing a real lambda renders exactly as before.
+ */
 @Composable
 fun SlimSubBar(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     containerColor: Color = MaroonPrimary,
     contentColor: Color = MaterialTheme.colorScheme.onPrimary,
     actions: @Composable RowScope.() -> Unit = {},
@@ -215,15 +221,19 @@ fun SlimSubBar(
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "رجوع",
-                        tint = contentColor
-                    )
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "رجوع",
+                            tint = contentColor
+                        )
+                    }
                 }
                 androidx.compose.foundation.layout.Box(
+                    // No arrow: keep the title off the bar's edge.
                     modifier = Modifier.weight(1f)
+                        .padding(start = if (onBack == null) 12.dp else 0.dp)
                 ) {
                     title()
                 }

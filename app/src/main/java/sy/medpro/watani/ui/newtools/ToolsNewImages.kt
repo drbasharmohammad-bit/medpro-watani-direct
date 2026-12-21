@@ -1,7 +1,6 @@
 package sy.medpro.watani.ui.newtools
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,11 +20,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -35,10 +36,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.ToolCaseDto
 import sy.medpro.watani.data.ToolCaseImageDto
 import sy.medpro.watani.data.ToolImageDto
 import sy.medpro.watani.data.ToolsContentRepository
+import sy.medpro.watani.ui.ImageDecode
 
 // Case-image sizing / zoom constants (named so MagicNumber stays quiet).
 private val IMAGE_CORNER_RADIUS = 12.dp
@@ -46,6 +50,24 @@ private val IMAGE_SPACING = 12.dp
 private val CAPTION_FONT_SIZE = 12.sp
 private const val MIN_IMAGE_SCALE = 1f
 private const val MAX_IMAGE_SCALE = 4f
+
+/** Decodes [file] off the main thread at display size (never a
+ * full-size decode inside remember); null while loading or on
+ * failure. A changed file clears the previous bitmap first, so a
+ * stale image is never shown for the new file. */
+@Composable
+internal fun rememberDecodedImageBitmap(file: File?, targetWidthPx: Int): ImageBitmap? {
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, file, targetWidthPx) {
+        value = null
+        value = file?.let {
+            withContext(Dispatchers.IO) {
+                ImageDecode.decodeFileDownsampled(it.absolutePath, targetWidthPx)
+                    ?.asImageBitmap()
+            }
+        }
+    }
+    return bitmap
+}
 
 /**
  * 1.2.83 — case images (forensic images[]). A case with images
@@ -98,9 +120,9 @@ private fun CaseImageItem(theme: NewToolTheme, image: ToolCaseImageDto, context:
     }
 
     val localFile = file
-    val bitmap = remember(localFile) {
-        localFile?.let { BitmapFactory.decodeFile(it.absolutePath)?.asImageBitmap() }
-    }
+    val bitmap = rememberDecodedImageBitmap(
+        localFile, ImageDecode.FIGURE_TARGET_WIDTH_PX
+    )
     val caption = listOfNotNull(
         image.figure?.takeIf { it.isNotBlank() },
         image.description?.takeIf { it.isNotBlank() }
@@ -124,7 +146,8 @@ private fun CaseImageItem(theme: NewToolTheme, image: ToolCaseImageDto, context:
         }
     }
     if (enlarged) {
-        CaseImageDialog(theme = theme, file = localFile, caption = caption) { enlarged = false }
+        // The dialog reuses this bitmap — no second decode.
+        CaseImageDialog(theme = theme, bitmap = bitmap, caption = caption) { enlarged = false }
     }
 }
 
@@ -132,15 +155,12 @@ private fun CaseImageItem(theme: NewToolTheme, image: ToolCaseImageDto, context:
 @Composable
 private fun CaseImageDialog(
     theme: NewToolTheme,
-    file: File,
+    bitmap: ImageBitmap,
     caption: String,
     onDismiss: () -> Unit
 ) {
-    var scale by remember(file) { mutableStateOf(MIN_IMAGE_SCALE) }
-    var offset by remember(file) { mutableStateOf(Offset.Zero) }
-    val bitmap = remember(file) {
-        BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
-    }
+    var scale by remember(bitmap) { mutableStateOf(MIN_IMAGE_SCALE) }
+    var offset by remember(bitmap) { mutableStateOf(Offset.Zero) }
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -148,33 +168,31 @@ private fun CaseImageDialog(
                 .background(theme.background, RoundedCornerShape(IMAGE_CORNER_RADIUS))
                 .padding(IMAGE_SPACING)
         ) {
-            if (bitmap != null) {
-                Box(
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(IMAGE_CORNER_RADIUS))
+                    .pointerInput(bitmap) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            scale = (scale * zoom).coerceIn(MIN_IMAGE_SCALE, MAX_IMAGE_SCALE)
+                            offset = if (scale <= MIN_IMAGE_SCALE) Offset.Zero else offset + pan
+                        }
+                    }
+            ) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = caption.ifBlank { null },
+                    contentScale = ContentScale.FillWidth,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(IMAGE_CORNER_RADIUS))
-                        .pointerInput(file) {
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                scale = (scale * zoom).coerceIn(MIN_IMAGE_SCALE, MAX_IMAGE_SCALE)
-                                offset = if (scale <= MIN_IMAGE_SCALE) Offset.Zero else offset + pan
-                            }
-                        }
-                ) {
-                    Image(
-                        bitmap = bitmap,
-                        contentDescription = caption.ifBlank { null },
-                        contentScale = ContentScale.FillWidth,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(bitmap.width.toFloat() / bitmap.height.toFloat())
-                            .graphicsLayer(
-                                scaleX = scale,
-                                scaleY = scale,
-                                translationX = offset.x,
-                                translationY = offset.y
-                            )
-                    )
-                }
+                        .aspectRatio(bitmap.width.toFloat() / bitmap.height.toFloat())
+                        .graphicsLayer(
+                            scaleX = scale,
+                            scaleY = scale,
+                            translationX = offset.x,
+                            translationY = offset.y
+                        )
+                )
             }
             if (caption.isNotBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))

@@ -121,6 +121,26 @@ class FirstAidBookletOpener(
     var error by mutableStateOf<String?>(null)
         private set
 
+    /** The in-flight download launched by [openIn], so the dialog's
+     * cancel button can stop it. The transfer loop itself is a
+     * blocking stream copy that never polls coroutine cancellation,
+     * so [cancelRequested] is the real stop: the progress callback
+     * (invoked per copied chunk) throws once it is set, which ends
+     * the transfer at the next chunk and keeps the partial file for
+     * the resumable Range retry. Cancelling the job as well covers
+     * the retry-backoff delay between attempts. */
+    private var downloadJob: kotlinx.coroutines.Job? = null
+
+    @Volatile
+    private var cancelRequested = false
+
+    /** Bumped by every [openIn]: a superseded download (cancelled,
+     * then another booklet opened before its next chunk) sees a
+     * stale generation in the progress callback and stops instead
+     * of completing and opening under the newer request. */
+    @Volatile
+    private var openGeneration = 0
+
     /** The systems of the host's loaded indexes, used only to title
      * booklets ([bookletDisplayTitle]). Hosts assign it whenever
      * their indexes land; empty simply means the humanized fallback. */
@@ -139,9 +159,30 @@ class FirstAidBookletOpener(
             onOpenPdf(local, title)
             return
         }
+        val generation = openGeneration
         progress = 0f
-        val result = repo.downloadFirstAidBooklet(relativePath, expected) { p -> progress = p }
-        progress = null
+        val result = try {
+            repo.downloadFirstAidBooklet(relativePath, expected) { p ->
+                if (cancelRequested || generation != openGeneration) {
+                    throw kotlinx.coroutines.CancellationException("cancelled by student")
+                }
+                progress = p
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // Cancelled during a retry backoff (the one suspending
+            // point): the student asked to stop, so no error dialog
+            // and no open — just close out quietly.
+            if (generation == openGeneration) progress = null
+            if (!cancelRequested && generation == openGeneration) throw e
+            return
+        }
+        if (generation == openGeneration) progress = null
+        // A cancel that landed after the last chunk: the file may
+        // be complete on disk (kept for the next open), but the
+        // student said stop — never open it under them, and never
+        // show the cancellation as an error. A superseded request
+        // likewise never opens or errors over the newer one.
+        if (cancelRequested || generation != openGeneration) return
         result.fold(
             onSuccess = { onOpenPdf(it, title) },
             onFailure = { error = it.message ?: "تعذّر تحميل الكتيّب" }
@@ -150,9 +191,21 @@ class FirstAidBookletOpener(
 
     fun dismissError() { error = null }
 
+    /** Stops the in-flight booklet download (dialog cancel button):
+     * the dialog closes at once and the transfer itself ends at the
+     * next copied chunk via [cancelRequested]; the partial file
+     * stays on disk so a later open resumes by Range. */
+    fun cancelDownload() {
+        cancelRequested = true
+        progress = null
+        downloadJob?.cancel()
+    }
+
     /** Fire-and-forget open for click handlers. */
     fun openIn(scope: kotlinx.coroutines.CoroutineScope, booklet: FirstAidBookletDto) {
-        scope.launch { open(booklet) }
+        cancelRequested = false
+        openGeneration++
+        downloadJob = scope.launch { open(booklet) }
     }
 }
 
@@ -171,7 +224,9 @@ fun FirstAidBookletOpener.RenderDialogs() {
     val p = progress
     if (p != null) {
         AlertDialog(
-            onDismissRequest = {},
+            // Back / outside tap cancels too — the same real stop
+            // as the button below, never a trapped dialog.
+            onDismissRequest = { cancelDownload() },
             title = { Text("جارٍ تحميل الكتيّب", fontFamily = NotoSansArabicFontFamily) },
             text = {
                 Column(
@@ -186,7 +241,12 @@ fun FirstAidBookletOpener.RenderDialogs() {
                     )
                 }
             },
-            confirmButton = {}
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { cancelDownload() }) {
+                    Text("إلغاء التحميل", fontFamily = NotoSansArabicFontFamily)
+                }
+            }
         )
     }
     val e = error

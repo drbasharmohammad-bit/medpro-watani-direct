@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -199,22 +200,35 @@ fun DavidsonCardsScreen(store: DavidsonStore, lang: String, unitId: String, onBa
             ) {
                 // Tablet 1.2.75: two flashcards per row at ≥600 dp.
                 if (mediumWidth) {
-                    val rows = unit!!.cards.orEmpty().chunked(2)
-                    items(rows, key = { it.first().front ?: "" }) { row ->
+                    val rows = unit!!.cards.orEmpty().withIndex().chunked(2)
+                    itemsIndexed(
+                        rows,
+                        key = { _, row ->
+                            val first = row.first()
+                            "${first.value.front ?: "card"}-${first.index}"
+                        }
+                    ) { _, row ->
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            row.forEach { card ->
-                                Box(modifier = Modifier.weight(1f)) {
-                                    DavFlashCard(card = card, strings = strings)
+                            row.forEach { indexed ->
+                                // Keyed so each card's flipped state
+                                // stays with its own card.
+                                key(indexed.index) {
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        DavFlashCard(card = indexed.value, strings = strings)
+                                    }
                                 }
                             }
                             if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 } else {
-                    items(unit!!.cards.orEmpty()) { card -> DavFlashCard(card = card, strings = strings) }
+                    itemsIndexed(
+                        unit!!.cards.orEmpty(),
+                        key = { index, card -> "${card.front ?: "card"}-$index" }
+                    ) { _, card -> DavFlashCard(card = card, strings = strings) }
                 }
                 item { Spacer(Modifier.height(16.dp)) }
             }

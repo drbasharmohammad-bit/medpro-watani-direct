@@ -353,18 +353,21 @@ fun TopicSelectionScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                     }
                     // Topic/session rows (giant-card fix, Nov 2026):
-                    // rows are COMPACT and height-bounded exactly like
-                    // the app's other lists (Anki subject picker): the
-                    // card height is capped (52–76dp), the name takes
-                    // the flexible width with at most 2 lines, and the
-                    // count is a fixed trailing label. Previously these
-                    // cards carried NO height bound of their own and the
-                    // LazyColumn sat unbounded inside the fillMaxSize
-                    // Box of a Scaffold nested in AnimatedContent — on
-                    // the doctor's device the cards rendered as giant
-                    // empty squares filling the screen (two topics per
-                    // screen). The explicit bound makes that layout
-                    // impossible regardless of ancestor measurement.
+                    // rows are COMPACT like the app's other lists
+                    // (Anki subject picker): a 52dp height FLOOR, the
+                    // name takes the flexible width with at most 2
+                    // lines, and the count is a fixed trailing label.
+                    // Previously these cards carried NO height bound
+                    // of their own and the LazyColumn sat unbounded
+                    // inside the fillMaxSize Box of a Scaffold nested
+                    // in AnimatedContent — on the doctor's device the
+                    // cards rendered as giant empty squares filling
+                    // the screen (two topics per screen). The floor
+                    // plus a wrap-content inner Row (fillMaxWidth,
+                    // never fillMaxSize) makes that layout impossible
+                    // regardless of ancestor measurement, while NO
+                    // height cap remains: the old 76dp ceiling
+                    // clipped the two-line name at large font scales.
                     if (showYears && yearSummaries.isNotEmpty()) {
                         // سنوات ملف السنوات المستقل (مواد الجامعات) —
                         // الصفوف مستخرجة بـyearSummaryRows تحت.
@@ -380,11 +383,11 @@ fun TopicSelectionScreen(
                             LibCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 52.dp, max = 76.dp),
+                                    .heightIn(min = 52.dp),
                                 onClick = { onSessionClick(session.id ?: sessionName, sessionName) }
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -446,11 +449,11 @@ private fun TopicRowCard(name: String, questionCount: Int, onClick: () -> Unit) 
     LibCard(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp, max = 76.dp),
+            .heightIn(min = 52.dp),
         onClick = onClick
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -476,7 +479,7 @@ private fun TopicRowCard(name: String, questionCount: Int, onClick: () -> Unit) 
  * صفوف سنوات ملف السنوات المستقل (مواد الجامعات — 1.2.44):
  * تنازليًا، وصفّ السنة يعرض اسمها كما بالملف («دمشق 2026») وعدد
  * أسئلتها، ويفتح كويز أسئلة السنة كاملة مباشرة — بنفس صفوف
- * الجلسات المحدودة الارتفاع (52–76dp).
+ * الجلسات (حد أدنى 52dp وبلا سقف حتى لا يُقصّ الاسم بخط كبير).
  */
 private fun LazyListScope.yearSummaryRows(
     summaries: List<sy.medpro.watani.data.YearSummary>,
@@ -486,11 +489,11 @@ private fun LazyListScope.yearSummaryRows(
         LibCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 52.dp, max = 76.dp),
+                .heightIn(min = 52.dp),
             onClick = { onYearClick(summary.year, summary.name) }
         ) {
             Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {

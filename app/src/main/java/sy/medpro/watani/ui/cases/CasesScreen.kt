@@ -134,7 +134,9 @@ fun CasesScreen(cases: List<ClinicalCaseDto>, onCaseClick: (ClinicalCaseDto) -> 
         caseItem.listPreviewText().contains(searchQuery, ignoreCase = true)
     }
 
-    DrawerScreenScaffold(title = "المريض الافتراضي والحالات السريرية (${cases.size} حالة)", onBack = {}) { padding ->
+    // Top-level tab screen: no back destination, so no back arrow
+    // (null hides it in SlimSubBar instead of a dead tap).
+    DrawerScreenScaffold(title = "المريض الافتراضي والحالات السريرية (${cases.size} حالة)", onBack = null) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()

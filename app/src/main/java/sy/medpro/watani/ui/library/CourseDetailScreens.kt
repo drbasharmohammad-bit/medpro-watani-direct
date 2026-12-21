@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -94,7 +94,12 @@ private fun CourseLessonsList(
                 onRequireActivation = onRequireActivation
             )
         }
-        items(state.lessons, key = { it.id ?: "" }) { lesson ->
+        itemsIndexed(
+            state.lessons,
+            key = { index, lesson ->
+                "${lesson.id ?: lesson.path ?: lesson.title ?: "lesson"}-$index"
+            }
+        ) { _, lesson ->
             LessonRow(
                 lesson = lesson,
                 item = CourseLogic.lessonItem(state.course, lesson),

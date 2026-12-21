@@ -121,32 +121,46 @@ internal fun setupAuscQuiz(state: AuscTrainerState, clips: List<AuscultationClip
 // downloads would loop on the manager's completion signal.
 // (The optional Arabic layer below keeps its own direct,
 // silent download exactly as before — audit F6 leaves it.)
+// Catch convention: a reload failure keeps the shown clips (or
+// the empty state's retry); it never crashes the screen.
+@Suppress("TooGenericExceptionCaught")
 private fun reloadAuscPack(state: AuscTrainerState, scope: kotlinx.coroutines.CoroutineScope, context: Context) {
     scope.launch {
-        state.isLoading = true
-        val repo = WataniRepository(context)
-        var env = repo.getAuscultationEnvelope()
-        // 1.2.6: silently refresh a stale local pack (see
-        // WataniRepository.refreshSectionIfStale).
-        if (env != null && repo.refreshSectionIfStale("auscultation.json")) {
-            env = repo.getAuscultationEnvelope() ?: env
-        }
-        state.envelope = env
-        if (env?.clips != null && env.clips.isNotEmpty()) {
-            var arEnv = repo.getAuscultationArEnvelope()
-            if (arEnv?.clips.isNullOrEmpty()) {
-                if (repo.downloadAuscultationAr().isSuccess) {
+        // Skeleton only when nothing is shown yet (GermanCases pattern).
+        if (state.envelope?.clips.isNullOrEmpty()) state.isLoading = true
+        try {
+            val repo = WataniRepository(context)
+            var env = repo.getAuscultationEnvelope()
+            // 1.2.6: silently refresh a stale local pack (see
+            // WataniRepository.refreshSectionIfStale).
+            if (env != null && repo.refreshSectionIfStale("auscultation.json")) {
+                env = repo.getAuscultationEnvelope() ?: env
+            }
+            if (env?.clips != null && env.clips.isNotEmpty()) {
+                state.envelope = env
+                var arEnv = repo.getAuscultationArEnvelope()
+                if (arEnv?.clips.isNullOrEmpty() &&
+                    repo.downloadAuscultationAr().isSuccess
+                ) {
                     arEnv = repo.getAuscultationArEnvelope()
                 }
+                state.arabicClips = arEnv?.clips.orEmpty()
+                    .mapNotNull { clip -> clip.id?.let { it to clip } }
+                    .toMap()
+                // A reload over shown clips keeps the running quiz.
+                if (state.quizClip == null) setupAuscQuiz(state, env.clips)
+            } else if (state.envelope?.clips.isNullOrEmpty()) {
+                // An empty reload never blanks shown clips.
+                state.envelope = env
+                state.arabicClips = emptyMap()
             }
-            state.arabicClips = arEnv?.clips.orEmpty()
-                .mapNotNull { clip -> clip.id?.let { it to clip } }
-                .toMap()
-            setupAuscQuiz(state, env.clips)
-        } else {
-            state.arabicClips = emptyMap()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AuscultationTrainer", "auscultation pack reload failed", e)
+        } finally {
+            state.isLoading = false
         }
-        state.isLoading = false
     }
 }
 
@@ -159,7 +173,7 @@ private fun loadAuscPack(state: AuscTrainerState, scope: kotlinx.coroutines.Coro
             // observers below reload from disk the moment it
             // lands (or settle the failure state), and leaving
             // this screen no longer kills the transfer.
-            state.isLoading = true
+            if (state.envelope?.clips.isNullOrEmpty()) state.isLoading = true
             PackDownloadManager.startDownload(context, "auscultation.json")
         } else {
             reloadAuscPack(state, scope, context)

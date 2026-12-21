@@ -77,6 +77,10 @@ private sealed interface FaDest {
     ) : FaDest
     data object DueReview : FaDest
     data class Pdf(val file: File, val title: String) : FaDest
+    /** «شرح فكرة هالسؤال» from a bank quiz: the concepts unit page
+     * pushed on this section's own stack, so back returns to the
+     * same quiz (the DetailHost quiz precedent). */
+    data class Concept(val unitId: String) : FaDest
 }
 
 /**
@@ -403,7 +407,37 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                         questions = current.questions,
                         onBack = { pop() },
                         ltr = current.ltr,
-                        enrichment = current.enrichment
+                        enrichment = current.enrichment,
+                        // «شرح فكرة هالسؤال» (was a dead tap here:
+                        // the callback defaulted to {}): push the
+                        // concepts unit on this stack; back returns
+                        // to this same quiz.
+                        onOpenConceptUnit = { unitId -> push(FaDest.Concept(unitId)) }
+                    )
+                } else if (current is FaDest.Concept) {
+                    // The unit page owns the whole window (its own
+                    // scaffold + BackHandler), like BankQuiz/Pdf.
+                    sy.medpro.watani.ui.concepts.ConceptUnitScreen(
+                        unitId = current.unitId,
+                        onBack = { pop() },
+                        // Self-test «افتح السؤال في البنك»: resolve
+                        // on-device exactly like the host does and
+                        // push it as a one-question bank quiz, so
+                        // this button is never a dead tap either.
+                        onOpenQuestionById = { qid ->
+                            scope.launch {
+                                val found = repo.findQuestionById(qid) ?: return@launch
+                                val (question, title) = found
+                                push(
+                                    FaDest.BankQuiz(
+                                        title = title.ifBlank { "سؤال من البنك" },
+                                        questions = listOf(question),
+                                        enrichment = emptyMap(),
+                                        ltr = false
+                                    )
+                                )
+                            }
+                        }
                     )
                 } else if (current is FaDest.Pdf) {
                     FaPdfDestination(
@@ -544,6 +578,7 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
 
                         is FaDest.BankQuiz -> Unit // handled full-screen above
                         is FaDest.Pdf -> Unit // handled full-screen above
+                        is FaDest.Concept -> Unit // handled full-screen above
                     }
                 }
                 }
@@ -583,7 +618,14 @@ private fun FaHome(
     bank: FaHomeBankCallbacks
 ) {
     val context = LocalContext.current
-    val stats = faHomeStats(context, data)
+    // faHomeStats re-reads the progress prefs for every unit; cache
+    // it on the inputs it actually derives from (both indexes for
+    // done/total/resume, integration for the link count). Progress
+    // only changes inside a unit, and leaving Home disposes this
+    // remember, so the return Home recomputes from fresh prefs.
+    val stats = remember(data.index1, data.index2, data.integration) {
+        faHomeStats(context, data)
+    }
     val index1 = data.index1
     val index2 = data.index2
     val integration = data.integration

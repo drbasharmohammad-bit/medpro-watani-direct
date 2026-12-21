@@ -97,7 +97,9 @@ internal class DoctorsBoardLoadState {
     var needsSignIn by mutableStateOf(false)
 
     suspend fun load() {
-        isLoading = true
+        // Spinner only when no board is shown yet (GermanCases
+        // pattern): a refresh keeps the shown board on screen.
+        if (data == null) isLoading = true
         errorMessage = null
         notActivated = false
         needsSignIn = false
@@ -111,8 +113,13 @@ internal class DoctorsBoardLoadState {
             val result = WorkerActivationApi.getFromWorker(user, "/v1/board/weekly")
             when (result.code) {
                 HTTP_OK -> {
-                    data = parseDoctorsBoard(result.body)
-                    if (data == null) errorMessage = "تعذر قراءة نتيجة الجولة — أعد المحاولة."
+                    // An unparsable refresh never blanks a shown board.
+                    val parsed = parseDoctorsBoard(result.body)
+                    if (parsed != null) {
+                        data = parsed
+                    } else if (data == null) {
+                        errorMessage = "تعذر قراءة نتيجة الجولة — أعد المحاولة."
+                    }
                     isLoading = false
                 }
                 HTTP_FORBIDDEN -> {
@@ -128,8 +135,11 @@ internal class DoctorsBoardLoadState {
                     isLoading = false
                 }
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             errorMessage = "تعذر الاتصال بالخادم. يرجى التحقق من اتصال الإنترنت والإعادة."
+        } finally {
             isLoading = false
         }
     }

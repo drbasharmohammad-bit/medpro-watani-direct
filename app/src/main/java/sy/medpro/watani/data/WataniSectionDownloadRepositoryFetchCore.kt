@@ -40,6 +40,8 @@ internal suspend fun WataniSectionDownloadRepository.fetchToTempResumable(
             result = fetchToTempAttemptOutcome(requestFor(), tempFile) { base ->
                 host.mediaDownloads.attemptFetch(base, tempFile, expectedSize, onProgress)
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: java.io.IOException) {
             // Network failure: the partial is KEPT for resume.
             lastError = e
