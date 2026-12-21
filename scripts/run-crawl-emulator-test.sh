@@ -21,7 +21,7 @@ else
   code=1
 fi
 mkdir -p crawl_screenshots
-for f in $(adb shell ls /storage/emulated/0/Android/data/sy.medpro.watani/files/ 2>/dev/null | tr -d "\r" | grep -E "^crawl_.*\.(png|jsonl)$"); do
+for f in $(adb shell ls /storage/emulated/0/Android/data/sy.medpro.watani/files/ 2>/dev/null | tr -d "\r" | grep -E "^crawl[_-].*\.(png|jsonl)$"); do
   adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/$f crawl_screenshots/$f 2>/dev/null || true
   size=$(stat -c%s "crawl_screenshots/$f" 2>/dev/null || echo 0)
   if [ "$size" -lt 1000 ]; then
