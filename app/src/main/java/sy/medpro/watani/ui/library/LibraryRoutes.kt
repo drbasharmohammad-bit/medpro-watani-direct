@@ -1,5 +1,9 @@
 package sy.medpro.watani.ui.library
 
+import sy.medpro.watani.GateSession
+import sy.medpro.watani.LocalGateSession
+import sy.medpro.watani.realGateSession
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -299,12 +303,13 @@ internal fun LibraryEntriesContent(
         // LazyColumn's scope, which is not @Composable.
         val todayStats = remember(holder.context) { ReadingStats.today(holder.context) }
         val mediumWidth = isMediumWidth()
+        val gateSession = LocalGateSession.current ?: realGateSession(holder.context)
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            libraryEntriesItems(holder, input, callbacks, onNavigate, todayStats, mediumWidth)
+            libraryEntriesItems(holder, input, callbacks, onNavigate, todayStats, mediumWidth, gateSession)
         }
     }
 }

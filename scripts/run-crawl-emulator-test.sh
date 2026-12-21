@@ -11,7 +11,7 @@ adb install -r -t app/build/outputs/apk/production/debug/app-production-debug.ap
 adb install -r -t app/build/outputs/apk/androidTest/production/debug/app-production-debug-androidTest.apk
 adb shell am force-stop com.google.android.apps.nexuslauncher || true
 adb shell am instrument -w \
-  -e class sy.medpro.watani.crawl.CrawlProofTest \
+  -e class sy.medpro.watani.crawl.CrawlProofTest,sy.medpro.watani.crawl.LockedCrawlProofTest \
   sy.medpro.watani.test/androidx.test.runner.AndroidJUnitRunner \
   > instrument-crawl.txt 2>&1
 cat instrument-crawl.txt
@@ -21,7 +21,7 @@ else
   code=1
 fi
 mkdir -p crawl_screenshots
-for f in $(adb shell ls /storage/emulated/0/Android/data/sy.medpro.watani/files/ 2>/dev/null | tr -d "\r" | grep -E "^crawl[_-].*\.(png|jsonl)$"); do
+for f in $(adb shell ls /storage/emulated/0/Android/data/sy.medpro.watani/files/ 2>/dev/null | tr -d "\r" | grep -E "^(crawl|locked)[_-].*\.(png|jsonl)$"); do
   adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/$f crawl_screenshots/$f 2>/dev/null || true
   size=$(stat -c%s "crawl_screenshots/$f" 2>/dev/null || echo 0)
   if [ "$size" -lt 1000 ]; then
@@ -32,7 +32,10 @@ ls -la crawl_screenshots/
 expected=$(wc -l < crawl_screenshots/crawl-manifest.jsonl 2>/dev/null || echo 0)
 actual=$(ls crawl_screenshots/crawl_*.png 2>/dev/null | wc -l)
 echo "crawl screenshots: expected=$expected actual=$actual"
-if [ "$expected" -lt 50 ] || [ "$actual" -ne "$expected" ]; then
+locked_expected=$(wc -l < crawl_screenshots/locked-manifest.jsonl 2>/dev/null || echo 0)
+locked_actual=$(ls crawl_screenshots/locked_*.png 2>/dev/null | wc -l)
+echo "locked screenshots: expected=$locked_expected actual=$locked_actual"
+if [ "$expected" -lt 50 ] || [ "$actual" -ne "$expected" ] || [ "$locked_expected" -lt 14 ] || [ "$locked_actual" -ne "$locked_expected" ]; then
   echo "ERROR: crawl screenshot count mismatch" >&2
   code=1
 fi

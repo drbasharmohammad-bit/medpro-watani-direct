@@ -31,6 +31,8 @@ import sy.medpro.watani.ui.library.LibraryScreen
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.tools.ToolsScreen
 import sy.medpro.watani.ui.viewmodel.AppTab
+import sy.medpro.watani.LocalGateSession
+import sy.medpro.watani.realGateSession
 import sy.medpro.watani.ui.viewmodel.MainViewModel
 
 /** Tab dispatch host: the tab body of the MainActivity tab
@@ -125,16 +127,16 @@ private fun BankTabHost(
     // their locked subjects keep the M4/M8
     // checks per subject in MainViewModel
     // and the repository.
-    val tabGate = remember(state.uiState.currentTab) {
-        sy.medpro.watani.ui.security.RestrictedContentGate.check(context)
+    val injected = LocalGateSession.current
+    val tabGate = remember(state.uiState.currentTab, injected) {
+        injected ?: realGateSession(context)
     }
     val fullyLockedTab = tab == AppTab.UWORLD
     GatedTabContent(
         state = GatedTabState(
-            allowed = !(fullyLockedTab && !tabGate.allowed),
-            message = tabGate.userMessage,
-            isActivated = !fullyLockedTab ||
-                sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
+            allowed = !(fullyLockedTab && !tabGate.deviceAllowed),
+            message = tabGate.deviceMessage,
+            isActivated = !fullyLockedTab || tabGate.isActivated
         ),
         onOpenActivation = { actions.onOpenActivationForTab(state.uiState.currentTab) },
         onBackHome = { actions.requestTab(AppTab.HOME) }
@@ -193,14 +195,15 @@ private fun LibraryTabHost(
     val context = LocalContext.current
     // M8: same mid-session re-check as the
     // bank tabs (see above).
-    val libGate = remember(state.uiState.currentTab) {
-        sy.medpro.watani.ui.security.RestrictedContentGate.check(context)
+    val injected = LocalGateSession.current
+    val libGate = remember(state.uiState.currentTab, injected) {
+        injected ?: realGateSession(context)
     }
     GatedTabContent(
         state = GatedTabState(
-            allowed = libGate.allowed,
-            message = libGate.userMessage,
-            isActivated = sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
+            allowed = libGate.deviceAllowed,
+            message = libGate.deviceMessage,
+            isActivated = libGate.isActivated
         ),
         onOpenActivation = { actions.onOpenActivationForTab(AppTab.LIBRARY) },
         onBackHome = { actions.requestTab(AppTab.HOME) }
@@ -241,7 +244,7 @@ private fun ToolsTabHost(actions: TabHostActions) {
     // والمتبقّي، والنقر يمرّ
     // بالبوابة نفسها.
     val toolUsageChanges by sy.medpro.watani.data.ToolUsageStore.changes.collectAsStateWithLifecycle()
-    val toolsActivated = sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
+    val toolsActivated = (LocalGateSession.current ?: realGateSession(context)).isActivated
     val toolCounts = remember(toolUsageChanges, toolsActivated) {
         sy.medpro.watani.data.ToolUsageStore.counts(context)
     }

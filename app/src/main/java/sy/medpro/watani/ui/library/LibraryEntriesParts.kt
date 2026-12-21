@@ -1,5 +1,7 @@
 package sy.medpro.watani.ui.library
 
+import sy.medpro.watani.GateSession
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +71,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
     callbacks: LibraryScreenCallbacks,
     onNavigate: (LibraryRoute) -> Unit,
     todayStats: ReadingStats.TodayStats,
-    mediumWidth: Boolean
+    mediumWidth: Boolean,
+    gateSession: GateSession
 ) {
     val subjectsWithVideos = input.subjectsWithVideos
     val conceptState = input.conceptState
@@ -92,11 +95,11 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
             VideosEntryCard(
                 totalVideos = subjectsWithVideos.sumOf { it.videos?.size ?: 0 },
                 subjectsCount = subjectsWithVideos.size,
-                onClick = { onVideosEntryClick(context, holder, callbacks, onNavigate) }
+                onClick = { onVideosEntryClick(context, holder, callbacks, onNavigate, gateSession) }
             )
         }
     }
-    libraryEntriesCourseSlots(entrySlots, holder.courses.size, libraryCourseVisibility(context), callbacks, onNavigate)
+    libraryEntriesCourseSlots(entrySlots, holder.courses.size, libraryCourseVisibility(gateSession), callbacks, onNavigate)
     if (conceptState.loaded) {
         entrySlots.add {
             LibraryConceptsEntryCard(
@@ -235,17 +238,15 @@ internal enum class CourseCardVisibility { VISIBLE, LOCKED }
  * non-owner student with a HIDDEN switch sees the locked card,
  * never an empty gap. No gate logic changes: this only decides
  * which card renders. */
-private fun libraryCourseVisibility(context: android.content.Context): Pair<CourseCardVisibility, CourseCardVisibility> {
-    val email = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
+private fun libraryCourseVisibility(session: GateSession): Pair<CourseCardVisibility, CourseCardVisibility> {
+    val email = session.email
     // Build 1.2.66 — the Davidson course's only entry: a card in
     // this list, present ONLY when DavidsonAccess grants
     // visibility for the signed-in account (owner-only while the
     // section switch is HIDDEN); otherwise the locked card.
     val davidsonVisibility =
         if (sy.medpro.watani.data.DavidsonAccess.isVisible(
-                sy.medpro.watani.data.SectionSwitchStore.state(
-                    context, sy.medpro.watani.data.SectionKey.DAVIDSON
-                ),
+session.sectionState(sy.medpro.watani.data.SectionKey.DAVIDSON),
                 email
             )
         ) {
@@ -257,9 +258,7 @@ private fun libraryCourseVisibility(context: android.content.Context): Pair<Cour
     // Davidson while its switch is HIDDEN.
     val wadihVisibility =
         if (sy.medpro.watani.data.WadihAccess.isVisible(
-                sy.medpro.watani.data.SectionSwitchStore.state(
-                    context, sy.medpro.watani.data.SectionKey.WADIH
-                ),
+session.sectionState(sy.medpro.watani.data.SectionKey.WADIH),
                 email
             )
         ) {

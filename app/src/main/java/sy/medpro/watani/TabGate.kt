@@ -4,10 +4,8 @@ import android.content.Context
 import sy.medpro.watani.data.DavidsonAccess
 import sy.medpro.watani.data.WadihAccess
 import sy.medpro.watani.data.SectionKey
-import sy.medpro.watani.data.SectionSwitchStore
 import sy.medpro.watani.data.SectionSwitches
 import sy.medpro.watani.ui.host.DrawerGateEffects
-import sy.medpro.watani.ui.security.RestrictedContentGate
 import sy.medpro.watani.ui.viewmodel.AppTab
 
 /** The outcome of a tab-entry gate decision (see [tabGateDecision]). */
@@ -37,8 +35,8 @@ internal fun sectionKeyOf(tab: AppTab): SectionKey? = when (tab) {
  * student enters the Library tab during the free-national
  * window, or while the stored payment mode is 'free'. Signed
  * out, the tab stays activation-gated exactly as before. */
-private fun libraryCarveOutApplies(context: Context): Boolean {
-    val signedIn = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null
+private fun libraryCarveOutApplies(context: Context, session: GateSession): Boolean {
+    val signedIn = session.email != null
     return signedIn && (sy.medpro.watani.data.PaymentModeStore.isFree(context) ||
         sy.medpro.watani.data.FreeNationalStore.isActive(context))
 }
@@ -51,7 +49,8 @@ private fun libraryCarveOutApplies(context: Context): Boolean {
  * (dialog message / activation prompt / tab switch).
  */
 @Suppress("CyclomaticComplexMethod") // 1.2.73-private: the gate branches per tab (Davidson + Wadih owner-aware gates); the branches ARE the gate decision.
-internal fun tabGateDecision(context: Context, tab: AppTab, isActivated: Boolean): TabGateDecision {
+internal fun tabGateDecision(context: Context, tab: AppTab, session: GateSession): TabGateDecision {
+    val isActivated = session.isActivated
     var decision: TabGateDecision? = null
     // Build 1.2.56 — Davidson is owner-aware: while
     // its switch is HIDDEN only the owner's account
@@ -61,9 +60,9 @@ internal fun tabGateDecision(context: Context, tab: AppTab, isActivated: Boolean
     // state the usual three-state decision applies
     // to everyone, the owner included.
     if (tab == AppTab.DAVIDSON) {
-        val davDecision = DavidsonAccess.gateDecision(context, isActivated)
+        val davDecision = DavidsonAccess.entryDecision(session.sectionState(SectionKey.DAVIDSON), isActivated, session.email)
         if (davDecision == SectionSwitches.EntryDecision.LOCKED) {
-            decision = if (!DavidsonAccess.isHiddenNow(context)) {
+            decision = if (session.sectionState(SectionKey.DAVIDSON) != sy.medpro.watani.data.SwitchState.HIDDEN) {
                 TabGateDecision(TabGateOutcome.LOCKED, SectionSwitches.LOCKED_MESSAGE)
             } else {
                 TabGateDecision(TabGateOutcome.SILENT_LOCKED)
@@ -74,9 +73,9 @@ internal fun tabGateDecision(context: Context, tab: AppTab, isActivated: Boolean
     } else if (tab == AppTab.WADIH) {
         // Wadih (1.2.73-private): owner-aware like Davidson — while
         // its switch is HIDDEN only the owner's account may enter.
-        val wadihDecision = WadihAccess.gateDecision(context, isActivated)
+        val wadihDecision = WadihAccess.entryDecision(session.sectionState(SectionKey.WADIH), isActivated, session.email)
         if (wadihDecision == SectionSwitches.EntryDecision.LOCKED) {
-            decision = if (!WadihAccess.isHiddenNow(context)) {
+            decision = if (session.sectionState(SectionKey.WADIH) != sy.medpro.watani.data.SwitchState.HIDDEN) {
                 TabGateDecision(TabGateOutcome.LOCKED, SectionSwitches.LOCKED_MESSAGE)
             } else {
                 TabGateDecision(TabGateOutcome.SILENT_LOCKED)
@@ -98,10 +97,10 @@ internal fun tabGateDecision(context: Context, tab: AppTab, isActivated: Boolean
             // returns null without a token); the concepts card is
             // the only thing that opens freely, and concepts.json
             // itself is not a restricted path at all.
-            val switchDecision = SectionSwitchStore.decision(context, sectionKey, isActivated)
+            val switchDecision = session.sectionDecision(sectionKey)
             val effectiveDecision =
                 if (tab == AppTab.LIBRARY && switchDecision == SectionSwitches.EntryDecision.NEEDS_ACTIVATION &&
-                    libraryCarveOutApplies(context)
+                    libraryCarveOutApplies(context, session)
                 ) {
                     SectionSwitches.EntryDecision.ALLOW
                 } else {
@@ -119,9 +118,8 @@ internal fun tabGateDecision(context: Context, tab: AppTab, isActivated: Boolean
     if (decision == null) {
         val restricted = tab == AppTab.UWORLD || tab == AppTab.LIBRARY
         if (restricted) {
-            val gate = RestrictedContentGate.check(context)
-            if (!gate.allowed) {
-                decision = TabGateDecision(TabGateOutcome.DEVICE_BLOCKED, gate.userMessage)
+            if (!session.deviceAllowed) {
+                decision = TabGateDecision(TabGateOutcome.DEVICE_BLOCKED, session.deviceMessage)
             }
         }
     }
@@ -154,7 +152,7 @@ internal class TabGateEffects(
 // restricted paths without a token are never fetched.)
 // M8: the device-integrity gate is checked here too, so a
 // blocked device cannot enter fully-locked tabs at all.
-internal fun applyTabGate(context: Context, tab: AppTab, effects: TabGateEffects): Boolean {
+internal fun applyTabGate(context: Context, tab: AppTab, effects: TabGateEffects, session: GateSession = realGateSession(context)): Boolean {
     // Build 1.2.53 — section switches (the doctor's
     // «مرونة» order): the tab's section state from
     // the admin panel (SectionSwitchStore, defaults
@@ -169,8 +167,7 @@ internal fun applyTabGate(context: Context, tab: AppTab, effects: TabGateEffects
     // The decision itself lives in tabGateDecision
     // (TabGate.kt); this local function only applies
     // its side effects.
-    val isActivated = sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
-    val decision = tabGateDecision(context, tab, isActivated)
+    val decision = tabGateDecision(context, tab, session)
     val allowed = when (decision.outcome) {
         TabGateOutcome.LOCKED -> {
             effects.onGateMessage(decision.message)
@@ -208,11 +205,10 @@ internal fun applyTabGate(context: Context, tab: AppTab, effects: TabGateEffects
 // device gate first, then activation; on success the
 // screen opens, else the prompt (with a pending drawer
 // target) or the gate message.
-internal fun openRestrictedDrawer(context: Context, title: String, effects: DrawerGateEffects) {
-    val drawerGate = sy.medpro.watani.ui.security.RestrictedContentGate.check(context)
-    if (!drawerGate.allowed) {
-        effects.onGateMessage(drawerGate.userMessage)
-    } else if (!sy.medpro.watani.data.WorkerActivationApi.isActivated(context)) {
+internal fun openRestrictedDrawer(context: Context, title: String, effects: DrawerGateEffects, session: GateSession = realGateSession(context)) {
+    if (!session.deviceAllowed) {
+        effects.onGateMessage(session.deviceMessage)
+    } else if (!session.isActivated) {
         effects.onPendingDrawer(title)
         effects.onShowActivationPrompt()
     } else {
@@ -236,13 +232,13 @@ internal fun openRestrictedDrawer(context: Context, title: String, effects: Draw
 // في أداة واحدة «أخطائي» (ENTRY — الفتح هو الاستخدام)؛
 // العناوين القديمة تصل لنفس الأداة عبر خريطة
 // الأسماء المستعارة في ToolGate.
-internal fun openToolOrDrawer(context: Context, title: String, effects: DrawerGateEffects) {
+internal fun openToolOrDrawer(context: Context, title: String, effects: DrawerGateEffects, session: GateSession = realGateSession(context)) {
     val def = sy.medpro.watani.data.ToolGate.byTitle(title)
     if (def == null) {
         effects.onDrawerScreen(title)
         return
     }
-    val activated = sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
+    val activated = session.isActivated
     val decision = sy.medpro.watani.data.ToolGate.decide(
         sy.medpro.watani.data.ToolUsageStore.count(context, def.id),
         sy.medpro.watani.data.ToolsLimitStore.current(context),

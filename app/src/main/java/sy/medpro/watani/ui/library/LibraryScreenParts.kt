@@ -1,5 +1,7 @@
 package sy.medpro.watani.ui.library
 
+import sy.medpro.watani.GateSession
+
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
@@ -300,13 +302,10 @@ internal fun onVideosEntryClick(
     context: android.content.Context,
     holder: LibraryScreenState,
     callbacks: LibraryScreenCallbacks,
-    onNavigate: (LibraryRoute) -> Unit
+    onNavigate: (LibraryRoute) -> Unit,
+    gateSession: GateSession
 ) {
-    when (sy.medpro.watani.data.SectionSwitchStore.decision(
-        context,
-        sy.medpro.watani.data.SectionKey.VIDEOS,
-        sy.medpro.watani.data.WorkerActivationApi.isActivated(context)
-    )) {
+    when (gateSession.sectionDecision(sy.medpro.watani.data.SectionKey.VIDEOS)) {
         sy.medpro.watani.data.SectionSwitches.EntryDecision.ALLOW ->
             onNavigate(LibraryRoute.Videos)
         sy.medpro.watani.data.SectionSwitches.EntryDecision.LOCKED ->
