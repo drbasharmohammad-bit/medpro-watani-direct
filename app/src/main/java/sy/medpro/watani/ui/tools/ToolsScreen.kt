@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Schema
 import androidx.compose.material.icons.filled.Science
@@ -143,6 +144,10 @@ internal val TOOL_GROUPS = listOf(
         tools = listOf(
             ToolEntry("الحاسبات الطبية", "الحاسبات السريرية الموسعة والجرعات والعناية والسوائل بمكان واحد",
                 Icons.Default.Calculate, LibColors.Green, "الحاسبات الطبية"),
+            // 1.2.99 — معدل السنوات والخمس والوطني والمصدقة،
+            // العلامة المطلوبة، والاختصاصات بحدود سابقة محلية.
+            ToolEntry("حاسبة المعدل والمفاضلة", "معدلك سنة بسنة، علامة الوطني المطلوبة، والاختصاصات التي يفتحها معدلك",
+                Icons.Default.Percent, LibColors.Maroon, "حاسبة المعدل والمفاضلة"),
             ToolEntry("المختبرات وغازات الدم", "قيم مخبرية مرجعية ومفسّر غازات الدم",
                 Icons.Default.Science, LibColors.MaroonDeep, "المختبرات وغازات الدم"),
             ToolEntry("خوارزميات التدبير", "خطوات التدبير الإسعافي والسريري المتسلسلة",

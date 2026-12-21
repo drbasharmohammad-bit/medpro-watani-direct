@@ -39,6 +39,26 @@ if [ "$expected" -lt 50 ] || [ "$actual" -ne "$expected" ] || [ "$locked_expecte
   echo "ERROR: crawl screenshot count mismatch" >&2
   code=1
 fi
+# 1.2.99: rate-calculator proof in the same emulator session —
+# seeded inputs, four tabs tapped, four screenshots required.
+adb shell am instrument -w \
+  -e class sy.medpro.watani.ratecalc.RateCalcProofTest \
+  sy.medpro.watani.test/androidx.test.runner.AndroidJUnitRunner \
+  > instrument-ratecalc.txt 2>&1
+cat instrument-ratecalc.txt
+if ! grep -q "^OK (" instrument-ratecalc.txt; then
+  echo "ERROR: ratecalc proof failed" >&2
+  code=1
+fi
+for f in $(adb shell ls /storage/emulated/0/Android/data/sy.medpro.watani/files/ 2>/dev/null | tr -d "\r" | grep -E "^ratecalc_.*\.png$"); do
+  adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/$f crawl_screenshots/$f 2>/dev/null || true
+done
+ratecalc_actual=$(ls crawl_screenshots/ratecalc_*.png 2>/dev/null | wc -l)
+echo "ratecalc screenshots: actual=$ratecalc_actual"
+if [ "$ratecalc_actual" -lt 4 ]; then
+  echo "ERROR: ratecalc screenshot count mismatch" >&2
+  code=1
+fi
 adb logcat -d -v threadtime > logcat-crawl.txt 2>/dev/null || true
 adb -s emulator-5554 emu kill >/dev/null 2>&1 || true
 sleep 2

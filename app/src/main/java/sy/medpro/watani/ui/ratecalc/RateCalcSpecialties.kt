@@ -1,0 +1,279 @@
+package sy.medpro.watani.ui.ratecalc
+
+import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import sy.medpro.watani.ui.library.LibCard
+import sy.medpro.watani.ui.library.libAccentText
+import sy.medpro.watani.ui.library.libGoldText
+
+/**
+ * بحث الاختصاصات المتاحة بحدود مفاضلات 2022–2024 (صحة ودراسات
+ * عليا) المدمجة في التطبيق — يعمل بلا اتصال، والحدود السابقة
+ * استرشادية لا تضمن قبول السنة القادمة.
+ */
+@Composable
+internal fun SpecialtiesTab(
+    context: Context,
+    inputs: SnapshotStateMap<String, String>,
+    differential: Double?
+) {
+    val all = remember(context) { loadSpecialtyLimits(context) }
+    var type by remember { mutableStateOf<String?>(null) }
+    var year by remember { mutableStateOf<String?>(null) }
+    var admission by remember { mutableStateOf<String?>(null) }
+    var province by remember { mutableStateOf<String?>(null) }
+    var sort by remember { mutableStateOf(SpecialtySort.HIGHEST_LIMIT) }
+    var onlyAvailable by remember { mutableStateOf(true) }
+    val mark = RateCalcLogic.parseMark(inputs["spec_mark"] ?: "")
+    val results = remember(all, mark, type, year, admission, province, sort, onlyAvailable, inputs["spec_query"]) {
+        SpecialtySearch.filter(
+            all,
+            SpecialtyFilter(
+                mark = mark,
+                onlyAvailable = onlyAvailable,
+                type = type,
+                year = year,
+                province = province,
+                admission = admission,
+                branchQuery = inputs["spec_query"] ?: "",
+                sort = sort
+            )
+        )
+    }
+    Column(modifier = Modifier.fillMaxSize()) {
+        SpecialtyFilters(
+            context = context,
+            inputs = inputs,
+            differential = differential,
+            type = type, onType = { type = it },
+            year = year, onYear = { year = it },
+            admission = admission, onAdmission = { admission = it },
+            province = province, onProvince = { province = it },
+            provinces = remember(all) { all.map { it.province }.distinct().sorted() },
+            sort = sort, onSort = { sort = it },
+            onlyAvailable = onlyAvailable, onOnlyAvailable = { onlyAvailable = it }
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "النتائج: ${results.size} من ${all.size} حدًا سابقًا",
+            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = libAccentText()
+        )
+        Spacer(Modifier.height(8.dp))
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(results, key = { "${it.type}|${it.year}|${it.admission}|${it.province}|${it.branch}" }) { item ->
+                SpecialtyCard(item, mark)
+            }
+            item { Spacer(Modifier.height(8.dp)) }
+        }
+    }
+}
+
+private fun loadSpecialtyLimits(context: Context): List<SpecialtyLimit> =
+    runCatching {
+        context.assets.open("rate_specialties.tsv").bufferedReader().use { reader ->
+            SpecialtySearch.parseTsv(reader.readText())
+        }
+    }.getOrDefault(emptyList())
+
+@Composable
+private fun SpecialtyFilters(
+    context: Context,
+    inputs: SnapshotStateMap<String, String>,
+    differential: Double?,
+    type: String?, onType: (String?) -> Unit,
+    year: String?, onYear: (String?) -> Unit,
+    admission: String?, onAdmission: (String?) -> Unit,
+    province: String?, onProvince: (String?) -> Unit,
+    provinces: List<String>,
+    sort: SpecialtySort, onSort: (SpecialtySort) -> Unit,
+    onlyAvailable: Boolean, onOnlyAvailable: (Boolean) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        RateHintCard(
+            "الحدود التالية من مفاضلات 2022–2024 وهي استرشادية فقط؛ " +
+                "حدود كل سنة تتغير بعدد المقاعد والمتقدمين، فلا تعتبرها وعد قبول."
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            RateNumberField(
+                label = "معدل التفاضل الذي ستتقدم به",
+                value = inputs["spec_mark"] ?: "",
+                maxHint = "/100",
+                modifier = Modifier.weight(1f)
+            ) { saveRateInput(context, inputs, "spec_mark", it) }
+            if (differential != null) {
+                Button(
+                    onClick = { saveRateInput(context, inputs, "spec_mark", fmtRate(differential)) },
+                    modifier = Modifier.padding(top = 8.dp)
+                ) { Text("معدلي المحسوب") }
+            }
+        }
+        RateNumberField(
+            label = "ابحث باسم الاختصاص",
+            value = inputs["spec_query"] ?: "",
+            maxHint = "",
+            numeric = false
+        ) { saveRateInput(context, inputs, "spec_query", it) }
+        ChipRow("النوع", listOf(null to "الكل", "صحة" to "صحة", "دراسات عليا" to "دراسات عليا"), type, onType)
+        ChipRow(
+            "سنة الحد",
+            listOf(null to "الكل", "2024" to "2024", "2023" to "2023", "2022" to "2022"),
+            year, onYear
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ChipRow(
+                "القبول",
+                listOf(null to "الكل", "عام" to "عام", "موازي" to "موازي"),
+                admission, onAdmission
+            )
+            ProvincePicker(province, provinces, onProvince)
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("الترتيب:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            FilterChip(
+                selected = sort == SpecialtySort.HIGHEST_LIMIT,
+                onClick = { onSort(SpecialtySort.HIGHEST_LIMIT) },
+                label = { Text("الأعلى حدًا") }
+            )
+            FilterChip(
+                selected = sort == SpecialtySort.LOWEST_LIMIT,
+                onClick = { onSort(SpecialtySort.LOWEST_LIMIT) },
+                label = { Text("الأدنى حدًا") }
+            )
+            FilterChip(
+                selected = sort == SpecialtySort.BRANCH_NAME,
+                onClick = { onSort(SpecialtySort.BRANCH_NAME) },
+                label = { Text("الاسم") }
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(checked = onlyAvailable, onCheckedChange = onOnlyAvailable)
+            Text(
+                "  إظهار ما يفتحه معدلي فقط",
+                fontSize = 13.5.sp, fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChipRow(
+    label: String,
+    options: List<Pair<String?, String>>,
+    selected: String?,
+    onSelect: (String?) -> Unit
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("$label:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        options.forEach { (value, text) ->
+            FilterChip(
+                selected = selected == value,
+                onClick = { onSelect(value) },
+                label = { Text(text) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProvincePicker(
+    province: String?,
+    provinces: List<String>,
+    onProvince: (String?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }) {
+            Text("المحافظة: ${province ?: "الكل"}")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text("كل المحافظات") },
+                onClick = { onProvince(null); expanded = false }
+            )
+            provinces.forEach { item ->
+                DropdownMenuItem(
+                    text = { Text(item) },
+                    onClick = { onProvince(item); expanded = false }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpecialtyCard(item: SpecialtyLimit, mark: Double?) {
+    LibCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    item.branch,
+                    fontSize = 15.5.sp, fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    fmtRate(item.minMark),
+                    fontSize = 17.sp, fontWeight = FontWeight.Bold, color = libAccentText()
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "${item.type} · ${item.year} · ${item.province} · قبول ${item.admission}",
+                fontSize = 12.5.sp, color = libGoldText(), fontWeight = FontWeight.Bold
+            )
+            if (mark != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (item.minMark <= mark) {
+                        "معدلك أعلى من هذا الحد السابق بمقدار ${fmtRate(mark - item.minMark)}"
+                    } else {
+                        "ينقصك ${fmtRate(item.minMark - mark)} عن هذا الحد السابق"
+                    },
+                    fontSize = 12.5.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+    }
+}

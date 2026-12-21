@@ -47,9 +47,9 @@ class ToolGateTest {
         // 1.2.83: the four new server-driven tools join the registry.
         // Audio cases are the fifth server-driven tool (23 total),
         // gated like forensic/outbreak/poison — not free forever.
-        assertEquals(23, ToolGate.TOOLS.size)
-        assertEquals(23, ToolGate.TOOLS.map { it.id }.toSet().size)
-        assertEquals(23, ToolGate.TOOLS.map { it.title }.toSet().size)
+        assertEquals(24, ToolGate.TOOLS.size)
+        assertEquals(24, ToolGate.TOOLS.map { it.id }.toSet().size)
+        assertEquals(24, ToolGate.TOOLS.map { it.title }.toSet().size)
         val audio = ToolGate.byTitle("حالات سريرية صوتية")
         assertNotNull(audio)
         assertEquals("tool_audio_cases", audio!!.id)
