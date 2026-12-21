@@ -129,13 +129,14 @@ class LockedCrawlProofTest {
         var currentTab by mutableStateOf(AppTab.HOME)
         var drawerScreen by mutableStateOf<String?>(null)
         var gateMessage by mutableStateOf<String?>(null)
+        var bankSection by mutableStateOf(BankSection.WATANI)
         var activationPrompt by mutableStateOf(false)
 
         val tabEffects = TabGateEffects(
             onGateMessage = { gateMessage = it },
             onPendingTab = {},
             onShowActivationPrompt = { activationPrompt = true },
-            onBankSection = {},
+            onBankSection = { bankSection = it },
             onSetTab = { currentTab = it }
         )
         fun requestTab(tab: AppTab): Boolean =
@@ -187,7 +188,7 @@ class LockedCrawlProofTest {
                                         uiState = UiState(currentTab = currentTab),
                                         downloadedSections = emptyList(),
                                         casesList = emptyList(),
-                                        bankSection = BankSection.WATANI,
+                                        bankSection = bankSection,
                                         girlMode = false
                                     ),
                                     actions = TabHostActions(
@@ -296,7 +297,7 @@ class LockedCrawlProofTest {
             onGateMessage = { message = it },
             onPendingTab = {},
             onShowActivationPrompt = { prompt = true },
-            onBankSection = {},
+            onBankSection = { bankSection = it },
             onSetTab = { opened = it }
         )
         // Non-activated: library + uworld refuse with prompt.

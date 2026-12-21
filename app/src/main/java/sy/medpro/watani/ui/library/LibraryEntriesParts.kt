@@ -95,7 +95,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.libraryEntriesItems(
             VideosEntryCard(
                 totalVideos = subjectsWithVideos.sumOf { it.videos?.size ?: 0 },
                 subjectsCount = subjectsWithVideos.size,
-                onClick = { onVideosEntryClick(context, holder, callbacks, onNavigate, gateSession) }
+                onClick = { onVideosEntryClick(holder, callbacks, onNavigate, gateSession) }
             )
         }
     }

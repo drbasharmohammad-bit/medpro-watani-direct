@@ -299,7 +299,6 @@ internal class LibraryEntriesInput(
 // Build 1.2.53: the videos section switch (defaults to ACTIVATED
 // == today's behaviour inside the activation-gated library).
 internal fun onVideosEntryClick(
-    context: android.content.Context,
     holder: LibraryScreenState,
     callbacks: LibraryScreenCallbacks,
     onNavigate: (LibraryRoute) -> Unit,
