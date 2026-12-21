@@ -1,0 +1,123 @@
+name: Poster screenshots (tools)
+
+# Owner order 2026-12-21: real in-tool screenshots for the
+# defective tool posters. Real published content is downloaded
+# here into androidTest assets (never committed to this public
+# repo) and seeded by PosterShotsTest into the app caches.
+on:
+  workflow_dispatch:
+
+jobs:
+  poster-shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Shared build setup
+        uses: ./.github/actions/setup-build
+        with:
+          keystore-base64: ${{ secrets.WATANI_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+
+      - name: Download real published content into androidTest assets
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, concurrent.futures
+          BASE = "https://watani-content.pages.dev/v1/"
+          ROOT = "app/src/androidTest/assets/poster"
+          def fetch(path, dest):
+              os.makedirs(os.path.dirname(dest), exist_ok=True)
+              req = urllib.request.Request(BASE + path, headers={"User-Agent": "Mozilla/5.0"})
+              with urllib.request.urlopen(req, timeout=120) as r, open(dest, "wb") as f:
+                  f.write(r.read())
+              return dest
+          # section packs
+          for pack in ["ddx.json", "dosing_drills.json", "ecg.json",
+                       "auscultation.json", "guide.json", "concepts.json"]:
+              print(fetch(pack, f"{ROOT}/packs/{pack}"))
+          # tools index + every case file
+          fetch("tools/index.json", f"{ROOT}/tools/index.json")
+          index = json.load(open(f"{ROOT}/tools/index.json"))
+          jobs = []
+          for tool, data in index["tools"].items():
+              for entry in data["files"]:
+                  p = entry["path"]  # tools/<tool>/<file>
+                  jobs.append((p, f"{ROOT}/tools/{p[len('tools/'):]}"))
+          with concurrent.futures.ThreadPoolExecutor(16) as ex:
+              list(ex.map(lambda j: fetch(*j), jobs))
+          print("case files", len(jobs))
+          # images: all forensic figures, first 25 radiology mains
+          imgs = []
+          for tool, cap in [("forensic", 999), ("radiology", 25)]:
+              seen = 0
+              for entry in index["tools"][tool]["files"]:
+                  local = f"{ROOT}/tools/{entry['path'][len('tools/'):]}"
+                  case = json.load(open(local))
+                  cands = []
+                  for key in ("image", "annotated_image"):
+                      im = case.get(key)
+                      if im and im.get("file") and im.get("downloaded") is not False:
+                          cands.append(im["file"])
+                  for im in case.get("images") or []:
+                      if im.get("file") and im.get("downloaded") is not False:
+                          cands.append(im["file"])
+                  for c in cands:
+                      if seen >= cap: break
+                      imgs.append((c, f"{ROOT}/tools/{c[len('tools/'):]}"))
+                      seen += 1
+          imgs = sorted(set(imgs))
+          with concurrent.futures.ThreadPoolExecutor(16) as ex:
+              list(ex.map(lambda j: fetch(*j), imgs))
+          print("images", len(imgs))
+          PY
+          du -sh app/src/androidTest/assets/poster
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Assemble debug + androidTest APKs
+        env:
+          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+          WATANI_KEY_ALIAS: watani
+          WATANI_KEY_PASSWORD: ${{ secrets.WATANI_KEY_PASSWORD }}
+          WATANI_KEYSTORE_TYPE: PKCS12
+        run: |
+          ok=""
+          for attempt in 1 2 3; do
+            if gradle :app:assembleProductionDebug :app:assembleProductionDebugAndroidTest --console=plain --max-workers=2; then ok=1; break; fi
+            echo "assemble attempt $attempt failed; retrying in 20s..."; sleep 20
+          done
+          if [ -z "$ok" ]; then echo "ERROR: assemble failed" >&2; exit 1; fi
+
+      - name: Poster screenshots on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WATANI_KEYSTORE_PASSWORD: ${{ secrets.WATANI_KEYSTORE_PASSWORD }}
+          WATANI_KEY_ALIAS: watani
+          WATANI_KEY_PASSWORD: ${{ secrets.WATANI_KEY_PASSWORD }}
+          WATANI_KEYSTORE_TYPE: PKCS12
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: sh scripts/run-poster-shots-emulator-test.sh
+
+      - name: Upload poster screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: poster-screenshots
+          path: |
+            poster_screenshots
+            instrument-poster.txt
+            logcat-poster.txt
+          if-no-files-found: ignore
+          retention-days: 14
