@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -66,7 +65,11 @@ class Release12100ProofTest {
         correct = correct,
         correctIndices = null,
         explanation = "شرح تجريبي للإثبات فقط.",
-        years = null
+        years = null,
+        source = null,
+        session = null,
+        topics = null,
+        free = null
     )
 
     private fun setQuizContent() {
