@@ -331,7 +331,7 @@ internal fun QuestionStemBlock(
     // revealed answer (see QuestionFigures.kt).
     QuestionAreaFigures(figureRepo, enrichment)
 
-    Spacer(modifier = Modifier.height(14.dp))
+    Spacer(modifier = Modifier.height(8.dp))
 }
 
 @Composable
@@ -429,7 +429,7 @@ internal fun QuestionCardBody(
 
     QuestionCardHeader(question, data.questionNumber, data.subjectLabel, data.timeSpentSeconds, data.feedback)
 
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(4.dp))
 
     // English-bank mode (questions_en/): stems and options render
     // LTR; the card chrome and the (Arabic) explanation below

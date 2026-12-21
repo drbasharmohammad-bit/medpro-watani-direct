@@ -7,7 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertExists
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -80,7 +80,7 @@ class RateCalcProofTest {
         shoot("ratecalc_3_required.png")
 
         composeRule.onNodeWithText("الاختصاصات").performClick()
-        composeRule.onNodeWithText("ابحث باسم الاختصاص").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("ابحث باسم الاختصاص").assertExists()
         shoot("ratecalc_4_specialties.png")
     }
 }

@@ -9,6 +9,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -137,8 +139,8 @@ class Release12100ProofTest {
         // Correct answer: catch the celebration mid-burst.
         composeRule.onNodeWithText(
             "تخطيط السمع النغمي يقيّم عتبة السمع بالتوصيلين الهوائي والعظمي"
-        ).performClick()
-        Thread.sleep(260)
+        ).performTouchInput { click(center) }
+        Thread.sleep(300)
         shoot("12100_2_celebration_mid.png", settleMs = 0)
         Thread.sleep(320)
         shoot("12100_3_celebration_late.png", settleMs = 0)

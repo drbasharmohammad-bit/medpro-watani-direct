@@ -458,7 +458,7 @@ fun QuestionCard(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             QuestionCardGoldStrip()
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                 QuestionCardBody(
                     data = QuestionCardBodyData(
                         questionNumber = questionNumber,
