@@ -76,3 +76,16 @@ private fun RequiredResult(fiveValue: Double, desired: Double) {
         )
     }
 }
+
+/** معدل التفاضل من المدخلات المحفوظة إن اكتملت. */
+internal fun differentialOf(inputs: Map<String, String>, five: Double?): Double? {
+    val national = RateCalcLogic.parseMark(inputs["national_mark"] ?: "")
+    val fiveValue = five ?: RateCalcLogic.parseMark(inputs["five_avg"] ?: "")
+    val valid = RateCalcLogic.inRange(national) && RateCalcLogic.inRange(fiveValue)
+    return if (valid) {
+        RateCalcLogic.differentialAverage(fiveValue ?: 0.0, national ?: 0.0)
+    } else {
+        null
+    }
+}
+

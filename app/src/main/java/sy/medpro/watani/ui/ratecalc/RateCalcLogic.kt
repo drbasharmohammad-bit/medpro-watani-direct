@@ -176,6 +176,12 @@ data class SpecialtyFilter(
 
 object SpecialtySearch {
 
+    private const val COL_TYPE = 0
+    private const val COL_YEAR = 1
+    private const val COL_ADMISSION = 2
+    private const val COL_PROVINCE = 3
+    private const val COL_BRANCH = 4
+
     /** قراءة ملف الحدود المدمج (TSV) — يعمل بلا اتصال. */
     fun parseTsv(text: String): List<SpecialtyLimit> =
         text.lineSequence()
@@ -184,7 +190,10 @@ object SpecialtySearch {
                 val parts = line.split('\t')
                 if (parts.size != RateCalcLogic.TSV_COLUMNS) return@mapNotNull null
                 val mark = parts[RateCalcLogic.TSV_MARK_INDEX].toDoubleOrNull() ?: return@mapNotNull null
-                SpecialtyLimit(parts[0], parts[1], parts[2], parts[3], parts[4], mark)
+                SpecialtyLimit(
+                    parts[COL_TYPE], parts[COL_YEAR], parts[COL_ADMISSION],
+                    parts[COL_PROVINCE], parts[COL_BRANCH], mark
+                )
             }
             .toList()
 

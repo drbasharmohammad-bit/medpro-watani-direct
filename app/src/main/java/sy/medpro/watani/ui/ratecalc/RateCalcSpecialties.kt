@@ -52,7 +52,7 @@ internal class SpecialtyUiState {
 }
 
 @Composable
-internal fun SpecialtiesTab(
+fun SpecialtiesTab(
     context: Context,
     inputs: SnapshotStateMap<String, String>,
     differential: Double?

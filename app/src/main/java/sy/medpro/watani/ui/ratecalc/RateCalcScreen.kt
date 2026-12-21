@@ -133,17 +133,6 @@ private fun computedYearAverages(inputs: Map<String, String>): List<Double?> =
         )
     }
 
-private fun differentialOf(inputs: Map<String, String>, five: Double?): Double? {
-    val national = RateCalcLogic.parseMark(inputs["national_mark"] ?: "")
-    val fiveValue = five ?: RateCalcLogic.parseMark(inputs["five_avg"] ?: "")
-    val valid = RateCalcLogic.inRange(national) && RateCalcLogic.inRange(fiveValue)
-    return if (valid) {
-        RateCalcLogic.differentialAverage(fiveValue ?: 0.0, national ?: 0.0)
-    } else {
-        null
-    }
-}
-
 @Composable
 internal fun RateNumberField(
     label: String,
