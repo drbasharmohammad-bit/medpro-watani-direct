@@ -1,5 +1,4 @@
 package sy.medpro.watani
-
 import android.content.Context
 import android.content.res.Configuration
 import android.net.ConnectivityManager
