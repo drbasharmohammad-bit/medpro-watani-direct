@@ -43,13 +43,6 @@ internal fun drawerTitleAction(
             }
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }
-    } else if (title == "اهتزاز عند الخطأ") {
-        // اهتزاز خفيف عند إجابة خاطئة — مفتاحه مستقل وحده
-        // عن نظام الحساسات (أمر المالك 2026-12-14).
-        SensorSystemPrefs.setWrongAnswerHapticEnabled(
-            context,
-            !SensorSystemPrefs.isWrongAnswerHapticEnabled(context)
-        )
     } else if (title == "Girl") {
         // وضع «Girl» (1.2.66): طبقة مظهر
         // وردية — تبديل فوري وقابل للعكس من

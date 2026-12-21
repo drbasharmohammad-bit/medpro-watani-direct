@@ -140,19 +140,17 @@ class QuizProgressTest {
         val questionKeys = listOf("id:A", "id:B", "id:C", "id:D")
         // Item 0 is the stats header; Q at display position 0
         // (original 2, key id:C) is list item 1.
-        assertEquals(1, QuizPositionKeys.listIndexForQuestionKey(displayOrder, questionKeys, "id:C"))
-        assertEquals("id:C", QuizPositionKeys.questionKeyForListIndex(displayOrder, questionKeys, 1))
+        assertEquals(0, QuizPositionKeys.listIndexForQuestionKey(displayOrder, questionKeys, "id:C"))
+        assertEquals("id:C", QuizPositionKeys.questionKeyForListIndex(displayOrder, questionKeys, 0))
         // The last display position maps to the last list item.
-        assertEquals(4, QuizPositionKeys.listIndexForQuestionKey(displayOrder, questionKeys, "id:B"))
-        assertEquals("id:B", QuizPositionKeys.questionKeyForListIndex(displayOrder, questionKeys, 4))
-        // The header maps to no question.
-        assertNull(QuizPositionKeys.questionKeyForListIndex(displayOrder, questionKeys, 0))
+        assertEquals(3, QuizPositionKeys.listIndexForQuestionKey(displayOrder, questionKeys, "id:B"))
+        assertEquals("id:B", QuizPositionKeys.questionKeyForListIndex(displayOrder, questionKeys, 3))
         // A key that left the quiz (bank update) stays at the top.
         assertEquals(-1, QuizPositionKeys.listIndexForQuestionKey(displayOrder, questionKeys, "id:ZZZ"))
         assertEquals(-1, QuizPositionKeys.listIndexForQuestionKey(displayOrder, questionKeys, null))
         assertEquals(-1, QuizPositionKeys.listIndexForQuestionKey(displayOrder, questionKeys, "  "))
         // Out-of-range list indices map to nothing.
-        assertNull(QuizPositionKeys.questionKeyForListIndex(displayOrder, questionKeys, 5))
+        assertNull(QuizPositionKeys.questionKeyForListIndex(displayOrder, questionKeys, 4))
         assertNull(QuizPositionKeys.questionKeyForListIndex(displayOrder, questionKeys, -1))
     }
 }

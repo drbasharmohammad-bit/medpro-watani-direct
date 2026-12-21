@@ -17,8 +17,9 @@ import org.robolectric.annotation.Config
  * (full-screen until moved away / short break / skip), neck
  * posture (small top banner, X dismisses into a long cooldown,
  * daily cap), shake-to-report (clear threshold, confirmation in
- * the UI), one system toggle + independent wrong-answer haptic
- * toggle. No mic, no camera, no permission. These tests pin the
+ * the UI), one system toggle (the wrong-answer vibration is
+ * always on since 1.2.100, no toggle). No mic, no camera.
+ * These tests pin the
  * pure logic: thresholds, sustain, cooldowns, dismiss, cap,
  * day rollover, shake peaks and refractory.
  */
@@ -40,17 +41,16 @@ class SensorSystemTest {
     }
 
     @Test
-    fun oneSystemToggleAndIndependentHapticToggle() {
+    fun oneSystemToggleAndLegacyHapticKeyPurged() {
         assertTrue(SensorSystemPrefs.isEnabled(context))
-        assertTrue(SensorSystemPrefs.isWrongAnswerHapticEnabled(context))
-        // Turning the haptic off alone leaves the system on.
-        SensorSystemPrefs.setWrongAnswerHapticEnabled(context, false)
-        assertFalse(SensorSystemPrefs.isWrongAnswerHapticEnabled(context))
+        // 1.2.100: a saved legacy vibration-switch value is purged
+        // the first time the prefs are touched.
+        val prefs = context.getSharedPreferences("watani_settings", Context.MODE_PRIVATE)
+        prefs.edit().putBoolean("wrong_answer_haptic_enabled", false).commit()
         assertTrue(SensorSystemPrefs.isEnabled(context))
-        // Turning the system off leaves the haptic choice alone.
+        assertFalse(prefs.contains("wrong_answer_haptic_enabled"))
         SensorSystemPrefs.setEnabled(context, false)
         assertFalse(SensorSystemPrefs.isEnabled(context))
-        assertFalse(SensorSystemPrefs.isWrongAnswerHapticEnabled(context))
         // The eye break follows the ONE system toggle.
         assertFalse(EyeProtectionPrefs.isEnabled(context))
         EyeProtectionPrefs.setEnabled(context, true)

@@ -211,14 +211,18 @@ class Release1281ProofTest {
                     session = session,
                     title = "اختبار",
                     questionCount = 1,
+                    sectionsEmpty = true,
                     onBack = {}
                 )
             }
         }
-        // The two surviving actions are still there …
-        composeRule.onNodeWithContentDescription("تظليل الدلالات السريرية")
+        // 1.2.100: lab values + shuffle + reset icons are there;
+        // the keyword-highlight action is gone for good.
+        composeRule.onNodeWithContentDescription("القيم المخبرية")
             .assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("القيم المخبرية والخطوط العلاجية")
+        composeRule.onNodeWithContentDescription("خلط الأسئلة")
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("إعادة تعيين")
             .assertIsDisplayed()
         // … and the 1.2.77 eye button (content description
         // «حماية العينين») is gone, with no eye-rest text left.

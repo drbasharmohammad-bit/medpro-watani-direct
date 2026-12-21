@@ -33,14 +33,15 @@ import kotlin.math.asin
 //     وبلا تسكير شاشة أبداً.
 //  3) هزّ الهاتف أثناء سؤال يفتح تأكيد إبلاغ عن السؤال
 //     (تأكيد قبل أي إرسال، عتبة هزّ واضحة).
-//  النظام كله مفتاح واحد بالإعدادات؛ الاهتزاز الخفيف عند
-//  الخطأ مفتاحه مستقل (انظر SensorSystemPrefs). كل التنبيهات
+//  النظام كله مفتاح واحد بالإعدادات. (اهتزاز الخطأ صار
+//  دائماً بلا مفتاح منذ 1.2.100 — انظر AnswerFeedback.)
+//  كل التنبيهات
 //  بلا صوت، بلا تكرار متقارب، ولا مقاطعة أثناء الإجابة:
 //  أثناء سؤال مفتوح تُؤجَّل التنبيهات حتى يُجاب عنه.
 
 internal const val SENSOR_PREFS_NAME = "watani_settings"
 internal const val SENSOR_SYSTEM_ENABLED_KEY = "sensor_system_enabled"
-internal const val WRONG_ANSWER_HAPTIC_KEY = "wrong_answer_haptic_enabled"
+private const val LEGACY_WRONG_ANSWER_HAPTIC_KEY = "wrong_answer_haptic_enabled"
 private const val POSTURE_DAY_KEY = "posture_alert_epoch_day"
 private const val POSTURE_COUNT_KEY = "posture_alert_day_count"
 
@@ -84,9 +85,8 @@ internal const val SHAKE_MIN_PEAK_GAP_MILLIS = 120L
 internal const val SHAKE_REFRACTORY_MILLIS = 3_000L
 
 /**
- * مفاتيح النظام: مفتاح واحد للنظام كله (عين + وضعية + هزّ
- * للإبلاغ + استراحة 20-20-20)، ومفتاح مستقل وحده للاهتزاز
- * الخفيف عند الخطأ. الاثنان مفعّلان افتراضياً وقابلان
+ * مفتاح النظام: مفتاح واحد للنظام كله (عين + وضعية + هزّ
+ * للإبلاغ + استراحة 20-20-20)، مفعّل افتراضياً وقابل
  * للإيقاف من الدرج، والإيقاف محفوظ.
  */
 internal object SensorSystemPrefs {
@@ -95,13 +95,6 @@ internal object SensorSystemPrefs {
 
     fun setEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(SENSOR_SYSTEM_ENABLED_KEY, enabled).apply()
-    }
-
-    fun isWrongAnswerHapticEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(WRONG_ANSWER_HAPTIC_KEY, true)
-
-    fun setWrongAnswerHapticEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(WRONG_ANSWER_HAPTIC_KEY, enabled).apply()
     }
 
     /** بلا حسّاس قرب لا وعود كاذبة عن تنبيه القرب وحده. */
@@ -121,8 +114,16 @@ internal object SensorSystemPrefs {
             .apply()
     }
 
-    private fun prefs(context: Context): SharedPreferences =
-        context.getSharedPreferences(SENSOR_PREFS_NAME, Context.MODE_PRIVATE)
+    private fun prefs(context: Context): SharedPreferences {
+        val prefs = context.getSharedPreferences(SENSOR_PREFS_NAME, Context.MODE_PRIVATE)
+        // 1.2.100: the wrong-answer vibration switch is gone for
+        // good (always on); purge its saved value so no dead
+        // setting survives on the device.
+        if (prefs.contains(LEGACY_WRONG_ANSWER_HAPTIC_KEY)) {
+            prefs.edit().remove(LEGACY_WRONG_ANSWER_HAPTIC_KEY).apply()
+        }
+        return prefs
+    }
 }
 
 /**

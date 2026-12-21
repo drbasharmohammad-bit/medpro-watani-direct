@@ -51,13 +51,6 @@ import sy.medpro.watani.ui.theme.brandInk
 internal fun rememberSensorSystemEnabled(): Boolean =
     rememberPrefBoolean(SENSOR_SYSTEM_ENABLED_KEY) { SensorSystemPrefs.isEnabled(it) }
 
-/** قيمة مفتاح اهتزاز الخطأ الحية لصف الدرج. */
-@Composable
-internal fun rememberWrongAnswerHapticEnabled(): Boolean =
-    rememberPrefBoolean(WRONG_ANSWER_HAPTIC_KEY) {
-        SensorSystemPrefs.isWrongAnswerHapticEnabled(it)
-    }
-
 @Composable
 private fun rememberPrefBoolean(key: String, read: (Context) -> Boolean): Boolean {
     val context = LocalContext.current

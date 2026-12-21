@@ -41,9 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -377,7 +374,6 @@ fun QuestionCard(
     correctIndices: List<Int>,
     isAnswered: Boolean,
     ruledOutIndices: Set<Int> = emptySet(),
-    highlightKeywords: Boolean = true,
     ltr: Boolean = false,
     timeSpentSeconds: Int? = null,
     subjectLabel: String = "",
@@ -433,6 +429,25 @@ fun QuestionCard(
     // mistakes bank) is covered. Indices are preserved (null ->
     // ""), so the positional correctIndices stay aligned.
     val safeOptions = remember(options) { safeOptionTexts(options) }
+    // 1.2.100: answer feedback in the shared card — wrong answer
+    // vibrates lightly (always, no switch), correct answer bursts
+    // maroon/gold confetti. «اختبر نفسك»/exam sittings reveal
+    // nothing, so neither fires while the solution is hidden.
+    var celebrationTrigger by remember(question.id, questionNumber) {
+        androidx.compose.runtime.mutableIntStateOf(0)
+    }
+    val reduceMotion = remember { systemReduceMotion(context) }
+    val feedbackOptionSelected: (Int) -> Unit = { optionIndex ->
+        if (!isAnswered && !solutionHidden && correctIndices.isNotEmpty()) {
+            if (optionIndex in correctIndices) {
+                if (!reduceMotion) celebrationTrigger++
+            } else {
+                vibrateWrongAnswer(context)
+            }
+        }
+        onOptionSelected(optionIndex)
+    }
+    Box(modifier = Modifier.fillMaxWidth()) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -453,7 +468,6 @@ fun QuestionCard(
                         correctIndices = correctIndices,
                         isAnswered = isAnswered,
                         ruledOutIndices = ruledOutIndices,
-                        highlightKeywords = highlightKeywords,
                         ltr = ltr,
                         timeSpentSeconds = timeSpentSeconds,
                         subjectLabel = subjectLabel,
@@ -468,11 +482,16 @@ fun QuestionCard(
                         solutionHidden = solutionHidden,
                         allowChangeAnswer = allowChangeAnswer
                     ),
-                    optionCallbacks = QuestionOptionCallbacks(onToggleRuleOut, onOptionSelected),
+                    optionCallbacks = QuestionOptionCallbacks(onToggleRuleOut, feedbackOptionSelected),
                     onOpenConceptUnit = onOpenConceptUnit
                 )
             }
         }
+    }
+    CorrectAnswerCelebration(
+        trigger = celebrationTrigger,
+        modifier = Modifier.matchParentSize()
+    )
     }
 }
 
@@ -585,31 +604,3 @@ internal fun shareQuestionAsImage(
 
 
 
-internal fun buildHighlightedClinicalStem(
-    text: String,
-    highlightBg: Color,
-    highlightInk: Color
-): AnnotatedString {
-    val clinicalPatterns = Regex(
-        "(\\d+[./]?\\d*\\s*(?:سنة|عاماً|عام|أشهر|يوم|ساعة|ملم زئبقي|ملغ/دل|غ/دل|mEq/L|mg/dL|mmHg|°C|%)|" +
-            "ألم|حاد|مزمن|إيلام|ترفع حروري|حمى|يرقان|صدمة|هبوط ضغط|تسرع قلب|ضيق نفس|تشنج|اختلاج|نزف|حامل|رضيع|طفل)"
-    )
-    return buildAnnotatedString {
-        append(text)
-        clinicalPatterns.findAll(text).forEach { match ->
-            addStyle(
-                style = SpanStyle(
-                    // Keyword highlight: featured container family (was pale yellow) — no-yellow rule.
-                    // 1.2.62: colors are passed in dark-aware by the caller
-                    // (featuredCardBackground + brandInk), so the highlight
-                    // is not an ivory patch inside dark-mode stems.
-                    background = highlightBg,
-                    color = highlightInk,
-                    fontWeight = FontWeight.Bold
-                ),
-                start = match.range.first,
-                end = match.range.last + 1
-            )
-        }
-    }
-}

@@ -1,20 +1,11 @@
-@file:Suppress("MatchingDeclarationName") // prefs + toggle row share the file
+@file:Suppress("MatchingDeclarationName") // prefs + mini switch share the file
 
 package sy.medpro.watani.ui.quiz
 
 import android.content.Context
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,56 +49,35 @@ internal object SelfTestModePrefs {
     }
 }
 
-/** The visible switch at the top of every questions screen
- * (inside the stats header card, first thing on screen). */
+/**
+ * 1.2.100: the compact switch inside the slim stats strip —
+ * label + small switch, no card, no explanation line (the strip
+ * itself says «الدقة: مخفية» while it is on). Same saved choice,
+ * same semantics description as the old big row.
+ */
 @Composable
-internal fun SelfTestToggleRow(session: QuizSessionState) {
+internal fun SelfTestMiniSwitch(session: QuizSessionState) {
     val context = session.core.context
-    Surface(
-        color = brandInk().copy(alpha = 0.08f),
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                Icons.Default.VisibilityOff,
-                contentDescription = null,
-                tint = brandInk(),
-                modifier = Modifier.padding(end = 2.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "اختبر نفسك",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = brandInk()
-                )
-                Text(
-                    if (session.selfTestMode) {
-                        "الحل والشرح لا يظهران مباشرة — أطفئه من هنا ليظهرا"
-                    } else {
-                        "الحل والشرح يظهران مباشرة بعد إجابتك"
-                    },
-                    fontSize = 11.5.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Switch(
-                checked = session.selfTestMode,
-                onCheckedChange = { enabled ->
-                    session.selfTestMode = enabled
-                    SelfTestModePrefs.setEnabled(context, enabled)
-                },
-                modifier = Modifier.semantics {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "اختبر نفسك",
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.5.sp,
+            color = brandInk(),
+            maxLines = 1
+        )
+        Spacer(modifier = Modifier.width(2.dp))
+        Switch(
+            checked = session.selfTestMode,
+            onCheckedChange = { enabled ->
+                session.selfTestMode = enabled
+                SelfTestModePrefs.setEnabled(context, enabled)
+            },
+            modifier = Modifier
+                .scale(0.78f)
+                .semantics {
                     contentDescription = "مفتاح اختبر نفسك"
                 }
-            )
-        }
+        )
     }
-    Spacer(modifier = Modifier.height(10.dp))
 }

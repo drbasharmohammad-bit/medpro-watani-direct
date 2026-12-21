@@ -2,10 +2,16 @@ package sy.medpro.watani.ui.quiz
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -78,6 +84,12 @@ internal class QuestionOptionSideState(
     val solutionHidden: Boolean = false
 )
 
+/**
+ * 1.2.100: on a wide card (landscape phone, tablet) the options
+ * sit two per row so every option is visible without scrolling
+ * past a panel; on a narrow card they stack exactly as before.
+ * Order is preserved (RTL: first option at the start side).
+ */
 @Composable
 internal fun QuestionOptionsColumn(
     options: List<String>,
@@ -85,10 +97,41 @@ internal fun QuestionOptionsColumn(
     enrichment: UworldEnrichDto?,
     callbacks: QuestionOptionCallbacks
 ) {
-    options.forEachIndexed { optIndex, optionText ->
-        QuestionOptionRow(optionText, optIndex, state, enrichment, callbacks)
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        if (maxWidth >= WIDE_OPTIONS_MIN_WIDTH && options.size > 2) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                options.chunked(2).forEachIndexed { rowIndex, pair ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        pair.forEachIndexed { colIndex, optionText ->
+                            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                QuestionOptionRow(
+                                    optionText, rowIndex * 2 + colIndex,
+                                    state, enrichment, callbacks
+                                )
+                            }
+                        }
+                        if (pair.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        } else {
+            Column {
+                options.forEachIndexed { optIndex, optionText ->
+                    QuestionOptionRow(optionText, optIndex, state, enrichment, callbacks)
+                }
+            }
+        }
     }
 }
+
+private val WIDE_OPTIONS_MIN_WIDTH = 560.dp
 
 @Composable
 internal fun QuestionOptionRow(
@@ -112,6 +155,7 @@ internal fun QuestionOptionRow(
         border = BorderStroke(borderWidth, borderColor),
         modifier = Modifier
             .fillMaxWidth()
+            .fillMaxHeight()
             .padding(vertical = 4.dp)
             .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(12.dp))

@@ -4,33 +4,25 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoFixHigh
-import androidx.compose.material.icons.filled.Highlight
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,13 +30,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,54 +62,202 @@ import sy.medpro.watani.ui.theme.studySurface
 import sy.medpro.watani.ui.theme.successInk
 
 /**
- * Batch 5.4: QuizScreen chrome children (top bar, dialogs, empty
- * state, stats header) extracted verbatim from the host; they read
- * and mutate the sitting through [QuizSessionState] only.
+ * 1.2.100 question-screen chrome (owner's phone verdict on the
+ * landscape bank screen: the stats/tools panel ate half the
+ * screen and the question was squeezed to the side). The chrome
+ * is now two slim fixed strips and nothing else:
+ *  - the 48dp maroon bar: short title + count, and the tools as
+ *    small edge icons (lab values, shuffle, reset);
+ *  - one slim stats strip under it: «اختبر نفسك» mini-switch,
+ *    done / accuracy / timer / speed as label-over-value cells,
+ *    sealed by a thin gold progress hairline.
+ * Everything below belongs to the question and its options, in
+ * portrait and landscape alike. No side panel, no big cards.
  */
 @Composable
 internal fun QuizScreenTopBar(
     session: QuizSessionState,
     title: String,
     questionCount: Int,
+    sectionsEmpty: Boolean,
     onBack: () -> Unit
 ) {
-    // Slim chrome (1.2.7): 48dp sub-bar; same title lines and
-    // the same action buttons, just tighter type.
+    val scope = session.core.scope
     SlimSubBar(
         onBack = onBack,
         actions = {
-            IconButton(onClick = { session.highlightKeywords = !session.highlightKeywords }) {
-                Icon(
-                    imageVector = Icons.Default.AutoFixHigh,
-                    contentDescription = "تظليل الدلالات السريرية",
-                    tint = if (session.highlightKeywords) GoldAccent else MaterialTheme.colorScheme.onPrimary
-                )
-            }
             IconButton(onClick = { session.showReferenceSheet = true }) {
                 Icon(
                     imageVector = Icons.Default.Science,
-                    contentDescription = "القيم المخبرية والخطوط العلاجية",
+                    contentDescription = "القيم المخبرية",
                     tint = MaterialTheme.colorScheme.onPrimary
                 )
             }
-            // 1.2.81: the «حماية العينين» (20-20-20) toggle lived
-            // here (1.2.77); it moved to «الإشعارات والتذكير» and
-            // the reminder now runs app-wide from MainActivity.
+            // Shuffle: same subject, fresh order; answers stay bound
+            // to their questions by id. «دورة كاملة» is excluded —
+            // its order is the sitting's structure.
+            if (sectionsEmpty) {
+                IconButton(
+                    onClick = {
+                        session.questionOrder = if (session.questionOrder == null) {
+                            (0 until questionCount).shuffled()
+                        } else {
+                            null
+                        }
+                        scope.launch { session.core.listState.animateScrollToItem(0) }
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Shuffle,
+                        contentDescription = if (session.questionOrder == null) {
+                            "خلط الأسئلة"
+                        } else {
+                            "استعادة الترتيب"
+                        },
+                        tint = if (session.questionOrder == null) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            GoldAccent
+                        }
+                    )
+                }
+            }
+            IconButton(onClick = { session.showResetConfirm = true }) {
+                Icon(
+                    imageVector = Icons.Default.RestartAlt,
+                    contentDescription = "إعادة تعيين",
+                    tint = MaterialTheme.colorScheme.onPrimary
+                )
+            }
         }
     ) {
-        Column {
-            SlimBarTitle("اختبار: $title", maxFontSize = 15.sp, minFontSize = 11.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SlimBarTitle(
+                title,
+                maxFontSize = 16.sp,
+                minFontSize = 11.sp,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "عدد الأسئلة: $questionCount • وضع التدريب السريري المتقدم",
-                fontSize = 10.sp,
-                lineHeight = 13.sp,
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.95f),
+                text = "$questionCount سؤالاً",
+                fontSize = 11.sp,
+                color = GoldAccent,
                 maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
+
+/** One label-over-value cell of the slim stats strip. */
+@Composable
+private fun QuizStatCell(
+    label: String,
+    value: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = label,
+            fontSize = 9.5.sp,
+            lineHeight = 12.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+            maxLines = 1
+        )
+        Text(
+            text = value,
+            fontSize = 13.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = valueColor,
+            maxLines = 1
+        )
+    }
+}
+
+/**
+ * The slim stats strip: fixed above the question list (never a
+ * list item, never a card), one row in both orientations.
+ */
+@Composable
+internal fun QuizStatsStrip(session: QuizSessionState, totalQuestions: Int) {
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SelfTestMiniSwitch(session)
+                VerticalDivider(
+                    modifier = Modifier
+                        .padding(horizontal = 8.dp)
+                        .height(30.dp)
+                )
+                QuizStatCell(
+                    label = "المنجز",
+                    value = "${session.selectedAnswers.size}/$totalQuestions",
+                    valueColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                QuizStatCell(
+                    label = "الدقة",
+                    value = if (session.selfTestMode) {
+                        "مخفية"
+                    } else {
+                        "${session.stats.accuracyPercent}٪"
+                    },
+                    valueColor = if (session.stats.accuracyPercent >= ACCURACY_GOOD_PERCENT) {
+                        successInk()
+                    } else {
+                        brandInk()
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                QuizStatCell(
+                    label = "المؤقت",
+                    value = "${session.activeQuestionTimerSeconds}ث",
+                    valueColor = session.stats.pacerColor,
+                    modifier = Modifier.weight(1f)
+                )
+                QuizStatCell(
+                    label = "السرعة",
+                    value = "${session.stats.averageSeconds}ث",
+                    valueColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            // Thin gold progress hairline (done / total).
+            val fraction = if (totalQuestions > 0) {
+                session.selectedAnswers.size.toFloat() / totalQuestions
+            } else {
+                0f
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(GoldAccent.copy(alpha = 0.18f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                        .fillMaxHeight()
+                        .background(GoldAccent)
+                )
+            }
+            HorizontalDivider(thickness = 0.5.dp)
+        }
+    }
+}
+
+private const val ACCURACY_GOOD_PERCENT = 60
 
 @Composable
 internal fun QuizResetDialog(session: QuizSessionState) {
@@ -194,167 +338,6 @@ internal fun QuizEmptyState(onRetrySection: (() -> Unit)?) {
     }
 }
 
-@Composable
-internal fun QuizStatsHeader(
-    session: QuizSessionState,
-    totalQuestions: Int,
-    sectionsEmpty: Boolean
-) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            // 1.2.93 «اختبر نفسك»: the switch sits at the very top
-            // of every question screen.
-            SelfTestToggleRow(session)
-            QuizTimerRow(session)
-            Spacer(modifier = Modifier.height(10.dp))
-            QuizProgressRow(session, totalQuestions)
-            Spacer(modifier = Modifier.height(8.dp))
-            QuizChipsRow(session, totalQuestions, sectionsEmpty)
-        }
-    }
-}
-
-@Composable
-internal fun QuizTimerRow(session: QuizSessionState) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Timer, contentDescription = null, tint = session.stats.pacerColor, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "مؤقت السؤال: ${session.activeQuestionTimerSeconds}ث / 75ث",
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                fontSize = 13.sp,
-                color = session.stats.pacerColor
-            )
-        }
-        Surface(
-            color = brandInk().copy(alpha = 0.1f),
-            shape = RoundedCornerShape(8.dp)
-        ) {
-            Text(
-                text = "متوسط السرعة: ${session.stats.averageSeconds}ث/سؤال",
-                fontSize = 12.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                color = brandInk(),
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-            )
-        }
-    }
-}
-
-@Composable
-internal fun QuizProgressRow(session: QuizSessionState, totalQuestions: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            "المُنجز: ${session.selectedAnswers.size} / $totalQuestions",
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            if (session.selfTestMode) {
-                "الدقة مخفية بوضع اختبر نفسك"
-            } else {
-                "الدقة: ${session.stats.accuracyPercent}% (${session.keys.score} صحيحة)"
-            },
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            fontSize = 13.sp,
-            color = if (session.stats.accuracyPercent >= 60) successInk() else brandInk()
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun QuizChipsRow(
-    session: QuizSessionState,
-    totalQuestions: Int,
-    sectionsEmpty: Boolean
-) {
-    // FlowRow, not Row (1.2.5 layout-fix
-    // class): the first chip's label is
-    // long — a plain Row squeezes chip
-    // widths on narrow screens.
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        AssistChip(
-            onClick = { session.highlightKeywords = !session.highlightKeywords },
-            label = { Text(
-                if (session.highlightKeywords) "تظليل الكلمات المفتاحية: مفعل"
-                else "تفعيل تظليل الكلمات المفتاحية",
-                fontSize = 11.sp) },
-            leadingIcon = {
-                Icon(Icons.Default.Highlight, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
-            }
-        )
-        AssistChip(
-            onClick = { session.showReferenceSheet = true },
-            label = { Text("القيم المخبرية", fontSize = 11.sp) },
-            leadingIcon = {
-                Icon(Icons.Default.Science, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
-            }
-        )
-        // 1.2.71 (Dr. Morhaf): redo the
-        // sitting shuffled — same
-        // subject, fresh order; answers
-        // stay bound to their questions
-        // by id. «دورة كاملة» is
-        // excluded (its order is the
-        // sitting's structure).
-        if (sectionsEmpty) {
-            QuizShuffleChip(session, totalQuestions)
-        }
-        // 1.2.71 (Dr. Morhaf): reset
-        // THIS quiz only — its saved
-        // progress is wiped and the
-        // screen zeroes; vault stats
-        // and the mistakes bank are
-        // not touched.
-        AssistChip(
-            onClick = { session.showResetConfirm = true },
-            label = { Text("إعادة تعيين", fontSize = 11.sp) },
-            leadingIcon = {
-                Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
-            }
-        )
-    }
-}
-
-@Composable
-internal fun QuizShuffleChip(session: QuizSessionState, totalQuestions: Int) {
-    val scope = session.core.scope
-    AssistChip(
-        onClick = {
-            session.questionOrder = if (session.questionOrder == null) {
-                (0 until totalQuestions).shuffled()
-            } else {
-                null
-            }
-            scope.launch { session.core.listState.animateScrollToItem(0) }
-        },
-        label = { Text(if (session.questionOrder == null) "خلط الأسئلة" else "استعادة الترتيب", fontSize = 11.sp) },
-        leadingIcon = {
-            Icon(Icons.Default.Shuffle, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
-        }
-    )
-}
-
 internal class QuizScreenArgs(
     val title: String,
     val questions: List<QuestionDto>,
@@ -386,23 +369,22 @@ internal fun QuizScreenScaffold(
     meta: QuizScreenMeta,
     callbacks: QuizScreenCallbacks
 ) {
-    // 1.2.74: flush any pending question reports left by an
-    // earlier offline submit. The flush is a pure local read
-    // when the outbox is empty (no network at all), so opening
-    // a quiz costs nothing when nothing is pending. Voice notes
-    // are local-only (owner correction 15:06, 5 Dec 2026) and
-    // never flush to the server, so there is no voice flush here.
+    // Flush any pending question reports left by an earlier
+    // offline submit (pure local read when the outbox is empty).
     val flushContext = LocalContext.current
     LaunchedEffect(Unit) {
         QuestionReportsSync.flushPending(flushContext)
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        // 1.2.81: the eye-break overlay used to be a Box sibling
-        // ON TOP of this Scaffold; it now lives at the app root
-        // (MainActivity), so the Box wrapper goes with it.
         Scaffold(
             topBar = {
-                QuizScreenTopBar(session, args.title, args.questions.size, callbacks.onBack)
+                QuizScreenTopBar(
+                    session,
+                    args.title,
+                    args.questions.size,
+                    args.sections.isEmpty(),
+                    callbacks.onBack
+                )
             }
         ) { padding ->
             if (session.showReferenceSheet) {
@@ -413,7 +395,7 @@ internal fun QuizScreenScaffold(
                 QuizResetDialog(session)
             }
 
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
@@ -422,10 +404,12 @@ internal fun QuizScreenScaffold(
                 if (args.questions.isEmpty()) {
                     QuizEmptyState(callbacks.onRetrySection)
                 } else {
-                    // Tablet 1.2.75: the question list is capped at
-                    // the reading width (880 dp) and centred — on a
-                    // wide tablet the lines no longer stretch past
-                    // ~800 dp. Phones are unaffected (cap never binds).
+                    // 1.2.100: the slim stats strip is fixed chrome;
+                    // the question list owns every remaining pixel.
+                    QuizStatsStrip(session, args.questions.size)
+                    // Tablet: the question list is capped at the
+                    // reading width (880 dp) and centred. Phones are
+                    // unaffected (the cap never binds).
                     CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
                         QuizQuestionList(session, args, meta, callbacks)
                     }
@@ -446,23 +430,15 @@ internal fun QuizQuestionList(
         state = session.core.listState,
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
-        item {
-            QuizStatsHeader(session, args.questions.size, args.sections.isEmpty())
-        }
-
-        // 1.2.71: items iterate the PRESENTED order
-        // (displayOrder = original indices) and are
-        // keyed by the ORIGINAL index, so a shuffled
-        // sitting keeps every card's state (open
-        // explanation included) attached to its own
-        // question. Everything inside still works on
-        // the original index: answers, timers, the
-        // mistakes bank's indexInFile and the dawra
-        // spans are index-true by construction.
+        // Items iterate the PRESENTED order (displayOrder =
+        // original indices) and are keyed by the ORIGINAL index,
+        // so a shuffled sitting keeps every card's state attached
+        // to its own question. 1.2.100: no stats-header item —
+        // item 0 IS the first question (QuizPositionKeys follows).
         itemsIndexed(
             session.keys.displayOrder,
             key = { _, originalIndex -> originalIndex }
@@ -474,13 +450,10 @@ internal fun QuizQuestionList(
                     displayPosition = displayPosition,
                     index = originalIndex,
                     sections = args.sections,
-                    // Solve-rate merge (DESIGN.md §3.3 B2): gateway stats
-                    // win when present (this app's own numbers: seed poll
-                    // + collected answers), UWorld figures are preserved
-                    // (their images ride along). A gateway row with no
-                    // percentage yet (< 10 attempts) is dropped here, so
-                    // the block never shows "أجاب N طالبًا" with no
-                    // percentage — it falls back to the UWorld record.
+                    // Solve-rate merge (DESIGN.md §3.3 B2): gateway
+                    // stats win when present; UWorld figures are
+                    // preserved. A gateway row with no percentage
+                    // yet is dropped, falling back to UWorld.
                     enrichmentOne = args.questions[originalIndex].id?.let { id ->
                         val gateway = args.questionStats[id]?.takeIf { it.percentCorrect != null }
                         val uworld = args.enrichment[id]
@@ -495,9 +468,8 @@ internal fun QuizQuestionList(
             )
         }
 
-        // «دورة كاملة» (1.2.26): the sitting's end
-        // card — total + per-subject distribution.
-        // Ordinary quizzes never reach this item.
+        // «دورة كاملة»: the sitting's end card — total + per-subject
+        // distribution. Ordinary quizzes never reach this item.
         if (args.sections.isNotEmpty()) {
             item {
                 DawraResultsCard(

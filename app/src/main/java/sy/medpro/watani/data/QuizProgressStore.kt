@@ -35,9 +35,9 @@ import org.json.JSONObject
  * shuffled order or a language switch can never misplace it.
  * The screen restores the scroll to that question when the
  * quiz re-opens ([QuizPositionKeys] maps between a question
- * key and its LazyColumn item index: the stats header is
- * item 0, so every question sits one past its display
- * position).
+ * key and its LazyColumn item index: since 1.2.100 the stats
+ * strip is fixed chrome above the list, so item 0 IS the
+ * first question and index == display position).
  */
 data class QuizProgress(
     val answers: Map<String, Int> = emptyMap(),
@@ -73,18 +73,17 @@ object QuizPositionKeys {
         } else {
             displayOrder.indexOf(originalIndex)
         }
-        // Item 0 is the stats header; questions follow it.
-        return if (displayPosition < 0) -1 else displayPosition + 1
+        return displayPosition
     }
 
     /** The question key at a LazyColumn item index, or null for
-     * the stats header (item 0) and anything out of range. */
+     * anything out of range. */
     fun questionKeyForListIndex(
         displayOrder: List<Int>,
         questionKeys: List<String>,
         listIndex: Int
     ): String? {
-        val displayPosition = listIndex - 1
+        val displayPosition = listIndex
         if (displayPosition !in displayOrder.indices) return null
         val originalIndex = displayOrder[displayPosition]
         return questionKeys.getOrNull(originalIndex)
