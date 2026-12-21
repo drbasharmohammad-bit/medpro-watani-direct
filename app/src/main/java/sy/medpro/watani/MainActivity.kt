@@ -784,9 +784,7 @@ class MainActivity : ComponentActivity() {
                                     }
                             }
                             EyeProtectionAppHost()
-                            sy.medpro.watani.ui.library.ExternalPdfHost(
-                                onReaderFullscreenChange = { readerFullscreen = it }
-                            )
+                            sy.medpro.watani.ui.library.ExternalPdfHost(onReaderFullscreenChange = { readerFullscreen = it })
                             SensorSystemHost(isSensorStudyActive(
                                 drawerOpen, uiState.screenState !is ScreenState.Home,
                                 uiState.currentTab != AppTab.HOME &&
