@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -225,6 +226,12 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
         // الدخول فوريّان بلا إعادة رسم متكدسة (صفحة بيضاء).
         PdfEvictionEffect()
         if (!classicReading) {
+            // Dashboard-first reading reports the saved start page
+            // on open exactly like the classic stack's snapshotFlow
+            // did — library booklet cards depend on it.
+            LaunchedEffect(totalPages) {
+                if (totalPages > 0) onProgress?.invoke(currentPage, totalPages)
+            }
             // 1.2.90: سطح التعديل يرسم صفحته بنفسه عبر خط
             // الرسم المحدود بمهلة — لا يعتمد على كاش القراءة
             // الذي كان يُتلف عند دخول التعديل (صفحة بيضاء).
