@@ -182,11 +182,12 @@ class FirstAidBookletOpener(
         // student said stop — never open it under them, and never
         // show the cancellation as an error. A superseded request
         // likewise never opens or errors over the newer one.
-        if (cancelRequested || generation != openGeneration) return
-        result.fold(
-            onSuccess = { onOpenPdf(it, title) },
-            onFailure = { error = it.message ?: "تعذّر تحميل الكتيّب" }
-        )
+        if (!cancelRequested && generation == openGeneration) {
+            result.fold(
+                onSuccess = { onOpenPdf(it, title) },
+                onFailure = { error = it.message ?: "تعذّر تحميل الكتيّب" }
+            )
+        }
     }
 
     fun dismissError() { error = null }

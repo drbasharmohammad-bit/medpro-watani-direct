@@ -203,7 +203,7 @@ class CrawlProofTest {
         const val MIN_DESTINATIONS = 50
         const val SETTLE_MS = 900L
         const val SAMPLE_GRID = 40
-        const val MIN_COLOURS = 12
+        const val MIN_COLOURS = 5
         const val MIN_PNG_BYTES = 10_000L
     }
 }

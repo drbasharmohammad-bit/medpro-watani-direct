@@ -492,7 +492,7 @@ internal fun DashCanvas(
                 Size((r[2] - r[0]) * rect[2], (r[3] - r[1]) * rect[3]),
                 CornerRadius(6f, 6f)
             )
-            drawRoundRect(
+            if (r[2] - r[0] >= 0.005f && r[3] - r[1] >= 0.003f) drawRoundRect(
                 GoldAccent,
                 Offset(rect[0] + r[0] * rect[2], rect[1] + r[1] * rect[3]),
                 Size((r[2] - r[0]) * rect[2], (r[3] - r[1]) * rect[3]),
@@ -569,8 +569,7 @@ private fun DrawScope.drawDashStroke(stroke: DashStroke, rect: FloatArray) {
     when (stroke.tool) {
         DashTool.HIDE -> {
             val r = DashInkMath.hideRect(stroke)
-            if (r[2] - r[0] < 0.005f || r[3] - r[1] < 0.003f) return
-            drawRoundRect(
+            if (r[2] - r[0] >= 0.005f && r[3] - r[1] >= 0.003f) drawRoundRect(
                 Color(stroke.colorArgb).copy(alpha = 0.94f),
                 Offset(rect[0] + r[0] * rect[2], rect[1] + r[1] * rect[3]),
                 Size((r[2] - r[0]) * rect[2], (r[3] - r[1]) * rect[3]),
@@ -585,9 +584,9 @@ private fun DrawScope.drawDashStroke(stroke: DashStroke, rect: FloatArray) {
             )
         }
         DashTool.HIGHLIGHT, DashTool.UNDERLINE -> {
-            val a = stroke.points.firstOrNull() ?: return
-            val b = stroke.points.lastOrNull() ?: return
-            drawLine(
+            val a = stroke.points.firstOrNull()
+            val b = stroke.points.lastOrNull()
+            if (a != null && b != null) drawLine(
                 Color(stroke.colorArgb).copy(
                     alpha = if (stroke.tool == DashTool.HIGHLIGHT) 0.30f else 1f
                 ),

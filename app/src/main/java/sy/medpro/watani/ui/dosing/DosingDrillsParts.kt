@@ -18,6 +18,13 @@ import sy.medpro.watani.ui.skills.SkillsProgress
  * list, the loading flag and the visible error — with the disk-only
  * reload and the entry-point load that used to be local functions of
  * the screen, moved verbatim. */
+private fun isUsableDrill(drill: DosingDrillDto): Boolean {
+    val options = drill.options
+    val correct = drill.correctIndex
+    return !options.isNullOrEmpty() && options.size >= 2 &&
+        correct != null && correct in options.indices
+}
+
 internal class DosingLoadState {
     var drills by mutableStateOf<List<DosingDrillDto>>(emptyList())
     var isLoading by mutableStateOf(true)
@@ -44,10 +51,7 @@ internal class DosingLoadState {
             if (list.isNullOrEmpty()) {
                 list = repo.getBundledDosingDrills()
             }
-            val usable = list?.filter {
-                !it.options.isNullOrEmpty() && it.options!!.size >= 2 &&
-                    it.correctIndex != null && it.correctIndex in it.options.indices
-            } ?: emptyList()
+            val usable = list?.filter { isUsableDrill(it) } ?: emptyList()
             if (usable.isNotEmpty()) {
                 drills = usable
             } else if (drills.isEmpty()) {

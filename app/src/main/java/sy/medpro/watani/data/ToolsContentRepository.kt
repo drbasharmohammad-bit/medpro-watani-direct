@@ -339,11 +339,10 @@ class ToolsContentRepository(private val context: Context) {
      * file — the whole pack is never read for one case's audio.
      * Null when the range is invalid or the file is truncated. */
     private fun readFileSlice(file: File, offset: Long, length: Long): ByteArray? {
-        if (offset < 0 || length <= 0 || length > Int.MAX_VALUE ||
-            offset + length > file.length()
-        ) {
-            return null
-        }
+        val end = offset + length
+        val invalid = offset < 0 || length <= 0 ||
+            length > Int.MAX_VALUE || end > file.length()
+        if (invalid) return null
         return runCatching {
             java.io.RandomAccessFile(file, "r").use { raf ->
                 val slice = ByteArray(length.toInt())

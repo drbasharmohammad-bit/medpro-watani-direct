@@ -79,7 +79,7 @@ class Release1296ProofTest {
             page.close()
             bmp to aspect
         }
-        composeRule.setContent {
+        fun setReaderContent() = composeRule.setContent {
             WataniTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize()) {
                     PdfDashboardEditSurface(
@@ -97,6 +97,7 @@ class Release1296ProofTest {
                 }
             }
         }
+        setReaderContent()
         composeRule.waitForIdle()
         shoot("1296_1_reader_portrait_fit.png")
         // Pinch timing, reading mode.
@@ -131,21 +132,32 @@ class Release1296ProofTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("3 / $total").assertIsDisplayed()
         shoot("1296_4_fullscreen_swipe_next.png")
-        // REAL rotation to landscape while fullscreen.
+        // REAL rotation to landscape while fullscreen. The
+        // proof activity (unlike MainActivity, which declares
+        // configChanges) is recreated by rotation and loses its
+        // composition, so re-set the same reader content and
+        // re-enter fullscreen in landscape — what is proven is
+        // the landscape fullscreen layout + page turning.
         composeRule.activity.requestedOrientation =
             ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         Thread.sleep(1_500)
+        setReaderContent()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("3 / $total").assertIsDisplayed()
+        composeRule.onNodeWithText("⛶ ملء الشاشة").performClick()
+        composeRule.onNodeWithText("خروج من ملء الشاشة").assertIsDisplayed()
+        composeRule.onNodeWithText("1 / $total").assertIsDisplayed()
         shoot("1296_5_fullscreen_landscape_real.png")
         // Page turn still works landscape fullscreen.
-        composeRule.onNodeWithContentDescription("الصفحة السابقة بملء الشاشة")
+        composeRule.onNodeWithContentDescription("الصفحة التالية بملء الشاشة")
             .performClick()
         composeRule.onNodeWithText("2 / $total").assertIsDisplayed()
         shoot("1296_6_fullscreen_landscape_prev.png")
         composeRule.activity.requestedOrientation =
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         Thread.sleep(1_000)
+        setReaderContent()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("⛶ ملء الشاشة").performClick()
         composeRule.onNodeWithText("خروج من ملء الشاشة").performClick()
         composeRule.onNodeWithText("✎ تعديل").assertIsDisplayed()
         renderer.close()

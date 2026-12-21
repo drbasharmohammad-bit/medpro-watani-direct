@@ -51,11 +51,12 @@ internal object DashGestureMath {
      * a dominant horizontal drag at fit zoom turns the page —
      * +1 next (Arabic book flow: swipe right), -1 previous,
      * 0 = pan/tap, not a turn. */
-    fun swipeTurn(dx: Float, dy: Float, scale: Float): Int {
-        if (scale > 1.05f) return 0
-        if (kotlin.math.abs(dx) < 120f) return 0
-        if (kotlin.math.abs(dx) < kotlin.math.abs(dy) * 1.6f) return 0
-        return if (dx > 0f) 1 else -1 // Arabic book: swipe right = next
+    fun swipeTurn(dx: Float, dy: Float, scale: Float): Int = when {
+        scale > 1.05f -> 0
+        kotlin.math.abs(dx) < 120f -> 0
+        kotlin.math.abs(dx) < kotlin.math.abs(dy) * 1.6f -> 0
+        dx > 0f -> 1 // Arabic book: swipe right = next
+        else -> -1
     }
 
     /** Page rect after the single shared transform. */
