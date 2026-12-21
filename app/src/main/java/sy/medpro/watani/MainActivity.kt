@@ -563,7 +563,8 @@ class MainActivity : ComponentActivity() {
                         onDrawerScreenChange = { drawerScreen = it },
                         onMistakesAutoReviewChange = { mistakesAutoReview = it },
                         onTipsSubjectChange = { tipsInitialSubject = it },
-                        onShowActivationPrompt = { showActivationPrompt = true }
+                        onShowActivationPrompt = { showActivationPrompt = true },
+                        onReaderFullscreenChange = { readerFullscreen = it }
                     )
                     val tabHostState = TabHostState(
                         uiState = uiState,
@@ -783,7 +784,9 @@ class MainActivity : ComponentActivity() {
                                     }
                             }
                             EyeProtectionAppHost()
-                            sy.medpro.watani.ui.library.ExternalPdfHost()
+                            sy.medpro.watani.ui.library.ExternalPdfHost(
+                                onReaderFullscreenChange = { readerFullscreen = it }
+                            )
                             SensorSystemHost(isSensorStudyActive(
                                 drawerOpen, uiState.screenState !is ScreenState.Home,
                                 uiState.currentTab != AppTab.HOME &&

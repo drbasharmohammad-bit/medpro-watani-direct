@@ -127,6 +127,12 @@ internal fun PdfDashboardEditSurface(
     // student sees (dotted dashboard, side page buttons, pinch/
     // pan, tap-a-word highlight); EDIT swaps only the toolbar.
     var editing by remember(pdfFile.absolutePath) { mutableStateOf(false) }
+    // 1.2.95 true fullscreen (owner's order): hides the top
+    // bar, side page buttons and the reading/edit toolbar in
+    // BOTH modes; only a thin exit chip stays. The app scaffold
+    // and system bars are already hidden for the reader's whole
+    // lifetime by PdfViewerScreen.
+    var fullscreen by remember(pdfFile.absolutePath) { mutableStateOf(false) }
     var page by remember(pdfFile.absolutePath) {
         mutableStateOf(initialPage.coerceIn(0, (totalPages - 1).coerceAtLeast(0)))
     }
@@ -137,7 +143,9 @@ internal fun PdfDashboardEditSurface(
     var renderAttempt by remember(pdfFile.absolutePath) { mutableStateOf(0) }
 
     BackHandler {
-        if (editing) {
+        if (fullscreen) {
+            fullscreen = false
+        } else if (editing) {
             editing = false
             state.tool = DashTool.HAND
         } else {
@@ -296,7 +304,7 @@ internal fun PdfDashboardEditSurface(
                 )
             }
         }
-        DashTopBar(
+        if (!fullscreen) DashTopBar(
             title = title,
             page = page,
             totalPages = totalPages,
@@ -316,24 +324,43 @@ internal fun PdfDashboardEditSurface(
         )
         // Big side page buttons (1.2.93): page turning without
         // hunting the small top arrows.
-        DashSideNavButton(
+        if (!fullscreen) DashSideNavButton(
             label = "›", description = "الصفحة السابقة كبيرة",
             enabled = page > 0,
             modifier = Modifier.align(Alignment.CenterStart)
                 .padding(start = 6.dp)
         ) { goToPage(page - 1) }
-        DashSideNavButton(
+        if (!fullscreen) DashSideNavButton(
             label = "‹", description = "الصفحة التالية كبيرة",
             enabled = page < totalPages - 1,
             modifier = Modifier.align(Alignment.CenterEnd)
                 .padding(end = 6.dp)
         ) { goToPage(page + 1) }
-        if (!editing) {
+        if (fullscreen) {
+            // Thin exit chip only — the page owns the screen.
+            Text(
+                "خروج من ملء الشاشة",
+                Modifier.align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(MaroonPrimary.copy(alpha = 0.85f))
+                    .border(1.dp, GoldAccent, RoundedCornerShape(50))
+                    .clickable { fullscreen = false }
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                    .semantics {
+                        contentDescription = "خروج من ملء الشاشة"
+                    },
+                fontFamily = ThmanyahFontFamily, fontSize = 12.sp,
+                fontWeight = FontWeight.Bold, color = Color.White,
+                maxLines = 1
+            )
+        } else if (!editing) {
             DashReadingBar(
                 selecting = state.tool == DashTool.TEXT_SELECT,
                 modifier = Modifier.align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 onEdit = { editing = true; state.tool = DashTool.PEN },
                 onToggleSelect = {
                     state.tool = if (state.tool == DashTool.TEXT_SELECT) {
@@ -342,13 +369,14 @@ internal fun PdfDashboardEditSurface(
                         DashTool.TEXT_SELECT
                     }
                 },
-                onClassic = { onOpenClassic(page) }
+                onClassic = { onOpenClassic(page) },
+                onFullscreen = { fullscreen = true }
             )
         } else DashFloatingToolbar(
             state = state,
             modifier = Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 6.dp),
             onUndo = {
                 val prev = state.undoByPage[page]?.lastOrNull()
                 if (prev != null) {
@@ -370,6 +398,7 @@ internal fun PdfDashboardEditSurface(
                 }
             },
             onResetView = { state.transform = DashTransform() },
+            onFullscreen = { fullscreen = true },
             onSave = {
                 if (state.fingerprint == null) {
                     Toast.makeText(
@@ -438,7 +467,7 @@ private fun DashTopBar(
     }
     Row(
         Modifier.fillMaxWidth().statusBarsPadding()
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -451,6 +480,18 @@ private fun DashTopBar(
                 .semantics { contentDescription = "تم الخروج من التحرير إلى القراءة" },
             fontFamily = ThmanyahFontFamily, fontSize = 14.sp,
             fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1
+        )
+        // «داشبورد» lives in the small top bar (owner's order),
+        // never as an element over the page face.
+        Text(
+            "داشبورد",
+            Modifier.clip(RoundedCornerShape(50))
+                .background(GoldAccent)
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+                .semantics { contentDescription = "داشبورد" },
+            fontFamily = ThmanyahFontFamily, fontSize = 12.sp,
+            fontWeight = FontWeight.Bold, color = MaroonPrimary,
+            maxLines = 1
         )
         Column(Modifier.weight(1f)) {
             Text(
@@ -526,12 +567,13 @@ private fun DashReadingBar(
     modifier: Modifier = Modifier,
     onEdit: () -> Unit,
     onToggleSelect: () -> Unit,
-    onClassic: () -> Unit
+    onClassic: () -> Unit,
+    onFullscreen: () -> Unit = {}
 ) {
     Row(
         modifier.clip(RoundedCornerShape(50)).background(MaroonPrimary)
             .border(1.dp, GoldAccent, RoundedCornerShape(50))
-            .padding(horizontal = 6.dp, vertical = 7.dp),
+            .padding(horizontal = 6.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -541,6 +583,7 @@ private fun DashReadingBar(
             selecting, onToggleSelect
         )
         DashReadingButton("أدوات القراءة", false, onClassic)
+        DashReadingButton("⛶ ملء الشاشة", false, onFullscreen)
     }
 }
 
@@ -551,7 +594,7 @@ private fun DashReadingButton(label: String, active: Boolean, onClick: () -> Uni
         Modifier.clip(RoundedCornerShape(50))
             .background(if (active) GoldAccent else Color.Transparent)
             .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 5.dp)
             .semantics { contentDescription = label },
         fontFamily = ThmanyahFontFamily, fontSize = 14.sp,
         fontWeight = FontWeight.Bold,

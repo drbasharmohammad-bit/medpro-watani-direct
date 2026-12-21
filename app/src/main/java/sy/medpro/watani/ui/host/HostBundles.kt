@@ -89,7 +89,8 @@ internal class DrawerScreensActions(
     val onDrawerScreenChange: (String?) -> Unit,
     val onMistakesAutoReviewChange: (Boolean) -> Unit,
     val onTipsSubjectChange: (String?) -> Unit,
-    val onShowActivationPrompt: () -> Unit
+    val onShowActivationPrompt: () -> Unit,
+    val onReaderFullscreenChange: (Boolean) -> Unit = {}
 )
 
 /** The back-chain actions (drawer / screen / stack / tab / finish),

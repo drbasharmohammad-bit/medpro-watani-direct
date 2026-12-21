@@ -38,6 +38,7 @@ internal fun DashFloatingToolbar(
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onResetView: () -> Unit,
+    onFullscreen: () -> Unit = {},
     onSave: () -> Unit,
     onExport: () -> Unit
 ) {
@@ -45,7 +46,7 @@ internal fun DashFloatingToolbar(
         modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaroonPrimary)
             .border(1.dp, GoldAccent, RoundedCornerShape(50))
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 6.dp, vertical = 7.dp),
+            .padding(horizontal = 6.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -104,7 +105,8 @@ internal fun DashFloatingToolbar(
         }
         DashToolButton("تراجع", false, onUndo)
         DashToolButton("إعادة", false, onRedo)
-        DashToolButton("ملء الشاشة", false, onResetView)
+        DashToolButton("⛶ ملء الشاشة", false, onFullscreen)
+        DashToolButton("إعادة العرض", false, onResetView)
         DashToolButton(
             "ورق: " + when (state.paperStyle) {
                 DashPaperStyle.DOTTED -> "منقط"
@@ -130,7 +132,7 @@ private fun DashToolButton(label: String, active: Boolean, onClick: () -> Unit) 
         Modifier.clip(RoundedCornerShape(50))
             .background(if (active) GoldAccent else Color.Transparent)
             .clickable { onClick() }
-            .padding(horizontal = 8.dp, vertical = 7.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         fontFamily = ThmanyahFontFamily, fontSize = 13.sp,
         fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
         color = if (active) MaroonPrimary else Color.White, maxLines = 1

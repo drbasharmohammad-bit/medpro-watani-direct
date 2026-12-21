@@ -157,4 +157,30 @@ class PdfDashboardGestureTest {
         assertEquals("ok", fast)
         Unit
     }
+
+    @Test
+    fun landscapePageFillsHeightAndPinchMathIsFast() {
+        // Owner's landscape photo: page must fill the height,
+        // never sit small amid a void (1.2.95).
+        val land = DashGestureMath.basePageRect(2400f, 1080f, 1.414f)
+        assertTrue("landscape height ${land[3]}", land[3] >= 1080f * 0.98f)
+        assertTrue(land[1] <= 1080f * 0.01f)
+        // Reading and editing share this one transform; measure
+        // 20k pinch+clamp steps (a long gesture stream) — the
+        // math must stay far inside one 16ms frame budget each.
+        var tr = DashTransform()
+        val start = System.nanoTime()
+        repeat(20_000) { i ->
+            tr = DashGestureMath.clampTransform(
+                DashGestureMath.pinch(
+                    tr, 1000f, 500f, 300f,
+                    1000f + (i % 40), 500f, 300f + (i % 60)
+                ),
+                2400f, 1080f, 1.414f
+            )
+        }
+        val perStepUs = (System.nanoTime() - start) / 20_000 / 1_000.0
+        println("pinch+clamp per step: $perStepUs us, scale=${tr.scale}")
+        assertTrue("pinch math too slow: $perStepUs us/step", perStepUs < 100.0)
+    }
 }

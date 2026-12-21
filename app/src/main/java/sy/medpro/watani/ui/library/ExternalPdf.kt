@@ -296,7 +296,9 @@ internal object ExternalPdfImporter {
  * file and returns to the app.
  */
 @Composable
-internal fun ExternalPdfHost() {
+internal fun ExternalPdfHost(
+    onReaderFullscreenChange: ((Boolean) -> Unit)? = null
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val pending by ExternalPdfRouter.pending.collectAsStateWithLifecycle()
@@ -424,7 +426,8 @@ internal fun ExternalPdfHost() {
                 PdfViewerArgs(
                     pdfFile = pdf.file,
                     title = pdf.title,
-                    onBack = { imported = null }
+                    onBack = { imported = null },
+                    onFullscreenChange = onReaderFullscreenChange
                 )
             )
         }

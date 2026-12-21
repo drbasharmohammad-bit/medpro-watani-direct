@@ -49,7 +49,10 @@ import java.io.File
  * saved writings exactly as left.
  */
 @Composable
-internal fun PersonalFilesScreen(onBack: () -> Unit) {
+internal fun PersonalFilesScreen(
+    onBack: () -> Unit,
+    onReaderFullscreenChange: ((Boolean) -> Unit)? = null
+) {
     val context = LocalContext.current
     var files by remember {
         mutableStateOf(ExternalPdfImporter.listSaved(context))
@@ -63,7 +66,8 @@ internal fun PersonalFilesScreen(onBack: () -> Unit) {
                 PdfViewerArgs(
                     pdfFile = pdf.file,
                     title = pdf.title,
-                    onBack = { opened = null }
+                    onBack = { opened = null },
+                    onFullscreenChange = onReaderFullscreenChange
                 )
             )
         }

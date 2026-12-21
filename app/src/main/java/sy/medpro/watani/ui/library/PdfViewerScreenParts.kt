@@ -337,13 +337,13 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
         // floating button over the page centre.
         Text(
             "داشبورد",
-            Modifier.align(Alignment.BottomStart)
-                .padding(start = 10.dp, bottom = 86.dp)
+            Modifier.align(Alignment.TopStart)
+                .padding(start = 10.dp, top = 8.dp)
                 .clip(RoundedCornerShape(50))
                 .background(sy.medpro.watani.ui.theme.MaroonPrimary)
                 .clickable { classicReading = false }
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold
+                .padding(horizontal = 14.dp, vertical = 5.dp),
+            color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold
         )
     }
 }

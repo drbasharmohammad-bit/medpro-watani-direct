@@ -34,6 +34,17 @@ internal object DashGestureMath {
         // void): the page spans the full width and sits at
         // the top under the bar; the dotted dashboard fills
         // the rest as writing margin.
+        // 1.2.95 (owner's landscape photo: small page amid a
+        // big void): in landscape the page FILLS the height
+        // (99%) and centres horizontally — thin overlay bars
+        // float over the dotted margin, never shrink it.
+        if (canvasW > canvasH) {
+            val pageH = canvasH * 0.99f
+            val pageW = pageH / safeAspect
+            return floatArrayOf(
+                (canvasW - pageW) / 2f, canvasH * 0.005f, pageW, pageH
+            )
+        }
         var pageW = canvasW * 0.98f
         var pageH = pageW * safeAspect
         val maxH = canvasH * 0.86f
