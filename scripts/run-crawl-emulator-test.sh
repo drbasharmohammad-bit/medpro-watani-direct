@@ -59,6 +59,26 @@ if [ "$ratecalc_actual" -lt 4 ]; then
   echo "ERROR: ratecalc screenshot count mismatch" >&2
   code=1
 fi
+# 1.2.99: profile calculator + wide quiz proof (portrait,
+# landscape, celebration, wrong) in the same session.
+adb shell am instrument -w \
+  -e class sy.medpro.watani.proofs1299.Release1299ProofTest \
+  sy.medpro.watani.test/androidx.test.runner.AndroidJUnitRunner \
+  > instrument-1299.txt 2>&1
+cat instrument-1299.txt
+if ! grep -q "^OK (" instrument-1299.txt; then
+  echo "ERROR: 1.2.99 proof failed" >&2
+  code=1
+fi
+for f in $(adb shell ls /storage/emulated/0/Android/data/sy.medpro.watani/files/ 2>/dev/null | tr -d "\r" | grep -E "^1299_.*\.png$"); do
+  adb pull /storage/emulated/0/Android/data/sy.medpro.watani/files/$f crawl_screenshots/$f 2>/dev/null || true
+done
+proof1299_actual=$(ls crawl_screenshots/1299_*.png 2>/dev/null | wc -l)
+echo "1.2.99 proof screenshots: actual=$proof1299_actual"
+if [ "$proof1299_actual" -lt 7 ]; then
+  echo "ERROR: 1.2.99 screenshot count mismatch" >&2
+  code=1
+fi
 adb logcat -d -v threadtime > logcat-crawl.txt 2>/dev/null || true
 adb -s emulator-5554 emu kill >/dev/null 2>&1 || true
 sleep 2

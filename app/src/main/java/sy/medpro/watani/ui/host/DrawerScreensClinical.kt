@@ -38,7 +38,6 @@ import sy.medpro.watani.ui.newtools.OutbreakToolScreen
 import sy.medpro.watani.ui.newtools.PoisonToolScreen
 import sy.medpro.watani.ui.newtools.AudioCasesToolScreen
 import sy.medpro.watani.ui.newtools.RadiologyToolScreen
-import sy.medpro.watani.ui.ratecalc.RateCalcScreen
 import sy.medpro.watani.ui.tips.TipsRootScreen
 
 @Composable
@@ -189,7 +188,6 @@ private fun calculatorsScreensHost(title: String, actions: DrawerScreensActions)
             true
         }
         "محاكاة الامتحان" -> { ExamSimulationScreen(onBack = { actions.onDrawerScreenChange(null) }); true }
-        "حاسبة المعدل والمفاضلة" -> { RateCalcScreen(onBack = { actions.onDrawerScreenChange(null) }); true }
         else -> false
     }
 }

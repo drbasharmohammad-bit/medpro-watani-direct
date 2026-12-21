@@ -2,6 +2,7 @@ package sy.medpro.watani.ui.quiz
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,8 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,7 +58,9 @@ internal class QuestionOptionState(
     val dark: Boolean,
     // 1.2.93 «اختبر نفسك»: answered but not revealed.
     val solutionHidden: Boolean = false,
-    val allowChangeAnswer: Boolean = false
+    val allowChangeAnswer: Boolean = false,
+    // 1.2.99: مفتاح احتفال الصواب — مرة واحدة لكل سؤال.
+    val celebrationKey: String = ""
 )
 
 internal class QuestionOptionCallbacks(
@@ -106,28 +107,30 @@ internal fun QuestionOptionRow(
     val borderWidth = optionBorderWidth(state, isSelected, isCorrectOpt)
     val backgroundColor = optionBackgroundColor(state, isSelected, isCorrectOpt)
 
+    Box(modifier = Modifier.fillMaxWidth()) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = backgroundColor,
         border = BorderStroke(borderWidth, borderColor),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .padding(vertical = 5.dp)
+            .defaultMinSize(minHeight = 58.dp)
+            .clip(RoundedCornerShape(14.dp))
             .alpha(if (isRuledOut) RULED_OUT_ALPHA else 1f)
             .clickable(enabled = !state.isAnswered || state.allowChangeAnswer) {
                 callbacks.onOptionSelected(optIndex)
             }
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                QuestionOptionRadio(isSelected, state.girl)
-                Spacer(modifier = Modifier.width(8.dp))
+                QuestionOptionLetter(optIndex, isSelected, state.girl)
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = optionText,
                     modifier = Modifier.weight(1f),
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
+                    lineHeight = 24.sp,
                     style = LocalTextStyle.current.copy(
                         textDecoration = if (isRuledOut) TextDecoration.LineThrough else TextDecoration.None
                     ),
@@ -147,6 +150,17 @@ internal fun QuestionOptionRow(
                 )
             }
         }
+    }
+    // 1.2.99: انفجار نجوم ذهبي حول الخيار الصحيح المختار —
+    // Canvas فوق الصف لا يحجب اللمس ولا يؤخّر شيئاً.
+    CorrectAnswerCelebration(
+        trigger = shouldCelebrateCorrectAnswer(
+            state.selectedOption, state.correctIndices,
+            state.isAnswered, state.solutionHidden
+        ) && isSelected,
+        celebrationKey = state.celebrationKey + "_" + optIndex,
+        modifier = Modifier.matchParentSize()
+    )
     }
 }
 
@@ -249,13 +263,35 @@ internal fun optionBackgroundColor(state: QuestionOptionState, isSelected: Boole
     }
 }
 
+private val OPTION_LETTERS = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز", "ح")
+
+/**
+ * 1.2.99: حرف الخيار (أ ب ج د هـ) بدائرة عنابية/ذهبية بدل
+ * زر الراديو — أوسع وأفخم ويطابق النموذج المعتمد.
+ */
 @Composable
-internal fun QuestionOptionRadio(isSelected: Boolean, girl: Boolean) {
-    RadioButton(
-        selected = isSelected,
-        onClick = null,
-        colors = RadioButtonDefaults.colors(
-            selectedColor = if (girl) GirlAccent else MaterialTheme.colorScheme.primary
-        )
-    )
+internal fun QuestionOptionLetter(optIndex: Int, isSelected: Boolean, girl: Boolean) {
+    val letter = OPTION_LETTERS.getOrElse(optIndex) { (optIndex + 1).toString() }
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = when {
+            isSelected && girl -> GirlAccent
+            isSelected -> LibColors.Maroon
+            else -> LibColors.Maroon.copy(alpha = 0.10f)
+        },
+        modifier = Modifier.size(34.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = letter,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (isSelected) {
+                    androidx.compose.ui.graphics.Color.White
+                } else {
+                    brandInk()
+                }
+            )
+        }
+    }
 }

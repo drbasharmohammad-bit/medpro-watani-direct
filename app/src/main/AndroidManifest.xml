@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 1.2.99: اهتزاز خفيف دائم عند الإجابة الخاطئة عبر
+         Vibrator مباشرة — إذن عادي بلا طلب وقت التشغيل.
+         كان الاعتماد على لمس Compose وحده، وهو يخضع لإعداد
+         اللمس بالنظام فلا يهتز عند كثير من الطلاب. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- 1.2.74: question voice notes — the student records a short
          voice note on a question (max 2 minutes). Requested at
          runtime when the mic button is tapped; a denial only

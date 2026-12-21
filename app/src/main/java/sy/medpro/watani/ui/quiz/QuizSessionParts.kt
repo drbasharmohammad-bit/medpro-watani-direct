@@ -58,7 +58,6 @@ internal class QuizAnswerStates(
 @Suppress("LongParameterList") // the session's UI state bundle
 internal class QuizUiStates(
     val timer: MutableState<Int>,
-    val highlight: MutableState<Boolean>,
     val reference: MutableState<Boolean>,
     val restored: MutableState<Boolean>,
     val reset: MutableState<Boolean>,
@@ -98,7 +97,6 @@ internal class QuizSessionState(
     var questionTimes by answers.times
     var questionOrder by answers.order
     var activeQuestionTimerSeconds by ui.timer
-    var highlightKeywords by ui.highlight
     var showReferenceSheet by ui.reference
     var progressRestored by ui.restored
     var showResetConfirm by ui.reset
@@ -133,7 +131,6 @@ internal fun rememberQuizSessionState(
     val ruledOutState = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(mapOf<Int, Set<Int>>()) }
     val timesState = remember { mutableStateOf(mapOf<Int, Int>()) }
     val timerState = remember { mutableStateOf(0) }
-    val highlightState = remember { mutableStateOf(true) }
     val referenceState = remember { mutableStateOf(false) }
     val restoredState = remember { mutableStateOf(false) }
     // 1.2.71: presented order for the randomise button — a list of
@@ -151,14 +148,14 @@ internal fun rememberQuizSessionState(
     val derived = rememberQuizDerived(
         questions,
         QuizAnswerStates(answersState, ruledOutState, timesState, orderState),
-        QuizUiStates(timerState, highlightState, referenceState, restoredState, resetState, positionState, selfTestState),
+        QuizUiStates(timerState, referenceState, restoredState, resetState, positionState, selfTestState),
         QuizSourceMeta(sourcePath, subjectName, title)
     )
     val listState = rememberLazyListState()
     return QuizSessionState(
         core = QuizSessionCore(context, scope, recordMutex, conceptState, listState),
         answers = QuizAnswerStates(answersState, ruledOutState, timesState, orderState),
-        ui = QuizUiStates(timerState, highlightState, referenceState, restoredState, resetState, positionState, selfTestState),
+        ui = QuizUiStates(timerState, referenceState, restoredState, resetState, positionState, selfTestState),
         keys = derived.first,
         stats = derived.second
     )

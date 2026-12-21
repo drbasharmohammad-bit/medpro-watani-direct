@@ -41,9 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -62,7 +59,6 @@ import sy.medpro.watani.ui.notify.SensorQuizSignal
 import sy.medpro.watani.ui.theme.GirlCelebrationPetals
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
-import sy.medpro.watani.ui.theme.featuredCardBackground
 import sy.medpro.watani.ui.theme.systemReduceMotion
 import sy.medpro.watani.ui.theme.wataniDarkTheme
 import sy.medpro.watani.ui.theme.wataniGirlTheme
@@ -377,7 +373,6 @@ fun QuestionCard(
     correctIndices: List<Int>,
     isAnswered: Boolean,
     ruledOutIndices: Set<Int> = emptySet(),
-    highlightKeywords: Boolean = true,
     ltr: Boolean = false,
     timeSpentSeconds: Int? = null,
     subjectLabel: String = "",
@@ -433,6 +428,16 @@ fun QuestionCard(
     // mistakes bank) is covered. Indices are preserved (null ->
     // ""), so the positional correctIndices stay aligned.
     val safeOptions = remember(options) { safeOptionTexts(options) }
+    // 1.2.99: اهتزاز خفيف دائم عند الخطأ من البطاقة نفسها،
+    // فيصل كل شاشات الأسئلة (بنك، أخطائي، محفوظة) بلا مفتاح.
+    // الحل المخفي (اختبر نفسك/امتحان) لا اهتزاز فيه حتى لا
+    // يتسرّب الحل باللمس. الاحتفال بالصواب في صف الخيار.
+    val answerWithFeedback: (Int) -> Unit = { optionIndex ->
+        if (shouldVibrateWrongAnswer(optionIndex, correctIndices, isAnswered, solutionHidden)) {
+            vibrateWrongAnswer(context)
+        }
+        onOptionSelected(optionIndex)
+    }
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -443,7 +448,7 @@ fun QuestionCard(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             QuestionCardGoldStrip()
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
                 QuestionCardBody(
                     data = QuestionCardBodyData(
                         questionNumber = questionNumber,
@@ -453,7 +458,6 @@ fun QuestionCard(
                         correctIndices = correctIndices,
                         isAnswered = isAnswered,
                         ruledOutIndices = ruledOutIndices,
-                        highlightKeywords = highlightKeywords,
                         ltr = ltr,
                         timeSpentSeconds = timeSpentSeconds,
                         subjectLabel = subjectLabel,
@@ -468,7 +472,7 @@ fun QuestionCard(
                         solutionHidden = solutionHidden,
                         allowChangeAnswer = allowChangeAnswer
                     ),
-                    optionCallbacks = QuestionOptionCallbacks(onToggleRuleOut, onOptionSelected),
+                    optionCallbacks = QuestionOptionCallbacks(onToggleRuleOut, answerWithFeedback),
                     onOpenConceptUnit = onOpenConceptUnit
                 )
             }
@@ -585,31 +589,3 @@ internal fun shareQuestionAsImage(
 
 
 
-internal fun buildHighlightedClinicalStem(
-    text: String,
-    highlightBg: Color,
-    highlightInk: Color
-): AnnotatedString {
-    val clinicalPatterns = Regex(
-        "(\\d+[./]?\\d*\\s*(?:سنة|عاماً|عام|أشهر|يوم|ساعة|ملم زئبقي|ملغ/دل|غ/دل|mEq/L|mg/dL|mmHg|°C|%)|" +
-            "ألم|حاد|مزمن|إيلام|ترفع حروري|حمى|يرقان|صدمة|هبوط ضغط|تسرع قلب|ضيق نفس|تشنج|اختلاج|نزف|حامل|رضيع|طفل)"
-    )
-    return buildAnnotatedString {
-        append(text)
-        clinicalPatterns.findAll(text).forEach { match ->
-            addStyle(
-                style = SpanStyle(
-                    // Keyword highlight: featured container family (was pale yellow) — no-yellow rule.
-                    // 1.2.62: colors are passed in dark-aware by the caller
-                    // (featuredCardBackground + brandInk), so the highlight
-                    // is not an ivory patch inside dark-mode stems.
-                    background = highlightBg,
-                    color = highlightInk,
-                    fontWeight = FontWeight.Bold
-                ),
-                start = match.range.first,
-                end = match.range.last + 1
-            )
-        }
-    }
-}

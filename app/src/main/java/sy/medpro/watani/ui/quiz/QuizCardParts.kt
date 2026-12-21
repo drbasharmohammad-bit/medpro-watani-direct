@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,7 +61,6 @@ import sy.medpro.watani.data.VoiceNoteStore
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.brandInk
-import sy.medpro.watani.ui.theme.featuredCardBackground
 
 /**
  * Batch 5.4: QuestionCard children (header, stem, concept link)
@@ -314,21 +312,16 @@ internal fun QuestionMetaChips(question: QuestionDto, timeSpentSeconds: Int?) {
 @Composable
 internal fun QuestionStemBlock(
     rawStem: String,
-    highlightKeywords: Boolean,
     figureRepo: WataniRepository,
     enrichment: UworldEnrichDto?
 ) {
-    val highlightCard = featuredCardBackground()
-    val highlightInk = brandInk()
-    val styledStem = remember(rawStem, highlightKeywords, highlightCard, highlightInk) {
-        if (highlightKeywords) buildHighlightedClinicalStem(rawStem, highlightCard, highlightInk)
-        else AnnotatedString(rawStem)
-    }
+    // 1.2.99: تظليل الكلمات المفتاحية أُزيل نهائياً (أمر
+    // المالك) — نص السؤال كما هو، أكبر وأوسع.
     Text(
-        text = styledStem,
-        fontSize = 16.sp,
-        lineHeight = 26.sp,
-        fontWeight = FontWeight.Medium,
+        text = rawStem,
+        fontSize = 18.sp,
+        lineHeight = 30.sp,
+        fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface
     )
 
@@ -389,7 +382,6 @@ internal data class QuestionCardBodyData(
     val correctIndices: List<Int>,
     val isAnswered: Boolean,
     val ruledOutIndices: Set<Int>,
-    val highlightKeywords: Boolean,
     val ltr: Boolean,
     val timeSpentSeconds: Int?,
     val subjectLabel: String,
@@ -445,13 +437,14 @@ internal fun QuestionCardBody(
     // LTR; the card chrome and the (Arabic) explanation below
     // stay RTL.
     CompositionLocalProvider(LocalLayoutDirection provides if (data.ltr) LayoutDirection.Ltr else LocalLayoutDirection.current) {
-        QuestionStemBlock(question.text ?: "", data.highlightKeywords, data.figureRepo, data.enrichment)
+        QuestionStemBlock(question.text ?: "", data.figureRepo, data.enrichment)
         QuestionOptionsColumn(
             options = data.options,
             state = QuestionOptionState(
                 data.selectedOption, data.correctIndices,
                 data.isAnswered, data.ruledOutIndices, data.girl,
-                data.dark, data.solutionHidden, data.allowChangeAnswer
+                data.dark, data.solutionHidden, data.allowChangeAnswer,
+                celebrationKey = question.id ?: question.text ?: data.questionNumber.toString()
             ),
             enrichment = data.enrichment,
             callbacks = optionCallbacks

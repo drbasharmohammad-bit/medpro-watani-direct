@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -131,7 +132,7 @@ internal fun rememberProfileScreenState(): ProfileScreenState {
 
 @Suppress("LongMethod")
 @Composable
-internal fun ProfileContent(state: ProfileScreenState) {
+internal fun ProfileContent(state: ProfileScreenState, onOpenRateCalc: () -> Unit = {}) {
     // 1.2.78 — مزامنة الجنس من الخادم عند فتح الملف (أجهزة
     // متعددة): جنس الخادم — إن وُجد — يُعتمد محليًا؛ وإن لم
     // يكن للخادم جنس، يبقى المحلي كما هو.
@@ -194,6 +195,8 @@ internal fun ProfileContent(state: ProfileScreenState) {
             totalCorrect = state.stats.totalCorrect
         )
         Spacer(modifier = Modifier.height(16.dp))
+        ProfileRateCalcCard(onOpenRateCalc)
+        Spacer(modifier = Modifier.height(16.dp))
         ProfileAccountDetailsCard(
             totalAnswered = state.stats.totalAnswered,
             totalCorrect = state.stats.totalCorrect
@@ -230,6 +233,8 @@ internal fun ProfileContent(state: ProfileScreenState) {
         )
     } else {
         ProfileAvatarHeader(userName = state.userName, email = state.email)
+        ProfileRateCalcCard(onOpenRateCalc)
+        Spacer(modifier = Modifier.height(16.dp))
         ProfileAccountCard(
             isSignedIn = state.isSignedIn,
             totalAnswered = state.stats.totalAnswered,
@@ -714,5 +719,54 @@ internal fun ProfileSignInSection(
     if (signInError != null) {
         Spacer(modifier = Modifier.height(8.dp))
         Text(signInError, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+    }
+}
+
+
+/**
+ * 1.2.99 (أمر المالك): «حاسبة المعدل والمفاضلة» مكانها هنا
+ * فقط — داخل الملف الشخصي، لا في الأدوات ولا أي مكان آخر —
+ * ومتاحة بلا عدّاد استخدام. حدود الاختصاصات 2022–2024
+ * استرشادية، ويُقال ذلك على البطاقة نفسها.
+ */
+@Composable
+internal fun ProfileRateCalcCard(onOpen: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable { onOpen() },
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .background(Brush.horizontalGradient(listOf(MaroonDark, MaroonPrimary)))
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(shape = RoundedCornerShape(14.dp), color = Color.White.copy(alpha = 0.14f)) {
+                Icon(
+                    Icons.Default.Percent,
+                    contentDescription = null,
+                    tint = Color(0xFFF2C66D),
+                    modifier = Modifier.padding(10.dp).size(26.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "حاسبة المعدل والمفاضلة",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    "معدلك سنة بسنة، علامة الوطني المطلوبة، والاختصاصات التي يفتحها معدلك — حدود 2022–2024 استرشادية",
+                    fontSize = 12.5.sp,
+                    lineHeight = 18.sp,
+                    color = Color.White.copy(alpha = 0.88f)
+                )
+            }
+        }
     }
 }

@@ -210,14 +210,13 @@ class Release1281ProofTest {
                 QuizScreenTopBar(
                     session = session,
                     title = "اختبار",
-                    questionCount = 1,
                     onBack = {}
                 )
             }
         }
-        // The two surviving actions are still there …
+        // 1.2.99: زر تظليل الكلمات أُزيل نهائياً بأمر المالك …
         composeRule.onNodeWithContentDescription("تظليل الدلالات السريرية")
-            .assertIsDisplayed()
+            .assertDoesNotExist()
         composeRule.onNodeWithContentDescription("القيم المخبرية والخطوط العلاجية")
             .assertIsDisplayed()
         // … and the 1.2.77 eye button (content description

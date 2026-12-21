@@ -33,14 +33,14 @@ import kotlin.math.asin
 //     وبلا تسكير شاشة أبداً.
 //  3) هزّ الهاتف أثناء سؤال يفتح تأكيد إبلاغ عن السؤال
 //     (تأكيد قبل أي إرسال، عتبة هزّ واضحة).
-//  النظام كله مفتاح واحد بالإعدادات؛ الاهتزاز الخفيف عند
-//  الخطأ مفتاحه مستقل (انظر SensorSystemPrefs). كل التنبيهات
+//  النظام كله مفتاح واحد بالإعدادات. الاهتزاز الخفيف عند
+//  الخطأ دائم بلا مفتاح (1.2.99، انظر AnswerFeedback).
+//  كل التنبيهات
 //  بلا صوت، بلا تكرار متقارب، ولا مقاطعة أثناء الإجابة:
 //  أثناء سؤال مفتوح تُؤجَّل التنبيهات حتى يُجاب عنه.
 
 internal const val SENSOR_PREFS_NAME = "watani_settings"
 internal const val SENSOR_SYSTEM_ENABLED_KEY = "sensor_system_enabled"
-internal const val WRONG_ANSWER_HAPTIC_KEY = "wrong_answer_haptic_enabled"
 private const val POSTURE_DAY_KEY = "posture_alert_epoch_day"
 private const val POSTURE_COUNT_KEY = "posture_alert_day_count"
 
@@ -84,10 +84,10 @@ internal const val SHAKE_MIN_PEAK_GAP_MILLIS = 120L
 internal const val SHAKE_REFRACTORY_MILLIS = 3_000L
 
 /**
- * مفاتيح النظام: مفتاح واحد للنظام كله (عين + وضعية + هزّ
- * للإبلاغ + استراحة 20-20-20)، ومفتاح مستقل وحده للاهتزاز
- * الخفيف عند الخطأ. الاثنان مفعّلان افتراضياً وقابلان
- * للإيقاف من الدرج، والإيقاف محفوظ.
+ * مفتاح النظام: مفتاح واحد للنظام كله (عين + وضعية + هزّ
+ * للإبلاغ + استراحة 20-20-20)، مفعّل افتراضياً وقابل
+ * للإيقاف من الدرج، والإيقاف محفوظ. اهتزاز الخطأ ليس
+ * جزءاً منه: دائم بلا مفتاح منذ 1.2.99.
  */
 internal object SensorSystemPrefs {
     fun isEnabled(context: Context): Boolean =
@@ -95,13 +95,6 @@ internal object SensorSystemPrefs {
 
     fun setEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(SENSOR_SYSTEM_ENABLED_KEY, enabled).apply()
-    }
-
-    fun isWrongAnswerHapticEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(WRONG_ANSWER_HAPTIC_KEY, true)
-
-    fun setWrongAnswerHapticEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(WRONG_ANSWER_HAPTIC_KEY, enabled).apply()
     }
 
     /** بلا حسّاس قرب لا وعود كاذبة عن تنبيه القرب وحده. */

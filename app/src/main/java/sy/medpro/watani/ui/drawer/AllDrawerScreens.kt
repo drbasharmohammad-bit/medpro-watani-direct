@@ -83,7 +83,7 @@ fun DrawerScreenScaffold(title: String, onBack: (() -> Unit)?, content: @Composa
 // see a signed-out state with an optional Google sign-in button; sign-in
 // never blocks entry or free sections (MainActivity no longer gates).
 @Composable
-fun ProfileScreen(onBack: () -> Unit) {
+fun ProfileScreen(onBack: () -> Unit, onOpenRateCalc: () -> Unit = {}) {
     val state = rememberProfileScreenState()
     DrawerScreenScaffold(title = "الملف الشخصي", onBack = onBack) { padding ->
         // Tablet 1.2.75: the profile form is capped at 560 dp and
@@ -96,7 +96,7 @@ fun ProfileScreen(onBack: () -> Unit) {
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            ProfileContent(state = state)
+            ProfileContent(state = state, onOpenRateCalc = onOpenRateCalc)
         }
         }
     }

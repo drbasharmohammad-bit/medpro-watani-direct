@@ -75,7 +75,7 @@ class CrawlProofTest {
     }
 
     private val switchOrActionTitles = setOf(
-        "حماية العين والوضعية", "اهتزاز عند الخطأ",
+        "حماية العين والوضعية",
         "الوضع الليلي", "Girl", "تسجيل الخروج"
     )
 

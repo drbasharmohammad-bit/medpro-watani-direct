@@ -21,11 +21,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
@@ -68,13 +66,8 @@ fun RateCalcScreen(onBack: () -> Unit) {
             RateCalcLogic.parseMark(inputs["year_avg_$i"] ?: "") ?: yearAverages[i]
         }
     )
-    var counted by remember { mutableStateOf(false) }
-    LaunchedEffect(five) {
-        if (five != null && !counted) {
-            counted = true
-            sy.medpro.watani.data.ToolUsageStore.recordUse(context, "rate_calculator")
-        }
-    }
+    // 1.2.99: الحاسبة بالملف الشخصي فقط ومتاحة بلا عدّاد
+    // أدوات — لا تسجيل استخدام ولا قفل بعد عدد مرات.
     DrawerScreenScaffold(title = RATE_CALC_TITLE, onBack = onBack) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding)

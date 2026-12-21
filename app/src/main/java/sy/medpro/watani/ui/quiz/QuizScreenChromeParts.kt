@@ -19,12 +19,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoFixHigh
-import androidx.compose.material.icons.filled.Highlight
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -35,7 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,10 +56,8 @@ import sy.medpro.watani.ui.SlimBarTitle
 import sy.medpro.watani.ui.SlimSubBar
 import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.ui.reference.QuickMedicalReferenceModal
-import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.studySurface
-import sy.medpro.watani.ui.theme.successInk
 
 /**
  * Batch 5.4: QuizScreen chrome children (top bar, dialogs, empty
@@ -74,7 +68,6 @@ import sy.medpro.watani.ui.theme.successInk
 internal fun QuizScreenTopBar(
     session: QuizSessionState,
     title: String,
-    questionCount: Int,
     onBack: () -> Unit
 ) {
     // Slim chrome (1.2.7): 48dp sub-bar; same title lines and
@@ -82,13 +75,8 @@ internal fun QuizScreenTopBar(
     SlimSubBar(
         onBack = onBack,
         actions = {
-            IconButton(onClick = { session.highlightKeywords = !session.highlightKeywords }) {
-                Icon(
-                    imageVector = Icons.Default.AutoFixHigh,
-                    contentDescription = "تظليل الدلالات السريرية",
-                    tint = if (session.highlightKeywords) GoldAccent else MaterialTheme.colorScheme.onPrimary
-                )
-            }
+            // 1.2.99: زر تظليل الكلمات أُزيل نهائياً؛ يبقى
+            // زر القيم المخبرية وحده صغيراً بطرف الشريط.
             IconButton(onClick = { session.showReferenceSheet = true }) {
                 Icon(
                     imageVector = Icons.Default.Science,
@@ -101,17 +89,7 @@ internal fun QuizScreenTopBar(
             // the reminder now runs app-wide from MainActivity.
         }
     ) {
-        Column {
-            SlimBarTitle("اختبار: $title", maxFontSize = 15.sp, minFontSize = 11.sp)
-            Text(
-                text = "عدد الأسئلة: $questionCount • وضع التدريب السريري المتقدم",
-                fontSize = 10.sp,
-                lineHeight = 13.sp,
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.95f),
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
-        }
+        SlimBarTitle("اختبار: $title", maxFontSize = 16.sp, minFontSize = 12.sp)
     }
 }
 
@@ -194,6 +172,12 @@ internal fun QuizEmptyState(onRetrySection: (() -> Unit)?) {
     }
 }
 
+/**
+ * 1.2.99 (أمر المالك بالصورة الأفقية): الإحصاءات سطر واحد
+ * مدمج والأدوات أزرار صغيرة طرفية، حتى يأخذ السؤال وخياراته
+ * الشاشة كلها بالعمودي والأفقي. «اختبر نفسك» يبقى بمفتاحه
+ * أعلى الشاشة كما أُمر، بصيغة مدمجة.
+ */
 @Composable
 internal fun QuizStatsHeader(
     session: QuizSessionState,
@@ -201,80 +185,44 @@ internal fun QuizStatsHeader(
     sectionsEmpty: Boolean
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            // 1.2.93 «اختبر نفسك»: the switch sits at the very top
-            // of every question screen.
-            SelfTestToggleRow(session)
-            QuizTimerRow(session)
-            Spacer(modifier = Modifier.height(10.dp))
-            QuizProgressRow(session, totalQuestions)
-            Spacer(modifier = Modifier.height(8.dp))
-            QuizChipsRow(session, totalQuestions, sectionsEmpty)
-        }
-    }
-}
-
-@Composable
-internal fun QuizTimerRow(session: QuizSessionState) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Timer, contentDescription = null, tint = session.stats.pacerColor, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(6.dp))
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text(
-                text = "مؤقت السؤال: ${session.activeQuestionTimerSeconds}ث / 75ث",
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                fontSize = 13.sp,
-                color = session.stats.pacerColor
-            )
-        }
-        Surface(
-            color = brandInk().copy(alpha = 0.1f),
-            shape = RoundedCornerShape(8.dp)
-        ) {
-            Text(
-                text = "متوسط السرعة: ${session.stats.averageSeconds}ث/سؤال",
+                text = quizStatsLine(session, totalQuestions),
                 fontSize = 12.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = brandInk(),
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                modifier = Modifier.fillMaxWidth()
             )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    QuizChipsRow(session, totalQuestions, sectionsEmpty)
+                }
+                SelfTestToggleRow(session)
+            }
         }
     }
 }
 
-@Composable
-internal fun QuizProgressRow(session: QuizSessionState, totalQuestions: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            "المُنجز: ${session.selectedAnswers.size} / $totalQuestions",
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            if (session.selfTestMode) {
-                "الدقة مخفية بوضع اختبر نفسك"
-            } else {
-                "الدقة: ${session.stats.accuracyPercent}% (${session.keys.score} صحيحة)"
-            },
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            fontSize = 13.sp,
-            color = if (session.stats.accuracyPercent >= 60) successInk() else brandInk()
-        )
+/** سطر الإحصاءات الواحد: منجز ودقة ومؤقت ومتوسط سرعة. */
+internal fun quizStatsLine(session: QuizSessionState, totalQuestions: Int): String {
+    val accuracy = if (session.selfTestMode) {
+        "الدقة مخفية بوضع اختبر نفسك"
+    } else {
+        "الدقة: ${session.stats.accuracyPercent}% (${session.keys.score} صحيحة)"
     }
+    return "المُنجز: ${session.selectedAnswers.size} / $totalQuestions" +
+        " • $accuracy" +
+        " • ${session.activeQuestionTimerSeconds}ث/75ث" +
+        " • متوسط ${session.stats.averageSeconds}ث"
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -293,16 +241,6 @@ internal fun QuizChipsRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        AssistChip(
-            onClick = { session.highlightKeywords = !session.highlightKeywords },
-            label = { Text(
-                if (session.highlightKeywords) "تظليل الكلمات المفتاحية: مفعل"
-                else "تفعيل تظليل الكلمات المفتاحية",
-                fontSize = 11.sp) },
-            leadingIcon = {
-                Icon(Icons.Default.Highlight, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
-            }
-        )
         AssistChip(
             onClick = { session.showReferenceSheet = true },
             label = { Text("القيم المخبرية", fontSize = 11.sp) },
@@ -402,7 +340,7 @@ internal fun QuizScreenScaffold(
         // (MainActivity), so the Box wrapper goes with it.
         Scaffold(
             topBar = {
-                QuizScreenTopBar(session, args.title, args.questions.size, callbacks.onBack)
+                QuizScreenTopBar(session, args.title, callbacks.onBack)
             }
         ) { padding ->
             if (session.showReferenceSheet) {
@@ -446,8 +384,8 @@ internal fun QuizQuestionList(
         state = session.core.listState,
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
         item {

@@ -17,10 +17,10 @@ import org.robolectric.annotation.Config
  * (full-screen until moved away / short break / skip), neck
  * posture (small top banner, X dismisses into a long cooldown,
  * daily cap), shake-to-report (clear threshold, confirmation in
- * the UI), one system toggle + independent wrong-answer haptic
- * toggle. No mic, no camera, no permission. These tests pin the
+ * the UI), one system toggle. No mic, no camera. These tests pin the
  * pure logic: thresholds, sustain, cooldowns, dismiss, cap,
- * day rollover, shake peaks and refractory.
+ * day rollover, shake peaks and refractory. Wrong-answer
+ * vibration is always-on with no toggle since 1.2.99.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -40,17 +40,11 @@ class SensorSystemTest {
     }
 
     @Test
-    fun oneSystemToggleAndIndependentHapticToggle() {
+    fun oneSystemToggle() {
+        // 1.2.99: اهتزاز الخطأ دائم بلا مفتاح — لا تفضيل له.
         assertTrue(SensorSystemPrefs.isEnabled(context))
-        assertTrue(SensorSystemPrefs.isWrongAnswerHapticEnabled(context))
-        // Turning the haptic off alone leaves the system on.
-        SensorSystemPrefs.setWrongAnswerHapticEnabled(context, false)
-        assertFalse(SensorSystemPrefs.isWrongAnswerHapticEnabled(context))
-        assertTrue(SensorSystemPrefs.isEnabled(context))
-        // Turning the system off leaves the haptic choice alone.
         SensorSystemPrefs.setEnabled(context, false)
         assertFalse(SensorSystemPrefs.isEnabled(context))
-        assertFalse(SensorSystemPrefs.isWrongAnswerHapticEnabled(context))
         // The eye break follows the ONE system toggle.
         assertFalse(EyeProtectionPrefs.isEnabled(context))
         EyeProtectionPrefs.setEnabled(context, true)

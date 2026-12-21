@@ -41,7 +41,15 @@ internal fun DrawerScreensHost(
 @Composable
 internal fun AccountScreensHost(title: String, viewModel: MainViewModel, actions: DrawerScreensActions): Boolean {
     when (title) {
-            "الملف الشخصي" -> ProfileScreen(onBack = { actions.onDrawerScreenChange(null) })
+            "الملف الشخصي" -> ProfileScreen(
+                onBack = { actions.onDrawerScreenChange(null) },
+                onOpenRateCalc = { actions.onDrawerScreenChange("حاسبة المعدل والمفاضلة") }
+            )
+            // 1.2.99: الحاسبة تُفتح من الملف الشخصي فقط —
+            // لا بند لها بالأدوات ولا باللوحة الجانبية.
+            "حاسبة المعدل والمفاضلة" -> sy.medpro.watani.ui.ratecalc.RateCalcScreen(
+                onBack = { actions.onDrawerScreenChange("الملف الشخصي") }
+            )
             "ربط التليجرام" -> TelegramLinkScreen(onBack = { actions.onDrawerScreenChange(null) })
             "ادعُ أصدقاءك" -> sy.medpro.watani.ui.referral.ReferralRoute(onBack = { actions.onDrawerScreenChange(null) })
             "الاشتراك وتفعيل الحساب" -> ActivationScreen(

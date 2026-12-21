@@ -59,7 +59,6 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Widgets
@@ -102,7 +101,6 @@ import sy.medpro.watani.ICON_RASTER_SIZE_PX
 import sy.medpro.watani.Z_INDEX_LAYER_PANEL
 import sy.medpro.watani.ui.drawerWidth
 import sy.medpro.watani.ui.notify.rememberSensorSystemEnabled
-import sy.medpro.watani.ui.notify.rememberWrongAnswerHapticEnabled
 import sy.medpro.watani.ui.theme.GirlAccent
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonDeep
@@ -278,7 +276,6 @@ internal val drawerGroups = listOf(
         "الإشعارات والتذكير",
         "إعدادات الويدجت",
         "حماية العين والوضعية",
-        "اهتزاز عند الخطأ",
         "الوضع الليلي",
         "Girl"
     ),
@@ -438,7 +435,6 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "إعدادات الويدجت" to Icons.Default.Widgets,
     "الوضع الليلي" to Icons.Default.DarkMode,
     "حماية العين والوضعية" to Icons.Default.Visibility,
-    "اهتزاز عند الخطأ" to Icons.Default.Vibration,
     "Girl" to Icons.Default.LocalFlorist,
     "التواصل" to Icons.Default.SupportAgent,
     "محطات OSCE" to Icons.Default.MedicalServices,
@@ -485,16 +481,6 @@ internal fun DrawerItemBadge(
                 Switch(
                     checked = sensorEnabled,
                     onCheckedChange = { onDrawerAction("حماية العين والوضعية") },
-                    colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
-                )
-            }
-        }
-        "اهتزاز عند الخطأ" -> {
-            {
-                val hapticEnabled = rememberWrongAnswerHapticEnabled()
-                Switch(
-                    checked = hapticEnabled,
-                    onCheckedChange = { onDrawerAction("اهتزاز عند الخطأ") },
                     colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
                 )
             }

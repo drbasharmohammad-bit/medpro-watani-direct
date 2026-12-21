@@ -33,7 +33,6 @@ import sy.medpro.watani.data.findConceptUnit
 import sy.medpro.watani.data.getCorrectIndices
 import sy.medpro.watani.ui.explanation.explanationKeyOf
 import sy.medpro.watani.ui.notify.SensorQuizSignal
-import sy.medpro.watani.ui.notify.SensorSystemPrefs
 
 /**
  * Batch 5.4: the per-question lazy item of QuizScreen, its tap
@@ -327,7 +326,6 @@ internal fun QuizQuestionItemBody(
 ) {
     val question = args.question
     val index = args.index
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column {
         if (locals.spanStart != null) {
             DawraSectionHeader(
@@ -353,7 +351,6 @@ internal fun QuizQuestionItemBody(
             correctIndices = locals.correctIndices,
             isAnswered = locals.selectedOption != null,
             ruledOutIndices = locals.ruledOutSet,
-            highlightKeywords = session.highlightKeywords,
             timeSpentSeconds = locals.timeTaken,
             subjectLabel = locals.cardSubjectLabel,
             enrichment = args.enrichmentOne,
@@ -365,21 +362,10 @@ internal fun QuizQuestionItemBody(
                 toggleQuizRuleOut(session, index, locals.selectedOption != null, optIdx)
             },
             onOptionSelected = { optionIndex ->
-                // نظام الحساسات (2026-12-14): إشارة إجابة لتحرير
-                // التنبيهات المؤجلة، واهتزاز خفيف عند الخطأ
-                // بمفتاحه المستقل — لمس الجهاز نفسه، بلا إذن.
+                // نظام الحساسات: إشارة إجابة لتحرير التنبيهات
+                // المؤجلة. اهتزاز الخطأ والاحتفال بالصواب
+                // داخل بطاقة السؤال نفسها (AnswerFeedback).
                 SensorQuizSignal.noteAnswer()
-                // «اختبر نفسك»: no wrong-answer vibration either —
-                // it would reveal the solution by touch.
-                val wrongAnswer = locals.correctIndices.isNotEmpty() &&
-                    optionIndex !in locals.correctIndices
-                if (!session.selfTestMode && wrongAnswer &&
-                    SensorSystemPrefs.isWrongAnswerHapticEnabled(session.core.context)
-                ) {
-                    haptic.performHapticFeedback(
-                        androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
-                    )
-                }
                 handleQuizOptionTap(
                     session,
                     QuizTapArgs(question, index, locals.options, locals.correctIndices),
