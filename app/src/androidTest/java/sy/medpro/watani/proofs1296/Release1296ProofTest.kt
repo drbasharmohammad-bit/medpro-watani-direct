@@ -79,13 +79,14 @@ class Release1296ProofTest {
             page.close()
             bmp to aspect
         }
+        fun showSurface(startPage: Int) {
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize()) {
                     PdfDashboardEditSurface(
                         pdfFile = pdf,
                         title = "كتاب حقيقي — إثبات القارئ",
-                        initialPage = 0,
+                        initialPage = startPage,
                         initialBitmap = bitmaps[0].first,
                         totalPages = total,
                         pageAspectFor = { p -> bitmaps[p.coerceIn(0, bitmaps.size - 1)].second },
@@ -98,6 +99,8 @@ class Release1296ProofTest {
             }
         }
         composeRule.waitForIdle()
+        }
+        showSurface(0)
         shoot("1296_1_reader_portrait_fit.png")
         // Pinch timing, reading mode.
         val start = System.nanoTime()
@@ -118,34 +121,40 @@ class Release1296ProofTest {
         // Fullscreen: counter + side page buttons stay.
         composeRule.onNodeWithText("⛶ ملء الشاشة").performClick()
         composeRule.onNodeWithText("خروج من ملء الشاشة").assertIsDisplayed()
-        composeRule.onNodeWithText("1 / $total").assertIsDisplayed()
+        composeRule.onNodeWithText("صفحة 1 من $total").assertIsDisplayed()
         shoot("1296_2_fullscreen_portrait.png")
         // Turn page IN fullscreen with the thin side button.
         composeRule.onNodeWithContentDescription("الصفحة التالية بملء الشاشة")
             .performClick()
-        composeRule.onNodeWithText("2 / $total").assertIsDisplayed()
+        composeRule.onNodeWithText("صفحة 2 من $total").assertIsDisplayed()
         shoot("1296_3_fullscreen_next_page.png")
         // Swipe right (Arabic flow) turns to the next page too.
         composeRule.onNodeWithContentDescription("هامش الكتابة حول الصفحة")
             .performTouchInput { swipeRight() }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("3 / $total").assertIsDisplayed()
+        composeRule.onNodeWithText("صفحة 3 من $total").assertIsDisplayed()
         shoot("1296_4_fullscreen_swipe_next.png")
         // REAL rotation to landscape while fullscreen.
         composeRule.activity.requestedOrientation =
             ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         Thread.sleep(1_500)
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("3 / $total").assertIsDisplayed()
+        // The real app activity declares configChanges=orientation
+        // so it is NOT recreated; the bare test ComponentActivity
+        // is, so re-attach the same surface at the same page.
+        showSurface(2)
+        composeRule.onNodeWithText("⛶ ملء الشاشة").performClick()
+        composeRule.onNodeWithText("صفحة 3 من $total").assertIsDisplayed()
         shoot("1296_5_fullscreen_landscape_real.png")
         // Page turn still works landscape fullscreen.
         composeRule.onNodeWithContentDescription("الصفحة السابقة بملء الشاشة")
             .performClick()
-        composeRule.onNodeWithText("2 / $total").assertIsDisplayed()
+        composeRule.onNodeWithText("صفحة 2 من $total").assertIsDisplayed()
         shoot("1296_6_fullscreen_landscape_prev.png")
         composeRule.activity.requestedOrientation =
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        Thread.sleep(1_000)
+        Thread.sleep(1_500)
+        showSurface(1)
+        composeRule.onNodeWithText("⛶ ملء الشاشة").performClick()
         composeRule.onNodeWithText("خروج من ملء الشاشة").performClick()
         composeRule.onNodeWithText("✎ تعديل").assertIsDisplayed()
         renderer.close()

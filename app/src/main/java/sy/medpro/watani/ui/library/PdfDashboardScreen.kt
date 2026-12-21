@@ -360,7 +360,7 @@ internal fun PdfDashboardEditSurface(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "${page + 1} / $totalPages",
+                    "صفحة ${page + 1} من $totalPages",
                     Modifier.clip(RoundedCornerShape(50))
                         .background(MaroonPrimary.copy(alpha = 0.85f))
                         .border(1.dp, GoldAccent, RoundedCornerShape(50))
