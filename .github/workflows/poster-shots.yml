@@ -6,6 +6,8 @@ name: Poster screenshots (tools)
 # repo) and seeded by PosterShotsTest into the app caches.
 on:
   workflow_dispatch:
+  push:
+    branches: [feature/poster-shots-20261221]
 
 jobs:
   poster-shots:
