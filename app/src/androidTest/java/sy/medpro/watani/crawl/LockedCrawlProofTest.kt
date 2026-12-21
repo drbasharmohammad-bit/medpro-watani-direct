@@ -297,7 +297,7 @@ class LockedCrawlProofTest {
             onGateMessage = { message = it },
             onPendingTab = {},
             onShowActivationPrompt = { prompt = true },
-            onBankSection = { bankSection = it },
+            onBankSection = {},
             onSetTab = { opened = it }
         )
         // Non-activated: library + uworld refuse with prompt.
