@@ -157,8 +157,16 @@ class FirstAidBookletOpener(
         val local = repo.getFirstAidBookletFile(relativePath)
         if (sy.medpro.watani.data.isCompleteLocalFile(local, expected)) {
             onOpenPdf(local, title)
-            return
+        } else {
+            downloadAndOpen(relativePath, expected, title)
         }
+    }
+
+    private suspend fun downloadAndOpen(
+        relativePath: String,
+        expected: Long,
+        title: String
+    ) {
         val generation = openGeneration
         progress = 0f
         val result = try {
