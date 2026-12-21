@@ -141,10 +141,14 @@ private fun computedYearAverages(inputs: Map<String, String>): List<Double?> =
     }
 
 private fun differentialOf(inputs: Map<String, String>, five: Double?): Double? {
-    val national = RateCalcLogic.parseMark(inputs["national_mark"] ?: "") ?: return null
-    val fiveValue = five ?: RateCalcLogic.parseMark(inputs["five_avg"] ?: "") ?: return null
-    if (national < 0.0 || national > 100.0 || fiveValue < 0.0 || fiveValue > 100.0) return null
-    return RateCalcLogic.differentialAverage(fiveValue, national)
+    val national = RateCalcLogic.parseMark(inputs["national_mark"] ?: "")
+    val fiveValue = five ?: RateCalcLogic.parseMark(inputs["five_avg"] ?: "")
+    val valid = RateCalcLogic.inRange(national) && RateCalcLogic.inRange(fiveValue)
+    return if (valid) {
+        RateCalcLogic.differentialAverage(fiveValue ?: 0.0, national ?: 0.0)
+    } else {
+        null
+    }
 }
 
 @Composable
@@ -153,22 +157,17 @@ internal fun RateNumberField(
     value: String,
     maxHint: String,
     modifier: Modifier = Modifier,
-    numeric: Boolean = true,
     onChange: (String) -> Unit
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = {
-            onChange(
-                if (numeric) it.filter { c -> c.isDigit() || c == '.' || c == ',' || c == '٫' } else it
-            )
+            onChange(it.filter { c -> c.isDigit() || c == '.' || c == ',' || c == '٫' })
         },
         label = { Text(label, fontSize = 13.sp) },
         suffix = { Text(maxHint, fontSize = 11.sp, color = libGoldText()) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text
-        ),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = modifier.fillMaxWidth()
     )
 }
@@ -300,7 +299,7 @@ private fun FiveAndNationalTab(
             maxHint = "/100"
         ) { saveRateInput(context, inputs, "national_mark", it) }
         val national = RateCalcLogic.parseMark(inputs["national_mark"] ?: "")
-        if (five != null && national != null && national in 0.0..100.0) {
+        if (five != null && national != null && RateCalcLogic.inRange(national)) {
             RateResultCard(
                 "معدل التفاضل على الدراسات والصحة",
                 fmtRate(RateCalcLogic.differentialAverage(five, national)),
@@ -313,60 +312,6 @@ private fun FiveAndNationalTab(
             )
         } else {
             RateHintCard("أكمل معدلات السنوات الخمس وعلامة الوطني ليظهر معدل التفاضل والمعدل الجامعي.")
-        }
-        Spacer(Modifier.height(8.dp))
-    }
-}
-
-@Composable
-private fun RequiredMarkTab(
-    context: Context,
-    inputs: SnapshotStateMap<String, String>,
-    five: Double?
-) {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("كم تحتاج في الوطني؟", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = libAccentText())
-        RateHintCard(
-            "اختر معدل التفاضل الذي تطمح له، وسنحسب علامة الوطني اللازمة له: " +
-                "ضعف المعدل المرغوب ناقص معدل الخمس سنين."
-        )
-        RateNumberField(
-            label = "معدل الخمس سنين",
-            value = inputs["five_avg"] ?: five?.let { fmtRate(it) } ?: "",
-            maxHint = "/100"
-        ) { saveRateInput(context, inputs, "five_avg", it) }
-        RateNumberField(
-            label = "معدل التفاضل الذي تريده",
-            value = inputs["desired_diff"] ?: "",
-            maxHint = "/100"
-        ) { saveRateInput(context, inputs, "desired_diff", it) }
-        val fiveValue = RateCalcLogic.parseMark(inputs["five_avg"] ?: "") ?: five
-        val desired = RateCalcLogic.parseMark(inputs["desired_diff"] ?: "")
-        if (fiveValue != null && desired != null &&
-            fiveValue in 0.0..100.0 && desired in 0.0..100.0
-        ) {
-            val required = RateCalcLogic.requiredNationalMark(fiveValue, desired)
-            when {
-                required > 100.0 -> RateResultCard(
-                    "علامة الوطني المطلوبة",
-                    fmtRate(required),
-                    "هذا المعدل غير ممكن حتى بعلامة وطني كاملة؛ أعلى معدل تفاضل ممكن لك هو " +
-                        fmtRate(RateCalcLogic.differentialAverage(fiveValue, 100.0)) + "."
-                )
-                required <= 0.0 -> RateResultCard(
-                    "علامة الوطني المطلوبة",
-                    "0",
-                    "معدل الخمس سنين وحده يكفي لهذا الهدف، لكن لا بد من اجتياز الوطني نفسه."
-                )
-                else -> RateResultCard(
-                    "علامة الوطني المطلوبة",
-                    fmtRate(required),
-                    "تحتاج هذه العلامة أو أعلى في الامتحان الوطني لتصل إلى معدل التفاضل المرغوب."
-                )
-            }
         }
         Spacer(Modifier.height(8.dp))
     }

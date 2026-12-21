@@ -18,6 +18,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +41,16 @@ import sy.medpro.watani.ui.library.libGoldText
  * عليا) المدمجة في التطبيق — يعمل بلا اتصال، والحدود السابقة
  * استرشادية لا تضمن قبول السنة القادمة.
  */
+/** حالة فلاتر بحث الاختصاصات مجمعة حتى لا تتضخم تواقيع الدوال. */
+internal class SpecialtyUiState {
+    var type by mutableStateOf<String?>(null)
+    var year by mutableStateOf<String?>(null)
+    var admission by mutableStateOf<String?>(null)
+    var province by mutableStateOf<String?>(null)
+    var sort by mutableStateOf(SpecialtySort.HIGHEST_LIMIT)
+    var onlyAvailable by mutableStateOf(true)
+}
+
 @Composable
 internal fun SpecialtiesTab(
     context: Context,
@@ -47,28 +58,21 @@ internal fun SpecialtiesTab(
     differential: Double?
 ) {
     val all = remember(context) { loadSpecialtyLimits(context) }
-    var type by remember { mutableStateOf<String?>(null) }
-    var year by remember { mutableStateOf<String?>(null) }
-    var admission by remember { mutableStateOf<String?>(null) }
-    var province by remember { mutableStateOf<String?>(null) }
-    var sort by remember { mutableStateOf(SpecialtySort.HIGHEST_LIMIT) }
-    var onlyAvailable by remember { mutableStateOf(true) }
+    val state = remember { SpecialtyUiState() }
     val mark = RateCalcLogic.parseMark(inputs["spec_mark"] ?: "")
-    val results = remember(all, mark, type, year, admission, province, sort, onlyAvailable, inputs["spec_query"]) {
-        SpecialtySearch.filter(
-            all,
-            SpecialtyFilter(
-                mark = mark,
-                onlyAvailable = onlyAvailable,
-                type = type,
-                year = year,
-                province = province,
-                admission = admission,
-                branchQuery = inputs["spec_query"] ?: "",
-                sort = sort
-            )
+    val results = SpecialtySearch.filter(
+        all,
+        SpecialtyFilter(
+            mark = mark,
+            onlyAvailable = state.onlyAvailable,
+            type = state.type,
+            year = state.year,
+            province = state.province,
+            admission = state.admission,
+            branchQuery = inputs["spec_query"] ?: "",
+            sort = state.sort
         )
-    }
+    )
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -78,13 +82,8 @@ internal fun SpecialtiesTab(
             context = context,
             inputs = inputs,
             differential = differential,
-            type = type, onType = { type = it },
-            year = year, onYear = { year = it },
-            admission = admission, onAdmission = { admission = it },
-            province = province, onProvince = { province = it },
-            provinces = remember(all) { all.map { it.province }.distinct().sorted() },
-            sort = sort, onSort = { sort = it },
-            onlyAvailable = onlyAvailable, onOnlyAvailable = { onlyAvailable = it }
+            state = state,
+            provinces = remember(all) { all.map { it.province }.distinct().sorted() }
         )
         }
         item {
@@ -112,45 +111,61 @@ private fun SpecialtyFilters(
     context: Context,
     inputs: SnapshotStateMap<String, String>,
     differential: Double?,
-    type: String?, onType: (String?) -> Unit,
-    year: String?, onYear: (String?) -> Unit,
-    admission: String?, onAdmission: (String?) -> Unit,
-    province: String?, onProvince: (String?) -> Unit,
-    provinces: List<String>,
-    sort: SpecialtySort, onSort: (SpecialtySort) -> Unit,
-    onlyAvailable: Boolean, onOnlyAvailable: (Boolean) -> Unit
+    state: SpecialtyUiState,
+    provinces: List<String>
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         RateHintCard(
             "الحدود التالية من مفاضلات 2022–2024 وهي استرشادية فقط؛ " +
                 "حدود كل سنة تتغير بعدد المقاعد والمتقدمين، فلا تعتبرها وعد قبول."
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RateNumberField(
-                label = "معدل التفاضل الذي ستتقدم به",
-                value = inputs["spec_mark"] ?: "",
-                maxHint = "/100",
-                modifier = Modifier.weight(1f)
-            ) { saveRateInput(context, inputs, "spec_mark", it) }
-            if (differential != null) {
-                Button(
-                    onClick = { saveRateInput(context, inputs, "spec_mark", fmtRate(differential)) },
-                    modifier = Modifier.padding(top = 8.dp)
-                ) { Text("معدلي المحسوب") }
-            }
-        }
-        RateNumberField(
-            label = "ابحث باسم الاختصاص",
+        SpecialtyMarkRow(context, inputs, differential)
+        OutlinedTextField(
             value = inputs["spec_query"] ?: "",
-            maxHint = "",
-            numeric = false
-        ) { saveRateInput(context, inputs, "spec_query", it) }
-        ChipRow("النوع", listOf(null to "الكل", "صحة" to "صحة", "دراسات عليا" to "دراسات عليا"), type, onType)
+            onValueChange = { saveRateInput(context, inputs, "spec_query", it) },
+            label = { Text("ابحث باسم الاختصاص", fontSize = 13.sp) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        SpecialtyChipFilters(state, provinces)
+    }
+}
+
+@Composable
+private fun SpecialtyMarkRow(
+    context: Context,
+    inputs: SnapshotStateMap<String, String>,
+    differential: Double?
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        RateNumberField(
+            label = "معدل التفاضل الذي ستتقدم به",
+            value = inputs["spec_mark"] ?: "",
+            maxHint = "/100",
+            modifier = Modifier.weight(1f)
+        ) { saveRateInput(context, inputs, "spec_mark", it) }
+        if (differential != null) {
+            Button(
+                onClick = { saveRateInput(context, inputs, "spec_mark", fmtRate(differential)) },
+                modifier = Modifier.padding(top = 8.dp)
+            ) { Text("معدلي المحسوب") }
+        }
+    }
+}
+
+@Composable
+private fun SpecialtyChipFilters(state: SpecialtyUiState, provinces: List<String>) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ChipRow(
+            "النوع",
+            listOf(null to "الكل", "صحة" to "صحة", "دراسات عليا" to "دراسات عليا"),
+            state.type
+        ) { state.type = it }
         ChipRow(
             "سنة الحد",
             listOf(null to "الكل", "2024" to "2024", "2023" to "2023", "2022" to "2022"),
-            year, onYear
-        )
+            state.year
+        ) { state.year = it }
         Row(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -158,38 +173,46 @@ private fun SpecialtyFilters(
             ChipRow(
                 "القبول",
                 listOf(null to "الكل", "عام" to "عام", "موازي" to "موازي"),
-                admission, onAdmission
-            )
-            ProvincePicker(province, provinces, onProvince)
+                state.admission
+            ) { state.admission = it }
+            ProvincePicker(state.province, provinces) { state.province = it }
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("الترتيب:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            FilterChip(
-                selected = sort == SpecialtySort.HIGHEST_LIMIT,
-                onClick = { onSort(SpecialtySort.HIGHEST_LIMIT) },
-                label = { Text("الأعلى حدًا") }
-            )
-            FilterChip(
-                selected = sort == SpecialtySort.LOWEST_LIMIT,
-                onClick = { onSort(SpecialtySort.LOWEST_LIMIT) },
-                label = { Text("الأدنى حدًا") }
-            )
-            FilterChip(
-                selected = sort == SpecialtySort.BRANCH_NAME,
-                onClick = { onSort(SpecialtySort.BRANCH_NAME) },
-                label = { Text("الاسم") }
-            )
-        }
+        SpecialtySortRow(state)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = onlyAvailable, onCheckedChange = onOnlyAvailable)
+            Switch(
+                checked = state.onlyAvailable,
+                onCheckedChange = { state.onlyAvailable = it }
+            )
             Text(
                 "  إظهار ما يفتحه معدلي فقط",
                 fontSize = 13.5.sp, fontWeight = FontWeight.Bold
             )
         }
+    }
+}
+
+@Composable
+private fun SpecialtySortRow(state: SpecialtyUiState) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("الترتيب:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        FilterChip(
+            selected = state.sort == SpecialtySort.HIGHEST_LIMIT,
+            onClick = { state.sort = SpecialtySort.HIGHEST_LIMIT },
+            label = { Text("الأعلى حدًا") }
+        )
+        FilterChip(
+            selected = state.sort == SpecialtySort.LOWEST_LIMIT,
+            onClick = { state.sort = SpecialtySort.LOWEST_LIMIT },
+            label = { Text("الأدنى حدًا") }
+        )
+        FilterChip(
+            selected = state.sort == SpecialtySort.BRANCH_NAME,
+            onClick = { state.sort = SpecialtySort.BRANCH_NAME },
+            label = { Text("الاسم") }
+        )
     }
 }
 

@@ -26,6 +26,19 @@ data class RateYear(val title: String, val subjects: List<RateSubject>)
 
 object RateCalcLogic {
 
+    const val MAX_MARK = 100.0
+    const val MAX_PRACTICAL = 30.0
+    private const val THEORY_WEIGHT = 0.7
+    private const val HALF = 0.5
+    private const val FIVE_YEARS = 5.0
+    private const val SIX_YEARS = 6.0
+    const val TSV_COLUMNS = 6
+    const val TSV_MARK_INDEX = 5
+
+    /** علامة ضمن حدها الأعلى؟ */
+    fun inRange(value: Double?, max: Double = MAX_MARK): Boolean =
+        value != null && value >= 0.0 && value <= max
+
     val YEARS: List<RateYear> = listOf(
         RateYear(
             "السنة التحضيرية",
@@ -88,46 +101,43 @@ object RateCalcLogic {
      * يعيد null عند نقص أو خروج أي علامة عن حدها.
      */
     fun yearAverage(yearIndex: Int, marks: List<Double?>, practicals: List<Double?> = emptyList()): Double? {
-        val year = YEARS.getOrNull(yearIndex) ?: return null
-        if (marks.size != year.subjects.size) return null
+        val year = YEARS.getOrNull(yearIndex)
         var total = 0.0
-        year.subjects.forEachIndexed { i, subject ->
-            val mark = marks[i] ?: return null
-            if (mark < 0.0 || mark > 100.0) return null
-            total += if (subject.hasPractical) {
-                val practical = practicals.getOrNull(i) ?: return null
-                if (practical < 0.0 || practical > 30.0) return null
-                ceil(0.7 * mark + practical)
-            } else {
-                mark
+        var valid = year != null && marks.size == year.subjects.size
+        if (valid && year != null) {
+            year.subjects.forEachIndexed { i, subject ->
+                val mark = marks[i]
+                val practical = practicals.getOrNull(i)
+                when {
+                    !inRange(mark) -> valid = false
+                    subject.hasPractical && !inRange(practical, MAX_PRACTICAL) -> valid = false
+                    subject.hasPractical ->
+                        total += ceil(THEORY_WEIGHT * (mark ?: 0.0) + (practical ?: 0.0))
+                    else -> total += mark ?: 0.0
+                }
             }
         }
-        return total / year.subjects.size
+        return if (valid && year != null) total / year.subjects.size else null
     }
 
     /** معدل الخمس سنين من معدلاتها الخمسة. */
     fun fiveYearsAverage(yearAverages: List<Double?>): Double? {
-        if (yearAverages.size != 5) return null
-        var total = 0.0
-        for (avg in yearAverages) {
-            val value = avg ?: return null
-            if (value < 0.0 || value > 100.0) return null
-            total += value
-        }
-        return total / 5.0
+        val valid = yearAverages.size == FIVE_YEARS.toInt() &&
+            yearAverages.all { inRange(it) }
+        return if (valid) yearAverages.sumOf { it ?: 0.0 } / FIVE_YEARS else null
     }
 
     /** معدل التفاضل على الدراسات والصحة. */
     fun differentialAverage(fiveYears: Double, national: Double): Double =
-        0.5 * fiveYears + 0.5 * national
+        HALF * fiveYears + HALF * national
 
     /** المعدل الجامعي المكتوب على مصدقة التخرج (ست سنين). */
     fun universityAverage(fiveYears: Double, national: Double): Double =
-        (fiveYears * 5.0 + national) / 6.0
+        (fiveYears * FIVE_YEARS + national) / SIX_YEARS
 
     /** علامة الوطني اللازمة لمعدل تفاضل مرغوب. */
     fun requiredNationalMark(fiveYears: Double, desiredDifferential: Double): Double =
-        2.0 * desiredDifferential - fiveYears
+        desiredDifferential / HALF - fiveYears
 
     /** تحويل إدخال الطالب لرقم: يقبل الفاصلة العربية والنقطة. */
     fun parseMark(text: String): Double? {
@@ -172,22 +182,24 @@ object SpecialtySearch {
             .filter { it.isNotBlank() && !it.startsWith("#") }
             .mapNotNull { line ->
                 val parts = line.split('\t')
-                if (parts.size != 6) return@mapNotNull null
-                val mark = parts[5].toDoubleOrNull() ?: return@mapNotNull null
+                if (parts.size != RateCalcLogic.TSV_COLUMNS) return@mapNotNull null
+                val mark = parts[RateCalcLogic.TSV_MARK_INDEX].toDoubleOrNull() ?: return@mapNotNull null
                 SpecialtyLimit(parts[0], parts[1], parts[2], parts[3], parts[4], mark)
             }
             .toList()
 
+    private fun matches(item: SpecialtyLimit, filter: SpecialtyFilter, query: String): Boolean {
+        val mark = filter.mark
+        return (filter.type == null || item.type == filter.type) &&
+            (filter.year == null || item.year == filter.year) &&
+            (filter.province == null || item.province == filter.province) &&
+            (filter.admission == null || item.admission == filter.admission) &&
+            (query.isEmpty() || item.branch.contains(query)) &&
+            (!filter.onlyAvailable || mark == null || item.minMark <= mark)
+    }
+
     fun filter(all: List<SpecialtyLimit>, filter: SpecialtyFilter): List<SpecialtyLimit> {
-        val query = filter.branchQuery.trim()
-        val matched = all.filter { item ->
-            (filter.type == null || item.type == filter.type) &&
-                (filter.year == null || item.year == filter.year) &&
-                (filter.province == null || item.province == filter.province) &&
-                (filter.admission == null || item.admission == filter.admission) &&
-                (query.isEmpty() || item.branch.contains(query)) &&
-                (!filter.onlyAvailable || filter.mark == null || item.minMark <= filter.mark)
-        }
+        val matched = all.filter { matches(it, filter, filter.branchQuery.trim()) }
         return when (filter.sort) {
             SpecialtySort.HIGHEST_LIMIT -> matched.sortedByDescending { it.minMark }
             SpecialtySort.LOWEST_LIMIT -> matched.sortedBy { it.minMark }
