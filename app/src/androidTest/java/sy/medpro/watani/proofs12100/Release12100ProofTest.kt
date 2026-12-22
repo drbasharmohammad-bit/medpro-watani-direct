@@ -146,6 +146,8 @@ class Release12100ProofTest {
             composeRule.onAllNodesWithText("1/3")
                 .fetchSemanticsNodes().isNotEmpty()
         }
+        composeRule.onNodeWithContentDescription("احتفال الإجابة الصحيحة")
+            .assertIsDisplayed()
         shoot("12100_2_celebration_mid.png", settleMs = 0)
         Thread.sleep(320)
         shoot("12100_3_celebration_late.png", settleMs = 0)

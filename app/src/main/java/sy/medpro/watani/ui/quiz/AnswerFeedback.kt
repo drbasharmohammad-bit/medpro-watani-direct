@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -119,17 +121,20 @@ private fun celebrationParticles(): List<CelebrationParticle> {
 @Composable
 internal fun CorrectAnswerCelebration(trigger: Int, modifier: Modifier = Modifier) {
     if (trigger <= 0) return
-    val progress = remember { Animatable(1f) }
+    val progress = remember { Animatable(0f) }
     LaunchedEffect(trigger) {
         progress.snapTo(0f)
         progress.animateTo(1f, tween(CELEBRATION_MS, easing = FastOutSlowInEasing))
     }
     val particles = remember { celebrationParticles() }
-    val p = progress.value
-    if (p >= 1f) return
-    Canvas(modifier = modifier) {
+    val p = progress.value.coerceIn(0f, 1f)
+    Canvas(
+        modifier = modifier.semantics {
+            contentDescription = "احتفال الإجابة الصحيحة"
+        }
+    ) {
         val center = Offset(size.width / 2f, size.height * 0.42f)
-        val alpha = if (p < FADE_START) 1f else 1f - (p - FADE_START) / (1f - FADE_START)
+        val alpha = if (p < FADE_START) 1f else (1f - (p - FADE_START) / (1f - FADE_START)).coerceIn(0f, 1f)
         // Expanding gold glow ring.
         val ringRadius = size.minDimension * (0.08f + 0.34f * p)
         drawCircle(
