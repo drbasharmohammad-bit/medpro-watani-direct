@@ -220,7 +220,11 @@ class Release1293ProofTest {
         composeRule.onNodeWithContentDescription("مفتاح اختبر نفسك").assertIsOn()
         // Answer (wrong) — with the mode ON nothing is revealed:
         // no explanation button, accuracy hidden.
-        composeRule.onNodeWithText("خيار خاطئ أول").performClick()
+        // 1.2.99: رأس الأسئلة صار أضغط فالسؤال الثاني يظهر
+        // بنفس الشاشة — ننقر أول ظهور (خيار السؤال الأول).
+        composeRule.onAllNodes(
+            androidx.compose.ui.test.hasText("خيار خاطئ أول")
+        )[0].performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("إظهار الشرح").assertDoesNotExist()
         composeRule.onNodeWithText("الدقة مخفية بوضع اختبر نفسك").assertIsDisplayed()
