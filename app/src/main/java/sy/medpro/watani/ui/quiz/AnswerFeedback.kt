@@ -13,6 +13,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import sy.medpro.watani.ui.theme.systemReduceMotion
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -191,3 +196,42 @@ private fun DrawScope.drawCelebrationParticles(
         }
     }
 }
+
+
+internal data class AnswerFeedbackArgs(
+    val questionId: String?,
+    val questionNumber: Int,
+    val isAnswered: Boolean,
+    val solutionHidden: Boolean,
+    val correctIndices: List<Int>,
+    val onOptionSelected: (Int) -> Unit
+)
+
+/**
+ * 1.2.100 answer feedback: wrong vibrates lightly (always, no
+ * switch), correct bursts maroon/gold confetti. «اختبر نفسك» and
+ * exam sittings reveal nothing, so neither fires while the
+ * solution is hidden. Returns (celebration trigger, tap handler).
+ */
+@Composable
+internal fun rememberAnswerFeedback(
+    args: AnswerFeedbackArgs
+): Pair<Int, (Int) -> Unit> {
+    val context = LocalContext.current
+    var celebrationTrigger by remember(args.questionId, args.questionNumber) {
+        androidx.compose.runtime.mutableIntStateOf(0)
+    }
+    val reduceMotion = remember { systemReduceMotion(context) }
+    val handler: (Int) -> Unit = { optionIndex ->
+        if (!args.isAnswered && !args.solutionHidden && args.correctIndices.isNotEmpty()) {
+            if (optionIndex in args.correctIndices) {
+                if (!reduceMotion) celebrationTrigger++
+            } else {
+                vibrateWrongAnswer(context)
+            }
+        }
+        args.onOptionSelected(optionIndex)
+    }
+    return celebrationTrigger to handler
+}
+

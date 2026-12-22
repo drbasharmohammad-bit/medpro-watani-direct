@@ -362,39 +362,6 @@ internal fun ExplanationTabChip(
 
 
 
-/**
- * 1.2.100 answer feedback: wrong vibrates lightly (always, no
- * switch), correct bursts maroon/gold confetti. «اختبر نفسك» and
- * exam sittings reveal nothing, so neither fires while the
- * solution is hidden. Returns (celebration trigger, tap handler).
- */
-@Composable
-private fun rememberAnswerFeedback(
-    questionId: String?,
-    questionNumber: Int,
-    isAnswered: Boolean,
-    solutionHidden: Boolean,
-    correctIndices: List<Int>,
-    onOptionSelected: (Int) -> Unit
-): Pair<Int, (Int) -> Unit> {
-    val context = LocalContext.current
-    var celebrationTrigger by remember(questionId, questionNumber) {
-        androidx.compose.runtime.mutableIntStateOf(0)
-    }
-    val reduceMotion = remember { systemReduceMotion(context) }
-    val handler: (Int) -> Unit = { optionIndex ->
-        if (!isAnswered && !solutionHidden && correctIndices.isNotEmpty()) {
-            if (optionIndex in correctIndices) {
-                if (!reduceMotion) celebrationTrigger++
-            } else {
-                vibrateWrongAnswer(context)
-            }
-        }
-        onOptionSelected(optionIndex)
-    }
-    return celebrationTrigger to handler
-}
-
 private data class QuestionCardDerived(
     val safeOptions: List<String>,
     val structuredContent: sy.medpro.watani.ui.explanation.ExplanationContent?,
@@ -477,8 +444,10 @@ fun QuestionCard(
     val figureRepo = remember { WataniRepository(context) }
     val derived = rememberQuestionCardDerived(question, options)
     val feedbackState = rememberAnswerFeedback(
-        question.id, questionNumber, isAnswered, solutionHidden,
-        correctIndices, onOptionSelected
+        AnswerFeedbackArgs(
+            question.id, questionNumber, isAnswered, solutionHidden,
+            correctIndices, onOptionSelected
+        )
     )
     val celebrationTrigger = feedbackState.first
     val feedbackOptionSelected = feedbackState.second
