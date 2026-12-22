@@ -3,6 +3,7 @@ package sy.medpro.watani.ui.quiz
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -295,7 +296,7 @@ internal fun QuestionOptionLetter(optIndex: Int, isSelected: Boolean, girl: Bool
 /** 1.2.99: انفجار نجوم ذهبي حول الخيار الصحيح المختار —
  * Canvas فوق الصف لا يحجب اللمس ولا يؤخّر شيئاً. */
 @Composable
-private fun OptionCelebrationOverlay(
+private fun BoxScope.OptionCelebrationOverlay(
     state: QuestionOptionState,
     optIndex: Int,
     isSelected: Boolean
