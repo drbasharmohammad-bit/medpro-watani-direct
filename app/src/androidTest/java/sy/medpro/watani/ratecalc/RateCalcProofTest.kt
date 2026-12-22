@@ -6,10 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -83,8 +81,7 @@ class RateCalcProofTest {
 
         // The 4th tab chip sits off-screen in the scrollable chip
         // row — scroll it into view before tapping.
-        composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText("الاختصاصات"))
+        composeRule.onNodeWithText("الاختصاصات").performScrollTo()
         composeRule.onNodeWithText("الاختصاصات").performClick()
         composeRule.onNodeWithText("ابحث باسم الاختصاص").assertIsDisplayed()
         shoot("ratecalc_4_specialties.png")

@@ -75,7 +75,7 @@ private const val WRONG_GAP_MS = 70L
 private const val WRONG_AMPLITUDE = 170
 private const val WRONG_AMPLITUDE_SOFT = 120
 
-private const val CELEBRATION_MS = 950
+private const val CELEBRATION_MS = 1400
 private const val PARTICLE_COUNT = 52
 private const val GOLDEN_ANGLE = 2.399963f
 private const val FADE_START = 0.62f
@@ -104,7 +104,7 @@ private fun celebrationParticles(): List<CelebrationParticle> {
         CelebrationParticle(
             angle = index * GOLDEN_ANGLE,
             speed = 0.35f + 0.65f * t,
-            size = 5f + 7f * ((index * 13 % 10) / 10f),
+            size = 7f + 9f * ((index * 13 % 10) / 10f),
             color = colors[index % colors.size],
             shape = index % 3,
             spin = (index % 7 - 3) * 90f
