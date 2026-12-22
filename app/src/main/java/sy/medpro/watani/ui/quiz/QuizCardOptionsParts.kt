@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -151,16 +152,7 @@ internal fun QuestionOptionRow(
             }
         }
     }
-    // 1.2.99: انفجار نجوم ذهبي حول الخيار الصحيح المختار —
-    // Canvas فوق الصف لا يحجب اللمس ولا يؤخّر شيئاً.
-    CorrectAnswerCelebration(
-        trigger = shouldCelebrateCorrectAnswer(
-            state.selectedOption, state.correctIndices,
-            state.isAnswered, state.solutionHidden
-        ) && isSelected,
-        celebrationKey = state.celebrationKey + "_" + optIndex,
-        modifier = Modifier.matchParentSize()
-    )
+    OptionCelebrationOverlay(state, optIndex, isSelected)
     }
 }
 
@@ -264,6 +256,7 @@ internal fun optionBackgroundColor(state: QuestionOptionState, isSelected: Boole
 }
 
 private val OPTION_LETTERS = listOf("أ", "ب", "ج", "د", "هـ", "و", "ز", "ح")
+private const val OPTION_LETTER_IDLE_ALPHA = 0.10f
 
 /**
  * 1.2.99: حرف الخيار (أ ب ج د هـ) بدائرة عنابية/ذهبية بدل
@@ -277,9 +270,11 @@ internal fun QuestionOptionLetter(optIndex: Int, isSelected: Boolean, girl: Bool
         color = when {
             isSelected && girl -> GirlAccent
             isSelected -> LibColors.Maroon
-            else -> LibColors.Maroon.copy(alpha = 0.10f)
+            else -> LibColors.Maroon.copy(alpha = OPTION_LETTER_IDLE_ALPHA)
         },
-        modifier = Modifier.size(34.dp)
+        // الحرف زينة بصرية: لا يدخل دلالات الصف حتى يبقى
+        // نص الخيار وحده مقروءاً ومطابقاً للبحث.
+        modifier = Modifier.size(34.dp).clearAndSetSemantics { }
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
@@ -294,4 +289,23 @@ internal fun QuestionOptionLetter(optIndex: Int, isSelected: Boolean, girl: Bool
             )
         }
     }
+}
+
+
+/** 1.2.99: انفجار نجوم ذهبي حول الخيار الصحيح المختار —
+ * Canvas فوق الصف لا يحجب اللمس ولا يؤخّر شيئاً. */
+@Composable
+private fun OptionCelebrationOverlay(
+    state: QuestionOptionState,
+    optIndex: Int,
+    isSelected: Boolean
+) {
+    CorrectAnswerCelebration(
+        trigger = shouldCelebrateCorrectAnswer(
+            state.selectedOption, state.correctIndices,
+            state.isAnswered, state.solutionHidden
+        ) && isSelected,
+        celebrationKey = state.celebrationKey + "_" + optIndex,
+        modifier = Modifier.matchParentSize()
+    )
 }

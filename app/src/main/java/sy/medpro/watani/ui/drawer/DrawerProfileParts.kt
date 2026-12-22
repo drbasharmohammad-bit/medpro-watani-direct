@@ -748,7 +748,7 @@ internal fun ProfileRateCalcCard(onOpen: () -> Unit) {
                 Icon(
                     Icons.Default.Percent,
                     contentDescription = null,
-                    tint = Color(0xFFF2C66D),
+                    tint = GoldAccent,
                     modifier = Modifier.padding(10.dp).size(26.dp)
                 )
             }

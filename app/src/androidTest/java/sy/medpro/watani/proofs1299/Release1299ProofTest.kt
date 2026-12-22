@@ -136,7 +136,9 @@ class Release1299ProofTest {
 
         // صواب: الحركة الاحتفالية حول الخيار الصحيح (لقطة سريعة
         // أثناء الانفجار قبل أن يخبو).
-        composeRule.onNodeWithText("اختبار رينيه سلبي في داء منيير").performClick()
+        composeRule.onAllNodes(
+            androidx.compose.ui.test.hasText("اختبار رينيه سلبي في داء منيير")
+        )[0].performClick()
         shoot("1299_5_quiz_correct_celebration.png", settleMs = 260)
 
         // خطأ على السؤال الثاني (الاهتزاز دائم بلا مفتاح — يثبت

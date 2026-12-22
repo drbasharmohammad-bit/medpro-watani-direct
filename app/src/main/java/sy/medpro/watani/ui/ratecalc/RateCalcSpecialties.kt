@@ -41,16 +41,6 @@ import sy.medpro.watani.ui.library.libGoldText
  * عليا) المدمجة في التطبيق — يعمل بلا اتصال، والحدود السابقة
  * استرشادية لا تضمن قبول السنة القادمة.
  */
-/** حالة فلاتر بحث الاختصاصات مجمعة حتى لا تتضخم تواقيع الدوال. */
-internal class SpecialtyUiState {
-    var type by mutableStateOf<String?>(null)
-    var year by mutableStateOf<String?>(null)
-    var admission by mutableStateOf<String?>(null)
-    var province by mutableStateOf<String?>(null)
-    var sort by mutableStateOf(SpecialtySort.HIGHEST_LIMIT)
-    var onlyAvailable by mutableStateOf(true)
-}
-
 @Composable
 fun SpecialtiesTab(
     context: Context,
@@ -98,6 +88,17 @@ fun SpecialtiesTab(
         item { Spacer(Modifier.height(8.dp)) }
     }
 }
+
+/** حالة فلاتر بحث الاختصاصات مجمعة حتى لا تتضخم تواقيع الدوال. */
+internal class SpecialtyUiState {
+    var type by mutableStateOf<String?>(null)
+    var year by mutableStateOf<String?>(null)
+    var admission by mutableStateOf<String?>(null)
+    var province by mutableStateOf<String?>(null)
+    var sort by mutableStateOf(SpecialtySort.HIGHEST_LIMIT)
+    var onlyAvailable by mutableStateOf(true)
+}
+
 
 private fun loadSpecialtyLimits(context: Context): List<SpecialtyLimit> =
     runCatching {
