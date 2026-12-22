@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -152,7 +153,10 @@ class Release1299ProofTest {
         )[0].performClick()
         // لقطة أثناء الانفجار: بلا انتظار خمول (الانتظار ينهي
         // الحركة قبل اللقطة).
-        Thread.sleep(560)
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("المُنجز: 1 / 2")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         shootNow("1299_5_quiz_correct_celebration.png")
 
         // خطأ على السؤال الثاني (الاهتزاز دائم بلا مفتاح — يثبت
