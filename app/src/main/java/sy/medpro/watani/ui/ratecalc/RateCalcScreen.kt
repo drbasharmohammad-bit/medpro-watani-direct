@@ -36,7 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.util.Locale
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.library.libAccentText
@@ -54,8 +53,6 @@ const val RATE_CALC_TITLE = "حاسبة المعدل والمفاضلة"
 const val RATE_CALC_PREFS = "rate_calc_inputs"
 
 private val RATE_TABS = listOf("معدل السنوات", "الخمس والوطني", "العلامة المطلوبة", "الاختصاصات")
-
-internal fun fmtRate(value: Double): String = String.format(Locale.US, "%.3f", value)
 
 @Composable
 fun RateCalcScreen(onBack: () -> Unit) {
@@ -220,34 +217,7 @@ private fun YearsTab(
                     "وتُقرَّب لأعلى عدد صحيح، ثم يُقسم مجموع المواد العشر على 10."
             )
         }
-        year.subjects.forEachIndexed { i, subject ->
-            if (subject.hasPractical) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    RateNumberField(
-                        RateFieldArgs(
-                            label = "${subject.name} — نظري",
-                            value = inputs["y${yearIndex}_m$i"] ?: "",
-                            maxHint = "/100"), modifier = Modifier.weight(1f
-                        )
-                    ) { saveRateInput(context, inputs, "y${yearIndex}_m$i", it) }
-                    RateNumberField(
-                        RateFieldArgs(
-                            label = "${subject.name} — عملي",
-                            value = inputs["y${yearIndex}_p$i"] ?: "",
-                            maxHint = "/30"), modifier = Modifier.weight(1f
-                        )
-                    ) { saveRateInput(context, inputs, "y${yearIndex}_p$i", it) }
-                }
-            } else {
-                RateNumberField(
-                    RateFieldArgs(
-                        label = subject.name,
-                        value = inputs["y${yearIndex}_m$i"] ?: "",
-                        maxHint = "/100"
-                    )
-                ) { saveRateInput(context, inputs, "y${yearIndex}_m$i", it) }
-            }
-        }
+        YearSubjectFields(context, inputs, yearIndex, year)
         val average = yearAverages[yearIndex]
         if (average != null) {
             RateResultCard("معدل ${year.title}", fmtRate(average))

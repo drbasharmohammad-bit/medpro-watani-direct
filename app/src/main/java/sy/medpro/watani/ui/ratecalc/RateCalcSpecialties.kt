@@ -323,3 +323,39 @@ internal fun RateResultCard(title: String, value: String, note: String? = null) 
     }
 }
 
+@Composable
+internal fun YearSubjectFields(
+    context: Context,
+    inputs: SnapshotStateMap<String, String>,
+    yearIndex: Int,
+    year: RateYear
+) {
+    year.subjects.forEachIndexed { i, subject ->
+        if (subject.hasPractical) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                RateNumberField(
+                    RateFieldArgs(
+                        label = "${subject.name} — نظري",
+                        value = inputs["y${yearIndex}_m$i"] ?: "",
+                        maxHint = "/100"), modifier = Modifier.weight(1f
+                    )
+                ) { saveRateInput(context, inputs, "y${yearIndex}_m$i", it) }
+                RateNumberField(
+                    RateFieldArgs(
+                        label = "${subject.name} — عملي",
+                        value = inputs["y${yearIndex}_p$i"] ?: "",
+                        maxHint = "/30"), modifier = Modifier.weight(1f
+                    )
+                ) { saveRateInput(context, inputs, "y${yearIndex}_p$i", it) }
+            }
+        } else {
+            RateNumberField(
+                RateFieldArgs(
+                    label = subject.name,
+                    value = inputs["y${yearIndex}_m$i"] ?: "",
+                    maxHint = "/100"
+                )
+            ) { saveRateInput(context, inputs, "y${yearIndex}_m$i", it) }
+        }
+    }
+}

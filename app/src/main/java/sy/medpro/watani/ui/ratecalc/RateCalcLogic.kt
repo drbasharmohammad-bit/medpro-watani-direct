@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.ratecalc
 
+import java.util.Locale
 import kotlin.math.ceil
 
 /**
@@ -246,3 +247,6 @@ object SpecialtySearch {
     private const val BRANCH_COLUMN = 4
     private const val MARK_COLUMN = 5
 }
+
+/** تنسيق معدل بثلاث خانات عشرية كما يظهر للطالب. */
+internal fun fmtRate(value: Double): String = String.format(Locale.US, "%.3f", value)
