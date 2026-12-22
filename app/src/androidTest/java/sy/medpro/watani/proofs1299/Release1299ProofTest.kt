@@ -152,7 +152,7 @@ class Release1299ProofTest {
         )[0].performClick()
         // لقطة أثناء الانفجار: بلا انتظار خمول (الانتظار ينهي
         // الحركة قبل اللقطة).
-        Thread.sleep(320)
+        Thread.sleep(560)
         shootNow("1299_5_quiz_correct_celebration.png")
 
         // خطأ على السؤال الثاني (الاهتزاز دائم بلا مفتاح — يثبت

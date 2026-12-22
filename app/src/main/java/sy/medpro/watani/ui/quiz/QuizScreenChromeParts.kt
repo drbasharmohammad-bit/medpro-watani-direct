@@ -191,7 +191,7 @@ internal fun QuizStatsHeader(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             QuizStatsLine(session, totalQuestions)
             Spacer(modifier = Modifier.height(6.dp))
             Row(
@@ -251,8 +251,8 @@ internal fun QuizChipsRow(
     // widths on narrow screens.
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         AssistChip(
             onClick = { session.showReferenceSheet = true },
