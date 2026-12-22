@@ -11,7 +11,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import java.io.File
 import java.io.FileOutputStream
 import org.junit.Assert.assertTrue
@@ -139,8 +141,20 @@ class Release12100ProofTest {
         val bounds = composeRule.onNodeWithText(
             "تخطيط السمع النغمي يقيّم عتبة السمع بالتوصيلين الهوائي والعظمي"
         ).fetchSemanticsNode().boundsInRoot
-        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-            .click(bounds.center.x.toInt(), bounds.center.y.toInt())
+        // Real system touch (no uiautomator dependency in this
+        // module): semantics clicks queue behind the test clock
+        // and the celebration frame was captured unanswered.
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val now = SystemClock.uptimeMillis()
+        for (action in intArrayOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(
+                now, now + if (action == MotionEvent.ACTION_UP) 60 else 0,
+                action, bounds.center.x, bounds.center.y, 0
+            )
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            automation.injectInputEvent(event, true)
+            event.recycle()
+        }
         Thread.sleep(300)
         shoot("12100_2_celebration_mid.png", settleMs = 0)
         Thread.sleep(320)
