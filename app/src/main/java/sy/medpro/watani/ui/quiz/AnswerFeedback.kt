@@ -44,15 +44,15 @@ import sy.medpro.watani.ui.theme.systemReduceMotion
  */
 
 internal const val WRONG_ANSWER_VIBRATION_MS = 70L
-internal const val CELEBRATION_DURATION_MS = 950
+internal const val CELEBRATION_DURATION_MS = 1400
 internal const val CELEBRATION_PARTICLE_COUNT = 28
 
 private const val PARTICLE_SPREAD_X = 0.46f
 private const val PARTICLE_SPREAD_Y = 0.9f
 private const val PARTICLE_RISE = 0.35f
 private const val PARTICLE_GRAVITY = 0.55f
-private const val PARTICLE_MIN_RADIUS = 3f
-private const val PARTICLE_RADIUS_RANGE = 5f
+private const val PARTICLE_MIN_RADIUS = 4f
+private const val PARTICLE_RADIUS_RANGE = 6f
 private const val GOLDEN_RATIO_STEP = 0.6180339f
 private const val FULL_CIRCLE_RADIANS = (2.0 * PI).toFloat()
 private const val FADE_START = 0.62f
