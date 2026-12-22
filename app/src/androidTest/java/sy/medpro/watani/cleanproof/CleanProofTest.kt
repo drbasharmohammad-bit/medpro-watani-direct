@@ -158,18 +158,20 @@ class CleanProofTest {
         // mode, Girl) start below the fold: scrolling only to
         // the eye row leaves «الوضع الليلي» two rows further
         // down, off-screen. Scroll to «Girl», the last switch
-        // row, so all four switches are composed and displayed
+        // row, so all three switches are composed and displayed
         // together.
         composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText("Girl"))
         composeRule.waitUntilAtLeastOneExists(hasText("حماية العين والوضعية"), 10_000)
         composeRule.onNodeWithText("حماية العين والوضعية").assertIsDisplayed()
         composeRule.onNodeWithText("الوضع الليلي").assertIsDisplayed()
-        // Eye rest, night mode, Girl — exactly four switches in
+        // 1.2.99: مفتاح اهتزاز الخطأ حُذف نهائياً — الاهتزاز دائم.
+        composeRule.onNodeWithText("اهتزاز عند الخطأ").assertDoesNotExist()
+        // Eye rest, night mode, Girl — exactly three switches in
         // the expanded Tools group, nothing else.
         val switchCount = composeRule.onAllNodes(isToggleable())
             .fetchSemanticsNodes().size
-        assertTrue("expected the four Tools switches", switchCount == 4)
+        assertTrue("expected the three Tools switches", switchCount == 3)
         shoot("clean_2_settings.png")
     }
 

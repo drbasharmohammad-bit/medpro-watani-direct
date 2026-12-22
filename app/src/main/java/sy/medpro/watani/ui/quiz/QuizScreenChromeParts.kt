@@ -192,13 +192,7 @@ internal fun QuizStatsHeader(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text(
-                text = quizStatsLine(session, totalQuestions),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = brandInk(),
-                modifier = Modifier.fillMaxWidth()
-            )
+            QuizStatsLine(session, totalQuestions)
             Spacer(modifier = Modifier.height(6.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -213,17 +207,35 @@ internal fun QuizStatsHeader(
     }
 }
 
-/** سطر الإحصاءات الواحد: منجز ودقة ومؤقت ومتوسط سرعة. */
-internal fun quizStatsLine(session: QuizSessionState, totalQuestions: Int): String {
+/** سطر الإحصاءات الواحد: منجز ودقة ومؤقت ومتوسط سرعة،
+ * كل قيمة عقدة نص مستقلة حتى تبقى مقروءة لقارئ الشاشة. */
+@Composable
+internal fun QuizStatsLine(session: QuizSessionState, totalQuestions: Int) {
     val accuracy = if (session.selfTestMode) {
         "الدقة مخفية بوضع اختبر نفسك"
     } else {
         "الدقة: ${session.stats.accuracyPercent}% (${session.keys.score} صحيحة)"
     }
-    return "المُنجز: ${session.selectedAnswers.size} / $totalQuestions" +
-        " • $accuracy" +
-        " • ${session.activeQuestionTimerSeconds}ث/75ث" +
-        " • متوسط ${session.stats.averageSeconds}ث"
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        QuizStatsSegment("المُنجز: ${session.selectedAnswers.size} / $totalQuestions")
+        QuizStatsSegment(accuracy)
+        QuizStatsSegment("${session.activeQuestionTimerSeconds}ث/75ث")
+        QuizStatsSegment("متوسط ${session.stats.averageSeconds}ث")
+    }
+}
+
+@Composable
+private fun QuizStatsSegment(text: String) {
+    Text(
+        text = text,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        color = brandInk()
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -112,6 +112,13 @@ class Release1299ProofTest {
 
     @Test
     fun quizWidePortraitLandscapeCelebrationAndWrong() {
+        // محاكي CI يطفئ الحركة عالمياً (animator scale 0)؛
+        // نعيدها لهذا الاختبار حتى تظهر الحركة الاحتفالية
+        // باللقطة، ثم نرجعها كما كانت.
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.executeShellCommand(
+            "settings put global animator_duration_scale 1.0"
+        ).close()
         val questions = listOf(
             proofQuestion("PROOF-1299-Q1", "في اختبارات السمع، أيّ مما يلي صحيح؟", correct = 0),
             proofQuestion("PROOF-1299-Q2", "أيّ مما يلي صحيح في اختبار ويبر؟", correct = 1)
@@ -139,7 +146,7 @@ class Release1299ProofTest {
         // ثاني ظهور للنص هو خيار السؤال الثاني — إجابة خاطئة.
         composeRule.onAllNodes(
             androidx.compose.ui.test.hasText("اختبار رينيه سلبي في داء منيير")
-        )[1].performClick()
+        )[1].performScrollTo().performClick()
         shoot("1299_6_quiz_wrong.png")
 
         // أفقي حقيقي: تدوير النشاط نفسه.
@@ -150,6 +157,9 @@ class Release1299ProofTest {
         composeRule.activity.requestedOrientation =
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         Thread.sleep(800)
+        automation.executeShellCommand(
+            "settings put global animator_duration_scale 0.0"
+        ).close()
     }
 
 }
