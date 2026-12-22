@@ -186,7 +186,7 @@ internal fun QuestionCardOverflowButton(
     Box {
         IconButton(
             onClick = { menuExpanded = true },
-            modifier = Modifier.size(48.dp)
+            modifier = Modifier.size(40.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.MoreVert,
@@ -265,7 +265,7 @@ internal fun QuestionFavButton(isFav: Boolean, onToggle: () -> Unit) {
     IconButton(
         onClick = onToggle,
         // Tablet 1.2.75: 48 dp touch target (was 32 dp).
-        modifier = Modifier.size(48.dp)
+        modifier = Modifier.size(40.dp)
     ) {
         Icon(
             imageVector = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,

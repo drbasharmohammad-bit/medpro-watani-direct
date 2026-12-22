@@ -9,10 +9,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.click
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import java.io.File
 import java.io.FileOutputStream
 import org.junit.Assert.assertTrue
@@ -137,9 +136,11 @@ class Release12100ProofTest {
         shoot("12100_1_question_portrait.png")
 
         // Correct answer: catch the celebration mid-burst.
-        composeRule.onNodeWithText(
+        val bounds = composeRule.onNodeWithText(
             "تخطيط السمع النغمي يقيّم عتبة السمع بالتوصيلين الهوائي والعظمي"
-        ).performTouchInput { click(center) }
+        ).fetchSemanticsNode().boundsInRoot
+        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+            .click(bounds.center.x.toInt(), bounds.center.y.toInt())
         Thread.sleep(300)
         shoot("12100_2_celebration_mid.png", settleMs = 0)
         Thread.sleep(320)

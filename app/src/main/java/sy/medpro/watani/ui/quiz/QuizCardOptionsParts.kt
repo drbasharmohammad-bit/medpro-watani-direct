@@ -164,7 +164,7 @@ internal fun QuestionOptionRow(
                 callbacks.onOptionSelected(optIndex)
             }
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 QuestionOptionRadio(isSelected, state.girl)
                 Spacer(modifier = Modifier.width(8.dp))

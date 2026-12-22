@@ -81,8 +81,11 @@ class RateCalcProofTest {
         composeRule.onNodeWithText("كم تحتاج في الوطني؟").assertIsDisplayed()
         shoot("ratecalc_3_required.png")
 
+        // The 4th tab chip sits off-screen in the scrollable chip
+        // row — scroll it into view before tapping.
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText("الاختصاصات"))
         composeRule.onNodeWithText("الاختصاصات").performClick()
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("ابحث باسم الاختصاص"))
         composeRule.onNodeWithText("ابحث باسم الاختصاص").assertIsDisplayed()
         shoot("ratecalc_4_specialties.png")
     }
