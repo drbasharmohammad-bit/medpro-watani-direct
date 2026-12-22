@@ -78,7 +78,7 @@ private const val WRONG_AMPLITUDE = 170
 private const val WRONG_AMPLITUDE_SOFT = 120
 
 private const val CELEBRATION_MS = 1400
-private const val PARTICLE_COUNT = 52
+private const val PARTICLE_COUNT = 64
 private const val GOLDEN_ANGLE = 2.399963f
 private const val FADE_START = 0.62f
 
@@ -133,7 +133,7 @@ internal fun CorrectAnswerCelebration(trigger: Int, modifier: Modifier = Modifie
             contentDescription = "احتفال الإجابة الصحيحة"
         }
     ) {
-        val center = Offset(size.width / 2f, size.height * 0.42f)
+        val center = Offset(size.width / 2f, size.height * 0.38f)
         val alpha = if (p < FADE_START) 1f else (1f - (p - FADE_START) / (1f - FADE_START)).coerceIn(0f, 1f)
         // Expanding gold glow ring.
         val ringRadius = size.minDimension * (0.08f + 0.34f * p)
@@ -143,7 +143,7 @@ internal fun CorrectAnswerCelebration(trigger: Int, modifier: Modifier = Modifie
             center = center,
             style = Stroke(width = 3f + 5f * (1f - p))
         )
-        val reach = size.minDimension * 0.52f
+        val reach = size.minDimension * 0.78f
         particles.forEach { particle ->
             val distance = reach * particle.speed * p
             val gravity = size.minDimension * 0.22f * p * p
