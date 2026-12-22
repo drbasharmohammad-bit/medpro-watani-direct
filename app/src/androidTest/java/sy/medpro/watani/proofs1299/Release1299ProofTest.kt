@@ -175,21 +175,21 @@ class Release1299ProofTest {
             .assertDoesNotExist()
         shoot("1299_4_quiz_portrait.png")
 
-        // صواب: الحركة الاحتفالية حول الخيار الصحيح (لقطة سريعة
-        // أثناء الانفجار قبل أن يخبو).
+        // صواب: الحركة الاحتفالية حول الخيار الصحيح. نجمّد
+        // ساعة الاختبار قبل النقرة (النقرة العادية تنتظر خمول
+        // الحركة فتنتهي قبل اللقطة)، ثم نقدّمها يدوياً لمنتصف
+        // الانفجار ونلتقط.
+        composeRule.mainClock.autoAdvance = false
         composeRule.onAllNodes(
             androidx.compose.ui.test.hasText("اختبار رينيه سلبي في داء منيير")
         )[0].performClick()
-        // لقطة أثناء الانفجار: بلا انتظار خمول (الانتظار ينهي
-        // الحركة قبل اللقطة).
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("المُنجز: 1 / 2")
-                .fetchSemanticsNodes().isNotEmpty()
-        }
+        composeRule.mainClock.advanceTimeBy(450)
         // الحركة الاحتفالية نفسها ظاهرة الآن حول الخيار الصحيح.
         composeRule.onNodeWithContentDescription("احتفال الإجابة الصحيحة")
             .assertIsDisplayed()
         shootNow("1299_5_quiz_correct_celebration.png")
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
 
         // خطأ على السؤال الثاني (الاهتزاز دائم بلا مفتاح — يثبت
         // بالكود واختبار الوحدة؛ اللقطة لحالة الخطأ البصرية).
