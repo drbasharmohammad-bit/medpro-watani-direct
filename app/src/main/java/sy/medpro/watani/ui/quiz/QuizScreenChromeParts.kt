@@ -256,7 +256,7 @@ internal fun QuizChipsRow(
     ) {
         AssistChip(
             onClick = { session.showReferenceSheet = true },
-            label = { Text("القيم المخبرية", fontSize = 11.sp) },
+            label = { Text("القيم", fontSize = 11.sp) },
             leadingIcon = {
                 Icon(Icons.Default.Science, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
             }
@@ -279,7 +279,7 @@ internal fun QuizChipsRow(
         // not touched.
         AssistChip(
             onClick = { session.showResetConfirm = true },
-            label = { Text("إعادة تعيين", fontSize = 11.sp) },
+            label = { Text("إعادة", fontSize = 11.sp) },
             leadingIcon = {
                 Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
             }
@@ -299,7 +299,7 @@ internal fun QuizShuffleChip(session: QuizSessionState, totalQuestions: Int) {
             }
             scope.launch { session.core.listState.animateScrollToItem(0) }
         },
-        label = { Text(if (session.questionOrder == null) "خلط الأسئلة" else "استعادة الترتيب", fontSize = 11.sp) },
+        label = { Text(if (session.questionOrder == null) "خلط" else "الترتيب", fontSize = 11.sp) },
         leadingIcon = {
             Icon(Icons.Default.Shuffle, contentDescription = null, modifier = Modifier.size(16.dp), tint = brandInk())
         }

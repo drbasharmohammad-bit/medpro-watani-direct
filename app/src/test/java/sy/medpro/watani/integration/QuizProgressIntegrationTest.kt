@@ -95,7 +95,7 @@ class QuizProgressIntegrationTest {
         answerQuestion(correctOptionText = "خيار 1-2")
         assertProgress(answered = 1, total = 4)
 
-        tapClickableWithText("إعادة تعيين")
+        tapClickableWithText("إعادة")
         // Frozen clock: pump so the confirm dialog composes before
         // its own button is fetched (under the old auto-advancing
         // clock the fetch's internal idle wait did this implicitly).
@@ -142,7 +142,7 @@ class QuizProgressIntegrationTest {
             .performScrollToIndex(HEADER_ITEM_INDEX)
         IntegrationTestSupport.pumpSettle(composeRule)
         assertProgress(answered = 1, total = 4)
-        tapClickableWithText("خلط الأسئلة")
+        tapClickableWithText("خلط")
         IntegrationTestSupport.pumpSettle(composeRule)
 
         assertProgress(answered = 1, total = 4)

@@ -55,6 +55,17 @@ class Release1299ProofTest {
         assertTrue("blank shot $name", target.length() > 5_000)
     }
 
+    private fun shootNow(name: String) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val bitmap = instrumentation.uiAutomation.takeScreenshot()
+        val dir = instrumentation.targetContext.getExternalFilesDir(null)
+        val target = File(dir, name)
+        FileOutputStream(target).use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+        assertTrue("blank shot $name", target.length() > 5_000)
+    }
+
     private fun proofQuestion(id: String, stem: String, correct: Int) = QuestionDto(
         id = id,
         text = stem,
@@ -139,7 +150,10 @@ class Release1299ProofTest {
         composeRule.onAllNodes(
             androidx.compose.ui.test.hasText("اختبار رينيه سلبي في داء منيير")
         )[0].performClick()
-        shoot("1299_5_quiz_correct_celebration.png", settleMs = 260)
+        // لقطة أثناء الانفجار: بلا انتظار خمول (الانتظار ينهي
+        // الحركة قبل اللقطة).
+        Thread.sleep(320)
+        shootNow("1299_5_quiz_correct_celebration.png")
 
         // خطأ على السؤال الثاني (الاهتزاز دائم بلا مفتاح — يثبت
         // بالكود واختبار الوحدة؛ اللقطة لحالة الخطأ البصرية).
@@ -151,17 +165,34 @@ class Release1299ProofTest {
         )[1].performScrollTo().performClick()
         shoot("1299_6_quiz_wrong.png")
 
-        // أفقي حقيقي: تدوير النشاط نفسه.
-        composeRule.activity.requestedOrientation =
-            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        Thread.sleep(1_200)
-        shoot("1299_7_quiz_landscape.png")
-        composeRule.activity.requestedOrientation =
-            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        Thread.sleep(800)
         automation.executeShellCommand(
             "settings put global animator_duration_scale 0.0"
         ).close()
     }
 
+
+    @Test
+    fun quizLandscapeFillsScreen() {
+        // الأفقي يُضبط قبل تركيب المحتوى حتى لا يعيد التدوير
+        // إنشاء النشاط ويفقد الشاشة.
+        composeRule.activity.requestedOrientation =
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        Thread.sleep(1_200)
+        composeRule.setContent {
+            WataniTheme(mode = ThemeMode.LIGHT) {
+                QuizScreen(
+                    title = "نقص السمع الحسي العصبي",
+                    questions = listOf(
+                        proofQuestion("PROOF-1299-L1", "في اختبارات السمع، أيّ مما يلي صحيح؟", correct = 0)
+                    ),
+                    onBack = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("في اختبارات السمع", substring = true).assertIsDisplayed()
+        shoot("1299_7_quiz_landscape.png")
+        composeRule.activity.requestedOrientation =
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        Thread.sleep(800)
+    }
 }
