@@ -57,6 +57,32 @@ class Release1299ProofTest {
         assertTrue("blank shot $name", target.length() > 5_000)
     }
 
+    private fun setAnimatorScale(
+        automation: android.app.UiAutomation,
+        scale: Float
+    ) {
+        automation.adoptShellPermissionIdentity(
+            android.Manifest.permission.WRITE_SECURE_SETTINGS
+        )
+        try {
+            val resolver = InstrumentationRegistry.getInstrumentation()
+                .targetContext.contentResolver
+            android.provider.Settings.Global.putFloat(
+                resolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                scale
+            )
+            val readBack = android.provider.Settings.Global.getFloat(
+                resolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                -1f
+            )
+            android.util.Log.i("Proof1299", "animator scale set=$scale read=$readBack")
+        } finally {
+            automation.dropShellPermissionIdentity()
+        }
+    }
+
     private fun shootNow(name: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val bitmap = instrumentation.uiAutomation.takeScreenshot()
@@ -126,17 +152,10 @@ class Release1299ProofTest {
     @Test
     fun quizWidePortraitLandscapeCelebrationAndWrong() {
         // محاكي CI يطفئ الحركة عالمياً (animator scale 0)؛
-        // نعيدها لهذا الاختبار حتى تظهر الحركة الاحتفالية
-        // باللقطة، ثم نرجعها كما كانت.
+        // نعيدها لهذا الاختبار بهوية الشل حتى تظهر الحركة
+        // الاحتفالية باللقطة، ثم نرجعها كما كانت.
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        // نقرأ خرج الأمر حتى ينتهي فعلاً قبل المتابعة.
-        automation.executeShellCommand(
-            "settings put global animator_duration_scale 1.0; " +
-                "settings get global animator_duration_scale"
-        ).let { fd ->
-            android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)
-                .readBytes()
-        }
+        setAnimatorScale(automation, 1f)
         Thread.sleep(400)
         val questions = listOf(
             proofQuestion("PROOF-1299-Q1", "في اختبارات السمع، أيّ مما يلي صحيح؟", correct = 0),
@@ -179,12 +198,7 @@ class Release1299ProofTest {
         )[1].performScrollTo().performClick()
         shoot("1299_6_quiz_wrong.png")
 
-        automation.executeShellCommand(
-            "settings put global animator_duration_scale 0.0"
-        ).let { fd ->
-            android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)
-                .readBytes()
-        }
+        setAnimatorScale(automation, 0f)
     }
 
 
