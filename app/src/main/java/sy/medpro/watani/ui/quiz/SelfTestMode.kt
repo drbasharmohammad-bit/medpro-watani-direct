@@ -56,9 +56,9 @@ internal object SelfTestModePrefs {
  * itself says «الدقة: مخفية» while it is on). Same saved choice,
  * same semantics description as the old big row.
  */
-@Composable
 private const val SELF_TEST_SWITCH_SCALE = 0.78f
 
+@Composable
 internal fun SelfTestMiniSwitch(session: QuizSessionState) {
     val context = session.core.context
     Row(verticalAlignment = Alignment.CenterVertically) {

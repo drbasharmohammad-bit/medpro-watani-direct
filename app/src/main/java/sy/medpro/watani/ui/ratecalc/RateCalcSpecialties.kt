@@ -72,13 +72,8 @@ internal fun SpecialtiesTab(
             context = context,
             inputs = inputs,
             differential = differential,
-            type = state.state.type, { state.type = it } = { type = it },
-            year = state.state.year, { state.year = it } = { year = it },
-            admission = state.state.admission, { state.admission = it } = { admission = it },
-            province = state.province, onProvince = { province = it },
-            provinces = remember(all) { all.map { it.province }.distinct().sorted() },
-            sort = sort, onSort = { sort = it },
-            onlyAvailable = state.onlyAvailable, onOnlyAvailable = { onlyAvailable = it }
+            state = state,
+            provinces = remember(all) { all.map { it.province }.distinct().sorted() }
         )
         Spacer(Modifier.height(10.dp))
         Text(
