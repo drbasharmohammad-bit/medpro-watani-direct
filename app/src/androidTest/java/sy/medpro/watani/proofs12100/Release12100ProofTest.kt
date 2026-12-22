@@ -136,21 +136,19 @@ class Release12100ProofTest {
         shoot("12100_1_question_portrait.png")
 
         // Correct answer: catch the celebration mid-burst. The
-        // semantics click queues behind the test clock, so wait
-        // until the strip actually shows the answered count, then
-        // shoot immediately — the burst lasts ~950ms.
+        // test clock auto-advances animations to completion, so
+        // freeze it, tap, then step it by hand and shoot frames.
+        composeRule.mainClock.autoAdvance = false
         composeRule.onNodeWithText(
             "تخطيط السمع النغمي يقيّم عتبة السمع بالتوصيلين الهوائي والعظمي"
         ).performClick()
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText("1/3")
-                .fetchSemanticsNodes().isNotEmpty()
-        }
+        composeRule.mainClock.advanceTimeBy(400)
         composeRule.onNodeWithContentDescription("احتفال الإجابة الصحيحة")
             .assertIsDisplayed()
         shoot("12100_2_celebration_mid.png", settleMs = 0)
-        Thread.sleep(320)
+        composeRule.mainClock.advanceTimeBy(450)
         shoot("12100_3_celebration_late.png", settleMs = 0)
+        composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
         Thread.sleep(800)
 
