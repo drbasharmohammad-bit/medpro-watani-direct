@@ -21,6 +21,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -190,7 +192,11 @@ internal fun CorrectAnswerCelebration(
     }
     if (!running) return
     val particles = celebrationParticles(progress.value)
-    Canvas(modifier = modifier) {
+    Canvas(
+        modifier = modifier.semantics {
+            contentDescription = "احتفال الإجابة الصحيحة"
+        }
+    ) {
         particles.forEach { particle ->
             val center = Offset(
                 x = particle.xFraction * size.width,
