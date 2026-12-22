@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -295,8 +294,6 @@ internal fun QuestionOptionLetter(optIndex: Int, isSelected: Boolean, girl: Bool
 }
 
 
-private const val CELEBRATION_OVERLAY_HEIGHT_DP = 150
-
 /** 1.2.99: انفجار نجوم ذهبي حول الخيار الصحيح المختار —
  * Canvas فوق الصف لا يحجب اللمس ولا يؤخّر شيئاً. */
 @Composable
@@ -311,10 +308,6 @@ private fun BoxScope.OptionCelebrationOverlay(
             state.isAnswered, state.solutionHidden
         ) && isSelected,
         celebrationKey = state.celebrationKey + "_" + optIndex,
-        // أطول من الصف حتى تنتشر النجوم فوقه وتحته بلا قصّ.
-        modifier = Modifier
-            .align(Alignment.Center)
-            .fillMaxWidth()
-            .height(CELEBRATION_OVERLAY_HEIGHT_DP.dp)
+        modifier = Modifier.matchParentSize()
     )
 }
