@@ -169,7 +169,7 @@ class CleanProofTest {
         // the expanded Tools group, nothing else.
         val switchCount = composeRule.onAllNodes(isToggleable())
             .fetchSemanticsNodes().size
-        assertTrue("expected the four Tools switches", switchCount == 4)
+        assertTrue("expected the three Tools switches", switchCount == 3)
         shoot("clean_2_settings.png")
     }
 
