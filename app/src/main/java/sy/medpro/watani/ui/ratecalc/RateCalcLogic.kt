@@ -201,7 +201,10 @@ object SpecialtySearch {
                 val parts = line.split('\t')
                 if (parts.size != TSV_COLUMNS) return@mapNotNull null
                 val mark = parts[MARK_COLUMN].toDoubleOrNull() ?: return@mapNotNull null
-                SpecialtyLimit(parts[0], parts[1], parts[2], parts[3], parts[4], mark)
+                SpecialtyLimit(
+                    parts[TYPE_COLUMN], parts[YEAR_COLUMN], parts[ADMISSION_COLUMN],
+                    parts[PROVINCE_COLUMN], parts[BRANCH_COLUMN], mark
+                )
             }
             .toList()
 
@@ -236,5 +239,10 @@ object SpecialtySearch {
     }
 
     private const val TSV_COLUMNS = 6
+    private const val TYPE_COLUMN = 0
+    private const val YEAR_COLUMN = 1
+    private const val ADMISSION_COLUMN = 2
+    private const val PROVINCE_COLUMN = 3
+    private const val BRANCH_COLUMN = 4
     private const val MARK_COLUMN = 5
 }

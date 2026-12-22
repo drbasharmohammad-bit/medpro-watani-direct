@@ -437,18 +437,11 @@ fun QuestionCard(
     onToggleRuleOut: (Int) -> Unit = {},
     onOptionSelected: (Int) -> Unit
 ) {
-    // Girl mode (1.2.66): the models' selected-option treatment
-    // (deep-rose tint + border + radio). Read once here — the option
-    // rows below are built in a non-composable loop.
     val context = LocalContext.current
     val girl = wataniGirlTheme()
     val dark = wataniDarkTheme()
     val figureRepo = remember { WataniRepository(context) }
     val derived = rememberQuestionCardDerived(question, options)
-    // 1.2.100: answer feedback in the shared card — wrong answer
-    // vibrates lightly (always, no switch), correct answer bursts
-    // maroon/gold confetti. «اختبر نفسك»/exam sittings reveal
-    // nothing, so neither fires while the solution is hidden.
     var celebrationTrigger by remember(question.id, questionNumber) {
         androidx.compose.runtime.mutableIntStateOf(0)
     }
@@ -463,12 +456,11 @@ fun QuestionCard(
         }
         onOptionSelected(optionIndex)
     }
+
     Box(modifier = Modifier.fillMaxWidth()) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        // 1.2.80: deeper elevation (was 3.dp) so the question
-        // card lifts off the flat option rows inside it.
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         modifier = Modifier.fillMaxWidth()
     ) {

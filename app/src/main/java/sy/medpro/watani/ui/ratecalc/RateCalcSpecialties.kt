@@ -1,6 +1,8 @@
 package sy.medpro.watani.ui.ratecalc
 
 import android.content.Context
+import androidx.compose.ui.graphics.Color
+import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.library.libGoldTint
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
@@ -52,7 +54,10 @@ internal fun SpecialtiesTab(
     val all = remember(context) { loadSpecialtyLimits(context) }
     val state = remember { SpecialtyUiState() }
     val mark = RateCalcLogic.parseMark(inputs["spec_mark"] ?: "")
-    val results = remember(all, mark, state.type, state.year, state.admission, state.province, state.sort, state.onlyAvailable, inputs["spec_query"]) {
+    val results = remember(
+        all, mark, state.type, state.year, state.admission,
+        state.province, state.sort, state.onlyAvailable, inputs["spec_query"]
+    ) {
         SpecialtySearch.filter(
             all,
             SpecialtyFilter(
@@ -123,7 +128,13 @@ private fun SpecialtyFilters(
                 "حدود كل سنة تتغير بعدد المقاعد والمتقدمين، فلا تعتبرها وعد قبول."
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RateNumberField(RateFieldArgs(label = "معدل التفاضل الذي ستتقدم به", value = inputs["spec_mark"] ?: "", maxHint = "/100"), modifier = Modifier.weight(1f)) { saveRateInput(context, inputs, "spec_mark", it) }
+            RateNumberField(
+                RateFieldArgs(
+                    label = "معدل التفاضل الذي ستتقدم به",
+                    value = inputs["spec_mark"] ?: "",
+                    maxHint = "/100"), modifier = Modifier.weight(1f
+                )
+            ) { saveRateInput(context, inputs, "spec_mark", it) }
             if (differential != null) {
                 Button(
                     onClick = { saveRateInput(context, inputs, "spec_mark", fmtRate(differential)) },
@@ -131,8 +142,19 @@ private fun SpecialtyFilters(
                 ) { Text("معدلي المحسوب") }
             }
         }
-        RateNumberField(RateFieldArgs(label = "ابحث باسم الاختصاص", value = inputs["spec_query"] ?: "", maxHint = "", numeric = false)) { saveRateInput(context, inputs, "spec_query", it) }
-        ChipRow("النوع", listOf(null to "الكل", "صحة" to "صحة", "دراسات عليا" to "دراسات عليا"), state.type, { state.type = it })
+        RateNumberField(
+            RateFieldArgs(
+                label = "ابحث باسم الاختصاص",
+                value = inputs["spec_query"] ?: "",
+                maxHint = "",
+                numeric = false
+            )
+        ) { saveRateInput(context, inputs, "spec_query", it) }
+        ChipRow(
+            "النوع",
+            listOf(null to "الكل", "صحة" to "صحة", "دراسات عليا" to "دراسات عليا"),
+            state.type
+        ) { state.type = it }
         ChipRow(
             "سنة الحد",
             listOf(null to "الكل", "2024" to "2024", "2023" to "2023", "2022" to "2022"),
@@ -279,6 +301,25 @@ internal fun RateHintCard(text: String) {
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Text(text, fontSize = 12.5.sp, lineHeight = 19.sp, color = libGoldText())
+    }
+}
+
+@Composable
+internal fun RateResultCard(title: String, value: String, note: String? = null) {
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .background(LibColors.MaroonBrush, RoundedCornerShape(20.dp))
+            .padding(horizontal = 18.dp, vertical = 16.dp)
+    ) {
+        Column {
+            Text(title, color = LibColors.GoldSoft, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            Text(value, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            if (note != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(note, color = Color.White, fontSize = 12.5.sp, lineHeight = 18.sp)
+            }
+        }
     }
 }
 
