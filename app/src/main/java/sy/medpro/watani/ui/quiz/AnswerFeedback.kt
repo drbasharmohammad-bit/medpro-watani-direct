@@ -171,12 +171,13 @@ internal fun CorrectAnswerCelebration(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val reduceMotion = remember(context) { systemReduceMotion(context) }
     var celebrated by rememberSaveable(celebrationKey) { mutableStateOf(false) }
     val progress = remember(celebrationKey) { Animatable(0f) }
     var running by remember(celebrationKey) { mutableStateOf(false) }
-    LaunchedEffect(trigger, reduceMotion) {
-        if (trigger && !reduceMotion && !celebrated) {
+    LaunchedEffect(trigger) {
+        // نقرأ تقليل الحركة لحظة الإجابة لا عند أول تركيب،
+        // حتى يعكس إعداد النظام الحالي فعلاً.
+        if (trigger && !systemReduceMotion(context) && !celebrated) {
             celebrated = true
             running = true
             progress.snapTo(0f)

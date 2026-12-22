@@ -78,6 +78,9 @@ class Release1299ProofTest {
                 -1f
             )
             android.util.Log.i("Proof1299", "animator scale set=$scale read=$readBack")
+            org.junit.Assert.assertEquals(
+                "animator scale readback", scale, readBack, 0.001f
+            )
         } finally {
             automation.dropShellPermissionIdentity()
         }
