@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.cos
@@ -143,39 +144,49 @@ internal fun CorrectAnswerCelebration(trigger: Int, modifier: Modifier = Modifie
             center = center,
             style = Stroke(width = 3f + 5f * (1f - p))
         )
-        val reach = size.minDimension * 0.78f
-        particles.forEach { particle ->
-            val distance = reach * particle.speed * p
-            val gravity = size.minDimension * 0.22f * p * p
-            val pos = Offset(
-                center.x + cos(particle.angle) * distance,
-                center.y + sin(particle.angle) * distance * 0.72f + gravity
-            )
-            val s = particle.size * (1f - 0.35f * p)
-            val color = particle.color.copy(alpha = alpha)
-            when (particle.shape) {
-                0 -> drawCircle(color = color, radius = s * 0.55f, center = pos)
-                1 -> rotate(degrees = particle.spin * p, pivot = pos) {
-                    drawRect(
-                        color = color,
-                        topLeft = Offset(pos.x - s, pos.y - s * 0.38f),
-                        size = Size(s * 2f, s * 0.76f)
-                    )
+        drawCelebrationParticles(particles, center, size.minDimension, p, alpha)
+    }
+}
+
+private fun DrawScope.drawCelebrationParticles(
+    particles: List<CelebrationParticle>,
+    center: Offset,
+    minDimension: Float,
+    p: Float,
+    alpha: Float
+) {
+    val reach = minDimension * 0.78f
+    particles.forEach { particle ->
+        val distance = reach * particle.speed * p
+        val gravity = minDimension * 0.22f * p * p
+        val pos = Offset(
+            center.x + cos(particle.angle) * distance,
+            center.y + sin(particle.angle) * distance * 0.72f + gravity
+        )
+        val s = particle.size * (1f - 0.35f * p)
+        val color = particle.color.copy(alpha = alpha)
+        when (particle.shape) {
+            0 -> drawCircle(color = color, radius = s * 0.55f, center = pos)
+            1 -> rotate(degrees = particle.spin * p, pivot = pos) {
+                drawRect(
+                    color = color,
+                    topLeft = Offset(pos.x - s, pos.y - s * 0.38f),
+                    size = Size(s * 2f, s * 0.76f)
+                )
+            }
+            else -> {
+                val star = Path().apply {
+                    moveTo(pos.x, pos.y - s)
+                    lineTo(pos.x + s * 0.3f, pos.y - s * 0.3f)
+                    lineTo(pos.x + s, pos.y)
+                    lineTo(pos.x + s * 0.3f, pos.y + s * 0.3f)
+                    lineTo(pos.x, pos.y + s)
+                    lineTo(pos.x - s * 0.3f, pos.y + s * 0.3f)
+                    lineTo(pos.x - s, pos.y)
+                    lineTo(pos.x - s * 0.3f, pos.y - s * 0.3f)
+                    close()
                 }
-                else -> {
-                    val star = Path().apply {
-                        moveTo(pos.x, pos.y - s)
-                        lineTo(pos.x + s * 0.3f, pos.y - s * 0.3f)
-                        lineTo(pos.x + s, pos.y)
-                        lineTo(pos.x + s * 0.3f, pos.y + s * 0.3f)
-                        lineTo(pos.x, pos.y + s)
-                        lineTo(pos.x - s * 0.3f, pos.y + s * 0.3f)
-                        lineTo(pos.x - s, pos.y)
-                        lineTo(pos.x - s * 0.3f, pos.y - s * 0.3f)
-                        close()
-                    }
-                    drawPath(star, color)
-                }
+                drawPath(star, color)
             }
         }
     }

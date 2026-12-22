@@ -57,6 +57,8 @@ internal object SelfTestModePrefs {
  * same semantics description as the old big row.
  */
 @Composable
+private const val SELF_TEST_SWITCH_SCALE = 0.78f
+
 internal fun SelfTestMiniSwitch(session: QuizSessionState) {
     val context = session.core.context
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -75,7 +77,7 @@ internal fun SelfTestMiniSwitch(session: QuizSessionState) {
                 SelfTestModePrefs.setEnabled(context, enabled)
             },
             modifier = Modifier
-                .scale(0.78f)
+                .scale(SELF_TEST_SWITCH_SCALE)
                 .semantics {
                     contentDescription = "مفتاح اختبر نفسك"
                 }

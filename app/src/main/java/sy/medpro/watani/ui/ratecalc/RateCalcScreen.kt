@@ -140,34 +140,50 @@ private fun computedYearAverages(inputs: Map<String, String>): List<Double?> =
         )
     }
 
+internal const val RATE_MIN = 0.0
+internal const val RATE_MAX = 100.0
+
 private fun differentialOf(inputs: Map<String, String>, five: Double?): Double? {
-    val national = RateCalcLogic.parseMark(inputs["national_mark"] ?: "") ?: return null
-    val fiveValue = five ?: RateCalcLogic.parseMark(inputs["five_avg"] ?: "") ?: return null
-    if (national < 0.0 || national > 100.0 || fiveValue < 0.0 || fiveValue > 100.0) return null
-    return RateCalcLogic.differentialAverage(fiveValue, national)
+    val national = RateCalcLogic.parseMark(inputs["national_mark"] ?: "")
+    val fiveValue = five ?: RateCalcLogic.parseMark(inputs["five_avg"] ?: "")
+    val valid = national != null && fiveValue != null &&
+        national in RATE_MIN..RATE_MAX && fiveValue in RATE_MIN..RATE_MAX
+    return if (valid) {
+        RateCalcLogic.differentialAverage(fiveValue!!, national!!)
+    } else {
+        null
+    }
 }
+
+internal data class RateFieldArgs(
+    val label: String,
+    val value: String,
+    val maxHint: String,
+    val numeric: Boolean = true
+)
 
 @Composable
 internal fun RateNumberField(
-    label: String,
-    value: String,
-    maxHint: String,
+    args: RateFieldArgs,
     modifier: Modifier = Modifier,
-    numeric: Boolean = true,
     onChange: (String) -> Unit
 ) {
     OutlinedTextField(
-        value = value,
+        value = args.value,
         onValueChange = {
             onChange(
-                if (numeric) it.filter { c -> c.isDigit() || c == '.' || c == ',' || c == '٫' } else it
+                if (args.numeric) {
+                    it.filter { c -> c.isDigit() || c == '.' || c == ',' || c == '٫' }
+                } else {
+                    it
+                }
             )
         },
-        label = { Text(label, fontSize = 13.sp) },
-        suffix = { Text(maxHint, fontSize = 11.sp, color = libGoldText()) },
+        label = { Text(args.label, fontSize = 13.sp) },
+        suffix = { Text(args.maxHint, fontSize = 11.sp, color = libGoldText()) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(
-            keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text
+            keyboardType = if (args.numeric) KeyboardType.Decimal else KeyboardType.Text
         ),
         modifier = modifier.fillMaxWidth()
     )
@@ -189,17 +205,6 @@ internal fun RateResultCard(title: String, value: String, note: String? = null) 
                 Text(note, color = Color.White, fontSize = 12.5.sp, lineHeight = 18.sp)
             }
         }
-    }
-}
-
-@Composable
-internal fun RateHintCard(text: String) {
-    Box(
-        modifier = Modifier.fillMaxWidth()
-            .background(libGoldTint(), RoundedCornerShape(16.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-    ) {
-        Text(text, fontSize = 12.5.sp, lineHeight = 19.sp, color = libGoldText())
     }
 }
 
@@ -237,25 +242,11 @@ private fun YearsTab(
         year.subjects.forEachIndexed { i, subject ->
             if (subject.hasPractical) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    RateNumberField(
-                        label = "${subject.name} — نظري",
-                        value = inputs["y${yearIndex}_m$i"] ?: "",
-                        maxHint = "/100",
-                        modifier = Modifier.weight(1f)
-                    ) { saveRateInput(context, inputs, "y${yearIndex}_m$i", it) }
-                    RateNumberField(
-                        label = "${subject.name} — عملي",
-                        value = inputs["y${yearIndex}_p$i"] ?: "",
-                        maxHint = "/30",
-                        modifier = Modifier.weight(1f)
-                    ) { saveRateInput(context, inputs, "y${yearIndex}_p$i", it) }
+                    RateNumberField(RateFieldArgs(label = "${subject.name} — نظري", value = inputs["y${yearIndex}_m$i"] ?: "", maxHint = "/100"), modifier = Modifier.weight(1f)) { saveRateInput(context, inputs, "y${yearIndex}_m$i", it) }
+                    RateNumberField(RateFieldArgs(label = "${subject.name} — عملي", value = inputs["y${yearIndex}_p$i"] ?: "", maxHint = "/30"), modifier = Modifier.weight(1f)) { saveRateInput(context, inputs, "y${yearIndex}_p$i", it) }
                 }
             } else {
-                RateNumberField(
-                    label = subject.name,
-                    value = inputs["y${yearIndex}_m$i"] ?: "",
-                    maxHint = "/100"
-                ) { saveRateInput(context, inputs, "y${yearIndex}_m$i", it) }
+                RateNumberField(RateFieldArgs(label = subject.name, value = inputs["y${yearIndex}_m$i"] ?: "", maxHint = "/100")) { saveRateInput(context, inputs, "y${yearIndex}_m$i", it) }
             }
         }
         val average = yearAverages[yearIndex]
@@ -282,25 +273,17 @@ private fun FiveAndNationalTab(
         Text("معدلات السنوات الخمس", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = libAccentText())
         RateHintCard("تُملأ من حسابك في «معدل السنوات» إن وجد، ويمكنك كتابة أي معدل يدويًا هنا.")
         RateCalcLogic.YEARS.forEachIndexed { i, year ->
-            RateNumberField(
-                label = "معدل ${year.title}",
-                value = inputs["year_avg_$i"]
-                    ?: yearAverages[i]?.let { fmtRate(it) } ?: "",
-                maxHint = "/100"
-            ) { saveRateInput(context, inputs, "year_avg_$i", it) }
+            RateNumberField(RateFieldArgs(label = "معدل ${year.title}", value = inputs["year_avg_$i"]
+                    ?: yearAverages[i]?.let { fmtRate(it) } ?: "", maxHint = "/100")) { saveRateInput(context, inputs, "year_avg_$i", it) }
         }
         if (five != null) {
             RateResultCard("معدل الخمس سنين", fmtRate(five))
         }
         Spacer(Modifier.height(4.dp))
         Text("الوطني والمعدلان النهائيان", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = libAccentText())
-        RateNumberField(
-            label = "علامتك في الامتحان الوطني",
-            value = inputs["national_mark"] ?: "",
-            maxHint = "/100"
-        ) { saveRateInput(context, inputs, "national_mark", it) }
+        RateNumberField(RateFieldArgs(label = "علامتك في الامتحان الوطني", value = inputs["national_mark"] ?: "", maxHint = "/100")) { saveRateInput(context, inputs, "national_mark", it) }
         val national = RateCalcLogic.parseMark(inputs["national_mark"] ?: "")
-        if (five != null && national != null && national in 0.0..100.0) {
+        if (five != null && national != null && national in RATE_MIN..RATE_MAX) {
             RateResultCard(
                 "معدل التفاضل على الدراسات والصحة",
                 fmtRate(RateCalcLogic.differentialAverage(five, national)),
@@ -333,41 +316,38 @@ private fun RequiredMarkTab(
             "اختر معدل التفاضل الذي تطمح له، وسنحسب علامة الوطني اللازمة له: " +
                 "ضعف المعدل المرغوب ناقص معدل الخمس سنين."
         )
-        RateNumberField(
-            label = "معدل الخمس سنين",
-            value = inputs["five_avg"] ?: five?.let { fmtRate(it) } ?: "",
-            maxHint = "/100"
-        ) { saveRateInput(context, inputs, "five_avg", it) }
-        RateNumberField(
-            label = "معدل التفاضل الذي تريده",
-            value = inputs["desired_diff"] ?: "",
-            maxHint = "/100"
-        ) { saveRateInput(context, inputs, "desired_diff", it) }
+        RateNumberField(RateFieldArgs(label = "معدل الخمس سنين", value = inputs["five_avg"] ?: five?.let { fmtRate(it) } ?: "", maxHint = "/100")) { saveRateInput(context, inputs, "five_avg", it) }
+        RateNumberField(RateFieldArgs(label = "معدل التفاضل الذي تريده", value = inputs["desired_diff"] ?: "", maxHint = "/100")) { saveRateInput(context, inputs, "desired_diff", it) }
         val fiveValue = RateCalcLogic.parseMark(inputs["five_avg"] ?: "") ?: five
         val desired = RateCalcLogic.parseMark(inputs["desired_diff"] ?: "")
         if (fiveValue != null && desired != null &&
-            fiveValue in 0.0..100.0 && desired in 0.0..100.0
+            fiveValue in RATE_MIN..RATE_MAX && desired in RATE_MIN..RATE_MAX
         ) {
-            val required = RateCalcLogic.requiredNationalMark(fiveValue, desired)
-            when {
-                required > 100.0 -> RateResultCard(
-                    "علامة الوطني المطلوبة",
-                    fmtRate(required),
-                    "هذا المعدل غير ممكن حتى بعلامة وطني كاملة؛ أعلى معدل تفاضل ممكن لك هو " +
-                        fmtRate(RateCalcLogic.differentialAverage(fiveValue, 100.0)) + "."
-                )
-                required <= 0.0 -> RateResultCard(
-                    "علامة الوطني المطلوبة",
-                    "0",
-                    "معدل الخمس سنين وحده يكفي لهذا الهدف، لكن لا بد من اجتياز الوطني نفسه."
-                )
-                else -> RateResultCard(
-                    "علامة الوطني المطلوبة",
-                    fmtRate(required),
-                    "تحتاج هذه العلامة أو أعلى في الامتحان الوطني لتصل إلى معدل التفاضل المرغوب."
-                )
-            }
+            RequiredMarkResult(fiveValue, desired)
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun RequiredMarkResult(fiveValue: Double, desired: Double) {
+    val required = RateCalcLogic.requiredNationalMark(fiveValue, desired)
+    when {
+        required > RATE_MAX -> RateResultCard(
+            "علامة الوطني المطلوبة",
+            fmtRate(required),
+            "هذا المعدل غير ممكن حتى بعلامة وطني كاملة؛ أعلى معدل تفاضل ممكن لك هو " +
+                fmtRate(RateCalcLogic.differentialAverage(fiveValue, RATE_MAX)) + "."
+        )
+        required <= RATE_MIN -> RateResultCard(
+            "علامة الوطني المطلوبة",
+            "0",
+            "معدل الخمس سنين وحده يكفي لهذا الهدف، لكن لا بد من اجتياز الوطني نفسه."
+        )
+        else -> RateResultCard(
+            "علامة الوطني المطلوبة",
+            fmtRate(required),
+            "تحتاج هذه العلامة أو أعلى في الامتحان الوطني لتصل إلى معدل التفاضل المرغوب."
+        )
     }
 }

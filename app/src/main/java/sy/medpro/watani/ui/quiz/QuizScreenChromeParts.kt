@@ -84,54 +84,9 @@ internal fun QuizScreenTopBar(
     sectionsEmpty: Boolean,
     onBack: () -> Unit
 ) {
-    val scope = session.core.scope
     SlimSubBar(
         onBack = onBack,
-        actions = {
-            IconButton(onClick = { session.showReferenceSheet = true }) {
-                Icon(
-                    imageVector = Icons.Default.Science,
-                    contentDescription = "القيم المخبرية",
-                    tint = MaterialTheme.colorScheme.onPrimary
-                )
-            }
-            // Shuffle: same subject, fresh order; answers stay bound
-            // to their questions by id. «دورة كاملة» is excluded —
-            // its order is the sitting's structure.
-            if (sectionsEmpty) {
-                IconButton(
-                    onClick = {
-                        session.questionOrder = if (session.questionOrder == null) {
-                            (0 until questionCount).shuffled()
-                        } else {
-                            null
-                        }
-                        scope.launch { session.core.listState.animateScrollToItem(0) }
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Shuffle,
-                        contentDescription = if (session.questionOrder == null) {
-                            "خلط الأسئلة"
-                        } else {
-                            "استعادة الترتيب"
-                        },
-                        tint = if (session.questionOrder == null) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            GoldAccent
-                        }
-                    )
-                }
-            }
-            IconButton(onClick = { session.showResetConfirm = true }) {
-                Icon(
-                    imageVector = Icons.Default.RestartAlt,
-                    contentDescription = "إعادة تعيين",
-                    tint = MaterialTheme.colorScheme.onPrimary
-                )
-            }
-        }
+        actions = { QuizTopBarActions(session, questionCount, sectionsEmpty) }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SlimBarTitle(
@@ -149,6 +104,59 @@ internal fun QuizScreenTopBar(
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+
+@Composable
+private fun QuizTopBarActions(
+    session: QuizSessionState,
+    questionCount: Int,
+    sectionsEmpty: Boolean
+) {
+    val scope = session.core.scope
+    IconButton(onClick = { session.showReferenceSheet = true }) {
+        Icon(
+            imageVector = Icons.Default.Science,
+            contentDescription = "القيم المخبرية",
+            tint = MaterialTheme.colorScheme.onPrimary
+        )
+    }
+    // Shuffle: same subject, fresh order; answers stay bound to
+    // their questions by id. «دورة كاملة» is excluded — its order
+    // is the sitting's structure.
+    if (sectionsEmpty) {
+        IconButton(
+            onClick = {
+                session.questionOrder = if (session.questionOrder == null) {
+                    (0 until questionCount).shuffled()
+                } else {
+                    null
+                }
+                scope.launch { session.core.listState.animateScrollToItem(0) }
+            }
+        ) {
+            Icon(
+                imageVector = Icons.Default.Shuffle,
+                contentDescription = if (session.questionOrder == null) {
+                    "خلط الأسئلة"
+                } else {
+                    "استعادة الترتيب"
+                },
+                tint = if (session.questionOrder == null) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    GoldAccent
+                }
+            )
+        }
+    }
+    IconButton(onClick = { session.showResetConfirm = true }) {
+        Icon(
+            imageVector = Icons.Default.RestartAlt,
+            contentDescription = "إعادة تعيين",
+            tint = MaterialTheme.colorScheme.onPrimary
+        )
     }
 }
 
@@ -223,66 +231,80 @@ internal fun QuizStatsStrip(session: QuizSessionState, totalQuestions: Int) {
                     .padding(horizontal = 12.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SelfTestMiniSwitch(session)
-                VerticalDivider(
-                    modifier = Modifier
-                        .padding(horizontal = 8.dp)
-                        .height(30.dp)
-                )
-                QuizStatCell(
-                    label = "المنجز",
-                    value = "${session.selectedAnswers.size}/$totalQuestions",
-                    valueColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                QuizStatCell(
-                    label = "الدقة",
-                    value = if (session.selfTestMode) {
-                        "مخفية"
-                    } else {
-                        "${session.stats.accuracyPercent}٪"
-                    },
-                    valueColor = if (session.stats.accuracyPercent >= ACCURACY_GOOD_PERCENT) {
-                        successInk()
-                    } else {
-                        brandInk()
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                QuizStatCell(
-                    label = "المؤقت",
-                    value = "${session.activeQuestionTimerSeconds}ث",
-                    valueColor = session.stats.pacerColor,
-                    modifier = Modifier.weight(1f)
-                )
-                QuizStatCell(
-                    label = "السرعة",
-                    value = "${session.stats.averageSeconds}ث",
-                    valueColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
+                QuizStatsCells(session, totalQuestions)
             }
-            // Thin gold progress hairline (done / total).
-            val fraction = if (totalQuestions > 0) {
-                session.selectedAnswers.size.toFloat() / totalQuestions
-            } else {
-                0f
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .background(GoldAccent.copy(alpha = 0.18f))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                        .fillMaxHeight()
-                        .background(GoldAccent)
-                )
-            }
+            QuizProgressHairline(session, totalQuestions)
             HorizontalDivider(thickness = 0.5.dp)
         }
+    }
+}
+
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.QuizStatsCells(
+    session: QuizSessionState,
+    totalQuestions: Int
+) {
+    SelfTestMiniSwitch(session)
+    VerticalDivider(
+        modifier = Modifier
+            .padding(horizontal = 8.dp)
+            .height(30.dp)
+    )
+    QuizStatCell(
+        label = "المنجز",
+        value = "${session.selectedAnswers.size}/$totalQuestions",
+        valueColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.weight(1f)
+    )
+    QuizStatCell(
+        label = "الدقة",
+        value = if (session.selfTestMode) {
+            "مخفية"
+        } else {
+            "${session.stats.accuracyPercent}٪"
+        },
+        valueColor = if (session.stats.accuracyPercent >= ACCURACY_GOOD_PERCENT) {
+            successInk()
+        } else {
+            brandInk()
+        },
+        modifier = Modifier.weight(1f)
+    )
+    QuizStatCell(
+        label = "المؤقت",
+        value = "${session.activeQuestionTimerSeconds}ث",
+        valueColor = session.stats.pacerColor,
+        modifier = Modifier.weight(1f)
+    )
+    QuizStatCell(
+        label = "السرعة",
+        value = "${session.stats.averageSeconds}ث",
+        valueColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.weight(1f)
+    )
+}
+
+/** Thin gold progress hairline (done / total). */
+@Composable
+private fun QuizProgressHairline(session: QuizSessionState, totalQuestions: Int) {
+    val fraction = if (totalQuestions > 0) {
+        session.selectedAnswers.size.toFloat() / totalQuestions
+    } else {
+        0f
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(3.dp)
+            .background(GoldAccent.copy(alpha = 0.18f))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .fillMaxHeight()
+                .background(GoldAccent)
+        )
     }
 }
 

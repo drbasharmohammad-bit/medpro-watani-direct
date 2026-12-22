@@ -360,6 +360,50 @@ internal fun ExplanationTabChip(
 }
 
 
+
+private data class QuestionCardDerived(
+    val safeOptions: List<String>,
+    val structuredContent: sy.medpro.watani.ui.explanation.ExplanationContent?,
+    val explanationState: sy.medpro.watani.ui.explanation.ExplanationUiState
+)
+
+@Composable
+private fun rememberQuestionCardDerived(
+    question: QuestionDto,
+    options: List<String>
+): QuestionCardDerived {
+    // Architectural key rule (Damascus readiness, build 1.2.67):
+    // the explanation layer is keyed by text id for the national
+    // bank and by NUMERIC qid for the university banks — the UI
+    // resolves id-or-qid by text normalization, so a Damascus
+    // question binds its record whichever field carries the key.
+    val qLookupKey = explanationKeyOf(question.id, question.qid)
+    // Unified explanation rule (Nov 2026): a question with a non-blank
+    // embedded explanation (shown below from the file itself) never
+    // consults the separate explanation layer — the lookup is disabled,
+    // so the retired layer can no longer produce a false "failed to
+    // load" state or a retry button under an explanation already shown.
+    // Structured explanation embedded on the question object itself
+    // (build 1.2.3 content waves: why_correct/why_wrong/summary added
+    // to section files, dawrat_jami3at first). When present it IS the
+    // explanation — the separate layer lookup stays disabled, exactly
+    // like the embedded-text rule above.
+    val structuredContent = remember(question.id, question.summary, question.whyCorrect, question.whyWrong) {
+        explanationContentOf(question.summary, question.whyCorrect, question.whyWrong)
+    }
+    val explanationState = rememberExplanationState(
+        qLookupKey,
+        enabled = question.explanation.isNullOrBlank() && structuredContent == null
+    )
+    // Crash fix 1.2.75 (Bug 1): a null element injected by Moshi
+    // into the options list would crash the option row's Text()
+    // — sanitize once here so every QuestionCard caller (quiz,
+    // mistakes bank) is covered. Indices are preserved (null ->
+    // ""), so the positional correctIndices stay aligned.
+    val safeOptions = remember(options) { safeOptionTexts(options) }
+    return QuestionCardDerived(safeOptions, structuredContent, explanationState)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 // 1.2.74: the 17 params ARE the card (the question + its state +
@@ -400,35 +444,7 @@ fun QuestionCard(
     val girl = wataniGirlTheme()
     val dark = wataniDarkTheme()
     val figureRepo = remember { WataniRepository(context) }
-    // Architectural key rule (Damascus readiness, build 1.2.67):
-    // the explanation layer is keyed by text id for the national
-    // bank and by NUMERIC qid for the university banks — the UI
-    // resolves id-or-qid by text normalization, so a Damascus
-    // question binds its record whichever field carries the key.
-    val qLookupKey = explanationKeyOf(question.id, question.qid)
-    // Unified explanation rule (Nov 2026): a question with a non-blank
-    // embedded explanation (shown below from the file itself) never
-    // consults the separate explanation layer — the lookup is disabled,
-    // so the retired layer can no longer produce a false "failed to
-    // load" state or a retry button under an explanation already shown.
-    // Structured explanation embedded on the question object itself
-    // (build 1.2.3 content waves: why_correct/why_wrong/summary added
-    // to section files, dawrat_jami3at first). When present it IS the
-    // explanation — the separate layer lookup stays disabled, exactly
-    // like the embedded-text rule above.
-    val structuredContent = remember(question.id, question.summary, question.whyCorrect, question.whyWrong) {
-        explanationContentOf(question.summary, question.whyCorrect, question.whyWrong)
-    }
-    val explanationState = rememberExplanationState(
-        qLookupKey,
-        enabled = question.explanation.isNullOrBlank() && structuredContent == null
-    )
-    // Crash fix 1.2.75 (Bug 1): a null element injected by Moshi
-    // into the options list would crash the option row's Text()
-    // — sanitize once here so every QuestionCard caller (quiz,
-    // mistakes bank) is covered. Indices are preserved (null ->
-    // ""), so the positional correctIndices stay aligned.
-    val safeOptions = remember(options) { safeOptionTexts(options) }
+    val derived = rememberQuestionCardDerived(question, options)
     // 1.2.100: answer feedback in the shared card — wrong answer
     // vibrates lightly (always, no switch), correct answer bursts
     // maroon/gold confetti. «اختبر نفسك»/exam sittings reveal
@@ -463,7 +479,7 @@ fun QuestionCard(
                     data = QuestionCardBodyData(
                         questionNumber = questionNumber,
                         question = question,
-                        options = safeOptions,
+                        options = derived.safeOptions,
                         selectedOption = selectedOption,
                         correctIndices = correctIndices,
                         isAnswered = isAnswered,
@@ -473,8 +489,8 @@ fun QuestionCard(
                         subjectLabel = subjectLabel,
                         enrichment = enrichment,
                         conceptUnitId = conceptUnitId,
-                        structuredContent = structuredContent,
-                        explanationState = explanationState,
+                        structuredContent = derived.structuredContent,
+                        explanationState = derived.explanationState,
                         girl = girl,
                         dark = dark,
                         figureRepo = figureRepo,
