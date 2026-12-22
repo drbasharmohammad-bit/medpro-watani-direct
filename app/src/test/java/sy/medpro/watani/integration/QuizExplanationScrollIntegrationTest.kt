@@ -76,11 +76,11 @@ class QuizExplanationScrollIntegrationTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
 
-        // Scroll to the last question (lazy index: header = 0,
-        // questions = 1..8), then back to question 1.
+        // Scroll to the last question (lazy index: questions =
+        // 0..7 since 1.2.100, no header item), then back to Q1.
         composeRule.onNode(hasScrollAction()).performScrollToIndex(LAST_INDEX)
         composeRule.waitForIdle()
-        composeRule.onNode(hasScrollAction()).performScrollToIndex(1)
+        composeRule.onNode(hasScrollAction()).performScrollToIndex(0)
         composeRule.waitForIdle()
 
         // The explanation must STILL be open — no second tap.
@@ -103,7 +103,7 @@ class QuizExplanationScrollIntegrationTest {
 
     private companion object {
         const val WAIT_MS = 15_000L
-        const val LAST_INDEX = 8
+        const val LAST_INDEX = 7
         const val EXPLANATION1 = "شرح التمرير المثبت رقم 1"
 
         val QUESTIONS: List<QuestionDto> = (1..8).map { n ->

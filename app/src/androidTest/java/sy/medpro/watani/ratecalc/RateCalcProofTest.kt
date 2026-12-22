@@ -6,7 +6,11 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -79,7 +83,8 @@ class RateCalcProofTest {
         shoot("ratecalc_3_required.png")
 
         composeRule.onNodeWithText("الاختصاصات").performClick()
-        composeRule.onNodeWithText("ابحث باسم الاختصاص").assertExists()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("ابحث باسم الاختصاص"))
+        composeRule.onNodeWithText("ابحث باسم الاختصاص").assertIsDisplayed()
         shoot("ratecalc_4_specialties.png")
     }
 }
