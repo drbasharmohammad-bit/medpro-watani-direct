@@ -128,9 +128,15 @@ class Release1299ProofTest {
         // نعيدها لهذا الاختبار حتى تظهر الحركة الاحتفالية
         // باللقطة، ثم نرجعها كما كانت.
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        // نقرأ خرج الأمر حتى ينتهي فعلاً قبل المتابعة.
         automation.executeShellCommand(
-            "settings put global animator_duration_scale 1.0"
-        ).close()
+            "settings put global animator_duration_scale 1.0; " +
+                "settings get global animator_duration_scale"
+        ).let { fd ->
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)
+                .readBytes()
+        }
+        Thread.sleep(400)
         val questions = listOf(
             proofQuestion("PROOF-1299-Q1", "في اختبارات السمع، أيّ مما يلي صحيح؟", correct = 0),
             proofQuestion("PROOF-1299-Q2", "أيّ مما يلي صحيح في اختبار ويبر؟", correct = 1)
@@ -171,7 +177,10 @@ class Release1299ProofTest {
 
         automation.executeShellCommand(
             "settings put global animator_duration_scale 0.0"
-        ).close()
+        ).let { fd ->
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)
+                .readBytes()
+        }
     }
 
 
