@@ -86,7 +86,7 @@ class Release1295ProofTest {
 
     private fun pinchTimed(label: String) {
         val start = System.nanoTime()
-        composeRule.onNodeWithContentDescription("هامش الكتابة حول الصفحة")
+        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
             .performTouchInput {
                 pinch(
                     Offset(width * 0.4f, height * 0.5f),
@@ -118,13 +118,13 @@ class Release1295ProofTest {
         // Fullscreen in READING: bars + reading toolbar hidden.
         composeRule.onNodeWithText("⛶ ملء الشاشة").performClick()
         composeRule.onNodeWithText("خروج من ملء الشاشة").assertIsDisplayed()
-        composeRule.onNodeWithText("✎ تعديل").assertDoesNotExist()
+        composeRule.onNodeWithText("✎ داشبورد").assertDoesNotExist()
         composeRule.onNodeWithText("داشبورد").assertDoesNotExist()
         shoot("1295_3_reader_reading_fullscreen.png")
         composeRule.onNodeWithText("خروج من ملء الشاشة").performClick()
-        composeRule.onNodeWithText("✎ تعديل").assertIsDisplayed()
+        composeRule.onNodeWithText("✎ داشبورد").assertIsDisplayed()
         // Fullscreen in EDITING: edit toolbar hidden too.
-        composeRule.onNodeWithText("✎ تعديل").performClick()
+        composeRule.onNodeWithText("✎ داشبورد").performClick()
         composeRule.onNodeWithText("⛶ ملء الشاشة").performScrollTo()
             .assertIsDisplayed()
         pinchTimed("editing")

@@ -356,11 +356,11 @@ class Release1293ProofTest {
         composeRule.waitForIdle()
         // Reading is the first surface: dotted dashboard, small
         // edge bar (edit / text-select / classic), side nav.
-        composeRule.onNodeWithText("✎ تعديل").assertIsDisplayed()
+        composeRule.onNodeWithText("✎ داشبورد").assertIsDisplayed()
         composeRule.onNodeWithText("تظليل نص").assertIsDisplayed()
-        composeRule.onNodeWithText("أدوات القراءة").assertIsDisplayed()
+        composeRule.onNodeWithText("⛶ ملء الشاشة").assertIsDisplayed()
         shoot("1293_11a_dashboard_reading_first.png")
-        composeRule.onNodeWithText("✎ تعديل").performClick()
+        composeRule.onNodeWithText("✎ داشبورد").performClick()
         composeRule.onNodeWithText("قلم").assertIsDisplayed()
         composeRule.onNodeWithText("رصاص").performScrollTo()
             .assertIsDisplayed()
@@ -368,26 +368,26 @@ class Release1293ProofTest {
             .assertIsDisplayed()
         composeRule.onNodeWithText("💾 حفظ التعديلات").performScrollTo()
             .assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("الصفحة التالية كبيرة")
+        composeRule.onNodeWithContentDescription("الصفحة التالية عمودياً")
             .assertIsDisplayed()
         composeRule.onNodeWithText("إخفاء إجابة").performScrollTo()
             .assertIsDisplayed()
         shoot("1293_11_dashboard_dotted_pens.png")
         // Reader audit paths: draw with pen, draw with pencil,
         // pan with the hand, undo, save, turn the page.
-        composeRule.onNodeWithContentDescription("هامش الكتابة حول الصفحة")
+        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
             .performTouchInput {
                 swipe(Offset(width * 0.3f, height * 0.4f),
                     Offset(width * 0.7f, height * 0.45f), 300)
             }
         composeRule.onNodeWithText("رصاص").performScrollTo().performClick()
-        composeRule.onNodeWithContentDescription("هامش الكتابة حول الصفحة")
+        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
             .performTouchInput {
                 swipe(Offset(width * 0.3f, height * 0.55f),
                     Offset(width * 0.65f, height * 0.6f), 300)
             }
         composeRule.onNodeWithText("يد").performScrollTo().performClick()
-        composeRule.onNodeWithContentDescription("هامش الكتابة حول الصفحة")
+        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
             .performTouchInput {
                 swipe(Offset(width * 0.5f, height * 0.5f),
                     Offset(width * 0.35f, height * 0.42f), 300)
@@ -396,7 +396,7 @@ class Release1293ProofTest {
         composeRule.onNodeWithText("تراجع").performScrollTo().performClick()
         composeRule.onNodeWithText("💾 حفظ التعديلات").performScrollTo()
             .performClick()
-        composeRule.onNodeWithContentDescription("الصفحة التالية كبيرة")
+        composeRule.onNodeWithContentDescription("الصفحة التالية عمودياً")
             .performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("صفحة 2 من 3", substring = true)
@@ -409,7 +409,7 @@ class Release1293ProofTest {
             .assertIsDisplayed()
         composeRule.onNodeWithText("تحديد").performScrollTo()
             .performClick()
-        composeRule.onNodeWithContentDescription("هامش الكتابة حول الصفحة")
+        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
             .performTouchInput {
                 swipe(Offset(width * 0.2f, height * 0.3f),
                     Offset(width * 0.8f, height * 0.7f), 300)
@@ -422,7 +422,7 @@ class Release1293ProofTest {
         val panAt = System.currentTimeMillis()
         repeat(3) {
             composeRule.onNodeWithContentDescription(
-                "هامش الكتابة حول الصفحة"
+                "سطح الصفحة والداشبورد"
             ).performTouchInput {
                 swipe(Offset(width * 0.6f, height * 0.6f),
                     Offset(width * 0.4f, height * 0.45f), 200)
@@ -432,7 +432,7 @@ class Release1293ProofTest {
         println("READER_PAN_ELAPSED_MS=" + panElapsed)
         assertTrue("reader pan took ${panElapsed}ms", panElapsed < 5000)
         val pinchAt = System.currentTimeMillis()
-        composeRule.onNodeWithContentDescription("هامش الكتابة حول الصفحة")
+        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
             .performTouchInput {
                 pinch(
                     Offset(width * 0.4f, height * 0.5f),

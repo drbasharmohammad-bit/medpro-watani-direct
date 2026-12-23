@@ -111,7 +111,7 @@ class PdfDashboardGestureTest {
     }
 
     @Test
-    fun fitPageFillsScreenAndSwipeTurnsAndHideClips() {
+    fun fitPageFillsScreenVerticalFlipMarginsAndHideClips() {
         // Portrait A4-ish: width-limited, fills 100% width.
         val port = DashGestureMath.basePageRect(1080f, 2400f, 1.414f)
         assertEquals(1080f, port[2], 0.01f)
@@ -124,12 +124,18 @@ class PdfDashboardGestureTest {
         // Min zoom is fit: pinch-out can never shrink the page
         // into a void again.
         assertEquals(1f, DashGestureMath.MIN_SCALE, 0.001f)
-        // Swipe: Arabic flow, fit zoom only, dominant horizontal.
-        assertEquals(1, DashGestureMath.swipeTurn(300f, 20f, 1f))
-        assertEquals(-1, DashGestureMath.swipeTurn(-300f, 20f, 1f))
-        assertEquals(0, DashGestureMath.swipeTurn(300f, 20f, 2f))
-        assertEquals(0, DashGestureMath.swipeTurn(60f, 10f, 1f))
-        assertEquals(0, DashGestureMath.swipeTurn(200f, 300f, 1f))
+        // 1.2.101: flipping is vertical only, fit zoom only.
+        assertEquals(1, DashGestureMath.verticalFlipTurn(20f, -300f, 1f))
+        assertEquals(-1, DashGestureMath.verticalFlipTurn(20f, 300f, 1f))
+        assertEquals(0, DashGestureMath.verticalFlipTurn(20f, -300f, 2f))
+        assertEquals(0, DashGestureMath.verticalFlipTurn(10f, -60f, 1f))
+        assertEquals(0, DashGestureMath.verticalFlipTurn(300f, -200f, 1f))
+        // Dashboard activation expands dotted margins around
+        // the page; off = page fills the screen (above).
+        val dash = DashGestureMath.basePageRect(1080f, 2400f, 1.414f, 0.075f)
+        assertTrue(dash[0] > 70f)
+        assertTrue(dash[2] < 1080f * 0.87f)
+        assertTrue(dash[1] > port[1])
         // Hide bar drawn in the margin clips to the page (no
         // stray red block beside it); fully outside = empty.
         val margin = DashStroke(

@@ -144,18 +144,18 @@ class Release1289ProofTest {
             }
         }
         composeRule.waitUntil(timeoutMillis = 60_000) {
-            composeRule.onAllNodes(hasText("✎ تعديل", substring = true))
+            composeRule.onAllNodes(hasText("✎ داشبورد", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("✎ تعديل", substring = true)
+        composeRule.onNodeWithText("✎ داشبورد", substring = true)
             .assertIsDisplayed()
         shoot("1289_1_read_mode.png")
 
-        composeRule.onNodeWithText("✎ تعديل", substring = true)
+        composeRule.onNodeWithText("✎ داشبورد", substring = true)
             .performClick()
         composeRule.waitUntil(timeoutMillis = 30_000) {
             composeRule.onAllNodesWithContentDescription(
-                "هامش الكتابة حول الصفحة", substring = true
+                "سطح الصفحة والداشبورد", substring = true
             ).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("قلم").assertIsDisplayed()
@@ -272,7 +272,7 @@ class Release1289ProofTest {
             }
         }
         composeRule.waitUntil(timeoutMillis = 60_000) {
-            composeRule.onAllNodes(hasText("✎ تعديل", substring = true))
+            composeRule.onAllNodes(hasText("✎ داشبورد", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
         shoot("1289_4_external_pdf.png")

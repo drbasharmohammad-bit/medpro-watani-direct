@@ -28,7 +28,12 @@ internal object DashGestureMath {
      * the page fills the width (small side margin only) so the
      * book content is large; the wide writing margin is reached
      * by panning / zooming out, never by shrinking the page. */
-    fun basePageRect(canvasW: Float, canvasH: Float, aspect: Float): FloatArray {
+    fun basePageRect(
+        canvasW: Float,
+        canvasH: Float,
+        aspect: Float,
+        marginFrac: Float = 0f
+    ): FloatArray {
         val safeAspect = if (aspect > 0f) aspect else 1.414f
         // 1.2.96 (owner photo: small page in a void, fullscreen
         // landscape): fit-page contain at 100% of the limiting
@@ -36,10 +41,13 @@ internal object DashGestureMath {
         // viewers: fit page / fit width, min zoom = fit). No
         // 86% cap, no top offset, no shrink for bars: bars are
         // thin overlays, the page owns the screen.
-        var pageW = canvasW
+        val margin = marginFrac.coerceIn(0f, 0.2f)
+        val availW = canvasW * (1f - 2f * margin)
+        val availH = canvasH * (1f - 2f * margin)
+        var pageW = availW
         var pageH = pageW * safeAspect
-        if (pageH > canvasH) {
-            pageH = canvasH
+        if (pageH > availH) {
+            pageH = availH
             pageW = pageH / safeAspect
         }
         return floatArrayOf(
@@ -47,15 +55,15 @@ internal object DashGestureMath {
         )
     }
 
-    /** Horizontal swipe page-turn decision (fullscreen/reading):
-     * a dominant horizontal drag at fit zoom turns the page —
-     * +1 next (Arabic book flow: swipe right), -1 previous,
-     * 0 = pan/tap, not a turn. */
-    fun swipeTurn(dx: Float, dy: Float, scale: Float): Int = when {
+    /** Vertical flipping is the only page-turn direction
+     * (1.2.101): a dominant vertical drag at fit zoom flips —
+     * up = next, down = previous. The pager owns the gesture;
+     * this pure decision documents/tests the contract. */
+    fun verticalFlipTurn(dx: Float, dy: Float, scale: Float): Int = when {
         scale > 1.05f -> 0
-        kotlin.math.abs(dx) < 120f -> 0
-        kotlin.math.abs(dx) < kotlin.math.abs(dy) * 1.6f -> 0
-        dx > 0f -> 1 // Arabic book: swipe right = next
+        kotlin.math.abs(dy) < 120f -> 0
+        kotlin.math.abs(dy) < kotlin.math.abs(dx) * 1.6f -> 0
+        dy < 0f -> 1
         else -> -1
     }
 
@@ -125,9 +133,10 @@ internal object DashGestureMath {
         t: DashTransform,
         canvasW: Float,
         canvasH: Float,
-        aspect: Float
+        aspect: Float,
+        marginFrac: Float = 0f
     ): DashTransform {
-        val base = basePageRect(canvasW, canvasH, aspect)
+        val base = basePageRect(canvasW, canvasH, aspect, marginFrac)
         val rect = transformedRect(base, t)
         val keep = KEEP_VISIBLE_PX
         val dx = when {

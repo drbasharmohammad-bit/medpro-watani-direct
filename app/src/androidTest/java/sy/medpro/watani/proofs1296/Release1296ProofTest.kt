@@ -102,7 +102,7 @@ class Release1296ProofTest {
         shoot("1296_1_reader_portrait_fit.png")
         // Pinch timing, reading mode.
         val start = System.nanoTime()
-        composeRule.onNodeWithContentDescription("هامش الكتابة حول الصفحة")
+        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
             .performTouchInput {
                 pinch(
                     Offset(width * 0.4f, height * 0.5f),
@@ -126,9 +126,9 @@ class Release1296ProofTest {
             .performClick()
         composeRule.onNodeWithText("2 / $total").assertIsDisplayed()
         shoot("1296_3_fullscreen_next_page.png")
-        // Swipe right (Arabic flow) turns to the next page too.
-        composeRule.onNodeWithContentDescription("هامش الكتابة حول الصفحة")
-            .performTouchInput { swipeRight() }
+        // Swipe up (vertical flipping) turns to the next page too.
+        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
+            .performTouchInput { swipeUp() }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("3 / $total").assertIsDisplayed()
         shoot("1296_4_fullscreen_swipe_next.png")
@@ -159,7 +159,7 @@ class Release1296ProofTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("⛶ ملء الشاشة").performClick()
         composeRule.onNodeWithText("خروج من ملء الشاشة").performClick()
-        composeRule.onNodeWithText("✎ تعديل").assertIsDisplayed()
+        composeRule.onNodeWithText("✎ داشبورد").assertIsDisplayed()
         renderer.close()
     }
 }

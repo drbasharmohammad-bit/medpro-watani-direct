@@ -9,6 +9,10 @@ package sy.medpro.watani.ui.library
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,18 +59,11 @@ import sy.medpro.watani.ui.theme.ThmanyahFontFamily
 import java.io.File
 
 /**
- * وضع تعديل الكتاب كله (1.2.90) بنموذج تطبيقات الملاحظات
- * الحقيقية (GoodNotes/Kilonotes): طبقة عرض/تحويل واحدة تملك
- * التكبير والتحريك، وطبقة حبر واحدة فوقها بإحداثيات صفحة،
- * ومستهلك لمس واحد فقط — إصبع واحد للأداة، إصبعان للتحريك
- * والتكبير أثناء التحرير، ولمسة الإصبع الثاني تلغي الضربة
- * الجارية. الصفحة كبيرة تملأ الشاشة ومحتواها الحقيقي ظاهر
- * دائماً: السطح يرسم صفحته بنفسه عبر [renderPageFast]/[renderPageFull] ولا يعتمد
- * على كاش القراءة (سبب الصفحة البيضاء بـ1.2.89: دخول التعديل
- * فكّ مؤثر إخلاء الكاش فأتلف صور الصفحات وبقيت صفحة بيضاء).
- * شريط أدوات صغير عائم واحد، وزر «تم — قراءة» واضح يحفظ
- * ويخرج بلا إلغاء وبلا فقدان حبر، وتنقل بين الصفحات داخل
- * التحرير نفسه.
+ * قارئ PDF الوحيد (1.2.101، أمر المالك): وضع القراءة القديم
+ * محذوف نهائياً. التقليب عمودي دائماً بصفحة صفحة، وزر
+ * «داشبورد» وضع تفعيلي فقط: يظهر الحواف المنقطة الموسعة
+ * وأدوات الكتابة، وإيقافه يرجع صفحة نظيفة تملأ الشاشة مع
+ * بقاء التقليب العمودي والتكبير بإصبعين وتظليل الكلمة.
  */
 
 private val DashPaper = Color(0xFFFBF6EC)
@@ -112,7 +109,6 @@ internal fun PdfDashboardEditSurface(
     renderPageFull: suspend (Int) -> Bitmap?,
     notesFor: (Int) -> List<String>,
     onClose: (Int) -> Unit,
-    onOpenClassic: (Int) -> Unit = {},
     onTextSelect: (Int, DashPoint, DashPoint) -> Unit = { _, _, _ -> },
     onTapPage: (Int, DashPoint) -> Unit = { _, _ -> },
     onPageChange: (Int) -> Unit = {},
@@ -124,30 +120,40 @@ internal fun PdfDashboardEditSurface(
     val state = remember(pdfFile.absolutePath) {
         DashEditState().also { it.tool = DashTool.HAND }
     }
-    // One surface, two modes: READING is the first thing the
-    // student sees (dotted dashboard, side page buttons, pinch/
-    // pan, tap-a-word highlight); EDIT swaps only the toolbar.
-    var editing by remember(pdfFile.absolutePath) { mutableStateOf(false) }
-    // 1.2.95 true fullscreen (owner's order): hides the top
-    // bar, side page buttons and the reading/edit toolbar in
-    // BOTH modes; only a thin exit chip stays. The app scaffold
-    // and system bars are already hidden for the reader's whole
-    // lifetime by PdfViewerScreen.
+    // 1.2.101: one vertical-flipping surface. The dashboard
+    // is an activation toggle (dotted expanded margins +
+    // writing), never a separate reading mode.
+    var dashboardActive by remember(pdfFile.absolutePath) { mutableStateOf(false) }
     var fullscreen by remember(pdfFile.absolutePath) { mutableStateOf(false) }
-    var page by remember(pdfFile.absolutePath) {
-        mutableStateOf(initialPage.coerceIn(0, (totalPages - 1).coerceAtLeast(0)))
+    val safeTotal = totalPages.coerceAtLeast(1)
+    val pagerState = rememberPagerState(
+        initialPage = initialPage.coerceIn(0, safeTotal - 1)
+    ) { safeTotal }
+    val page = pagerState.currentPage
+    val bitmaps = remember(pdfFile.absolutePath) {
+        mutableStateMapOf<Int, Bitmap>().apply {
+            initialBitmap?.takeIf { !it.isRecycled }?.let {
+                put(initialPage.coerceIn(0, safeTotal - 1), it)
+            }
+        }
     }
-    var pageBitmap by remember(pdfFile.absolutePath) {
-        mutableStateOf(initialBitmap)
+    val renderFailedPages = remember(pdfFile.absolutePath) {
+        mutableStateMapOf<Int, Boolean>()
     }
-    var renderFailed by remember(pdfFile.absolutePath) { mutableStateOf(false) }
-    var renderAttempt by remember(pdfFile.absolutePath) { mutableStateOf(0) }
+    val renderAttempts = remember(pdfFile.absolutePath) {
+        mutableStateMapOf<Int, Int>()
+    }
+    val marginFrac by animateFloatAsState(
+        targetValue = if (dashboardActive) 0.075f else 0f,
+        animationSpec = tween(260),
+        label = "dashboardMargins"
+    )
 
     BackHandler {
         if (fullscreen) {
             fullscreen = false
-        } else if (editing) {
-            editing = false
+        } else if (dashboardActive) {
+            dashboardActive = false
             state.tool = DashTool.HAND
         } else {
             onClose(page)
@@ -161,60 +167,27 @@ internal fun PdfDashboardEditSurface(
         }
     }
 
-    // The edit surface renders its OWN page bitmap through the
-    // reader's bounded pipeline — content is always the real
-    // page, never a recycled reading-cache bitmap.
-    LaunchedEffect(pdfFile.absolutePath, page, renderAttempt) {
-        renderFailed = false
-        // Two stages like reading: the fast paint lands first so
-        // the real page is visible at once, then the full render
-        // swaps in sharper — never a blank page while waiting.
-        val targetPage = page
-        val fast = try {
-            renderPageFast(targetPage)
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
-        if (targetPage != page) return@LaunchedEffect
-        if (fast != null && !fast.isRecycled) {
-            onPagePainted()
-            val old = pageBitmap
-            pageBitmap = fast
-            recycleOwned(old, fast, initialBitmap)
-        }
-        val full = try {
-            renderPageFull(targetPage)
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
-        if (targetPage != page) return@LaunchedEffect
-        if (full != null && !full.isRecycled) {
-            val old = pageBitmap
-            pageBitmap = full
-            recycleOwned(old, full, initialBitmap)
-        } else if (pageBitmap == null) {
-            renderFailed = true
-        }
-    }
-    DisposableEffect(pdfFile.absolutePath) {
-        onDispose {
-            pageBitmap?.let {
+    // Settled page = the page the student is on: report it,
+    // reset zoom for the new page, and bound bitmap memory to
+    // the neighbourhood (vertical flipping renders neighbours).
+    LaunchedEffect(pagerState.settledPage) {
+        val settled = pagerState.settledPage
+        state.live = null
+        state.transform = DashTransform()
+        onPageChange(settled)
+        val far = bitmaps.keys.filter { kotlin.math.abs(it - settled) > 2 }
+        far.forEach { pg ->
+            bitmaps.remove(pg)?.let {
                 if (it !== initialBitmap && !it.isRecycled) it.recycle()
             }
         }
     }
-
-    // Ink for the current page, loaded once per page per session.
-    LaunchedEffect(state.fingerprint, page) {
-        val fp = state.fingerprint ?: return@LaunchedEffect
-        if (state.strokesByPage[page] == null) {
-            state.strokesByPage[page] = withContext(Dispatchers.IO) {
-                PdfDashboardStore.load(context, fp, page)
+    DisposableEffect(pdfFile.absolutePath) {
+        onDispose {
+            bitmaps.values.forEach {
+                if (it !== initialBitmap && !it.isRecycled) it.recycle()
             }
+            bitmaps.clear()
         }
     }
 
@@ -232,26 +205,22 @@ internal fun PdfDashboardEditSurface(
         }
     }
 
-    fun commit(next: List<DashStroke>) {
-        state.undoByPage[page] =
-            state.undoByPage[page].orEmpty() + listOf(state.strokesByPage[page].orEmpty())
-        state.redoByPage[page] = emptyList()
-        state.strokesByPage[page] = next
-        autosave(page)
+    fun commit(forPage: Int, next: List<DashStroke>) {
+        state.undoByPage[forPage] =
+            state.undoByPage[forPage].orEmpty() +
+            listOf(state.strokesByPage[forPage].orEmpty())
+        state.redoByPage[forPage] = emptyList()
+        state.strokesByPage[forPage] = next
+        autosave(forPage)
     }
 
     fun goToPage(target: Int) {
-        val clamped = target.coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+        val clamped = target.coerceIn(0, safeTotal - 1)
         if (clamped != page) {
             autosave(page)
-            pageBitmap?.let {
-                if (it !== initialBitmap && !it.isRecycled) it.recycle()
-            }
-            pageBitmap = null
             state.live = null
             state.transform = DashTransform()
-            page = clamped
-            onPageChange(clamped)
+            scope.launch { pagerState.animateScrollToPage(clamped) }
         }
     }
 
@@ -271,62 +240,62 @@ internal fun PdfDashboardEditSurface(
                 contentDescription = "داشبورد تعديل الصفحة $PDF_DASHBOARD_MARKER"
             }
     ) {
-        DashCanvas(
-            state = state,
-            strokes = state.strokesByPage[page].orEmpty(),
-            pageBitmap = pageBitmap,
-            pageAspect = pageAspectFor(page),
-            onCommit = ::commit,
-            onLiveStrokes = { next -> state.strokesByPage[page] = next },
-            reading = !editing,
-            textHighlightRects = textHighlightRectsFor(page),
-            onTextSelect = { s, e -> onTextSelect(page, s, e) },
-            onTapPage = { p -> onTapPage(page, p) },
-            onSwipeTurn = { dir -> goToPage(page + dir) },
-            onEraseDone = { before ->
-                state.undoByPage[page] =
-                    state.undoByPage[page].orEmpty() + listOf(before)
-                state.redoByPage[page] = emptyList()
-                autosave(page)
-            }
-        )
-        if (pageBitmap == null && !renderFailed) {
-            CircularProgressIndicator(
-                color = MaroonPrimary,
-                modifier = Modifier.align(Alignment.Center)
+        VerticalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize()
+                .semantics { contentDescription = "تقليب عمودي بين الصفحات" },
+            beyondViewportPageCount = 1,
+            // Hand flips vertically; writing/text-select own
+            // the finger, zoomed hand pans. Buttons always flip.
+            userScrollEnabled = state.tool == DashTool.HAND &&
+                state.transform.scale <= 1.05f
+        ) { pg ->
+            DashboardPage(
+                page = pg,
+                state = state,
+                dashboardActive = dashboardActive,
+                marginFrac = marginFrac,
+                isCurrent = pg == page,
+                bitmap = bitmaps[pg],
+                renderFailed = renderFailedPages[pg] == true,
+                renderAttempt = renderAttempts[pg] ?: 0,
+                pageAspect = pageAspectFor(pg),
+                textHighlightRects = textHighlightRectsFor(pg),
+                fingerprint = state.fingerprint,
+                pdfFile = pdfFile,
+                renderPageFast = renderPageFast,
+                renderPageFull = renderPageFull,
+                onBitmap = { bmp ->
+                    val old = bitmaps[pg]
+                    bitmaps[pg] = bmp
+                    recycleOwned(old, bmp, initialBitmap)
+                    renderFailedPages[pg] = false
+                    if (pg == page) onPagePainted()
+                },
+                onRenderFailed = { renderFailedPages[pg] = true },
+                onRetry = { renderAttempts[pg] = (renderAttempts[pg] ?: 0) + 1 },
+                onCommit = { next -> commit(pg, next) },
+                onLiveStrokes = { next -> state.strokesByPage[pg] = next },
+                onEraseDone = { before ->
+                    state.undoByPage[pg] =
+                        state.undoByPage[pg].orEmpty() + listOf(before)
+                    state.redoByPage[pg] = emptyList()
+                    autosave(pg)
+                },
+                onTextSelect = { a, b -> onTextSelect(pg, a, b) },
+                onTapPage = { point -> onTapPage(pg, point) }
             )
-        }
-        if (renderFailed) {
-            Column(
-                Modifier.align(Alignment.Center).padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    "تعذّر رسم هذه الصفحة",
-                    fontFamily = ThmanyahFontFamily, fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold, color = MaroonPrimary
-                )
-                Text(
-                    "إعادة المحاولة",
-                    Modifier.clip(RoundedCornerShape(50)).background(MaroonPrimary)
-                        .clickable { renderAttempt++ }
-                        .padding(horizontal = 20.dp, vertical = 9.dp),
-                    fontFamily = ThmanyahFontFamily, fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold, color = Color.White
-                )
-            }
         }
         if (!fullscreen) DashTopBar(
             title = title,
             page = page,
             totalPages = totalPages,
             state = state,
-            editing = editing,
+            dashboardActive = dashboardActive,
             onDone = {
-                if (editing) {
+                if (dashboardActive) {
                     autosave(page)
-                    editing = false
+                    dashboardActive = false
                     state.tool = DashTool.HAND
                 } else {
                     onClose(page)
@@ -338,13 +307,13 @@ internal fun PdfDashboardEditSurface(
         // Big side page buttons (1.2.93): page turning without
         // hunting the small top arrows.
         if (!fullscreen) DashSideNavButton(
-            label = "›", description = "الصفحة السابقة كبيرة",
+            label = "↑", description = "الصفحة السابقة عمودياً",
             enabled = page > 0,
             modifier = Modifier.align(Alignment.CenterStart)
                 .padding(start = 6.dp)
         ) { goToPage(page - 1) }
         if (!fullscreen) DashSideNavButton(
-            label = "‹", description = "الصفحة التالية كبيرة",
+            label = "↓", description = "الصفحة التالية عمودياً",
             enabled = page < totalPages - 1,
             modifier = Modifier.align(Alignment.CenterEnd)
                 .padding(end = 6.dp)
@@ -384,24 +353,24 @@ internal fun PdfDashboardEditSurface(
                 )
             }
             DashSideNavButton(
-                label = "›", description = "الصفحة السابقة بملء الشاشة",
+                label = "↑", description = "الصفحة السابقة بملء الشاشة",
                 enabled = page > 0,
                 modifier = Modifier.align(Alignment.CenterStart)
                     .padding(start = 6.dp)
             ) { goToPage(page - 1) }
             DashSideNavButton(
-                label = "‹", description = "الصفحة التالية بملء الشاشة",
+                label = "↓", description = "الصفحة التالية بملء الشاشة",
                 enabled = page < totalPages - 1,
                 modifier = Modifier.align(Alignment.CenterEnd)
                     .padding(end = 6.dp)
             ) { goToPage(page + 1) }
-        } else if (!editing) {
+        } else if (!dashboardActive) {
             DashReadingBar(
                 selecting = state.tool == DashTool.TEXT_SELECT,
                 modifier = Modifier.align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(horizontal = 10.dp, vertical = 6.dp),
-                onEdit = { editing = true; state.tool = DashTool.PEN },
+                onDashboard = { dashboardActive = true; state.tool = DashTool.PEN },
                 onToggleSelect = {
                     state.tool = if (state.tool == DashTool.TEXT_SELECT) {
                         DashTool.HAND
@@ -409,7 +378,6 @@ internal fun PdfDashboardEditSurface(
                         DashTool.TEXT_SELECT
                     }
                 },
-                onClassic = { onOpenClassic(page) },
                 onFullscreen = { state.transform = DashTransform(); fullscreen = true }
             )
         } else DashFloatingToolbar(
@@ -487,13 +455,123 @@ internal fun PdfDashboardEditSurface(
     }
 }
 
+
+@Composable
+@Suppress("LongParameterList")
+private fun DashboardPage(
+    page: Int,
+    state: DashEditState,
+    dashboardActive: Boolean,
+    marginFrac: Float,
+    isCurrent: Boolean,
+    bitmap: Bitmap?,
+    renderFailed: Boolean,
+    renderAttempt: Int,
+    pageAspect: Float,
+    textHighlightRects: List<sy.medpro.watani.data.WordBox>,
+    fingerprint: String?,
+    pdfFile: File,
+    renderPageFast: suspend (Int) -> Bitmap?,
+    renderPageFull: suspend (Int) -> Bitmap?,
+    onBitmap: (Bitmap) -> Unit,
+    onRenderFailed: () -> Unit,
+    onRetry: () -> Unit,
+    onCommit: (List<DashStroke>) -> Unit,
+    onLiveStrokes: (List<DashStroke>) -> Unit,
+    onEraseDone: (List<DashStroke>) -> Unit,
+    onTextSelect: (DashPoint, DashPoint) -> Unit,
+    onTapPage: (DashPoint) -> Unit
+) {
+    val context = LocalContext.current
+    LaunchedEffect(pdfFile.absolutePath, page, renderAttempt, isCurrent) {
+        val fast = try {
+            renderPageFast(page)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        var gotBitmap = bitmap != null
+        if (fast != null && !fast.isRecycled) {
+            onBitmap(fast)
+            gotBitmap = true
+        }
+        if (!isCurrent) return@LaunchedEffect
+        val full = try {
+            renderPageFull(page)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        if (full != null && !full.isRecycled) {
+            onBitmap(full)
+        } else if (!gotBitmap) {
+            onRenderFailed()
+        }
+    }
+    LaunchedEffect(fingerprint, page) {
+        val fp = fingerprint ?: return@LaunchedEffect
+        if (state.strokesByPage[page] == null) {
+            state.strokesByPage[page] = withContext(Dispatchers.IO) {
+                PdfDashboardStore.load(context, fp, page)
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        DashCanvas(
+            state = state,
+            strokes = state.strokesByPage[page].orEmpty(),
+            pageBitmap = bitmap,
+            pageAspect = pageAspect,
+            onCommit = onCommit,
+            onLiveStrokes = onLiveStrokes,
+            onEraseDone = onEraseDone,
+            reading = !dashboardActive,
+            dashboardActive = dashboardActive,
+            marginFrac = marginFrac,
+            showLive = isCurrent,
+            textHighlightRects = textHighlightRects,
+            onTextSelect = onTextSelect,
+            onTapPage = onTapPage
+        )
+        if (bitmap == null && !renderFailed) {
+            CircularProgressIndicator(
+                color = MaroonPrimary,
+                modifier = Modifier.align(Alignment.Center)
+            )
+        }
+        if (renderFailed) {
+            Column(
+                Modifier.align(Alignment.Center).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    "تعذّر رسم هذه الصفحة",
+                    fontFamily = ThmanyahFontFamily, fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold, color = MaroonPrimary
+                )
+                Text(
+                    "إعادة المحاولة",
+                    Modifier.clip(RoundedCornerShape(50)).background(MaroonPrimary)
+                        .clickable { onRetry() }
+                        .padding(horizontal = 20.dp, vertical = 9.dp),
+                    fontFamily = ThmanyahFontFamily, fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold, color = Color.White
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun DashTopBar(
     title: String,
     page: Int,
     totalPages: Int,
     state: DashEditState,
-    editing: Boolean = true,
+    dashboardActive: Boolean = false,
     onDone: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit
@@ -512,12 +590,12 @@ private fun DashTopBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            if (editing) "✓ تم — قراءة" else "رجوع",
+            if (dashboardActive) "✓ إيقاف الداشبورد" else "رجوع",
             Modifier.clip(RoundedCornerShape(50)).background(MaroonPrimary)
                 .border(1.dp, GoldAccent, RoundedCornerShape(50))
                 .clickable { onDone() }
                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                .semantics { contentDescription = "تم الخروج من التحرير إلى القراءة" },
+                .semantics { contentDescription = "إيقاف الداشبورد" },
             fontFamily = ThmanyahFontFamily, fontSize = 14.sp,
             fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1
         )
@@ -541,10 +619,10 @@ private fun DashTopBar(
             )
             Text(
                 "صفحة ${page + 1} من $totalPages — " +
-                    (if (editing) {
-                        "إصبع للكتابة وإصبعان للتحريك والتكبير"
+                    (if (dashboardActive) {
+                        "الداشبورد مفعّل: إصبع للكتابة وإصبعان للتحريك والتكبير"
                     } else {
-                        "إصبعان للتقريب والتحريك، واضغط كلمة لتظليلها"
+                        "مرّر عمودياً للتقليب، وإصبعان للتقريب، واضغط كلمة لتظليلها"
                     }) +
                     if (scalePct != 100) {
                         " — $scalePct٪"
@@ -555,8 +633,8 @@ private fun DashTopBar(
                 color = MaroonPrimary.copy(alpha = 0.7f), maxLines = 1
             )
         }
-        DashNavButton("›", "الصفحة السابقة", onPrev)
-        DashNavButton("‹", "الصفحة التالية", onNext)
+        DashNavButton("↑", "الصفحة السابقة", onPrev)
+        DashNavButton("↓", "الصفحة التالية", onNext)
     }
 }
 
@@ -599,15 +677,14 @@ private fun DashSideNavButton(
     )
 }
 
-/** Small edge toolbar for reading: edit, text-select, classic
+/** Small edge toolbar: dashboard activation, text-select,
  * tools. Never a floating button over the page centre. */
 @Composable
 private fun DashReadingBar(
     selecting: Boolean,
     modifier: Modifier = Modifier,
-    onEdit: () -> Unit,
+    onDashboard: () -> Unit,
     onToggleSelect: () -> Unit,
-    onClassic: () -> Unit,
     onFullscreen: () -> Unit = {}
 ) {
     Row(
@@ -617,12 +694,11 @@ private fun DashReadingBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        DashReadingButton("✎ تعديل", false, onEdit)
+        DashReadingButton("✎ داشبورد", false, onDashboard)
         DashReadingButton(
             if (selecting) "تظليل نص ✓" else "تظليل نص",
             selecting, onToggleSelect
         )
-        DashReadingButton("أدوات القراءة", false, onClassic)
         DashReadingButton("⛶ ملء الشاشة", false, onFullscreen)
     }
 }

@@ -37,7 +37,7 @@ import kotlin.math.hypot
  */
 
 /** Marker grepped in source + APK before delivery (release discipline). */
-internal const val PDF_DASHBOARD_MARKER = "pdfDashboard1290"
+internal const val PDF_DASHBOARD_MARKER = "pdfDashboard12101Vertical"
 
 internal enum class DashTool { PEN, HIGHLIGHT, UNDERLINE, ERASER, HIDE, SPACE, HAND, LASSO, TEXT_SELECT }
 

@@ -3,9 +3,6 @@ package sy.medpro.watani.ui.library
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,13 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,7 +21,6 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.unit.dp
 import com.squareup.moshi.JsonAdapter
 import com.squareup.moshi.Types
-import sy.medpro.watani.ui.twoPaneForWidth
 
 // D16-G follow-up (1.2.75, C1 file-length split): the pieces of
 // PdfViewerScreen that outgrew the 800-line cap — the uid helper, the
@@ -218,17 +208,12 @@ internal fun rememberReaderDisplay(prefs: SharedPreferences, girlReader: Boolean
 @Composable
 @Suppress("LongMethod", "MagicNumber")
 internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
-    // 1.2.89 داشبورد: وضع تعديل بهامش موسع فوق القارئ النظيف.
-    var classicReading by remember { mutableStateOf(false) }
+    // 1.2.101 (أمر المالك): وضع القراءة القديم محذوف
+    // نهائياً — لا فرع ثانٍ ولا زر يرجع له. السطح الوحيد
+    // تقليب عمودي دائماً، و«داشبورد» زر تفعيل للحواف
+    // المنقطة والكتابة داخله.
     with(scope) {
-        // 1.2.90: مؤثر الإخلاء خارج فرع القراءة — دخول التعديل
-        // لا يُتلف كاش صور الصفحات، فالخروج للقراءة وإعادة
-        // الدخول فوريّان بلا إعادة رسم متكدسة (صفحة بيضاء).
         PdfEvictionEffect()
-        if (!classicReading) {
-            // Dashboard-first reading reports the saved start page
-            // on open exactly like the classic stack's snapshotFlow
-            // did — library booklet cards depend on it.
             LaunchedEffect(totalPages) {
                 if (totalPages > 0) onProgress?.invoke(currentPage, totalPages)
             }
@@ -261,10 +246,6 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
                         .mapNotNull { it.note?.takeIf { n -> n.isNotBlank() } }
                 },
                 onClose = { onBack() },
-                onOpenClassic = { pg ->
-                    classicReading = true
-                    scrollToPage(pg)
-                },
                 onTextSelect = { pg, s, e ->
                     selectionStart = androidx.compose.ui.geometry.Offset(s.x, s.y)
                     selectionEnd = androidx.compose.ui.geometry.Offset(e.x, e.y)
@@ -299,51 +280,5 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
             )
             PdfReaderBackupEffect()
             PdfViewerDialogs()
-            return@with
-        }
-        PdfPageTurnEffects()
-        PdfSearchEffects()
-        PdfHiResEffects()
-        PdfLinksEffect()
-        PdfReadingSessionEffect()
-        PdfReaderBackupEffect()
-        // (1.2.75, tablet 12) On a wide window the outline is a
-        // permanent 300dp side panel instead of the popup
-        // dialog: the reader keeps its page column and the
-        // outline stays open beside it. Everywhere else the
-        // layout is exactly the single-column reader as before.
-        // (P2-3) In reflow mode the page stack is replaced by
-        // the flowing-text view of the current page.
-        if (twoPaneForWidth(300.dp) && showOutline) {
-            Row(Modifier.fillMaxSize()) {
-                PdfOutlineSidePanel(
-                    scope,
-                    Modifier.width(300.dp).fillMaxHeight()
-                )
-                Box(Modifier.weight(1f)) {
-                    if (reflowMode) PdfReflowView()
-                    else PdfPagesViewport()
-                    PdfViewerChrome(scope)
-                    PdfViewerDialogs()
-                }
-            }
-        } else {
-            if (reflowMode) PdfReflowView()
-            else PdfPagesViewport()
-            PdfViewerChrome(scope)
-            PdfViewerDialogs()
-        }
-        // Small edge button back to the dashboard — never a
-        // floating button over the page centre.
-        Text(
-            "داشبورد",
-            Modifier.align(Alignment.TopStart)
-                .padding(start = 10.dp, top = 8.dp)
-                .clip(RoundedCornerShape(50))
-                .background(sy.medpro.watani.ui.theme.MaroonPrimary)
-                .clickable { classicReading = false }
-                .padding(horizontal = 14.dp, vertical = 5.dp),
-            color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold
-        )
     }
 }

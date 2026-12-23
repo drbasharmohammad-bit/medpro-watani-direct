@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,10 +45,12 @@ internal fun DashCanvas(
     onLiveStrokes: (List<DashStroke>) -> Unit,
     onEraseDone: (List<DashStroke>) -> Unit,
     reading: Boolean = false,
+    dashboardActive: Boolean = false,
+    marginFrac: Float = 0f,
+    showLive: Boolean = true,
     textHighlightRects: List<sy.medpro.watani.data.WordBox> = emptyList(),
     onTextSelect: (DashPoint, DashPoint) -> Unit = { _, _ -> },
-    onTapPage: (DashPoint) -> Unit = {},
-    onSwipeTurn: (Int) -> Unit = {}
+    onTapPage: (DashPoint) -> Unit = {}
 ) {
     val aspect = if (pageAspect > 0f) pageAspect else 1.414f
     val currentStrokes by rememberUpdatedState(strokes)
@@ -57,10 +60,11 @@ internal fun DashCanvas(
     val currentTextSelect by rememberUpdatedState(onTextSelect)
     val currentTapPage by rememberUpdatedState(onTapPage)
     val currentReading by rememberUpdatedState(reading)
-    val currentSwipeTurn by rememberUpdatedState(onSwipeTurn)
+    val currentMargin by rememberUpdatedState(marginFrac)
+    val currentDashboard by rememberUpdatedState(dashboardActive)
     Canvas(
         Modifier.fillMaxSize()
-            .semantics { contentDescription = "هامش الكتابة حول الصفحة" }
+            .semantics { contentDescription = if (showLive) "سطح الصفحة والداشبورد" else "صفحة مجاورة" }
             .pointerInput(state.tool, state.color, state.widthFrac) {
                 // ONE touch consumer for the whole edit surface:
                 // one finger = tool, two fingers = pan+pinch.
@@ -79,10 +83,11 @@ internal fun DashCanvas(
                 var lassoLast: DashPoint? = null
                 awaitPointerEventScope {
                     while (true) {
-                        val event = awaitPointerEvent()
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
                         val pressed = event.changes.filter { it.pressed }
                         val base = DashGestureMath.basePageRect(
-                            size.width.toFloat(), size.height.toFloat(), aspect
+                            size.width.toFloat(), size.height.toFloat(), aspect,
+                            currentMargin
                         )
                         fun norm(offset: Offset, pressure: Float): DashPoint {
                             val (px, py) = DashGestureMath.screenToPage(
@@ -125,7 +130,8 @@ internal fun DashCanvas(
                                             cd[0], cd[1], cd[2]
                                         ),
                                         size.width.toFloat(),
-                                        size.height.toFloat(), aspect
+                                        size.height.toFloat(), aspect,
+                                        currentMargin
                                     )
                                 }
                                 prevCentroid = cd
@@ -197,7 +203,7 @@ internal fun DashCanvas(
                                                     }
                                                 }
                                             )
-                                            state.lassoRect?.let { r ->
+                                            (if (showLive) state.lassoRect else null)?.let { r ->
                                                 state.lassoRect = floatArrayOf(
                                                     r[0] + ddx, r[1] + ddy,
                                                     r[2] + ddx, r[3] + ddy
@@ -216,24 +222,31 @@ internal fun DashCanvas(
                                     }
                                     change.consume()
                                 } else if (state.tool == DashTool.HAND) {
-                                    // Hand tool (1.2.93): one
-                                    // finger pans the page.
+                                    // 1.2.101: vertical flipping
+                                    // always. At fit zoom the hand
+                                    // only observes (tap-a-word);
+                                    // it never consumes, so the
+                                    // VerticalPager flips. Zoomed
+                                    // in, one finger pans instead.
                                     if (handLast == null) handStart = change.position
-                                    handLast?.let { prev ->
-                                        state.transform =
-                                            DashGestureMath.clampTransform(
-                                                state.transform.copy(
-                                                    offsetX = state.transform.offsetX +
-                                                        (change.position.x - prev.x),
-                                                    offsetY = state.transform.offsetY +
-                                                        (change.position.y - prev.y)
-                                                ),
-                                                size.width.toFloat(),
-                                                size.height.toFloat(), aspect
-                                            )
+                                    if (state.transform.scale > 1.05f) {
+                                        handLast?.let { prev ->
+                                            state.transform =
+                                                DashGestureMath.clampTransform(
+                                                    state.transform.copy(
+                                                        offsetX = state.transform.offsetX +
+                                                            (change.position.x - prev.x),
+                                                        offsetY = state.transform.offsetY +
+                                                            (change.position.y - prev.y)
+                                                    ),
+                                                    size.width.toFloat(),
+                                                    size.height.toFloat(), aspect,
+                                                    currentMargin
+                                                )
+                                        }
+                                        change.consume()
                                     }
                                     handLast = change.position
-                                    change.consume()
                                 } else {
                                 if (mode == DashGestureMode.IDLE) {
                                     mode = DashGestureMode.DRAWING
@@ -310,25 +323,6 @@ internal fun DashCanvas(
                                     if (s0 != null && l0 != null) {
                                         currentTextSelect(s0, l0)
                                     }
-                                } else if (state.tool == DashTool.HAND &&
-                                    handStart != null && handLast != null &&
-                                    DashGestureMath.swipeTurn(
-                                        handLast!!.x - handStart!!.x,
-                                        handLast!!.y - handStart!!.y,
-                                        state.transform.scale
-                                    ) != 0
-                                ) {
-                                    // Swipe turns the page at fit
-                                    // zoom (reading, editing-hand and
-                                    // fullscreen alike) — fullscreen
-                                    // must never trap the reader.
-                                    val dir = DashGestureMath.swipeTurn(
-                                        handLast!!.x - handStart!!.x,
-                                        handLast!!.y - handStart!!.y,
-                                        state.transform.scale
-                                    )
-                                    state.transform = DashTransform()
-                                    currentSwipeTurn(dir)
                                 } else if (currentReading &&
                                     state.tool == DashTool.HAND &&
                                     handStart != null && handLast != null &&
@@ -423,7 +417,7 @@ internal fun DashCanvas(
                 }
             }
     ) {
-        val base = DashGestureMath.basePageRect(size.width, size.height, aspect)
+        val base = DashGestureMath.basePageRect(size.width, size.height, aspect, marginFrac)
         val rect = DashGestureMath.transformedRect(base, state.transform)
         // Dotted margin paper, drawn in page space so it moves
         // and zooms with the page (one transform for everything).
@@ -434,7 +428,7 @@ internal fun DashCanvas(
         // old loop issued ~2,200 drawCircle calls per frame and
         // pan/pinch visibly stuttered and flickered).
         val step = DOT_STEP_PX * state.transform.scale
-        if (step > 4f && state.paperStyle != DashPaperStyle.BLANK) {
+        if (dashboardActive && step > 4f && state.paperStyle != DashPaperStyle.BLANK) {
             var startX = rect[0] % step
             if (startX > 0f) startX -= step
             var startY = rect[1] % step
@@ -485,7 +479,7 @@ internal fun DashCanvas(
             }
         }
         // Lasso selection rectangle (page coords -> screen).
-        state.lassoRect?.let { r ->
+        (if (showLive) state.lassoRect else null)?.let { r ->
             drawRoundRect(
                 GoldAccent.copy(alpha = 0.12f),
                 Offset(rect[0] + r[0] * rect[2], rect[1] + r[1] * rect[3]),
@@ -536,13 +530,13 @@ internal fun DashCanvas(
                 alpha = 0.45f
             )
         }
-        for (stroke in strokes + listOfNotNull(state.live)) {
+        for (stroke in strokes + listOfNotNull(if (showLive) state.live else null)) {
             // Hide-answer bars are an EDIT/self-test layer: they
             // never cover the page in reading (the red half-screen).
             if (reading && stroke.tool == DashTool.HIDE) continue
             drawDashStroke(stroke, rect)
         }
-        state.spaceLineY?.let { y ->
+        (if (showLive) state.spaceLineY else null)?.let { y ->
             val py = rect[1] + y * rect[3]
             drawLine(
                 GoldAccent, Offset(0f, py), Offset(size.width, py),

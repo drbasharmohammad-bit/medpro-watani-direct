@@ -393,7 +393,7 @@ composeRule.onNodeWithText("إنهاء والتصحيح").performClick()
         // the full title is shown unclipped.
         composeRule.onNodeWithText("كتاب القلبية الكامل للفحص النهائي")
             .assertIsDisplayed()
-        val editBounds = composeRule.onNodeWithText("✎ تعديل")
+        val editBounds = composeRule.onNodeWithText("✎ داشبورد")
             .fetchSemanticsNode().boundsInRoot
         val rootHeight = composeRule.onRoot().fetchSemanticsNode()
             .boundsInRoot.height
@@ -404,7 +404,7 @@ composeRule.onNodeWithText("إنهاء والتصحيح").performClick()
         composeRule.onNodeWithText("تظليل نص").assertIsDisplayed()
         shoot("1294_10_reader_reading_first.png")
         // Two fingers pinch/pan in reading mode.
-        composeRule.onNodeWithContentDescription("هامش الكتابة حول الصفحة")
+        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
             .performTouchInput {
                 pinch(
                     Offset(width * 0.4f, height * 0.5f),
@@ -418,7 +418,7 @@ composeRule.onNodeWithText("إنهاء والتصحيح").performClick()
         // Direct text selection by press-drag in reading mode.
         composeRule.onNodeWithText("تظليل نص").performClick()
         composeRule.onNodeWithText("تظليل نص ✓").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("هامش الكتابة حول الصفحة")
+        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
             .performTouchInput {
                 swipe(
                     Offset(width * 0.3f, height * 0.4f),
@@ -429,16 +429,16 @@ composeRule.onNodeWithText("إنهاء والتصحيح").performClick()
         assertTrue("text select must fire, got $textSelects", textSelects >= 1)
         shoot("1294_12_reader_text_select.png")
         // Edit mode on the same surface: draw, pinch, save.
-        composeRule.onNodeWithText("✎ تعديل").performClick()
+        composeRule.onNodeWithText("✎ داشبورد").performClick()
         composeRule.onNodeWithText("قلم").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("هامش الكتابة حول الصفحة")
+        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
             .performTouchInput {
                 swipe(
                     Offset(width * 0.3f, height * 0.45f),
                     Offset(width * 0.7f, height * 0.5f), 300
                 )
             }
-        composeRule.onNodeWithContentDescription("هامش الكتابة حول الصفحة")
+        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
             .performTouchInput {
                 pinch(
                     Offset(width * 0.4f, height * 0.5f),
@@ -455,7 +455,7 @@ composeRule.onNodeWithText("إنهاء والتصحيح").performClick()
         // Reopen: reading dashboard again from the first frame.
         reopened++
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("✎ تعديل").assertIsDisplayed()
+        composeRule.onNodeWithText("✎ داشبورد").assertIsDisplayed()
         composeRule.onNodeWithText("كتاب القلبية الكامل للفحص النهائي")
             .assertIsDisplayed()
         shoot("1294_14_reader_reopened.png")

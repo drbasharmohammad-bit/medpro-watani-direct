@@ -45,7 +45,7 @@ import sy.medpro.watani.ui.theme.WataniTheme
  * edit mode shows the REAL page content large with a small
  * floating toolbar (pixel-asserted — a white page fails),
  * one-finger ink then two-finger pinch+pan with the ink fixed
- * to the page, exit via «تم — قراءة» and re-enter with ink
+ * to the page, exit via «إيقاف الداشبورد» and re-enter with ink
  * still there, a real external PDF opening through
  * ACTION_VIEW without hanging, and the FSRS dialog above the
  * keyboard with the typed text visible.
@@ -140,18 +140,18 @@ class Release1290ProofTest {
             }
         }
         composeRule.waitUntil(timeoutMillis = 60_000) {
-            composeRule.onAllNodes(hasText("✎ تعديل", substring = true))
+            composeRule.onAllNodes(hasText("✎ داشبورد", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("✎ تعديل", substring = true)
+        composeRule.onNodeWithText("✎ داشبورد", substring = true)
             .performClick()
         composeRule.waitUntil(timeoutMillis = 30_000) {
             composeRule.onAllNodesWithContentDescription(
-                "هامش الكتابة حول الصفحة", substring = true
+                "سطح الصفحة والداشبورد", substring = true
             ).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("قلم").assertIsDisplayed()
-        composeRule.onNodeWithText("تم — قراءة", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("إيقاف الداشبورد", substring = true).assertIsDisplayed()
         // Give the page render time, then prove content is real.
         Thread.sleep(2_500)
         val editShot = shoot("1290_1_edit_real_page.png")
@@ -161,7 +161,7 @@ class Release1290ProofTest {
 
         // One-finger ink stroke across the page.
         val canvas = composeRule.onNodeWithContentDescription(
-            "هامش الكتابة حول الصفحة", substring = true
+            "سطح الصفحة والداشبورد", substring = true
         )
         canvas.performTouchInput {
             swipe(
@@ -189,10 +189,10 @@ class Release1290ProofTest {
         assertTrue("zoomed page must keep content, dark=$zoomDark", zoomDark > 0.005)
         composeRule.onNodeWithText("٪", substring = true).assertIsDisplayed()
 
-        // Exit via تم — قراءة, then re-enter: ink must persist.
-        composeRule.onNodeWithText("تم — قراءة", substring = true).performClick()
+        // Exit via إيقاف الداشبورد, then re-enter: ink must persist.
+        composeRule.onNodeWithText("إيقاف الداشبورد", substring = true).performClick()
         composeRule.waitUntil(timeoutMillis = 30_000) {
-            composeRule.onAllNodes(hasText("✎ تعديل", substring = true))
+            composeRule.onAllNodes(hasText("✎ داشبورد", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
         Thread.sleep(3_000)
@@ -201,7 +201,7 @@ class Release1290ProofTest {
             "back to reading must show the real page, not blank",
             darkFraction(backShot) > 0.005
         )
-        composeRule.onNodeWithText("✎ تعديل", substring = true)
+        composeRule.onNodeWithText("✎ داشبورد", substring = true)
             .performClick()
         Thread.sleep(6_000)
         val reenter = shoot("1290_5_reenter_ink_kept.png")
@@ -226,7 +226,7 @@ class Release1290ProofTest {
         }
         ExternalPdfRouter.request(intent)
         composeRule.waitUntil(timeoutMillis = 60_000) {
-            composeRule.onAllNodes(hasText("✎ تعديل", substring = true))
+            composeRule.onAllNodes(hasText("✎ داشبورد", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
         Thread.sleep(1_500)
