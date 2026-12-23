@@ -61,7 +61,6 @@ internal fun DashCanvas(
     val currentTapPage by rememberUpdatedState(onTapPage)
     val currentReading by rememberUpdatedState(reading)
     val currentMargin by rememberUpdatedState(marginFrac)
-    val currentDashboard by rememberUpdatedState(dashboardActive)
     Canvas(
         Modifier.fillMaxSize()
             .semantics { contentDescription = if (showLive) "سطح الصفحة والداشبورد" else "صفحة مجاورة" }

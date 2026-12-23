@@ -145,12 +145,14 @@ class Release1296ProofTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("⛶ ملء الشاشة").performClick()
         composeRule.onNodeWithText("خروج من ملء الشاشة").assertIsDisplayed()
-        composeRule.onNodeWithText("1 / $total").assertIsDisplayed()
+        // 1.2.101 vertical pager state survives rotation:
+        // the student stays on page 3, never thrown to page 1.
+        composeRule.onNodeWithText("3 / $total").assertIsDisplayed()
         shoot("1296_5_fullscreen_landscape_real.png")
         // Page turn still works landscape fullscreen.
         composeRule.onNodeWithContentDescription("الصفحة التالية بملء الشاشة")
             .performClick()
-        composeRule.onNodeWithText("2 / $total").assertIsDisplayed()
+        composeRule.onNodeWithText("4 / $total").assertIsDisplayed()
         shoot("1296_6_fullscreen_landscape_prev.png")
         composeRule.activity.requestedOrientation =
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
