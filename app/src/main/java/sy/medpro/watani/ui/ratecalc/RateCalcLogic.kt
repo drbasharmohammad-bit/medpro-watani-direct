@@ -258,6 +258,18 @@ internal fun fmtRate(value: Double): String = String.format(Locale.US, "%.3f", v
  * التخرج = وزن الخمس + وزن السادسة (85/15 أو سداسي)،
  * والتفاضلي = 60% التخرج + 40% أعلى وطني.
  */
+data class GraduationInput(
+    val five: Double?,
+    val practical30: Double?,
+    val janBlock1: Double?,
+    val janBlock2: Double?,
+    val janSd1: Double?,
+    val janSd2: Double?,
+    val mayBlock1: Double?,
+    val mayBlock2: Double?,
+    val sixthWeight15: Boolean
+)
+
 data class GraduationResult(
     val natJan: Double,
     val natMay: Double?,
@@ -278,67 +290,104 @@ data class GraduationResult(
 
 object GraduationCalc {
 
-    fun compute(
-        five: Double?,
-        practical30: Double?,
-        janBlock1: Double?,
-        janBlock2: Double?,
-        janSd1: Double?,
-        janSd2: Double?,
-        mayBlock1: Double?,
-        mayBlock2: Double?,
-        sixthWeight15: Boolean
-    ): GraduationResult? {
-        val required = listOf(five, practical30, janBlock1, janBlock2)
-        val valid = required.all { it != null } &&
-            five!! in 0.0..100.0 && practical30!! in 0.0..30.0 &&
-            janBlock1!! in 0.0..100.0 && janBlock2!! in 0.0..100.0 &&
-            (janSd1 == null || janSd1 in -20.0..25.0) &&
-            (janSd2 == null || janSd2 in -20.0..25.0) &&
-            (mayBlock1 == null || mayBlock1 in 0.0..100.0) &&
-            (mayBlock2 == null || mayBlock2 in 0.0..100.0)
-        if (!valid) return null
-        val natJan = ((janBlock1 + (janSd1 ?: 0.0)).coerceIn(0.0, 100.0) +
-            (janBlock2 + (janSd2 ?: 0.0)).coerceIn(0.0, 100.0)) / 2.0
-        val natMay = if (mayBlock1 != null && mayBlock2 != null) {
-            (mayBlock1 + mayBlock2) / 2.0
+    fun compute(input: GraduationInput): GraduationResult? {
+        if (!isValid(input)) return null
+        val five = input.five!!
+        val practical = input.practical30!!
+        val natJan = nationalAverage(
+            input.janBlock1!!, input.janSd1, input.janBlock2!!, input.janSd2
+        )
+        val natMay = if (input.mayBlock1 != null && input.mayBlock2 != null) {
+            (input.mayBlock1 + input.mayBlock2) / HALF_DIVISOR
         } else {
             null
         }
-        val wSixth = if (sixthWeight15) 0.15 else 1.0 / 6.0
-        val wFive = 1.0 - wSixth
-        val sixthJan = practical30 + 0.70 * natJan
-        val gradJan = wFive * five + wSixth * sixthJan
-        val diffJan = 0.60 * gradJan + 0.40 * natJan
-        val janPassed = natJan >= 60.0
-        val sixthMay = natMay?.let { practical30 + 0.70 * it }
-        val gradMay = sixthMay?.let { wFive * five + wSixth * it }
-        val diffMayFirst = if (gradMay != null && natMay != null) {
-            0.60 * gradMay + 0.40 * natMay
-        } else {
-            null
-        }
-        val diffImprove = when {
-            natMay == null -> diffJan
-            janPassed -> 0.60 * gradJan + 0.40 * maxOf(natJan, natMay)
-            else -> diffMayFirst ?: diffJan
-        }
+        val wSixth = if (input.sixthWeight15) SIXTH_WEIGHT_15 else 1.0 / TOTAL_YEARS
+        val jan = scenario(five, practical, natJan, wSixth)
+        val may = natMay?.let { scenario(five, practical, it, wSixth) }
+        val janPassed = natJan >= PASS_MARK
+        val diffImprove = improveDifferential(jan, may, natJan, natMay, janPassed)
         return GraduationResult(
             natJan = natJan,
             natMay = natMay,
             janPassed = janPassed,
-            sixthJan = sixthJan,
-            gradJan = gradJan,
-            diffJan = diffJan,
-            sixthMay = sixthMay,
-            gradMayFirst = gradMay,
-            diffMayFirst = diffMayFirst,
+            sixthJan = jan.sixth,
+            gradJan = jan.grad,
+            diffJan = jan.diff,
+            sixthMay = may?.sixth,
+            gradMayFirst = may?.grad,
+            diffMayFirst = may?.diff,
             diffImprove = diffImprove,
-            gainImprove = diffImprove - diffJan,
-            gradGapWithdraw = gradMay?.let { it - if (janPassed) gradJan else it },
-            diffGapWithdraw = diffMayFirst?.let { it - diffImprove },
-            perPointGrad = wSixth * 0.70,
-            perPointDiff = 0.40 + 0.60 * wSixth * 0.70
+            gainImprove = diffImprove - jan.diff,
+            gradGapWithdraw = may?.let { it.grad - if (janPassed) jan.grad else it.grad },
+            diffGapWithdraw = may?.let { it.diff - diffImprove },
+            perPointGrad = wSixth * NATIONAL_IN_SIXTH,
+            perPointDiff = DIFF_NATIONAL_WEIGHT + DIFF_GRAD_WEIGHT * wSixth * NATIONAL_IN_SIXTH
         )
     }
+
+    private data class Scenario(val sixth: Double, val grad: Double, val diff: Double)
+
+    private fun scenario(
+        five: Double,
+        practical: Double,
+        national: Double,
+        wSixth: Double
+    ): Scenario {
+        val sixth = practical + NATIONAL_IN_SIXTH * national
+        val grad = (1.0 - wSixth) * five + wSixth * sixth
+        return Scenario(sixth, grad, DIFF_GRAD_WEIGHT * grad + DIFF_NATIONAL_WEIGHT * national)
+    }
+
+    private fun improveDifferential(
+        jan: Scenario,
+        may: Scenario?,
+        natJan: Double,
+        natMay: Double?,
+        janPassed: Boolean
+    ): Double = when {
+        natMay == null || may == null -> jan.diff
+        janPassed -> DIFF_GRAD_WEIGHT * jan.grad +
+            DIFF_NATIONAL_WEIGHT * maxOf(natJan, natMay)
+        else -> may.diff
+    }
+
+    private fun nationalAverage(
+        block1: Double,
+        sd1: Double?,
+        block2: Double,
+        sd2: Double?
+    ): Double =
+        ((block1 + (sd1 ?: 0.0)).coerceIn(0.0, MAX_MARK) +
+            (block2 + (sd2 ?: 0.0)).coerceIn(0.0, MAX_MARK)) / HALF_DIVISOR
+
+    private fun inRange(value: Double?, max: Double): Boolean =
+        value != null && value in 0.0..max
+
+    private fun optionalInRange(value: Double?, max: Double): Boolean =
+        value == null || value in 0.0..max
+
+    private fun sdInRange(value: Double?): Boolean =
+        value == null || value in MIN_SD..MAX_SD
+
+    private fun isValid(input: GraduationInput): Boolean =
+        inRange(input.five, MAX_MARK) &&
+            inRange(input.practical30, MAX_PRACTICAL) &&
+            inRange(input.janBlock1, MAX_MARK) &&
+            inRange(input.janBlock2, MAX_MARK) &&
+            sdInRange(input.janSd1) && sdInRange(input.janSd2) &&
+            optionalInRange(input.mayBlock1, MAX_MARK) &&
+            optionalInRange(input.mayBlock2, MAX_MARK)
+
+    private const val MAX_MARK = 100.0
+    private const val MAX_PRACTICAL = 30.0
+    private const val MIN_SD = -20.0
+    private const val MAX_SD = 25.0
+    private const val PASS_MARK = 60.0
+    private const val HALF_DIVISOR = 2.0
+    private const val TOTAL_YEARS = 6.0
+    private const val SIXTH_WEIGHT_15 = 0.15
+    private const val NATIONAL_IN_SIXTH = 0.70
+    private const val DIFF_GRAD_WEIGHT = 0.60
+    private const val DIFF_NATIONAL_WEIGHT = 0.40
 }

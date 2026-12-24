@@ -50,6 +50,8 @@ import sy.medpro.watani.ui.library.libScreenBackground
 const val RATE_CALC_TITLE = "حاسبة المعدل والمفاضلة"
 const val RATE_CALC_PREFS = "rate_calc_inputs"
 
+private const val TAB_REQUIRED = 3
+
 private val RATE_TABS = listOf("معدل السنوات", "الخمس والوطني", "التخرج والمفاضلة", "العلامة المطلوبة", "الاختصاصات")
 
 @Composable
@@ -94,7 +96,7 @@ fun RateCalcScreen(onBack: () -> Unit) {
                     0 -> YearsTab(context, inputs, yearAverages)
                     1 -> FiveAndNationalTab(context, inputs, yearAverages, five)
                     2 -> GraduationTab(context, inputs, five)
-                    3 -> RequiredMarkTab(context, inputs, five)
+                    TAB_REQUIRED -> RequiredMarkTab(context, inputs, five)
                     else -> SpecialtiesTab(
                         context, inputs,
                         graduationResultOf(inputs, five)?.diffImprove

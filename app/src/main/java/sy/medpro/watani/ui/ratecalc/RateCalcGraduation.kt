@@ -37,15 +37,17 @@ internal fun graduationResultOf(
     fun mark(key: String) = RateCalcLogic.parseMark(inputs[key] ?: "")
     val fiveValue = mark("grad_five") ?: mark("five_avg") ?: five
     return GraduationCalc.compute(
-        five = fiveValue,
-        practical30 = mark("grad_prac"),
-        janBlock1 = mark("grad_jan1"),
-        janBlock2 = mark("grad_jan2"),
-        janSd1 = mark("grad_sd1"),
-        janSd2 = mark("grad_sd2"),
-        mayBlock1 = mark("grad_may1"),
-        mayBlock2 = mark("grad_may2"),
-        sixthWeight15 = inputs["grad_weight"] != "sixth"
+        GraduationInput(
+            five = fiveValue,
+            practical30 = mark("grad_prac"),
+            janBlock1 = mark("grad_jan1"),
+            janBlock2 = mark("grad_jan2"),
+            janSd1 = mark("grad_sd1"),
+            janSd2 = mark("grad_sd2"),
+            mayBlock1 = mark("grad_may1"),
+            mayBlock2 = mark("grad_may2"),
+            sixthWeight15 = inputs["grad_weight"] != "sixth"
+        )
     )
 }
 
@@ -69,75 +71,84 @@ internal fun GraduationTab(
                 "والمعدل التفاضلي = 60% معدل التخرج + 40% أعلى وطني. " +
                 "النجاح في كانون (60% فأكثر) يثبّت معدل التخرج، وتحسين أيار يرفع حصة الـ40% فقط."
         )
-        GraduationPresets(context, inputs)
-        Text("وزن السنة السادسة في معدل التخرج", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = inputs["grad_weight"] != "sixth",
-                onClick = { saveRateInput(context, inputs, "grad_weight", "15") },
-                label = { Text("85% خمس + 15% سادسة", fontWeight = FontWeight.Bold) }
-            )
-            FilterChip(
-                selected = inputs["grad_weight"] == "sixth",
-                onClick = { saveRateInput(context, inputs, "grad_weight", "sixth") },
-                label = { Text("المتوسط السداسي", fontWeight = FontWeight.Bold) }
-            )
-        }
-        RateNumberField(
-            RateFieldArgs(
-                label = "معدل السنوات الخمس",
-                value = inputs["grad_five"] ?: five?.let { fmtRate(it) } ?: "",
-                maxHint = "/100"
-            )
-        ) { saveRateInput(context, inputs, "grad_five", it) }
-        RateNumberField(
-            RateFieldArgs(
-                label = "عملي السنة السادسة والمقابلات",
-                value = inputs["grad_prac"] ?: "",
-                maxHint = "/30"
-            )
-        ) { saveRateInput(context, inputs, "grad_prac", it) }
-        Text("الوطني — دورة كانون", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = libAccentText())
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RateNumberField(
-                RateFieldArgs("الكتلة الأولى", inputs["grad_jan1"] ?: "", "/100"),
-                modifier = Modifier.weight(1f)
-            ) { saveRateInput(context, inputs, "grad_jan1", it) }
-            RateNumberField(
-                RateFieldArgs("انحرافها المعياري", inputs["grad_sd1"] ?: "", "+/-"),
-                modifier = Modifier.weight(1f)
-            ) { saveRateInput(context, inputs, "grad_sd1", it) }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RateNumberField(
-                RateFieldArgs("الكتلة الثانية", inputs["grad_jan2"] ?: "", "/100"),
-                modifier = Modifier.weight(1f)
-            ) { saveRateInput(context, inputs, "grad_jan2", it) }
-            RateNumberField(
-                RateFieldArgs("انحرافها المعياري", inputs["grad_sd2"] ?: "", "+/-"),
-                modifier = Modifier.weight(1f)
-            ) { saveRateInput(context, inputs, "grad_sd2", it) }
-        }
-        Text(
-            "الوطني — تحسين أيار (اختياري)",
-            fontWeight = FontWeight.Bold, fontSize = 15.sp, color = libAccentText()
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RateNumberField(
-                RateFieldArgs("الكتلة الأولى — أيار", inputs["grad_may1"] ?: "", "/100"),
-                modifier = Modifier.weight(1f)
-            ) { saveRateInput(context, inputs, "grad_may1", it) }
-            RateNumberField(
-                RateFieldArgs("الكتلة الثانية — أيار", inputs["grad_may2"] ?: "", "/100"),
-                modifier = Modifier.weight(1f)
-            ) { saveRateInput(context, inputs, "grad_may2", it) }
-        }
+        GraduationFields(context, inputs, five)
         if (result == null) {
             RateHintCard("املأ معدل الخمس وعملي السادسة وكتلتي كانون ضمن حدودها، وستظهر النتائج هنا مباشرة.")
         } else {
             GraduationResults(context, inputs, result)
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun GraduationFields(
+    context: Context,
+    inputs: SnapshotStateMap<String, String>,
+    five: Double?
+) {
+    GraduationPresets(context, inputs)
+    Text("وزن السنة السادسة في معدل التخرج", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = inputs["grad_weight"] != "sixth",
+            onClick = { saveRateInput(context, inputs, "grad_weight", "15") },
+            label = { Text("85% خمس + 15% سادسة", fontWeight = FontWeight.Bold) }
+        )
+        FilterChip(
+            selected = inputs["grad_weight"] == "sixth",
+            onClick = { saveRateInput(context, inputs, "grad_weight", "sixth") },
+            label = { Text("المتوسط السداسي", fontWeight = FontWeight.Bold) }
+        )
+    }
+    RateNumberField(
+        RateFieldArgs(
+            label = "معدل السنوات الخمس",
+            value = inputs["grad_five"] ?: five?.let { fmtRate(it) } ?: "",
+            maxHint = "/100"
+        )
+    ) { saveRateInput(context, inputs, "grad_five", it) }
+    RateNumberField(
+        RateFieldArgs(
+            label = "عملي السنة السادسة والمقابلات",
+            value = inputs["grad_prac"] ?: "",
+            maxHint = "/30"
+        )
+    ) { saveRateInput(context, inputs, "grad_prac", it) }
+    Text("الوطني — دورة كانون", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = libAccentText())
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        RateNumberField(
+            RateFieldArgs("الكتلة الأولى", inputs["grad_jan1"] ?: "", "/100"),
+            modifier = Modifier.weight(1f)
+        ) { saveRateInput(context, inputs, "grad_jan1", it) }
+        RateNumberField(
+            RateFieldArgs("انحرافها المعياري", inputs["grad_sd1"] ?: "", "+/-"),
+            modifier = Modifier.weight(1f)
+        ) { saveRateInput(context, inputs, "grad_sd1", it) }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        RateNumberField(
+            RateFieldArgs("الكتلة الثانية", inputs["grad_jan2"] ?: "", "/100"),
+            modifier = Modifier.weight(1f)
+        ) { saveRateInput(context, inputs, "grad_jan2", it) }
+        RateNumberField(
+            RateFieldArgs("انحرافها المعياري", inputs["grad_sd2"] ?: "", "+/-"),
+            modifier = Modifier.weight(1f)
+        ) { saveRateInput(context, inputs, "grad_sd2", it) }
+    }
+    Text(
+        "الوطني — تحسين أيار (اختياري)",
+        fontWeight = FontWeight.Bold, fontSize = 15.sp, color = libAccentText()
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        RateNumberField(
+            RateFieldArgs("الكتلة الأولى — أيار", inputs["grad_may1"] ?: "", "/100"),
+            modifier = Modifier.weight(1f)
+        ) { saveRateInput(context, inputs, "grad_may1", it) }
+        RateNumberField(
+            RateFieldArgs("الكتلة الثانية — أيار", inputs["grad_may2"] ?: "", "/100"),
+            modifier = Modifier.weight(1f)
+        ) { saveRateInput(context, inputs, "grad_may2", it) }
     }
 }
 
