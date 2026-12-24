@@ -19,18 +19,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 
-/** The question source (1.2.92): national bank, the supporting
- * pack, or both merged — same real blocks either way. Picking a
- * supporting source starts the pack's first download when absent. */
+/** The question source — exactly four (owner's order, 1.2.104):
+ * «وطني», «بورد هامة», «دمشق هامة», «داعمة جديدة». Picking the
+ * supporting source starts its pack's first download when
+ * absent; the two important packs are bundled and ready. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExamSourceChips(state: ExamSessionState) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     Text("نوع الأسئلة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     val sources = listOf(
-        ExamSource.NATIONAL to "أسئلة الوطني",
-        ExamSource.SUPPORTING to "أسئلة داعمة",
-        ExamSource.MIXED to "مختلط"
+        ExamSource.NATIONAL to "وطني",
+        ExamSource.BOARD to "بورد هامة",
+        ExamSource.DAMASCUS to "دمشق هامة",
+        ExamSource.SUPPORTING to "داعمة جديدة"
     )
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -47,10 +49,17 @@ internal fun ExamSourceChips(state: ExamSessionState) {
     Text(
         when (state.examSource) {
             ExamSource.NATIONAL -> "من بنك أسئلة الوطني المنزّل على جهازك"
+            ExamSource.BOARD ->
+                "350 سؤالاً هاماً من مواد الكتلة الثانية، بجلسة كتلة ثانية"
+            ExamSource.DAMASCUS ->
+                "3909 أسئلة هامة من دمشق بمواد الكتلة الثانية، بجلسة كتلة ثانية"
             ExamSource.SUPPORTING ->
-                "5560 سؤالاً موازياً بنمط الوطني مع شرح بعد كل سؤال" +
-                    if (state.supportingReady) " — جاهزة على جهازك" else ""
-            ExamSource.MIXED -> "الوطني والداعمة معاً في الجلسة نفسها"
+                "أسئلة موازية بنمط الوطني مع شرح بعد كل سؤال" +
+                    if (state.supportingReady) {
+                        " — ${state.supportingCount} سؤالاً جاهزة على جهازك"
+                    } else {
+                        ""
+                    }
         },
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
@@ -62,7 +71,7 @@ internal fun ExamSourceChips(state: ExamSessionState) {
  * retry button on failure, nothing once the pack is ready. */
 @Composable
 internal fun SupportingPackBanner(state: ExamSessionState) {
-    if (state.examSource == ExamSource.NATIONAL || state.supportingReady) return
+    if (state.examSource != ExamSource.SUPPORTING || state.supportingReady) return
     val context = androidx.compose.ui.platform.LocalContext.current
     val packState by sy.medpro.watani.data.PackDownloadManager.state
         .collectAsStateWithLifecycle()
@@ -72,7 +81,7 @@ internal fun SupportingPackBanner(state: ExamSessionState) {
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                "جارٍ تنزيل الأسئلة الداعمة (5560 سؤالاً)… " +
+                "جارٍ تنزيل الأسئلة الداعمة الجديدة… " +
                     "${((packState.progress[path] ?: 0f) * PERCENT_FACTOR).toInt()}%",
                 fontSize = 13.sp,
                 color = brandInk()

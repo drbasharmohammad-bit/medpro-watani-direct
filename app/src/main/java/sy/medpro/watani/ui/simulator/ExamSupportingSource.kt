@@ -7,21 +7,41 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** The candidates of the chosen source (1.2.92): the national
- * bank shards, the supporting pack, or both merged (mixed — the
- * pool builder dedupes by id, so a question never serves twice).
- * A past session never comes through here: it serves its own
- * real questions only. */
+/** The candidates of the chosen source (four sources, 1.2.104):
+ * the national bank shards, the bundled «بورد هامة» pack, the
+ * bundled «دمشق هامة» pack, or the supporting pack. A past
+ * session never comes through here: it serves its own real
+ * questions only. */
 internal suspend fun candidatesForSource(
     context: android.content.Context,
     source: ExamSource
 ): List<ExamPoolQuestion> = when (source) {
     ExamSource.NATIONAL -> ExamCandidatesCache.national(context)
+    ExamSource.BOARD -> readImportantCandidates(
+        context, sy.medpro.watani.data.ImportantPacks.BOARD_ASSET
+    )
+    ExamSource.DAMASCUS -> readImportantCandidates(
+        context, sy.medpro.watani.data.ImportantPacks.DAMASCUS_ASSET
+    )
     ExamSource.SUPPORTING -> ExamCandidatesCache.supporting(context)
-    ExamSource.MIXED ->
-        ExamCandidatesCache.national(context) +
-            ExamCandidatesCache.supporting(context)
 }
+
+/** A bundled important pack's candidates (1.2.104), mapped
+ * exactly like the supporting pack's. */
+internal fun readImportantCandidates(
+    context: android.content.Context,
+    asset: String
+): List<ExamPoolQuestion> =
+    sy.medpro.watani.data.ImportantPacks.load(context, asset).map { q ->
+        ExamPoolQuestion(
+            id = q.id,
+            specialty = ExamPoolBuilder.normalizeSubjectName(q.subject ?: ""),
+            stem = q.stem ?: "",
+            options = (q.options ?: emptyList()).map { it ?: "" },
+            correctIndex = q.correct ?: -1,
+            explanation = q.explanation ?: ""
+        )
+    }
 
 /**
  * Process cache of the sitting candidates (1.2.93, owner's

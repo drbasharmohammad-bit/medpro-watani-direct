@@ -97,7 +97,8 @@ data class HomeNavCallbacks(
     val onOpenSubject: (String, String, AppTab) -> Unit,
     val onOpenUniversity: (String, String) -> Unit,
     val onCaseClick: (sy.medpro.watani.data.ClinicalCaseDto) -> Unit,
-    val onOpenFullDawra: () -> Unit
+    val onOpenFullDawra: () -> Unit,
+    val onOpenDamascusImportant: () -> Unit = {}
 )
 
 /** Action callbacks of the home screen. */
@@ -366,6 +367,11 @@ internal fun HomeSectionList(
         if (bankSection == BankSection.WATANI) {
             item {
                 FullDawraEntryCard(onClick = state.nav.onOpenFullDawra)
+            }
+            // «أسئلة هامة جداً من دمشق» (1.2.104): beside
+            // «دورة كاملة», وطني only.
+            item {
+                DamascusImportantEntryCard(onClick = state.nav.onOpenDamascusImportant)
             }
         }
         item {

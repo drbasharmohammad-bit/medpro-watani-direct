@@ -275,7 +275,7 @@ internal fun ExamSessionPicker(state: ExamSessionState) {
 @Composable
 internal fun ExamStartButton(state: ExamSessionState, onStart: () -> Unit) {
     val waitingPack = state.examKind != ExamKind.PAST_SESSION &&
-        state.examSource != ExamSource.NATIONAL && !state.supportingReady
+        state.examSource != ExamSource.NATIONAL && !state.sourceReady
     val canStart = !state.buildingExam && !waitingPack &&
         !(state.examKind == ExamKind.PAST_SESSION && state.selectedSession == null)
     Button(
@@ -293,7 +293,14 @@ internal fun ExamStartButton(state: ExamSessionState, onStart: () -> Unit) {
                 color = Color.White
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text("جارٍ تنزيل الأسئلة الداعمة…", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(
+                if (state.examSource == ExamSource.SUPPORTING) {
+                    "جارٍ تنزيل الأسئلة الداعمة الجديدة…"
+                } else {
+                    "جارٍ تجهيز الأسئلة…"
+                },
+                fontSize = 16.sp, fontWeight = FontWeight.Bold
+            )
         } else if (state.buildingExam) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),

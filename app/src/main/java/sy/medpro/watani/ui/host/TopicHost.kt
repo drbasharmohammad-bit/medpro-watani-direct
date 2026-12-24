@@ -184,6 +184,13 @@ TopicSelectionScreen(
     // «زوادة الطالب» (1.2.51): the strip
     // shows on national-bank subjects
     // only (the tips contract's 27).
-    onOpenTips = callbacks.onOpenTips
+    onOpenTips = callbacks.onOpenTips,
+    // «دمشق هامة» (1.2.104): the subject's own gate applies,
+    // exactly like opening one of its topics.
+    onDamascusTopicClick = { topic ->
+        sy.medpro.watani.ui.viewmodel.openDamascusQuiz(
+            viewModel, screen.subjectName, topic, gatePath = screen.path
+        )
+    }
 )
 }

@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sy.medpro.watani.data.OFFICIAL_SUBJECT_ORDER
 import sy.medpro.watani.ui.theme.brandInk
 
 /**
@@ -38,7 +37,7 @@ internal fun ExamSubjectChips(state: ExamSessionState) {
             onClick = { state.selectedSubject = null },
             label = { Text("كل المواد", fontSize = 11.sp, maxLines = 1) }
         )
-        OFFICIAL_SUBJECT_ORDER.forEach { subject ->
+        state.subjectChoices().forEach { subject ->
             FilterChip(
                 selected = state.selectedSubject == subject,
                 onClick = { state.selectedSubject = subject },

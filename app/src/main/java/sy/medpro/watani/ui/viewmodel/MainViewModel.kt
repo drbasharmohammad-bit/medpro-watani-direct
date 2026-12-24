@@ -183,7 +183,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Step-by-step back navigation: every detail screen pushes the screen
      * it came from, so back restores it instead of jumping to Home. */
-    private fun navigateTo(state: ScreenState) {
+    internal fun navigateTo(state: ScreenState) {
         uiStateFlow.update { current ->
             if (current.screenState == state) current
             else current.copy(

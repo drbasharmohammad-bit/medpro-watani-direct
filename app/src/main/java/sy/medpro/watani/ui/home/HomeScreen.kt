@@ -171,6 +171,9 @@ fun HomeScreen(
     // الوطني, beside the per-subject paths — a whole named dawra
     // assembled across subjects into one sitting.
     onOpenFullDawra: () -> Unit = {},
+    // «أسئلة هامة جداً من دمشق» (1.2.104): entry card beside
+    // «دورة كاملة» at the top of بنك الوطني.
+    onOpenDamascusImportant: () -> Unit = {},
     onOpenUniversity: (String, String) -> Unit,
     onCaseClick: (sy.medpro.watani.data.ClinicalCaseDto) -> Unit,
     onBankSectionsShown: () -> Unit = {},
@@ -214,7 +217,8 @@ fun HomeScreen(
             onOpenSubject = onOpenSubject,
             onOpenUniversity = onOpenUniversity,
             onCaseClick = onCaseClick,
-            onOpenFullDawra = onOpenFullDawra
+            onOpenFullDawra = onOpenFullDawra,
+            onOpenDamascusImportant = onOpenDamascusImportant
         ),
         actions = HomeActionCallbacks(
             onRefreshManifest = onRefreshManifest,

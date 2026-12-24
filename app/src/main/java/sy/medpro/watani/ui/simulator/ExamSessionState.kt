@@ -19,11 +19,13 @@ import sy.medpro.watani.data.QuestionAttempt
  */
 enum class ExamKind { BLOCK_1, BLOCK_2, FULL_EXAM, PAST_SESSION }
 
-/** The question source of a generated sitting (1.2.92): the
- * national bank, the supporting pack (5,560 parallel questions),
- * or both merged. A past session ignores this — it always serves
- * its own real questions. */
-enum class ExamSource { NATIONAL, SUPPORTING, MIXED }
+/** The question source of a generated sitting: exactly four
+ * (owner's order, 1.2.104) — «وطني» the national bank,
+ * «بورد هامة» and «دمشق هامة» the bundled important packs
+ * (block-2 subjects), «داعمة جديدة» the supporting pack. A past
+ * session ignores this — it always serves its own real
+ * questions. */
+enum class ExamSource { NATIONAL, BOARD, DAMASCUS, SUPPORTING }
 
 /**
  * The session state of [ExamSimulatorScreen], held in one
@@ -45,6 +47,30 @@ internal class ExamSessionState(private val context: Context) {
      * download lands (the setup banner shows progress/retry). */
     var supportingCount by mutableStateOf(0)
     val supportingReady: Boolean get() = supportingCount > 0
+    /** Bundled important-pack counts (1.2.104); 0 until loaded
+     * from assets on setup entry — no download involved. */
+    var boardCount by mutableStateOf(0)
+    var damascusCount by mutableStateOf(0)
+    /** Subjects actually present in each bundled pack, for the
+     * subject picker (a block-1 subject has no questions there). */
+    var boardSubjects by mutableStateOf(listOf<String>())
+    var damascusSubjects by mutableStateOf(listOf<String>())
+
+    /** True when the chosen source can serve a sitting now. */
+    val sourceReady: Boolean
+        get() = when (examSource) {
+            ExamSource.NATIONAL -> true
+            ExamSource.BOARD -> boardCount > 0
+            ExamSource.DAMASCUS -> damascusCount > 0
+            ExamSource.SUPPORTING -> supportingReady
+        }
+
+    /** The subject picker's choices for the chosen source. */
+    fun subjectChoices(): List<String> = when (examSource) {
+        ExamSource.BOARD -> boardSubjects
+        ExamSource.DAMASCUS -> damascusSubjects
+        else -> sy.medpro.watani.data.OFFICIAL_SUBJECT_ORDER
+    }
     // PAST_SESSION only: the chosen downloaded session, and
     // which part of it to sit (0 = the whole session, 1 / 2 =
     // one block alone).
@@ -122,6 +148,18 @@ internal class ExamSessionState(private val context: Context) {
      * pack). When present, a silent refresh picks up a republish. */
     fun loadSupporting(scope: CoroutineScope) {
         scope.launch {
+            // Bundled important packs (1.2.104): counts + subject
+            // lists from assets, process-cached after first load.
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val board = sy.medpro.watani.data.ImportantPacks.board(context)
+                val damascus = sy.medpro.watani.data.ImportantPacks.damascus(context)
+                boardCount = board.size
+                damascusCount = damascus.size
+                boardSubjects =
+                    sy.medpro.watani.data.importantSubjects(board).map { it.first }
+                damascusSubjects =
+                    sy.medpro.watani.data.importantSubjects(damascus).map { it.first }
+            }
             val repo = sy.medpro.watani.data.WataniRepository(context)
             val cached = repo.getParallelEnvelope()
             supportingCount = cached?.usableQuestions()?.size ?: 0
@@ -133,7 +171,7 @@ internal class ExamSessionState(private val context: Context) {
                     supportingCount =
                         repo.getParallelEnvelope()?.usableQuestions()?.size ?: supportingCount
                 }
-            } else if (examSource != ExamSource.NATIONAL) {
+            } else if (examSource == ExamSource.SUPPORTING) {
                 sy.medpro.watani.data.PackDownloadManager.startDownload(
                     context, sy.medpro.watani.data.ParallelEnvelope.PACK_PATH
                 )
@@ -143,17 +181,37 @@ internal class ExamSessionState(private val context: Context) {
 
     fun chooseSource(source: ExamSource, scope: CoroutineScope) {
         examSource = source
-        if (source != ExamSource.NATIONAL && !supportingReady) loadSupporting(scope)
+        // «بورد هامة» / «دمشق هامة» hold block-2 subjects only:
+        // the sitting becomes block 2, and a subject the pack
+        // does not hold is cleared instead of serving samples.
+        if (source == ExamSource.BOARD || source == ExamSource.DAMASCUS) {
+            if (examKind == ExamKind.BLOCK_1 || examKind == ExamKind.FULL_EXAM) {
+                examKind = ExamKind.BLOCK_2
+            }
+            if (selectedSubject != null && selectedSubject !in subjectChoices()) {
+                selectedSubject = null
+            }
+        }
+        if (!sourceReady) loadSupporting(scope)
     }
 
     fun startExam(scope: CoroutineScope) {
-        // A supporting/mixed sitting waits for its pack: starting
-        // on a silently national-only pool would mislabel the exam.
+        // A pack sitting waits for its pack: starting on a
+        // silently national-only pool would mislabel the exam.
         val blocked = buildingExam ||
             (examKind == ExamKind.PAST_SESSION && selectedSession == null) ||
             (examKind != ExamKind.PAST_SESSION &&
-                examSource != ExamSource.NATIONAL && !supportingReady)
+                examSource != ExamSource.NATIONAL && !sourceReady)
         if (blocked) return
+        // «بورد هامة» / «دمشق هامة» are block-2 packs: a block-1
+        // sitting from them would serve the built-in samples
+        // under a real label, so it is refused with the reason.
+        if ((examSource == ExamSource.BOARD || examSource == ExamSource.DAMASCUS) &&
+            examKind != ExamKind.BLOCK_2 && examKind != ExamKind.PAST_SESSION
+        ) {
+            startError = "أسئلة هذا المصدر من مواد الكتلة الثانية — اختر الكتلة الثانية للبدء."
+            return
+        }
         buildingExam = true
         startError = null
         val kind = examKind

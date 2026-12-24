@@ -103,7 +103,13 @@ fun TopicSelectionScreen(
     // «زوادة الطالب» (1.2.51): strip inside the bank subject page —
     // opens the tips section on THIS subject. Null = no strip (every
     // non-national-bank caller keeps its exact previous behaviour).
-    onOpenTips: ((String) -> Unit)? = null
+    onOpenTips: ((String) -> Unit)? = null,
+    // «دمشق هامة» (1.2.104): the third classification beside
+    // «حسب المواضيع» / «حسب السنوات», inside every subject the
+    // bundled Damascus pack covers. The topic rows load from the
+    // pack itself; a subject with no Damascus questions never
+    // sees the chip. Null topic = the whole subject.
+    onDamascusTopicClick: (String?) -> Unit = {}
 ) {
     // «حسب السنوات» (مواصفة الدكتور 21:51): المواد التي تحمل sessions[]
     // بالشاردة المنزّلة تعرض مبدّلًا بين عرض المواضيع (الأصلي، لا يتغير)
@@ -139,7 +145,26 @@ fun TopicSelectionScreen(
     // الجلسات المسطّحة كما كانت. لا مصدر ⇒ لا مبدّل إطلاقًا.
     val yearSummaries = sy.medpro.watani.data.yearSummaries(yearsEnvelope)
     val hasYearsView = sessions.isNotEmpty() || yearSummaries.isNotEmpty()
-    val showYears = byYears && hasYearsView
+    // «دمشق هامة»: topic rows of this subject from the bundled
+    // pack, loaded off the main thread and process-cached after
+    // the first subject; empty until loaded / when uncovered.
+    val damascusContext = androidx.compose.ui.platform.LocalContext.current
+    var damascusTopics by androidx.compose.runtime.remember(subjectName) {
+        mutableStateOf<List<Pair<String, Int>>>(emptyList())
+    }
+    androidx.compose.runtime.LaunchedEffect(subjectName) {
+        damascusTopics = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            sy.medpro.watani.data.importantTopicsFor(
+                sy.medpro.watani.data.ImportantPacks.damascus(damascusContext),
+                subjectName
+            )
+        }
+    }
+    var byDamascus by androidx.compose.runtime.saveable.rememberSaveable(subjectName) {
+        mutableStateOf(false)
+    }
+    val showDamascus = byDamascus && damascusTopics.isNotEmpty()
+    val showYears = byYears && hasYearsView && !showDamascus
     Scaffold(
         topBar = {
             // Slim chrome (1.2.7): 48dp sub-bar instead of the 64dp block.
@@ -165,6 +190,7 @@ fun TopicSelectionScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     SlimBarTitle(
                         text = when {
+                            showDamascus -> "دمشق هامة: $subjectName"
                             showYears && yearSummaries.isNotEmpty() -> "سنوات: $subjectName"
                             showYears -> "جلسات: $subjectName"
                             else -> "مواضيع: $subjectName"
@@ -316,25 +342,37 @@ fun TopicSelectionScreen(
                         }
                     }
                     // 1.2.78: a years-only subject has no topics —
-                    // the toggle would only lead to an empty list,
-                    // so it is hidden and the years view stands alone.
-                    if (hasYearsView && !startInYears) {
+                    // its topics chip would only lead to an empty
+                    // list, so it is hidden; the years view stands
+                    // alone unless «دمشق هامة» covers the subject.
+                    if ((hasYearsView && !startInYears) || damascusTopics.isNotEmpty()) {
                         item {
-                            // 1.2.87: FlowRow — شريحتا المواضيع/السنوات تلتفان بدل الانضغاط.
+                            // 1.2.87: FlowRow — الشرائح تلتف بدل الانضغاط.
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                FilterChip(
-                                    selected = !showYears,
-                                    onClick = { byYears = false },
-                                    label = { Text("حسب المواضيع", maxLines = 1) }
-                                )
-                                FilterChip(
-                                    selected = showYears,
-                                    onClick = { byYears = true },
-                                    label = { Text("حسب السنوات", maxLines = 1) }
-                                )
+                                if (!startInYears) {
+                                    FilterChip(
+                                        selected = !showYears && !showDamascus,
+                                        onClick = { byYears = false; byDamascus = false },
+                                        label = { Text("حسب المواضيع", maxLines = 1) }
+                                    )
+                                }
+                                if (hasYearsView) {
+                                    FilterChip(
+                                        selected = showYears,
+                                        onClick = { byYears = true; byDamascus = false },
+                                        label = { Text("حسب السنوات", maxLines = 1) }
+                                    )
+                                }
+                                if (damascusTopics.isNotEmpty()) {
+                                    FilterChip(
+                                        selected = showDamascus,
+                                        onClick = { byDamascus = true; byYears = false },
+                                        label = { Text("دمشق هامة", maxLines = 1) }
+                                    )
+                                }
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                         }
@@ -342,6 +380,7 @@ fun TopicSelectionScreen(
                     item {
                         Text(
                             when {
+                                showDamascus -> "اختر الموضوع للبدء بأسئلة دمشق الهامة:"
                                 showYears && yearSummaries.isNotEmpty() -> "اختر السنة للبدء بالأسئلة:"
                                 showYears -> "اختر الجلسة للبدء بالأسئلة:"
                                 else -> "اختر الموضوع للبدء بالأسئلة:"
@@ -368,7 +407,19 @@ fun TopicSelectionScreen(
                     // regardless of ancestor measurement, while NO
                     // height cap remains: the old 76dp ceiling
                     // clipped the two-line name at large font scales.
-                    if (showYears && yearSummaries.isNotEmpty()) {
+                    if (showDamascus) {
+                        // «دمشق هامة»: كل أسئلة المادة أولاً ثم
+                        // مواضيعها — نفس صفوف المواضيع تمامًا.
+                        item {
+                            TopicRowCard(
+                                "كل أسئلة دمشق الهامة بالمادة",
+                                damascusTopics.sumOf { it.second }
+                            ) { onDamascusTopicClick(null) }
+                        }
+                        items(damascusTopics, key = { it.first }) { (name, count) ->
+                            TopicRowCard(name, count) { onDamascusTopicClick(name) }
+                        }
+                    } else if (showYears && yearSummaries.isNotEmpty()) {
                         // سنوات ملف السنوات المستقل (مواد الجامعات) —
                         // الصفوف مستخرجة بـyearSummaryRows تحت.
                         yearSummaryRows(yearSummaries, onYearClick)

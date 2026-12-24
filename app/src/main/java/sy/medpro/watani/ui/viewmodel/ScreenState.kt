@@ -60,6 +60,9 @@ sealed class ScreenState {
     /** «دورة كاملة» (1.2.26): the named-dawra list, assembled from
      * the downloaded questions/ shards. */
     object FullDawraList : ScreenState()
+    /** «أسئلة هامة جداً من دمشق» (1.2.104): the national
+     * section's subject list over the bundled Damascus pack. */
+    object DamascusImportant : ScreenState()
     /** «دورة كاملة» (1.2.26): one dawra's assembly/coverage detail. */
     data class FullDawraDetail(val dawraName: String) : ScreenState()
     data class CasePlayer(val caseItem: ClinicalCaseDto) : ScreenState()

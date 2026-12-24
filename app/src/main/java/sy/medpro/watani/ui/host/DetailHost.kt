@@ -34,6 +34,12 @@ internal fun DetailScreensHost(
         }
         is ScreenState.UniversitySubjects -> UniSubjectsHost(screen, viewModel, state, actions)
         is ScreenState.FullDawraList -> FullDawraListHost(viewModel, state)
+        is ScreenState.DamascusImportant -> sy.medpro.watani.ui.home.DamascusImportantScreen(
+            onSubjectTopicClick = { subject, topic ->
+                sy.medpro.watani.ui.viewmodel.openDamascusQuiz(viewModel, subject, topic)
+            },
+            onBack = { viewModel.goBack() }
+        )
         is ScreenState.FullDawraDetail -> FullDawraDetailHost(screen, viewModel, state)
         is ScreenState.Quiz -> QuizHost(screen, viewModel)
         is ScreenState.ConceptUnit -> {
