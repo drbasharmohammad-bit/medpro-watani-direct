@@ -195,11 +195,6 @@ internal class ExamSessionState(private val context: Context) {
         if (!sourceReady) loadSupporting(scope)
     }
 
-    /** «بورد هامة» / «دمشق هامة» serve block 2 only. */
-    private fun sourceKindMismatch(): Boolean =
-        (examSource == ExamSource.BOARD || examSource == ExamSource.DAMASCUS) &&
-            examKind != ExamKind.BLOCK_2 && examKind != ExamKind.PAST_SESSION
-
     fun startExam(scope: CoroutineScope) {
         // A pack sitting waits for its pack: starting on a
         // silently national-only pool would mislabel the exam.
@@ -211,7 +206,7 @@ internal class ExamSessionState(private val context: Context) {
         // «بورد هامة» / «دمشق هامة» are block-2 packs: a block-1
         // sitting from them would serve the built-in samples
         // under a real label, so it is refused with the reason.
-        if (sourceKindMismatch()) {
+        if (sourceKindMismatch(examSource, examKind)) {
             startError = "أسئلة هذا المصدر من مواد الكتلة الثانية — اختر الكتلة الثانية للبدء."
             return
         }
@@ -380,3 +375,8 @@ internal class ExamSessionState(private val context: Context) {
 
 /** Ceiling for building one sitting (1.2.93). */
 private const val START_TIMEOUT_MS = 30_000L
+
+/** «بورد هامة» / «دمشق هامة» serve block 2 only. */
+private fun sourceKindMismatch(source: ExamSource, kind: ExamKind): Boolean =
+    (source == ExamSource.BOARD || source == ExamSource.DAMASCUS) &&
+        kind != ExamKind.BLOCK_2 && kind != ExamKind.PAST_SESSION
