@@ -24,7 +24,8 @@ import android.util.Log
  * shape, so moving either file behind the gateway later is a
  * loader change only, not a data change.
  *
- * Damascus pack (1.2.105 STAR_REORDER_1_2_105): 1,825 questions, star sections first (topic prefixed with a star), non-star kept only at high national similarity; obstetrics narrowed hardest. (Damascus + Damascus-years
+ * Damascus pack (1.2.105 STAR_REORDER_1_2_105): 1,825 questions,
+ * star sections first, non-star only at high national similarity.
  * sources only), subjects named with the national-bank names,
  * topic = the plan row, ordered inside a topic by descending
  * similarity to past national questions. Board pack: 350
