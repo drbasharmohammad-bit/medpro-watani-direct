@@ -58,6 +58,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VpnKey
@@ -252,6 +253,9 @@ private fun DrawerSheetHeader(context: Context) {
 // ولا تبويبات، وكل بند يفتح شاشته مباشرة.
 internal val drawerStandaloneItems = listOf(
     "ملفاتي المفتوحة",
+    // 1.2.103: «الأسئلة الصعبة» — بند مستقل بارز أعلى الدرج،
+    // يجمع أصعب أسئلة كل دورات الوطني المحمّلة بمعيار حقيقي.
+    "الأسئلة الصعبة",
     "بطاقات FSRS",
     "أخطائي",
     "المراجعة المتباعدة",
@@ -415,6 +419,7 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "الاشتراك وتفعيل الحساب" to Icons.Default.VpnKey,
     // 1.2.87: أربعة بنود مستقلة، لكلٍّ أيقونته.
     "أخطائي" to Icons.Default.Quiz,
+    "الأسئلة الصعبة" to Icons.Default.Whatshot,
     // نفس أيقونة البطاقات داخل شاشة Anki نفسها.
     "بطاقات FSRS" to Icons.Default.Style,
     "المراجعة المتباعدة" to Icons.Default.Timer,

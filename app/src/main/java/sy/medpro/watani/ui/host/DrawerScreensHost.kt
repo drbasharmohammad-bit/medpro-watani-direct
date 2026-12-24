@@ -27,7 +27,7 @@ internal fun DrawerScreensHost(
 ) {
     when {
         AccountScreensHost(title, viewModel, actions) -> Unit
-        StudyScreensHost(title, state, actions) -> Unit
+        StudyScreensHost(title, viewModel, state, actions) -> Unit
         StudyRecordsHost(title, actions) -> Unit
         TipsScreensHost(title, state, actions) -> Unit
         ClinicalScreensHost(title, actions) -> Unit
@@ -57,7 +57,7 @@ internal fun AccountScreensHost(title: String, viewModel: MainViewModel, actions
 }
 
 @Composable
-internal fun StudyScreensHost(title: String, state: DrawerScreensState, actions: DrawerScreensActions): Boolean {
+internal fun StudyScreensHost(title: String, viewModel: MainViewModel, state: DrawerScreensState, actions: DrawerScreensActions): Boolean {
     when (title) {
             "دليل الدراسة" -> StudyGuideScreen(onBack = { actions.onDrawerScreenChange(null) })
             // 1.2.85 — شاشتا التحديث الكبير المعزولتان.
@@ -85,6 +85,14 @@ internal fun StudyScreensHost(title: String, state: DrawerScreensState, actions:
                 }
             )
             "التحدي اليومي" -> DailyChallengeScreen(onBack = { actions.onDrawerScreenChange(null) })
+            // 1.2.103: «الأسئلة الصعبة» — ليست أداة بعدّاد؛ بوابتها
+            // بوابة الوطني نفسها داخل محمّلها (مفتوحة للموقّعين
+            // بنافذة الوطني المجانية، وللمفعّلين بعدها).
+            "الأسئلة الصعبة" -> sy.medpro.watani.ui.hard.HardQuestionsScreen(
+                viewModel = viewModel,
+                onBack = { actions.onDrawerScreenChange(null) },
+                onOpenActivation = { actions.onDrawerScreenChange("الاشتراك وتفعيل الحساب") }
+            )
             "نقاط الضعف" -> WeakPointsScreen(onBack = { actions.onDrawerScreenChange(null) })
             "مؤقت التركيز" -> FocusTimerScreen(onBack = { actions.onDrawerScreenChange(null) })
             "الإنجازات والأوسمة" -> BadgesScreen(onBack = { actions.onDrawerScreenChange(null) })
