@@ -115,6 +115,15 @@ private fun GraduationFields(
             maxHint = "/30"
         )
     ) { saveRateInput(context, inputs, "grad_prac", it) }
+    GraduationNationalFields(context, inputs)
+
+}
+
+@Composable
+private fun GraduationNationalFields(
+    context: Context,
+    inputs: SnapshotStateMap<String, String>
+) {
     Text("الوطني — دورة كانون", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = libAccentText())
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         RateNumberField(
