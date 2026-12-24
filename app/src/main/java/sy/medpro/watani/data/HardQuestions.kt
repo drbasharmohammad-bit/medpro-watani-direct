@@ -103,19 +103,30 @@ fun buildHardQuestions(
     myMisses: Map<String, MyMiss>
 ): List<HardQuestion> {
     val seen = HashSet<String>()
-    val hard = ArrayList<HardQuestion>()
-    for (candidate in candidates) {
-        if (!isUsableHardCandidate(candidate)) continue
-        if (!seen.add(candidate.identity)) continue
-        val stats = candidate.question.id?.trim()?.takeIf { it.isNotEmpty() }
-            ?.let { statsById[it] }
-        val percent = stats?.percentCorrect
-            ?.takeIf { (stats.peopleTaken ?: 0) >= MIN_ATTEMPTS_FOR_PERCENT }
-            ?.takeIf { it < HARD_PERCENT_CEILING }
-        val miss = myMisses[candidate.identity]
-        val myWrong = if (miss != null && !miss.mastered) miss.wrongCount else 0
-        if (percent == null && myWrong <= 0) continue
-        hard += HardQuestion(
+    return candidates
+        .filter { isUsableHardCandidate(it) && seen.add(it.identity) }
+        .mapNotNull { hardQuestionOf(it, statsById, myMisses) }
+        .sortedWith(HARD_ORDER)
+}
+
+/** One candidate's hard row, or null when neither real signal
+ * qualifies it. */
+private fun hardQuestionOf(
+    candidate: HardCandidate,
+    statsById: Map<String, UworldStatsDto>,
+    myMisses: Map<String, MyMiss>
+): HardQuestion? {
+    val stats = candidate.question.id?.trim()?.takeIf { it.isNotEmpty() }
+        ?.let { statsById[it] }
+    val percent = stats?.percentCorrect
+        ?.takeIf { (stats.peopleTaken ?: 0) >= MIN_ATTEMPTS_FOR_PERCENT }
+        ?.takeIf { it < HARD_PERCENT_CEILING }
+    val miss = myMisses[candidate.identity]
+    val myWrong = if (miss != null && !miss.mastered) miss.wrongCount else 0
+    return if (percent == null && myWrong <= 0) {
+        null
+    } else {
+        HardQuestion(
             candidate = candidate,
             percentCorrect = percent,
             attempts = if (percent != null) stats?.peopleTaken ?: 0 else 0,
@@ -123,7 +134,6 @@ fun buildHardQuestions(
             myWrongCount = myWrong
         )
     }
-    return hard.sortedWith(HARD_ORDER)
 }
 
 private val HARD_ORDER: Comparator<HardQuestion> =

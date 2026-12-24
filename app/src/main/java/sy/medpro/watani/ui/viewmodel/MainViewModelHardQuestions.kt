@@ -108,35 +108,44 @@ internal suspend fun MainViewModel.loadHardQuestions(
     val dawraPaths = downloaded
         .filter { it.startsWith(DAWRA_SESSIONS_PREFIX) && it.endsWith(".json") }
         .sorted()
-    if (shardPaths.isEmpty() && dawraPaths.isEmpty()) {
-        return HardQuestionsLoad.NothingDownloaded
-    }
     // The national gate, exactly as a national quiz entry checks
     // it — one representative path, the whole bank shares the
     // restriction class. A locked student gets no stems at all.
-    val representative = shardPaths.firstOrNull() ?: dawraPaths.first()
-    if (!quizEntryAllowed(representative)) return HardQuestionsLoad.Locked
+    val representative = shardPaths.firstOrNull() ?: dawraPaths.firstOrNull()
+    return when {
+        representative == null -> HardQuestionsLoad.NothingDownloaded
+        !quizEntryAllowed(representative) -> HardQuestionsLoad.Locked
+        else -> HardQuestionsLoad.Ready(
+            buildHardData(context, shardPaths, dawraPaths, forceStatsRefresh, onStatsProgress)
+        )
+    }
+}
 
+/** The sweep + signals + real counts behind a Ready result. */
+private suspend fun MainViewModel.buildHardData(
+    context: Context,
+    shardPaths: List<String>,
+    dawraPaths: List<String>,
+    forceStatsRefresh: Boolean,
+    onStatsProgress: (fetched: Int, total: Int) -> Unit
+): HardQuestionsData {
     val candidates = sweepHardCandidates(shardPaths, dawraPaths)
     val distinct = candidates.distinctBy { it.identity }
     val myMisses = withContext(Dispatchers.IO) { myMissesByIdentity(context) }
     val stats = loadHardStats(context, distinct, forceStatsRefresh, onStatsProgress)
-    val hard = buildHardQuestions(candidates, stats.byId, myMisses)
-    return HardQuestionsLoad.Ready(
-        HardQuestionsData(
-            hard = hard,
-            sweptQuestions = distinct.count {
-                sy.medpro.watani.data.isUsableHardCandidate(it)
-            },
-            sweptDawrat = distinct.map { it.session }.distinct().size,
-            sweptSubjects = shardPaths.size,
-            cohortStatsAvailable = stats.available,
-            cohortRatedQuestions = stats.byId.values.count {
-                it.percentCorrect != null &&
-                    (it.peopleTaken ?: 0) >= sy.medpro.watani.data.MIN_ATTEMPTS_FOR_PERCENT
-            },
-            statsFetchedAt = stats.fetchedAt
-        )
+    return HardQuestionsData(
+        hard = buildHardQuestions(candidates, stats.byId, myMisses),
+        sweptQuestions = distinct.count {
+            sy.medpro.watani.data.isUsableHardCandidate(it)
+        },
+        sweptDawrat = distinct.map { it.session }.distinct().size,
+        sweptSubjects = shardPaths.size,
+        cohortStatsAvailable = stats.available,
+        cohortRatedQuestions = stats.byId.values.count {
+            it.percentCorrect != null &&
+                (it.peopleTaken ?: 0) >= sy.medpro.watani.data.MIN_ATTEMPTS_FOR_PERCENT
+        },
+        statsFetchedAt = stats.fetchedAt
     )
 }
 
@@ -237,9 +246,20 @@ private suspend fun MainViewModel.loadHardStats(
     onStatsProgress: (fetched: Int, total: Int) -> Unit
 ): HardStatsSnapshot {
     val user = FirebaseAuth.getInstance().currentUser
-    if (user == null || !WorkerActivationApi.isActivated(context)) {
-        return HardStatsSnapshot(emptyMap(), available = false, fetchedAt = 0L)
+    return if (user == null || !WorkerActivationApi.isActivated(context)) {
+        HardStatsSnapshot(emptyMap(), available = false, fetchedAt = 0L)
+    } else {
+        fetchOrCachedHardStats(context, user, distinct, forceRefresh, onStatsProgress)
     }
+}
+
+private suspend fun fetchOrCachedHardStats(
+    context: Context,
+    user: com.google.firebase.auth.FirebaseUser,
+    distinct: List<HardCandidate>,
+    forceRefresh: Boolean,
+    onStatsProgress: (fetched: Int, total: Int) -> Unit
+): HardStatsSnapshot {
     val ids = distinct.mapNotNull {
         it.question.id?.trim()?.takeIf { id -> id.isNotEmpty() }
     }.distinct()
@@ -250,26 +270,31 @@ private suspend fun MainViewModel.loadHardStats(
     val cacheFresh = !forceRefresh &&
         prefs.getString(HARD_STATS_KEY_SIGNATURE, null) == signature &&
         System.currentTimeMillis() - cachedAt < HARD_STATS_TTL_MS
-    if (cacheFresh) {
-        val cached = parseHardStats(prefs.getString(HARD_STATS_KEY_JSON, null))
-        if (cached != null) return HardStatsSnapshot(cached, available = true, fetchedAt = cachedAt)
+    val cached = if (cacheFresh) {
+        parseHardStats(prefs.getString(HARD_STATS_KEY_JSON, null))
+    } else {
+        null
     }
-    val fetched = LinkedHashMap<String, UworldStatsDto>()
-    var done = 0
-    for (chunk in ids.chunked(HARD_STATS_PROGRESS_CHUNK)) {
-        fetched += WorkerActivationApi.getQuestionStats(user, chunk)
-        done += chunk.size
-        onStatsProgress(done, ids.size)
+    return if (cached != null) {
+        HardStatsSnapshot(cached, available = true, fetchedAt = cachedAt)
+    } else {
+        val fetched = LinkedHashMap<String, UworldStatsDto>()
+        var done = 0
+        for (chunk in ids.chunked(HARD_STATS_PROGRESS_CHUNK)) {
+            fetched += WorkerActivationApi.getQuestionStats(user, chunk)
+            done += chunk.size
+            onStatsProgress(done, ids.size)
+        }
+        val now = System.currentTimeMillis()
+        withContext(Dispatchers.IO) {
+            prefs.edit()
+                .putString(HARD_STATS_KEY_JSON, serializeHardStats(fetched))
+                .putLong(HARD_STATS_KEY_AT, now)
+                .putString(HARD_STATS_KEY_SIGNATURE, signature)
+                .apply()
+        }
+        HardStatsSnapshot(fetched, available = true, fetchedAt = now)
     }
-    val now = System.currentTimeMillis()
-    withContext(Dispatchers.IO) {
-        prefs.edit()
-            .putString(HARD_STATS_KEY_JSON, serializeHardStats(fetched))
-            .putLong(HARD_STATS_KEY_AT, now)
-            .putString(HARD_STATS_KEY_SIGNATURE, signature)
-            .apply()
-    }
-    return HardStatsSnapshot(fetched, available = true, fetchedAt = now)
 }
 
 private fun hardStatsPrefs(context: Context) =

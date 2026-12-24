@@ -12,6 +12,7 @@ import org.junit.Test
  */
 class HardQuestionsTest {
 
+    @Suppress("LongParameterList") // test fixture builder: every field has a default
     private fun candidate(
         id: String?,
         subject: String = "القلبية",
