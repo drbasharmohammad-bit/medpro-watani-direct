@@ -118,7 +118,7 @@ class Release1294ProofTest {
                 ExamSimulatorScreen(onBack = {})
             }
         }
-        composeRule.onNodeWithText("أسئلة داعمة").performClick()
+        composeRule.onNodeWithText("داعمة جديدة").performClick()
         composeRule.waitUntil(timeoutMillis = 15_000) {
             composeRule.onAllNodes(hasText("جاهزة على جهازك", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()

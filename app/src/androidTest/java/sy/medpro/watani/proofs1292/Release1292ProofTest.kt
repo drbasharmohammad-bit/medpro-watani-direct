@@ -23,7 +23,7 @@ import sy.medpro.watani.ui.theme.WataniTheme
  * no visible start button):
  * 1. the setup shows the sticky start button, pressing it really
  *    starts a session (first question + running timer);
- * 2. the «أسئلة داعمة» source is selectable, its pack (seeded in
+ * 2. the «داعمة جديدة» source is selectable, its pack (seeded in
  *    the section cache exactly as a download would land it) is
  *    read, and pressing start serves a supporting question.
  */
@@ -74,7 +74,7 @@ class Release1292ProofTest {
             }
         }
         composeRule.onNodeWithText("بدء الامتحان التجريبي الآن").assertIsDisplayed()
-        composeRule.onNodeWithText("أسئلة داعمة").assertIsDisplayed()
+        composeRule.onNodeWithText("داعمة جديدة").assertIsDisplayed()
         shoot("1292_1_setup_start_visible.png")
         composeRule.onNodeWithText("بدء الامتحان التجريبي الآن").performClick()
         composeRule.waitUntil(timeoutMillis = 15_000) {
@@ -93,7 +93,7 @@ class Release1292ProofTest {
                 ExamSimulatorScreen(onBack = {})
             }
         }
-        composeRule.onNodeWithText("أسئلة داعمة").performClick()
+        composeRule.onNodeWithText("داعمة جديدة").performClick()
         composeRule.waitUntil(timeoutMillis = 15_000) {
             composeRule.onAllNodes(
                 androidx.compose.ui.test.hasText("جاهزة على جهازك", substring = true)

@@ -507,8 +507,8 @@ class Release1293ProofTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("نوع الأسئلة:").assertIsDisplayed()
-        composeRule.onNodeWithText("أسئلة الوطني").assertIsDisplayed()
-        composeRule.onNodeWithText("أسئلة داعمة").assertIsDisplayed()
+        composeRule.onNodeWithText("وطني").assertIsDisplayed()
+        composeRule.onNodeWithText("داعمة جديدة").assertIsDisplayed()
         composeRule.onNodeWithText("الوقت:").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("60 دقيقة").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("المادة:").performScrollTo().assertIsDisplayed()
