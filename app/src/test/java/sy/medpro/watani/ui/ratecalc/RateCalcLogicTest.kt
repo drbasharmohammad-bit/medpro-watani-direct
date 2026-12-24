@@ -94,4 +94,36 @@ class RateCalcLogicTest {
         )
         assertEquals(listOf(70.5, 80.0, 84.996, 88.0), allSorted.map { it.minMark })
     }
+
+    @Test
+    fun graduationDefaultScenarioMatchesReference() {
+        // خمس 84.8، عملي 25، كانون 80/90، أيار 90/90، وزن 85/15
+        val r = GraduationCalc.compute(84.8, 25.0, 80.0, 90.0, null, null, 90.0, 90.0, true)!!
+        assertEquals(85.0, r.natJan, 1e-9)
+        assertEquals(84.5, r.sixthJan, 1e-9)
+        assertEquals(84.755, r.gradJan, 1e-9)
+        assertEquals(84.853, r.diffJan, 1e-9)
+        assertEquals(86.853, r.diffImprove, 1e-9)
+        assertEquals(85.28, r.gradMayFirst!!, 1e-9)
+        assertEquals(87.168, r.diffMayFirst!!, 1e-9)
+        assertTrue(r.janPassed)
+    }
+
+    @Test
+    fun graduationSdAndSixthWeightAndFail() {
+        // انحراف +2 بالأولى: (82+90)/2 = 86
+        val sd = GraduationCalc.compute(84.8, 25.0, 80.0, 90.0, 2.0, null, null, null, true)!!
+        assertEquals(86.0, sd.natJan, 1e-9)
+        assertEquals(sd.diffJan, sd.diffImprove, 1e-9)
+        // المتوسط السداسي أثقل من 15%
+        val sixth = GraduationCalc.compute(84.8, 25.0, 80.0, 90.0, null, null, 90.0, 90.0, false)!!
+        assertTrue(sixth.perPointGrad > 0.105)
+        // رسوب كانون: التحسين هو التخرج الأول بأيار
+        val fail = GraduationCalc.compute(80.0, 20.0, 50.0, 55.0, null, null, 90.0, 90.0, true)!!
+        assertTrue(!fail.janPassed)
+        assertEquals(fail.diffMayFirst!!, fail.diffImprove, 1e-9)
+        // خارج الحدود
+        assertNull(GraduationCalc.compute(80.0, 31.0, 80.0, 90.0, null, null, null, null, true))
+        assertNull(GraduationCalc.compute(null, 20.0, 80.0, 90.0, null, null, null, null, true))
+    }
 }

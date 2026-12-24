@@ -131,7 +131,7 @@ internal fun rememberProfileScreenState(): ProfileScreenState {
 
 @Suppress("LongMethod")
 @Composable
-internal fun ProfileContent(state: ProfileScreenState) {
+internal fun ProfileContent(state: ProfileScreenState, onOpenRateCalc: () -> Unit = {}) {
     // 1.2.78 — مزامنة الجنس من الخادم عند فتح الملف (أجهزة
     // متعددة): جنس الخادم — إن وُجد — يُعتمد محليًا؛ وإن لم
     // يكن للخادم جنس، يبقى المحلي كما هو.
@@ -247,6 +247,30 @@ internal fun ProfileContent(state: ProfileScreenState) {
                 state.isSigningIn = false
                 result.onFailure { state.signInError = it.localizedMessage }
             }
+        }
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+    ProfileRateCalcCard(onOpenRateCalc)
+}
+
+/** 1.2.102 — بطاقة حاسبة المعدل والمفاضلة بالملف الشخصي فقط. */
+@Composable
+internal fun ProfileRateCalcCard(onOpenRateCalc: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable { onOpenRateCalc() },
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaroonPrimary)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+            Text(
+                "حاسبة المعدل والمفاضلة",
+                fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                "معدلك سنة بسنة، التخرج وكتلتا الوطني وتحسين أيار، والاختصاصات التي يفتحها معدلك",
+                fontSize = 13.sp, lineHeight = 19.sp, color = Color.White
+            )
         }
     }
 }

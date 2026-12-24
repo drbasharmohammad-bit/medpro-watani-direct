@@ -82,10 +82,9 @@ object ToolGate {
         ToolDef("tool_radiology", "اعثر على الآفة", ToolUsageKind.COMPLETION, "إنهاء حالة أشعة واحدة حتى كشفها", freeForever = true),
         // Audio cases: 10 free, then activated — like forensic/
         // outbreak/poison (not free forever like radiology).
-        ToolDef("tool_audio_cases", "حالات سريرية صوتية", ToolUsageKind.COMPLETION, "إنهاء حالة صوتية واحدة حتى شرحها"),
-        // 1.2.99 — حاسبة المعدل والمفاضلة: محلية بالكامل بلا
-        // اتصال (حدود سابقة مدمجة)، كباقي الأدوات 10 مجانية.
-        ToolDef("rate_calculator", "حاسبة المعدل والمفاضلة", ToolUsageKind.COMPLETION, "حساب معدل مكتمل واحد يظهر نتيجته")
+        ToolDef("tool_audio_cases", "حالات سريرية صوتية", ToolUsageKind.COMPLETION, "إنهاء حالة صوتية واحدة حتى شرحها")
+        // 1.2.102 — حاسبة المعدل والمفاضلة ليست أداة: بالملف
+        // الشخصي فقط، بلا عدّاد استخدام ولا قفل تفعيل.
     )
 
     /** 1.2.82: the three pre-merge titles still route (drawer,

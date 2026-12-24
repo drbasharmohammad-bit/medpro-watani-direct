@@ -6,6 +6,8 @@ import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.library.libGoldTint
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +43,7 @@ import sy.medpro.watani.ui.library.libAccentText
 import sy.medpro.watani.ui.library.libGoldText
 
 /**
- * بحث الاختصاصات المتاحة بحدود مفاضلات 2022–2024 (صحة ودراسات
+ * بحث الاختصاصات المتاحة بحدود مفاضلات 2022–2026 (صحة ودراسات
  * عليا) المدمجة في التطبيق — يعمل بلا اتصال، والحدود السابقة
  * استرشادية لا تضمن قبول السنة القادمة.
  */
@@ -124,8 +126,8 @@ private fun SpecialtyFilters(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         RateHintCard(
-            "الحدود التالية من مفاضلات 2022–2024 وهي استرشادية فقط؛ " +
-                "حدود كل سنة تتغير بعدد المقاعد والمتقدمين، فلا تعتبرها وعد قبول."
+            "الحدود التالية من مفاضلات 2022–2026 وهي استرشادية فقط؛ حدود 2025 و2026 لدمشق فقط " +
+                "وبعضها تقديرات غير رسمية، وبقية المحافظات تقف عند 2024، فلا تعتبرها وعد قبول."
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             RateNumberField(
@@ -157,7 +159,7 @@ private fun SpecialtyFilters(
         ) { state.type = it }
         ChipRow(
             "سنة الحد",
-            listOf(null to "الكل", "2024" to "2024", "2023" to "2023", "2022" to "2022"),
+            listOf(null to "الكل", "2026" to "2026", "2025" to "2025", "2024" to "2024", "2023" to "2023", "2022" to "2022"),
             state.year, { state.year = it }
         )
         Row(
@@ -216,6 +218,7 @@ private fun ChipRow(
     onSelect: (String?) -> Unit
 ) {
     Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

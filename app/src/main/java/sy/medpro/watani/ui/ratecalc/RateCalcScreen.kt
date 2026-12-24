@@ -21,11 +21,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
@@ -52,7 +50,7 @@ import sy.medpro.watani.ui.library.libScreenBackground
 const val RATE_CALC_TITLE = "حاسبة المعدل والمفاضلة"
 const val RATE_CALC_PREFS = "rate_calc_inputs"
 
-private val RATE_TABS = listOf("معدل السنوات", "الخمس والوطني", "العلامة المطلوبة", "الاختصاصات")
+private val RATE_TABS = listOf("معدل السنوات", "الخمس والوطني", "التخرج والمفاضلة", "العلامة المطلوبة", "الاختصاصات")
 
 @Composable
 fun RateCalcScreen(onBack: () -> Unit) {
@@ -65,13 +63,7 @@ fun RateCalcScreen(onBack: () -> Unit) {
             RateCalcLogic.parseMark(inputs["year_avg_$i"] ?: "") ?: yearAverages[i]
         }
     )
-    var counted by remember { mutableStateOf(false) }
-    LaunchedEffect(five) {
-        if (five != null && !counted) {
-            counted = true
-            sy.medpro.watani.data.ToolUsageStore.recordUse(context, "rate_calculator")
-        }
-    }
+    // 1.2.102 — الحاسبة بالملف الشخصي فقط: بلا عدّاد ولا قفل.
     DrawerScreenScaffold(title = RATE_CALC_TITLE, onBack = onBack) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding)
@@ -101,8 +93,13 @@ fun RateCalcScreen(onBack: () -> Unit) {
                 when (tab) {
                     0 -> YearsTab(context, inputs, yearAverages)
                     1 -> FiveAndNationalTab(context, inputs, yearAverages, five)
-                    2 -> RequiredMarkTab(context, inputs, five)
-                    else -> SpecialtiesTab(context, inputs, differentialOf(inputs, five))
+                    2 -> GraduationTab(context, inputs, five)
+                    3 -> RequiredMarkTab(context, inputs, five)
+                    else -> SpecialtiesTab(
+                        context, inputs,
+                        graduationResultOf(inputs, five)?.diffImprove
+                            ?: differentialOf(inputs, five)
+                    )
                 }
             }
         }
@@ -170,7 +167,7 @@ internal fun RateNumberField(
         onValueChange = {
             onChange(
                 if (args.numeric) {
-                    it.filter { c -> c.isDigit() || c == '.' || c == ',' || c == '٫' }
+                    it.filter { c -> c.isDigit() || c == '.' || c == ',' || c == '٫' || c == '-' }
                 } else {
                     it
                 }

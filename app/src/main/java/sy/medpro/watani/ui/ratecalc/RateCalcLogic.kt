@@ -250,3 +250,95 @@ object SpecialtySearch {
 
 /** تنسيق معدل بثلاث خانات عشرية كما يظهر للطالب. */
 internal fun fmtRate(value: Double): String = String.format(Locale.US, "%.3f", value)
+
+/**
+ * 1.2.102 — حاسبة التخرج والمفاضلة الموحدة (دمشق): عملي
+ * السادسة من 30، كتلتا كانون مع الانحراف المعياري، تحسين
+ * أيار، ومقارنة الانسحاب. السادسة = العملي + 70% الوطني،
+ * التخرج = وزن الخمس + وزن السادسة (85/15 أو سداسي)،
+ * والتفاضلي = 60% التخرج + 40% أعلى وطني.
+ */
+data class GraduationResult(
+    val natJan: Double,
+    val natMay: Double?,
+    val janPassed: Boolean,
+    val sixthJan: Double,
+    val gradJan: Double,
+    val diffJan: Double,
+    val sixthMay: Double?,
+    val gradMayFirst: Double?,
+    val diffMayFirst: Double?,
+    val diffImprove: Double,
+    val gainImprove: Double,
+    val gradGapWithdraw: Double?,
+    val diffGapWithdraw: Double?,
+    val perPointGrad: Double,
+    val perPointDiff: Double
+)
+
+object GraduationCalc {
+
+    fun compute(
+        five: Double?,
+        practical30: Double?,
+        janBlock1: Double?,
+        janBlock2: Double?,
+        janSd1: Double?,
+        janSd2: Double?,
+        mayBlock1: Double?,
+        mayBlock2: Double?,
+        sixthWeight15: Boolean
+    ): GraduationResult? {
+        val required = listOf(five, practical30, janBlock1, janBlock2)
+        val valid = required.all { it != null } &&
+            five!! in 0.0..100.0 && practical30!! in 0.0..30.0 &&
+            janBlock1!! in 0.0..100.0 && janBlock2!! in 0.0..100.0 &&
+            (janSd1 == null || janSd1 in -20.0..25.0) &&
+            (janSd2 == null || janSd2 in -20.0..25.0) &&
+            (mayBlock1 == null || mayBlock1 in 0.0..100.0) &&
+            (mayBlock2 == null || mayBlock2 in 0.0..100.0)
+        if (!valid) return null
+        val natJan = ((janBlock1 + (janSd1 ?: 0.0)).coerceIn(0.0, 100.0) +
+            (janBlock2 + (janSd2 ?: 0.0)).coerceIn(0.0, 100.0)) / 2.0
+        val natMay = if (mayBlock1 != null && mayBlock2 != null) {
+            (mayBlock1 + mayBlock2) / 2.0
+        } else {
+            null
+        }
+        val wSixth = if (sixthWeight15) 0.15 else 1.0 / 6.0
+        val wFive = 1.0 - wSixth
+        val sixthJan = practical30 + 0.70 * natJan
+        val gradJan = wFive * five + wSixth * sixthJan
+        val diffJan = 0.60 * gradJan + 0.40 * natJan
+        val janPassed = natJan >= 60.0
+        val sixthMay = natMay?.let { practical30 + 0.70 * it }
+        val gradMay = sixthMay?.let { wFive * five + wSixth * it }
+        val diffMayFirst = if (gradMay != null && natMay != null) {
+            0.60 * gradMay + 0.40 * natMay
+        } else {
+            null
+        }
+        val diffImprove = when {
+            natMay == null -> diffJan
+            janPassed -> 0.60 * gradJan + 0.40 * maxOf(natJan, natMay)
+            else -> diffMayFirst ?: diffJan
+        }
+        return GraduationResult(
+            natJan = natJan,
+            natMay = natMay,
+            janPassed = janPassed,
+            sixthJan = sixthJan,
+            gradJan = gradJan,
+            diffJan = diffJan,
+            sixthMay = sixthMay,
+            gradMayFirst = gradMay,
+            diffMayFirst = diffMayFirst,
+            diffImprove = diffImprove,
+            gainImprove = diffImprove - diffJan,
+            gradGapWithdraw = gradMay?.let { it - if (janPassed) gradJan else it },
+            diffGapWithdraw = diffMayFirst?.let { it - diffImprove },
+            perPointGrad = wSixth * 0.70,
+            perPointDiff = 0.40 + 0.60 * wSixth * 0.70
+        )
+    }
+}
