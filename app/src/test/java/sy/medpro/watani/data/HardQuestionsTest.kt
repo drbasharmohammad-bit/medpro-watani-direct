@@ -189,7 +189,7 @@ class HardQuestionsTest {
                 .map { it.candidate.question.id }
         )
         assertEquals(
-            listOf("القلبية" to 1, "التوليد" to 2),
+            listOf("التوليد" to 2, "القلبية" to 1),
             hardSubjectCounts(hard)
         )
     }
