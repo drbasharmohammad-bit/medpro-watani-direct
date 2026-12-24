@@ -40,7 +40,7 @@ if [ "$expected" -lt 50 ] || [ "$actual" -ne "$expected" ] || [ "$locked_expecte
   code=1
 fi
 # 1.2.99: rate-calculator proof in the same emulator session —
-# seeded inputs, four tabs tapped, four screenshots required.
+# seeded inputs, five tabs tapped, five screenshots required.
 adb shell am instrument -w \
   -e class sy.medpro.watani.ratecalc.RateCalcProofTest \
   sy.medpro.watani.test/androidx.test.runner.AndroidJUnitRunner \
@@ -55,7 +55,7 @@ for f in $(adb shell ls /storage/emulated/0/Android/data/sy.medpro.watani/files/
 done
 ratecalc_actual=$(ls crawl_screenshots/ratecalc_*.png 2>/dev/null | wc -l)
 echo "ratecalc screenshots: actual=$ratecalc_actual"
-if [ "$ratecalc_actual" -lt 4 ]; then
+if [ "$ratecalc_actual" -lt 5 ]; then
   echo "ERROR: ratecalc screenshot count mismatch" >&2
   code=1
 fi

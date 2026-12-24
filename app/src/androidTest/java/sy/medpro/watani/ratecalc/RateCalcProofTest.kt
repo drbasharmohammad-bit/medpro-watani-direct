@@ -23,10 +23,10 @@ import sy.medpro.watani.ui.theme.WataniTheme
 
 /**
  * 1.2.99 rate-calculator proof: seeded saved inputs (the real
- * persistence path), all four tabs tapped through the real UI,
+ * persistence path), all five tabs tapped through the real UI,
  * one screenshot each — preparatory marks with practicals, the
  * five/national results, the required national mark, and the
- * offline specialty search over the bundled 2022–2024 limits.
+ * the graduation/unified-admission tab, and the offline specialty search over the bundled 2022–2026 limits.
  */
 @RunWith(AndroidJUnit4::class)
 class RateCalcProofTest {
@@ -48,7 +48,7 @@ class RateCalcProofTest {
     }
 
     @Test
-    fun fourTabsWithSeededInputs() {
+    fun fiveTabsWithSeededInputs() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val editor = context.getSharedPreferences(RATE_CALC_PREFS, Context.MODE_PRIVATE).edit()
         editor.clear()
@@ -63,6 +63,11 @@ class RateCalcProofTest {
         editor.putString("national_mark", "88")
         editor.putString("desired_diff", "87")
         editor.putString("spec_mark", "85.5")
+        editor.putString("grad_prac", "25")
+        editor.putString("grad_jan1", "80")
+        editor.putString("grad_jan2", "90")
+        editor.putString("grad_may1", "90")
+        editor.putString("grad_may2", "90")
         editor.commit()
 
         composeRule.setContent {
@@ -75,15 +80,21 @@ class RateCalcProofTest {
         composeRule.onNodeWithText("معدل الخمس سنين").assertIsDisplayed()
         shoot("ratecalc_2_five_national.png")
 
+        composeRule.onNodeWithText("التخرج والمفاضلة").performScrollTo()
+        composeRule.onNodeWithText("التخرج والمفاضلة").performClick()
+        composeRule.onNodeWithText("التخرج والمفاضلة الموحدة").assertIsDisplayed()
+        shoot("ratecalc_3_graduation.png")
+
+        composeRule.onNodeWithText("العلامة المطلوبة").performScrollTo()
         composeRule.onNodeWithText("العلامة المطلوبة").performClick()
         composeRule.onNodeWithText("كم تحتاج في الوطني؟").assertIsDisplayed()
-        shoot("ratecalc_3_required.png")
+        shoot("ratecalc_4_required.png")
 
-        // The 4th tab chip sits off-screen in the scrollable chip
+        // The last tab chip sits off-screen in the scrollable chip
         // row — scroll it into view before tapping.
         composeRule.onNodeWithText("الاختصاصات").performScrollTo()
         composeRule.onNodeWithText("الاختصاصات").performClick()
         composeRule.onNodeWithText("ابحث باسم الاختصاص").assertIsDisplayed()
-        shoot("ratecalc_4_specialties.png")
+        shoot("ratecalc_5_specialties.png")
     }
 }
