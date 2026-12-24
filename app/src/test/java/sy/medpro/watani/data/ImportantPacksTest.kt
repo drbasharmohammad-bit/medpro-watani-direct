@@ -26,10 +26,10 @@ class ImportantPacksTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun damascusPackCarries3909UsableBlock2Questions() {
+    fun damascusPackCarries1825UsableBlock2Questions() {
         val questions = ImportantPacks.damascus(context)
         assertEquals(ImportantPacks.DAMASCUS_COUNT, questions.size)
-        assertEquals(3909, questions.size)
+        assertEquals(1825, questions.size)
         assertEquals(questions.size, questions.map { it.id }.toSet().size)
         assertTrue(questions.all { it.id?.startsWith("DAM-") == true })
         assertTrue(
@@ -39,7 +39,7 @@ class ImportantPacksTest {
         )
         val subjects = importantSubjects(questions)
         assertEquals(14, subjects.size)
-        assertEquals(3909, subjects.sumOf { it.second })
+        assertEquals(1825, subjects.sumOf { it.second })
     }
 
     @Test

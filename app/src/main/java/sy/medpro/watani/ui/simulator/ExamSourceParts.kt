@@ -52,7 +52,7 @@ internal fun ExamSourceChips(state: ExamSessionState) {
             ExamSource.BOARD ->
                 "350 سؤالاً هاماً من مواد الكتلة الثانية، بجلسة كتلة ثانية"
             ExamSource.DAMASCUS ->
-                "3909 أسئلة هامة من دمشق بمواد الكتلة الثانية، بجلسة كتلة ثانية"
+                "1825 سؤالاً هاماً من دمشق، أقسام النجمة أولاً بمواد الكتلة الثانية، بجلسة كتلة ثانية"
             ExamSource.SUPPORTING ->
                 "أسئلة موازية بنمط الوطني مع شرح بعد كل سؤال" +
                     if (state.supportingReady) {
