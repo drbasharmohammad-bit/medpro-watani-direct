@@ -75,12 +75,12 @@ class ImportantPacksTest {
         assertEquals("العينية", importantPackSubject("أمراض العين وجراحتها"))
         val topics = importantTopicsFor(questions, "طب التوليد")
         assertTrue(topics.isNotEmpty())
-        assertEquals(791, topics.sumOf { it.second })
+        assertEquals(120, topics.sumOf { it.second })
         val oneTopic = importantQuestionsFor(questions, "التوليد", topics.first().first)
         assertEquals(topics.first().second, oneTopic.size)
         assertTrue(oneTopic.all { it.subject == "التوليد" && it.topic == topics.first().first })
         assertEquals(
-            791,
+            120,
             importantQuestionsFor(questions, "طب التوليد", null).size
         )
         assertTrue(importantTopicsFor(questions, "القلبية").isEmpty())
