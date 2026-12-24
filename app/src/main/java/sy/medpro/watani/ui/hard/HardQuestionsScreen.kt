@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // one cohesive screen family (1.2.103)
+
 package sy.medpro.watani.ui.hard
 
 import androidx.activity.compose.BackHandler
@@ -279,6 +281,7 @@ private fun HardNothingPane(padding: PaddingValues, onBack: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@Suppress("LongMethod") // one cohesive ready-state layout (1.2.103)
 private fun HardReadyPane(
     data: HardQuestionsData,
     padding: PaddingValues,
@@ -648,7 +651,7 @@ private fun HardSourceBadge(source: HardSource) {
         HardSource.MINE -> "أخطأت فيه"
     }
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(percent = 50),
         color = MaroonPrimary.copy(alpha = 0.1f)
     ) {
         Text(

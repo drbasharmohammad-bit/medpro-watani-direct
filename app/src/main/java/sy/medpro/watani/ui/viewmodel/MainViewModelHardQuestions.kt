@@ -91,6 +91,7 @@ private const val HARD_SWEEP_PARALLELISM = 4
  * button); [onStatsProgress] reports real fetched/total id counts
  * while a fetch runs.
  */
+@Suppress("ReturnCount") // gate outcomes are the result type (1.2.103)
 internal suspend fun MainViewModel.loadHardQuestions(
     forceStatsRefresh: Boolean,
     onStatsProgress: (fetched: Int, total: Int) -> Unit
@@ -230,6 +231,7 @@ private class HardStatsSnapshot(
  * refreshes it) — re-opening the screen never re-fires dozens of
  * stats calls.
  */
+@Suppress("ReturnCount") // cache/activation outcomes (1.2.103)
 private suspend fun MainViewModel.loadHardStats(
     context: Context,
     distinct: List<HardCandidate>,

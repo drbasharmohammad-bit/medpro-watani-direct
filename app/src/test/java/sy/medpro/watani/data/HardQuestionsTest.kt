@@ -12,6 +12,7 @@ import org.junit.Test
  */
 class HardQuestionsTest {
 
+    @Suppress("LongParameterList") // test fixture builder (1.2.103)
     private fun candidate(
         id: String?,
         subject: String = "القلبية",

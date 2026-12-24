@@ -145,49 +145,59 @@ fun DamascusImportantScreen(
                 .background(screenBackdrop())
                 .padding(16.dp)
         ) {
-            val loaded = questions
-            if (loaded == null) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("جارٍ تحميل الأسئلة…", fontWeight = FontWeight.Bold)
-                }
-            } else {
-                val subjects = importantSubjects(loaded)
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    item {
-                        Text(
-                            "اختر المادة ثم الموضوع للبدء بالأسئلة:",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
-                    items(subjects, key = { it.first }) { (subject, count) ->
-                        DamascusSubjectRows(
-                            subject = subject,
-                            count = count,
-                            topics = if (expandedSubject == subject) {
-                                importantTopicsFor(loaded, subject)
-                            } else {
-                                emptyList()
-                            },
-                            expanded = expandedSubject == subject,
-                            onSubjectClick = {
-                                expandedSubject =
-                                    if (expandedSubject == subject) null else subject
-                            },
-                            onTopicClick = { topic -> onSubjectTopicClick(subject, topic) },
-                            onAllClick = { onSubjectTopicClick(subject, null) }
-                        )
-                    }
-                }
-            }
+            DamascusImportantContent(
+                questions = questions,
+                expandedSubject = expandedSubject,
+                onExpandSubject = { expandedSubject = it },
+                onSubjectTopicClick = onSubjectTopicClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun DamascusImportantContent(
+    questions: List<ParallelQuestionDto>?,
+    expandedSubject: String?,
+    onExpandSubject: (String?) -> Unit,
+    onSubjectTopicClick: (String, String?) -> Unit
+) {
+    if (questions == null) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            Spacer(modifier = Modifier.height(12.dp))
+            Text("جارٍ تحميل الأسئلة…", fontWeight = FontWeight.Bold)
+        }
+        return
+    }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Text(
+                "اختر المادة ثم الموضوع للبدء بالأسئلة:",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+        items(importantSubjects(questions), key = { it.first }) { (subject, count) ->
+            DamascusSubjectRows(
+                subject = subject,
+                count = count,
+                topics = if (expandedSubject == subject) {
+                    importantTopicsFor(questions, subject)
+                } else {
+                    emptyList()
+                },
+                onSubjectClick = {
+                    onExpandSubject(if (expandedSubject == subject) null else subject)
+                },
+                onTopicClick = { topic -> onSubjectTopicClick(subject, topic) }
+            )
         }
     }
 }
@@ -199,10 +209,8 @@ private fun DamascusSubjectRows(
     subject: String,
     count: Int,
     topics: List<Pair<String, Int>>,
-    expanded: Boolean,
     onSubjectClick: () -> Unit,
-    onTopicClick: (String) -> Unit,
-    onAllClick: () -> Unit
+    onTopicClick: (String?) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LibCard(
@@ -228,8 +236,8 @@ private fun DamascusSubjectRows(
                 )
             }
         }
-        if (expanded) {
-            DamascusTopicRow("كل أسئلة المادة", count, onAllClick)
+        if (topics.isNotEmpty()) {
+            DamascusTopicRow("كل أسئلة المادة", count) { onTopicClick(null) }
             topics.forEach { (topic, topicCount) ->
                 DamascusTopicRow(topic, topicCount) { onTopicClick(topic) }
             }

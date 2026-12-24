@@ -97,6 +97,7 @@ data class MyMiss(val wrongCount: Int, val mastered: Boolean)
  *    (hardest first; more attempts wins a tie), then mine-only by
  *    wrong-count descending.
  */
+@Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")
 fun buildHardQuestions(
     candidates: List<HardCandidate>,
     statsById: Map<String, UworldStatsDto>,
