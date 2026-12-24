@@ -6,6 +6,7 @@ import sy.medpro.watani.ui.home.TopicSelectionScreen
 import sy.medpro.watani.ui.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
 import sy.medpro.watani.ui.viewmodel.ScreenState
+import sy.medpro.watani.ui.viewmodel.openDamascusQuiz
 
 /** The topic-selection host family: derived flags, envelope
  * warming effects, callbacks and the screen call itself. */
@@ -188,9 +189,7 @@ TopicSelectionScreen(
     // «دمشق هامة» (1.2.104): the subject's own gate applies,
     // exactly like opening one of its topics.
     onDamascusTopicClick = { topic ->
-        sy.medpro.watani.ui.viewmodel.openDamascusQuiz(
-            viewModel, screen.subjectName, topic, gatePath = screen.path
-        )
+viewModel.openDamascusQuiz(screen.subjectName, topic, gatePath = screen.path)
     }
 )
 }

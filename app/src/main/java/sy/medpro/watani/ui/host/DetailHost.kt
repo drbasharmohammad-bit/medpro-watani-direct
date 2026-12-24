@@ -15,6 +15,7 @@ import sy.medpro.watani.ui.quiz.QuizScreen
 import sy.medpro.watani.ui.quiz.UworldLangToggle
 import sy.medpro.watani.ui.viewmodel.MainViewModel
 import sy.medpro.watani.ui.viewmodel.ScreenState
+import sy.medpro.watani.ui.viewmodel.openDamascusQuiz
 import sy.medpro.watani.ui.home.UniversitySubjectsScreen
 
 /** Detail-screen dispatch host (the non-Home ScreenState
@@ -36,7 +37,7 @@ internal fun DetailScreensHost(
         is ScreenState.FullDawraList -> FullDawraListHost(viewModel, state)
         is ScreenState.DamascusImportant -> sy.medpro.watani.ui.home.DamascusImportantScreen(
             onSubjectTopicClick = { subject, topic ->
-                sy.medpro.watani.ui.viewmodel.openDamascusQuiz(viewModel, subject, topic)
+                viewModel.openDamascusQuiz(subject, topic)
             },
             onBack = { viewModel.goBack() }
         )
