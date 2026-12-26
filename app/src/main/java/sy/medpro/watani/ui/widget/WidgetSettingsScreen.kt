@@ -27,8 +27,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -54,13 +52,10 @@ import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.WidgetBackgroundMath
 import sy.medpro.watani.data.WidgetBgMode
 import sy.medpro.watani.data.WidgetCountdownStyle
-import sy.medpro.watani.data.WidgetQuickAction
 import sy.medpro.watani.data.WidgetSettings
-import sy.medpro.watani.data.WidgetSettingsMath
 import sy.medpro.watani.data.WidgetSettingsStore
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.isWideWindow
-import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.WidgetGoldAccent
 import sy.medpro.watani.ui.theme.lineColor
@@ -157,7 +152,6 @@ private fun WidgetSettingsColumn(
     WidgetBackgroundCard(settings, currentIndex, dimDraft, onDimDraftChange, onApply)
     WidgetUnitsCard(settings, onApply)
     WidgetCountdownStyleCard(settings, onApply)
-    WidgetQuickActionsCard(settings, onApply)
 }
 
 /**
@@ -185,22 +179,26 @@ private fun WidgetPreviewCard(settings: WidgetSettings, currentIndex: Int?) {
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                Box(modifier = Modifier.fillMaxSize().background(MaroonPrimary))
+                // Rafiq plain surface preview (paper; night follows
+                // the phone mode on the real widget).
+                Box(modifier = Modifier.fillMaxSize().background(Color(0xFFF8F2E4)))
             }
-            Box(
-                modifier = Modifier.fillMaxSize()
-                    .background(Color.Black.copy(alpha = (settings.dimPercent / 100f).coerceIn(0f, 1f)))
-            )
-            WidgetPreviewLabels(settings)
+            if (currentIndex != null) {
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                        .background(Color.Black.copy(alpha = (settings.dimPercent / 100f).coerceIn(0f, 1f)))
+                )
+            }
+            WidgetPreviewLabels(settings, onPhoto = currentIndex != null)
         }
-        if (settings.showButtons && settings.quickActions.isNotEmpty()) {
+        if (settings.showButtons) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                settings.quickActions.take(WidgetSettingsMath.MAX_QUICK_ACTIONS).forEach { action ->
+                listOf("سؤال سريع", "تركيز 25 دقيقة").forEach { label ->
                     Text(
-                        shortLabel(action),
+                        label,
                         fontSize = 12.sp,
                         color = brandInk(),
                         modifier = Modifier
@@ -211,7 +209,7 @@ private fun WidgetPreviewCard(settings: WidgetSettings, currentIndex: Int?) {
             }
         }
         Text(
-            if (currentIndex != null) "المعلم المعروض: ${LandmarkLibrary.all[currentIndex].name}" else "الخلفية: عنابي سادة",
+            if (currentIndex != null) "المعلم المعروض: ${LandmarkLibrary.all[currentIndex].name}" else "الخلفية: رفيق ميد برو (ورقي/ليلي حسب وضع الهاتف)",
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
         )
@@ -221,33 +219,28 @@ private fun WidgetPreviewCard(settings: WidgetSettings, currentIndex: Int?) {
 /** The preview's overlay labels: the title plus one line per
  * enabled widget element. */
 @Composable
-private fun WidgetPreviewLabels(settings: WidgetSettings) {
+private fun WidgetPreviewLabels(settings: WidgetSettings, onPhoto: Boolean) {
+    val labelColor = if (onPhoto) Color.White else Color(0xFF2E201D)
     Column(
         modifier = Modifier.fillMaxSize().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text("Med Pro", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text("رفيق ميد برو", color = labelColor, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         if (settings.showCountdown) {
-            Text("العدّ التنازلي للامتحان", color = Color.White, fontSize = 12.sp)
+            Text("العدّ التنازلي للامتحان", color = labelColor, fontSize = 12.sp)
         }
         if (settings.showQuestions) {
-            Text("تقدّم الأسئلة", color = Color.White, fontSize = 12.sp)
+            Text("تقدّم الأسئلة", color = labelColor, fontSize = 12.sp)
         }
         if (settings.showGoals) {
-            Text("أهداف اليوم", color = Color.White, fontSize = 12.sp)
+            Text("أهداف اليوم", color = labelColor, fontSize = 12.sp)
         }
         if (settings.showFocus) {
-            Text("دقائق التركيز", color = Color.White, fontSize = 12.sp)
+            Text("دقائق التركيز", color = labelColor, fontSize = 12.sp)
         }
     }
 }
 
-internal fun shortLabel(action: WidgetQuickAction): String = when (action) {
-    WidgetQuickAction.FOCUS -> "تركيز"
-    WidgetQuickAction.MISTAKES -> "أخطائي"
-    WidgetQuickAction.QUESTIONS -> "أسئلة"
-    WidgetQuickAction.LIBRARY -> "المكتبة"
-}
 
 @Composable
 internal fun SettingsCard(title: String, content: @Composable () -> Unit) {

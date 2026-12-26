@@ -6,8 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -22,8 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -32,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,18 +35,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.WidgetBgMode
 import sy.medpro.watani.data.WidgetCountdownStyle
-import sy.medpro.watani.data.WidgetQuickAction
 import sy.medpro.watani.data.WidgetSettings
-import sy.medpro.watani.data.WidgetSettingsMath
-import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.WidgetGoldAccent
 import sy.medpro.watani.ui.theme.brandInk
 
 /**
- * The four settings cards of [WidgetSettingsScreen] (moved
- * verbatim — batch 5.8): background, visible units, countdown
- * style and quick actions. Every change flows back through the
- * screen's single apply() so save + widget refresh stay atomic.
+ * The settings cards of [WidgetSettingsScreen]: background,
+ * visible units and countdown style. The Rafiq buttons are the
+ * fixed pair of the approved design, so there is no quick-action
+ * picker any more (the stored choice is kept, not deleted).
+ * Every change flows back through the screen's single apply()
+ * so save + widget refresh stay atomic.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,7 +68,7 @@ internal fun WidgetBackgroundCard(
             onClick = { onApply(settings.copy(bgMode = WidgetBgMode.FIXED)) }
         )
         RadioRow(
-            label = "عنابي سادة (بلا صورة)",
+            label = "رفيق ميد برو (ورقي أو ليلي حسب وضع هاتفك)",
             selected = settings.bgMode == WidgetBgMode.PLAIN,
             onClick = { onApply(settings.copy(bgMode = WidgetBgMode.PLAIN)) }
         )
@@ -87,7 +81,7 @@ internal fun WidgetBackgroundCard(
             if (currentIndex != null) {
                 "المعلم المعروض حاليًا: ${LandmarkLibrary.all[currentIndex].name}"
             } else {
-                "المعلم المعروض حاليًا: عنابي سادة"
+                "الخلفية الحالية: رفيق ميد برو (ورقي/ليلي حسب وضع الهاتف)"
             },
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
@@ -218,7 +212,7 @@ internal fun WidgetUnitsCard(
         SwitchRow("دقائق التركيز", settings.showFocus) {
             onApply(settings.copy(showFocus = it))
         }
-        SwitchRow("الأزرار السريعة", settings.showButtons) {
+        SwitchRow("زرّا الرفيق (سؤال سريع وتركيز)", settings.showButtons) {
             onApply(settings.copy(showButtons = it))
         }
     }
@@ -245,70 +239,5 @@ internal fun WidgetCountdownStyleCard(
             selected = settings.countdownStyle == WidgetCountdownStyle.FULL_DIGITAL,
             onClick = { onApply(settings.copy(countdownStyle = WidgetCountdownStyle.FULL_DIGITAL)) }
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-internal fun WidgetQuickActionsCard(
-    settings: WidgetSettings,
-    onApply: (WidgetSettings) -> Unit
-) {
-    SettingsCard(title = "الأزرار السريعة") {
-        // 1.2.82 (إصلاح 3): الأزرار لا تُختار والويدجت مطفأ —
-        // حين يكون صف «الأزرار السريعة» معطّلًا من «الوحدات
-        // الظاهرة» تُرمَّد الرقائق مع سبب ظاهر، بدل اختيارٍ
-        // يُحفظ ولا يظهر أبدًا على الويدجت.
-        if (!settings.showButtons) {
-            Text(
-                "الأزرار السريعة معطّلة الآن — فعّل «الأزرار السريعة» " +
-                    "من بطاقة «الوحدات الظاهرة» أعلاه لتظهر على الويدجت وتختارها من هنا.",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-        }
-        Text(
-            "اختر حتى 4 أزرار تظهر على الويدجت — كل زر يفتح شاشته داخل التطبيق مباشرة. ترتيب الظهور هو ترتيب اختيارك.",
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        // 1.2.87: FlowRow — أزرار الويدجت الأربعة تلتف بدل الانضغاط.
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            WidgetQuickAction.entries.forEach { action ->
-                val selected = action in settings.quickActions
-                FilterChip(
-                    selected = selected,
-                    onClick = {
-                        onApply(
-                            settings.copy(
-                                quickActions = WidgetSettingsMath.toggleQuickAction(
-                                    settings.quickActions, action
-                                )
-                            )
-                        )
-                    },
-                    enabled = settings.showButtons,
-                    label = { Text(shortLabel(action), fontSize = 12.sp, maxLines = 1) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaroonPrimary,
-                        selectedLabelColor = Color.White
-                    )
-                )
-            }
-        }
-        if (settings.quickActions.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                "الترتيب الحالي: " + settings.quickActions.joinToString(" ← ") { shortLabel(it) },
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-            )
-        }
     }
 }

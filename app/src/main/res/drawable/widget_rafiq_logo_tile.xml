@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- بلاطة الشعار بترويسة الرفيق: عنابية مستديرة كما بالنموذج —
+     الشعار نفسه فوقها كما هو بلا أي تغيير. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="135"
+        android:startColor="#5C1F2E"
+        android:endColor="#3D1420"
+        android:type="linear" />
+    <corners android:radius="9dp" />
+</shape>

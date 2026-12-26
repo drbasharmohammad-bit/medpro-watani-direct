@@ -10,10 +10,8 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.os.Bundle
-import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
-import sy.medpro.watani.MainActivity
 import sy.medpro.watani.R
 import sy.medpro.watani.data.CountdownMath
 import sy.medpro.watani.data.DailyGoalEngine
@@ -21,13 +19,13 @@ import sy.medpro.watani.data.DayGoalItem
 import sy.medpro.watani.data.DayGoalsStore
 import sy.medpro.watani.data.ExamDateText
 import sy.medpro.watani.data.FocusTimerEngine
+import sy.medpro.watani.data.MistakesBank
 import sy.medpro.watani.data.WidgetBackgroundMath
-import sy.medpro.watani.data.WidgetCountdownStyle
-import sy.medpro.watani.data.WidgetQuickAction
 import sy.medpro.watani.data.WidgetSettings
 import sy.medpro.watani.data.WidgetSettingsMath
 import sy.medpro.watani.data.WidgetShapeMath
 import sy.medpro.watani.data.WidgetSettingsStore
+import sy.medpro.watani.ui.anki.FsrsStore
 import java.time.LocalDate
 
 /**
@@ -60,6 +58,12 @@ import java.time.LocalDate
  * انحرافان قسريان عن النموذج (حدود RemoteViews): خط النصوص
  * خط النظام (لا خطوط مخصصة في RemoteViews)، وذهبي الأرقام
  * مسطّح #E9C767 (لا تدرّج لون على نصّيّات RemoteViews).
+ *
+ * «رفيق ميد برو»: المتوسط والكبير صارا سطح الرفيق (ورقي فاتح /
+ * ليلي داكن حسب وضع الهاتف عند الخلفية السادة، والصورة
+ * المختارة تبقى بخيارها) مع حلقة هدف اليوم وإحصاءات حقيقية
+ * وزرّي «سؤال سريع» و«تركيز 25 دقيقة» — الربط كله في
+ * [RafiqWidgetBindings]، والنصوص المهمة مرسومة بخط الثمانية.
  */
 
 internal data class WidgetData(
@@ -74,6 +78,10 @@ internal data class WidgetData(
     val questionTarget: Int?,
     /** The student's free-text goals for today. */
     val items: List<DayGoalItem>,
+    /** FSRS review cards due now (real count); null when unreadable. */
+    val fsrsDue: Int?,
+    /** Mistakes-bank questions due for review now; null when unreadable. */
+    val mistakesDue: Int?,
     val focusMinutes: Int,
     val focusSessions: Int,
     val focusWeekMinutes: Int,
@@ -213,6 +221,18 @@ object Widgets {
             doneToday = snapshot.doneToday,
             questionTarget = snapshot.manualGoal,
             items = DayGoalsStore.todayItems(context),
+            // Real due counts for the Rafiq stats, each guarded:
+            // an unreadable source shows «—», never a fake zero.
+            fsrsDue = try {
+                FsrsStore.dueCountAll(context)
+            } catch (_: Exception) {
+                null
+            },
+            mistakesDue = try {
+                MistakesBank.stats(context).dueToday
+            } catch (_: Exception) {
+                null
+            },
             focusMinutes = focus.minutesToday,
             focusSessions = focus.sessionsToday,
             focusWeekMinutes = focus.minutesWeek,
@@ -230,6 +250,16 @@ object Widgets {
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_countdown)
         WidgetBindings.bindBackground(views, context, data, sizeDp)
+        // The small countdown shares the Rafiq surface: paper/night
+        // by phone mode on the plain background, photo as before.
+        val palette = RafiqWidgetBindings.paletteFor(context, data)
+        views.setInt(R.id.widget_root, "setBackgroundResource", palette.rootBgRes)
+        views.setTextColor(R.id.widget_countdown_title, palette.accent)
+        views.setTextColor(R.id.widget_days, palette.accent)
+        views.setTextColor(R.id.widget_days_unit, palette.ink)
+        views.setTextColor(R.id.widget_chrono, palette.chronoText)
+        views.setInt(R.id.widget_chip, "setBackgroundResource", palette.chipBgRes)
+        views.setTextColor(R.id.widget_expired, palette.ink)
         if (data.settings.showCountdown) {
             views.setViewVisibility(R.id.widget_days_row, View.VISIBLE)
             WidgetBindings.bindChronometer(views, data, sizeDp)
@@ -246,34 +276,28 @@ object Widgets {
         context: Context,
         data: WidgetData,
         sizeDp: Pair<Int, Int> = WidgetShapeMath.fallbackSizeDp(KIND_DAY)
-    ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_day)
-        WidgetBindings.bindBackground(views, context, data, sizeDp)
-        if (data.settings.showCountdown) {
-            views.setViewVisibility(R.id.widget_countdown_block, View.VISIBLE)
-            WidgetBindings.bindChronometer(views, data)
-            views.setTextViewText(R.id.widget_date, data.examDateText)
-        } else {
-            views.setViewVisibility(R.id.widget_countdown_block, View.GONE)
-        }
-        WidgetBindings.bindQuestionProgress(views, data)
-        WidgetBindings.bindButtons(
-            context, views, data, KIND_DAY,
-            listOf(
-                Triple(R.id.widget_btn_1, R.id.widget_btn_1_icon, R.id.widget_btn_1_text),
-                Triple(R.id.widget_btn_2, R.id.widget_btn_2_icon, R.id.widget_btn_2_text)
-            )
-        )
-        WidgetBindings.bindOpenApp(context, views, R.id.widget_root)
-        return views
-    }
+    ): RemoteViews = buildRafiqViews(context, data, sizeDp, KIND_DAY, R.layout.widget_day)
 
     internal fun buildLargeViews(
         context: Context,
         data: WidgetData,
         sizeDp: Pair<Int, Int> = WidgetShapeMath.fallbackSizeDp(KIND_LARGE)
+    ): RemoteViews = buildRafiqViews(context, data, sizeDp, KIND_LARGE, R.layout.widget_day_large)
+
+    /**
+     * Rafiq medium/large: background (photo or plain surface),
+     * the countdown block under its existing setting, then the
+     * Rafiq content binding. The countdown binds first so the
+     * Rafiq text binding owns the final days wording.
+     */
+    private fun buildRafiqViews(
+        context: Context,
+        data: WidgetData,
+        sizeDp: Pair<Int, Int>,
+        kind: Int,
+        layoutRes: Int
     ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_day_large)
+        val views = RemoteViews(context.packageName, layoutRes)
         WidgetBindings.bindBackground(views, context, data, sizeDp)
         if (data.settings.showCountdown) {
             views.setViewVisibility(R.id.widget_countdown_block, View.VISIBLE)
@@ -283,41 +307,11 @@ object Widgets {
             views.setViewVisibility(R.id.widget_countdown_block, View.GONE)
             views.setViewVisibility(R.id.widget_expired, View.GONE)
         }
-        WidgetBindings.bindQuestionProgress(views, data)
-        WidgetBindings.bindGoalLines(
-            views, data.items,
-            listOf(R.id.widget_goal_line_1, R.id.widget_goal_line_2, R.id.widget_goal_line_3)
-        )
-        views.setViewVisibility(
-            R.id.widget_goals_panel,
-            if (data.settings.showGoals) View.VISIBLE else View.GONE
-        )
-        views.setTextViewText(
-            R.id.widget_focus_text,
-            "تركيز اليوم: ${data.focusMinutes} دقيقة · ${sessionsText(data.focusSessions)} — الأسبوع: ${data.focusWeekMinutes} دقيقة"
-        )
-        views.setViewVisibility(
-            R.id.widget_focus_row,
-            if (data.settings.showFocus) View.VISIBLE else View.GONE
-        )
-        WidgetBindings.bindButtons(
-            context, views, data, KIND_LARGE,
-            listOf(
-                Triple(R.id.widget_btn_1, R.id.widget_btn_1_icon, R.id.widget_btn_1_text),
-                Triple(R.id.widget_btn_2, R.id.widget_btn_2_icon, R.id.widget_btn_2_text),
-                Triple(R.id.widget_btn_3, R.id.widget_btn_3_icon, R.id.widget_btn_3_text),
-                Triple(R.id.widget_btn_4, R.id.widget_btn_4_icon, R.id.widget_btn_4_text)
-            )
-        )
+        RafiqWidgetBindings.bind(context, views, data, kind)
         WidgetBindings.bindOpenApp(context, views, R.id.widget_root)
         return views
     }
 
-    private fun sessionsText(count: Int): String = when (count) {
-        1 -> "جلسة واحدة"
-        2 -> "جلستان"
-        else -> "$count جلسة"
-    }
 }
 
 /** The one corner path every widget layer follows (1.2.27):

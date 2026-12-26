@@ -71,6 +71,11 @@ object ReminderScheduler {
     // each with its own time from SelfCareStore.
     const val ACTION_WATER = "sy.medpro.watani.action.WATER_FIRE"
     const val ACTION_BEDTIME = "sy.medpro.watani.action.BEDTIME_FIRE"
+    // رفيق ميد برو: زر «ذكّرني بعد ساعة» (SNOOZE) وموعد إعادة
+    // النشر بعد ساعة (REPOST)، وكلاهما يحمل نوع الإشعار extra.
+    const val ACTION_RAFIQ_SNOOZE = "sy.medpro.watani.action.RAFIQ_SNOOZE_HOUR"
+    const val ACTION_RAFIQ_REPOST = "sy.medpro.watani.action.RAFIQ_REPOST"
+    const val EXTRA_RAFIQ_KIND = "sy.medpro.watani.extra.RAFIQ_KIND"
 
     private const val REQUEST_FIRE = 7001
     private const val REQUEST_MIDNIGHT = 7002
@@ -79,6 +84,7 @@ object ReminderScheduler {
     private const val REQUEST_SNOOZE = 7005
     private const val REQUEST_WATER = 7006
     private const val REQUEST_BEDTIME = 7007
+    private const val REQUEST_RAFIQ_REPOST_BASE = 7010
 
     private fun fireIntent(context: Context, action: String, requestCode: Int): PendingIntent {
         val intent = Intent(context, ReminderReceiver::class.java).setAction(action)
@@ -204,5 +210,28 @@ object ReminderScheduler {
             AlarmManager.RTC_WAKEUP, trigger,
             fireIntent(appContext, ACTION_SNOOZE, REQUEST_SNOOZE)
         )
+    }
+
+    /**
+     * تأجيل إشعار رفيق ساعة واحدة (زر «ذكّرني بعد ساعة»): منبّه
+     * لمرة واحدة يعيد نشر النوع نفسه بعد ساعة، وإعادة النشر
+     * تمرّ ببوابة الرفيق فتحترم السقف والصمت والمفتاح عندها.
+     * رمز طلب مستقل لكل نوع حتى لا تندمج المنبّهات. إعادة
+     * الجدولة اليومية لا تلمسه، وإعادة تشغيل الجهاز تفقده
+     * (كمنبّه تأجيل المنبّه القوي تمامًا).
+     */
+    fun scheduleRafiqSnoozeHour(context: Context, kind: RafiqKind) {
+        val appContext = context.applicationContext
+        val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val trigger = RafiqGateMath.snoozeTriggerMillis(System.currentTimeMillis())
+        val intent = Intent(appContext, ReminderReceiver::class.java).apply {
+            action = ACTION_RAFIQ_REPOST
+            putExtra(EXTRA_RAFIQ_KIND, kind.name)
+        }
+        val pending = PendingIntent.getBroadcast(
+            appContext, REQUEST_RAFIQ_REPOST_BASE + kind.ordinal, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
     }
 }

@@ -71,6 +71,32 @@ object FsrsStore {
     fun dueCount(context: Context, cardKeys: Collection<String>, now: Long = System.currentTimeMillis()): Int =
         dueKeys(context, cardKeys, now).size
 
+    /**
+     * Every due review card in the store, counted straight from
+     * the scheduling records — no card content is loaded, so
+     * surfaces outside the app (the Rafiq home-screen widget)
+     * can show the real FSRS due count cheaply. A card never
+     * graded has no record and is new, not due, so it is not
+     * counted. Legacy SM-2 records not yet migrated count by
+     * their own due time, unless the migrated record already
+     * exists beside them (then only the migrated one counts).
+     */
+    fun dueCountAll(context: Context, now: Long = System.currentTimeMillis()): Int {
+        val all = prefs(context).all
+        var due = 0
+        for ((key, value) in all) {
+            val raw = value as? String ?: continue
+            val dueAt = when {
+                key.startsWith(PREFIX) -> FsrsRecordCodec.parse(raw)?.dueAtMillis
+                key.all { it.isDigit() } && !all.containsKey(PREFIX + key) ->
+                    FsrsRecordCodec.parseLegacy(raw)?.dueAtMillis
+                else -> null
+            }
+            if (dueAt != null && dueAt <= now) due++
+        }
+        return due
+    }
+
     fun previewIntervalDays(context: Context, cardKey: String, grade: AnkiGrade): Double =
         Fsrs.previewIntervalDays(state(context, cardKey), grade, System.currentTimeMillis())
 

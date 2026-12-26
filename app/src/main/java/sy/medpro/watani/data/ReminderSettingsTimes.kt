@@ -30,4 +30,18 @@ object ReminderSettingsTimes {
             .putInt(ReminderSettings.KEY_MISTAKES_MINUTE, minute.coerceIn(0, ReminderSettings.MINUTE_OF_HOUR_MAX))
             .apply()
     }
+
+    /** بداية الأوقات الصامتة الليلية لبوابة الرفيق (ساعة كاملة). */
+    fun setQuietStartHour(context: Context, hour: Int) {
+        ReminderSettings.prefs(context).edit()
+            .putInt(ReminderSettings.KEY_QUIET_START_HOUR, hour.coerceIn(0, ReminderSettings.HOUR_OF_DAY_MAX))
+            .apply()
+    }
+
+    /** نهاية الأوقات الصامتة الليلية لبوابة الرفيق (ساعة كاملة). */
+    fun setQuietEndHour(context: Context, hour: Int) {
+        ReminderSettings.prefs(context).edit()
+            .putInt(ReminderSettings.KEY_QUIET_END_HOUR, hour.coerceIn(0, ReminderSettings.HOUR_OF_DAY_MAX))
+            .apply()
+    }
 }

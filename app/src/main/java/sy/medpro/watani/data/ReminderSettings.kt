@@ -34,7 +34,20 @@ data class ReminderConfig(
     /** شريط جلسة التركيز الحي على شاشة القفل (1.2.30). */
     val focusBarEnabled: Boolean = false,
     /** منبّه الدراسة القوي بملء الشاشة (1.2.30). */
-    val strongAlarmEnabled: Boolean = false
+    val strongAlarmEnabled: Boolean = false,
+    /**
+     * إشعار انتهاء جلسة التركيز/الاستراحة (رفيق ميد برو).
+     * مفعّل افتراضيًا لأنه السلوك القائم قبل البوابة — إشعار
+     * نتيجة جلسة بدأها الطالب بنفسه، ومفتاحه هنا يوقفه.
+     */
+    val focusDoneEnabled: Boolean = true,
+    /**
+     * الأوقات الصامتة الليلية لبوابة الرفيق: من هذه الساعة إلى
+     * ساعة النهاية (تعبر منتصف الليل). الافتراضي 23:00–07:00؛
+     * بداية تساوي النهاية تعني تعطيل الصمت.
+     */
+    val quietStartHour: Int = 23,
+    val quietEndHour: Int = 7
 )
 
 object ReminderSettings {
@@ -56,6 +69,11 @@ object ReminderSettings {
     internal const val KEY_MISTAKES_MINUTE = "mistakes_minute"
     private const val KEY_FOCUS_BAR_ENABLED = "focus_bar_enabled"
     private const val KEY_STRONG_ALARM_ENABLED = "strong_alarm_enabled"
+    private const val KEY_FOCUS_DONE_ENABLED = "focus_done_enabled"
+    internal const val KEY_QUIET_START_HOUR = "quiet_start_hour"
+    internal const val KEY_QUIET_END_HOUR = "quiet_end_hour"
+    private const val DEFAULT_QUIET_START_HOUR = 23
+    private const val DEFAULT_QUIET_END_HOUR = 7
 
     internal fun prefs(context: Context) = context.applicationContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -80,7 +98,12 @@ object ReminderSettings {
             mistakesMinute = if (prefs.contains(KEY_MISTAKES_MINUTE))
                 prefs.getInt(KEY_MISTAKES_MINUTE, minute).coerceIn(0, MINUTE_OF_HOUR_MAX) else minute,
             focusBarEnabled = prefs.getBoolean(KEY_FOCUS_BAR_ENABLED, false),
-            strongAlarmEnabled = prefs.getBoolean(KEY_STRONG_ALARM_ENABLED, false)
+            strongAlarmEnabled = prefs.getBoolean(KEY_STRONG_ALARM_ENABLED, false),
+            focusDoneEnabled = prefs.getBoolean(KEY_FOCUS_DONE_ENABLED, true),
+            quietStartHour = prefs.getInt(KEY_QUIET_START_HOUR, DEFAULT_QUIET_START_HOUR)
+                .coerceIn(0, HOUR_OF_DAY_MAX),
+            quietEndHour = prefs.getInt(KEY_QUIET_END_HOUR, DEFAULT_QUIET_END_HOUR)
+                .coerceIn(0, HOUR_OF_DAY_MAX)
         )
     }
 
@@ -112,5 +135,9 @@ object ReminderSettings {
 
     fun setStrongAlarmEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_STRONG_ALARM_ENABLED, enabled).apply()
+    }
+
+    fun setFocusDoneEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_FOCUS_DONE_ENABLED, enabled).apply()
     }
 }

@@ -10,17 +10,16 @@ import android.widget.RemoteViews
 import sy.medpro.watani.MainActivity
 import sy.medpro.watani.R
 import sy.medpro.watani.data.CountdownMath
-import sy.medpro.watani.data.DayGoalItem
 import sy.medpro.watani.data.WidgetCountdownStyle
-import sy.medpro.watani.data.WidgetQuickAction
 import sy.medpro.watani.data.WidgetShapeMath
 
 /**
- * The RemoteViews bindings of the widget family (moved verbatim
- * out of [Widgets] — batch 5.8): background photo/overlay, the
- * countdown chip, question progress, goal lines, quick-action
- * buttons and the open-app tap. Pure view binding: every value
- * comes from the [WidgetData] snapshot [Widgets.loadData] built.
+ * The shared RemoteViews bindings of the widget family:
+ * background photo/overlay, the countdown chip, the routed
+ * button PendingIntent and the open-app tap. The Rafiq
+ * medium/large content binds in [RafiqWidgetBindings]. Pure
+ * view binding: every value comes from the [WidgetData]
+ * snapshot [Widgets.loadData] built.
  */
 internal object WidgetBindings {
 
@@ -151,124 +150,24 @@ internal object WidgetBindings {
         views.setViewVisibility(R.id.widget_chrono, View.VISIBLE)
     }
 
-    /** Today's question progress against the student's OWN target.
-     * No target set → an invitation to set one, never an imposed
-     * auto number (doctor's standing ruling). */
-    internal fun bindQuestionProgress(views: RemoteViews, data: WidgetData) {
-        views.setViewVisibility(
-            R.id.widget_questions_block,
-            if (data.settings.showQuestions) View.VISIBLE else View.GONE
-        )
-        if (!data.settings.showQuestions) return
-        val target = data.questionTarget
-        if (target == null) {
-            views.setTextViewText(R.id.widget_goal_text, data.doneToday.toString())
-            views.setTextViewText(R.id.widget_goal_caption, "اضبط هدفك اليومي من التطبيق")
-            views.setProgressBar(R.id.widget_goal_progress, Widgets.PROGRESS_MAX, 0, false)
-        } else {
-            views.setTextViewText(
-                R.id.widget_goal_text, "${data.doneToday} من $target"
-            )
-            views.setTextViewText(R.id.widget_goal_caption, "هدف اليوم: $target سؤالًا")
-            views.setProgressBar(
-                R.id.widget_goal_progress, Widgets.PROGRESS_MAX,
-                CountdownMath.progressPercent(data.doneToday, target), false
-            )
-        }
-    }
-
-    /** Free-text goals on the large widget's dark panel: done
-     * items get a gold check, pending ones a hollow circle;
-     * unused lines hide. An empty day shows one invitation line. */
-    internal fun bindGoalLines(views: RemoteViews, items: List<DayGoalItem>, lineIds: List<Int>) {
-        if (items.isEmpty()) {
-            views.setTextViewText(R.id.widget_goal_line_1, "لا أهداف مكتوبة لليوم — أضفها من التطبيق")
-            views.setViewVisibility(R.id.widget_goal_line_1, View.VISIBLE)
-            lineIds.drop(1).forEach { views.setViewVisibility(it, View.GONE) }
-            return
-        }
-        lineIds.forEachIndexed { index, viewId ->
-            val item = items.getOrNull(index)
-            if (item == null) {
-                views.setViewVisibility(viewId, View.GONE)
-            } else {
-                views.setTextViewText(viewId, (if (item.done) "✓ " else "○ ") + item.text)
-                views.setTextColor(viewId, if (item.done) 0xFFE9C767.toInt() else 0xFFFAF4E6.toInt())
-                views.setViewVisibility(viewId, View.VISIBLE)
-            }
-        }
-    }
-
     /**
-     * Quick-action buttons: each visible slot binds the student's
-     * chosen action (in his order) with its OWN PendingIntent —
-     * a unique intent action string and request code per
-     * (action × widget kind), so intents can never merge and a
-     * tap always lands on that button's intended screen.
-     */
-    internal fun bindButtons(
-        context: Context,
-        views: RemoteViews,
-        data: WidgetData,
-        kind: Int,
-        slots: List<Triple<Int, Int, Int>>
-    ) {
-        val actions = if (data.settings.showButtons) data.settings.quickActions else emptyList()
-        views.setViewVisibility(
-            R.id.widget_buttons_row,
-            if (actions.isEmpty()) View.GONE else View.VISIBLE
-        )
-        if (actions.isEmpty()) return
-        slots.forEachIndexed { index, (boxId, iconId, textId) ->
-            val action = actions.getOrNull(index)
-            if (action == null) {
-                views.setViewVisibility(boxId, View.GONE)
-            } else {
-                views.setViewVisibility(boxId, View.VISIBLE)
-                views.setImageViewResource(iconId, iconFor(action, kind))
-                views.setTextViewText(textId, labelFor(action))
-                views.setOnClickPendingIntent(boxId, routePendingIntent(context, action, kind))
-            }
-        }
-    }
-
-    private fun iconFor(action: WidgetQuickAction, kind: Int): Int = when (action) {
-        WidgetQuickAction.FOCUS -> if (kind == Widgets.KIND_LARGE) R.drawable.ic_w_play else R.drawable.ic_w_clock
-        WidgetQuickAction.MISTAKES -> R.drawable.ic_w_alert
-        WidgetQuickAction.QUESTIONS -> R.drawable.ic_w_question
-        WidgetQuickAction.LIBRARY -> R.drawable.ic_w_book
-    }
-
-    /**
-     * Short labels on every size — the long large-widget forms
-     * («أخطائي», «أسئلة اليوم», «ابدأ تركيز») clipped on the
-     * doctor's real device (MIUI squeezed the buttons until the
-     * text cut off, 16 Nov 14:43). Short forms + singleLine in
-     * the layouts guarantee no button text can ever clip; the
-     * routing destination is unchanged.
-     */
-    private fun labelFor(action: WidgetQuickAction): String = when (action) {
-        WidgetQuickAction.FOCUS -> "تركيز"
-        WidgetQuickAction.MISTAKES -> "أخطائي"
-        WidgetQuickAction.QUESTIONS -> "أسئلة"
-        WidgetQuickAction.LIBRARY -> "المكتبة"
-    }
-
-    /** One independent PendingIntent per (action × kind): the
+     * One independent PendingIntent per (route × widget kind): the
      * unique action string is what keeps Android from merging
-     * intents that differ only by extras. */
-    private fun routePendingIntent(
+     * intents that differ only by extras. Used by the Rafiq
+     * buttons («سؤال سريع» / «تركيز 25 دقيقة»).
+     */
+    internal fun routePendingIntent(
         context: Context,
-        action: WidgetQuickAction,
-        kind: Int
+        route: String,
+        actionName: String,
+        requestCode: Int
     ): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
-            this.action = "sy.medpro.watani.widget.OPEN_${action.name}_K$kind"
-            putExtra(WidgetRouter.EXTRA_ROUTE, action.route)
+            action = actionName
+            putExtra(WidgetRouter.EXTRA_ROUTE, route)
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         WidgetRouter.stampRoute(intent, context)
-        val requestCode = Widgets.REQUEST_CODE_BASE + kind * Widgets.REQUEST_CODE_KIND_STEP + action.ordinal
         return PendingIntent.getActivity(
             context, requestCode, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

@@ -49,7 +49,12 @@ enum class WidgetQuickAction(val route: String) {
 }
 
 data class WidgetSettings(
-    val bgMode: WidgetBgMode = WidgetBgMode.ROTATE,
+    /**
+     * الافتراضي صار سطح «رفيق ميد برو» السادة (ورقي/ليلي حسب
+     * وضع الهاتف). من ضبط خلفية من قبل يبقى اختياره المحفوظ
+     * كما هو — الافتراضي الجديد يمسّ من لم يحفظ شيئًا فقط.
+     */
+    val bgMode: WidgetBgMode = WidgetBgMode.PLAIN,
     val fixedLandmarkIndex: Int = 0,
     /** تعتيم الخلفية 0..100 — الافتراضي 70 كما بنموذج الإعدادات. */
     val dimPercent: Int = WidgetSettingsMath.DEFAULT_DIM,

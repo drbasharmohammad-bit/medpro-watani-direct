@@ -61,6 +61,45 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
             }
             ReminderScheduler.ACTION_MIDNIGHT -> handleMidnightAlarm(appContext)
+            ReminderScheduler.ACTION_RAFIQ_SNOOZE -> handleRafiqSnooze(appContext, intent)
+            ReminderScheduler.ACTION_RAFIQ_REPOST -> handleRafiqRepost(appContext, intent)
+        }
+    }
+
+    /** نوع الرفيق المحمول بالبثّ، أو null عند قيمة مجهولة. */
+    private fun rafiqKindOf(intent: Intent?): RafiqKind? =
+        intent?.getStringExtra(ReminderScheduler.EXTRA_RAFIQ_KIND)
+            ?.let { name -> RafiqKind.entries.firstOrNull { it.name == name } }
+
+    /**
+     * زر «ذكّرني بعد ساعة»: يلغي الإشعار الحالي فورًا ويزرع
+     * منبّه إعادة نشر بعد ساعة للنوع نفسه.
+     */
+    private fun handleRafiqSnooze(appContext: Context, intent: Intent?) {
+        val kind = rafiqKindOf(intent) ?: return
+        StudyNotifications.cancelKind(appContext, kind)
+        ReminderScheduler.scheduleRafiqSnoozeHour(appContext, kind)
+    }
+
+    /**
+     * إعادة نشر المؤجَّل بعد ساعة بأرقام لحظتها الحالية. كل
+     * مسار ينتهي بمنفذ نشر يمرّ ببوابة الرفيق، فالسقف والصمت
+     * الليلي ومفتاح النوع تُحترم عند إعادة النشر لا عند التأجيل.
+     */
+    private fun handleRafiqRepost(appContext: Context, intent: Intent?) {
+        val config = ReminderSettings.config(appContext)
+        when (rafiqKindOf(intent)) {
+            RafiqKind.STUDY_REMINDER -> {
+                if (config.studyEnabled) postStudyReminderNow(appContext)
+            }
+            RafiqKind.MISTAKES_REVIEW -> {
+                if (config.mistakesEnabled) {
+                    val due = MistakesBank.stats(appContext).dueToday
+                    if (due > 0) StudyNotifications.postMistakesDue(appContext, due)
+                }
+            }
+            RafiqKind.DAILY_QUESTION -> handleQuestionAlarm(appContext)
+            else -> Unit
         }
     }
 

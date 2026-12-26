@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- زر الرفيق الممتلئ على السطح الليلي/الصورة: كريمي بحواف حبّية. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#E9D9BD" />
+    <corners android:radius="24dp" />
+</shape>

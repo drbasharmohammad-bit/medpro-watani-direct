@@ -356,6 +356,9 @@
                      alarms were missing from this filter. -->
                 <action android:name="sy.medpro.watani.action.WATER_FIRE" />
                 <action android:name="sy.medpro.watani.action.BEDTIME_FIRE" />
+                <!-- رفيق ميد برو: زر «ذكّرني بعد ساعة» وموعد إعادة نشره. -->
+                <action android:name="sy.medpro.watani.action.RAFIQ_SNOOZE_HOUR" />
+                <action android:name="sy.medpro.watani.action.RAFIQ_REPOST" />
             </intent-filter>
         </receiver>
         <!-- 1.2.30: live focus-session bar — foreground service

@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- الويدجت الكبير v3 (1.2.25): كل شيء فوق صورة معلم مدموجة —
-     ترويسة + عدّاد كامل مع التاريخ + تقدم أسئلة اليوم + لوح
-     أهداف اليوم + تركيز اليوم/الأسبوع + 4 أزرار سريعة يفتح
-     كلٌّ منها شاشته المقصودة. كما بالنموذج المعتمد. قابل
-     لتكبير الحجم — المحتوى من الأعلى وفاصل مرن بالأسفل. -->
+<!-- ويدجت «رفيق ميد برو» الكبير: ترويسة الشعار + عدّاد الوطني
+     وحلقة هدف اليوم + إحصاءات (بطاقات مراجعة/أخطاء تنتظر/سؤال
+     اليوم) + أهداف اليوم وتركيز اليوم/الأسبوع + زرّا «سؤال سريع» و«تركيز 25 دقيقة».
+     السطح ورقي فاتح أو ليلي داكن حسب وضع الهاتف عند الخلفية
+     السادة، أو صورة المعلم المختارة بطبقة دمجها كما قبل —
+     الألوان تُضبط برمجيًا من RafiqWidgetBindings حسب السطح.
+     النصوص المهمة مرسومة Bitmap بخط الثمانية (RemoteViews لا
+     يقبل خطًا مخصصًا)؛ كل صورة نص بجانبها TextView احتياطي
+     بخط النظام يظهر إن تعذّر الرسم، ومعاينة المنتقي تعرضه. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_rafiq_paper"
     android:clipToOutline="true">
 
     <ImageView
@@ -18,7 +22,8 @@
         android:background="@drawable/widget_photo_frame"
         android:clipToOutline="true"
         android:contentDescription="@null"
-        android:scaleType="centerCrop" />
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
 
     <ImageView
         android:id="@+id/widget_overlay"
@@ -27,47 +32,80 @@
         android:background="@drawable/widget_photo_frame"
         android:clipToOutline="true"
         android:contentDescription="@null"
-        android:scaleType="fitXY" />
+        android:scaleType="fitXY"
+        android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingStart="16dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="14dp">
 
+        <!-- الترويسة: بلاطة الشعار + اسم الرفيق / يومك باختصار -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
+            <FrameLayout
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:background="@drawable/widget_rafiq_logo_tile">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:padding="4dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_launcher_artwork" />
+            </FrameLayout>
+
+            <FrameLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Med Pro"
-                android:textColor="#E9C767"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                android:layout_marginStart="8dp">
+
+                <TextView
+                    android:id="@+id/widget_brand_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="رفيق ميد برو"
+                    android:textColor="#2E201D"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/widget_brand_img"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@null"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+            </FrameLayout>
 
             <TextView
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/widget_day_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
                 android:singleLine="true"
-                android:text="— العدّ التنازلي للإمتحان الوطني"
-                android:textColor="#FAF4E6"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:text="يومك باختصار"
+                android:textColor="#8A7466"
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="8dp"
-            android:background="#59D4AF37" />
-
+        <!-- الصف الرئيسي: العدّاد وحلقة هدف اليوم -->
         <LinearLayout
-            android:id="@+id/widget_countdown_block"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
@@ -75,53 +113,76 @@
             android:orientation="horizontal">
 
             <LinearLayout
-                android:id="@+id/widget_days_row"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/widget_days"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="#E9C767"
-                    android:textSize="48sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="يومًا"
-                    android:textColor="#FAF4E6"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <TextView
+                android:id="@+id/widget_countdown_block"
                 android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
+                android:layout_weight="1"
                 android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_kicker"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="باقي على الوطني"
+                    android:textColor="#7D6656"
+                    android:textSize="12sp" />
+
+                <FrameLayout
+                    android:id="@+id/widget_days_row"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp">
+
+                    <LinearLayout
+                        android:id="@+id/widget_days_fallback"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/widget_days"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="#4A1C28"
+                            android:textSize="40sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/widget_days_unit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:text="يومًا"
+                            android:textColor="#4A1C28"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:id="@+id/widget_days_img"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@null"
+                        android:scaleType="centerInside"
+                        android:visibility="gone" />
+                </FrameLayout>
 
                 <LinearLayout
                     android:id="@+id/widget_chip"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/widget_chip_bg"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/widget_rafiq_chip_light"
                     android:gravity="center_horizontal"
                     android:layoutDirection="ltr"
                     android:orientation="vertical"
-                    android:paddingStart="10dp"
-                    android:paddingTop="5dp"
-                    android:paddingEnd="10dp"
-                    android:paddingBottom="5dp">
+                    android:paddingStart="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="3dp"
+                    android:visibility="gone">
 
                     <!-- رقم زمني وحده بلا وسوم وحدات — بأمر الدكتور
                          16 نوفمبر 14:43. -->
@@ -130,8 +191,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
-                        android:textColor="#FAF4E6"
-                        android:textSize="20sp"
+                        android:textColor="#4A1C28"
+                        android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -139,102 +200,232 @@
                     android:id="@+id/widget_date"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:textColor="#D8CDB8"
-                    android:textSize="12sp" />
+                    android:layout_marginTop="3dp"
+                    android:singleLine="true"
+                    android:textColor="#8A7466"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/widget_expired"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:singleLine="true"
+                    android:text="حان موعد الامتحان — بالتوفيق"
+                    android:textColor="#4A1C28"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </LinearLayout>
+
+            <!-- حلقة هدف اليوم: مرسومة Bitmap (قوس + نسبة بخط الثمانية) -->
+            <FrameLayout
+                android:id="@+id/widget_ring_block"
+                android:layout_width="84dp"
+                android:layout_height="84dp">
+
+                <ImageView
+                    android:id="@+id/widget_ring_img"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter" />
+
+                <TextView
+                    android:id="@+id/widget_ring_pct"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:textColor="#4A1C28"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </FrameLayout>
         </LinearLayout>
 
         <TextView
-            android:id="@+id/widget_expired"
+            android:id="@+id/widget_goal_caption"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="حان موعد الامتحان — بالتوفيق"
-            android:textColor="#FAF4E6"
-            android:textSize="13sp"
-            android:textStyle="bold"
+            android:layout_marginTop="2dp"
+            android:singleLine="true"
+            android:textColor="#8A7466"
+            android:textSize="11sp"
             android:visibility="gone" />
 
+        <TextView
+            android:id="@+id/widget_divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="10dp"
+            android:background="#D8C4A2" />
+
+        <!-- الإحصاءات الثلاث -->
         <LinearLayout
-            android:id="@+id/widget_questions_block"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:orientation="vertical">
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:id="@+id/widget_stat_cards_num"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:singleLine="true"
+                        android:textColor="#2E201D"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:id="@+id/widget_stat_cards_img"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@null"
+                        android:scaleType="centerInside"
+                        android:visibility="gone" />
+                </FrameLayout>
 
                 <TextView
+                    android:id="@+id/widget_stat_cards_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="أسئلة اليوم"
-                    android:textColor="#FAF4E6"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
-                <TextView
-                    android:id="@+id/widget_goal_text"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="#FAF4E6"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:singleLine="true"
+                    android:text="بطاقة مراجعة"
+                    android:textColor="#8A7466"
+                    android:textSize="11sp" />
             </LinearLayout>
 
-            <ProgressBar
-                android:id="@+id/widget_goal_progress"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="7dp"
-                android:layout_marginTop="6dp"
-                android:max="100"
-                android:progress="0"
-                android:progressDrawable="@drawable/widget_progress" />
+            <TextView
+                android:id="@+id/widget_stat_sep_1"
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:background="#E3D5BC" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:id="@+id/widget_stat_mistakes_num"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:singleLine="true"
+                        android:textColor="#2E201D"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:id="@+id/widget_stat_mistakes_img"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@null"
+                        android:scaleType="centerInside"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/widget_stat_mistakes_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="أخطاء تنتظر"
+                    android:textColor="#8A7466"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/widget_goal_caption"
-                android:layout_width="wrap_content"
+                android:id="@+id/widget_stat_sep_2"
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:background="#E3D5BC" />
+
+            <LinearLayout
+                android:id="@+id/widget_stat_questions"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="#D8CDB8"
-                android:textSize="11sp" />
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:id="@+id/widget_stat_questions_num"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:singleLine="true"
+                        android:textColor="#2E201D"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:id="@+id/widget_stat_questions_img"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@null"
+                        android:scaleType="centerInside"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/widget_stat_questions_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="سؤال اليوم"
+                    android:textColor="#8A7466"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
         </LinearLayout>
 
+        <!-- لوح أهداف اليوم النصية (الكبير فقط، بمفتاحه الحالي) -->
         <LinearLayout
             android:id="@+id/widget_goals_panel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/widget_panel_bg"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/widget_rafiq_panel_light"
             android:orientation="vertical"
-            android:padding="12dp">
+            android:padding="10dp">
 
             <TextView
+                android:id="@+id/widget_goals_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="أهداف اليوم"
-                android:textColor="#E9C767"
-                android:textSize="14sp"
+                android:textColor="#4A1C28"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/widget_goal_line_1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
+                android:layout_marginTop="4dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#FAF4E6"
+                android:textColor="#2E201D"
                 android:textSize="12sp" />
 
             <TextView
@@ -244,7 +435,7 @@
                 android:layout_marginTop="3dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#FAF4E6"
+                android:textColor="#2E201D"
                 android:textSize="12sp" />
 
             <TextView
@@ -254,7 +445,7 @@
                 android:layout_marginTop="3dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#FAF4E6"
+                android:textColor="#2E201D"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -262,7 +453,7 @@
             android:id="@+id/widget_focus_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -280,7 +471,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:textColor="#FAF4E6"
+                android:textColor="#2E201D"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -289,143 +480,73 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
+        <!-- زرّا الرفيق: كلٌّ يفتح شاشته فعلًا عبر WidgetRouter -->
         <LinearLayout
             android:id="@+id/widget_buttons_row"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal">
 
-            <LinearLayout
-                android:id="@+id/widget_btn_1"
+            <FrameLayout
+                android:id="@+id/widget_btn_quick"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_chip_bg"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingStart="2dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="2dp"
-                android:paddingBottom="8dp">
-
-                <ImageView
-                    android:id="@+id/widget_btn_1_icon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:contentDescription="@null" />
+                android:background="@drawable/widget_rafiq_btn_fill_light">
 
                 <TextView
-                    android:id="@+id/widget_btn_1_text"
+                    android:id="@+id/widget_btn_quick_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_gravity="center"
                     android:singleLine="true"
-                    android:textColor="#FAF4E6"
-                    android:textSize="10sp"
+                    android:text="سؤال سريع"
+                    android:textColor="#F7ECDC"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
-            </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/widget_btn_quick_img"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+            </FrameLayout>
 
             <TextView
-                android:layout_width="6dp"
+                android:layout_width="8dp"
                 android:layout_height="1dp" />
 
-            <LinearLayout
-                android:id="@+id/widget_btn_2"
+            <FrameLayout
+                android:id="@+id/widget_btn_focus"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_chip_bg"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingStart="2dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="2dp"
-                android:paddingBottom="8dp">
-
-                <ImageView
-                    android:id="@+id/widget_btn_2_icon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:contentDescription="@null" />
+                android:background="@drawable/widget_rafiq_btn_ghost_light">
 
                 <TextView
-                    android:id="@+id/widget_btn_2_text"
+                    android:id="@+id/widget_btn_focus_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_gravity="center"
                     android:singleLine="true"
-                    android:textColor="#FAF4E6"
-                    android:textSize="10sp"
+                    android:text="تركيز 25 دقيقة"
+                    android:textColor="#5C4038"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="6dp"
-                android:layout_height="1dp" />
-
-            <LinearLayout
-                android:id="@+id/widget_btn_3"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="@drawable/widget_chip_bg"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingStart="2dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="2dp"
-                android:paddingBottom="8dp">
 
                 <ImageView
-                    android:id="@+id/widget_btn_3_icon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:contentDescription="@null" />
-
-                <TextView
-                    android:id="@+id/widget_btn_3_text"
+                    android:id="@+id/widget_btn_focus_img"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:singleLine="true"
-                    android:textColor="#FAF4E6"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="6dp"
-                android:layout_height="1dp" />
-
-            <LinearLayout
-                android:id="@+id/widget_btn_4"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="@drawable/widget_chip_bg"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingStart="2dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="2dp"
-                android:paddingBottom="8dp">
-
-                <ImageView
-                    android:id="@+id/widget_btn_4_icon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:contentDescription="@null" />
-
-                <TextView
-                    android:id="@+id/widget_btn_4_text"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:singleLine="true"
-                    android:textColor="#FAF4E6"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+            </FrameLayout>
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

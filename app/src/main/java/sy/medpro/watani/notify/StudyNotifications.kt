@@ -53,9 +53,14 @@ object StudyNotifications {
     internal const val REQ_ALARM = 8103
 
     fun postStudyReminder(context: Context, goal: Int, doneToday: Int, hasBank: Boolean) {
+        // بوابة الرفيق: سقف 3 باليوم + صمت ليلي + مفتاح النوع.
+        // فحص إذن النظام أولًا حتى لا يستهلك إشعار محجوب حصّة.
+        if (!StudyNotificationPlumbing.canPostNow(context)) return
+        if (!RafiqGate.tryAcquire(context, RafiqKind.STUDY_REMINDER)) return
         StudyNotificationPlumbing.post(
             context, CHANNEL_REMINDERS, ID_STUDY, "تذكير الدراسة اليومي",
-            StudyNotificationPlumbing.studyReminderBody(goal, doneToday, hasBank)
+            StudyNotificationPlumbing.studyReminderBody(goal, doneToday, hasBank),
+            snoozeKind = RafiqKind.STUDY_REMINDER
         )
     }
 
@@ -72,6 +77,9 @@ object StudyNotifications {
                 canUseFullScreenIntent = StudyNotificationPlumbing.canUseFullScreenIntent(context)
             )
         ) {
+            // سطح ملء الشاشة يمرّ بالبوابة نفسها قبل نشره.
+            if (!StudyNotificationPlumbing.canPostNow(context)) return
+            if (!RafiqGate.tryAcquire(context, RafiqKind.STUDY_REMINDER)) return
             StudyNotificationPlumbing.postStudyAlarmFullScreen(context, goal, doneToday, hasBank)
         } else {
             postStudyReminder(context, goal, doneToday, hasBank)
@@ -86,6 +94,7 @@ object StudyNotifications {
     fun postMistakesDue(context: Context, dueCount: Int) {
         if (dueCount <= 0) return
         if (!StudyNotificationPlumbing.canPostNow(context)) return
+        if (!RafiqGate.tryAcquire(context, RafiqKind.MISTAKES_REVIEW)) return
         StudyNotificationPlumbing.ensureChannels(context)
         val body = "لديك $dueCount سؤالًا من بنك أخطائك حان وقت مراجعته. راجعه الآن قبل أن يتراكم."
         val reviewIntent = StudyNotificationPlumbing.routedActivityIntent(context, WidgetRouter.ROUTE_MISTAKES_REVIEW, REQ_MISTAKES_REVIEW)
@@ -96,6 +105,10 @@ object StudyNotifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(reviewIntent)
             .addAction(0, "ابدأ المراجعة", reviewIntent)
+            .addAction(
+                0, StudyNotificationPlumbing.SNOOZE_LABEL,
+                StudyNotificationPlumbing.snoozeHourIntent(context, RafiqKind.MISTAKES_REVIEW)
+            )
             .setAutoCancel(true)
             .build()
         StudyNotificationPlumbing.notifyChecked(context, ID_MISTAKES, notification)
@@ -104,6 +117,7 @@ object StudyNotifications {
     /** سؤال اليوم صباحًا (1.2.30): نص السؤال ومادته، والنقر يفتح شاشة التحدي اليومي نفسها. */
     fun postDailyQuestion(context: Context, subject: String, questionText: String) {
         if (!StudyNotificationPlumbing.canPostNow(context)) return
+        if (!RafiqGate.tryAcquire(context, RafiqKind.DAILY_QUESTION)) return
         StudyNotificationPlumbing.ensureChannels(context)
         val notification = NotificationCompat.Builder(context.applicationContext, CHANNEL_REMINDERS)
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -111,6 +125,10 @@ object StudyNotifications {
             .setContentText(questionText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(questionText))
             .setContentIntent(StudyNotificationPlumbing.routedActivityIntent(context, WidgetRouter.ROUTE_CHALLENGE, REQ_CHALLENGE))
+            .addAction(
+                0, StudyNotificationPlumbing.SNOOZE_LABEL,
+                StudyNotificationPlumbing.snoozeHourIntent(context, RafiqKind.DAILY_QUESTION)
+            )
             .setAutoCancel(true)
             .build()
         StudyNotificationPlumbing.notifyChecked(context, ID_QUESTION, notification)
@@ -148,6 +166,9 @@ object StudyNotifications {
      */
     fun postCountdownCard(context: Context) {
         if (!StudyNotificationPlumbing.canPostNow(context)) return
+        // البطاقة صامتة مستمرة: البوابة تفرض مفتاحها وحده، بلا
+        // سقف يومي وبلا صمت ليلي (قرار موثّق في RafiqGate).
+        if (!RafiqGate.tryAcquire(context, RafiqKind.COUNTDOWN_CARD)) return
         StudyNotificationPlumbing.ensureChannels(context)
         val snapshot = DailyGoalEngine.snapshot(context)
         val target = snapshot.examTargetMillis ?: DailyGoalEngine.defaultExamTargetMillis()
@@ -193,6 +214,10 @@ object StudyNotifications {
     }
 
     fun postFocusDone(context: Context, subject: String?) {
+        // انتهاء التركيز نتيجة فعل الطالب: مفتاحه وحده يوقفه،
+        // لا الصمت الليلي ولا السقف (قرار موثّق في RafiqGate).
+        if (!StudyNotificationPlumbing.canPostNow(context)) return
+        if (!RafiqGate.tryAcquire(context, RafiqKind.FOCUS_DONE)) return
         val subjectPart = subject?.takeIf { it.isNotBlank() }?.let { " في $it" } ?: ""
         StudyNotificationPlumbing.post(
             context, CHANNEL_FOCUS, ID_FOCUS,
@@ -202,10 +227,27 @@ object StudyNotifications {
     }
 
     fun postBreakDone(context: Context) {
+        if (!StudyNotificationPlumbing.canPostNow(context)) return
+        if (!RafiqGate.tryAcquire(context, RafiqKind.FOCUS_DONE)) return
         StudyNotificationPlumbing.post(
             context, CHANNEL_FOCUS, ID_BREAK,
             "انتهت الاستراحة",
             "استراحتك انتهت. إن أردت، ابدأ جلسة تركيز جديدة من مؤقت التركيز."
         )
+    }
+
+    /** معرّف إشعار النوع — زر التأجيل يلغي الإشعار الحالي به. */
+    internal fun notificationIdFor(kind: RafiqKind): Int = when (kind) {
+        RafiqKind.DAILY_QUESTION -> ID_QUESTION
+        RafiqKind.MISTAKES_REVIEW -> ID_MISTAKES
+        RafiqKind.STUDY_REMINDER -> ID_STUDY
+        RafiqKind.COUNTDOWN_CARD -> ID_COUNTDOWN
+        RafiqKind.FOCUS_DONE -> ID_FOCUS
+    }
+
+    /** إلغاء إشعار نوع بعينه (ضغطة «ذكّرني بعد ساعة»). */
+    fun cancelKind(context: Context, kind: RafiqKind) {
+        NotificationManagerCompat.from(context.applicationContext)
+            .cancel(notificationIdFor(kind))
     }
 }

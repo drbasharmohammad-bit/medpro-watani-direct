@@ -99,6 +99,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
             NotificationDailySection(state)
             NotificationScheduledSection(state)
             NotificationLockSection(state)
+            NotificationRafiqSection(state)
 
             if (state.deniedNote) {
                 Text(
