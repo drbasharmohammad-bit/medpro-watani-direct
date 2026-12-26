@@ -1,5 +1,7 @@
 package sy.medpro.watani.ui.explanation
 
+import sy.medpro.watani.data.RefreshOutcome
+
 import android.content.Context
 import com.squareup.moshi.Types
 import kotlinx.coroutines.CoroutineScope
