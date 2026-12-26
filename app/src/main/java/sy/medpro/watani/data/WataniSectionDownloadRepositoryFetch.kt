@@ -151,13 +151,13 @@ internal fun WataniSectionDownloadRepository.executeSectionFetch(
                 WorkerActivationApi.isActivated(context)
             if (needsActivation) {
                 when (WorkerActivationApi.forceRefreshToken(context)) {
-                    WorkerActivationApi.RefreshOutcome.REVOKED ->
+                    RefreshOutcome.REVOKED ->
                         return Result.failure(host.gatewayAuthFailure(context))
-                    WorkerActivationApi.RefreshOutcome.UNAVAILABLE ->
+                    RefreshOutcome.UNAVAILABLE ->
                         return Result.failure(
                             Exception("تعذّر تجديد جلسة التفعيل الآن — تحقق من الاتصال وحاول مجددًا.")
                         )
-                    WorkerActivationApi.RefreshOutcome.REFRESHED -> Unit
+                    RefreshOutcome.REFRESHED -> Unit
                 }
             } else if (WorkerContentGate.forceRefreshFirebaseIdTokenBlocking() == null) {
                 return Result.failure(

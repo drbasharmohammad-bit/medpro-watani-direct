@@ -219,15 +219,15 @@ internal suspend fun ExplanationRepository.downloadShard(
                     ) || WorkerActivationApi.isActivated(context)
                     if (needsActivation) {
                         when (WorkerActivationApi.forceRefreshToken(context)) {
-                            WorkerActivationApi.RefreshOutcome.REVOKED -> {
+                            RefreshOutcome.REVOKED -> {
                                 WorkerActivationApi.notifyActivationLost(context)
                                 outcome = Result.failure(Exception("انتهى التفعيل"))
                             }
-                            WorkerActivationApi.RefreshOutcome.UNAVAILABLE ->
+                            RefreshOutcome.UNAVAILABLE ->
                                 outcome = Result.failure(
                                     Exception("تعذّر تجديد جلسة التفعيل الآن — حاول مجددًا")
                                 )
-                            WorkerActivationApi.RefreshOutcome.REFRESHED -> Unit
+                            RefreshOutcome.REFRESHED -> Unit
                         }
                     } else if (
                         sy.medpro.watani.data.WorkerContentGate

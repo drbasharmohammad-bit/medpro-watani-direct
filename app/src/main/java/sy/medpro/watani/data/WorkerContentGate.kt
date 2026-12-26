@@ -279,13 +279,6 @@ object WorkerContentGate {
      * (hotfix 1.2.34): a stalled refresh returns null and the
      * caller degrades to the sign-in/activation prompt at once.
      */
-    @WorkerThread
-    // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep —
-    // carried from the host object’s T25 cover when this function left
-    // WorkerActivationApi; a token-read failure returns null and the caller
-    // degrades to the sign-in/activation prompt (fail-closed read, fallback
-    // of the same failure kind).
-    @Suppress("SwallowedException", "TooGenericExceptionCaught")
     /** Force-mints a fresh Firebase ID token after a 401 on the
      * free-for-signed-in route. Null when signed out / stalled. */
     @WorkerThread
@@ -304,6 +297,8 @@ object WorkerContentGate {
         }
     }
 
+    @WorkerThread
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
     internal fun firebaseIdTokenBlocking(): String? {
         return try {
             val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser

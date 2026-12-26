@@ -462,7 +462,7 @@ class ExplanationRepository(
                     ) || WorkerActivationApi.isActivated(context)
                     if (needsActivation &&
                         WorkerActivationApi.forceRefreshToken(context) ==
-                        WorkerActivationApi.RefreshOutcome.REVOKED
+                        RefreshOutcome.REVOKED
                     ) {
                         WorkerActivationApi.notifyActivationLost(context)
                     }
