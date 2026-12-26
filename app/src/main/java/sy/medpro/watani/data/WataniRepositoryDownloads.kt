@@ -33,7 +33,8 @@ internal fun WataniRepository.copyLibraryBody(
     while (input.read(buf).also { read = it } != -1) {
         output.write(buf, 0, read)
         copied += read
-        if (total > 0) onProgress((copied.toFloat() / total).coerceIn(0f, WataniRepository.CONCEPTS_SECTION_PROGRESS_SHARE))
+        // كسر بايتات حقيقي بسقف 99٪ — التحقق والتشفير بعده.
+        if (total > 0) onProgress(downloadFraction(copied, total))
     }
     output.flush()
 }

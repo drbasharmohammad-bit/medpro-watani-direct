@@ -250,10 +250,8 @@ private fun CoroutineScope.pumpBookletBody(
         output.write(buffer, 0, n)
         readSoFar += n
         if (spec.totalBytes > 0) {
-            spec.onProgress(
-                (readSoFar.toFloat() / spec.totalBytes.toFloat())
-                    .coerceIn(0f, 1f)
-            )
+            // سقف 99٪ حتى يثبت الملف باسمه النهائي.
+            spec.onProgress(downloadFraction(readSoFar, spec.totalBytes))
         }
     }
     return readSoFar

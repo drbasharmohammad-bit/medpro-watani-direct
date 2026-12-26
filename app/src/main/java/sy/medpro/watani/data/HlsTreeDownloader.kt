@@ -444,7 +444,7 @@ class HlsTreeDownloader(
     companion object {
         /** Progress reports cap below 100% — completion is the
          * caller's own signal once the tree is moved into place. */
-        const val PROGRESS_CAP: Float = 0.9f
+        const val PROGRESS_CAP: Float = DOWNLOAD_IN_PROGRESS_CAP
 
         /** Ciphertext growth per stored file (12-byte IV + 16-byte
          * GCM tag) — the same constant [WataniRepository]'s

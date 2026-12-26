@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.BookletDlState
+import sy.medpro.watani.data.downloadPercent
 import sy.medpro.watani.data.BookletMeta
 import sy.medpro.watani.data.LibraryItem
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
@@ -277,7 +278,7 @@ internal fun LibraryVideoRowAction(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    "${(downloadProgress * PERCENT_FACTOR).toInt()}٪",
+                    "${downloadPercent(downloadProgress)}٪",
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 11.sp, color = libMutedStrong()
                 )
@@ -403,7 +404,7 @@ internal fun LibraryBookletStripProgress(state: LibraryVideoRowState) {
         ) {
             LibGoldBar(dlProgress, height = 4.dp, modifier = Modifier.weight(1f))
             Text(
-                "${(dlProgress.coerceIn(0f, 1f) * PERCENT_FACTOR).toInt()}٪",
+                "${downloadPercent(dlProgress)}٪",
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 11.sp, color = libMutedStrong()
             )

@@ -191,11 +191,18 @@ internal fun FaQuizEffects(
     // Exit-check countdown: at zero the sitting ends as-is.
     LaunchedEffect(state.timedSeconds, state.finished) {
         if (state.timedSeconds == null || state.finished) return@LaunchedEffect
-        while (remaining > 0 && !state.finished) {
+        // موعد نهائي على ساعة رتيبة — لا انحراف عدّ نبضات.
+        val deadlineMs = android.os.SystemClock.elapsedRealtime() +
+            remaining * MILLIS_PER_SECOND
+        while (!state.finished) {
+            val left = sy.medpro.watani.data.remainingSecondsUntil(
+                deadlineMs, android.os.SystemClock.elapsedRealtime()
+            )
+            remaining = left
+            if (left <= 0) break
             delay(COUNTDOWN_TICK_MS)
-            remaining--
         }
-        if (remaining <= 0) onTimeout()
+        if (remaining <= 0 && !state.finished) onTimeout()
     }
     LaunchedEffect(state.finished) {
         if (state.finished) onFinish(state.correctCount, state.keyedTotal)

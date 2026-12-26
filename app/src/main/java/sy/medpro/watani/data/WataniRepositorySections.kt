@@ -33,6 +33,40 @@ internal class DownloadSectionPairBackup(
     val previousSubjectEntity: DownloadedSectionEntity?
 )
 
+/**
+ * مجمّع نسبة زوج التحميل (المادة + توأم سنواتها): يحتفظ بآخر
+ * كسر حقيقي لكل ملف ويبلّغ النسبة الموزونة بالبايتات عند كل
+ * تحديث من أيٍّ منهما. متزامن لأن التجهيزين متوازيان.
+ */
+internal class PairProgressReporter(
+    private val subjectBytes: Long?,
+    private val twinBytes: Long?,
+    private val onProgress: (Float) -> Unit
+) {
+    private var subjectFraction: Float = 0f
+    private var twinFraction: Float = 0f
+
+    @Synchronized
+    fun subject(fraction: Float) {
+        subjectFraction = fraction
+        report()
+    }
+
+    @Synchronized
+    fun twin(fraction: Float) {
+        twinFraction = fraction
+        report()
+    }
+
+    private fun report() {
+        onProgress(
+            pairDownloadFraction(
+                subjectFraction, subjectBytes, twinFraction, twinBytes
+            )
+        )
+    }
+}
+
 /** Resume safety (1.2.75, pure — unit-tested): a temp file may be
  * resumed ONLY when its sidecar carries a non-blank ETag AND its
  * stored total matches the manifest entry's size. A total of 0 or
@@ -188,7 +222,13 @@ internal fun WataniRepository.copySectionBodyToTempException(
             failure = Result.failure(Exception("استجابة فارغة من الخادم."))
         } else {
             val contentLength = body.contentLength()
-            val totalBytes = if (contentLength > 0) contentLength + actualExistingBytes else (entry.size ?: 1L)
+            // أرقام حقيقية: مقام مجهول = -1 ولا نسبة تُعرض،
+            // لا مقام وهمي 1 يقفز بالعداد إلى 100٪ فوراً.
+            val totalBytes = if (contentLength > 0) {
+                contentLength + actualExistingBytes
+            } else {
+                entry.size ?: -1L
+            }
             ready = CopySectionBodyReady(body, totalBytes, actualExistingBytes)
         }
     }
@@ -217,8 +257,11 @@ internal fun WataniRepository.copySectionBodyToTempFileOutputStream(
             while (inputStream.read(buffer).also { read = it } != -1) {
                 outputStream.write(buffer, 0, read)
                 bytesCopied += read
-                val progress = (bytesCopied.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
-                onProgress(progress)
+                // سقف 99٪: آخر بايت ليس اكتمالاً — التحقق
+                // والتثبيت بعده، والـ100 بعد نجاحهما فقط.
+                if (totalBytes > 0L) {
+                    onProgress(downloadFraction(bytesCopied, totalBytes))
+                }
             }
             outputStream.flush()
         }
@@ -263,16 +306,16 @@ internal suspend fun WataniRepository.downloadSectionPairException(
         // install below is untouched — both files are still written
         // and registered only after BOTH verifications pass, and any
         // staging failure deletes every temp of the pair.
+        // أرقام حقيقية: نسبة الزوج موزونة ببايتات كل ملف
+        // الحقيقية، لا نصفاً ونصفاً بصرف النظر عن الحجم،
+        // ومحصورة بسقف 99٪ حتى يثبت الملفان معاً.
+        val pairProgress = PairProgressReporter(entry.size, twinEntry.size, onProgress)
         val stagedResults = coroutineScope {
             val subjectDeferred = async {
-                stageSectionDownload(path, entry) { p ->
-                    onProgress(p * WataniRepository.PAIR_PROGRESS_HALF)
-                }
+                stageSectionDownload(path, entry) { p -> pairProgress.subject(p) }
             }
             val twinDeferred = async {
-                stageSectionDownload(twinPath, twinEntry) { p ->
-                    onProgress(WataniRepository.PAIR_PROGRESS_HALF + p * WataniRepository.PAIR_PROGRESS_HALF)
-                }
+                stageSectionDownload(twinPath, twinEntry) { p -> pairProgress.twin(p) }
             }
             subjectDeferred.await() to twinDeferred.await()
         }

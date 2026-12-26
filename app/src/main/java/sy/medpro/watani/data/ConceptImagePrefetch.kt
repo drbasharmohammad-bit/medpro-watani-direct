@@ -59,9 +59,12 @@ fun conceptsPackProgress(
     imagesDone: Int,
     imagesTotal: Int
 ): Float {
-    if (imagesTotal <= 0) return 1f
+    // سقف 99٪ أثناء العمل: الـ100 يرسلها المستدعي بعد تأكد
+    // اكتمال الحزمة كلها، لا عند آخر صورة ولا عند غياب الصور.
+    if (imagesTotal <= 0) return DOWNLOAD_IN_PROGRESS_CAP
     val fraction = imagesDone.coerceIn(0, imagesTotal).toFloat() / imagesTotal
-    return (sectionShare + (1f - sectionShare) * fraction).coerceIn(0f, 1f)
+    return (sectionShare + (1f - sectionShare) * fraction)
+        .coerceIn(0f, DOWNLOAD_IN_PROGRESS_CAP)
 }
 
 /**

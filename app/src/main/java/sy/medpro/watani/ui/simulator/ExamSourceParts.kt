@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import sy.medpro.watani.data.downloadPercent
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 
@@ -82,7 +83,7 @@ internal fun SupportingPackBanner(state: ExamSessionState) {
         ) {
             Text(
                 "جارٍ تنزيل الأسئلة الداعمة الجديدة… " +
-                    "${((packState.progress[path] ?: 0f) * PERCENT_FACTOR).toInt()}%",
+                    "${downloadPercent(packState.progress[path] ?: 0f)}%",
                 fontSize = 13.sp,
                 color = brandInk()
             )

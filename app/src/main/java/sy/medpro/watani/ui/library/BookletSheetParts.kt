@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.BookletDlState
+import sy.medpro.watani.data.downloadPercent
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -192,7 +193,7 @@ internal fun BookletDownloadingBlock(s: BookletDlState.Downloading, actions: Boo
         modifier = Modifier.padding(top = 9.dp)
     )
     Text(
-        "${(s.progress.coerceIn(0f, 1f) * PERCENT_FACTOR).toInt()}٪",
+        "${downloadPercent(s.progress)}٪",
         fontFamily = NotoSansArabicFontFamily,
         fontSize = 12.sp, color = libMuted(),
         modifier = Modifier.padding(top = 6.dp)

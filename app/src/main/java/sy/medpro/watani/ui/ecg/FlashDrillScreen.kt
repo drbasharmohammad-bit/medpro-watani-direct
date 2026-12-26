@@ -21,6 +21,7 @@ import sy.medpro.watani.data.EcgEnvelope
 private const val TOTAL_ROUNDS = 10
 private const val SECONDS_PER_ROUND = 10
 private const val ROUND_TICK_MS = 1000L
+private const val MILLIS_PER_SECOND = 1000L
 
 /**
  * Flash drills (build 1.2.4): ten strips, ten seconds each, four
@@ -44,9 +45,16 @@ fun FlashDrillScreen(
         // C7: the countdown runs only while the interaction is unlocked.
         val interactionLocked = !state.started || state.finished || state.pickedId != null || state.timedOut
         if (interactionLocked) return@LaunchedEffect
-        while (state.secondsLeft > 0) {
+        // موعد نهائي على ساعة رتيبة — لا انحراف عدّ نبضات.
+        val deadlineMs = android.os.SystemClock.elapsedRealtime() +
+            state.secondsLeft * MILLIS_PER_SECOND
+        while (true) {
+            val left = sy.medpro.watani.data.remainingSecondsUntil(
+                deadlineMs, android.os.SystemClock.elapsedRealtime()
+            )
+            state.secondsLeft = left
+            if (left <= 0) break
             delay(ROUND_TICK_MS)
-            state.secondsLeft--
         }
         if (state.pickedId == null && !state.finished) {
             state.answer(null)

@@ -1,7 +1,5 @@
 package sy.medpro.watani.ui.home
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import sy.medpro.watani.data.downloadPercent
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.library.libAccentText
@@ -34,15 +33,13 @@ import sy.medpro.watani.ui.library.libMuted
 /**
  * Auto-download of a full dawra (1.2.93, owner's order): opening
  * the dawra starts its complete-questions download by itself —
- * no manual step — with a visible animated progress bar and
+ * no manual step — with a visible real progress bar and
  * percentage while it runs, and an explicit retry button when
  * it fails. The download itself is the existing section
  * download (gate, dedupe and progress map unchanged).
  */
 
-private const val PROGRESS_ANIM_MS = 350
-
-/** The live auto-download card: animated bar + percentage (or
+/** The live auto-download card: real bar + percentage (or
  * the bundle phase text while explanations are prefetched). */
 @Composable
 @Suppress("LongMethod") // one cohesive card layout
@@ -51,12 +48,9 @@ internal fun DawraAutoDownloadCard(
     progress: Float?,
     bundleProgressText: String?
 ) {
+    // الشريط والنسبة هما الكسر الحقيقي نفسه لحظة بلحظة —
+    // لا حركة متأخرة تعرض أكثر أو أقل مما نزل فعلاً.
     val fraction = (progress ?: 0f).coerceIn(0f, 1f)
-    val animated by animateFloatAsState(
-        targetValue = fraction,
-        animationSpec = tween(PROGRESS_ANIM_MS),
-        label = "dawraDownloadProgress"
-    )
     LibCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -77,7 +71,7 @@ internal fun DawraAutoDownloadCard(
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    "${(fraction * PERCENT_FACTOR).toInt()}%",
+                    "${downloadPercent(fraction)}%",
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     color = libAccentText()
@@ -85,7 +79,7 @@ internal fun DawraAutoDownloadCard(
             }
             if (progress != null && progress > 0f) {
                 LinearProgressIndicator(
-                    progress = { animated },
+                    progress = { fraction },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(10.dp),

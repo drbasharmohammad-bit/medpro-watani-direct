@@ -36,6 +36,7 @@ import java.io.File
 // timer is derived from the exam kind, never picked by the student.
 internal const val SECONDS_PER_MINUTE = 60
 internal const val TICK_MILLIS = 1000L
+internal const val MILLIS_PER_SECOND = 1000L
 internal const val PERCENT_FACTOR = 100
 internal const val RULED_OUT_ALPHA = 0.45f
 

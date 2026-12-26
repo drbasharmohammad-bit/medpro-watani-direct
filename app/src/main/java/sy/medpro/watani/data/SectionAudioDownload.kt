@@ -60,7 +60,7 @@ data class SectionAudioState(
     val totalBytes: Long = 0L
 ) {
     val fraction: Float
-        get() = sectionProgressFraction(doneBytes, totalBytes)
+        get() = if (complete) 1f else sectionProgressFraction(doneBytes, totalBytes)
 }
 
 /** What an interrupted `.part` file should do with a reply. */
@@ -78,13 +78,13 @@ fun resumeAction(partBytes: Long, httpCode: Int): ResumeAction = when {
     else -> ResumeAction.FAIL
 }
 
-/** Pure progress fraction, clamped; unknown total = 0. */
+/**
+ * كسر تقدم حقيقي أثناء التحميل: بايتات فعلية على الكلي،
+ * بسقف 99٪ — الـ100 لحالة الاكتمال المؤكد وحدها
+ * ([SectionAudioState.complete]). حجم كلي مجهول = 0.
+ */
 fun sectionProgressFraction(doneBytes: Long, totalBytes: Long): Float =
-    if (totalBytes <= 0L) {
-        0f
-    } else {
-        (doneBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
-    }
+    downloadFraction(doneBytes, totalBytes)
 
 /**
  * Pure remaining-work plan — unit-tested: files already

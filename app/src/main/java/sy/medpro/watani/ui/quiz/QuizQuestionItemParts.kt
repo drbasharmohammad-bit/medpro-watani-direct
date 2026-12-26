@@ -141,7 +141,12 @@ internal fun handleQuizOptionTap(
     newAnswers[index] = optionIndex
     session.selectedAnswers = newAnswers
     session.questionTimes = session.questionTimes.toMutableMap().apply {
-        put(index, session.activeQuestionTimerSeconds.coerceAtLeast(1))
+        // زمن حل حقيقي من الساعة الرتيبة لحظة اللمس: إجابة
+        // قبل إتمام ثانية تسجل 0، لا 1 وهمية.
+        put(
+            index,
+            session.timerClock.elapsedSeconds(android.os.SystemClock.elapsedRealtime())
+        )
     }
     // F-08: an empty correctIndices means the
     // question's key is invalid — the tap is

@@ -25,6 +25,7 @@ import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 internal const val DEFAULT_STATION_SECONDS = 300
 internal const val SECONDS_PER_MINUTE = 60
 internal const val TICK_MILLIS = 1000L
+internal const val MILLIS_PER_SECOND = 1000L
 internal const val PERCENT_FACTOR = 100
 
 @Composable

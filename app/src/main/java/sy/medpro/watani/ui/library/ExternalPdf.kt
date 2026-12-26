@@ -43,6 +43,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
+import sy.medpro.watani.data.downloadFraction
+import sy.medpro.watani.data.downloadPercent
 import kotlinx.coroutines.withTimeoutOrNull
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonPrimary
@@ -355,7 +357,7 @@ internal fun ExternalPdfHost(
                 Text(
                     if (p != null && p.second > 0) {
                         "جارٍ فتح ملفك بقارئ ميد برو… " +
-                            "${(p.first * 100 / p.second).coerceIn(0, 100)}٪"
+                            "${downloadPercent(downloadFraction(p.first, p.second))}٪"
                     } else {
                         "جارٍ فتح ملفك بقارئ ميد برو…"
                     },
@@ -364,7 +366,7 @@ internal fun ExternalPdfHost(
                 )
                 if (p != null && p.second > 0) {
                     LinearProgressIndicator(
-                        progress = { (p.first.toFloat() / p.second).coerceIn(0f, 1f) },
+                        progress = { downloadFraction(p.first, p.second) },
                         color = MaroonPrimary,
                         trackColor = GoldAccent.copy(alpha = 0.35f)
                     )

@@ -45,6 +45,7 @@ import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 
 internal const val COUNTDOWN_TICK_MS = 1000L
+internal const val MILLIS_PER_SECOND = 1000L
 
 fun FirstAidQuestionDto.toFaQuizItem(sourceIndex: Int): FaQuizItem = FaQuizItem(
     stem = question.orEmpty(),

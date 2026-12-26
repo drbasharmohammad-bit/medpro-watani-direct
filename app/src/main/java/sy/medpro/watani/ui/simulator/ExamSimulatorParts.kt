@@ -51,10 +51,20 @@ import sy.medpro.watani.ui.theme.brandInk
 internal fun ExamModeEffects(state: ExamSessionState) {
     LaunchedEffect(state.mode) {
         if (state.mode == "RUNNING") {
-            state.remainingSeconds = state.timerMinutes * SECONDS_PER_MINUTE
-            while (state.remainingSeconds > 0 && state.mode == "RUNNING") {
+            // عدّ تنازلي حقيقي بموعد نهائي على ساعة رتيبة:
+            // لا انحراف متراكم من عدّ نبضات delay، وزمن
+            // الخلفية محسوب كما في الامتحان الحقيقي.
+            val totalSeconds = state.timerMinutes * SECONDS_PER_MINUTE
+            val deadlineMs = android.os.SystemClock.elapsedRealtime() +
+                totalSeconds * MILLIS_PER_SECOND
+            state.remainingSeconds = totalSeconds
+            while (state.mode == "RUNNING") {
+                val left = sy.medpro.watani.data.remainingSecondsUntil(
+                    deadlineMs, android.os.SystemClock.elapsedRealtime()
+                )
+                state.remainingSeconds = left
+                if (left <= 0) break
                 delay(TICK_MILLIS)
-                state.remainingSeconds--
             }
             if (state.remainingSeconds == 0 && state.mode == "RUNNING") {
                 state.mode = "REPORT"

@@ -192,7 +192,10 @@ class WataniSectionDownloadRepository internal constructor(
         }
         val staged = stageSectionDownload(path, entry, onProgress)
             .getOrElse { return@withContext Result.failure(it) }
-        installStagedSectionDownload(staged)
+        val installed = installStagedSectionDownload(staged)
+        // الـ100٪ هنا فقط: بعد التحقق والتثبيت فعلياً.
+        if (installed.isSuccess) onProgress(1f)
+        installed
     }
 
     /**
@@ -225,7 +228,10 @@ class WataniSectionDownloadRepository internal constructor(
             .getOrElse { return@withContext Result.failure(it) }
         val (failure, backup) = host.downloadSectionPairFile(staged.first, staged.second, path)
         if (failure != null) return@withContext failure
-        host.downloadSectionPairContent(staged.second, path, backup!!)
+        val installed = host.downloadSectionPairContent(staged.second, path, backup!!)
+        // الـ100٪ هنا فقط: بعد تثبيت الملفين معاً فعلياً.
+        if (installed.isSuccess) onProgress(1f)
+        installed
     }
 
     /** One fully downloaded + verified section file, staged in its

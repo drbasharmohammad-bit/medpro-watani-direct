@@ -144,10 +144,8 @@ private fun WataniMediaDownloadRepository.attemptFetchCopy(
         out.write(buffer, 0, n)
         downloaded += n
         if (total > 0L) {
-            onProgress(
-                (downloaded.toFloat() / total.toFloat())
-                    .coerceIn(0f, 1f)
-            )
+            // سقف 99٪ حتى يكتمل الفحص والتثبيت بعد النقل.
+            onProgress(downloadFraction(downloaded, total))
         }
     }
     return downloaded

@@ -45,7 +45,9 @@ class SectionAudioDownloadTest {
     fun progressIsClampedHonestBytes() {
         assertEquals(0f, sectionProgressFraction(0L, 171_000_000L))
         assertEquals(0.5f, sectionProgressFraction(85_500_000L, 171_000_000L))
-        assertEquals(1f, sectionProgressFraction(200_000_000L, 171_000_000L))
+        // كل البايتات نزلت لكن الاكتمال لم يتأكد بعد: 99٪ لا 100.
+        assertEquals(0.99f, sectionProgressFraction(171_000_000L, 171_000_000L))
+        assertEquals(0.99f, sectionProgressFraction(200_000_000L, 171_000_000L))
         assertEquals(0f, sectionProgressFraction(10L, 0L))
     }
 }

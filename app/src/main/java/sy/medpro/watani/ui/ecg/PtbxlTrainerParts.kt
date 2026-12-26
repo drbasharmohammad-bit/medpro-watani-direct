@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.EcgStripDto
+import sy.medpro.watani.data.downloadPercent
 import sy.medpro.watani.data.PtbxlDiagnosisDto
 import sy.medpro.watani.data.PtbxlEnvelope
 import sy.medpro.watani.ui.theme.MaroonPrimary
@@ -323,7 +324,7 @@ internal fun PtbxlPackBanner(
         ) {
             Text(
                 "جارٍ تنزيل حزمة الشرائط الكاملة (1000 شريط)… " +
-                    "${((packState.progress[path] ?: 0f) * 100).toInt()}%",
+                    "${downloadPercent(packState.progress[path] ?: 0f)}%",
                 fontSize = 13.sp,
                 color = brandInk()
             )

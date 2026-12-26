@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.FirstAidBookletDto
+import sy.medpro.watani.data.downloadPercent
 import sy.medpro.watani.data.FirstAidIndexDto
 import sy.medpro.watani.data.FirstAidSystemDto
 import sy.medpro.watani.data.WataniRepository
@@ -245,7 +246,7 @@ fun FirstAidBookletOpener.RenderDialogs() {
                 ) {
                     CircularProgressIndicator()
                     Text(
-                        "${(p * PERCENT_FACTOR).toInt()}%",
+                        "${downloadPercent(p)}%",
                         fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp
                     )
                 }

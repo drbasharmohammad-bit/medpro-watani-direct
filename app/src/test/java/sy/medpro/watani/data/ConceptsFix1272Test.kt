@@ -44,9 +44,10 @@ class ConceptsFix1272Test {
         assertEquals(0.9f, conceptsPackProgress(share, 0, 236), 0.0001f)
         assertEquals(0.925f, conceptsPackProgress(share, 59, 236), 0.0001f)
         assertEquals(0.95f, conceptsPackProgress(share, 118, 236), 0.0001f)
-        assertEquals(1.0f, conceptsPackProgress(share, 236, 236), 0.0001f)
-        // No images at all: the pack is done, the bar is full.
-        assertEquals(1.0f, conceptsPackProgress(share, 0, 0), 0.0001f)
+        // آخر صورة ليست اكتمالاً مؤكداً: السقف 99٪، والـ100
+        // يرسلها المستدعي بعد تأكد اكتمال الحزمة كلها.
+        assertEquals(0.99f, conceptsPackProgress(share, 236, 236), 0.0001f)
+        assertEquals(0.99f, conceptsPackProgress(share, 0, 0), 0.0001f)
         // Monotonic across the whole phase.
         var prev = 0f
         for (done in 0..236) {

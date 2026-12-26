@@ -178,9 +178,16 @@ internal fun OsceChecklistRow(
 @Composable
 internal fun OsceRunnerColumn(runner: OsceRunnerState, onExit: () -> Unit) {
     LaunchedEffect(Unit) {
-        while (runner.timeLeft > 0 && !runner.submitted) {
+        // موعد نهائي على ساعة رتيبة — لا انحراف عدّ نبضات.
+        val deadlineMs = android.os.SystemClock.elapsedRealtime() +
+            runner.timeLeft * MILLIS_PER_SECOND
+        while (!runner.submitted) {
+            val left = sy.medpro.watani.data.remainingSecondsUntil(
+                deadlineMs, android.os.SystemClock.elapsedRealtime()
+            )
+            runner.timeLeft = left
+            if (left <= 0) break
             kotlinx.coroutines.delay(TICK_MILLIS)
-            runner.timeLeft--
         }
     }
 

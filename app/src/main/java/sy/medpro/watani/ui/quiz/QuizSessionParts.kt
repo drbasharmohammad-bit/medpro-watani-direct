@@ -1,6 +1,7 @@
 package sy.medpro.watani.ui.quiz
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import sy.medpro.watani.data.OfflineStudyVault
 import sy.medpro.watani.data.QuestionDto
+import sy.medpro.watani.data.QuestionTimerClock
 import sy.medpro.watani.data.WataniGatewaySync
 import sy.medpro.watani.data.getCorrectIndices
 import sy.medpro.watani.ui.theme.ErrorRed
@@ -58,6 +60,9 @@ internal class QuizAnswerStates(
 @Suppress("LongParameterList") // the session's UI state bundle
 internal class QuizUiStates(
     val timer: MutableState<Int>,
+    // ساعة السؤال الحقيقية (ساعة رتيبة، تتوقف بالخلفية):
+    // العرض فوقها، وزمن الحل المسجل يقرأ منها مباشرة.
+    val timerClock: QuestionTimerClock,
     val reference: MutableState<Boolean>,
     val restored: MutableState<Boolean>,
     val reset: MutableState<Boolean>,
@@ -97,6 +102,7 @@ internal class QuizSessionState(
     var questionTimes by answers.times
     var questionOrder by answers.order
     var activeQuestionTimerSeconds by ui.timer
+    val timerClock: QuestionTimerClock = ui.timerClock
     var showReferenceSheet by ui.reference
     var progressRestored by ui.restored
     var showResetConfirm by ui.reset
@@ -131,6 +137,7 @@ internal fun rememberQuizSessionState(
     val ruledOutState = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(mapOf<Int, Set<Int>>()) }
     val timesState = remember { mutableStateOf(mapOf<Int, Int>()) }
     val timerState = remember { mutableStateOf(0) }
+    val timerClock = remember { QuestionTimerClock() }
     val referenceState = remember { mutableStateOf(false) }
     val restoredState = remember { mutableStateOf(false) }
     // 1.2.71: presented order for the randomise button — a list of
@@ -148,14 +155,20 @@ internal fun rememberQuizSessionState(
     val derived = rememberQuizDerived(
         questions,
         QuizAnswerStates(answersState, ruledOutState, timesState, orderState),
-        QuizUiStates(timerState, referenceState, restoredState, resetState, positionState, selfTestState),
+        QuizUiStates(
+            timerState, timerClock, referenceState, restoredState,
+            resetState, positionState, selfTestState
+        ),
         QuizSourceMeta(sourcePath, subjectName, title)
     )
     val listState = rememberLazyListState()
     return QuizSessionState(
         core = QuizSessionCore(context, scope, recordMutex, conceptState, listState),
         answers = QuizAnswerStates(answersState, ruledOutState, timesState, orderState),
-        ui = QuizUiStates(timerState, referenceState, restoredState, resetState, positionState, selfTestState),
+        ui = QuizUiStates(
+            timerState, timerClock, referenceState, restoredState,
+            resetState, positionState, selfTestState
+        ),
         keys = derived.first,
         stats = derived.second
     )
@@ -284,13 +297,57 @@ internal fun QuizPersistEffect(session: QuizSessionState) {
     }
 }
 
+/**
+ * مؤقت السؤال الحقيقي (أمر المالك 2026-12-23): الثواني من
+ * ساعة رتيبة ([QuestionTimerClock] على elapsedRealtime)، لا
+ * بعدّ نبضات delay التي تنحرف متراكمة. يبدأ من الصفر عند كل
+ * إجابة جديدة، ويتوقف عند خروج التطبيق للخلفية فلا يُحتسب
+ * زمنها زمنَ حل، ويقف نهائياً عند إتمام كل الأسئلة فلا عدّ
+ * وهمي بعدها. النبضة هنا للعرض فقط (ربع ثانية) — الرقم
+ * نفسه محسوب من الساعة لحظة عرضه وتسجيله.
+ */
 @Composable
 internal fun QuizTimerEffect(session: QuizSessionState, questions: List<QuestionDto>) {
     val context = session.core.context
     val scope = session.core.scope
-    LaunchedEffect(session.selectedAnswers.size) {
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    var resumed by remember {
+        mutableStateOf(
+            lifecycleOwner.lifecycle.currentState
+                .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+        )
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> resumed = true
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> resumed = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val answeredCount = session.selectedAnswers.size
+    val hasActiveQuestion = questions.isNotEmpty() && answeredCount < questions.size
+    // الخلفية تجمّد الساعة والعودة تستأنفها — ما دام سؤال
+    // فعّال قائماً؛ بعد الإتمام لا استئناف أبداً.
+    LaunchedEffect(resumed, hasActiveQuestion) {
+        val now = SystemClock.elapsedRealtime()
+        if (resumed && hasActiveQuestion) {
+            session.timerClock.resume(now)
+        } else {
+            session.timerClock.pause(now)
+        }
+        session.activeQuestionTimerSeconds = session.timerClock.elapsedSeconds(now)
+    }
+    LaunchedEffect(answeredCount, questions.size) {
+        session.timerClock.reset(
+            SystemClock.elapsedRealtime(),
+            running = hasActiveQuestion && resumed
+        )
         session.activeQuestionTimerSeconds = 0
-        if (questions.isNotEmpty() && session.selectedAnswers.size == questions.size) {
+        if (questions.isNotEmpty() && answeredCount == questions.size) {
             val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
             if (user != null) {
                 scope.launch(Dispatchers.IO) {
@@ -300,12 +357,16 @@ internal fun QuizTimerEffect(session: QuizSessionState, questions: List<Question
                 }
             }
         }
+        if (!hasActiveQuestion) return@LaunchedEffect
         while (true) {
-            delay(TICK_MILLIS)
-            session.activeQuestionTimerSeconds++
+            delay(TIMER_DISPLAY_TICK_MILLIS)
+            session.activeQuestionTimerSeconds =
+                session.timerClock.elapsedSeconds(SystemClock.elapsedRealtime())
         }
     }
 }
+
+private const val TIMER_DISPLAY_TICK_MILLIS = 250L
 
 @Composable
 internal fun QuizExitSyncEffect(session: QuizSessionState) {
@@ -428,11 +489,20 @@ internal fun rememberQuizStats(
     var selectedAnswers by answers.answers
     var questionTimes by answers.times
     var activeQuestionTimerSeconds by ui.timer
+    // تقريب لأقرب عدد صحيح — لا اقتطاع يصغّر الرقم الحقيقي.
     val averageSeconds = remember(questionTimes) {
-        if (questionTimes.isEmpty()) 0 else questionTimes.values.sum() / questionTimes.size
+        if (questionTimes.isEmpty()) {
+            0
+        } else {
+            (questionTimes.values.sum() + questionTimes.size / 2) / questionTimes.size
+        }
     }
     val accuracyPercent = remember(selectedAnswers, score) {
-        if (selectedAnswers.isEmpty()) 0 else (score * PERCENT_FACTOR) / selectedAnswers.size
+        if (selectedAnswers.isEmpty()) {
+            0
+        } else {
+            (score * PERCENT_FACTOR + selectedAnswers.size / 2) / selectedAnswers.size
+        }
     }
     val pacerColor by animateColorAsState(
         targetValue = when {

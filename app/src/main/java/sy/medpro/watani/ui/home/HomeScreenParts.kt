@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.DownloadedSectionEntity
+import sy.medpro.watani.data.downloadPercent
 import sy.medpro.watani.data.ManifestFileEntry
 import sy.medpro.watani.data.isSectionUpToDate
 import sy.medpro.watani.ui.viewmodel.AppTab
@@ -508,7 +509,7 @@ if (download.isDownloading) {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                "${(download.downloadProgress * PERCENT_FACTOR).toInt()}%",
+                "${downloadPercent(download.downloadProgress)}%",
                 fontSize = 11.sp,
                 color = libMuted()
             )

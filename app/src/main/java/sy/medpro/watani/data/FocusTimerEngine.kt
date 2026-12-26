@@ -3,6 +3,7 @@
 package sy.medpro.watani.data
 
 import android.content.Context
+import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -689,10 +690,15 @@ private fun persistFocusSettings(ctx: Context, s: FocusTimerState) {
 }
 
 private const val FOCUS_PREFS_NAME = "watani_focus_timer"
-private const val FOCUS_TICK_MILLIS = 1000L
+private const val FOCUS_TICK_MILLIS = 250L
+private const val FOCUS_MILLIS_PER_SECOND = 1000L
 
-/** حلقة العدّ الوحيدة للمؤقت (نُقلت من المحرك): تنقص الثانية كل
- * ثانية تحت قفل المحرك نفسه، وتسلّم بلوغ الصفر لمعالج الانتقال. */
+/** حلقة العدّ الوحيدة للمؤقت: المتبقي محسوب من موعد نهائي
+ * على ساعة رتيبة (elapsedRealtime) لا بعدّ نبضات delay، فلا
+ * انحراف متراكم عبر جلسة طويلة. الإيقاف المؤقت يلغي الحلقة
+ * والاستئناف يبني موعداً جديداً من المتبقي المعروض. بلوغ
+ * الصفر يسلَّم لمعالج الانتقال تحت قفل المحرك نفسه، وإن
+ * بدأت مرحلة جديدة جارية (الاستراحة) بُني موعدها من متبقيها. */
 private class FocusTicker(
     private val scope: CoroutineScope,
     private val state: MutableStateFlow<FocusTimerState>,
@@ -704,6 +710,8 @@ private class FocusTicker(
     fun start() {
         tickJob?.cancel()
         tickJob = scope.launch {
+            var deadlineMs = SystemClock.elapsedRealtime() +
+                state.value.timeLeftSec * FOCUS_MILLIS_PER_SECOND
             while (true) {
                 delay(FOCUS_TICK_MILLIS)
                 var stopLoop = false
@@ -711,11 +719,23 @@ private class FocusTicker(
                     val current = state.value
                     if (!current.isRunning) {
                         stopLoop = true
-                    } else if (current.timeLeftSec > 1) {
-                        state.value = current.copy(timeLeftSec = current.timeLeftSec - 1)
                     } else {
-                        onPhaseComplete(current)
-                        stopLoop = !state.value.isRunning
+                        val left = remainingSecondsUntil(
+                            deadlineMs, SystemClock.elapsedRealtime()
+                        )
+                        if (left > 0) {
+                            if (left != current.timeLeftSec) {
+                                state.value = current.copy(timeLeftSec = left)
+                            }
+                        } else {
+                            onPhaseComplete(current)
+                            val next = state.value
+                            stopLoop = !next.isRunning
+                            if (!stopLoop) {
+                                deadlineMs = SystemClock.elapsedRealtime() +
+                                    next.timeLeftSec * FOCUS_MILLIS_PER_SECOND
+                            }
+                        }
                     }
                 }
                 if (stopLoop) return@launch

@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import java.io.File
 import kotlinx.coroutines.launch
 import sy.medpro.watani.data.AppUpdate
+import sy.medpro.watani.data.downloadFraction
+import sy.medpro.watani.data.downloadPercent
 import sy.medpro.watani.data.AppUpdateDownload
 import sy.medpro.watani.data.AppUpdateInstall
 import sy.medpro.watani.data.WorkerActivationApi
@@ -43,7 +45,6 @@ import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 
 // Wave5-C4 named constant (value unchanged).
-private const val PERCENT_FACTOR = 100
 
 /**
  * Phase-2 hardening (Nov 2026): the min-version block screen. Shown
@@ -108,7 +109,8 @@ fun UpdateRequiredScreen() {
                     context,
                     WorkerActivationApi.knownApkUrls(context)
                 ) { downloaded, total ->
-                    if (total > 0) progress = downloaded.toFloat() / total.toFloat()
+                    // سقف 99٪: الـ100 بعد اكتمال ملف التحديث فعلياً.
+                    if (total > 0) progress = downloadFraction(downloaded, total)
                 }
                 downloadedFile = file
                 phase = UpdatePhase.Downloaded
@@ -180,7 +182,7 @@ private fun UpdateDownloadingContent(progress: Float) {
     )
     Spacer(modifier = Modifier.height(10.dp))
     Text(
-        "جاري تحميل التحديث... ${(progress * PERCENT_FACTOR).toInt()}٪",
+        "جاري تحميل التحديث... ${downloadPercent(progress)}٪",
         fontSize = 13.5.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center

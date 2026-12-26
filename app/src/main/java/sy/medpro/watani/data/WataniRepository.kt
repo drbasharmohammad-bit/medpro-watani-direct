@@ -200,8 +200,11 @@ class WataniRepository(context: Context) {
         private const val SESSION_INDEX_MIN_FIELDS = 4
         internal const val PDF_HEADER_LENGTH = 5
         internal const val FILE_EXTENSION_MAX_LENGTH = 5
-        internal const val PROGRESS_TAIL_START = 0.95f
-        internal const val PROGRESS_TAIL_SPAN = 0.04f
+        // ذيل التشفير يبقى عند 99٪: جسم الملف بلغها ببايتات
+        // حقيقية، والـ100 بعد نجاح التشفير والتثبيت فقط —
+        // لا رجوع بالعداد إلى 95 ولا قفز وهمي.
+        internal const val PROGRESS_TAIL_START = DOWNLOAD_IN_PROGRESS_CAP
+        internal const val PROGRESS_TAIL_SPAN = 0f
 
         /** Disk file of the manifest cache (see manifestCacheFile()).
          * Deleted by [RestrictedInventory.wipeRestrictedDownloads] on a
@@ -230,9 +233,6 @@ class WataniRepository(context: Context) {
          * general client: 120 s (cache audit fix F2, 1.2.45 — now
          * carried by NetworkFactory's GENERAL profile; the section
          * path alone is uncapped, D9b). */
-
-        /** Each half of a pair download's progress range (F4). */
-        internal const val PAIR_PROGRESS_HALF = 0.5f
 
         /**
          * Section-path prefixes the private-test build fetches
