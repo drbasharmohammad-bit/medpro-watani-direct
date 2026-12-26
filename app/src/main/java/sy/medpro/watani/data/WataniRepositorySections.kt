@@ -334,8 +334,6 @@ internal suspend fun WataniRepository.downloadSectionPairException(
         // The pair's temp files (the staging discipline of
         // stageSectionDownload): any failure BEFORE the installs
         // deletes both, so no half-staged pair ever survives.
-        val subjectFile = getSectionFile(path)
-        val twinFile = getSectionFile(twinPath)
         // Bounded parallelism (1.2.48, performance item 9): the two
         // stagings are independent network fetches, so they now run
         // concurrently instead of one after the other. The atomic
