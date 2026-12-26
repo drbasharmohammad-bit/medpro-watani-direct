@@ -1,5 +1,4 @@
 package sy.medpro.watani.data
-
 import android.content.Context
 import androidx.annotation.WorkerThread
 import android.content.SharedPreferences
@@ -19,7 +18,6 @@ import org.json.JSONObject
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import sy.medpro.watani.BuildConfig
-
 /**
  * Typed signal that the gateway rejected this device's activation
  * (HTTP 401/403). Repository callers return it unwrapped (never folded
@@ -27,21 +25,17 @@ import sy.medpro.watani.BuildConfig
  * activation, wipe restricted downloads and show the activation prompt.
  */
 class ActivationRevokedException(message: String) : Exception(message)
-
 /** Outcome of one token-refresh attempt (see [WorkerActivationApi.tryRefresh]). */
 enum class RefreshOutcome {
     /** A fresh token was stored. */
     REFRESHED,
-
     /** The server answered 401/403: the token is dead or access was
      * revoked (expired code, reset device, banned). Activation is lost. */
     REVOKED,
-
     /** No answer (no network, no user, no token): keep the old state,
      * never wipe on this outcome. */
     UNAVAILABLE
 }
-
 /**
  * Team 1 — Worker activation client (entry-activation branch).
  *
@@ -73,27 +67,21 @@ enum class RefreshOutcome {
 // migration logs Log.w and keeps the plain store (SEC-S7). Fail-closed throughout.
 @Suppress("TooGenericExceptionCaught")
 object WorkerActivationApi {
-
     // 1.2.70 C8: derived from the single host source.
     const val WORKER_BASE = AppEndpoints.WORKER_BASE
-
     /** Legacy global prefs file (pre-per-account storage; kept as the
      * migration source and for device-level keys). Per-account files
      * are `watani_activation_<uid>` (see activationPrefs). */
     const val PREFS_NAME = "watani_activation"
-
     private const val KEY_ACTIVATED = "is_activated"
     private const val KEY_CODE = "activated_code"
     private const val KEY_TOKEN = "activation_token"
     private const val KEY_EXPIRES_AT = "activation_expires_at"
-
     /** Code expiry: only local end besides owner release; 0 = unknown. */
     private const val KEY_CODE_EXPIRES_AT = "code_expires_at"
     private const val KEY_DEVICE_UUID = "device_uuid_fallback"
-
     /** Last FCM token uploaded to /v1/devices/register (dedup key). */
     private const val KEY_LAST_FCM_TOKEN = "last_fcm_token"
-
     /** App version at the last successful /v1/devices/register upload
      * (companion dedup key): an app update alone — same FCM token —
      * must re-upload once, so subscribers whose devices were registered
@@ -748,7 +736,6 @@ object WorkerActivationApi {
                 fresh
             }
         }
-
 
     /**
      * نتيجة نداء Worker برمز Google ID (للمسارات غير المقيدة بالتفعيل:

@@ -1,5 +1,4 @@
 package sy.medpro.watani.ui.viewmodel
-
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -44,20 +43,16 @@ import sy.medpro.watani.data.questionsForYear
 import sy.medpro.watani.data.uworldMediaIncompleteMessage
 import sy.medpro.watani.data.yearsPathFor
 import sy.medpro.watani.ui.quiz.withUworldEnglish
-
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     internal val repository = WataniRepository(application)
-
     internal val uiStateFlow = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = uiStateFlow.asStateFlow()
-
     val downloadedSections: StateFlow<List<DownloadedSectionEntity>> = repository.downloadedSectionsFlow
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(SHARING_STOP_TIMEOUT_MS),
             initialValue = emptyList()
         )
-
     init {
         // Cache-first manifest seed (cache audit fix F1, 1.2.45):
         // the signed manifest cached on disk from the last session
@@ -107,7 +102,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
     }
-
     fun fetchManifest() {
         viewModelScope.launch {
             uiStateFlow.update { it.copy(isLoadingManifest = true, manifestError = null) }
@@ -154,7 +148,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
     }
-
     fun setTab(tab: AppTab) {
         uiStateFlow.update {
             it.copy(
@@ -165,10 +158,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
     }
-
     internal val sectionJobs = mutableMapOf<String, kotlinx.coroutines.Job>()
     internal val groupJobs = mutableMapOf<String, kotlinx.coroutines.Job>()
-
     fun downloadSection(path: String, entry: ManifestFileEntry) = downloadSectionBody(path, entry)
     fun pauseSectionDownload(path: String) = pauseSectionDownloadBody(path)
     fun cancelSectionDownload(path: String) = cancelSectionDownloadBody(path)
@@ -176,25 +167,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun pauseGroup(groupKey: String) = pauseGroupBody(groupKey)
     fun cancelGroup(groupKey: String) = cancelGroupBody(groupKey)
     fun redownloadSubjectFromScratch(path: String) = redownloadSubjectFromScratchBody(path)
-
     fun redownloadSection(path: String) = redownloadSectionBody(path)
-
     /** Reloads the downloaded list after an external wipe (sign-out,
      * deactivation, revocation) so badges stop showing wiped sections. */
     fun refreshDownloadedSections() {
         repository.refreshDownloadedSections()
     }
-
     internal var bankRefreshRunning = false
-
     fun refreshInstalledBanksInBackground() = refreshInstalledBanksInBackgroundBody()
-
     /** «تحميل كل ملفات الدورات» من اللوحة الجانبية؛ ضغطة
      * ثانية أثناء الجري توقفه. */
     internal var downloadAllJob: kotlinx.coroutines.Job? = null
-
     fun downloadAllCourseFiles() = downloadAllCourseFilesBody()
-
     fun dismissCourseUpdateNotices() = dismissCourseUpdateNoticesBody()
 
     fun dismissDownloadAllMessage() = dismissDownloadAllMessageBody()

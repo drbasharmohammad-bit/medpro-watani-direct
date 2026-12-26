@@ -90,7 +90,6 @@ import sy.medpro.watani.ui.theme.WataniTheme
 import sy.medpro.watani.ui.viewmodel.AppTab
 import sy.medpro.watani.ui.viewmodel.MainViewModel
 import sy.medpro.watani.ui.viewmodel.ScreenState
-
 @OptIn(ExperimentalMaterial3Api::class)
 // Catch convention (docs/CATCH_CONVENTION.md §1.1): documented keep — see CLUSTER2 disposition plan. S8/T16:
 // due-count derivation fails closed to 0 (badge hidden, recomputed on change) and the drawer logo is decorative (S1
@@ -98,10 +97,8 @@ import sy.medpro.watani.ui.viewmodel.ScreenState
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
-
     // onCreate, unregistered in onDestroy).
     private var revocationNetworkCallback: ConnectivityManager.NetworkCallback? = null
-
     // 1.2.70 M11: the onStop progress-flush used to launch on a
     // brand-new ownerless CoroutineScope at EVERY onStop. It now
     // runs on this Activity-owned scope (SupervisorJob + IO),
@@ -110,14 +107,12 @@ class MainActivity : ComponentActivity() {
     private val activityScope = CoroutineScope(
         kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
     )
-
     companion object {
         /** 1.2.70 M3/S1: measured cost of the pre-content root
          * verdict on the latest cold start (ms). */
         @Volatile
         var lastRootCheckMs: Long = -1L
     }
-
     override fun onDestroy() {
         activityScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         revocationNetworkCallback?.let { callback ->
@@ -128,7 +123,6 @@ class MainActivity : ComponentActivity() {
         }
         super.onDestroy()
     }
-
     // Progress-sync flush on backgrounding (build 1.2.15): leaving the
     // app ends the study session, so attempt a flush here too (this is
     // the only trigger that also fires when the user leaves from a
@@ -156,7 +150,6 @@ class MainActivity : ComponentActivity() {
             }
         } catch (_: Exception) { }
     }
-
     // Widget quick-action routing (build 1.2.25): the activity is
     // singleTop, so a widget-button tap while the app is running
     // arrives here instead of onCreate. The route extra is handed
@@ -180,7 +173,6 @@ class MainActivity : ComponentActivity() {
             }
         } catch (_: Exception) { }
     }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         sy.medpro.watani.ui.library.ExternalPdfRouter.request(intent)
@@ -380,7 +372,6 @@ class MainActivity : ComponentActivity() {
                 var bankSection by androidx.compose.runtime.saveable.rememberSaveable {
                     mutableStateOf(sy.medpro.watani.ui.home.BankSection.WATANI)
                 }
-
                 // min_version floor (build 1.2.3, protection phase 2):
                 // SUPERSEDED as the enforcement point by the phase-2
                 // hardening gate above (AppVersionGate): both read the
@@ -491,7 +482,6 @@ class MainActivity : ComponentActivity() {
                     // الفتح بفعل مستخدم فقط: زر القائمة، أو سحب حافة
                     // البداية (شريط 24dp بذيل هذا الصندوق الجذري).
                     var drawerOpen by remember { mutableStateOf(false) }
-
                     var casesList by remember { mutableStateOf<List<ClinicalCaseDto>>(emptyList()) }
                     var activeSubjectEnvelope by remember { mutableStateOf<SubjectEnvelope?>(null) }
                     var activeSubjectPath by remember { mutableStateOf<String?>(null) }
@@ -533,7 +523,6 @@ class MainActivity : ComponentActivity() {
                     // section opens on — set by the in-bank subject
                     // strip; null = the subjects list.
                     var tipsInitialSubject by remember { mutableStateOf<String?>(null) }
-
                     val drawerGateEffects = DrawerGateEffects(
                         onGateMessage = { gateDialogMessage = it },
                         onPendingDrawer = { pendingDrawer = it },
@@ -719,7 +708,6 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                             DrawerEdgeHost(drawerOpen) { drawerOpen = true }
-
                             BackNavHost(
                                 drawerOpen = drawerOpen,
                                 drawerScreen = drawerScreen,
