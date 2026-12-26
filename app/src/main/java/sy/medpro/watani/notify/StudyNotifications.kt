@@ -58,9 +58,12 @@ object StudyNotifications {
         if (!StudyNotificationPlumbing.canPostNow(context)) return
         if (!RafiqGate.tryAcquire(context, RafiqKind.STUDY_REMINDER)) return
         StudyNotificationPlumbing.post(
-            context, CHANNEL_REMINDERS, ID_STUDY, "تذكير الدراسة اليومي",
-            StudyNotificationPlumbing.studyReminderBody(goal, doneToday, hasBank),
-            snoozeKind = RafiqKind.STUDY_REMINDER
+            context,
+            NotificationPost(
+                CHANNEL_REMINDERS, ID_STUDY, "تذكير الدراسة اليومي",
+                StudyNotificationPlumbing.studyReminderBody(goal, doneToday, hasBank),
+                snoozeKind = RafiqKind.STUDY_REMINDER
+            )
         )
     }
 
@@ -92,8 +95,7 @@ object StudyNotifications {
      * «أخطائي» ويبدآن جلسة المراجعة مباشرة عبر التوجيه.
      */
     fun postMistakesDue(context: Context, dueCount: Int) {
-        if (dueCount <= 0) return
-        if (!StudyNotificationPlumbing.canPostNow(context)) return
+        if (dueCount <= 0 || !StudyNotificationPlumbing.canPostNow(context)) return
         if (!RafiqGate.tryAcquire(context, RafiqKind.MISTAKES_REVIEW)) return
         StudyNotificationPlumbing.ensureChannels(context)
         val body = "لديك $dueCount سؤالًا من بنك أخطائك حان وقت مراجعته. راجعه الآن قبل أن يتراكم."
@@ -106,8 +108,8 @@ object StudyNotifications {
             .setContentIntent(reviewIntent)
             .addAction(0, "ابدأ المراجعة", reviewIntent)
             .addAction(
-                0, StudyNotificationPlumbing.SNOOZE_LABEL,
-                StudyNotificationPlumbing.snoozeHourIntent(context, RafiqKind.MISTAKES_REVIEW)
+                0, RafiqSnooze.LABEL,
+                RafiqSnooze.hourIntent(context, RafiqKind.MISTAKES_REVIEW)
             )
             .setAutoCancel(true)
             .build()
@@ -126,8 +128,8 @@ object StudyNotifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(questionText))
             .setContentIntent(StudyNotificationPlumbing.routedActivityIntent(context, WidgetRouter.ROUTE_CHALLENGE, REQ_CHALLENGE))
             .addAction(
-                0, StudyNotificationPlumbing.SNOOZE_LABEL,
-                StudyNotificationPlumbing.snoozeHourIntent(context, RafiqKind.DAILY_QUESTION)
+                0, RafiqSnooze.LABEL,
+                RafiqSnooze.hourIntent(context, RafiqKind.DAILY_QUESTION)
             )
             .setAutoCancel(true)
             .build()
@@ -142,8 +144,11 @@ object StudyNotifications {
      * the system drops it. */
     fun postWaterReminder(context: Context): Boolean {
         return StudyNotificationPlumbing.post(
-            context, CHANNEL_REMINDERS, ID_WATER, "تذكير شرب الماء",
-            "حان وقت كوب ماء — جسمك وعقلك بيحتاجوه للتركيز. اشربي كوباً الآن."
+            context,
+            NotificationPost(
+                CHANNEL_REMINDERS, ID_WATER, "تذكير شرب الماء",
+                "حان وقت كوب ماء — جسمك وعقلك بيحتاجوه للتركيز. اشربي كوباً الآن."
+            )
         )
     }
 
@@ -154,8 +159,11 @@ object StudyNotifications {
      * out, like [postWaterReminder]. */
     fun postBedtimeReminder(context: Context): Boolean {
         return StudyNotificationPlumbing.post(
-            context, CHANNEL_REMINDERS, ID_BEDTIME, "موعد النوم",
-            "حان موعد نومك — نوم كافي الليلة يعني تركيز أفضل بكرا. تصبحين على خير."
+            context,
+            NotificationPost(
+                CHANNEL_REMINDERS, ID_BEDTIME, "موعد النوم",
+                "حان موعد نومك — نوم كافي الليلة يعني تركيز أفضل بكرا. تصبحين على خير."
+            )
         )
     }
 
@@ -220,9 +228,11 @@ object StudyNotifications {
         if (!RafiqGate.tryAcquire(context, RafiqKind.FOCUS_DONE)) return
         val subjectPart = subject?.takeIf { it.isNotBlank() }?.let { " في $it" } ?: ""
         StudyNotificationPlumbing.post(
-            context, CHANNEL_FOCUS, ID_FOCUS,
-            "اكتملت جلسة التركيز",
-            "أحسنت — أنهيت جلسة تركيز كاملة$subjectPart. خذ استراحتك، ثم تابع حين تكون جاهزًا."
+            context,
+            NotificationPost(
+                CHANNEL_FOCUS, ID_FOCUS, "اكتملت جلسة التركيز",
+                "أحسنت — أنهيت جلسة تركيز كاملة$subjectPart. خذ استراحتك، ثم تابع حين تكون جاهزًا."
+            )
         )
     }
 
@@ -230,9 +240,11 @@ object StudyNotifications {
         if (!StudyNotificationPlumbing.canPostNow(context)) return
         if (!RafiqGate.tryAcquire(context, RafiqKind.FOCUS_DONE)) return
         StudyNotificationPlumbing.post(
-            context, CHANNEL_FOCUS, ID_BREAK,
-            "انتهت الاستراحة",
-            "استراحتك انتهت. إن أردت، ابدأ جلسة تركيز جديدة من مؤقت التركيز."
+            context,
+            NotificationPost(
+                CHANNEL_FOCUS, ID_BREAK, "انتهت الاستراحة",
+                "استراحتك انتهت. إن أردت، ابدأ جلسة تركيز جديدة من مؤقت التركيز."
+            )
         )
     }
 

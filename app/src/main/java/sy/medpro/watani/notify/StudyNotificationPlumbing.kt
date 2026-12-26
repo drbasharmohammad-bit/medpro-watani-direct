@@ -25,6 +25,14 @@ import sy.medpro.watani.ui.widget.WidgetRouter
  * plain + full-screen study-reminder posts. The channel and id
  * constants stay on [StudyNotifications].
  */
+internal data class NotificationPost(
+    val channelId: String,
+    val notificationId: Int,
+    val title: String,
+    val body: String,
+    val snoozeKind: RafiqKind? = null
+)
+
 internal object StudyNotificationPlumbing {
 
     /** True when a posted notification can actually reach the student
@@ -128,53 +136,26 @@ internal object StudyNotificationPlumbing {
      * system blocks posting — the caller then knows the
      * reminder was dropped and records it; the drop is also
      * written to logcat. */
-    internal fun post(
-        context: Context,
-        channelId: String,
-        notificationId: Int,
-        title: String,
-        body: String,
-        snoozeKind: RafiqKind? = null
-    ): Boolean {
+    internal fun post(context: Context, spec: NotificationPost): Boolean {
         if (!canPostNow(context)) {
-            Log.w("WataniNotify", "Notification dropped, cannot post now: $title")
+            Log.w("WataniNotify", "Notification dropped, cannot post now: ${spec.title}")
             return false
         }
         ensureChannels(context)
-        val builder = NotificationCompat.Builder(context.applicationContext, channelId)
+        val builder = NotificationCompat.Builder(context.applicationContext, spec.channelId)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentTitle(spec.title)
+            .setContentText(spec.body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(spec.body))
             .setContentIntent(openAppIntent(context))
             .setAutoCancel(true)
         // زر «ذكّرني بعد ساعة» (رفيق ميد برو): يؤجل هذا النوع
         // ساعة ثم يعيد نشره عبر البوابة نفسها.
-        if (snoozeKind != null) {
-            builder.addAction(0, SNOOZE_LABEL, snoozeHourIntent(context, snoozeKind))
+        if (spec.snoozeKind != null) {
+            builder.addAction(0, RafiqSnooze.LABEL, RafiqSnooze.hourIntent(context, spec.snoozeKind))
         }
-        notifyChecked(context, notificationId, builder.build())
+        notifyChecked(context, spec.notificationId, builder.build())
         return true
-    }
-
-    internal const val SNOOZE_LABEL: String = "ذكّرني بعد ساعة"
-
-    private const val REQ_SNOOZE_BASE = 8110
-
-    /**
-     * قصديّة زر التأجيل ساعة: بثّ إلى [ReminderReceiver] يحمل
-     * نوع الإشعار. رمز طلب مستقل لكل نوع — هوية PendingIntent
-     * لا تشمل الـextras، فبدونه تندمج أزرار الأنواع كلها.
-     */
-    internal fun snoozeHourIntent(context: Context, kind: RafiqKind): PendingIntent {
-        val intent = Intent(context, ReminderReceiver::class.java).apply {
-            action = ReminderScheduler.ACTION_RAFIQ_SNOOZE
-            putExtra(ReminderScheduler.EXTRA_RAFIQ_KIND, kind.name)
-        }
-        return PendingIntent.getBroadcast(
-            context, REQ_SNOOZE_BASE + kind.ordinal, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
     }
 
     internal fun studyReminderBody(goal: Int, doneToday: Int, hasBank: Boolean): String = when {
@@ -205,7 +186,7 @@ internal object StudyNotificationPlumbing {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setFullScreenIntent(fullScreenPending, true)
             .setContentIntent(fullScreenPending)
-            .addAction(0, SNOOZE_LABEL, snoozeHourIntent(context, RafiqKind.STUDY_REMINDER))
+            .addAction(0, RafiqSnooze.LABEL, RafiqSnooze.hourIntent(context, RafiqKind.STUDY_REMINDER))
             .setAutoCancel(true)
             .build()
         notifyChecked(context, StudyNotifications.ID_STUDY, notification)

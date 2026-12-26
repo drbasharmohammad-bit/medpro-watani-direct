@@ -24,10 +24,10 @@ object ContentUpdateNotifications {
         if (prefs.getString(KEY, null) == key) return
         val posted = StudyNotificationPlumbing.post(
             context,
-            StudyNotifications.CHANNEL_REMINDERS,
-            ID,
-            "وصل تحديث جديد",
-            "في $groupLabel $changedCount ملفاً محدّثاً جاهزاً. افتح التطبيق واضغط «حمّل الجديد» فوق القسم."
+            NotificationPost(
+                StudyNotifications.CHANNEL_REMINDERS, ID, "وصل تحديث جديد",
+                "في $groupLabel $changedCount ملفاً محدّثاً جاهزاً. افتح التطبيق واضغط «حمّل الجديد» فوق القسم."
+            )
         )
         if (posted) prefs.edit().putString(KEY, key).apply()
     }

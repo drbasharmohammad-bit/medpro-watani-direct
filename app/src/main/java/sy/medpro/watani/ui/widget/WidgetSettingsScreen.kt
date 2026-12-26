@@ -65,6 +65,8 @@ import java.time.LocalDate
 internal const val LANDMARK_GRID_COLUMNS = 3
 /** The widget preview card is wider than tall (2.2:1). */
 private const val WIDGET_PREVIEW_ASPECT_RATIO: Float = 2.2f
+private val RafiqPaperPreview = Color(0xFFF8F2E4)
+private val RafiqPaperInk = Color(0xFF2E201D)
 
 /**
  * شاشة «إعدادات الويدجت» (بناء 1.2.25 — كما بنموذج الإعدادات
@@ -181,7 +183,7 @@ private fun WidgetPreviewCard(settings: WidgetSettings, currentIndex: Int?) {
             } else {
                 // Rafiq plain surface preview (paper; night follows
                 // the phone mode on the real widget).
-                Box(modifier = Modifier.fillMaxSize().background(Color(0xFFF8F2E4)))
+                Box(modifier = Modifier.fillMaxSize().background(RafiqPaperPreview))
             }
             if (currentIndex != null) {
                 Box(
@@ -220,7 +222,7 @@ private fun WidgetPreviewCard(settings: WidgetSettings, currentIndex: Int?) {
  * enabled widget element. */
 @Composable
 private fun WidgetPreviewLabels(settings: WidgetSettings, onPhoto: Boolean) {
-    val labelColor = if (onPhoto) Color.White else Color(0xFF2E201D)
+    val labelColor = if (onPhoto) Color.White else RafiqPaperInk
     Column(
         modifier = Modifier.fillMaxSize().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)

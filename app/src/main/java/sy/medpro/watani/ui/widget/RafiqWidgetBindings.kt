@@ -238,7 +238,7 @@ internal object RafiqWidgetBindings {
         if (data.settings.showGoals) bindGoalLines(views, data, palette)
         views.setTextViewText(
             R.id.widget_focus_text,
-            "تركيز اليوم: ${data.focusMinutes} دقيقة · ${sessionsText(data.focusSessions)}" +
+            "تركيز اليوم: ${data.focusMinutes} دقيقة · ${rafiqSessionsText(data.focusSessions)}" +
                 " — الأسبوع: ${data.focusWeekMinutes} دقيقة"
         )
         views.setViewVisibility(
@@ -268,11 +268,5 @@ internal object RafiqWidgetBindings {
                 views.setViewVisibility(viewId, View.VISIBLE)
             }
         }
-    }
-
-    private fun sessionsText(count: Int): String = when (count) {
-        1 -> "جلسة واحدة"
-        2 -> "جلستان"
-        else -> "$count جلسة"
     }
 }

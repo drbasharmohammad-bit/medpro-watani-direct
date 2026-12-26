@@ -272,3 +272,9 @@ internal object RafiqTextBitmap {
         canvas.drawText(text, cx - paint.measureText(text) / 2f, baseline, paint)
     }
 }
+
+internal fun rafiqSessionsText(count: Int): String = when (count) {
+    1 -> "جلسة واحدة"
+    2 -> "جلستان"
+    else -> "$count جلسة"
+}
