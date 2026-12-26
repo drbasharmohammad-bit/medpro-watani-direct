@@ -123,16 +123,6 @@ class MainActivity : ComponentActivity() {
         }
         super.onDestroy()
     }
-    // Progress-sync flush on backgrounding (build 1.2.15): leaving the
-    // app ends the study session, so attempt a flush here too (this is
-    // the only trigger that also fires when the user leaves from a
-    // non-quiz screen). The batching gate inside WataniGatewaySync
-    // makes the attempt a local-only no-op unless progress changed
-    // and the minimum interval since the last actual sync has passed,
-    // so extra firings (sign-in activity on top, config recreation)
-    // cost nothing. If the process is killed before the flush lands,
-    // nothing is lost: the vault on disk is the source of truth and
-    // the gate fingerprint keeps mismatching until an eligible
     // trigger pushes. Fully guarded — a lifecycle callback must never
     // crash (on the root-block path Firebase is not even initialised).
     override fun onStop() {
