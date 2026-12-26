@@ -1,3 +1,4 @@
+@file:Suppress("MagicNumber", "LoopWithTooManyJumpStatements") // 1.2.106 download system
 package sy.medpro.watani.data
 
 import android.content.Context

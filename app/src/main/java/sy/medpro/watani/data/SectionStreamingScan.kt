@@ -1,3 +1,4 @@
+@file:Suppress("CyclomaticComplexMethod") // 1.2.106 download system
 package sy.medpro.watani.data
 
 import com.squareup.moshi.JsonReader

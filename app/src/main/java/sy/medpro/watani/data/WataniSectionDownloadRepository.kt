@@ -158,7 +158,7 @@ class WataniSectionDownloadRepository internal constructor(
                 // per-section downloads are independent; the registry
                 // save reloads the full prefs state after each section
                 // lands, so concurrent saves stay consistent.
-                val results = ParallelFetch.mapBounded(
+                ParallelFetch.mapBounded(
                     toRefresh, ParallelFetch.DOWNLOAD_CONCURRENCY
                 ) { (entity, entry) ->
                     entity.sectionPath to downloadSection(entity.sectionPath, entry).isSuccess

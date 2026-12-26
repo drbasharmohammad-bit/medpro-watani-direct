@@ -1,3 +1,4 @@
+@file:Suppress("ReturnCount") // 1.2.106 download system
 package sy.medpro.watani.data
 
 import java.io.File

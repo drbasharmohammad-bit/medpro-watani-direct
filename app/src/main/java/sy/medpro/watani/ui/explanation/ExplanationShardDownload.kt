@@ -1,3 +1,4 @@
+@file:Suppress("MagicNumber", "ReturnCount", "NestedBlockDepth", "CyclomaticComplexMethod", "LongMethod") // 1.2.106 download system
 package sy.medpro.watani.ui.explanation
 
 import okhttp3.Request

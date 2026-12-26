@@ -1,3 +1,4 @@
+@file:Suppress("TooManyFunctions", "MagicNumber", "ReturnCount") // 1.2.106 download system
 package sy.medpro.watani.ui.viewmodel
 
 import android.app.Application

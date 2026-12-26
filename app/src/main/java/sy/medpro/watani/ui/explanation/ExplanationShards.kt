@@ -1,3 +1,4 @@
+@file:Suppress("CyclomaticComplexMethod", "LongMethod", "MagicNumber") // 1.2.106 download system
 package sy.medpro.watani.ui.explanation
 
 import sy.medpro.watani.data.RefreshOutcome

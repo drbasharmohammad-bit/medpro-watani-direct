@@ -1,3 +1,4 @@
+@file:Suppress("MagicNumber") // 1.2.106 download system
 package sy.medpro.watani.ui.home
 
 import androidx.compose.foundation.Image

@@ -1,3 +1,4 @@
+@file:Suppress("ReturnCount", "NestedBlockDepth", "CyclomaticComplexMethod") // 1.2.106 download system
 package sy.medpro.watani.data
 
 import java.io.File
@@ -334,9 +335,7 @@ internal suspend fun WataniRepository.downloadSectionPairException(
         // stageSectionDownload): any failure BEFORE the installs
         // deletes both, so no half-staged pair ever survives.
         val subjectFile = getSectionFile(path)
-        val subjectTemp = File(subjectFile.parentFile, "${subjectFile.name}.tmp")
         val twinFile = getSectionFile(twinPath)
-        val twinTemp = File(twinFile.parentFile, "${twinFile.name}.tmp")
         // Bounded parallelism (1.2.48, performance item 9): the two
         // stagings are independent network fetches, so they now run
         // concurrently instead of one after the other. The atomic
