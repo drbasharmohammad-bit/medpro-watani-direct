@@ -37,7 +37,7 @@ import kotlin.text.Charsets
 // cache-read family returns null = «unavailable» (callers render that state); other sites convert to Result.failure
 // or fall back to cache — documented family contract (the WataniRepository class-level keep, re-established
 // here for the bodies that moved with this family).
-@Suppress("SwallowedException", "TooGenericExceptionCaught")
+@Suppress("SwallowedException", "TooGenericExceptionCaught", "TooManyFunctions")
 class WataniManifestStore internal constructor(
     internal val context: Context,
     private val moshi: Moshi,

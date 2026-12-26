@@ -537,6 +537,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * costs nothing. A real rebuild reads through the envelope
      * cache with bounded parallelism.
      */
+    @Suppress("LongMethod")
     fun loadFullDawraData() {
         if (fullDawraLoadRunning) {
             fullDawraLoadPending = true
