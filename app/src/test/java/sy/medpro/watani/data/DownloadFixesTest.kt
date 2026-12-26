@@ -179,7 +179,7 @@ class DownloadFixesTest {
     // D12 (+ D9b's assigned proof) — the one factory's three
     // profiles carry the documented timeout policy: DOWNLOAD has
     // NO whole-call cap (the section path's D9b rule lives here)
-    // with the 60 s read stall detector; INTERACTIVE keeps its
+    // with the 90 s read stall detector; INTERACTIVE keeps its
     // 45 s cap; BACKGROUND keeps the seasonal 15/20 shape. The
     // factory's clients are the pinned constructions every
     // migrated site now shares.
@@ -189,7 +189,7 @@ class DownloadFixesTest {
             sy.medpro.watani.security.NetworkFactory.Profile.DOWNLOAD
         )
         assertEquals(30_000, download.connectTimeoutMillis)
-        assertEquals(60_000, download.readTimeoutMillis)
+        assertEquals(90_000, download.readTimeoutMillis)
         assertEquals(0, download.callTimeoutMillis)
 
         val interactive = sy.medpro.watani.security.NetworkFactory.client(

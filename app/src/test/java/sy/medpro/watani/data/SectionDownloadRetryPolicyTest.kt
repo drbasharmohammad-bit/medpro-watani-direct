@@ -37,8 +37,8 @@ class SectionDownloadRetryPolicyTest {
     }
 
     @Test
-    fun retryBound_isThreeRetriesAfterTheFirstAttempt() {
-        assertEquals(3, SectionDownloadRetryPolicy.MAX_RETRIES)
+    fun retryBound_isSixRetriesAfterTheFirstAttempt() {
+        assertEquals(6, SectionDownloadRetryPolicy.MAX_RETRIES)
     }
 
     @Test

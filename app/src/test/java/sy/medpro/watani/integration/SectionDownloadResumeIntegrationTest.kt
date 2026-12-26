@@ -153,8 +153,8 @@ class SectionDownloadResumeIntegrationTest {
             assertEquals("connection dead", e.message)
         }
         assertEquals(1 + SectionDownloadRetryPolicy.MAX_RETRIES, attempts)
-        // Full backoff table elapsed: 2s + 5s + 12s.
-        assertEquals(19_000L, currentTime)
+        // Full backoff table elapsed: 2s + 5s + 12s x4.
+        assertEquals(55_000L, currentTime)
     }
 
     @Test

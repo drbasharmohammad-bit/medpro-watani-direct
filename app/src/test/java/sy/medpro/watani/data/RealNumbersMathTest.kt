@@ -52,7 +52,7 @@ class RealNumbersMathTest {
         )
         // أحجام مجهولة: متوسط الكسرين مع بقاء السقف.
         assertEquals(
-            0.5f,
+            0.495f,
             pairDownloadFraction(1f, null, 0f, null),
             0.0001f
         )
