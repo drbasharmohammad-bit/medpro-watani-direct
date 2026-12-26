@@ -3,8 +3,11 @@ package sy.medpro.watani.ui.viewmodel
 import android.app.Application
 import android.os.SystemClock
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withPermit
 import sy.medpro.watani.data.ActivationRevokedException
 import sy.medpro.watani.data.DAWRA_SESSIONS_PREFIX
 import sy.medpro.watani.data.FullDawraLock
@@ -270,9 +273,12 @@ internal fun MainViewModel.refreshInstalledBanksInBackgroundBody() {
     bankRefreshRunning = true
     viewModelScope.launch {
         try {
-            repository.refreshInstalledBankSections(
+            val notices = repository.refreshInstalledBankSections(
                 excludePaths = uiStateFlow.value.downloadingPaths
             )
+            // أسئلة جديدة لملف محمّل سابقاً تُعلَن للطالب
+            // باسم المادة وعددها، لا تمرّ صامتة (2026-12-23).
+            showCourseUpdateNotices(notices)
         } catch (_: Exception) {
             // Silent by contract: a failed sweep keeps every
             // working copy and surfaces nothing.
@@ -314,4 +320,196 @@ internal fun MainViewModel.retryExplanationPrefetchBody() {
             )
         }
     }
+}
+
+/** يعرض تنبيهات الأسئلة الجديدة ويحفظها معلّقة حتى يغلقها الطالب. */
+internal fun MainViewModel.showCourseUpdateNotices(
+    notices: List<sy.medpro.watani.data.CourseUpdateNotice>
+) {
+    if (notices.isEmpty()) return
+    val context = getApplication<Application>().applicationContext
+    val pending = sy.medpro.watani.data.CourseUpdateNoticeStore.add(context, notices)
+    uiStateFlow.update { it.copy(courseUpdateNotices = pending) }
+}
+
+/** أغلق الطالب التنبيه بنفسه: يُمسح المعلّق فلا يعود. */
+internal fun MainViewModel.dismissCourseUpdateNoticesBody() {
+    val context = getApplication<Application>().applicationContext
+    sy.medpro.watani.data.CourseUpdateNoticeStore.clear(context)
+    uiStateFlow.update { it.copy(courseUpdateNotices = emptyList()) }
+}
+
+internal fun MainViewModel.dismissDownloadAllMessageBody() {
+    uiStateFlow.update { it.copy(downloadAll = it.downloadAll.copy(message = null)) }
+}
+
+/**
+ * مراقبة الأسئلة الجديدة والتطبيق مفتوح (2026-12-23): فحص
+ * دوري كل نصف ساعة فوق فحص فتح شاشات البنك، فمن كان داخل
+ * التطبيق وقت نشر أسئلة جديدة لملف حمّله يصله التنبيه
+ * دون أن يغلق ويفتح. الفشل صامت والنسخة العاملة تبقى.
+ */
+internal fun MainViewModel.startCourseUpdateWatchBody() {
+    viewModelScope.launch {
+        // تنبيهات معلّقة من جلسة سابقة تظهر فور الفتح.
+        val context = getApplication<Application>().applicationContext
+        val pending = sy.medpro.watani.data.CourseUpdateNoticeStore.load(context)
+        if (pending.isNotEmpty()) {
+            uiStateFlow.update { it.copy(courseUpdateNotices = pending) }
+        }
+        // فحص أول بعد الفتح بقليل (حارس bankRefreshRunning
+        // يمنع التكرار مع فحص شاشات البنك)، ثم كل نصف ساعة.
+        kotlinx.coroutines.delay(COURSE_UPDATE_FIRST_CHECK_MS)
+        while (true) {
+            refreshInstalledBanksInBackground()
+            kotlinx.coroutines.delay(COURSE_UPDATE_WATCH_MS)
+        }
+    }
+}
+
+private const val COURSE_UPDATE_WATCH_MS = 30L * 60L * 1000L
+private const val COURSE_UPDATE_FIRST_CHECK_MS = 5_000L
+private const val DOWNLOAD_ALL_CONCURRENCY = 3
+
+/**
+ * «تحميل كل ملفات الدورات» بضغطة واحدة من اللوحة الجانبية
+ * (أمر المالك 2026-12-23): مانيفست حيّ أولاً، ثم كل ملف
+ * دورة يحقّ للطالب به وليس محمّلاً محدّثاً ينزل بمسار
+ * التحميل القائم نفسه (زوج السنوات ذرّياً، تحقق كامل،
+ * وإكمال الشروحات)، بتقدّم حيّ على الزر وإيقاف بضغطة
+ * ثانية. المحدّث لا يُعاد، والمقفل بالتفعيل يُتخطّى
+ * ويُقال عدده، وفشل ملف لا يوقف الباقي. تحديث ملف محمّل
+ * سابقاً زاد عدد أسئلته يُنبَّه به كالفحص الدوري تماماً،
+ * وإجابات الطالب وتقدمه بمخازنهما لا يمسّهما التنزيل.
+ */
+@Suppress("LongMethod", "CyclomaticComplexMethod") // one cohesive download-all flow
+internal fun MainViewModel.downloadAllCourseFilesBody() {
+    if (uiStateFlow.value.downloadAll.running) {
+        downloadAllJob?.cancel()
+        return
+    }
+    downloadAllJob = viewModelScope.launch {
+        val context = getApplication<Application>().applicationContext
+        uiStateFlow.update {
+            it.copy(downloadAll = DownloadAllState(running = true))
+        }
+        try {
+            val manifest = repository.fetchManifest().getOrNull()
+            val files = manifest?.files
+            if (files.isNullOrEmpty()) {
+                finishDownloadAll("تعذّر جلب فهرس الملفات — تحقق من الاتصال وحاول مجددًا.")
+                return@launch
+            }
+            uiStateFlow.update {
+                it.copy(manifestVersion = manifest.version, files = files)
+            }
+            val downloaded = repository.downloadedSectionsState.value
+            val activated = WorkerActivationApi.isActivated(context)
+            val plan = sy.medpro.watani.data.planCourseDownloads(files, downloaded) { path ->
+                activated || !WorkerActivationApi.requiresActivation(context, path)
+            }
+            if (plan.toDownload.isEmpty()) {
+                finishDownloadAll(
+                    if (plan.lockedSkipped > 0) {
+                        "كل ملفات الدورات المفتوحة لك محمّلة ومحدّثة. " +
+                            "${plan.lockedSkipped} ملفاً يحتاج تفعيل الحساب."
+                    } else {
+                        "كل ملفات الدورات محمّلة عندك ومحدّثة — لا جديد ينزل."
+                    }
+                )
+                return@launch
+            }
+            val totalBytes = plan.toDownload.sumOf { path ->
+                val twin = yearsPathFor(path)
+                (files[path]?.size ?: 0L) + (twin?.let { files[it]?.size } ?: 0L)
+            }
+            if (!sy.medpro.watani.data.DiskSpace.hasRoomFor(context.filesDir, totalBytes)) {
+                finishDownloadAll(sy.medpro.watani.data.DiskSpace.INSUFFICIENT_MESSAGE)
+                return@launch
+            }
+            val pendingNotices = sy.medpro.watani.data
+                .detectCourseUpdateNotices(files, downloaded)
+                .associateBy { it.path }
+            uiStateFlow.update {
+                it.copy(
+                    downloadAll = DownloadAllState(
+                        running = true, done = 0, total = plan.toDownload.size
+                    )
+                )
+            }
+            val semaphore = kotlinx.coroutines.sync.Semaphore(DOWNLOAD_ALL_CONCURRENCY)
+            val outcomes = kotlinx.coroutines.coroutineScope {
+                plan.toDownload.map { path ->
+                    async {
+                        semaphore.withPermit {
+                            val ok = downloadOneCourseFile(path, files)
+                            uiStateFlow.update { st ->
+                                st.copy(
+                                    downloadAll = st.downloadAll.copy(
+                                        done = st.downloadAll.done + 1
+                                    )
+                                )
+                            }
+                            path to ok
+                        }
+                    }
+                }.awaitAll()
+            }
+            val succeeded = outcomes.filter { it.second }.map { it.first }
+            val failed = outcomes.size - succeeded.size
+            showCourseUpdateNotices(
+                pendingNotices.values.filter { it.path in succeeded.toSet() }
+            )
+            finishDownloadAll(
+                buildString {
+                    append("نزل ${succeeded.size} ملفاً من ملفات الدورات")
+                    if (plan.alreadyCurrent > 0) {
+                        append("، و${plan.alreadyCurrent} كان محمّلاً محدّثاً")
+                    }
+                    if (plan.lockedSkipped > 0) {
+                        append("، و${plan.lockedSkipped} يحتاج تفعيل الحساب")
+                    }
+                    if (failed > 0) {
+                        append("، وتعذّر $failed — أعد الضغط لإكماله")
+                    }
+                    append(".")
+                }
+            )
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            finishDownloadAll("أُوقف تحميل الكل — ما نزل بقي عندك، وأعد الضغط متى شئت لإكمال الباقي.")
+            throw kotlinx.coroutines.CancellationException()
+        } catch (_: Exception) {
+            finishDownloadAll("تعذّر إكمال تحميل الكل — تحقق من الاتصال وأعد الضغط لإكمال الباقي.")
+        }
+    }
+}
+
+private fun MainViewModel.finishDownloadAll(message: String) {
+    uiStateFlow.update {
+        it.copy(
+            downloadAll = it.downloadAll.copy(running = false, message = message)
+        )
+    }
+}
+
+/** ملف دورة واحد بمسار التحميل القائم: زوج السنوات ذرّياً
+ * إن وُجد، ثم إكمال الشروحات كقاعدة الحزمة. */
+private suspend fun MainViewModel.downloadOneCourseFile(
+    path: String,
+    files: Map<String, ManifestFileEntry>
+): Boolean {
+    val entry = files[path] ?: return false
+    val twinPath = yearsPathFor(path)
+    val twinEntry = twinPath?.let { files[it] }
+    val result = if (twinPath != null && twinEntry != null) {
+        repository.downloadSectionPair(path, entry, twinPath, twinEntry)
+    } else {
+        repository.downloadSection(path, entry)
+    }
+    if (result.isFailure) return false
+    // الشروحات جزء من اكتمال الملف؛ فشلها لا يلغي الأسئلة
+    // النازلة، والضغطة التالية تكملها لأن الملف يبقى غير مكتمل
+    // بلا شروحاته عند فحص الحزمة القائم.
+    prefetchExplanations(path)
+    return true
 }

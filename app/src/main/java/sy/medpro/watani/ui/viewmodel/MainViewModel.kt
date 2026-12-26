@@ -94,6 +94,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         fetchManifest()
+        // تنبيهات الأسئلة الجديدة المعلّقة تظهر فور الفتح،
+        // وفحص دوري والتطبيق مفتوح يلتقط ما يُنشر أثناءه.
+        startCourseUpdateWatchBody()
         // 1.2.77 (lag fix 3): evaluate the device gate ONCE, on IO,
         // at app start and cache the verdict — quiz taps read the
         // cache (gateDecision()) instead of re-running PackageManager
@@ -176,6 +179,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     internal var bankRefreshRunning = false
 
     fun refreshInstalledBanksInBackground() = refreshInstalledBanksInBackgroundBody()
+
+    /** «تحميل كل ملفات الدورات» من اللوحة الجانبية؛ ضغطة
+     * ثانية أثناء الجري توقفه. */
+    internal var downloadAllJob: kotlinx.coroutines.Job? = null
+
+    fun downloadAllCourseFiles() = downloadAllCourseFilesBody()
+
+    fun dismissCourseUpdateNotices() = dismissCourseUpdateNoticesBody()
+
+    fun dismissDownloadAllMessage() = dismissDownloadAllMessageBody()
 
     fun retryUworldMediaPrefetch() = retryUworldMediaPrefetchBody()
 

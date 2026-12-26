@@ -49,6 +49,7 @@ import sy.medpro.watani.ui.host.DetailScreensHost
 import sy.medpro.watani.ui.host.DrawerActionDeps
 import sy.medpro.watani.ui.host.DrawerActionState
 import sy.medpro.watani.ui.host.DrawerEdgeHost
+import sy.medpro.watani.ui.host.CourseDownloadHost
 import sy.medpro.watani.ui.host.DrawerHost
 import sy.medpro.watani.ui.host.DrawerScreensActions
 import sy.medpro.watani.ui.host.DrawerScreensHost
@@ -697,7 +698,24 @@ class MainActivity : ComponentActivity() {
                                 themeMode = themeMode,
                                 girlMode = girlMode,
                                 onCloseDrawer = { drawerOpen = false },
-                                onDrawerAction = drawerAction
+                                onDrawerAction = drawerAction,
+                                downloadAll = uiState.downloadAll,
+                                onDownloadAllCourseFiles = {
+                                    viewModel.downloadAllCourseFiles()
+                                }
+                            )
+                            // تنبيه الأسئلة الجديدة لملفات محمّلة
+                            // سابقاً + نتيجة «تحميل الكل»: حوار
+                            // واضح يبقى حتى يغلقه الطالب بنفسه.
+                            CourseDownloadHost(
+                                notices = uiState.courseUpdateNotices,
+                                downloadAllMessage = uiState.downloadAll.message,
+                                onDismissNotices = {
+                                    viewModel.dismissCourseUpdateNotices()
+                                },
+                                onDismissMessage = {
+                                    viewModel.dismissDownloadAllMessage()
+                                }
                             )
                             DrawerEdgeHost(drawerOpen) { drawerOpen = true }
 

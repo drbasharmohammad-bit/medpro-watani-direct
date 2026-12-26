@@ -151,6 +151,30 @@ object QuizProgressBook {
 
     fun remove(book: Map<String, QuizProgress>, quizKey: String): Map<String, QuizProgress> =
         if (quizKey in book) book - quizKey else book
+
+    /**
+     * تحديث ملف الدورة لا يمسح إجابات الطالب (2026-12-23):
+     * إن حذف التحديث سؤالاً أجاب عنه الطالب، استعادته تتجاهله
+     * لأنه غائب عن القائمة الجديدة، ثم كان أول حفظ يستبدل
+     * السجل كله فيضيع جوابه نهائياً حتى لو عاد السؤال بتحديث
+     * لاحق. الدمج هنا يحفظ إجابات وشطب الأسئلة الغائبة عن
+     * القائمة الحالية، والحالة الحالية تفوز للأسئلة الحاضرة
+     * (فإلغاء الشطب وزر إعادة التعيين يبقيان نافذين: التعيين
+     * يمسح السجل أصلاً قبل أي حفظ جديد).
+     */
+    fun mergePreservingAbsent(
+        stored: QuizProgress?,
+        current: QuizProgress,
+        presentQuestionKeys: Set<String>
+    ): QuizProgress {
+        if (stored == null) return current
+        val keptAnswers = stored.answers.filterKeys { it !in presentQuestionKeys }
+        val keptRuledOut = stored.ruledOut.filterKeys { it !in presentQuestionKeys }
+        return current.copy(
+            answers = keptAnswers + current.answers,
+            ruledOut = keptRuledOut + current.ruledOut
+        )
+    }
 }
 
 object QuizProgressStore {
@@ -195,12 +219,24 @@ object QuizProgressStore {
         loadLocked(context)[quizKey]
     }
 
-    /** Writes one quiz's progress (stamped now), replacing its
-     * previous entry. Called on every answer / rule-out tap. */
-    fun save(context: Context, quizKey: String, progress: QuizProgress) {
+    /** Writes one quiz's progress (stamped now). Answers to
+     * questions a course-file update removed are preserved
+     * ([QuizProgressBook.mergePreservingAbsent]) — an update
+     * must never erase what the student already answered.
+     * Called on every answer / rule-out tap. */
+    fun save(
+        context: Context,
+        quizKey: String,
+        progress: QuizProgress,
+        presentQuestionKeys: Set<String> = emptySet()
+    ) {
         synchronized(lock) {
-            val stamped = progress.copy(updatedAt = System.currentTimeMillis())
-            val next = QuizProgressBook.upsert(loadLocked(context), quizKey, stamped)
+            val book = loadLocked(context)
+            val merged = QuizProgressBook.mergePreservingAbsent(
+                book[quizKey], progress, presentQuestionKeys
+            )
+            val stamped = merged.copy(updatedAt = System.currentTimeMillis())
+            val next = QuizProgressBook.upsert(book, quizKey, stamped)
             cache = next.toMutableMap()
             cacheOwner = ownerUid()
             persistLocked(context, next)

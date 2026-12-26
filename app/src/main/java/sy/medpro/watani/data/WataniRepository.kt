@@ -433,7 +433,9 @@ class WataniRepository(context: Context) {
     suspend fun refreshSectionIfStale(path: String): Boolean =
         sectionDownloads.refreshSectionIfStale(path)
 
-    suspend fun refreshInstalledBankSections(excludePaths: Set<String> = emptySet()): Boolean =
+    suspend fun refreshInstalledBankSections(
+        excludePaths: Set<String> = emptySet()
+    ): List<CourseUpdateNotice> =
         sectionDownloads.refreshInstalledBankSections(excludePaths)
 
     // ------------------------------------------------------------------

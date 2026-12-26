@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +34,8 @@ import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Favorite
@@ -65,7 +68,10 @@ import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -118,7 +124,10 @@ internal fun BoxScope.DrawerHost(
     themeMode: ThemeMode,
     girlMode: Boolean,
     onCloseDrawer: () -> Unit,
-    onDrawerAction: (String) -> Unit
+    onDrawerAction: (String) -> Unit,
+    downloadAll: sy.medpro.watani.ui.viewmodel.DownloadAllState =
+        sy.medpro.watani.ui.viewmodel.DownloadAllState(),
+    onDownloadAllCourseFiles: () -> Unit = {}
 ) {
     val context = LocalContext.current
     // Warm the audio-case + concepts parses on IO while the
@@ -165,6 +174,7 @@ internal fun BoxScope.DrawerHost(
             ) {
                 DrawerSheetHeader(context)
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                DrawerDownloadAllButton(downloadAll, onDownloadAllCourseFiles)
                 DrawerSheetList(themeMode, girlMode, onDrawerAction)
             }
         }
@@ -207,6 +217,56 @@ private fun DrawerLogo(context: Context) {
             tint = GoldAccent,
             modifier = Modifier.size(36.dp)
         )
+    }
+}
+
+/**
+ * «تحميل كل ملفات الدورات» (أمر المالك 2026-12-23): زر
+ * بارز أعلى اللوحة الجانبية يحمّل كل ملفات الدورات
+ * بضغطة واحدة، بتقدّم حيّ (ملف من ملف) وإيقاف بضغطة
+ * ثانية أثناء الجري. المحدّث لا يُعاد تنزيله.
+ */
+@Composable
+private fun DrawerDownloadAllButton(
+    downloadAll: sy.medpro.watani.ui.viewmodel.DownloadAllState,
+    onDownloadAllCourseFiles: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        Button(
+            onClick = onDownloadAllCourseFiles,
+            colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().height(48.dp)
+        ) {
+            Icon(
+                if (downloadAll.running) Icons.Default.StopCircle
+                else Icons.Default.CloudDownload,
+                contentDescription = null,
+                tint = Color.White
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                when {
+                    downloadAll.running && downloadAll.total > 0 ->
+                        "تحميل الكل ${downloadAll.done}/${downloadAll.total} — اضغط للإيقاف"
+                    downloadAll.running -> "جارٍ تجهيز التحميل… — إيقاف"
+                    else -> "تحميل كل ملفات الدورات"
+                },
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.5.sp,
+                color = Color.White
+            )
+        }
+        if (downloadAll.running && downloadAll.total > 0) {
+            LinearProgressIndicator(
+                progress = {
+                    (downloadAll.done.toFloat() / downloadAll.total).coerceIn(0f, 1f)
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(6.dp),
+                color = GoldAccent,
+                trackColor = MaroonPrimary.copy(alpha = 0.15f)
+            )
+        }
     }
 }
 

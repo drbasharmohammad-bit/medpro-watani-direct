@@ -291,7 +291,10 @@ internal fun QuizPersistEffect(session: QuizSessionState) {
                         session.keys.questionKeys[index] to indices
                     },
                     lastQuestionKey = positionSnapshot
-                )
+                ),
+                // تحديث ملف الدورة لا يمسح إجابات أسئلة حذفها:
+                // الحفظ يدمج الغائب ويبقيه (انظر mergePreservingAbsent).
+                presentQuestionKeys = session.keys.questionKeys.toSet()
             )
         }
     }

@@ -15,6 +15,13 @@ data class UiState(
      * spinner — the same fix as the library book downloads. */
     val downloadingProgress: Map<String, Float> = emptyMap(),
     val downloadError: String? = null,
+    /** «تحميل كل ملفات الدورات» من اللوحة الجانبية (2026-12-23):
+     * تقدّم حيّ (منجز/الكل) يظهر على الزر نفسه، ورسالة نتيجة
+     * واحدة عند الانتهاء. */
+    val downloadAll: DownloadAllState = DownloadAllState(),
+    /** تنبيهات أسئلة جديدة وصلت لملفات محمّلة سابقاً، معلّقة
+     * حتى يراها الطالب ويغلقها بنفسه (محفوظة على الجهاز). */
+    val courseUpdateNotices: List<sy.medpro.watani.data.CourseUpdateNotice> = emptyList(),
     /** Section path whose questions downloaded but whose explanations did
      * not finish prefetching (bundle rule) — the Home error banner offers
      * a retry for this path only, without re-downloading the questions. */
@@ -65,3 +72,12 @@ data class UiState(
     val screenState: ScreenState = ScreenState.Home
 )
 
+
+/** حالة «تحميل كل ملفات الدورات»: جارٍ أم لا، كم ملفاً نزل
+ * من كم، ورسالة النتيجة التي تُعرض مرة واحدة. */
+data class DownloadAllState(
+    val running: Boolean = false,
+    val done: Int = 0,
+    val total: Int = 0,
+    val message: String? = null
+)

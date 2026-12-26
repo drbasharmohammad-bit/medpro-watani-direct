@@ -115,26 +115,34 @@ class WataniSectionDownloadRepository internal constructor(
      * path — atomic as always: size + family hash + real count are
      * verified before install, and any failure keeps the working copy.
      *
-     * Contract mirrors [refreshSectionIfStale]: best-effort and silent.
+     * Contract mirrors [refreshSectionIfStale]: best-effort.
      * Sections that were never installed are NEVER downloaded here
      * (no entity -> skipped), the concepts pack is deliberately not
      * part of this sweep (it has its own explicit Library download
      * card), paths in [excludePaths] (a manual download in flight on
      * the same file) are skipped, and any failure leaves the local
-     * copies untouched. Returns true when at least one section was
-     * actually updated.
+     * copies untouched.
+     *
+     * 2026-12-23 (أمر المالك): التحديث لم يعد صامتاً عن الأسئلة
+     * الجديدة — يرجع تنبيهاً لكل ملف دورة محمّل سابقاً زاد عدد
+     * أسئلته ونزل تحديثه بنجاح فعلاً، ليعرف الطالب ماذا وصله
+     * وبأي مادة. التصحيح بنفس العدد يبقى صامتاً كما كان.
      */
-    suspend fun refreshInstalledBankSections(excludePaths: Set<String> = emptySet()): Boolean {
-        var result = false
+    suspend fun refreshInstalledBankSections(
+        excludePaths: Set<String> = emptySet()
+    ): List<CourseUpdateNotice> {
+        var result: List<CourseUpdateNotice> = emptyList()
         try {
             val manifest = host.fetchManifest().getOrNull()
             val files = manifest?.files
             if (files != null) {
-                // registry as each section lands.
                 val installed = host.downloadedSectionsState.value.filter { entity ->
                     entity.sectionPath !in excludePaths &&
                         BANK_SECTION_PREFIXES.any { entity.sectionPath.startsWith(it) }
                 }
+                // قبل أي تنزيل: من زاد عدد أسئلته عمّا على الجهاز؟
+                val pendingNotices = detectCourseUpdateNotices(files, installed)
+                    .associateBy { it.path }
                 val toRefresh = installed.mapNotNull { entity ->
                     val entry = files[entity.sectionPath] ?: return@mapNotNull null
                     if (sectionNeedsRefresh(entity, entry)) entity to entry else null
@@ -146,13 +154,13 @@ class WataniSectionDownloadRepository internal constructor(
                 val results = ParallelFetch.mapBounded(
                     toRefresh, ParallelFetch.DOWNLOAD_CONCURRENCY
                 ) { (entity, entry) ->
-                    downloadSection(entity.sectionPath, entry).isSuccess
+                    entity.sectionPath to downloadSection(entity.sectionPath, entry).isSuccess
                 }
-                results.any { it }
-                result = results.any { it }
+                val updatedPaths = results.filter { it.second }.map { it.first }.toSet()
+                result = pendingNotices.values.filter { it.path in updatedPaths }
             }
         } catch (e: Exception) {
-            result = false
+            result = emptyList()
         }
         return result
     }
