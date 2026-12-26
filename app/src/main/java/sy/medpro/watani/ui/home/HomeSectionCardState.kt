@@ -26,6 +26,7 @@ internal fun sectionCardState(
             isDownloaded = isDownloaded,
             isDownloading = isDownloading,
             downloadProgress = downloads.downloadingProgress[path],
+            isPaused = downloads.pausedPaths.contains(path),
             bundleProgressText = downloads.bundleProgressByPath[path]?.let {
                 sy.medpro.watani.data.bundlePhaseText(it)
             }

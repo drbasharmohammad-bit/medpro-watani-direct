@@ -52,6 +52,7 @@ internal class DetailHostState(
     val downloadedSections: List<DownloadedSectionEntity>,
     val coroutineScope: CoroutineScope,
     val activeSubjectEnvelope: SubjectEnvelope?,
+    val activeSubjectPath: String? = null,
     val activeYearsEnvelope: YearsEnvelope?,
     val activeYearsPath: String?
 )
@@ -59,7 +60,7 @@ internal class DetailHostState(
 /** The MainActivity-owned writes the detail hosts call back into
  * (envelope warming + the tips drawer route). */
 internal class DetailHostActions(
-    val onSubjectEnvelope: (SubjectEnvelope?) -> Unit,
+    val onSubjectEnvelope: (String?, SubjectEnvelope?) -> Unit,
     val onYearsEnvelope: (YearsEnvelope?) -> Unit,
     val onYearsPath: (String?) -> Unit,
     val onOpenTips: (String) -> Unit

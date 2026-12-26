@@ -93,7 +93,7 @@ class WataniSectionDownloadRepository internal constructor(
             val entity = host.downloadedSectionsState.value
                 .firstOrNull { it.sectionPath == path }
             if (manifest != null && entry != null && sectionNeedsRefresh(entity, entry)) {
-                result = downloadSection(path, entry).isSuccess
+                result = downloadSection(path, entry, skipIfBusy = true).isSuccess
             }
         } catch (e: Exception) {
             result = false
@@ -143,7 +143,14 @@ class WataniSectionDownloadRepository internal constructor(
                 // قبل أي تنزيل: من زاد عدد أسئلته عمّا على الجهاز؟
                 val pendingNotices = detectCourseUpdateNotices(files, installed)
                     .associateBy { it.path }
+                // 1.2.106 owner spec: course-group files are
+                // NEVER auto-downloaded here. The student is
+                // notified and presses «حمّل الجديد» above the
+                // section/university, which downloads only the
+                // changed files. Silent refresh remains only
+                // for families outside those groups.
                 val toRefresh = installed.mapNotNull { entity ->
+                    if (isGroupManagedPath(entity.sectionPath)) return@mapNotNull null
                     val entry = files[entity.sectionPath] ?: return@mapNotNull null
                     if (sectionNeedsRefresh(entity, entry)) entity to entry else null
                 }
@@ -156,8 +163,7 @@ class WataniSectionDownloadRepository internal constructor(
                 ) { (entity, entry) ->
                     entity.sectionPath to downloadSection(entity.sectionPath, entry).isSuccess
                 }
-                val updatedPaths = results.filter { it.second }.map { it.first }.toSet()
-                result = pendingNotices.values.filter { it.path in updatedPaths }
+                result = pendingNotices.values.toList()
             }
         } catch (e: Exception) {
             result = emptyList()
@@ -190,7 +196,8 @@ class WataniSectionDownloadRepository internal constructor(
     suspend fun downloadSection(
         path: String,
         entry: ManifestFileEntry,
-        onProgress: (Float) -> Unit = {}
+        onProgress: (Float) -> Unit = {},
+        skipIfBusy: Boolean = false
     ): Result<Int> = withContext(Dispatchers.IO) {
         // 1.2.70 M8: refuse BEFORE the first byte when the device
         // cannot hold the section plus the reserve — the old path
@@ -198,7 +205,7 @@ class WataniSectionDownloadRepository internal constructor(
         if (!DiskSpace.hasRoomFor(context.filesDir, entry.size ?: 0L)) {
             return@withContext Result.failure(Exception(DiskSpace.INSUFFICIENT_MESSAGE))
         }
-        val staged = stageSectionDownload(path, entry, onProgress)
+        val staged = stageSectionDownload(path, entry, onProgress, skipIfBusy)
             .getOrElse { return@withContext Result.failure(it) }
         val installed = installStagedSectionDownload(staged)
         // الـ100٪ هنا فقط: بعد التحقق والتثبيت فعلياً.
@@ -252,7 +259,8 @@ class WataniSectionDownloadRepository internal constructor(
         val entry: ManifestFileEntry,
         val tempFile: File,
         val computedHash: String,
-        val actualCount: Int
+        val actualCount: Int,
+        val subjectIndex: SubjectIndexEntry? = null
     )
 
     /**
@@ -273,7 +281,18 @@ class WataniSectionDownloadRepository internal constructor(
     internal suspend fun stageSectionDownload(
         path: String,
         entry: ManifestFileEntry,
-        onProgress: (Float) -> Unit = {}
+        onProgress: (Float) -> Unit = {},
+        skipIfBusy: Boolean = false
+    ): Result<StagedSectionDownload> = withContext(Dispatchers.IO) {
+        SectionDownloadGate.withSection(path, skipIfBusy) {
+            stageSectionDownloadLocked(path, entry, onProgress)
+        } ?: Result.failure(Exception("هذا القسم يُحمَّل الآن بالفعل."))
+    }
+
+    private suspend fun stageSectionDownloadLocked(
+        path: String,
+        entry: ManifestFileEntry,
+        onProgress: (Float) -> Unit
     ): Result<StagedSectionDownload> = withContext(Dispatchers.IO) {
         try {
             val file = getSectionFile(path)
@@ -285,9 +304,16 @@ class WataniSectionDownloadRepository internal constructor(
             // (2s/5s/12s, 3 retries) and resumes by Range from the
             // temp bytes already on disk. Terminal decisions (gate,
             // activation) surface immediately, unchanged.
-            SectionDownloadRetry.run {
-                fetchSectionToTemp(path, entry, tempFile, onProgress)
-            }.getOrElse { return@withContext Result.failure(it) }
+            val completeTemp = entry.size != null && tempFile.exists() &&
+                tempFile.length() == entry.size &&
+                isSectionResumeSafe(
+                    SectionResumeMeta.read(SectionResumeMeta.fileFor(tempFile)), entry
+                )
+            if (!completeTemp) {
+                SectionDownloadRetry.run {
+                    fetchSectionToTemp(path, entry, tempFile, onProgress)
+                }.getOrElse { return@withContext Result.failure(it) }
+            }
 
             // Phase-2 hardening (Nov 2026) — verification order is
             // UNCHANGED, only the final persisted form changed:
@@ -339,6 +365,7 @@ class WataniSectionDownloadRepository internal constructor(
                     // serving them) and fail so the caller retries
                     // the download; the installed copy is untouched.
                     tempFile.delete()
+                    SectionResumeMeta.delete(SectionResumeMeta.fileFor(tempFile))
                     return@withContext Result.failure(
                         Exception("وصلت نسخة قديمة من الملف — أعد المحاولة.")
                     )
@@ -349,10 +376,11 @@ class WataniSectionDownloadRepository internal constructor(
             // in SectionStreamingVerify): real parse + honest
             // declared-count comparison, no coerced counts anywhere.
             // The staged file is streamed, never read whole.
-            val actualCount = try {
-                SectionStreamingVerify.verifySectionCountFile(path, tempFile)
+            val (actualCount, subjectIndex) = try {
+                SectionStreamingVerify.verifySectionFile(path, tempFile)
             } catch (e: IllegalStateException) {
                 tempFile.delete()
+                SectionResumeMeta.delete(SectionResumeMeta.fileFor(tempFile))
                 return@withContext Result.failure(Exception(e.message))
             }
 
@@ -362,9 +390,12 @@ class WataniSectionDownloadRepository internal constructor(
                     entry = effectiveEntry,
                     tempFile = tempFile,
                     computedHash = computedHash,
-                    actualCount = actualCount
+                    actualCount = actualCount,
+                    subjectIndex = subjectIndex
                 )
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: ActivationRevokedException) {
             // Typed revocation passes through unwrapped (M3): callers
             // distinguish it from ordinary download failures.
@@ -418,9 +449,11 @@ class WataniSectionDownloadRepository internal constructor(
         // copy of the section exists at install time.
         if (!writeSectionFile(staged.path, staged.tempFile)) {
             staged.tempFile.delete()
+            SectionResumeMeta.delete(SectionResumeMeta.fileFor(staged.tempFile))
             return Result.failure(Exception("تعذر حفظ ملف القسم على الجهاز — أعد المحاولة."))
         }
         staged.tempFile.delete()
+        SectionResumeMeta.delete(SectionResumeMeta.fileFor(staged.tempFile))
 
         // F-01: the registry stores the hash COMPUTED from the
         // verified plaintext (never a verbatim copy of entry.hash),
@@ -434,6 +467,9 @@ class WataniSectionDownloadRepository internal constructor(
             downloadedAt = System.currentTimeMillis()
         )
         host.saveDownloadedSection(entity)
+        staged.subjectIndex?.let { index ->
+            host.pack.persistSubjectIndexEntry(staged.path, staged.computedHash, index)
+        }
         // Gentle lease: a successful restricted download is a
         // successful server verification.
         if (WorkerActivationApi.requiresActivation(context, staged.path)) {
@@ -467,5 +503,30 @@ class WataniSectionDownloadRepository internal constructor(
             }
         }
         return Result.success(staged.actualCount)
+    }
+
+    /** Deletes one section's local copy + registry + index so a
+     * corrupt cache heals by redownloading that subject only,
+     * never by clearing all app data. */
+    fun sectionTempBytes(path: String): Long {
+        val file = getSectionFile(path)
+        val temp = File(file.parentFile, "${file.name}.tmp")
+        return if (temp.exists()) temp.length() else 0L
+    }
+
+    fun clearSectionCache(path: String) {
+        val file = getSectionFile(path)
+        file.delete()
+        val temp = File(file.parentFile, "${file.name}.tmp")
+        temp.delete()
+        SectionResumeMeta.delete(SectionResumeMeta.fileFor(temp))
+        host.manifestStore.removeDownloadedSection(path)
+        host.subjectEnvelopeCache.evict(path)
+        host.yearsEnvelopeCache.evict(path)
+        try {
+            context.getSharedPreferences(WataniRepository.SUBJECT_INDEX_PREFS, Context.MODE_PRIVATE)
+                .edit().remove(path).apply()
+        } catch (_: Exception) {
+        }
     }
 }

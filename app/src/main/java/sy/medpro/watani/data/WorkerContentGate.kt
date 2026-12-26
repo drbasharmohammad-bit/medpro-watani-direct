@@ -286,6 +286,24 @@ object WorkerContentGate {
     // degrades to the sign-in/activation prompt (fail-closed read, fallback
     // of the same failure kind).
     @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    /** Force-mints a fresh Firebase ID token after a 401 on the
+     * free-for-signed-in route. Null when signed out / stalled. */
+    @WorkerThread
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    internal fun forceRefreshFirebaseIdTokenBlocking(): String? {
+        return try {
+            val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                ?: return null
+            kotlinx.coroutines.runBlocking {
+                kotlinx.coroutines.withTimeoutOrNull(15_000L) {
+                    com.google.android.gms.tasks.Tasks.await(user.getIdToken(true)).token
+                }
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     internal fun firebaseIdTokenBlocking(): String? {
         return try {
             val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser

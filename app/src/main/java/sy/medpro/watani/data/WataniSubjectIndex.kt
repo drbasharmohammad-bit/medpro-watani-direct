@@ -83,11 +83,25 @@ internal fun WataniPackRepository.persistSubjectIndex(
                 )
             }
         )
-        val json = moshi.adapter(SubjectIndexEntry::class.java).toJson(entry)
-        subjectIndexPrefs().edit().putString(path, "$registryHash\n$json").apply()
+        persistSubjectIndexEntry(path, registryHash, entry)
     } catch (e: IOException) {
         // Best-effort persist: a failure only means the next topic
         // entry falls back to the full envelope; logged, never silent.
+        Log.w("WataniSubjectIndex", "could not persist subject index for $path", e)
+    }
+}
+
+/** Persists a prebuilt index (built during staging's streaming
+ * verification) stamped with the installed bytes' hash. */
+internal fun WataniPackRepository.persistSubjectIndexEntry(
+    path: String,
+    registryHash: String,
+    entry: SubjectIndexEntry
+) {
+    try {
+        val json = moshi.adapter(SubjectIndexEntry::class.java).toJson(entry)
+        subjectIndexPrefs().edit().putString(path, "$registryHash\n$json").apply()
+    } catch (e: IOException) {
         Log.w("WataniSubjectIndex", "could not persist subject index for $path", e)
     }
 }

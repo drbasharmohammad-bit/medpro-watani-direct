@@ -76,7 +76,7 @@ object NetworkFactory {
     }
 
     private val downloadClient: OkHttpClient by lazy {
-        build(connectSeconds = 30, readSeconds = 60, callSeconds = 0)
+        build(connectSeconds = 30, readSeconds = 90, callSeconds = 0)
     }
 
     private val backgroundClient: OkHttpClient by lazy {

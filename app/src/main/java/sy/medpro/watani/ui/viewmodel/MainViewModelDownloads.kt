@@ -138,12 +138,13 @@ internal fun MainViewModel.downloadSectionBody(path: String, entry: ManifestFile
     // the university family, and null for the years file itself).
     val twin = yearsTwinOf(path)
     val activePaths: Set<String> = setOfNotNull(path, twin?.first)
-    viewModelScope.launch {
+    val job = viewModelScope.launch {
         uiStateFlow.update {
             it.copy(
                 downloadingPaths = it.downloadingPaths + activePaths,
                 downloadingProgress = it.downloadingProgress +
                     activePaths.associateWith { 0f },
+                pausedPaths = it.pausedPaths - activePaths,
                 downloadError = null
             )
         }
@@ -151,8 +152,15 @@ internal fun MainViewModel.downloadSectionBody(path: String, entry: ManifestFile
             val result = runSectionDownload(path, entry, twin)
             result.fold(
                 onSuccess = { _ ->
-                    // Bundle rule: a section download is not complete until
-                    // its explanations are on the device too.
+                    // Subject state releases immediately after
+                    // install: it opens offline now, explanations
+                    // continue as separate bundle state.
+                    uiStateFlow.update { st ->
+                        st.copy(
+                            downloadingPaths = st.downloadingPaths - activePaths,
+                            downloadingProgress = st.downloadingProgress - activePaths
+                        )
+                    }
                     val prefetchError = prefetchExplanations(path)
                     // 1.2.70 O3: for uworld sections the bundle also
                     // includes the enrichment FIGURES — the section
@@ -176,7 +184,47 @@ internal fun MainViewModel.downloadSectionBody(path: String, entry: ManifestFile
                     downloadingProgress = it.downloadingProgress - activePaths
                 )
             }
+            if (sectionJobs[path]?.isCompleted == true) sectionJobs.remove(path)
         }
+    }
+    sectionJobs[path] = job
+}
+
+internal fun MainViewModel.pauseSectionDownloadBody(path: String) {
+    val twin = yearsTwinOf(path)?.first
+    sectionJobs[path]?.cancel()
+    sectionJobs.remove(path)
+    uiStateFlow.update { st ->
+        st.copy(
+            downloadingPaths = st.downloadingPaths - path - setOfNotNull(twin),
+            downloadingProgress = st.downloadingProgress - path - setOfNotNull(twin),
+            pausedPaths = st.pausedPaths + path + setOfNotNull(twin),
+            downloadError = "أُوقف التحميل مؤقتاً — اضغط استئناف ليكمل من حيث توقف."
+        )
+    }
+}
+
+internal fun MainViewModel.cancelSectionDownloadBody(path: String) {
+    val twin = yearsTwinOf(path)?.first
+    sectionJobs[path]?.cancel()
+    sectionJobs.remove(path)
+    uiStateFlow.update { st ->
+        st.copy(
+            downloadingPaths = st.downloadingPaths - path - setOfNotNull(twin),
+            downloadingProgress = st.downloadingProgress - path - setOfNotNull(twin),
+            pausedPaths = st.pausedPaths - path - setOfNotNull(twin),
+            downloadError = "أُلغي التحميل — ما نزل بقي محفوظاً ويُستأنف عند التحميل مجدداً."
+        )
+    }
+}
+
+internal fun MainViewModel.redownloadSubjectFromScratchBody(path: String) {
+    val entry = uiStateFlow.value.files[path] ?: return
+    viewModelScope.launch {
+        repository.clearSectionCache(path)
+        yearsPathFor(path)?.let { repository.clearSectionCache(it) }
+        repository.refreshDownloadedSections()
+        downloadSection(path, entry)
     }
 }
 
@@ -273,12 +321,31 @@ internal fun MainViewModel.refreshInstalledBanksInBackgroundBody() {
     bankRefreshRunning = true
     viewModelScope.launch {
         try {
+            val manifest = repository.fetchManifest().getOrNull()
+            if (manifest?.files != null) {
+                uiStateFlow.update {
+                    it.copy(manifestVersion = manifest.version, files = manifest.files)
+                }
+            }
             val notices = repository.refreshInstalledBankSections(
                 excludePaths = uiStateFlow.value.downloadingPaths
             )
-            // أسئلة جديدة لملف محمّل سابقاً تُعلَن للطالب
-            // باسم المادة وعددها، لا تمرّ صامتة (2026-12-23).
             showCourseUpdateNotices(notices)
+            if (notices.isNotEmpty()) {
+                val context = getApplication<Application>().applicationContext
+                val groups = notices.groupBy {
+                    sy.medpro.watani.data.downloadGroupKeyForPath(it.path) ?: "watani"
+                }
+                groups.forEach { (group, groupNotices) ->
+                    sy.medpro.watani.notify.ContentUpdateNotifications.notifyOnce(
+                        context,
+                        uiStateFlow.value.manifestVersion,
+                        groupLabelOf(group),
+                        groupNotices.size,
+                        groupNotices.joinToString(",") { it.path }
+                    )
+                }
+            }
         } catch (_: Exception) {
             // Silent by contract: a failed sweep keeps every
             // working copy and surfaces nothing.
@@ -386,12 +453,20 @@ private const val DOWNLOAD_ALL_CONCURRENCY = 3
 internal fun MainViewModel.downloadAllCourseFilesBody() {
     if (uiStateFlow.value.downloadAll.running) {
         downloadAllJob?.cancel()
+        uiStateFlow.update {
+            it.copy(
+                downloadAll = it.downloadAll.copy(
+                    running = false, paused = true,
+                    message = "أُوقف تحميل الكل مؤقتاً — اضغط مجدداً للاستئناف من حيث توقف."
+                )
+            )
+        }
         return
     }
     downloadAllJob = viewModelScope.launch {
         val context = getApplication<Application>().applicationContext
         uiStateFlow.update {
-            it.copy(downloadAll = DownloadAllState(running = true))
+            it.copy(downloadAll = DownloadAllState(running = true, paused = false))
         }
         try {
             val manifest = repository.fetchManifest().getOrNull()
@@ -433,23 +508,46 @@ internal fun MainViewModel.downloadAllCourseFilesBody() {
             uiStateFlow.update {
                 it.copy(
                     downloadAll = DownloadAllState(
-                        running = true, done = 0, total = plan.toDownload.size
+                        running = true, done = 0, total = plan.toDownload.size,
+                        doneBytes = 0L, totalBytes = totalBytes
                     )
                 )
+            }
+            val progressByPath = mutableMapOf<String, Float>()
+            val donePaths = mutableSetOf<String>()
+            fun publishAll() {
+                val doneBytes = plan.toDownload.sumOf { path ->
+                    val twin = yearsPathFor(path)?.takeIf { files.containsKey(it) }
+                    val total = (files[path]?.size ?: 0L) +
+                        (twin?.let { files[it]?.size } ?: 0L)
+                    if (path in donePaths) total
+                    else ((progressByPath[path] ?: 0f) * total).toLong()
+                }
+                uiStateFlow.update { st ->
+                    st.copy(
+                        downloadAll = st.downloadAll.copy(
+                            done = donePaths.size,
+                            doneBytes = doneBytes.coerceAtMost(totalBytes),
+                            totalBytes = totalBytes
+                        )
+                    )
+                }
             }
             val semaphore = kotlinx.coroutines.sync.Semaphore(DOWNLOAD_ALL_CONCURRENCY)
             val outcomes = kotlinx.coroutines.coroutineScope {
                 plan.toDownload.map { path ->
                     async {
                         semaphore.withPermit {
-                            val ok = downloadOneCourseFile(path, files)
-                            uiStateFlow.update { st ->
-                                st.copy(
-                                    downloadAll = st.downloadAll.copy(
-                                        done = st.downloadAll.done + 1
-                                    )
-                                )
+                            val ok = downloadOneCourseFile(path, files) { fraction ->
+                                synchronized(progressByPath) {
+                                    progressByPath[path] = fraction.coerceAtMost(0.99f)
+                                }
+                                publishAll()
                             }
+                            synchronized(progressByPath) {
+                                if (ok) donePaths += path
+                            }
+                            publishAll()
                             path to ok
                         }
                     }
@@ -476,7 +574,14 @@ internal fun MainViewModel.downloadAllCourseFilesBody() {
                 }
             )
         } catch (_: kotlinx.coroutines.CancellationException) {
-            finishDownloadAll("أُوقف تحميل الكل — ما نزل بقي عندك، وأعد الضغط متى شئت لإكمال الباقي.")
+            uiStateFlow.update {
+                it.copy(
+                    downloadAll = it.downloadAll.copy(
+                        running = false, paused = true,
+                        message = "أُوقف تحميل الكل مؤقتاً — اضغط مجدداً للاستئناف من حيث توقف."
+                    )
+                )
+            }
             throw kotlinx.coroutines.CancellationException()
         } catch (_: Exception) {
             finishDownloadAll("تعذّر إكمال تحميل الكل — تحقق من الاتصال وأعد الضغط لإكمال الباقي.")
@@ -494,17 +599,18 @@ private fun MainViewModel.finishDownloadAll(message: String) {
 
 /** ملف دورة واحد بمسار التحميل القائم: زوج السنوات ذرّياً
  * إن وُجد، ثم إكمال الشروحات كقاعدة الحزمة. */
-private suspend fun MainViewModel.downloadOneCourseFile(
+internal suspend fun MainViewModel.downloadOneCourseFile(
     path: String,
-    files: Map<String, ManifestFileEntry>
+    files: Map<String, ManifestFileEntry>,
+    onProgress: (Float) -> Unit = {}
 ): Boolean {
     val entry = files[path] ?: return false
-    val twinPath = yearsPathFor(path)
+    val twinPath = yearsPathFor(path)?.takeIf { files.containsKey(it) }
     val twinEntry = twinPath?.let { files[it] }
     val result = if (twinPath != null && twinEntry != null) {
-        repository.downloadSectionPair(path, entry, twinPath, twinEntry)
+        repository.downloadSectionPair(path, entry, twinPath, twinEntry, onProgress)
     } else {
-        repository.downloadSection(path, entry)
+        repository.downloadSection(path, entry, onProgress)
     }
     if (result.isFailure) return false
     // الشروحات جزء من اكتمال الملف؛ فشلها لا يلغي الأسئلة
@@ -512,4 +618,174 @@ private suspend fun MainViewModel.downloadOneCourseFile(
     // بلا شروحاته عند فحص الحزمة القائم.
     prefetchExplanations(path)
     return true
+}
+
+internal fun groupLabelOf(groupKey: String): String = when {
+    groupKey == "watani" -> "دورات الوطني"
+    groupKey == "uworld" -> "UWorld"
+    groupKey == "cases" -> "الحالات السريرية"
+    groupKey.startsWith("uni:") -> "دورات الجامعة"
+    else -> "الدورات"
+}
+
+private fun MainViewModel.setGroupState(groupKey: String, state: GroupDownloadState) {
+    uiStateFlow.update { it.copy(groupDownloads = it.groupDownloads + (groupKey to state)) }
+}
+
+/** زر قسم/جامعة واحد: ينزّل الناقص والمتغير فقط، بعدّاد
+ * ملفات وبايتات حقيقي، وإيقاف مؤقت يستأنف بالـRange. */
+@Suppress("LongMethod", "CyclomaticComplexMethod")
+internal fun MainViewModel.downloadGroupBody(groupKey: String, label: String) {
+    if (uiStateFlow.value.groupDownloads[groupKey]?.running == true) return
+    groupJobs[groupKey] = viewModelScope.launch {
+        val context = getApplication<Application>().applicationContext
+        setGroupState(groupKey, GroupDownloadState(running = true))
+        try {
+            val manifest = repository.fetchManifest().getOrNull()
+            val files = manifest?.files
+            if (files.isNullOrEmpty()) {
+                setGroupState(
+                    groupKey,
+                    GroupDownloadState(message = "تعذّر جلب فهرس الملفات — تحقق من الاتصال وحاول مجددًا.")
+                )
+                return@launch
+            }
+            uiStateFlow.update { it.copy(manifestVersion = manifest.version, files = files) }
+            val downloaded = repository.downloadedSectionsState.value
+            val activated = WorkerActivationApi.isActivated(context)
+            val plan = sy.medpro.watani.data.planGroupDownloads(files, downloaded, groupKey) { path ->
+                activated || !WorkerActivationApi.requiresActivation(context, path)
+            }
+            if (plan.toDownload.isEmpty()) {
+                setGroupState(
+                    groupKey,
+                    GroupDownloadState(
+                        message = if (plan.lockedSkipped > 0) {
+                            "كل المفتوح لك في $label محمّل ومحدّث. ${plan.lockedSkipped} ملفاً يحتاج تفعيل الحساب."
+                        } else {
+                            "كل مواد $label محمّلة ومحدّثة — لا جديد ينزل."
+                        }
+                    )
+                )
+                return@launch
+            }
+            if (!sy.medpro.watani.data.DiskSpace.hasRoomFor(context.filesDir, plan.totalBytes)) {
+                setGroupState(
+                    groupKey,
+                    GroupDownloadState(message = sy.medpro.watani.data.DiskSpace.INSUFFICIENT_MESSAGE)
+                )
+                return@launch
+            }
+            val fileBytes = plan.toDownload.associateWith { path ->
+                val twin = yearsPathFor(path)?.takeIf { files.containsKey(it) }
+                (files[path]?.size ?: 0L) + (twin?.let { files[it]?.size } ?: 0L)
+            }
+            val progressByPath = mutableMapOf<String, Float>()
+            val donePaths = mutableSetOf<String>()
+            fun publish() {
+                val doneBytes = plan.toDownload.sumOf { path ->
+                    val total = fileBytes[path] ?: 0L
+                    when {
+                        path in donePaths -> total
+                        else -> ((progressByPath[path] ?: 0f) * total).toLong()
+                    }
+                }
+                setGroupState(
+                    groupKey,
+                    GroupDownloadState(
+                        running = true,
+                        doneFiles = donePaths.size,
+                        totalFiles = plan.toDownload.size,
+                        doneBytes = doneBytes.coerceAtMost(plan.totalBytes),
+                        totalBytes = plan.totalBytes
+                    )
+                )
+            }
+            // Partial bytes already on disk count from the start.
+            plan.toDownload.forEach { path ->
+                val twin = yearsPathFor(path)?.takeIf { files.containsKey(it) }
+                val partial = repository.sectionTempBytes(path) +
+                    (twin?.let { repository.sectionTempBytes(it) } ?: 0L)
+                val total = fileBytes[path] ?: 0L
+                if (total > 0 && partial > 0) {
+                    progressByPath[path] = (partial.toFloat() / total).coerceAtMost(0.99f)
+                }
+            }
+            publish()
+            val semaphore = kotlinx.coroutines.sync.Semaphore(DOWNLOAD_ALL_CONCURRENCY)
+            val outcomes = kotlinx.coroutines.coroutineScope {
+                plan.toDownload.map { path ->
+                    async {
+                        semaphore.withPermit {
+                            val ok = downloadOneCourseFile(path, files) { fraction ->
+                                synchronized(progressByPath) {
+                                    progressByPath[path] = fraction.coerceAtMost(0.99f)
+                                }
+                                publish()
+                            }
+                            synchronized(progressByPath) {
+                                if (ok) donePaths += path
+                            }
+                            publish()
+                            path to ok
+                        }
+                    }
+                }.awaitAll()
+            }
+            val succeeded = outcomes.filter { it.second }.map { it.first }
+            val failed = outcomes.size - succeeded.size
+            if (succeeded.isNotEmpty()) {
+                val remaining = sy.medpro.watani.data.CourseUpdateNoticeStore
+                    .remove(context, succeeded)
+                uiStateFlow.update { it.copy(courseUpdateNotices = remaining) }
+            }
+            setGroupState(
+                groupKey,
+                GroupDownloadState(
+                    doneFiles = succeeded.size,
+                    totalFiles = plan.toDownload.size,
+                    doneBytes = if (failed == 0) plan.totalBytes else
+                        uiStateFlow.value.groupDownloads[groupKey]?.doneBytes ?: 0L,
+                    totalBytes = plan.totalBytes,
+                    message = buildString {
+                        append("نزل ${succeeded.size} ملفاً في $label")
+                        if (plan.alreadyCurrent > 0) append("، و${plan.alreadyCurrent} كان محدّثاً")
+                        if (plan.lockedSkipped > 0) append("، و${plan.lockedSkipped} يحتاج تفعيل الحساب")
+                        if (failed > 0) append("، وتعذّر $failed — اضغط مجدداً لإكماله من حيث توقف")
+                        append(".")
+                    }
+                )
+            )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            val current = uiStateFlow.value.groupDownloads[groupKey]
+            setGroupState(
+                groupKey,
+                (current ?: GroupDownloadState()).copy(
+                    running = false, paused = true,
+                    message = "أُوقف التحميل مؤقتاً — اضغط استئناف ليكمل من حيث توقف."
+                )
+            )
+            throw e
+        } catch (_: Exception) {
+            setGroupState(
+                groupKey,
+                GroupDownloadState(message = "تعذّر إكمال التحميل — تحقق من الاتصال واضغط مجدداً للإكمال.")
+            )
+        } finally {
+            if (groupJobs[groupKey]?.isCompleted == true) groupJobs.remove(groupKey)
+        }
+    }
+}
+
+internal fun MainViewModel.pauseGroupBody(groupKey: String) {
+    groupJobs[groupKey]?.cancel()
+}
+
+internal fun MainViewModel.cancelGroupBody(groupKey: String) {
+    groupJobs[groupKey]?.cancel()
+    groupJobs.remove(groupKey)
+    setGroupState(
+        groupKey,
+        GroupDownloadState(message = "أُلغي التحميل — ما نزل بقي محفوظاً ويُستأنف عند التحميل مجدداً.")
+    )
 }

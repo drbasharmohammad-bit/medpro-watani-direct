@@ -166,7 +166,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    internal val sectionJobs = mutableMapOf<String, kotlinx.coroutines.Job>()
+    internal val groupJobs = mutableMapOf<String, kotlinx.coroutines.Job>()
+
     fun downloadSection(path: String, entry: ManifestFileEntry) = downloadSectionBody(path, entry)
+    fun pauseSectionDownload(path: String) = pauseSectionDownloadBody(path)
+    fun cancelSectionDownload(path: String) = cancelSectionDownloadBody(path)
+    fun downloadGroup(groupKey: String, label: String) = downloadGroupBody(groupKey, label)
+    fun pauseGroup(groupKey: String) = pauseGroupBody(groupKey)
+    fun cancelGroup(groupKey: String) = cancelGroupBody(groupKey)
+    fun redownloadSubjectFromScratch(path: String) = redownloadSubjectFromScratchBody(path)
 
     fun redownloadSection(path: String) = redownloadSectionBody(path)
 
@@ -241,7 +250,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // 1.2.77 (lag fix 1): the previous subject's lightweight
         // index must not flash on the new subject's screen — the
         // topic effect loads this subject's own index right after.
-        uiStateFlow.update { it.copy(subjectYearsPath = yearsPath, subjectIndex = null) }
+        uiStateFlow.update { it.copy(subjectYearsPath = yearsPath, subjectIndex = null, subjectIndexPath = null) }
         viewModelScope.launch {
             navigateTo(ScreenState.TopicSelection(path, subjectName, startInYears))
         }
@@ -769,7 +778,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun loadSubjectIndex(path: String): SubjectIndexEntry? {
         val index = repository.subjectIndexEntry(path)
-        uiStateFlow.update { it.copy(subjectIndex = index) }
+        uiStateFlow.update { it.copy(subjectIndex = index, subjectIndexPath = path) }
         return index
     }
 

@@ -30,7 +30,8 @@ data class CourseUpdateNotice(
     val path: String,
     val displayName: String,
     val oldCount: Int,
-    val newCount: Int
+    val newCount: Int,
+    val changedOnly: Boolean = false
 ) {
     val addedCount: Int get() = (newCount - oldCount).coerceAtLeast(0)
 }
@@ -113,17 +114,126 @@ fun detectCourseUpdateNotices(
     files: Map<String, ManifestFileEntry>,
     downloaded: Collection<DownloadedSectionEntity>
 ): List<CourseUpdateNotice> = downloaded.mapNotNull { entity ->
-    if (!isCourseFilePath(entity.sectionPath)) return@mapNotNull null
+    if (!isCourseFilePath(entity.sectionPath) && !isGroupManagedPath(entity.sectionPath)) {
+        return@mapNotNull null
+    }
+    // Years twin rides with its subject: one notice per subject.
+    val parts = entity.sectionPath.split('/')
+    if (parts.size == 3 && parts[1].endsWith("_years")) {
+        val parent = "dawrat_jami3at/${parts[1].removeSuffix("_years")}/${parts[2]}"
+        if (files.containsKey(parent)) return@mapNotNull null
+    }
     val entry = files[entity.sectionPath] ?: return@mapNotNull null
-    val newCount = entry.count ?: return@mapNotNull null
-    if (newCount <= entity.count) return@mapNotNull null
+    if (!sectionNeedsRefresh(entity, entry) &&
+        isSectionPairUpToDate(entity.sectionPath, files, downloaded)
+    ) {
+        return@mapNotNull null
+    }
+    val newCount = entry.count ?: entity.count
     CourseUpdateNotice(
         path = entity.sectionPath,
         displayName = courseFileDisplayName(entity.sectionPath),
         oldCount = entity.count,
-        newCount = newCount
+        newCount = newCount,
+        changedOnly = newCount <= entity.count
     )
-}.sortedBy { it.displayName }
+}.distinctBy { it.path }.sortedBy { it.displayName }
+
+/** Paths owned by a section/university «تحميل الكل / حمّل
+ * الجديد» button: never auto-downloaded silently. */
+fun isGroupManagedPath(path: String): Boolean =
+    path == "cases.json" ||
+        (path.startsWith("questions/") && path.endsWith(".json")) ||
+        (path.startsWith("uworld/") && path.endsWith(".json")) ||
+        (path.startsWith("dawrat_jami3at/") && path.endsWith(".json"))
+
+/** Group key for a path: watani / uworld / cases / uni:<key>. */
+fun downloadGroupKeyForPath(path: String): String? = when {
+    path == "cases.json" -> "cases"
+    path.startsWith("questions/") -> "watani"
+    path.startsWith("uworld/") -> "uworld"
+    path.startsWith("dawrat_jami3at/") -> {
+        val key = path.split('/').getOrNull(1)?.removeSuffix("_years") ?: return null
+        if (key == "doctorate" || key == "private") null else "uni:$key"
+    }
+    else -> null
+}
+
+/** Subject paths of one group (years twins ride with their
+ * subject; years-only subjects are their own row). */
+fun groupSubjectPaths(files: Map<String, ManifestFileEntry>, groupKey: String): List<String> {
+    val paths = when {
+        groupKey == "watani" -> files.keys.filter {
+            it.startsWith("questions/") && it.endsWith(".json")
+        }
+        groupKey == "uworld" -> files.keys.filter {
+            it.startsWith("uworld/") && it.endsWith(".json")
+        }
+        groupKey == "cases" -> files.keys.filter { it == "cases.json" }
+        groupKey.startsWith("uni:") -> {
+            val key = groupKey.removePrefix("uni:")
+            val subjects = files.keys.filter {
+                it.startsWith("dawrat_jami3at/$key/") && it.endsWith(".json")
+            }
+            val subjectNames = subjects.map { it.substringAfterLast('/') }.toSet()
+            val yearsOnly = files.keys.filter {
+                it.startsWith("dawrat_jami3at/${key}_years/") && it.endsWith(".json") &&
+                    it.substringAfterLast('/') !in subjectNames
+            }
+            subjects + yearsOnly
+        }
+        else -> emptyList()
+    }
+    return paths.sorted()
+}
+
+data class GroupDownloadPlan(
+    val groupKey: String,
+    val toDownload: List<String>,
+    val missing: List<String>,
+    val stale: List<String>,
+    val alreadyCurrent: Int,
+    val lockedSkipped: Int,
+    val totalBytes: Long
+) {
+    val hasUpdates: Boolean get() = stale.isNotEmpty()
+    val isComplete: Boolean get() = toDownload.isEmpty() && lockedSkipped == 0
+}
+
+/** Changed-only plan for one group: current files are never
+ * re-downloaded; missing and hash/count-changed files only. */
+fun planGroupDownloads(
+    files: Map<String, ManifestFileEntry>,
+    downloaded: Collection<DownloadedSectionEntity>,
+    groupKey: String,
+    entitled: (String) -> Boolean
+): GroupDownloadPlan {
+    val byPath = downloaded.associateBy { it.sectionPath }
+    val missing = mutableListOf<String>()
+    val stale = mutableListOf<String>()
+    var current = 0
+    var locked = 0
+    for (path in groupSubjectPaths(files, groupKey)) {
+        if (isSectionPairUpToDate(path, files, downloaded)) {
+            current++
+            continue
+        }
+        if (!entitled(path)) {
+            locked++
+            continue
+        }
+        val twin = yearsPathFor(path)
+        val anyDownloaded = byPath.containsKey(path) ||
+            (twin != null && byPath.containsKey(twin))
+        if (anyDownloaded) stale += path else missing += path
+    }
+    val toDownload = missing + stale
+    val totalBytes = toDownload.sumOf { path ->
+        val twin = yearsPathFor(path)?.takeIf { files.containsKey(it) }
+        (files[path]?.size ?: 0L) + (twin?.let { files[it]?.size } ?: 0L)
+    }
+    return GroupDownloadPlan(groupKey, toDownload, missing, stale, current, locked, totalBytes)
+}
 
 /**
  * التنبيهات المعلّقة تبقى على الجهاز حتى يراها الطالب
@@ -152,7 +262,8 @@ object CourseUpdateNoticeStore {
                     path = path,
                     displayName = obj.optString("name").ifBlank { courseFileDisplayName(path) },
                     oldCount = obj.optInt("old", 0),
-                    newCount = obj.optInt("new", 0)
+                    newCount = obj.optInt("new", 0),
+                    changedOnly = obj.optBoolean("changed", false)
                 )
             }
         }
@@ -172,6 +283,13 @@ object CourseUpdateNoticeStore {
     }
 
     @Synchronized
+    fun remove(context: Context, paths: Collection<String>): List<CourseUpdateNotice> {
+        val remaining = load(context).filter { it.path !in paths.toSet() }
+        if (remaining.isEmpty()) clear(context) else save(context, remaining)
+        return remaining
+    }
+
+    @Synchronized
     fun clear(context: Context) {
         context.applicationContext
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -187,6 +305,7 @@ object CourseUpdateNoticeStore {
                     .put("name", notice.displayName)
                     .put("old", notice.oldCount)
                     .put("new", notice.newCount)
+                    .put("changed", notice.changedOnly)
             )
         }
         context.applicationContext

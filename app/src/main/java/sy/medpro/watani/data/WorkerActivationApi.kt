@@ -719,6 +719,19 @@ object WorkerActivationApi {
      * immediately (wipe + prompt event) instead of returning a silent
      * null that would leave downloaded content usable offline.
      */
+    /** Forces one activation-token renewal even when the stored
+     * token looks unexpired (a 401 on a live-looking token).
+     * REVOKED is returned, not acted on here: the caller wipes
+     * only on that proven outcome. */
+    fun forceRefreshToken(context: Context): RefreshOutcome {
+        val (token, revoked) = refreshInternal(context)
+        return when {
+            token != null -> RefreshOutcome.REFRESHED
+            revoked -> RefreshOutcome.REVOKED
+            else -> RefreshOutcome.UNAVAILABLE
+        }
+    }
+
     fun validTokenOrRefresh(context: Context): String? =
         currentUid()?.let { uid ->
             adoptLegacyTokenIfOwned(context, uid)

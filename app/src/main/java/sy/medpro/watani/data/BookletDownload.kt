@@ -92,8 +92,9 @@ internal suspend fun CoroutineScope.downloadBookletWithRetries(
  * once the bounded attempts are exhausted, otherwise backs off
  * for the next attempt. */
 private suspend fun bookletRetryOrThrow(attempt: Int, error: Exception) {
-    if (attempt > SectionDownloadRetryPolicy.MAX_RETRIES) throw error
-    delay(SectionDownloadRetryPolicy.backoffMs(attempt))
+    val wait = SectionDownloadRetryPolicy.retryWaitMs(attempt, error)
+    if (attempt > SectionDownloadRetryPolicy.MAX_RETRIES || wait == null) throw error
+    delay(wait)
 }
 
 /** One attempt: resume from the temp's current offset (or
@@ -150,7 +151,7 @@ internal suspend fun CoroutineScope.handleBookletResponse(
     onProgress: (Float) -> Unit
 ): Boolean = when {
     response.code == HTTP_RANGE_NOT_SATISFIABLE -> true
-    !response.isSuccessful -> throw IOException("HTTP ${response.code}")
+    !response.isSuccessful -> throw httpDownloadException(response.code, response.header("Retry-After"), "HTTP ${response.code}")
     else -> {
         val body = response.body
             ?: throw IOException("استجابة فارغة من الخادم")

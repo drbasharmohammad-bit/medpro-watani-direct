@@ -52,10 +52,12 @@ private fun WataniMediaDownloadRepository.attemptFetchException(
 ): FetchOutcome {
     val builder = base.newBuilder()
     if (offset > 0L) builder.header("Range", "bytes=$offset-")
-    return host.client.newCall(builder.build()).execute().use { resp ->
+    return host.sectionDownloadClient.newCall(builder.build()).execute().use { resp ->
         when {
             resp.code == WataniRepository.HTTP_RANGE_NOT_SATISFIABLE -> FetchOutcome.StalePartial
-            !resp.isSuccessful -> throw java.io.IOException("HTTP ${resp.code}")
+            !resp.isSuccessful -> throw httpDownloadException(
+                resp.code, resp.header("Retry-After"), "HTTP ${resp.code}"
+            )
             else -> {
                 val body = resp.body
                     ?: throw java.io.IOException("empty body")

@@ -78,6 +78,20 @@ internal fun isSectionResumeSafe(meta: AppUpdate.PartMeta?, entrySize: Long?): B
         !meta.etag.isNullOrBlank() &&
         (meta.total <= 0L || entrySize == null || meta.total == entrySize)
 
+/** Resume safety against the manifest entry itself: a real ETag
+ * with a matching total, or the synthetic manifest identity
+ * (hash + size) written when the server sent no ETag. */
+internal fun isSectionResumeSafe(meta: AppUpdate.PartMeta?, entry: ManifestFileEntry): Boolean {
+    if (meta == null || meta.etag.isNullOrBlank()) return false
+    val totalOk = meta.total <= 0L || entry.size == null || meta.total == entry.size
+    if (!totalOk) return false
+    return if (isSyntheticResumeIdentity(meta.etag)) {
+        meta.etag == sectionResumeIdentity(entry)
+    } else {
+        true
+    }
+}
+
 /** Batch 5.1 extraction child of executeSectionFetch: the resume
  * sidecar checks, the ranged request and the 416 restart. Returns
  * the live response plus the bytes already on disk. */
@@ -107,7 +121,7 @@ internal fun WataniRepository.executeSectionFetchHeader(
     // matches the manifest entry's size. Otherwise the temp
     // may belong to a republished file — discard it and start
     // from zero instead of splicing blindly.
-    val resumable = isSectionResumeSafe(meta, entry.size)
+    val resumable = isSectionResumeSafe(meta, entry)
     if (!resumable && tempFile.exists()) {
         tempFile.delete()
         SectionResumeMeta.delete(metaFile)
@@ -117,7 +131,7 @@ internal fun WataniRepository.executeSectionFetchHeader(
     val requestBuilder = baseRequest.newBuilder()
     if (existingBytes > 0) {
         requestBuilder.header("Range", "bytes=$existingBytes-")
-        if (!meta?.etag.isNullOrBlank()) {
+        if (!meta?.etag.isNullOrBlank() && !isSyntheticResumeIdentity(meta!!.etag)) {
             requestBuilder.header("If-Range", meta!!.etag)
         }
     }
@@ -129,6 +143,7 @@ internal fun WataniRepository.executeSectionFetchHeader(
         SectionResumeMeta.delete(metaFile)
         resp.close()
         resp = sectionDownloadClient.newCall(baseRequest).execute()
+        existingBytes = 0L
     }
     return resp to existingBytes
 }
@@ -166,17 +181,23 @@ internal fun WataniRepository.executeSectionFetchException(
             } else if (WorkerActivationApi.requiresActivation(context, path) ||
                 WorkerActivationApi.isActivated(context)
             ) {
-                Result.failure(gatewayAuthFailure(context))
+                // No wipe here: executeSectionFetch first forces
+                // one token renewal and retries; only a proven
+                // revocation from that renewal wipes anything.
+                Result.failure(
+                    Exception("تعذّر التحقق من التفعيل الآن — تحقق من الاتصال وحاول مجددًا.")
+                )
             } else {
                 Result.failure(
                     Exception("انتهت جلسة تسجيل الدخول — أعد تسجيل الدخول ثم حاول مجددًا.")
                 )
             }
         !resp.isSuccessful && resp.code != WataniRepository.HTTP_PARTIAL_CONTENT -> Result.failure(
-            // 1.2.75: the HTTP status rides in the message so a
-            // 404, 429 or 500 is diagnosable from a screenshot
-            // alone — the banner shows the Arabic reason as-is.
-            Exception("فشل التحميل (${resp.code}) — تأكد من اتصال الإنترنت أو صحة الرابط.")
+            httpDownloadException(
+                resp.code,
+                resp.header("Retry-After"),
+                "فشل التحميل (${resp.code}) — تأكد من اتصال الإنترنت أو صحة الرابط."
+            )
         )
         else -> copySectionBodyToTemp(state, onProgress)
     }
@@ -249,16 +270,30 @@ internal fun WataniRepository.copySectionBodyToTempFileOutputStream(
     val body = ready.body
     val totalBytes = ready.totalBytes
     val actualExistingBytes = ready.actualExistingBytes
+    // Sidecar BEFORE the first body byte: an interruption
+    // mid-body now leaves a resumable partial with its identity
+    // (real ETag, else the synthetic manifest hash+size), so
+    // the next attempt resumes by Range instead of deleting
+    // the temp and restarting from zero.
+    val total = RangeResumePolicy.parseContentRangeTotal(resp.header("Content-Range"))
+        .takeIf { it > 0 } ?: entry.size ?: totalBytes
+    val previousEtag = SectionResumeMeta.read(SectionResumeMeta.fileFor(tempFile))?.etag
+    val etag = resp.header("ETag")?.takeIf { it.isNotBlank() }
+        ?: previousEtag?.takeIf { it.isNotBlank() && !isSyntheticResumeIdentity(it) }
+        ?: sectionResumeIdentity(entry)
+        ?: ""
+    SectionResumeMeta.write(
+        SectionResumeMeta.fileFor(tempFile),
+        AppUpdate.PartMeta(path, etag, total)
+    )
+    var bytesCopied = actualExistingBytes
     body.byteStream().use { inputStream ->
         java.io.FileOutputStream(tempFile, actualExistingBytes > 0).use { outputStream ->
             val buffer = ByteArray(WataniRepository.BUFFER_SIZE_BYTES)
-            var bytesCopied = actualExistingBytes
             var read: Int
             while (inputStream.read(buffer).also { read = it } != -1) {
                 outputStream.write(buffer, 0, read)
                 bytesCopied += read
-                // سقف 99٪: آخر بايت ليس اكتمالاً — التحقق
-                // والتثبيت بعده، والـ100 بعد نجاحهما فقط.
                 if (totalBytes > 0L) {
                     onProgress(downloadFraction(bytesCopied, totalBytes))
                 }
@@ -266,17 +301,19 @@ internal fun WataniRepository.copySectionBodyToTempFileOutputStream(
             outputStream.flush()
         }
     }
-    // D6: persist the resume sidecar for the next attempt —
-    // this path, the response's ETag (or the previous one),
-    // and the best known total.
-    val total = RangeResumePolicy.parseContentRangeTotal(resp.header("Content-Range"))
-        .takeIf { it > 0 } ?: entry.size ?: -1L
-    val etag = resp.header("ETag")
-        ?: SectionResumeMeta.read(SectionResumeMeta.fileFor(tempFile))?.etag.orEmpty()
-    SectionResumeMeta.write(
-        SectionResumeMeta.fileFor(tempFile),
-        AppUpdate.PartMeta(path, etag, total)
-    )
+    // Short-read check: fewer bytes than promised keeps the
+    // partial + sidecar for a resumed retry; more bytes than
+    // the manifest size is proven wrong and is discarded.
+    if (totalBytes > 0L && bytesCopied < totalBytes) {
+        return Result.failure(
+            Exception("انقطع التحميل قبل اكتماله — سيُستأنف من حيث توقف.")
+        )
+    }
+    if (entry.size != null && bytesCopied > entry.size) {
+        tempFile.delete()
+        SectionResumeMeta.delete(SectionResumeMeta.fileFor(tempFile))
+        return Result.failure(Exception("وصل ملف بحجم غير متوقع — يعاد التحميل."))
+    }
     return Result.success(Unit)
 }
 
@@ -323,14 +360,12 @@ internal suspend fun WataniRepository.downloadSectionPairException(
         val twinError = stagedResults.second.exceptionOrNull()
         when {
             subjectError != null -> {
-                subjectTemp.delete()
-                twinTemp.delete()
-                stagedResults.second.getOrNull()?.tempFile?.delete()
+                // Keep both partials + sidecars: pause, cancel
+                // and network drops resume by Range, never
+                // restart the pair from zero.
                 Result.failure(subjectError)
             }
             twinError != null -> {
-                stagedResults.first.getOrThrow().tempFile.delete()
-                twinTemp.delete()
                 Result.failure(twinError)
             }
             else -> Result.success(stagedResults.first.getOrThrow() to stagedResults.second.getOrThrow())

@@ -489,6 +489,8 @@ class WataniRepository(context: Context) {
     fun sessionCountsIndexEntry(path: String): SessionCountsIndexEntry? = pack.sessionCountsIndexEntry(path)
 
     fun subjectIndexEntry(path: String): SubjectIndexEntry? = pack.subjectIndexEntry(path)
+    fun clearSectionCache(path: String) = sectionDownloads.clearSectionCache(path)
+    fun sectionTempBytes(path: String): Long = sectionDownloads.sectionTempBytes(path)
 
     suspend fun getDawraSessionRecords(path: String): List<DawraSessionQuestionDto>? = pack.getDawraSessionRecords(path)
 

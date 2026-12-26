@@ -132,9 +132,43 @@ internal fun WataniSectionDownloadRepository.executeSectionFetch(
         onProgress: (Float) -> Unit,
         isTestHostFetch: Boolean = false
     ): Result<Unit> {
-        val (resp, existingBytes) = host.executeSectionFetchHeader(path, entry, tempFile, baseRequest)
-        val state = CopySectionBodyToTempState(resp, path, tempFile, existingBytes, entry)
-        return host.executeSectionFetchException(resp, path, state, onProgress, isTestHostFetch)
+        var request = baseRequest
+        var authRetried = false
+        while (true) {
+            val (resp, existingBytes) = host.executeSectionFetchHeader(path, entry, tempFile, request)
+            val authFailed = resp.code == WataniRepository.HTTP_UNAUTHORIZED ||
+                resp.code == WataniRepository.HTTP_FORBIDDEN
+            if (!authFailed || authRetried || isTestHostFetch) {
+                val state = CopySectionBodyToTempState(resp, path, tempFile, existingBytes, entry)
+                return host.executeSectionFetchException(resp, path, state, onProgress, isTestHostFetch)
+            }
+            // 401/403 on a live-looking token: force ONE renewal
+            // and retry once before anything is wiped. Only a
+            // proven revocation from the renewal itself wipes.
+            resp.close()
+            authRetried = true
+            val needsActivation = WorkerActivationApi.requiresActivation(context, path) ||
+                WorkerActivationApi.isActivated(context)
+            if (needsActivation) {
+                when (WorkerActivationApi.forceRefreshToken(context)) {
+                    WorkerActivationApi.RefreshOutcome.REVOKED ->
+                        return Result.failure(host.gatewayAuthFailure(context))
+                    WorkerActivationApi.RefreshOutcome.UNAVAILABLE ->
+                        return Result.failure(
+                            Exception("تعذّر تجديد جلسة التفعيل الآن — تحقق من الاتصال وحاول مجددًا.")
+                        )
+                    WorkerActivationApi.RefreshOutcome.REFRESHED -> Unit
+                }
+            } else if (WorkerContentGate.forceRefreshFirebaseIdTokenBlocking() == null) {
+                return Result.failure(
+                    Exception("انتهت جلسة تسجيل الدخول — أعد تسجيل الدخول ثم حاول مجددًا.")
+                )
+            }
+            request = WorkerActivationApi.contentRequest(context, path)
+                ?: return Result.failure(
+                    TerminalSectionFetchException("هذا القسم يحتاج كود تفعيل — فعّل حسابك من نافذة التفعيل أولاً.")
+                )
+        }
     }
 
     /** Streams a section response body into [tempFile], resuming

@@ -248,8 +248,9 @@ private fun DrawerDownloadAllButton(
             Text(
                 when {
                     downloadAll.running && downloadAll.total > 0 ->
-                        "تحميل الكل ${downloadAll.done}/${downloadAll.total} — اضغط للإيقاف"
-                    downloadAll.running -> "جارٍ تجهيز التحميل… — إيقاف"
+                        "تحميل الكل ${downloadAll.done}/${downloadAll.total} — إيقاف مؤقت"
+                    downloadAll.running -> "جارٍ تجهيز التحميل… — إيقاف مؤقت"
+                    downloadAll.paused -> "استئناف تحميل الكل ${downloadAll.done}/${downloadAll.total}"
                     else -> "تحميل كل ملفات الدورات"
                 },
                 fontWeight = FontWeight.Bold,

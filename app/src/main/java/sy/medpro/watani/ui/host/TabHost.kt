@@ -184,7 +184,14 @@ private fun BankHomeHost(
         onCaseClick = { caseItem -> viewModel.openCasePlayer(caseItem) },
         onBankSectionsShown = { viewModel.refreshInstalledBanksInBackground() },
         bankSection = state.bankSection,
-        onBankSectionChange = callbacks.onBankSectionChange
+        onBankSectionChange = callbacks.onBankSectionChange,
+        pausedPaths = state.uiState.pausedPaths,
+        groupDownloads = state.uiState.groupDownloads,
+        onDownloadGroup = { key, label -> viewModel.downloadGroup(key, label) },
+        onPauseGroup = { viewModel.pauseGroup(it) },
+        onCancelGroup = { viewModel.cancelGroup(it) },
+        onPauseSection = { viewModel.pauseSectionDownload(it) },
+        onCancelSection = { viewModel.cancelSectionDownload(it) }
         )
 }
 

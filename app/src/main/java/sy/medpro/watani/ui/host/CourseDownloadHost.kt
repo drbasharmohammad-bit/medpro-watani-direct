@@ -35,7 +35,7 @@ internal fun CourseDownloadHost(
             onDismissRequest = onDismissNotices,
             title = {
                 Text(
-                    "وصلت أسئلة جديدة",
+                    "وصل تحديث جديد",
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp
                 )
@@ -47,15 +47,21 @@ internal fun CourseDownloadHost(
                         .verticalScroll(rememberScrollState())
                 ) {
                     Text(
-                        "نزلت $totalAdded أسئلة جديدة لملفات حمّلتها سابقاً، " +
-                            "وصارت عندك جاهزة دون اتصال. إجاباتك وتقدمك محفوظة كما هي.",
+                        "وصل تحديث لملفات حمّلتها سابقاً" +
+                            (if (totalAdded > 0) " وفيه $totalAdded أسئلة جديدة" else "") +
+                            ". اضغط «حمّل الجديد» فوق القسم أو الجامعة لينزل المتغير فقط. " +
+                            "إجاباتك وتقدمك محفوظة كما هي.",
                         fontSize = 13.5.sp
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     notices.forEach { notice ->
                         Text(
-                            "• ${notice.displayName}: +${notice.addedCount} سؤالاً جديداً " +
-                                "(${notice.oldCount} ← ${notice.newCount})",
+                            if (notice.addedCount > 0) {
+                                "• ${notice.displayName}: +${notice.addedCount} سؤالاً جديداً " +
+                                    "(${notice.oldCount} ← ${notice.newCount})"
+                            } else {
+                                "• ${notice.displayName}: تحديث وتصحيحات"
+                            },
                             fontSize = 13.5.sp,
                             modifier = Modifier.heightIn(min = 22.dp)
                         )

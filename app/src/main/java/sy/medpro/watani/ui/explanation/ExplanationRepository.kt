@@ -456,10 +456,20 @@ class ExplanationRepository(
                 ?: return@withContext Result.success(null)
             client.newCall(request).execute().use { resp ->
                 if (resp.code == HTTP_UNAUTHORIZED || resp.code == HTTP_FORBIDDEN) {
-                    // M3: revoked activation — clear + wipe + prompt
-                    // event; never fall back to cached explanations.
-                    WorkerActivationApi.notifyActivationLost(context)
-                    return@withContext Result.success(null)
+                    // Force one renewal; wipe only on proven revocation.
+                    val needsActivation = WorkerActivationApi.requiresActivation(
+                        context, "${layerBasePath}index.json"
+                    ) || WorkerActivationApi.isActivated(context)
+                    if (needsActivation &&
+                        WorkerActivationApi.forceRefreshToken(context) ==
+                        WorkerActivationApi.RefreshOutcome.REVOKED
+                    ) {
+                        WorkerActivationApi.notifyActivationLost(context)
+                    }
+                    return@withContext indexFallbackOrFailure(
+                        diskFile,
+                        ExplanationIndexException(resp.code, "تعذر تحميل فهرس الشروحات")
+                    )
                 }
                 if (!resp.isSuccessful) {
                     return@withContext indexFallbackOrFailure(

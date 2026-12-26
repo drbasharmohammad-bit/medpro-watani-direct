@@ -201,11 +201,55 @@ internal suspend fun ExplanationRepository.downloadShard(
         val baseRequest = WorkerActivationApi.contentRequest(context, "$layerBasePath$shardName")
             ?: return@withContext Result.failure(Exception("هذا المحتوى يحتاج كود تفعيل"))
         val tempFile = shardTempFile(shardName)
+        var request = baseRequest
         var attempt = 0
+        var authRetried = false
         var outcome: Result<String>? = null
-        while (attempt < 2 && outcome == null) {
+        while (attempt < 3 && outcome == null) {
             attempt++
-            outcome = runShardAttempt(baseRequest, tempFile, attempt).result
+            val result = runShardAttempt(request, tempFile, attempt, shardName).result
+            val error = result?.exceptionOrNull()
+            val http = error as? sy.medpro.watani.data.HttpDownloadException
+            when {
+                result == null -> Unit
+                http != null && (http.code == 401 || http.code == 403) && !authRetried -> {
+                    authRetried = true
+                    val needsActivation = WorkerActivationApi.requiresActivation(
+                        context, "$layerBasePath$shardName"
+                    ) || WorkerActivationApi.isActivated(context)
+                    if (needsActivation) {
+                        when (WorkerActivationApi.forceRefreshToken(context)) {
+                            WorkerActivationApi.RefreshOutcome.REVOKED -> {
+                                WorkerActivationApi.notifyActivationLost(context)
+                                outcome = Result.failure(Exception("انتهى التفعيل"))
+                            }
+                            WorkerActivationApi.RefreshOutcome.UNAVAILABLE ->
+                                outcome = Result.failure(
+                                    Exception("تعذّر تجديد جلسة التفعيل الآن — حاول مجددًا")
+                                )
+                            WorkerActivationApi.RefreshOutcome.REFRESHED -> Unit
+                        }
+                    } else if (
+                        sy.medpro.watani.data.WorkerContentGate
+                            .forceRefreshFirebaseIdTokenBlocking() == null
+                    ) {
+                        outcome = Result.failure(Exception("انتهت جلسة تسجيل الدخول"))
+                    }
+                    if (outcome == null) {
+                        request = WorkerActivationApi.contentRequest(
+                            context, "$layerBasePath$shardName"
+                        ) ?: return@withContext Result.failure(
+                            Exception("هذا المحتوى يحتاج كود تفعيل")
+                        )
+                    }
+                }
+                http != null && http.code == 429 && attempt < 3 -> {
+                    val wait = sy.medpro.watani.data.SectionDownloadRetryPolicy
+                        .retryWaitMs(attempt, http)
+                    if (wait == null) outcome = result else kotlinx.coroutines.delay(wait)
+                }
+                else -> outcome = result
+            }
         }
         outcome ?: Result.failure(Exception("تعذر تحميل الشرح"))
     } catch (e: Exception) {

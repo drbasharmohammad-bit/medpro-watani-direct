@@ -21,7 +21,14 @@ internal object SectionStreamingVerify {
 
     /** The staged file's ACTUAL parsed count, streamed — the file
      * is never loaded whole into memory. */
-    fun verifySectionCountFile(path: String, file: File): Int {
+    fun verifySectionCountFile(path: String, file: File): Int =
+        verifySectionFile(path, file).first
+
+    /** Count + lightweight subject index from the SAME streaming
+     * pass, so install persists the index and first opening
+     * never needs a full parse. Index is null for non-subject
+     * families. */
+    fun verifySectionFile(path: String, file: File): Pair<Int, SubjectIndexEntry?> {
         val scan = try {
             scanSectionFile(file)
         } catch (e: IOException) {
@@ -41,9 +48,15 @@ internal object SectionStreamingVerify {
             throw IllegalStateException("ملف القسم غير صالح — أعد التحميل.", e)
         }
         val family = SectionVerification.familyOf(path)
-        return rootPackFileCountA(family, scan)
+        val count = rootPackFileCountA(family, scan)
             ?: rootPackFileCountB(family, path, scan)
             ?: bankFamilyFileCount(family, path, scan)
+        val index = if (scan.indexTopics.isNotEmpty() || scan.indexSessions.isNotEmpty()) {
+            SubjectIndexEntry(scan.subjectName, scan.indexTopics.toList(), scan.indexSessions.toList())
+        } else {
+            null
+        }
+        return count to index
     }
 }
 

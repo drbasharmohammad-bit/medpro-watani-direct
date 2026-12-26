@@ -80,7 +80,9 @@ data class HomeDownloadState(
     val downloadedSections: List<DownloadedSectionEntity>,
     val downloadingPaths: Set<String>,
     val downloadingProgress: Map<String, Float>,
-    val bundleProgressByPath: Map<String, sy.medpro.watani.data.BundleCounter>
+    val bundleProgressByPath: Map<String, sy.medpro.watani.data.BundleCounter>,
+    val pausedPaths: Set<String> = emptySet(),
+    val groupDownloads: Map<String, sy.medpro.watani.ui.viewmodel.GroupDownloadState> = emptyMap()
 )
 
 /** Manifest inputs of the home screens. */
@@ -108,7 +110,12 @@ data class HomeActionCallbacks(
     val onDownloadSection: (String, ManifestFileEntry) -> Unit,
     val onBankSectionsShown: () -> Unit,
     val onRetryExplanations: (() -> Unit)?,
-    val onRetryUworldMedia: (() -> Unit)?
+    val onRetryUworldMedia: (() -> Unit)?,
+    val onDownloadGroup: (String, String) -> Unit = { _, _ -> },
+    val onPauseGroup: (String) -> Unit = {},
+    val onCancelGroup: (String) -> Unit = {},
+    val onPauseSection: (String) -> Unit = {},
+    val onCancelSection: (String) -> Unit = {}
 )
 
 /** The full input bundle of the home composition children. */
@@ -125,7 +132,8 @@ data class SectionDownloadState(
     val isDownloaded: Boolean,
     val isDownloading: Boolean,
     val downloadProgress: Float? = null,
-    val bundleProgressText: String? = null
+    val bundleProgressText: String? = null,
+    val isPaused: Boolean = false
 )
 
 /** The input bundle of [SectionCard] (§3.1 (P) cure). */
@@ -140,7 +148,9 @@ data class SectionCardState(
  * batch 5.3 follow-up: the two section callbacks travel together). */
 internal data class HomeSectionCallbacks(
     val onDownloadSection: (String, ManifestFileEntry) -> Unit,
-    val onOpenSubject: (String, String, AppTab) -> Unit
+    val onOpenSubject: (String, String, AppTab) -> Unit,
+    val onPauseSection: (String) -> Unit = {},
+    val onCancelSection: (String) -> Unit = {}
 )
 
 /** The input bundle of [UniversitySubjectsScreen] (§3.1 (P)). */
@@ -322,6 +332,17 @@ internal fun HomeCasesContent(
                 .padding(16.dp),
             contentAlignment = Alignment.TopCenter
         ) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                GroupDownloadButton(
+                    groupKey = "cases",
+                    label = "الحالات السريرية",
+                    files = state.manifest.files,
+                    downloadedSections = state.manifest.downloads.downloadedSections,
+                    state = state.manifest.downloads.groupDownloads["cases"],
+                    onDownloadGroup = state.actions.onDownloadGroup,
+                    onPauseGroup = state.actions.onPauseGroup,
+                    onCancelGroup = state.actions.onCancelGroup
+                )
             if (casesEntry != null) {
                 SectionCardContent(
                     state = SectionCardState(
@@ -334,10 +355,13 @@ internal fun HomeCasesContent(
                         )
                     ),
                     onDownloadClick = { state.actions.onDownloadSection("cases.json", casesEntry) },
-                    onOpenClick = { state.nav.onTabSelected(AppTab.CASES) }
+                    onOpenClick = { state.nav.onTabSelected(AppTab.CASES) },
+                    onPauseClick = { state.actions.onPauseSection("cases.json") },
+                    onCancelClick = { state.actions.onCancelSection("cases.json") }
                 )
             } else {
                 CasesScreen(cases = state.casesList, onCaseClick = state.nav.onCaseClick)
+            }
             }
         }
     }
@@ -384,9 +408,22 @@ internal fun HomeSectionList(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "قم بتحميل القسم لعرض المواضيع والبدء بالدراسة دون اتصال بالإنترنت",
+                text = "اضغط المادة لتفتح مباشرة، وبعد تحميلها تعمل دون اتصال بالإنترنت",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            GroupDownloadButton(
+                groupKey = if (bankSection == BankSection.WATANI) "watani" else "uworld",
+                label = if (bankSection == BankSection.WATANI) "دورات الوطني" else "UWorld",
+                files = state.manifest.files,
+                downloadedSections = state.manifest.downloads.downloadedSections,
+                state = state.manifest.downloads.groupDownloads[
+                    if (bankSection == BankSection.WATANI) "watani" else "uworld"
+                ],
+                onDownloadGroup = state.actions.onDownloadGroup,
+                onPauseGroup = state.actions.onPauseGroup,
+                onCancelGroup = state.actions.onCancelGroup
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -398,7 +435,9 @@ internal fun HomeSectionList(
         mediumWidth = mediumWidth,
         callbacks = HomeSectionCallbacks(
             onDownloadSection = state.actions.onDownloadSection,
-            onOpenSubject = state.nav.onOpenSubject
+            onOpenSubject = state.nav.onOpenSubject,
+            onPauseSection = state.actions.onPauseSection,
+            onCancelSection = state.actions.onCancelSection
         )
     )
     }
@@ -436,7 +475,9 @@ internal fun LazyListScope.homeSectionItems(
                         SectionCardContent(
                             state = cardState,
                             onDownloadClick = { onDownloadSection(path, entry) },
-                            onOpenClick = { onOpenSubject(path, cardState.displayName, targetTab) }
+                            onOpenClick = { onOpenSubject(path, cardState.displayName, targetTab) },
+                            onPauseClick = { callbacks.onPauseSection(path) },
+                            onCancelClick = { callbacks.onCancelSection(path) }
                         )
                     }
                 }
@@ -449,7 +490,9 @@ internal fun LazyListScope.homeSectionItems(
     SectionCardContent(
         state = cardState,
         onDownloadClick = { onDownloadSection(path, entry) },
-        onOpenClick = { onOpenSubject(path, cardState.displayName, targetTab) }
+        onOpenClick = { onOpenSubject(path, cardState.displayName, targetTab) },
+        onPauseClick = { callbacks.onPauseSection(path) },
+        onCancelClick = { callbacks.onCancelSection(path) }
     )
     }
     }
@@ -488,6 +531,7 @@ internal fun sectionCardMetaText(
     download.isDownloading && download.bundleProgressText != null ->
         " • ${download.bundleProgressText}"
     download.isDownloading -> " • جارٍ التحميل"
+    download.isPaused -> " • موقوف مؤقتاً"
     download.isDownloaded -> " • محمّل على جهازك$downloadedSizeText"
     else -> " • غير محمّل بعد"
 }
@@ -498,7 +542,9 @@ internal fun sectionCardMetaText(
 internal fun SectionCardAction(
     download: SectionDownloadState,
     onDownloadClick: () -> Unit,
-    onOpenClick: () -> Unit
+    onOpenClick: () -> Unit,
+    onPauseClick: () -> Unit = {},
+    onCancelClick: () -> Unit = {}
 ) {
 if (download.isDownloading) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -520,6 +566,19 @@ if (download.isDownloading) {
                 strokeWidth = 3.dp
             )
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            OutlinedButton(onClick = onPauseClick) { Text("إيقاف", fontSize = 11.sp) }
+            OutlinedButton(onClick = onCancelClick) { Text("إلغاء", fontSize = 11.sp) }
+        }
+    }
+} else if (download.isPaused) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Button(
+            onClick = onDownloadClick,
+            colors = ButtonDefaults.buttonColors(containerColor = LibColors.Maroon),
+            shape = MaterialTheme.shapes.medium
+        ) { Text("استئناف", fontSize = 13.sp) }
+        OutlinedButton(onClick = onCancelClick) { Text("إلغاء", fontSize = 11.sp) }
     }
 } else if (download.isDownloaded) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -537,13 +596,13 @@ if (download.isDownloading) {
     // maroon border/text measured ~1.3:1 on the dark card;
     // dark mode takes the ivory ink for both.
     OutlinedButton(border = BorderStroke(1.dp, if (wataniDarkTheme()) TextOnDark else LibColors.Maroon),
-        onClick = onDownloadClick,
+        onClick = onOpenClick,
         shape = MaterialTheme.shapes.medium,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = if (wataniDarkTheme()) TextOnDark else LibColors.Maroon)
     ) {
         Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(4.dp))
-        Text("تحميل", fontSize = 14.sp)
+        Text("فتح المادة", fontSize = 14.sp)
     }
 }
 }

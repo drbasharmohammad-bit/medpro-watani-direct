@@ -109,7 +109,13 @@ fun TopicSelectionScreen(
     // bundled Damascus pack covers. The topic rows load from the
     // pack itself; a subject with no Damascus questions never
     // sees the chip. Null topic = the whole subject.
-    onDamascusTopicClick: (String?) -> Unit = {}
+    onDamascusTopicClick: (String?) -> Unit = {},
+    downloadError: String? = null,
+    isPaused: Boolean = false,
+    onPauseClick: () -> Unit = {},
+    onCancelClick: () -> Unit = {},
+    onRetryOpen: () -> Unit = {},
+    onRedownloadClick: () -> Unit = {}
 ) {
     // «حسب السنوات» (مواصفة الدكتور 21:51): المواد التي تحمل sessions[]
     // بالشاردة المنزّلة تعرض مبدّلًا بين عرض المواضيع (الأصلي، لا يتغير)
@@ -214,8 +220,15 @@ fun TopicSelectionScreen(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("القسم غير محمل أو لم يتم تنزيل ملفاته بعد.", fontWeight = FontWeight.Bold)
+                    Text(
+                        if (isPaused) "التحميل موقوف مؤقتاً." else "جارٍ تجهيز المادة…",
+                        fontWeight = FontWeight.Bold
+                    )
                     Spacer(modifier = Modifier.height(12.dp))
+                    if (downloadError != null && !isDownloading) {
+                        Text(downloadError, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
                     if (isDownloading) {
                         // Fix 1.2.1: the prompt state used to show the button
                         // unchanged during an in-screen download — the tap
@@ -226,13 +239,22 @@ fun TopicSelectionScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("جاري تحميل القسم...", fontSize = 13.sp)
+                        Text("جاري تحميل المادة ${sy.medpro.watani.data.downloadPercent(downloadProgress)}%...", fontSize = 13.sp)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = onPauseClick) { Text("إيقاف مؤقت") }
+                            Button(onClick = onCancelClick) { Text("إلغاء") }
+                        }
                     } else {
                         Button(shape = MaterialTheme.shapes.medium,
                             onClick = onDownloadClick,
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
-                            Text("تحميل القسم الآن")
+                            Text(if (isPaused) "استئناف التحميل" else "إعادة المحاولة")
+                        }
+                        if (isPaused) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Button(onClick = onCancelClick) { Text("إلغاء") }
                         }
                     }
                 }
@@ -247,14 +269,37 @@ fun TopicSelectionScreen(
                 // envelope or index by construction — once its
                 // years envelope lands it renders the year rows,
                 // so the loading state waits on that envelope only.
+                var openTimedOut by androidx.compose.runtime.remember(subjectName) {
+                    mutableStateOf(false)
+                }
+                androidx.compose.runtime.LaunchedEffect(subjectName) {
+                    openTimedOut = false
+                    kotlinx.coroutines.delay(20_000L)
+                    openTimedOut = true
+                }
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("جارٍ تحميل المادة…", fontWeight = FontWeight.Bold)
+                    if (!openTimedOut) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text("جارٍ فتح المادة…", fontWeight = FontWeight.Bold)
+                    } else {
+                        Text(
+                            "تعذّر فتح المادة المحمّلة — قد تكون نسختها على الجهاز تالفة.",
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(onClick = { openTimedOut = false; onRetryOpen() }) {
+                            Text("إعادة المحاولة")
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Button(onClick = onRedownloadClick) {
+                            Text("إعادة تحميل المادة")
+                        }
+                    }
                 }
             } else {
                 // 1.2.77 (lag fix 1): topic rows render from the

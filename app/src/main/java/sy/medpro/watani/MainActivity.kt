@@ -494,6 +494,7 @@ class MainActivity : ComponentActivity() {
 
                     var casesList by remember { mutableStateOf<List<ClinicalCaseDto>>(emptyList()) }
                     var activeSubjectEnvelope by remember { mutableStateOf<SubjectEnvelope?>(null) }
+                    var activeSubjectPath by remember { mutableStateOf<String?>(null) }
                     // «حسب السنوات»: the open subject's years envelope
                     // and the path it was loaded from (so a stale
                     // envelope of a previous subject is never shown).
@@ -597,10 +598,9 @@ class MainActivity : ComponentActivity() {
                             // لويدجت «تابع» الزجاجي —
                             // أُزيل مع إلغاء الزجاج
                             // نهائيًا (1.2.55).
-                            coroutineScope.launch {
-                                activeSubjectEnvelope = viewModel.getSubjectEnvelope(path)
-                                viewModel.openSubject(path, name)
-                            }
+                            activeSubjectPath = path
+                            activeSubjectEnvelope = null
+                            viewModel.openSubject(path, name)
                         },
                         onBankSectionChange = { bankSection = it }
                     )
@@ -609,11 +609,12 @@ class MainActivity : ComponentActivity() {
                         downloadedSections = downloadedSections,
                         coroutineScope = coroutineScope,
                         activeSubjectEnvelope = activeSubjectEnvelope,
+                        activeSubjectPath = activeSubjectPath,
                         activeYearsEnvelope = activeYearsEnvelope,
                         activeYearsPath = activeYearsPath
                     )
                     val detailHostActions = DetailHostActions(
-                        onSubjectEnvelope = { activeSubjectEnvelope = it },
+                        onSubjectEnvelope = { path, envelope -> activeSubjectPath = path; activeSubjectEnvelope = envelope },
                         onYearsEnvelope = { activeYearsEnvelope = it },
                         onYearsPath = { activeYearsPath = it },
                         onOpenTips = { subjectName ->

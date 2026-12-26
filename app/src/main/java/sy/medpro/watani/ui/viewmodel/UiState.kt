@@ -19,6 +19,8 @@ data class UiState(
      * تقدّم حيّ (منجز/الكل) يظهر على الزر نفسه، ورسالة نتيجة
      * واحدة عند الانتهاء. */
     val downloadAll: DownloadAllState = DownloadAllState(),
+    val groupDownloads: Map<String, GroupDownloadState> = emptyMap(),
+    val pausedPaths: Set<String> = emptySet(),
     /** تنبيهات أسئلة جديدة وصلت لملفات محمّلة سابقاً، معلّقة
      * حتى يراها الطالب ويغلقها بنفسه (محفوظة على الجهاز). */
     val courseUpdateNotices: List<sy.medpro.watani.data.CourseUpdateNotice> = emptyList(),
@@ -69,6 +71,7 @@ data class UiState(
      * index was built for these bytes, or between subjects
      * ([openSubject] clears it). */
     val subjectIndex: sy.medpro.watani.data.SubjectIndexEntry? = null,
+    val subjectIndexPath: String? = null,
     val screenState: ScreenState = ScreenState.Home
 )
 
@@ -77,7 +80,21 @@ data class UiState(
  * من كم، ورسالة النتيجة التي تُعرض مرة واحدة. */
 data class DownloadAllState(
     val running: Boolean = false,
+    val paused: Boolean = false,
     val done: Int = 0,
     val total: Int = 0,
+    val doneBytes: Long = 0L,
+    val totalBytes: Long = 0L,
+    val message: String? = null
+)
+
+/** حالة زر قسم/جامعة واحد: عدّاد ملفات وبايتات حقيقي. */
+data class GroupDownloadState(
+    val running: Boolean = false,
+    val paused: Boolean = false,
+    val doneFiles: Int = 0,
+    val totalFiles: Int = 0,
+    val doneBytes: Long = 0L,
+    val totalBytes: Long = 0L,
     val message: String? = null
 )

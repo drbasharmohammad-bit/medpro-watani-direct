@@ -77,37 +77,37 @@ UniversitySubjectsScreen(
             downloadedSections = state.downloadedSections,
             downloadingPaths = state.uiState.downloadingPaths,
             downloadingProgress = state.uiState.downloadingProgress,
-            bundleProgressByPath = state.uiState.bundleProgressByPath
+            bundleProgressByPath = state.uiState.bundleProgressByPath,
+            pausedPaths = state.uiState.pausedPaths,
+            groupDownloads = state.uiState.groupDownloads
         )
     ),
     onDownloadSection = { path, entry -> viewModel.downloadSection(path, entry) },
     onOpenSubject = { path, name ->
-        state.coroutineScope.launch {
-            actions.onSubjectEnvelope(viewModel.getSubjectEnvelope(path))
-            // «حسب السنوات»: warm the years
-            // envelope of the same subject
-            // alongside its subject envelope.
-            val twin = sy.medpro.watani.data.yearsPathFor(path)
-                ?.takeIf { state.uiState.files.containsKey(it) }
-            actions.onYearsEnvelope(twin?.let { viewModel.getYearsEnvelope(it) })
-            actions.onYearsPath(twin)
-            viewModel.openSubject(path, name)
-        }
+        actions.onSubjectEnvelope(path, null)
+        val twin = sy.medpro.watani.data.yearsPathFor(path)
+            ?.takeIf { state.uiState.files.containsKey(it) }
+        actions.onYearsEnvelope(null)
+        actions.onYearsPath(twin)
+        viewModel.openSubject(path, name)
     },
     // 1.2.78: years-only subject — no subject shard exists, so the
     // subject envelope is cleared (never warmed from the years
     // file) and the years envelope IS the content; the screen
     // opens straight into the years view.
     onOpenYearsSubject = { path, name ->
-        state.coroutineScope.launch {
-            actions.onSubjectEnvelope(null)
-            actions.onYearsEnvelope(viewModel.getYearsEnvelope(path))
-            actions.onYearsPath(path)
-            viewModel.openSubject(path, name, startInYears = true)
-        }
+        actions.onSubjectEnvelope(path, null)
+        actions.onYearsEnvelope(null)
+        actions.onYearsPath(path)
+        viewModel.openSubject(path, name, startInYears = true)
     },
     onBack = { viewModel.goBack() },
-    onBankSectionsShown = { viewModel.refreshInstalledBanksInBackground() }
+    onBankSectionsShown = { viewModel.refreshInstalledBanksInBackground() },
+    onDownloadGroup = { key, label -> viewModel.downloadGroup(key, label) },
+    onPauseGroup = { viewModel.pauseGroup(it) },
+    onCancelGroup = { viewModel.cancelGroup(it) },
+    onPauseSection = { viewModel.pauseSectionDownload(it) },
+    onCancelSection = { viewModel.cancelSectionDownload(it) }
 )
 }
 

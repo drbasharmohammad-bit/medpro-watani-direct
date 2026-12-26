@@ -188,7 +188,14 @@ fun HomeScreen(
     // as the student left it; requestTab still presets it on an
     // explicit UNIVERSITIES/UWORLD tab entry.
     bankSection: BankSection,
-    onBankSectionChange: (BankSection) -> Unit
+    onBankSectionChange: (BankSection) -> Unit,
+    pausedPaths: Set<String> = emptySet(),
+    groupDownloads: Map<String, sy.medpro.watani.ui.viewmodel.GroupDownloadState> = emptyMap(),
+    onDownloadGroup: (String, String) -> Unit = { _, _ -> },
+    onPauseGroup: (String) -> Unit = {},
+    onCancelGroup: (String) -> Unit = {},
+    onPauseSection: (String) -> Unit = {},
+    onCancelSection: (String) -> Unit = {}
 ) {
     // Bank auto-update (build 1.2.21): showing a question-bank tab runs
     // the same silent stale-check the self-loading pack screens use —
@@ -202,7 +209,9 @@ fun HomeScreen(
         downloadedSections = downloadedSections,
         downloadingPaths = downloadingPaths,
         downloadingProgress = downloadingProgress,
-        bundleProgressByPath = bundleProgressByPath
+        bundleProgressByPath = bundleProgressByPath,
+        pausedPaths = pausedPaths,
+        groupDownloads = groupDownloads
     )
     val state = HomeScreenState(
         manifest = HomeManifestState(
@@ -225,7 +234,12 @@ fun HomeScreen(
             onDownloadSection = onDownloadSection,
             onBankSectionsShown = onBankSectionsShown,
             onRetryExplanations = onRetryExplanations,
-            onRetryUworldMedia = onRetryUworldMedia
+            onRetryUworldMedia = onRetryUworldMedia,
+            onDownloadGroup = onDownloadGroup,
+            onPauseGroup = onPauseGroup,
+            onCancelGroup = onCancelGroup,
+            onPauseSection = onPauseSection,
+            onCancelSection = onCancelSection
         ),
         casesList = casesList,
         bankSection = bankSection
@@ -265,12 +279,14 @@ fun SectionCard(
 internal fun SectionCardContent(
     state: SectionCardState,
     onDownloadClick: () -> Unit,
-    onOpenClick: () -> Unit
+    onOpenClick: () -> Unit,
+    onPauseClick: () -> Unit = {},
+    onCancelClick: () -> Unit = {}
 ) {
     // Approved identity (models 01/02): clean white LibCard, no
     // coloured border; the meta line shows the question count and
     // the download state only — the raw size line is gone for good.
-    LibCard(modifier = Modifier.fillMaxWidth()) {
+    LibCard(modifier = Modifier.fillMaxWidth(), onClick = onOpenClick) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -327,7 +343,9 @@ internal fun SectionCardContent(
                 SectionCardAction(
                     download = state.download,
                     onDownloadClick = onDownloadClick,
-                    onOpenClick = onOpenClick
+                    onOpenClick = onOpenClick,
+                    onPauseClick = onPauseClick,
+                    onCancelClick = onCancelClick
                 )
             }
         }
@@ -436,7 +454,12 @@ fun UniversitySubjectsScreen(
     // IS the years file; see TopicSelection startInYears).
     onOpenYearsSubject: (String, String) -> Unit,
     onBack: () -> Unit,
-    onBankSectionsShown: () -> Unit = {}
+    onBankSectionsShown: () -> Unit = {},
+    onDownloadGroup: (String, String) -> Unit = { _, _ -> },
+    onPauseGroup: (String) -> Unit = {},
+    onCancelGroup: (String) -> Unit = {},
+    onPauseSection: (String) -> Unit = {},
+    onCancelSection: (String) -> Unit = {}
 ) {
     val universityName = state.universityName
     val universityKey = state.universityKey
@@ -479,9 +502,22 @@ fun UniversitySubjectsScreen(
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+                GroupDownloadButton(
+                    groupKey = "uni:$universityKey",
+                    label = universityName,
+                    files = files,
+                    downloadedSections = state.downloads.downloadedSections,
+                    state = state.downloads.groupDownloads["uni:$universityKey"],
+                    onDownloadGroup = onDownloadGroup,
+                    onPauseGroup = onPauseGroup,
+                    onCancelGroup = onCancelGroup
+                )
             }
-            universitySubjectItems(state, univFiles, yearsOnlyFiles, onDownloadSection, onOpenSubject, onOpenYearsSubject)
+            universitySubjectItems(
+                state, univFiles, yearsOnlyFiles, onDownloadSection,
+                onOpenSubject, onOpenYearsSubject, onPauseSection, onCancelSection
+            )
         }
     }
 }

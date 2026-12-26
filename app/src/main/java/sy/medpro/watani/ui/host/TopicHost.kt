@@ -71,6 +71,14 @@ LaunchedEffect(yearsPath, isDownloaded) {
 // the screen kept showing the download prompt
 // forever and the download looked broken.
 LaunchedEffect(screen.path, isDownloaded) {
+    if (!isDownloaded) {
+        val entry = state.uiState.files[screen.path]
+        if (entry != null && screen.path !in state.uiState.downloadingPaths &&
+            screen.path !in state.uiState.pausedPaths
+        ) {
+            viewModel.downloadSection(screen.path, entry)
+        }
+    }
     // 1.2.78: a years-only subject has no subject shard — no index
     // and no subject envelope exist for its path, so neither is
     // loaded (the years envelope above is its only content).
@@ -82,8 +90,10 @@ LaunchedEffect(screen.path, isDownloaded) {
         // the index for the next entry, and the explanation
         // prefetch warms the envelope in the background anyway).
         val index = viewModel.loadSubjectIndex(screen.path)
-        if (index == null && state.activeSubjectEnvelope == null) {
-            actions.onSubjectEnvelope(viewModel.getSubjectEnvelope(screen.path))
+        if (index == null &&
+            (state.activeSubjectEnvelope == null || state.activeSubjectPath != screen.path)
+        ) {
+            actions.onSubjectEnvelope(screen.path, viewModel.getSubjectEnvelope(screen.path))
         }
     }
 }
@@ -121,10 +131,8 @@ private fun topicCallbacks(
             }
         },
         onOpenEnglish = { enPath ->
-            state.coroutineScope.launch {
-                actions.onSubjectEnvelope(viewModel.getSubjectEnvelope(enPath))
-                viewModel.openSubject(enPath, screen.subjectName)
-            }
+            actions.onSubjectEnvelope(enPath, null)
+            viewModel.openSubject(enPath, screen.subjectName)
         },
         onOpenTips = topicTipsCallback(screen, actions)
     )
@@ -147,10 +155,10 @@ internal fun TopicSelectionContent(
     } else null
 TopicSelectionScreen(
     subjectName = screen.subjectName,
-    subjectEnvelope = state.activeSubjectEnvelope,
+    subjectEnvelope = state.activeSubjectEnvelope.takeIf { state.activeSubjectPath == screen.path },
     // 1.2.77 (lag fix 1): the lightweight topic index renders the
     // list instantly when the full envelope has not been parsed.
-    subjectIndex = state.uiState.subjectIndex,
+    subjectIndex = state.uiState.subjectIndex.takeIf { state.uiState.subjectIndexPath == screen.path },
     downloaded = isDownloaded,
     isDownloading = state.uiState.downloadingPaths.contains(screen.path),
     downloadProgress = state.uiState.downloadingProgress[screen.path] ?: 0f,
@@ -158,6 +166,26 @@ TopicSelectionScreen(
         state.uiState.files[screen.path]?.let { entry ->
             viewModel.downloadSection(screen.path, entry)
         }
+    },
+    downloadError = state.uiState.downloadError,
+    isPaused = screen.path in state.uiState.pausedPaths,
+    onPauseClick = { viewModel.pauseSectionDownload(screen.path) },
+    onCancelClick = { viewModel.cancelSectionDownload(screen.path) },
+    onRetryOpen = {
+        state.coroutineScope.launch {
+            val index = viewModel.loadSubjectIndex(screen.path)
+            if (index == null) {
+                actions.onSubjectEnvelope(screen.path, viewModel.getSubjectEnvelope(screen.path))
+            }
+            if (yearsPath != null) {
+                actions.onYearsEnvelope(viewModel.getYearsEnvelope(yearsPath))
+                actions.onYearsPath(yearsPath)
+            }
+        }
+    },
+    onRedownloadClick = {
+        actions.onSubjectEnvelope(screen.path, null)
+        viewModel.redownloadSubjectFromScratch(screen.path)
     },
     onTopicClick = { topicName ->
         viewModel.openTopicQuiz(screen.path, topicName)

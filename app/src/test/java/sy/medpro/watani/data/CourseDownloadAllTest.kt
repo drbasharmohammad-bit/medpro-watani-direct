@@ -62,7 +62,7 @@ class CourseDownloadAllTest {
     }
 
     @Test
-    fun noticesOnlyForCountIncreaseOnDownloadedCourseFiles() {
+    fun noticesForCountIncreaseAndHashCorrectionOnDownloadedFiles() {
         val files = mapOf(
             "dawrat_jami3at/damascus/أذنية.json" to entry(230),
             "dawrat_jami3at/damascus_years/أذنية.json" to entry(230),
@@ -72,14 +72,18 @@ class CourseDownloadAllTest {
         val onDevice = listOf(
             downloaded("dawrat_jami3at/damascus/أذنية.json", 200),
             downloaded("dawrat_jami3at/damascus_years/أذنية.json", 200),
-            // تصحيح بنفس العدد: لا تنبيه أسئلة جديدة.
+            // تصحيح بنفس العدد وتغيّر البصمة: تنبيه تحديث.
             downloaded("questions/القلبية.json", 100, hash = "old")
             // الجلدية غير محمّلة: لا تنبيه.
         )
         val notices = detectCourseUpdateNotices(files, onDevice)
-        assertEquals(1, notices.size)
-        assertEquals("أذنية — جامعة دمشق", notices[0].displayName)
-        assertEquals(30, notices[0].addedCount)
+        assertEquals(2, notices.size)
+        val ent = notices.first { it.path == "dawrat_jami3at/damascus/أذنية.json" }
+        assertEquals("أذنية — جامعة دمشق", ent.displayName)
+        assertEquals(30, ent.addedCount)
+        val cardio = notices.first { it.path == "questions/القلبية.json" }
+        assertEquals(0, cardio.addedCount)
+        assertTrue(cardio.changedOnly)
     }
 
     @Test

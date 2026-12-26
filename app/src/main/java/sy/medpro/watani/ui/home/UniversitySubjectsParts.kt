@@ -31,7 +31,9 @@ internal fun LazyListScope.universitySubjectItems(
     yearsOnlyFiles: Map<String, ManifestFileEntry>,
     onDownloadSection: (String, ManifestFileEntry) -> Unit,
     onOpenSubject: (String, String) -> Unit,
-    onOpenYearsSubject: (String, String) -> Unit
+    onOpenYearsSubject: (String, String) -> Unit,
+    onPauseSection: (String) -> Unit = {},
+    onCancelSection: (String) -> Unit = {}
 ) {
     // 1.2.75: a university with no subjects in the manifest yet
     // (the private university, until its first files are uploaded
@@ -66,13 +68,16 @@ internal fun LazyListScope.universitySubjectItems(
                     isDownloaded = isDownloaded,
                     isDownloading = isDownloading,
                     downloadProgress = downloadingProgress[path],
+                    isPaused = state.downloads.pausedPaths.contains(path),
                     bundleProgressText = bundleProgressByPath[path]?.let {
                         sy.medpro.watani.data.bundlePhaseText(it)
                     }
                 )
             ),
             onDownloadClick = { onDownloadSection(path, entry) },
-            onOpenClick = { onOpenSubject(path, subjectName) }
+            onOpenClick = { onOpenSubject(path, subjectName) },
+            onPauseClick = { onPauseSection(path) },
+            onCancelClick = { onCancelSection(path) }
         )
     }
     // 1.2.78: years-only subjects — no parent shard, so no pair
@@ -96,13 +101,16 @@ internal fun LazyListScope.universitySubjectItems(
                     isDownloaded = isDownloaded,
                     isDownloading = isDownloading,
                     downloadProgress = downloadingProgress[path],
+                    isPaused = state.downloads.pausedPaths.contains(path),
                     bundleProgressText = bundleProgressByPath[path]?.let {
                         sy.medpro.watani.data.bundlePhaseText(it)
                     }
                 )
             ),
             onDownloadClick = { onDownloadSection(path, entry) },
-            onOpenClick = { onOpenYearsSubject(path, subjectName) }
+            onOpenClick = { onOpenYearsSubject(path, subjectName) },
+            onPauseClick = { onPauseSection(path) },
+            onCancelClick = { onCancelSection(path) }
         )
     }
 }

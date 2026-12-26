@@ -67,6 +67,9 @@ internal class SectionScan {
     var topArrayAllObjects: Boolean = true
     var declaredCount: Int? = null
     var declaredTotal: Int? = null
+    var subjectName: String? = null
+    val indexTopics: MutableList<SubjectIndexTopic> = mutableListOf()
+    val indexSessions: MutableList<SubjectIndexSession> = mutableListOf()
     val maps: SectionScanMaps = SectionScanMaps()
 
     // Delegating views of [maps], so the existing readers keep
@@ -107,6 +110,11 @@ private fun scanTopObject(reader: JsonReader, scan: SectionScan) {
         when (val name = reader.nextName()) {
             STREAM_COUNT_FIELD -> readDeclaredCount(reader, scan, false)
             STREAM_TOTAL_FIELD -> readDeclaredCount(reader, scan, true)
+            "subject_name" -> if (reader.peek() == Token.STRING) {
+                scan.subjectName = reader.nextString()
+            } else {
+                reader.skipValue()
+            }
             else -> when (reader.peek()) {
                 Token.BEGIN_ARRAY -> scanArrayField(reader, name, scan)
                 Token.BEGIN_OBJECT -> scanObjectField(reader, name, scan)
@@ -165,13 +173,35 @@ private fun scanArrayField(reader: JsonReader, field: String, scan: SectionScan)
 /** One object element of an array field: sums its nested
  * `questions` array (if any) and its `count` int (if any). */
 private fun scanArrayElementObject(reader: JsonReader, field: String, scan: SectionScan) {
+    var elName: String? = null
+    var elId: String? = null
+    var elYear: Any? = null
+    var elQuestions = 0
+    var elDeclared = 0
     reader.beginObject()
     while (reader.hasNext()) {
         when (val name = reader.nextName()) {
+            "name" -> if (reader.peek() == Token.STRING) elName = reader.nextString() else reader.skipValue()
+            "id" -> when (reader.peek()) {
+                Token.STRING -> elId = reader.nextString()
+                Token.NUMBER -> elId = reader.nextLong().toString()
+                else -> reader.skipValue()
+            }
+            "year" -> when (reader.peek()) {
+                Token.NUMBER -> elYear = reader.nextInt()
+                Token.STRING -> elYear = reader.nextString()
+                else -> reader.skipValue()
+            }
+            "questionCount" -> if (reader.peek() == Token.NUMBER) {
+                elDeclared = reader.nextInt()
+            } else {
+                reader.skipValue()
+            }
             STREAM_QUESTIONS_FIELD -> if (reader.peek() == Token.BEGIN_ARRAY) {
                 val key = "$field.$STREAM_QUESTIONS_FIELD"
                 val sum = scan.nestedArraySums[key] ?: 0
-                scan.nestedArraySums[key] = sum + countArrayElements(reader)
+                elQuestions = countArrayElements(reader)
+                scan.nestedArraySums[key] = sum + elQuestions
             } else {
                 reader.skipValue()
             }
@@ -186,6 +216,12 @@ private fun scanArrayElementObject(reader: JsonReader, field: String, scan: Sect
         }
     }
     reader.endObject()
+    when (field) {
+        STREAM_TOPICS_FIELD -> scan.indexTopics += SubjectIndexTopic(elName, elQuestions)
+        STREAM_SESSIONS_FIELD -> scan.indexSessions += SubjectIndexSession(
+            elId, elName, elYear, if (elQuestions > 0) elQuestions else elDeclared
+        )
+    }
 }
 
 /** A top-level object (map) field: its entry count goes to

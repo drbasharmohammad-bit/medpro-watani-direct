@@ -161,6 +161,8 @@ class WataniPackRepository internal constructor(
                 this@WataniPackRepository.persistSubjectIndex(path, registryHash, parsed)
             }
             parsed
+        } catch (e: OutOfMemoryError) {
+            null
         } catch (e: Exception) {
             null
         }

@@ -39,7 +39,7 @@ object SectionDownloadRetryPolicy {
      * total). Bounded on purpose: a section that cannot land in
      * four resumed attempts hands control back to the student via
      * the existing error + manual retry, never loops forever. */
-    const val MAX_RETRIES: Int = 3
+    const val MAX_RETRIES: Int = 6
 
     private const val FIRST_BACKOFF_MS: Long = 2_000L
     private const val SECOND_BACKOFF_MS: Long = 5_000L
@@ -52,6 +52,17 @@ object SectionDownloadRetryPolicy {
         1 -> FIRST_BACKOFF_MS
         2 -> SECOND_BACKOFF_MS
         else -> THIRD_BACKOFF_MS
+    }
+
+    const val MAX_RETRY_AFTER_MS: Long = 120_000L
+
+    /** Wait before the next retry, honouring Retry-After. Null
+     * means the server asked for longer than we will wait in
+     * the foreground: surface the failure, never retry early. */
+    fun retryWaitMs(retry: Int, error: Throwable?): Long? {
+        val serverWait = (error as? HttpDownloadException)?.retryAfterMs
+        if (serverWait != null && serverWait > MAX_RETRY_AFTER_MS) return null
+        return maxOf(backoffMs(retry), serverWait ?: 0L)
     }
 
     /** Retryable = transient network weather (I/O drops, timeouts,
@@ -87,10 +98,14 @@ object SectionDownloadRetry {
     suspend fun run(fetch: suspend () -> Result<Unit>): Result<Unit> {
         var retriesUsed = 0
         var outcome: Result<Unit>? = null
+        var lastError: Throwable? = null
+        var lastResult: Result<Unit>? = null
         while (outcome == null) {
             try {
                 val result = fetch()
+                lastResult = result
                 val error = result.exceptionOrNull()
+                lastError = error
                 outcome = when {
                     result.isSuccess -> result
                     error == null -> result
@@ -101,11 +116,20 @@ object SectionDownloadRetry {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
+                lastError = e
+                lastResult = null
                 if (retriesUsed >= SectionDownloadRetryPolicy.MAX_RETRIES) throw e
             }
             if (outcome == null) {
                 retriesUsed++
-                delay(SectionDownloadRetryPolicy.backoffMs(retriesUsed))
+                val wait = SectionDownloadRetryPolicy.retryWaitMs(retriesUsed, lastError)
+                if (wait == null) {
+                    outcome = lastResult ?: Result.failure(
+                        lastError ?: Exception("الخادم مشغول — حاول بعد قليل.")
+                    )
+                } else {
+                    delay(wait)
+                }
             }
         }
         return outcome

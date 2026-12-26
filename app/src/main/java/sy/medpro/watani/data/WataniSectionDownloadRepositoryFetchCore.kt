@@ -52,10 +52,11 @@ internal suspend fun WataniSectionDownloadRepository.fetchToTempResumable(
         }
         if (result == null) {
             attempt++
-            if (attempt > SectionDownloadRetryPolicy.MAX_RETRIES) {
+            val wait = SectionDownloadRetryPolicy.retryWaitMs(attempt, lastError)
+            if (attempt > SectionDownloadRetryPolicy.MAX_RETRIES || wait == null) {
                 result = Result.failure(lastError ?: Exception("تعذر إكمال التحميل"))
             } else {
-                delay(SectionDownloadRetryPolicy.backoffMs(attempt))
+                delay(wait)
             }
         }
     }
