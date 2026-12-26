@@ -440,6 +440,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var fullDawraLoadRunning = false
 
+    /** A load was requested while one was already running: the
+     * running load captured the downloaded set as it was when it
+     * started, so a section that finished downloading during it
+     * would join the tables only on the next screen entry (or
+     * app restart). The request is remembered and replayed when
+     * the running load settles; the signature check then skips
+     * the rebuild when nothing actually changed. */
+    private var fullDawraLoadPending = false
+
     /** Fingerprint (path→registry hash) of the downloaded set the
      * current fullDawraInputs were built from (1.2.27). */
     private var fullDawraInputsSignature: Map<String, String> = emptyMap()
@@ -498,7 +507,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * detail opens and whenever the downloaded set changes while
      * they are shown, so a subject downloaded from the coverage list
      * joins the assembly immediately. A second call while a load is
-     * running is a no-op.
+     * running is remembered and replayed when it settles.
      *
      * 1.2.27: when the downloaded set is unchanged since the last
      * build (same paths, same registry hashes) the rebuild is
@@ -507,7 +516,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * cache with bounded parallelism.
      */
     fun loadFullDawraData() {
-        if (fullDawraLoadRunning) return
+        if (fullDawraLoadRunning) {
+            fullDawraLoadPending = true
+            return
+        }
         // 1.2.32: the signature covers BOTH sources of dawra tables —
         // the questions/ shards and the standalone dawrat_sessions
         // files — so downloading (or refreshing) either one rebuilds.
@@ -578,6 +590,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } finally {
                 fullDawraLoadRunning = false
                 uiStateFlow.update { it.copy(fullDawraLoading = false) }
+                // Replay a request that arrived mid-load (a
+                // download finished while the tables were being
+                // built): the new section joins immediately, in
+                // the same session — no restart, no re-entry.
+                if (fullDawraLoadPending) {
+                    fullDawraLoadPending = false
+                    loadFullDawraData()
+                }
             }
         }
     }

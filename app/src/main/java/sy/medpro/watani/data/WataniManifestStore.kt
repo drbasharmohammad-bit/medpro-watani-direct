@@ -59,8 +59,41 @@ class WataniManifestStore internal constructor(
     // Dispatchers.IO by [init] below; every later mutation still
     // reloads synchronously on its own (background) call path, as
     // before.
-    internal val downloadedSectionsState = MutableStateFlow<List<DownloadedSectionEntity>>(emptyList())
-    val downloadedSectionsFlow: Flow<List<DownloadedSectionEntity>> = downloadedSectionsState.asStateFlow()
+    //
+    // The state itself is PROCESS-WIDE (companion), not per
+    // instance: screens and the pack managers build their own
+    // WataniRepository, and a download finished through one of
+    // those instances used to update only ITS flow — the main
+    // view model's list stayed stale, so the downloaded section
+    // appeared only after closing and reopening the app (owner's
+    // report). One shared flow: every install publishes to every
+    // observer in the same session, whichever instance ran it.
+    internal val downloadedSectionsState: MutableStateFlow<List<DownloadedSectionEntity>>
+        get() = sharedDownloadedSectionsState
+    val downloadedSectionsFlow: Flow<List<DownloadedSectionEntity>> =
+        sharedDownloadedSectionsState.asStateFlow()
+
+    /** Republishes the registry from prefs under the registry
+     * lock: the load and the assignment are one atomic step, so a
+     * slow snapshot can never overwrite a newer install that
+     * landed while it was being read (parallel downloads each
+     * save + reload; without the lock the last ASSIGNMENT could
+     * be the oldest snapshot and a finished section vanished
+     * from the UI until the next app start). */
+    internal fun publishDownloadedSections() {
+        synchronized(registryLock) {
+            downloadedSectionsState.value = loadDownloadedSections()
+        }
+    }
+
+    /** Removes one registry entry and republishes, under the
+     * same lock (the pair-download rollback path). */
+    internal fun removeDownloadedSection(path: String) {
+        synchronized(registryLock) {
+            prefs.edit().remove(path).apply()
+            downloadedSectionsState.value = loadDownloadedSections()
+        }
+    }
 
     internal fun loadDownloadedSections(): List<DownloadedSectionEntity> {
         val allEntries = prefs.all
@@ -86,8 +119,13 @@ class WataniManifestStore internal constructor(
 
     internal fun saveDownloadedSection(entity: DownloadedSectionEntity) {
         val value = "${entity.version}|${entity.hash}|${entity.count}|${entity.downloadedAt}"
-        prefs.edit().putString(entity.sectionPath, value).apply()
-        downloadedSectionsState.value = loadDownloadedSections()
+        // Apply + reload + publish under the registry lock (see
+        // publishDownloadedSections): concurrent installs can
+        // never publish a snapshot that predates another install.
+        synchronized(registryLock) {
+            prefs.edit().putString(entity.sectionPath, value).apply()
+            downloadedSectionsState.value = loadDownloadedSections()
+        }
         // Fresh bytes on disk: any envelope parsed from the previous
         // download of this section is stale (1.2.27 cache).
         host.subjectEnvelopeCache.evict(entity.sectionPath)
@@ -104,7 +142,7 @@ class WataniManifestStore internal constructor(
     /** Reloads the downloaded-sections flow from prefs (after an
      * external wipe, e.g. sign-out or deactivation from another screen). */
     fun refreshDownloadedSections() {
-        downloadedSectionsState.value = loadDownloadedSections()
+        publishDownloadedSections()
         // An external wipe may have removed section files behind
         // the registry's back — never serve a parsed envelope for
         // content whose on-disk state was just reset (1.2.27).
@@ -242,6 +280,19 @@ class WataniManifestStore internal constructor(
     }
 
     companion object {
+        /** The one downloaded-sections registry state for the
+         * whole process (see the property note above): every
+         * WataniRepository instance publishes into and observes
+         * this same flow. */
+        internal val sharedDownloadedSectionsState =
+            MutableStateFlow<List<DownloadedSectionEntity>>(emptyList())
+
+        /** Serializes every registry mutation + republication
+         * (save, remove, refresh, initial load) so the published
+         * snapshot is never older than an install that already
+         * landed. */
+        internal val registryLock = Any()
+
         /** Manifest snapshot reused by refresh checks for 60 s
          * (1.2.43): collapses the burst of manifest fetches that
          * every section open used to fire (one per getter) into at

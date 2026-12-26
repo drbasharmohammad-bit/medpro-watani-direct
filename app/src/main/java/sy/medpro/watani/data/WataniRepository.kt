@@ -109,13 +109,6 @@ class WataniRepository(context: Context) {
     // existing reader untouched.
     internal val downloadedSectionsState get() = manifestStore.downloadedSectionsState
 
-    // The registry prefs live in WataniManifestStore too, but the
-    // twin-download rollback path in WataniRepositorySections.kt
-    // (downloadSectionPairContent) removes the section's entry
-    // directly when no previous entity exists to restore, so the
-    // handle stays on this facade beside the state delegate above.
-    internal val prefs get() = manifestStore.prefs
-
     val downloadedSectionsFlow: Flow<List<DownloadedSectionEntity>>
         get() = manifestStore.downloadedSectionsFlow
 
@@ -128,7 +121,10 @@ class WataniRepository(context: Context) {
     // correctness depends on the registry (the hash-stamped parse
     // caches) join this job first — see getYearsEnvelope.
     internal val registryLoadJob = registryScope.launch {
-        downloadedSectionsState.value = loadDownloadedSections()
+        // Under the registry lock (publishDownloadedSections):
+        // a repository built while a download is landing must
+        // never publish a pre-install snapshot over it.
+        manifestStore.publishDownloadedSections()
     }
 
     // Parsed-envelope cache (1.2.27): getSubjectEnvelope used to

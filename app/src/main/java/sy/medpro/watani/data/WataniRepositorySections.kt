@@ -377,8 +377,9 @@ internal fun WataniRepository.downloadSectionPairContent(
         if (previousSubjectEntity != null) {
             saveDownloadedSection(previousSubjectEntity)
         } else {
-            prefs.edit().remove(path).apply()
-            downloadedSectionsState.value = loadDownloadedSections()
+            // Remove + republish under the registry lock, like
+            // every other registry mutation.
+            manifestStore.removeDownloadedSection(path)
             subjectEnvelopeCache.evict(path)
             yearsEnvelopeCache.evict(path)
         }
