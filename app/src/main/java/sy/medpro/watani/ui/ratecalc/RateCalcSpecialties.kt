@@ -55,7 +55,8 @@ internal fun SpecialtiesTab(
 ) {
     val all = remember(context) { loadSpecialtyLimits(context) }
     val state = remember { SpecialtyUiState() }
-    val mark = RateCalcLogic.parseMark(inputs["spec_mark"] ?: "")
+    val rawMark = RateCalcLogic.parseMark(inputs["spec_mark"] ?: "")
+    val mark = rawMark?.takeIf { it in RATE_MIN..RATE_MAX }
     val results = remember(
         all, mark, state.type, state.year, state.admission,
         state.province, state.sort, state.onlyAvailable, inputs["spec_query"]
@@ -74,29 +75,53 @@ internal fun SpecialtiesTab(
             )
         )
     }
-    Column(modifier = Modifier.fillMaxSize()) {
-        SpecialtyFilters(
-            context = context,
-            inputs = inputs,
-            differential = differential,
-            state = state,
-            provinces = remember(all) { all.map { it.province }.distinct().sorted() }
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "النتائج: ${results.size} من ${all.size} حدًا سابقًا",
-            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = libAccentText()
-        )
-        Spacer(Modifier.height(8.dp))
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(results, key = { "${it.type}|${it.year}|${it.admission}|${it.province}|${it.branch}" }) { item ->
-                SpecialtyCard(item, mark)
-            }
-            item { Spacer(Modifier.height(8.dp)) }
+    // قائمة واحدة قابلة للتمرير: الفلاتر والنتائج معًا، حتى لا
+    // تخنق الفلاترُ النتائجَ لارتفاع صفر في الأفقي أو الشاشات القصيرة.
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            SpecialtyFilters(
+                context = context,
+                inputs = inputs,
+                differential = differential,
+                state = state,
+                provinces = all.map { it.province }.distinct().sorted(),
+                markInvalid = rawMark != null && mark == null
+            )
         }
+        item {
+            Text(
+                "النتائج: ${results.size} من ${all.size} حدًا سابقًا",
+                fontSize = 14.sp, fontWeight = FontWeight.Bold, color = libAccentText()
+            )
+        }
+        if (results.isEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RateHintCard(
+                        "لا نتائج بهذه الفلاتر. جرّب مسح اسم الاختصاص أو إيقاف " +
+                            "«إظهار ما يفتحه معدلي فقط» أو اختيار «الكل»."
+                    )
+                    OutlinedButton(onClick = {
+                        state.type = null
+                        state.year = null
+                        state.admission = null
+                        state.province = null
+                        state.onlyAvailable = false
+                        saveRateInput(context, inputs, "spec_query", "")
+                    }) { Text("مسح الفلاتر") }
+                }
+            }
+        }
+        items(
+            results,
+            key = { "${it.type}|${it.year}|${it.admission}|${it.province}|${it.branch}|${it.minMark}" }
+        ) { item ->
+            SpecialtyCard(item, mark)
+        }
+        item { Spacer(Modifier.height(8.dp)) }
     }
 }
 
@@ -122,7 +147,8 @@ private fun SpecialtyFilters(
     inputs: SnapshotStateMap<String, String>,
     differential: Double?,
     state: SpecialtyUiState,
-    provinces: List<String>
+    provinces: List<String>,
+    markInvalid: Boolean = false
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         RateHintCard(
@@ -144,6 +170,9 @@ private fun SpecialtyFilters(
                 ) { Text("معدلي المحسوب") }
             }
         }
+        if (markInvalid) {
+            RateHintCard("المعدل يجب أن يكون بين 0 و100؛ تُعرض الآن كل الحدود بلا قيد المعدل.")
+        }
         RateNumberField(
             RateFieldArgs(
                 label = "ابحث باسم الاختصاص",
@@ -162,17 +191,12 @@ private fun SpecialtyFilters(
             listOf(null to "الكل", "2026" to "2026", "2025" to "2025", "2024" to "2024", "2023" to "2023", "2022" to "2022"),
             state.year, { state.year = it }
         )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ChipRow(
-                "القبول",
-                listOf(null to "الكل", "عام" to "عام", "موازي" to "موازي"),
-                state.admission, { state.admission = it }
-            )
-            ProvincePicker(state.province, provinces) { state.province = it }
-        }
+        ChipRow(
+            "القبول",
+            listOf(null to "الكل", "عام" to "عام", "موازي" to "موازي"),
+            state.admission, { state.admission = it }
+        )
+        ProvincePicker(state.province, provinces) { state.province = it }
         SpecialtySortRow(state)
     }
 }
@@ -181,6 +205,7 @@ private fun SpecialtyFilters(
 @Composable
 private fun SpecialtySortRow(state: SpecialtyUiState) {
         Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

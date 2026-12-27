@@ -184,14 +184,17 @@ private fun GraduationPresets(context: Context, inputs: SnapshotStateMap<String,
         OutlinedButton(onClick = {
             preset(
                 mapOf(
+                    "grad_five" to "84.8", "grad_prac" to "25",
                     "grad_jan1" to "80", "grad_sd1" to "2",
-                    "grad_jan2" to "90", "grad_sd2" to ""
+                    "grad_jan2" to "90", "grad_sd2" to "",
+                    "grad_may1" to "", "grad_may2" to ""
                 )
             )
         }) { Text("انحراف +2 بالأولى") }
         OutlinedButton(onClick = {
             preset(
                 mapOf(
+                    "grad_five" to "84.8", "grad_prac" to "25",
                     "grad_jan1" to "80", "grad_jan2" to "84",
                     "grad_sd1" to "", "grad_sd2" to "",
                     "grad_may1" to "94", "grad_may2" to "94"

@@ -149,11 +149,18 @@ object RateCalcLogic {
     fun requiredNationalMark(fiveYears: Double, desiredDifferential: Double): Double =
         DOUBLE * desiredDifferential - fiveYears
 
-    /** تحويل إدخال الطالب لرقم: يقبل الفاصلة العربية والنقطة. */
+    /** تحويل إدخال الطالب لرقم: يقبل الفاصلة العربية والنقطة والأرقام العربية. */
     fun parseMark(text: String): Double? {
         val cleaned = text.trim()
-            .replace('٫', '.')
-            .replace(',', '.')
+            .map { c ->
+                when (c) {
+                    in '٠'..'٩' -> '0' + (c - '٠')
+                    in '۰'..'۹' -> '0' + (c - '۰')
+                    '٫', ',' -> '.'
+                    else -> c
+                }
+            }
+            .joinToString("")
             .replace(" ", "")
         return cleaned.takeIf { it.isNotEmpty() }?.toDoubleOrNull()
     }
@@ -209,8 +216,18 @@ object SpecialtySearch {
             }
             .toList()
 
+    /** تطبيع عربي للبحث: همزات وتاء مربوطة وألف مقصورة وتشكيل. */
+    internal fun normalizeArabic(text: String): String =
+        text.lowercase()
+            .replace(Regex("[ً-ٰٟ]"), "")
+            .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
+            .replace('ة', 'ه').replace('ى', 'ي').replace('ؤ', 'و')
+            .replace('ئ', 'ي')
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
     fun filter(all: List<SpecialtyLimit>, filter: SpecialtyFilter): List<SpecialtyLimit> {
-        val query = filter.branchQuery.trim()
+        val query = normalizeArabic(filter.branchQuery)
         val matched = all.filter { item -> matches(item, filter, query) }
         return when (filter.sort) {
             SpecialtySort.HIGHEST_LIMIT -> matched.sortedByDescending { it.minMark }
@@ -232,7 +249,9 @@ object SpecialtySearch {
             filter.province to item.province,
             filter.admission to item.admission
         ).all { (wanted, actual) -> wanted == null || wanted == actual }
-        val queryMatches = query.isEmpty() || item.branch.contains(query)
+        val branch = normalizeArabic(item.branch)
+        val queryMatches = query.isEmpty() ||
+            query.split(' ').all { token -> token.isEmpty() || branch.contains(token) }
         val available = !filter.onlyAvailable ||
             filter.mark == null ||
             item.minMark <= filter.mark

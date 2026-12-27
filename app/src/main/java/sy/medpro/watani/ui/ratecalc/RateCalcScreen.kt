@@ -158,6 +158,23 @@ internal data class RateFieldArgs(
     val numeric: Boolean = true
 )
 
+/** رقم واحد نظيف: أرقام عربية أو إنكليزية، نقطة عشرية واحدة، وسالب بالبداية فقط. */
+internal fun sanitizeNumericInput(text: String): String {
+    val out = StringBuilder()
+    var dotSeen = false
+    text.forEachIndexed { index, c ->
+        when {
+            c.isDigit() || c in '٠'..'٩' || c in '۰'..'۹' -> out.append(c)
+            (c == '.' || c == ',' || c == '٫') && !dotSeen -> {
+                out.append('.')
+                dotSeen = true
+            }
+            c == '-' && index == 0 -> out.append(c)
+        }
+    }
+    return out.toString()
+}
+
 @Composable
 internal fun RateNumberField(
     args: RateFieldArgs,
@@ -167,13 +184,7 @@ internal fun RateNumberField(
     OutlinedTextField(
         value = args.value,
         onValueChange = {
-            onChange(
-                if (args.numeric) {
-                    it.filter { c -> c.isDigit() || c == '.' || c == ',' || c == '٫' || c == '-' }
-                } else {
-                    it
-                }
-            )
+            onChange(if (args.numeric) sanitizeNumericInput(it) else it)
         },
         label = { Text(args.label, fontSize = 13.sp) },
         suffix = { Text(args.maxHint, fontSize = 11.sp, color = libGoldText()) },

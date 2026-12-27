@@ -96,6 +96,29 @@ class RateCalcLogicTest {
     }
 
     @Test
+    fun specialtySearchToleratesArabicVariants() {
+        val all = listOf(
+            SpecialtyLimit("صحة", "2024", "عام", "دمشق", "الأمراض الباطنة القلبية", 84.996),
+            SpecialtyLimit("صحة", "2024", "عام", "طرطوس", "التخدير والإنعاش والعناية المشددة", 72.768),
+            SpecialtyLimit("صحة", "2024", "عام", "طرطوس", "التخدير والإنعاش والعناية المشددة", 66.488)
+        )
+        // ة/ه وهمزة وكلمتان: كلها تجد القلبية
+        for (query in listOf("قلبية", "القلبيه", "امراض قلبية", "الأمراض القلبية")) {
+            val found = SpecialtySearch.filter(
+                all, SpecialtyFilter(mark = 86.850, branchQuery = query)
+            )
+            assertEquals(query, 1, found.size)
+        }
+        // صفّان بنفس المفتاح القديم وحدّين مختلفين يبقيان معًا
+        val dup = SpecialtySearch.filter(
+            all, SpecialtyFilter(mark = 86.850, branchQuery = "تخدير")
+        )
+        assertEquals(2, dup.size)
+        // أرقام عربية بالبحث عن المعدل
+        assertEquals(86.850, RateCalcLogic.parseMark("٨٦٫٨٥٠")!!, 1e-9)
+    }
+
+    @Test
     fun graduationDefaultScenarioMatchesReference() {
         // خمس 84.8، عملي 25، كانون 80/90، أيار 90/90، وزن 85/15
         val r = GraduationCalc.compute(GraduationInput(84.8, 25.0, 80.0, 90.0, null, null, 90.0, 90.0, true))!!

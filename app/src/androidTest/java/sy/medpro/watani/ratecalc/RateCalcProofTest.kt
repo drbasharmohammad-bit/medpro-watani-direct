@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
@@ -62,7 +63,8 @@ class RateCalcProofTest {
         }
         editor.putString("national_mark", "88")
         editor.putString("desired_diff", "87")
-        editor.putString("spec_mark", "85.5")
+        editor.putString("spec_mark", "86.850")
+        editor.putString("spec_query", "قلبية")
         editor.putString("grad_prac", "25")
         editor.putString("grad_jan1", "80")
         editor.putString("grad_jan2", "90")
@@ -74,20 +76,30 @@ class RateCalcProofTest {
             WataniTheme(mode = ThemeMode.LIGHT) { RateCalcScreen(onBack = {}) }
         }
         composeRule.onNodeWithText("السنة التحضيرية").assertIsDisplayed()
+        // تحضيرية: ceil(0.7×84+26)=85 ×5 و88 ×5 ← 86.500
+        composeRule.onNodeWithText("86.500").performScrollTo().assertIsDisplayed()
         shoot("ratecalc_1_years.png")
 
         composeRule.onNodeWithText("الخمس والوطني").performClick()
         composeRule.onNodeWithText("معدل الخمس سنين").assertIsDisplayed()
+        // خمس: (86.5+82.5+84.1+83.7+85.2)/5=84.400، تفاضل مع 88 ← 86.200، مصدقة 85.000
+        composeRule.onNodeWithText("84.400").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("86.200").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("85.000").performScrollTo().assertIsDisplayed()
         shoot("ratecalc_2_five_national.png")
 
         composeRule.onNodeWithText("التخرج والمفاضلة").performScrollTo()
         composeRule.onNodeWithText("التخرج والمفاضلة").performClick()
         composeRule.onNodeWithText("التخرج والمفاضلة الموحدة").assertIsDisplayed()
+        // خمس 84.4، عملي 25، كانون 85، أيار 90 ← تفاضلي أيار 86.649
+        composeRule.onNodeWithText("86.649").performScrollTo().assertIsDisplayed()
         shoot("ratecalc_3_graduation.png")
 
         composeRule.onNodeWithText("العلامة المطلوبة").performScrollTo()
         composeRule.onNodeWithText("العلامة المطلوبة").performClick()
         composeRule.onNodeWithText("كم تحتاج في الوطني؟").assertIsDisplayed()
+        // مرغوب 87 وخمس 84.4 ← مطلوب 89.600
+        composeRule.onNodeWithText("89.600").performScrollTo().assertIsDisplayed()
         shoot("ratecalc_4_required.png")
 
         // The last tab chip sits off-screen in the scrollable chip
@@ -95,6 +107,12 @@ class RateCalcProofTest {
         composeRule.onNodeWithText("الاختصاصات").performScrollTo()
         composeRule.onNodeWithText("الاختصاصات").performClick()
         composeRule.onNodeWithText("ابحث باسم الاختصاص").assertIsDisplayed()
+        // بحث «قلبية» بمعدل 86.850: 79 حدًا يفتحه المعدل من 1417، والبطاقات ظاهرة بعد التمرير
+        composeRule.onNodeWithText("النتائج: 79 من 1417 حدًا سابقًا")
+            .performScrollTo().assertIsDisplayed()
         shoot("ratecalc_5_specialties.png")
+        composeRule.onAllNodesWithText("الأمراض الباطنة القلبية")[0]
+            .performScrollTo().assertIsDisplayed()
+        shoot("ratecalc_6_specialty_cards.png")
     }
 }
