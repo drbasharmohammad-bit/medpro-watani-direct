@@ -88,7 +88,9 @@ internal fun ChromeHost(
     // is replaced by a side NavigationRail (see BottomBarHost) and
     // the top bar hides to save vertical space — both keyed on
     // WIDTH, never on orientation.
-    val expandedNav = isExpandedWidth()
+    // 1.2.109: the rail is a tablet surface; a landscape phone
+    // keeps the full window for content (owner's photo).
+    val expandedNav = sy.medpro.watani.ui.isTablet()
     Scaffold(
         // Girl mode: the Scaffold itself
         // carries the models' pink gradient
@@ -186,7 +188,8 @@ internal fun BottomBarHost(
     onSelectTab: (AppTab) -> Unit
 ) {
     if (state.readerFullscreen) return
-    if (isExpandedWidth()) {
+    if (sy.medpro.watani.ui.isPhoneLandscape()) return
+    if (sy.medpro.watani.ui.isTablet()) {
         BottomBarRail(state, onSelectTab)
         return
     }

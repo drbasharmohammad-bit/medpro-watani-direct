@@ -123,7 +123,13 @@ internal fun QuestionExplanationCards(
         // explanation shows NO explanation card at all — the
         // old generic fallback line («الإجابة المعتمدة موضحة…»)
         // is gone. The card renders only with real text.
-        if (!content.question.explanation.isNullOrBlank()) {
+        // 1.2.109: explanation ONCE. The plain card and the
+        // structured section carry the same explanation text;
+        // rendering both duplicated it on the owner's phone.
+        // Structured wins when present, plain card otherwise.
+        if (!content.question.explanation.isNullOrBlank() &&
+            content.structuredContent == null && layerPresent == null
+        ) {
             QuestionExplanationCard(content.question)
         }
         if (flags.showExplanation) {
@@ -165,13 +171,16 @@ internal fun QuestionZubdaCard(question: QuestionDto) {
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(
-            text = question.zubda ?: "",
-            fontSize = 14.sp,
-            lineHeight = 22.sp,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(14.dp)
-        )
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "الزبدة:",
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = brandInk()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ExplanationParagraphs(question.zubda ?: "")
+        }
     }
 }
 
@@ -199,13 +208,8 @@ internal fun QuestionExplanationCard(question: QuestionDto) {
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = question.explanation ?: "",
-                fontSize = 14.sp,
-                lineHeight = 22.sp,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Spacer(modifier = Modifier.height(10.dp))
+            ExplanationParagraphs(question.explanation ?: "")
         }
     }
 }
@@ -254,4 +258,54 @@ internal fun QuestionExplanationLoadState(
         }
         ExplanationUiState.Absent, ExplanationUiState.Idle -> Unit
     }
+}
+
+/**
+ * 1.2.109: explanation text as separated paragraphs — blank
+ * lines and option markers each start a new paragraph, wide
+ * line height and spacing, never one crowded block.
+ */
+@Composable
+internal fun ExplanationParagraphs(text: String) {
+    val paragraphs = rememberExplanationParagraphs(text)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        paragraphs.forEach { paragraph ->
+            Text(
+                text = paragraph,
+                fontSize = 15.sp,
+                lineHeight = 26.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberExplanationParagraphs(text: String): List<String> =
+    androidx.compose.runtime.remember(text) { explanationParagraphsOf(text) }
+
+/** Pure paragraph splitter (unit-tested): blank-line blocks,
+ * then a new paragraph before each option marker line. */
+internal fun explanationParagraphsOf(text: String): List<String> {
+    val optionStart = Regex(
+        """(?m)^\s*(?:\([أبجدهوزح]\)|[أبجدهوزح][\).:\-]|[A-E][\).:\-])\s"""
+    )
+    return text.replace("\r\n", "\n")
+        .split(Regex("\n\s*\n"))
+        .flatMap { block ->
+            val lines = block.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val out = mutableListOf<String>()
+            var current = StringBuilder()
+            for (line in lines) {
+                if (optionStart.containsMatchIn(line) && current.isNotEmpty()) {
+                    out += current.toString().trim()
+                    current = StringBuilder()
+                }
+                if (current.isNotEmpty()) current.append(' ')
+                current.append(line)
+            }
+            if (current.isNotEmpty()) out += current.toString().trim()
+            out
+        }
+        .filter { it.isNotBlank() }
 }

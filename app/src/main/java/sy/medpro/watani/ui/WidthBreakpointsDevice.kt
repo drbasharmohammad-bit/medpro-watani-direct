@@ -72,3 +72,13 @@ fun isExpandedWidth(): Boolean {
 @Composable
 fun isWideWindow(): Boolean =
     LocalConfiguration.current.screenWidthDp.dp >= WidthBreakpoints.EXPANDED
+
+/** 1.2.109: a phone in landscape (wide but short, not a
+ * tablet). The side navigation rail crushed the question and
+ * explanation content on the owner's phone, so phone landscape
+ * gets no rail and no bottom bar — content takes the window. */
+@Composable
+fun isPhoneLandscape(): Boolean {
+    val config = LocalConfiguration.current
+    return !isTablet() && config.screenWidthDp > config.screenHeightDp
+}

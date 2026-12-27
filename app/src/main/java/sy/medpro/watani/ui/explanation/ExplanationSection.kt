@@ -92,7 +92,7 @@ fun ExplanationSection(content: ExplanationContent?, modifier: Modifier = Modifi
             .padding(top = 12.dp)
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             .border(BorderStroke(1.dp, lineColor()), RoundedCornerShape(12.dp))
-            .padding(14.dp)
+            .padding(18.dp)
     ) {
         // Medium-confidence badge - visible, never silent.
         if (content.isMediumConfidence) {
@@ -102,12 +102,7 @@ fun ExplanationSection(content: ExplanationContent?, modifier: Modifier = Modifi
         // Long summary block.
         val summary = content.summary
         if (!summary.isNullOrBlank()) {
-            Text(
-                text = summary,
-                fontSize = 14.sp,
-                lineHeight = 22.sp,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            sy.medpro.watani.ui.quiz.ExplanationParagraphs(summary)
         }
 
         // Why the correct answer is correct.
@@ -159,25 +154,20 @@ private fun ExplanationBadge() {
 
 @Composable
 private fun ExplanationWhyCorrect(whyCorrect: String) {
-    Spacer(modifier = Modifier.height(10.dp))
+    Spacer(modifier = Modifier.height(16.dp))
     Text(
         text = "لماذا الإجابة الصحيحة صحيحة:",
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
         color = brandInk()
     )
-    Spacer(modifier = Modifier.height(4.dp))
-    Text(
-        text = whyCorrect,
-        fontSize = 14.sp,
-        lineHeight = 22.sp,
-        color = MaterialTheme.colorScheme.onSurface
-    )
+    Spacer(modifier = Modifier.height(8.dp))
+    sy.medpro.watani.ui.quiz.ExplanationParagraphs(whyCorrect)
 }
 
 @Composable
 private fun ExplanationWhyWrong(whyWrong: List<Pair<String, String>>) {
-    Spacer(modifier = Modifier.height(10.dp))
+    Spacer(modifier = Modifier.height(16.dp))
     Text(
         text = "لماذا الخيارات الأخرى غير صحيحة:",
         fontSize = 13.sp,
@@ -185,7 +175,7 @@ private fun ExplanationWhyWrong(whyWrong: List<Pair<String, String>>) {
         color = brandInk()
     )
     Spacer(modifier = Modifier.height(4.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         whyWrong.forEach { pair ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -201,7 +191,7 @@ private fun ExplanationWhyWrong(whyWrong: List<Pair<String, String>>) {
                 Text(
                     text = pair.second,
                     fontSize = 14.sp,
-                    lineHeight = 20.sp,
+                    lineHeight = 25.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
                     modifier = Modifier.weight(1f)
                 )
