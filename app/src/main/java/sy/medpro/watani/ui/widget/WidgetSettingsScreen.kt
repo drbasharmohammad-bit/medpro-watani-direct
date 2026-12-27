@@ -65,8 +65,10 @@ import java.time.LocalDate
 internal const val LANDMARK_GRID_COLUMNS = 3
 /** The widget preview card is wider than tall (2.2:1). */
 private const val WIDGET_PREVIEW_ASPECT_RATIO: Float = 2.2f
-private val RafiqPaperPreview = Color(0xFFF8F2E4)
-private val RafiqPaperInk = Color(0xFF2E201D)
+private const val RAFIQ_PAPER_PREVIEW: Long = 0xFFF8F2E4
+private const val RAFIQ_PAPER_INK: Long = 0xFF2E201D
+private val RafiqPaperPreview = Color(RAFIQ_PAPER_PREVIEW)
+private val RafiqPaperInk = Color(RAFIQ_PAPER_INK)
 
 /**
  * شاشة «إعدادات الويدجت» (بناء 1.2.25 — كما بنموذج الإعدادات
