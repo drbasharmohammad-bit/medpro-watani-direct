@@ -3,6 +3,8 @@ package sy.medpro.watani.data
 import android.content.Context
 import com.squareup.moshi.Moshi
 import java.io.File
+import okio.buffer
+import okio.source
 
 /**
  * مصدر سؤال التحدي اليومي الموحّد (بناء 1.2.30).
@@ -76,49 +78,48 @@ object DailyChallengeSource {
     fun poolSignature(files: List<Triple<String, Long, Long>>): String =
         files.joinToString(";") { (name, length, mtime) -> "$name|$length|$mtime" }
 
-    /** كل أسئلة البنوك المنزّلة الصالحة (مادة ← سؤال) بترتيب الملفات. */
+    /**
+     * 1.2.110 OOM/exit fix: the pool used to decrypt+parse EVERY
+     * downloaded bank and hold all questions in memory — opening
+     * the daily challenge (or the widget quick question) could
+     * OOM-exit the app. Now exactly ONE bank file is chosen
+     * deterministically for the day and stream-parsed; if it is
+     * unreadable the next files are tried one at a time. Screen
+     * and morning notification share this, so they still agree.
+     */
     fun loadPool(context: Context): List<Pair<String, QuestionDto>> {
         val dir = File(context.applicationContext.filesDir, "sections_cache")
         val files = candidateFiles(dir)
+        if (files.isEmpty()) return emptyList()
+        val day = java.time.LocalDate.now().toEpochDay()
         val signature = poolSignature(
             files.map { Triple(it.name, it.length(), it.lastModified()) }
-        )
-        val hit = cachedPoolHit(signature)
-        if (hit != null) return hit
-        val list = files.flatMap { file -> loadFilePool(context, file) }
+        ) + "|day=$day"
+        cachedPoolHit(signature)?.let { return it }
+        val start = ((day % files.size) + files.size).toInt() % files.size
+        var list: List<Pair<String, QuestionDto>> = emptyList()
+        for (offset in files.indices) {
+            list = loadFilePool(context, files[(start + offset) % files.size])
+            if (list.isNotEmpty()) break
+        }
         storeCachedPool(signature, list)
         return list
     }
 
-    /** The cached pool when [signature] still matches the candidate
-     * files' stamps, else null (the caller rebuilds). */
-    private fun cachedPoolHit(signature: String): List<Pair<String, QuestionDto>>? =
-        synchronized(poolLock) {
-            val hit = cachedPool
-            if (hit != null && cachedPoolSignature == signature) hit else null
-        }
-
-    /** Records a freshly built pool under its file-set signature. */
-    private fun storeCachedPool(signature: String, list: List<Pair<String, QuestionDto>>) {
-        synchronized(poolLock) {
-            cachedPool = list
-            cachedPoolSignature = signature
-        }
-    }
-
-    /** N4: one candidate file's valid questions as (subject, question)
-     * pairs; an unreadable/unparseable file contributes nothing. */
+    /** One candidate file's valid questions, stream-parsed. */
     private fun loadFilePool(context: Context, file: File): List<Pair<String, QuestionDto>> {
         return try {
-            val text = SectionCacheCrypto.readText(context, file)
-                ?: error("section cache unreadable")
-            val env = envelopeAdapter.fromJson(text)
-            val subjName = env?.subjectName ?: file.name.substringBefore(".json")
-            val groups = (env?.topics?.map { it.questions.orEmpty() }.orEmpty()) +
-                (env?.sessions?.map { it.questions.orEmpty() }.orEmpty())
+            val env = SectionCacheCrypto.withDecryptedStream(context, file) { input ->
+                envelopeAdapter.fromJson(input.source().buffer())
+            } ?: return emptyList()
+            val subjName = env.subjectName ?: file.name.substringBefore(".json")
+            val groups = (env.topics?.map { it.questions.orEmpty() }.orEmpty()) +
+                (env.sessions?.map { it.questions.orEmpty() }.orEmpty())
             groups.flatten()
                 .filter { !it.text.isNullOrBlank() && !it.options.isNullOrEmpty() }
                 .map { Pair(subjName, it) }
+        } catch (_: OutOfMemoryError) {
+            emptyList()
         } catch (_: Exception) {
             emptyList()
         }

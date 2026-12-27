@@ -3,6 +3,8 @@ package sy.medpro.watani.data
 import android.content.Context
 import sy.medpro.watani.security.ContentEncryption
 import java.io.File
+import java.io.FileInputStream
+import java.io.InputStream
 
 /**
  * Phase-2 hardening (Nov 2026): THE central read/write point for
@@ -96,50 +98,114 @@ object SectionCacheCrypto {
 
     fun readText(context: Context, file: File): String? {
         if (!file.exists()) return null
-        val decrypted = if (file.length() > STREAM_READ_THRESHOLD_BYTES) {
-            // Streaming first; on failure the in-memory path below
-            // also owns the legacy-plaintext decision, so a large
-            // LEGACY file still migrates exactly as before.
-            readTextStreaming(file) ?: ContentEncryption.decryptFileToText(file)
-        } else {
-            ContentEncryption.decryptFileToText(file)
-        }
-        return decrypted ?: readLegacyText(context, file)
-    }
-
-    // Legacy plaintext (pre-hardening cache): accept only real JSON
-    // text that predates this install's encrypted store (SEC-S8
-    // bound), then immediately re-save it encrypted.
-    private fun readLegacyText(context: Context, file: File): String? {
-        val plain = if (isLegacyWindowOpen(file.lastModified(), legacyCutoffMs(context))) {
-            try {
-                file.readText(Charsets.UTF_8)
-            } catch (_: Exception) {
-                null
+        // 1.2.110 OOM fix: never load ciphertext + plaintext bytes +
+        // String together, and never readText() a legacy file whole
+        // (the confirmed 1.2.109 OutOfMemoryError in readLegacyText).
+        // Decrypt streams to a temp file; text is then read in
+        // chunks. Callers parsing JSON should prefer
+        // [withDecryptedStream] so no whole-file String exists at all.
+        return try {
+            withDecryptedStream(context, file) { input ->
+                val out = StringBuilder()
+                val buf = CharArray(8192)
+                input.bufferedReader(Charsets.UTF_8).use { reader ->
+                    while (true) {
+                        val n = reader.read(buf)
+                        if (n < 0) break
+                        out.append(buf, 0, n)
+                    }
+                }
+                out.toString()
             }
-        } else {
+        } catch (_: OutOfMemoryError) {
+            null
+        } catch (_: Exception) {
             null
         }
-        return plain?.takeIf { text ->
-            val trimmed = text.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
-            trimmed.startsWith("{") || trimmed.startsWith("[")
-        }?.also { writeText(file, it) }
     }
 
-    /** 1.2.70 M4b streaming read: decrypts [file] to a temp plaintext
-     * file via the existing streaming GCM path
-     * (ContentEncryption.decryptFile — same key, same IV+tag format),
-     * reads the text from that file, and always deletes the temp.
-     * Returns null on any failure (caller falls back). */
-    private fun readTextStreaming(file: File): String? {
-        val tmp = File(file.parentFile, file.name + ".stream.tmp")
+    /**
+     * Streaming decrypted read (1.2.110): decrypts [file] to a temp
+     * plaintext file with the streaming GCM path (tag verified
+     * before any byte is exposed), hands [block] an [InputStream]
+     * over it, then deletes the temp. A legacy plaintext JSON file
+     * inside the SEC-S8 window is migrated by streaming encryption
+     * first — only its first bytes are peeked, the file is never
+     * loaded into memory. Null when missing/corrupt/not legacy.
+     */
+    fun <T> withDecryptedStream(
+        context: Context,
+        file: File,
+        block: (InputStream) -> T?
+    ): T? {
+        if (!file.exists()) return null
+        decryptToTemp(file)?.let { tmp ->
+            return try {
+                FileInputStream(tmp).use { block(it) }
+            } catch (_: OutOfMemoryError) {
+                null
+            } catch (_: Exception) {
+                null
+            } finally {
+                try { tmp.delete() } catch (_: Exception) { }
+            }
+        }
+        // Decrypt failed: legacy plaintext migration, streaming only.
+        if (!isLegacyWindowOpen(file.lastModified(), legacyCutoffMs(context))) return null
+        if (!looksLikeJsonStart(file)) return null
+        // encryptFile streams plain -> temp ciphertext -> rename over
+        // [file]; source and target being the same path is safe
+        // because the rename happens after the input is closed.
+        if (!ContentEncryption.encryptFile(file, file)) return null
+        val tmp = decryptToTemp(file) ?: return null
         return try {
-            if (!ContentEncryption.decryptFile(file, tmp)) return null
-            tmp.readText(Charsets.UTF_8)
+            FileInputStream(tmp).use { block(it) }
+        } catch (_: OutOfMemoryError) {
+            null
         } catch (_: Exception) {
             null
         } finally {
             try { tmp.delete() } catch (_: Exception) { }
+        }
+    }
+
+    private fun decryptToTemp(file: File): File? {
+        val tmp = File(
+            file.parentFile,
+            file.name + "." + Thread.currentThread().id + ".stream.tmp"
+        )
+        return try {
+            if (ContentEncryption.decryptFile(file, tmp)) tmp else null
+        } catch (_: OutOfMemoryError) {
+            try { tmp.delete() } catch (_: Exception) { }
+            null
+        } catch (_: Exception) {
+            try { tmp.delete() } catch (_: Exception) { }
+            null
+        }
+    }
+
+    /** Peeks only the first bytes: legacy JSON starts with { or [
+     * after an optional BOM/whitespace. Never reads the whole file. */
+    private fun looksLikeJsonStart(file: File): Boolean {
+        return try {
+            FileInputStream(file).use { input ->
+                val head = ByteArray(512)
+                val n = input.read(head)
+                if (n <= 0) return false
+                var i = 0
+                if (n >= 3 && head[0] == 0xEF.toByte() &&
+                    head[1] == 0xBB.toByte() && head[2] == 0xBF.toByte()
+                ) i = 3
+                while (i < n && (head[i] == ' '.code.toByte() ||
+                        head[i] == '\n'.code.toByte() ||
+                        head[i] == '\r'.code.toByte() ||
+                        head[i] == '\t'.code.toByte())
+                ) i++
+                i < n && (head[i] == '{'.code.toByte() || head[i] == '['.code.toByte())
+            }
+        } catch (_: Exception) {
+            false
         }
     }
 }

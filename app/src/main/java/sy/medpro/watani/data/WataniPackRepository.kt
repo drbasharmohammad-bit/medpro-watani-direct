@@ -10,6 +10,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okio.buffer
+import okio.source
 
 /**
  * D16-A (wave 5, CLUSTER5 §4.3 seam (b)): the envelope/pack read
@@ -142,10 +144,15 @@ class WataniPackRepository internal constructor(
             if (registryHash != null) {
                 host.subjectEnvelopeCache.get(path, registryHash)?.let { return@withContext it }
             }
-            val jsonString = host.readSectionText(path) ?: return@withContext null
-            val parsed = moshi.adapter(SubjectEnvelope::class.java).fromJson(jsonString)
-            if (parsed != null && registryHash != null) {
-                host.subjectEnvelopeCache.put(path, registryHash, jsonString.length, parsed)
+            // 1.2.110: stream-parse, no whole-file String (OOM fix).
+            val parsed = host.withSectionStream(path) { input ->
+                moshi.adapter(SubjectEnvelope::class.java)
+                    .fromJson(input.source().buffer())
+            } ?: return@withContext null
+            if (registryHash != null) {
+                host.subjectEnvelopeCache.put(
+                    path, registryHash, host.getSectionFile(path).length().toInt(), parsed
+                )
                 // Build the light session-count index from the same
                 // parse (1.2.48, performance item 3), so the «دورة
                 // كاملة» list never has to parse this body again
@@ -187,14 +194,18 @@ class WataniPackRepository internal constructor(
                 if (registryHash != null) {
                     dawraRecordsCache.get(path, registryHash)?.let { return@withContext it }
                 }
-                val jsonString = host.readSectionText(path) ?: return@withContext null
                 val listType = com.squareup.moshi.Types.newParameterizedType(
                     List::class.java, DawraSessionQuestionDto::class.java
                 )
-                val parsed = moshi.adapter<List<DawraSessionQuestionDto>>(listType)
-                    .fromJson(jsonString)
+                val parsed = host.withSectionStream(path) { input ->
+                    moshi.adapter<List<DawraSessionQuestionDto>>(listType)
+                        .fromJson(input.source().buffer())
+                }
                 if (parsed != null && registryHash != null) {
-                    dawraRecordsCache.put(path, registryHash, jsonString.length, parsed)
+                    dawraRecordsCache.put(
+                        path, registryHash,
+                        host.getSectionFile(path).length().toInt(), parsed
+                    )
                 }
                 parsed
             } catch (e: Exception) {
@@ -233,10 +244,15 @@ class WataniPackRepository internal constructor(
             if (registryHash != null) {
                 host.yearsEnvelopeCache.get(path, registryHash)?.let { return@withContext it }
             }
-            val jsonString = host.readSectionText(path) ?: return@withContext null
-            val parsed = moshi.adapter(YearsEnvelope::class.java).fromJson(jsonString)
+            val parsed = host.withSectionStream(path) { input ->
+                moshi.adapter(YearsEnvelope::class.java)
+                    .fromJson(input.source().buffer())
+            }
             if (parsed != null && registryHash != null) {
-                host.yearsEnvelopeCache.put(path, registryHash, jsonString.length, parsed)
+                host.yearsEnvelopeCache.put(
+                    path, registryHash,
+                    host.getSectionFile(path).length().toInt(), parsed
+                )
             }
             parsed
         } catch (e: Exception) {
@@ -260,7 +276,7 @@ class WataniPackRepository internal constructor(
      * no decrypt and no parse. Null when the file is absent or does
      * not parse — a null is never cached. Semantics are otherwise
      * identical to the pre-1.2.48 direct read+parse getters. */
-    internal suspend fun <T> getCachedPack(path: String, parse: (String) -> T?): T? =
+    internal suspend fun <T> getCachedPack(path: String, parse: (okio.BufferedSource) -> T?): T? =
         withContext(Dispatchers.IO) {
             try {
                 val stamp = packFileStamp(path)
@@ -269,11 +285,12 @@ class WataniPackRepository internal constructor(
                     val hit = WataniRepository.sharedPackEnvelopeCache.get(path, stamp) as? T
                     if (hit != null) return@withContext hit
                 }
-                val text = host.readSectionText(path) ?: return@withContext null
-                val parsed = parse(text) ?: return@withContext null
+                val parsed = host.withSectionStream(path) { input ->
+                    parse(input.source().buffer())
+                } ?: return@withContext null
                 packFileStamp(path)?.let {
                     WataniRepository.sharedPackEnvelopeCache.put(
-                        path, it, text.length, parsed as Any,
+                        path, it, host.getSectionFile(path).length().toInt(), parsed as Any,
                         pinned = path == "cases_de.json" || path == "cases.json"
                     )
                 }
@@ -346,13 +363,14 @@ class WataniPackRepository internal constructor(
     private suspend fun loadConcepts(registryHash: String?): ConceptsEnvelope? =
         withContext(Dispatchers.IO) {
             try {
-                val jsonString = host.readSectionText("concepts.json")
-                    ?: return@withContext null
-                val parsed = moshi.adapter(ConceptsEnvelope::class.java)
-                    .fromJson(jsonString)
-                if (parsed != null && registryHash != null) {
+                val parsed = host.withSectionStream("concepts.json") { input ->
+                    moshi.adapter(ConceptsEnvelope::class.java)
+                        .fromJson(input.source().buffer())
+                } ?: return@withContext null
+                if (registryHash != null) {
                     host.conceptsEnvelopeCache.put(
-                        "concepts.json", registryHash, jsonString.length, parsed
+                        "concepts.json", registryHash,
+                        host.getSectionFile("concepts.json").length().toInt(), parsed
                     )
                     val allUnits = parsed.units.orEmpty()
                     val unitCount = allUnits.count { !it.id.isNullOrBlank() }

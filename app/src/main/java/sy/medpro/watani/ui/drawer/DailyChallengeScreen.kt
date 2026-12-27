@@ -128,16 +128,38 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
         // 1.2.31: the sweep (decrypt + parse of every downloaded
         // bank) ran on the main thread here — opening this screen
         // froze the UI for seconds on a big install. IO now.
-        val list = withContext(Dispatchers.IO) {
+        var list = withContext(Dispatchers.IO) {
             DailyChallengeSource.loadPool(context)
+        }
+        if (list.isEmpty()) {
+            // 1.2.110: no downloaded bank (online-open installs) is
+            // not a dead end — fetch one free national subject
+            // through the normal download system, then reload.
+            list = withContext(Dispatchers.IO) {
+                try {
+                    val repo = sy.medpro.watani.data.WataniRepository(context)
+                    val path = "questions/القلبية.json"
+                    val entry = repo.fetchManifest().getOrNull()?.files?.get(path)
+                    if (entry != null) repo.downloadSection(path, entry)
+                    DailyChallengeSource.loadPool(context)
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            }
         }
         state.allQuestions = list
         state.selectedQuestion = DailyChallengeSource.pickForDay(list, System.currentTimeMillis())
+        state.loading = false
     }
 
     DrawerScreenScaffold(title = "التحدي اليومي", onBack = onBack) { padding ->
         val selected = state.selectedQuestion
-        if (selected == null) {
+        if (state.loading) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.Center
+            ) { CircularProgressIndicator() }
+        } else if (selected == null) {
             DailyChallengeEmpty(modifier = Modifier.padding(padding))
         } else {
             val (subj, q) = selected

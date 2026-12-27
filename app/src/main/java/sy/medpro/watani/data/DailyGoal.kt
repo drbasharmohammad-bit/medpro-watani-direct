@@ -130,7 +130,7 @@ object DailyGoalEngine {
 
     /** Fallback exam date for the widget countdown when neither the
      * student nor the admin panel has set one (doctor's spec). */
-    const val DEFAULT_EXAM_DATE: String = "2026-12-22"
+    const val DEFAULT_EXAM_DATE: String = "2027-01-05"
 
     fun defaultExamTargetMillis(): Long {
         val zone = java.time.ZoneId.systemDefault()
@@ -186,6 +186,12 @@ object DailyGoalEngine {
     fun examTargetOrDefault(context: Context): Long {
         bindVault(context)
         val stats = OfflineStudyVault.statsFlow.value
-        return stats.examDateMillis ?: stats.adminExamDateMillis ?: defaultExamTargetMillis()
+        val now = System.currentTimeMillis()
+        val chosen = stats.examDateMillis ?: stats.adminExamDateMillis
+        // 1.2.110: a past stored date (block 1, 2026-12-22) must not
+        // hide the countdown — fall back to the block-2 default.
+        return if (chosen != null && chosen >= now) chosen
+        else defaultExamTargetMillis().takeIf { it >= now } ?: chosen
+        ?: defaultExamTargetMillis()
     }
 }

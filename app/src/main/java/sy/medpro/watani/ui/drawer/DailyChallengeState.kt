@@ -15,6 +15,7 @@ import sy.medpro.watani.data.QuestionDto
 internal class DailyChallengeState {
     var allQuestions by mutableStateOf<List<Pair<String, QuestionDto>>>(emptyList())
     var selectedQuestion by mutableStateOf<Pair<String, QuestionDto>?>(null)
+    var loading by mutableStateOf(true)
     var selectedOptionIndex by mutableStateOf<Int?>(null)
     var submitted by mutableStateOf(false)
     // «إظهار الشرح» gate for the daily question's embedded explanation

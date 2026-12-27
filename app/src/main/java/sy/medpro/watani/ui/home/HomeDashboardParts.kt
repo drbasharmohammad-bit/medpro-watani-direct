@@ -85,7 +85,14 @@ internal fun ExamCountdownCard() {
     val countdownInk = if (dark) TextOnDark else LibColors.Maroon
     val context = LocalContext.current
     val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
-    val target = stats.examDateMillis ?: stats.adminExamDateMillis
+    // 1.2.110: past stored date (block 1) falls back to the
+    // server/default block-2 date so the countdown reappears.
+    val storedTarget = stats.examDateMillis ?: stats.adminExamDateMillis
+    val target = if (storedTarget != null &&
+        storedTarget >= System.currentTimeMillis()
+    ) storedTarget else sy.medpro.watani.data.DailyGoalEngine
+        .defaultExamTargetMillis()
+        .takeIf { it >= System.currentTimeMillis() } ?: storedTarget
     var showPicker by remember { mutableStateOf(false) }
 
     var now by remember { mutableStateOf(System.currentTimeMillis()) }

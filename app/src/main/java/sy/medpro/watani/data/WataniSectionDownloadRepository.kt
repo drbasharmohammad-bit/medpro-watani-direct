@@ -185,6 +185,13 @@ class WataniSectionDownloadRepository internal constructor(
     internal fun readSectionText(path: String): String? =
         SectionCacheCrypto.readText(context, getSectionFile(path))
 
+    /** 1.2.110 streaming section read: JSON parsers consume the
+     * decrypted stream directly, no whole-file String in memory. */
+    internal fun <T> withSectionStream(
+        path: String,
+        block: (java.io.InputStream) -> T?
+    ): T? = SectionCacheCrypto.withDecryptedStream(context, getSectionFile(path), block)
+
     internal fun writeSectionText(path: String, text: String): Boolean =
         SectionCacheCrypto.writeText(getSectionFile(path), text)
 

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kurmanji (Latin Hawar) UI strings — preparation only, not activated for students. Medical terms stay English/Latin. -->
+<resources>
+    <string name="ui_home">Mal</string>
+    <string name="ui_questions">Pirs</string>
+    <string name="ui_my_mistakes">Şaşiyên min</string>
+    <string name="ui_my_files">Pelên min</string>
+    <string name="ui_daily_challenge">Têkoşîna rojane</string>
+    <string name="ui_quick_question">Pirsa bilez</string>
+    <string name="ui_download_all">Hemûyan daxîne</string>
+    <string name="ui_download_new">Yên nû daxîne</string>
+    <string name="ui_download">Daxîne</string>
+    <string name="ui_settings">Mîheng</string>
+    <string name="ui_profile">Profîl</string>
+    <string name="ui_search">Lêgerîn</string>
+    <string name="ui_back">Vegere</string>
+    <string name="ui_next">Yê din</string>
+    <string name="ui_previous">Yê berê</string>
+    <string name="ui_confirm_answer">Bersivê piştrast bike</string>
+    <string name="ui_correct_answer">Bersiva rast</string>
+    <string name="ui_wrong_answer">Bersiva şaş</string>
+    <string name="ui_show_explanation">Ravekirinê nîşan bide</string>
+    <string name="ui_explanation">Ravekirin</string>
+    <string name="ui_exam_countdown">Jimartina berevajî ya ezmûna neteweyî</string>
+    <string name="ui_exam_date">Dema ezmûnê</string>
+    <string name="ui_days">roj</string>
+    <string name="ui_hours">demjimêr</string>
+    <string name="ui_minutes">xulek</string>
+    <string name="ui_seconds">çirke</string>
+    <string name="ui_start">Dest pê bike</string>
+    <string name="ui_continue">Berdewam bike</string>
+    <string name="ui_cancel">Betal bike</string>
+    <string name="ui_save">Tomar bike</string>
+    <string name="ui_delete">Jê bibe</string>
+    <string name="ui_retry">Dîsa biceribîne</string>
+    <string name="ui_loading">Tê daxistin</string>
+    <string name="ui_no_connection">Têkilî tune ye</string>
+    <string name="ui_subjects">Mijar</string>
+    <string name="ui_topics">Sernav</string>
+    <string name="ui_by_years">Li gorî salan</string>
+    <string name="ui_by_doctors">Li gorî doktoran</string>
+    <string name="ui_results">Encam</string>
+    <string name="ui_calculator">Hesabkera navînî û tercîhê</string>
+    <string name="ui_language">Ziman</string>
+    <string name="ui_welcome">Bi xêr hatî</string>
+</resources>

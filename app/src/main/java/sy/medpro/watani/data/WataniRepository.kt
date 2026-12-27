@@ -448,6 +448,11 @@ class WataniRepository(context: Context) {
 
     internal fun readSectionText(path: String): String? = sectionDownloads.readSectionText(path)
 
+    internal fun <T> withSectionStream(
+        path: String,
+        block: (java.io.InputStream) -> T?
+    ): T? = sectionDownloads.withSectionStream(path, block)
+
     internal fun writeSectionText(path: String, text: String): Boolean =
         sectionDownloads.writeSectionText(path, text)
 
