@@ -161,7 +161,8 @@ internal fun MistakesDeckPane(state: MistakesBankScreenState, padding: PaddingVa
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
         mistakesDeckStatsItem(state, now)
-        mistakesDeckTrainItem(state, context)
+        mistakesBlockChipsItem(state)
+        mistakesDeckTrainItem(state)
         mistakesSubjectChipsItem(state)
         // Tablet 1.2.75: two mistake cards per row at ≥600 dp.
         if (mediumWidth) {
@@ -205,37 +206,66 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.mistakesDeckStatsIte
             colors = CardDefaults.cardColors(containerColor = MaroonPrimary),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                StatColumn("أخطاء نشطة", state.active.size.toString())
-                StatColumn("مستحقة اليوم", state.dueCount(now).toString())
-                StatColumn("أتقنتها", state.mastered.size.toString())
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    StatColumn("أخطائي", state.active.size.toString())
+                    StatColumn("مستحقة اليوم", state.dueCount(now).toString())
+                    StatColumn("أتقنتها", state.mastered.size.toString())
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    "أخطاؤك أنت فقط من كل البنوك، مرتبة بعدد مرات خطئك — بلا نسب حل طلاب.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)
+                )
             }
         }
     }
 }
 
-internal fun androidx.compose.foundation.lazy.LazyListScope.mistakesDeckTrainItem(state: MistakesBankScreenState, context: android.content.Context) {
+internal fun androidx.compose.foundation.lazy.LazyListScope.mistakesDeckTrainItem(state: MistakesBankScreenState) {
     item {
         Button(
-            onClick = {
-                state.startSession(
-                    MistakesBank.sessionQueue(
-                        context = context,
-                        subject = state.subjectFilter
-                    )
-                )
-            },
-            enabled = state.active.isNotEmpty(),
+            onClick = { state.startSession(state.visibleDeck) },
+            enabled = state.visibleDeck.isNotEmpty(),
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
         ) {
             Icon(Icons.Default.PlayArrow, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("درّبني الآن", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text("ابدأ حل أخطائي (${state.visibleDeck.size})", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        }
+    }
+}
+
+internal fun androidx.compose.foundation.lazy.LazyListScope.mistakesBlockChipsItem(state: MistakesBankScreenState) {
+    item {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                FilterChip(
+                    selected = state.blockFilter == null,
+                    onClick = { state.blockFilter = null; state.subjectFilter = null },
+                    label = { Text("الكتلتان (${state.blockCount(null)})", fontSize = 12.sp) }
+                )
+            }
+            item {
+                FilterChip(
+                    selected = state.blockFilter == 1,
+                    onClick = { state.blockFilter = 1; state.subjectFilter = null },
+                    label = { Text("الكتلة الأولى (${state.blockCount(1)})", fontSize = 12.sp) }
+                )
+            }
+            item {
+                FilterChip(
+                    selected = state.blockFilter == 2,
+                    onClick = { state.blockFilter = 2; state.subjectFilter = null },
+                    label = { Text("الكتلة الثانية (${state.blockCount(2)})", fontSize = 12.sp) }
+                )
+            }
         }
     }
 }
@@ -249,7 +279,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.mistakesSubjectChips
                     FilterChip(
                         selected = state.subjectFilter == null,
                         onClick = { state.subjectFilter = null },
-                        label = { Text("الكل (${state.active.size})", fontSize = 12.sp) }
+                        label = { Text("كل المواد (${state.blockScoped.size})", fontSize = 12.sp) }
                     )
                 }
                 items(subjects, key = { it.first }) { (subject, count) ->
@@ -348,13 +378,16 @@ internal fun MistakeDeckCard(state: MistakesBankScreenState, entry: MistakeEntry
                     color = if (MistakesSrs.isDue(entry, now)) errorInk() else brandInk()
                 )
             }
-            if (entry.wrongCount > 1) {
-                Text(
-                    "أخطأت في هذا السؤال ${entry.wrongCount} مرات",
-                    fontSize = 11.sp,
-                    color = errorInk()
-                )
-            }
+            Text(
+                when (entry.wrongCount) {
+                    1 -> "أخطأت فيه مرة"
+                    2 -> "أخطأت فيه مرتين"
+                    else -> "أخطأت فيه ${entry.wrongCount} مرات"
+                },
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = errorInk()
+            )
         }
     }
 }

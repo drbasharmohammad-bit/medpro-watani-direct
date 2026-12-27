@@ -6,10 +6,12 @@ import androidx.compose.runtime.setValue
 import sy.medpro.watani.data.MistakeEntry
 import sy.medpro.watani.data.MistakesBank
 import sy.medpro.watani.data.MistakesSrs
+import sy.medpro.watani.ui.simulator.ExamPoolBuilder
 
 internal class MistakesBankScreenState {
     var entries by mutableStateOf<List<MistakeEntry>>(emptyList())
     var subjectFilter by mutableStateOf<String?>(null)
+    var blockFilter by mutableStateOf<Int?>(null)
     var showMastered by mutableStateOf(false)
     var showClearDialog by mutableStateOf(false)
     var sessionItems by mutableStateOf<List<MistakeEntry>?>(null)
@@ -21,15 +23,38 @@ internal class MistakesBankScreenState {
 
     fun dueCount(now: Long): Int = active.count { MistakesSrs.isDue(it, now) }
 
+    /** أخطاء الطالب نفسه فقط، مصنفة بالكتلة إن عُرفت مادتها. */
+    val blockScoped: List<MistakeEntry>
+        get() = if (blockFilter == null) {
+            active
+        } else {
+            active.filter { ExamPoolBuilder.blockOfSubject(it.subject) == blockFilter }
+        }
+
+    fun blockCount(block: Int?): Int = if (block == null) {
+        active.size
+    } else {
+        active.count { ExamPoolBuilder.blockOfSubject(it.subject) == block }
+    }
+
     val subjects: List<Pair<String, Int>>
-        get() = active.groupBy { it.subject }.entries
+        get() = blockScoped.groupBy { it.subject }.entries
             .map { it.key to it.value.size }
             .sortedByDescending { it.second }
 
     val visibleDeck: List<MistakeEntry>
         get() {
-            val scoped = if (subjectFilter == null) active else active.filter { it.subject == subjectFilter }
-            return scoped.sortedWith(compareBy({ it.dueAt }, { -it.lastWrongAt }))
+            val scoped = if (subjectFilter == null) {
+                blockScoped
+            } else {
+                blockScoped.filter { it.subject == subjectFilter }
+            }
+            // الأكثر خطأً أولاً، ثم المستحق، ثم الأحدث خطأً.
+            return scoped.sortedWith(
+                compareByDescending<MistakeEntry> { it.wrongCount }
+                    .thenBy { it.dueAt }
+                    .thenByDescending { it.lastWrongAt }
+            )
         }
 
     fun startSession(items: List<MistakeEntry>) {

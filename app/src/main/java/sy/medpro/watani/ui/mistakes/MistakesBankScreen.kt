@@ -111,6 +111,7 @@ fun MistakesBankScreen(
                     MistakesBank.clear(context)
                     state.showClearDialog = false
                     state.subjectFilter = null
+                    state.blockFilter = null
                 }) { Text("مسح الكل", color = errorInk(), fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
