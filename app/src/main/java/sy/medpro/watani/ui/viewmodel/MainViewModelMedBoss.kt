@@ -29,14 +29,27 @@ fun MainViewModel.openMedBoss() {
 
 /** Downloads [path] when the manifest carries it and the local
  * copy is missing or stale; returns its text when present. */
-suspend fun MainViewModel.ensureMedBossText(path: String): String? =
+suspend fun MainViewModel.ensureMedBossText(
+    path: String,
+    onProgress: (Float) -> Unit = {}
+): String? =
     withContext(Dispatchers.IO) {
-        val entry = uiStateFlow.value.files[path]
+        // 1.2.110 stuck-section fix: local copy opens immediately;
+        // a missing manifest entry is fetched instead of waiting
+        // forever, the download reports its real progress, and the
+        // whole load is bounded by a timeout with a clear failure.
         val local = repository.readSectionText(path)
-        if (entry != null && (local == null || medBossStale(path))) {
-            repository.downloadSection(path, entry)
+        var entry = uiStateFlow.value.files[path]
+        if (local != null && (entry == null || !medBossStale(path))) {
+            return@withContext local
         }
-        repository.readSectionText(path)
+        if (entry == null) {
+            entry = repository.fetchManifest().getOrNull()?.files?.get(path)
+        }
+        if (entry != null && (local == null || medBossStale(path))) {
+            repository.downloadSection(path, entry, onProgress)
+        }
+        repository.readSectionText(path) ?: local
     }
 
 private fun MainViewModel.medBossStale(path: String): Boolean {
@@ -46,11 +59,17 @@ private fun MainViewModel.medBossStale(path: String): Boolean {
     return !sy.medpro.watani.data.isSectionUpToDate(downloaded, entry)
 }
 
-suspend fun MainViewModel.loadMedBossIndex(): MedBossIndex? =
-    ensureMedBossText(MedBossPack.INDEX_PATH)?.let { parseMedBossIndex(it) }
+suspend fun MainViewModel.loadMedBossIndex(
+    onProgress: (Float) -> Unit = {}
+): MedBossIndex? =
+    kotlinx.coroutines.withTimeoutOrNull(45_000) {
+        ensureMedBossText(MedBossPack.INDEX_PATH, onProgress)
+    }?.let { parseMedBossIndex(it) }
 
 suspend fun MainViewModel.loadMedBossBook(file: String): MedBossBook? =
-    ensureMedBossText(file)?.let { parseMedBossBook(it) }
+    kotlinx.coroutines.withTimeoutOrNull(45_000) {
+        ensureMedBossText(file)
+    }?.let { parseMedBossBook(it) }
 
 /** Offline download of one book: its file plus every content
  * file its topics reference, through the same section download

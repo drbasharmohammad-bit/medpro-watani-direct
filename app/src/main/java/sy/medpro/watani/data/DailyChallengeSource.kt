@@ -106,6 +106,19 @@ object DailyChallengeSource {
         return list
     }
 
+    private fun cachedPoolHit(signature: String): List<Pair<String, QuestionDto>>? =
+        synchronized(poolLock) {
+            val hit = cachedPool
+            if (hit != null && cachedPoolSignature == signature) hit else null
+        }
+
+    private fun storeCachedPool(signature: String, list: List<Pair<String, QuestionDto>>) {
+        synchronized(poolLock) {
+            cachedPool = list
+            cachedPoolSignature = signature
+        }
+    }
+
     /** One candidate file's valid questions, stream-parsed. */
     private fun loadFilePool(context: Context, file: File): List<Pair<String, QuestionDto>> {
         return try {

@@ -154,6 +154,7 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(prefs.getInt("tab", 0)) }
     val scope = rememberCoroutineScope()
     var offlineProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var loadPercent by remember { mutableStateOf<Int?>(null) }
 
     fun savePosition() {
         prefs.edit()
@@ -165,7 +166,9 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     }
 
     LaunchedEffect(Unit) {
-        index = viewModel.loadMedBossIndex()
+        index = viewModel.loadMedBossIndex { p ->
+            loadPercent = (p * 100).toInt().coerceIn(0, 100)
+        }
         loadFailed = index == null
     }
     val series = index?.series?.firstOrNull { it.key == seriesKey }
@@ -215,7 +218,11 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 ) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("جارٍ تجهيز القسم…", fontWeight = FontWeight.Bold)
+                    Text(
+                        loadPercent?.let { "جارٍ تجهيز القسم… $it٪" }
+                            ?: "جارٍ تجهيز القسم…",
+                        fontWeight = FontWeight.Bold
+                    )
                 }
                 index == null -> Column(
                     modifier = Modifier.fillMaxSize(),
@@ -230,7 +237,10 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     Button(onClick = {
                         loadFailed = false
                         scope.launch {
-                            index = viewModel.loadMedBossIndex()
+                            loadPercent = null
+                            index = viewModel.loadMedBossIndex { p ->
+                                loadPercent = (p * 100).toInt().coerceIn(0, 100)
+                            }
                             loadFailed = index == null
                         }
                     }) { Text("إعادة المحاولة") }
