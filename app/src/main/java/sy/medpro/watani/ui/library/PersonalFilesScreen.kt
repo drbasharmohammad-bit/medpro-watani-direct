@@ -41,7 +41,7 @@ import sy.medpro.watani.ui.theme.ThmanyahFontFamily
 import java.io.File
 
 /**
- * «ملفاتي المفتوحة» (1.2.93, owner's order): every personal PDF
+ * «ملفاتي» (1.2.93, owner's order): every personal PDF
  * the student opened through our reader, kept in the side
  * drawer. Files and their dashboard writings live ONLY on this
  * device (personal_pdfs, keyed by fingerprint) — no sync, no
@@ -77,7 +77,7 @@ internal fun PersonalFilesScreen(
         Modifier.fillMaxSize().background(Color(0xFFFBF6EC))
             .statusBarsPadding().navigationBarsPadding()
             .padding(20.dp)
-            .semantics { contentDescription = "ملفاتي المفتوحة" }
+            .semantics { contentDescription = "ملفاتي" }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -92,7 +92,7 @@ internal fun PersonalFilesScreen(
             Spacer(Modifier.padding(horizontal = 6.dp))
             Column {
                 Text(
-                    "ملفاتي المفتوحة",
+                    "ملفاتي",
                     fontFamily = ThmanyahFontFamily, fontSize = 20.sp,
                     fontWeight = FontWeight.Bold, color = MaroonPrimary
                 )

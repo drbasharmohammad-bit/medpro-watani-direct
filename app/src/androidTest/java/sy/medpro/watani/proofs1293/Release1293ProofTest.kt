@@ -323,7 +323,7 @@ class Release1293ProofTest {
                 PersonalFilesScreen(onBack = {})
             }
         }
-        composeRule.onNodeWithText("ملفاتي المفتوحة").assertIsDisplayed()
+        composeRule.onNodeWithText("ملفاتي").assertIsDisplayed()
         composeRule.onNodeWithText("ملخص القلبية — ملفي")
             .assertIsDisplayed()
         shoot("1293_10_personal_files.png")

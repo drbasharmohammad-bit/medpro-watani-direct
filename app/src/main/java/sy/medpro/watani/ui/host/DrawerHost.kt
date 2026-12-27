@@ -312,7 +312,7 @@ private fun DrawerSheetHeader(context: Context) {
 // كلٌّ بندٌ مستقل لحاله أيضاً، ظاهر دائماً أعلى الدرج بلا مجموعة
 // ولا تبويبات، وكل بند يفتح شاشته مباشرة.
 internal val drawerStandaloneItems = listOf(
-    "ملفاتي المفتوحة",
+    "ملفاتي",
     "بطاقات FSRS",
     "أخطائي",
     "المراجعة المتباعدة",
@@ -486,7 +486,7 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "المفضلة" to Icons.Default.Favorite,
     "أسئلتي المحفوظة" to Icons.Default.Bookmark,
     "ملاحظاتي" to Icons.Default.NoteAlt,
-    "ملفاتي المفتوحة" to Icons.Default.FolderOpen,
+    "ملفاتي" to Icons.Default.FolderOpen,
     "سجلّ حالاتي" to Icons.Default.Assignment,
     "زوادة الطالب" to Icons.Default.Lightbulb,
     "مركز الإعلانات" to Icons.Default.Campaign,

@@ -201,7 +201,7 @@ internal object ExternalPdfImporter {
         String(buffer, 0, minOf(read, 5), Charsets.US_ASCII)
             .startsWith("%PDF-")
 
-    /** Saved personal files for the drawer's «ملفاتي المفتوحة»
+    /** Saved personal files for the drawer's «ملفاتي»
      * (1.2.93): newest first, title from its sidecar. Local
      * only — never synced or uploaded. */
     fun listSaved(context: Context): List<ImportedPdf> {
