@@ -39,6 +39,7 @@ internal const val STREAM_SESSIONS_FIELD = "sessions"
 internal const val STREAM_SUBJECTS_FIELD = "subjects"
 internal const val STREAM_SECTIONS_FIELD = "sections"
 internal const val STREAM_YEARS_FIELD = "years"
+internal const val STREAM_BOOKS_FIELD = "books"
 
 /** The six count maps one streaming pass over a section
  * file fills (1.2.75 detekt cure): the maps used to be six
@@ -203,6 +204,14 @@ private fun scanArrayElementObject(reader: JsonReader, field: String, scan: Sect
                 val sum = scan.nestedArraySums[key] ?: 0
                 elQuestions = countArrayElements(reader)
                 scan.nestedArraySums[key] = sum + elQuestions
+            } else {
+                reader.skipValue()
+            }
+            STREAM_BOOKS_FIELD -> if (reader.peek() == Token.BEGIN_ARRAY) {
+                // «ادرس مع MEDBOSS» index: books nested per series.
+                val key = "$field.$STREAM_BOOKS_FIELD"
+                val sum = scan.nestedArraySums[key] ?: 0
+                scan.nestedArraySums[key] = sum + countArrayElements(reader)
             } else {
                 reader.skipValue()
             }

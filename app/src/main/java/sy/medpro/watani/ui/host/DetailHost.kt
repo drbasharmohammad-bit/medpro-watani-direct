@@ -41,6 +41,10 @@ internal fun DetailScreensHost(
             },
             onBack = { viewModel.goBack() }
         )
+        is ScreenState.MedBoss -> sy.medpro.watani.ui.medboss.MedBossScreen(
+            viewModel = viewModel,
+            onBack = { viewModel.goBack() }
+        )
         is ScreenState.FullDawraDetail -> FullDawraDetailHost(screen, viewModel, state)
         is ScreenState.Quiz -> QuizHost(screen, viewModel)
         is ScreenState.ConceptUnit -> {
@@ -85,10 +89,12 @@ UniversitySubjectsScreen(
     onDownloadSection = { path, entry -> viewModel.downloadSection(path, entry) },
     onOpenSubject = { path, name ->
         actions.onSubjectEnvelope(path, null)
-        val twin = sy.medpro.watani.data.yearsPathFor(path)
-            ?.takeIf { state.uiState.files.containsKey(it) }
+        // 1.2.109 fix: do NOT pre-set the years path here —
+        // TopicHost loads the years envelope only when the
+        // active path differs (or the envelope is missing);
+        // pre-setting it in 1.2.106 hid «حسب السنوات».
         actions.onYearsEnvelope(null)
-        actions.onYearsPath(twin)
+        actions.onYearsPath(null)
         viewModel.openSubject(path, name)
     },
     // 1.2.78: years-only subject — no subject shard exists, so the

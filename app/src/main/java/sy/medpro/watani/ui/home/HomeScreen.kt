@@ -174,6 +174,7 @@ fun HomeScreen(
     // «أسئلة هامة جداً من دمشق» (1.2.104): entry card beside
     // «دورة كاملة» at the top of بنك الوطني.
     onOpenDamascusImportant: () -> Unit = {},
+    onOpenMedBoss: () -> Unit = {},
     onOpenUniversity: (String, String) -> Unit,
     onCaseClick: (sy.medpro.watani.data.ClinicalCaseDto) -> Unit,
     onBankSectionsShown: () -> Unit = {},
@@ -227,7 +228,8 @@ fun HomeScreen(
             onOpenUniversity = onOpenUniversity,
             onCaseClick = onCaseClick,
             onOpenFullDawra = onOpenFullDawra,
-            onOpenDamascusImportant = onOpenDamascusImportant
+            onOpenDamascusImportant = onOpenDamascusImportant,
+            onOpenMedBoss = onOpenMedBoss
         ),
         actions = HomeActionCallbacks(
             onRefreshManifest = onRefreshManifest,

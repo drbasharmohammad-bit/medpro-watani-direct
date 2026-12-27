@@ -62,7 +62,15 @@ internal fun TopicSelectionEffects(
     val isDownloaded = flags.isDownloaded
     val yearsPath = flags.yearsPath
 LaunchedEffect(yearsPath, isDownloaded) {
-    if (isDownloaded && yearsPath != null && state.activeYearsPath != yearsPath) {
+    // 1.2.109 fix: «حسب السنوات» vanished from university
+    // subjects in 1.2.106 — DetailHost pre-set activeYearsPath
+    // to the twin before its envelope was loaded, so this
+    // guard read "already loaded" and never fetched it. Load
+    // whenever the envelope itself is missing, not only when
+    // the path differs.
+    if (isDownloaded && yearsPath != null &&
+        (state.activeYearsPath != yearsPath || state.activeYearsEnvelope == null)
+    ) {
         actions.onYearsEnvelope(viewModel.getYearsEnvelope(yearsPath))
         actions.onYearsPath(yearsPath)
     }

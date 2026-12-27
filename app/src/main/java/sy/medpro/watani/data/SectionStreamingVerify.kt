@@ -123,6 +123,7 @@ private fun rootPackFileCountB(family: SectionFamily, path: String, scan: Sectio
         "خطأ في تطابق عدد جولات اقلبها الداخلي", false
     )
     SectionFamily.EXPLANATIONS -> verifyExplanationsFileCount(path, scan)
+    SectionFamily.MEDBOSS -> verifyMedBossFileCount(path, scan)
     else -> null
 }
 
@@ -252,3 +253,19 @@ internal fun verifyLinksMapFileCount(scan: SectionScan, emptyMessage: String): I
 /** The scan-map key for a nested field inside the top-level
  * [field] array (`topics.questions`, `subjects.count`, …). */
 internal fun nestedKey(field: String, inner: String): String = "$field.$inner"
+
+/** «ادرس مع MEDBOSS» streaming count mirror of [medBossFileCount]:
+ * index = books across both series, book = topics, board =
+ * questions. */
+private fun verifyMedBossFileCount(path: String, scan: SectionScan): Int {
+    val actual = when {
+        path == MedBossPack.INDEX_PATH ->
+            scan.nestedArraySums[nestedKey("series", "books")] ?: 0
+        path.startsWith("medboss/board/") -> scan.arraySizes[STREAM_QUESTIONS_FIELD] ?: 0
+        else -> scan.arraySizes[STREAM_TOPICS_FIELD] ?: 0
+    }
+    check(scan.topIsObject && actual > 0) {
+        "ملف قسم MEDBOSS فارغ أو غير صالح — أعد التحميل."
+    }
+    return actual
+}

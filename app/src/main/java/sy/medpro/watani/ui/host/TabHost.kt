@@ -35,6 +35,7 @@ import sy.medpro.watani.LocalGateSession
 import sy.medpro.watani.realGateSession
 import sy.medpro.watani.ui.viewmodel.MainViewModel
 import sy.medpro.watani.ui.viewmodel.openDamascusImportant
+import sy.medpro.watani.ui.viewmodel.openMedBoss
 
 /** Tab dispatch host: the tab body of the MainActivity tab
  * transition, one host per tab (the navigation-host seam). */
@@ -180,6 +181,7 @@ private fun BankHomeHost(
         onOpenSubject = callbacks.onOpenSubject,
         onOpenFullDawra = { viewModel.openFullDawraList() },
         onOpenDamascusImportant = { viewModel.openDamascusImportant() },
+        onOpenMedBoss = { viewModel.openMedBoss() },
         onOpenUniversity = { key, name -> viewModel.openUniversity(key, name) },
         onCaseClick = { caseItem -> viewModel.openCasePlayer(caseItem) },
         onBankSectionsShown = { viewModel.refreshInstalledBanksInBackground() },

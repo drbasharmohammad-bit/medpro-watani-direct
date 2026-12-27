@@ -31,6 +31,7 @@ enum class SectionFamily {
     YEARS,
     SUBJECT,
     EXPLANATIONS,
+    MEDBOSS,
     UNKNOWN
 }
 
@@ -205,6 +206,8 @@ object SectionVerification {
         // through the gateway; this registration is what makes any
         // future manifest-carried arrival work with no APK change.)
         path.startsWith("explanations/") -> SectionFamily.EXPLANATIONS
+        // «ادرس مع MEDBOSS» (1.2.109): server-only section files.
+        path.startsWith("medboss/") -> SectionFamily.MEDBOSS
         path.startsWith("dawrat_sessions/") -> SectionFamily.DAWRA_SESSIONS
         isYearsFilePath(path) -> SectionFamily.YEARS
         path.startsWith("questions/") || path.startsWith("questions_en/") ||
@@ -274,6 +277,7 @@ private fun rootPackCountB(
     SectionFamily.CONCEPTS -> SectionCountExtraChecks.verifyConceptsCount(jsonString, moshi)
     SectionFamily.REVERSE -> SectionCountExtraChecks.verifyReverseCount(jsonString, moshi)
     SectionFamily.EXPLANATIONS -> SectionCountExtraChecks.verifyExplanationsCount(path, jsonString, moshi)
+    SectionFamily.MEDBOSS -> medBossFileCount(path, jsonString)
     else -> null
 }
 

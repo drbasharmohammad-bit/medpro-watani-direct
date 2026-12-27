@@ -102,7 +102,8 @@ data class HomeNavCallbacks(
     val onOpenUniversity: (String, String) -> Unit,
     val onCaseClick: (sy.medpro.watani.data.ClinicalCaseDto) -> Unit,
     val onOpenFullDawra: () -> Unit,
-    val onOpenDamascusImportant: () -> Unit = {}
+    val onOpenDamascusImportant: () -> Unit = {},
+    val onOpenMedBoss: () -> Unit = {}
 )
 
 /** Action callbacks of the home screen. */
@@ -398,6 +399,12 @@ internal fun HomeSectionList(
             // «دورة كاملة», وطني only.
             item {
                 DamascusImportantEntryCard(onClick = state.nav.onOpenDamascusImportant)
+            }
+            // «ادرس مع MEDBOSS» (1.2.109): beside the entries above.
+            item {
+                sy.medpro.watani.ui.medboss.MedBossEntryCard(
+                    onClick = state.nav.onOpenMedBoss
+                )
             }
         }
         item {
