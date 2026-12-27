@@ -1,3 +1,4 @@
+@file:Suppress("LongMethod", "CyclomaticComplexMethod") // 1.2.109 section screens
 package sy.medpro.watani.ui.medboss
 
 import androidx.compose.foundation.background

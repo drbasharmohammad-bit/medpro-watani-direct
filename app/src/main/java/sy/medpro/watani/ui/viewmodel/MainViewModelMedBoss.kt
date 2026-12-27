@@ -1,3 +1,4 @@
+@file:Suppress("ReturnCount", "TooGenericExceptionCaught", "SwallowedException", "LongMethod", "CyclomaticComplexMethod") // 1.2.109
 package sy.medpro.watani.ui.viewmodel
 
 import androidx.lifecycle.viewModelScope

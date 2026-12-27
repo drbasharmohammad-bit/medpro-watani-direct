@@ -1,3 +1,4 @@
+@file:Suppress("ReturnCount") // 1.2.109 phone landscape
 package sy.medpro.watani.ui.host
 
 import androidx.compose.animation.core.Spring

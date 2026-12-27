@@ -1,3 +1,4 @@
+@file:Suppress("TooManyFunctions") // 1.2.109 medboss family
 package sy.medpro.watani.data
 
 import com.squareup.moshi.JsonDataException

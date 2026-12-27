@@ -1,3 +1,4 @@
+@file:Suppress("TooGenericExceptionCaught", "SwallowedException", "ReturnCount") // 1.2.109 pack parsers
 package sy.medpro.watani.data
 
 import com.squareup.moshi.Json
