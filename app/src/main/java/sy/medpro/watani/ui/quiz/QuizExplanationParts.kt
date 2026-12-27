@@ -288,7 +288,7 @@ private fun rememberExplanationParagraphs(text: String): List<String> =
  * then a new paragraph before each option marker line. */
 internal fun explanationParagraphsOf(text: String): List<String> {
     val optionStart = Regex(
-        """(?m)^\s*(?:\([أبجدهوزح]\)|[أبجدهوزح][\).:\-]|[A-E][\).:\-])\s"""
+        """(?m)^\s*(?:\([أبجدهوزح]\)|[أبجدهوزح][\).:-]|[A-E][\).:-])\s"""
     )
     return text.replace("\r\n", "\n")
         .split(Regex("\n\s*\n"))
