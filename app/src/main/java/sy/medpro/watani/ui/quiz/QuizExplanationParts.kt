@@ -291,7 +291,7 @@ internal fun explanationParagraphsOf(text: String): List<String> {
         """(?m)^\s*(?:\([أبجدهوزح]\)|[أبجدهوزح][\).:-]|[A-E][\).:-])\s"""
     )
     return text.replace("\r\n", "\n")
-        .split(Regex("\n\s*\n"))
+        .split(Regex("""\n\s*\n"""))
         .flatMap { block ->
             val lines = block.lines().map { it.trim() }.filter { it.isNotEmpty() }
             val out = mutableListOf<String>()
