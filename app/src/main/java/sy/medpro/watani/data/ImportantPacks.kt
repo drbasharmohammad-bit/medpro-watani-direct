@@ -39,6 +39,24 @@ object ImportantPacks {
     const val DAMASCUS_COUNT = 1825 // STAR_REORDER_1_2_105
     const val BOARD_COUNT = 350
 
+    // «حسب الدكاترة» (1.2.108): the Damascus doctors pack — same
+    // envelope, topic = the doctor's name, subject = the Damascus
+    // subject name, array ordered subject -> doctor -> course
+    // newest first -> position inside the course file, plus the
+    // doctor/course/order/zubda fields (ParallelQuestionDto).
+    // Bundled asset like the two packs above, for the same reason.
+    const val DOCTORS_ASSET = "damascus_doctors.json"
+
+    /** Build marker: grep this in the built source to prove the
+     * doctors classification is in the APK (release discipline). */
+    const val DOCTORS_CLASSIFICATION_1_2_108 = "حسب الدكاترة"
+
+    // Real usable-question count of damascus_doctors.json
+    // (data report أعداد-حسب-الدكاترة, 2026-12-27): 14,352
+    // attributed questions, 85 doctors across 20 Damascus
+    // subjects, deduplicated inside each doctor.
+    const val DOCTORS_COUNT = 14352
+
     /** Representative national-bank path for the quiz-entry gate:
      * these packs sit in the national section, so the gate is the
      * national bank's own (free window for signed-in students,
@@ -72,6 +90,8 @@ object ImportantPacks {
     fun damascus(context: Context): List<ParallelQuestionDto> = load(context, DAMASCUS_ASSET)
 
     fun board(context: Context): List<ParallelQuestionDto> = load(context, BOARD_ASSET)
+
+    fun doctors(context: Context): List<ParallelQuestionDto> = load(context, DOCTORS_ASSET)
 }
 
 /** Subject-name variants across the banks → the pack's national
@@ -144,9 +164,95 @@ fun importantQuestionsFor(
     }
 }
 
+/** Canonical key of a Damascus subject name for the doctors
+ * pack: the important-pack aliases, a small variant table, and
+ * the definite article stripped — so «أذنية» (the Damascus file
+ * name) and «الأذنية» (the bank subject name) are one subject
+ * whichever side of the comparison each came from. Applied to
+ * BOTH the pack subject and the screen subject name. */
+private val DOCTORS_SUBJECT_VARIANTS = mapOf(
+    "أمراض الصدر" to "الصدرية",
+    "الأمراض الصدرية" to "الصدرية",
+    "طب الصدرية" to "الصدرية",
+    "أمراض القلب" to "القلبية",
+    "الأمراض القلبية" to "القلبية",
+    "أمراض الكلية" to "الكلية",
+    "الأمراض الكلوية" to "الكلية",
+    "أمراض الدم" to "الدموية",
+    "الأمراض الدموية" to "الدموية",
+    "أمراض الغدد" to "الغدية",
+    "الغدد الصم" to "الغدية",
+    "الأمراض الهضمية" to "الهضمية",
+    "أمراض الجهاز الهضمي" to "الهضمية",
+    "الأمراض العصبية" to "العصبية",
+    "الأمراض الرثوية" to "الرثوية",
+    "الأمراض الخمجية" to "الخمجية",
+    "الأمراض الجلدية" to "الجلدية",
+    "طب الأطفال" to "الأطفال",
+    "أمراض الأطفال" to "الأطفال"
+)
+
+fun doctorsSubjectKey(subjectName: String): String {
+    val aliased = importantPackSubject(subjectName)
+    val canonical = DOCTORS_SUBJECT_VARIANTS[aliased] ?: aliased
+    return canonical.trim().removePrefix("ال").trim()
+}
+
+/** The doctor a doctors-pack question is attributed to: the
+ * doctor field, falling back to the topic (the pack sets
+ * topic = doctor name), null when neither names one — an
+ * unattributed question belongs to no doctor's list. */
+fun ParallelQuestionDto.doctorName(): String? =
+    doctor?.trim()?.ifBlank { null } ?: topic?.trim()?.ifBlank { null }
+
+/** Doctor rows (name to real count, pack order — the pack is
+ * ordered subject -> doctor -> course newest first) of one
+ * Damascus subject. Empty = the subject has no attributed
+ * doctors and its screen shows no «حسب الدكاترة» chip. */
+fun doctorsFor(
+    questions: List<ParallelQuestionDto>,
+    subjectName: String
+): List<Pair<String, Int>> {
+    val key = doctorsSubjectKey(subjectName)
+    return questions
+        .filter { doctorsSubjectKey(it.subject ?: "") == key }
+        .mapNotNull { it.doctorName() }
+        .groupingBy { it }
+        .eachCount()
+        .entries.map { it.key to it.value }
+}
+
+/** One doctor's questions inside one subject, in pack order:
+ * course newest first, and inside a course the course file's
+ * own order (the array order is authoritative; [order] is the
+ * recorded file position, never a re-sort key across courses). */
+fun doctorQuestionsFor(
+    questions: List<ParallelQuestionDto>,
+    subjectName: String,
+    doctor: String
+): List<ParallelQuestionDto> {
+    val key = doctorsSubjectKey(subjectName)
+    return questions.filter {
+        doctorsSubjectKey(it.subject ?: "") == key && it.doctorName() == doctor
+    }
+}
+
+/** The course tag shown with the question: the course as named
+ * in its file, prefixed with «دورة» when the pack recorded only
+ * the year/name without the word. Null = no course recorded. */
+fun ParallelQuestionDto.courseTag(): String? {
+    val name = course?.trim()?.ifBlank { null } ?: return null
+    return if (name.startsWith("دورة")) name else "دورة $name"
+}
+
 /** A pack question as a quiz question: the same QuestionDto the
  * quiz screen serves for every bank, explanation carried as the
- * structured why-correct text. */
+ * structured why-correct text. The doctors pack's zubda rides
+ * QuestionDto.zubda (the quiz screen's «الشرح» | «الزبدة» tabs)
+ * and its course tag rides QuestionDto.session — the field the
+ * quiz card actually displays as a chip (QuizCardParts
+ * QuestionMetaChips); QuestionDto.source is not displayed
+ * there. Packs without the fields convert exactly as before. */
 fun ParallelQuestionDto.toImportantQuestionDto(): QuestionDto = QuestionDto(
     id = id,
     text = stem,
@@ -156,9 +262,10 @@ fun ParallelQuestionDto.toImportantQuestionDto(): QuestionDto = QuestionDto(
     correctIndices = listOfNotNull(correct),
     explanation = explanation,
     whyCorrect = explanation,
+    zubda = zubda?.trim()?.ifBlank { null },
     years = null,
     source = null,
-    session = null,
+    session = courseTag(),
     topics = listOfNotNull(topic),
     free = null
 )

@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lightbulb
@@ -40,8 +42,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.SubjectEnvelope
@@ -111,6 +115,17 @@ fun TopicSelectionScreen(
     // pack itself; a subject with no Damascus questions never
     // sees the chip. Null topic = the whole subject.
     onDamascusTopicClick: (String?) -> Unit = {},
+    // «حسب الدكاترة» (1.2.108, DOCTORS_CLASSIFICATION_1_2_108):
+    // the doctors classification beside «حسب المواضيع» /
+    // «حسب السنوات» / «دمشق هامة», inside a Damascus subject
+    // only. [showDoctorsClassification] is the caller's path
+    // verdict (TopicHost: dawrat_jami3at/damascus[/_years]/…);
+    // false = the pack is not even read and the screen is
+    // exactly as before. Even when true, the chip appears only
+    // when the bundled doctors pack attributes doctors to this
+    // subject. The click carries the doctor's name.
+    showDoctorsClassification: Boolean = false,
+    onDoctorClick: (String) -> Unit = {},
     downloadError: String? = null,
     isPaused: Boolean = false,
     onPauseClick: () -> Unit = {},
@@ -170,8 +185,30 @@ fun TopicSelectionScreen(
     var byDamascus by androidx.compose.runtime.saveable.rememberSaveable(subjectName) {
         mutableStateOf(false)
     }
-    val showDamascus = byDamascus && damascusTopics.isNotEmpty()
-    val showYears = byYears && hasYearsView && !showDamascus
+    // «حسب الدكاترة»: doctor rows of this subject from the
+    // bundled doctors pack, same loading shape as damascusTopics
+    // above; not read at all outside a Damascus subject path.
+    var doctors by androidx.compose.runtime.remember(subjectName) {
+        mutableStateOf<List<Pair<String, Int>>>(emptyList())
+    }
+    androidx.compose.runtime.LaunchedEffect(subjectName, showDoctorsClassification) {
+        doctors = if (!showDoctorsClassification) {
+            emptyList()
+        } else {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                sy.medpro.watani.data.doctorsFor(
+                    sy.medpro.watani.data.ImportantPacks.doctors(damascusContext),
+                    subjectName
+                )
+            }
+        }
+    }
+    var byDoctors by androidx.compose.runtime.saveable.rememberSaveable(subjectName) {
+        mutableStateOf(false)
+    }
+    val showDoctors = byDoctors && doctors.isNotEmpty()
+    val showDamascus = byDamascus && damascusTopics.isNotEmpty() && !showDoctors
+    val showYears = byYears && hasYearsView && !showDamascus && !showDoctors
     Scaffold(
         topBar = {
             // Slim chrome (1.2.7): 48dp sub-bar instead of the 64dp block.
@@ -197,6 +234,8 @@ fun TopicSelectionScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     SlimBarTitle(
                         text = when {
+                            showDoctors ->
+                                "${sy.medpro.watani.data.ImportantPacks.DOCTORS_CLASSIFICATION_1_2_108}: $subjectName"
                             showDamascus -> "دمشق هامة: $subjectName"
                             showYears && yearSummaries.isNotEmpty() -> "سنوات: $subjectName"
                             showYears -> "جلسات: $subjectName"
@@ -391,7 +430,7 @@ fun TopicSelectionScreen(
                     // its topics chip would only lead to an empty
                     // list, so it is hidden; the years view stands
                     // alone unless «دمشق هامة» covers the subject.
-                    if ((hasYearsView && !startInYears) || damascusTopics.isNotEmpty()) {
+                    if ((hasYearsView && !startInYears) || damascusTopics.isNotEmpty() || doctors.isNotEmpty()) {
                         item {
                             // 1.2.87: FlowRow — الشرائح تلتف بدل الانضغاط.
                             FlowRow(
@@ -400,23 +439,44 @@ fun TopicSelectionScreen(
                             ) {
                                 if (!startInYears) {
                                     FilterChip(
-                                        selected = !showYears && !showDamascus,
-                                        onClick = { byYears = false; byDamascus = false },
+                                        selected = !showYears && !showDamascus && !showDoctors,
+                                        onClick = {
+                                            byYears = false; byDamascus = false; byDoctors = false
+                                        },
                                         label = { Text("حسب المواضيع", maxLines = 1) }
                                     )
                                 }
                                 if (hasYearsView) {
                                     FilterChip(
                                         selected = showYears,
-                                        onClick = { byYears = true; byDamascus = false },
+                                        onClick = {
+                                            byYears = true; byDamascus = false; byDoctors = false
+                                        },
                                         label = { Text("حسب السنوات", maxLines = 1) }
                                     )
                                 }
                                 if (damascusTopics.isNotEmpty()) {
                                     FilterChip(
                                         selected = showDamascus,
-                                        onClick = { byDamascus = true; byYears = false },
+                                        onClick = {
+                                            byDamascus = true; byYears = false; byDoctors = false
+                                        },
                                         label = { Text("دمشق هامة", maxLines = 1) }
+                                    )
+                                }
+                                if (doctors.isNotEmpty()) {
+                                    FilterChip(
+                                        selected = showDoctors,
+                                        onClick = {
+                                            byDoctors = true; byYears = false; byDamascus = false
+                                        },
+                                        label = {
+                                            Text(
+                                                sy.medpro.watani.data.ImportantPacks
+                                                    .DOCTORS_CLASSIFICATION_1_2_108,
+                                                maxLines = 1
+                                            )
+                                        }
                                     )
                                 }
                             }
@@ -424,17 +484,33 @@ fun TopicSelectionScreen(
                         }
                     }
                     item {
-                        Text(
-                            when {
-                                showDamascus -> "اختر الموضوع للبدء بأسئلة دمشق الهامة:"
-                                showYears && yearSummaries.isNotEmpty() -> "اختر السنة للبدء بالأسئلة:"
-                                showYears -> "اختر الجلسة للبدء بالأسئلة:"
-                                else -> "اختر الموضوع للبدء بالأسئلة:"
-                            },
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        if (showDoctors) {
+                            // Approved mockup heading: «دكاترة
+                            // المادة» + its subtitle line.
+                            Text(
+                                "دكاترة المادة",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                "اختر الطبيب لتفتح أسئلة قسمه مع الشرح",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                            )
+                        } else {
+                            Text(
+                                when {
+                                    showDamascus -> "اختر الموضوع للبدء بأسئلة دمشق الهامة:"
+                                    showYears && yearSummaries.isNotEmpty() -> "اختر السنة للبدء بالأسئلة:"
+                                    showYears -> "اختر الجلسة للبدء بالأسئلة:"
+                                    else -> "اختر الموضوع للبدء بالأسئلة:"
+                                },
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         Spacer(modifier = Modifier.height(4.dp))
                     }
                     // Topic/session rows (giant-card fix, Nov 2026):
@@ -453,7 +529,32 @@ fun TopicSelectionScreen(
                     // regardless of ancestor measurement, while NO
                     // height cap remains: the old 76dp ceiling
                     // clipped the two-line name at large font scales.
-                    if (showDamascus) {
+                    if (showDoctors) {
+                        // «حسب الدكاترة»: doctor cards in pack
+                        // order with their real counts, then the
+                        // mockup's attribution note.
+                        items(doctors, key = { it.first }) { (name, count) ->
+                            DoctorRowCard(name, count) { onDoctorClick(name) }
+                        }
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(LibColors.GoldTint)
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                            ) {
+                                Text(
+                                    "كل سؤال منسوب لطبيبه كما هو مذكور في ملف الدورة",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = LibColors.Maroon,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    } else if (showDamascus) {
                         // «دمشق هامة»: كل أسئلة المادة أولاً ثم
                         // مواضيعها — نفس صفوف المواضيع تمامًا.
                         item {
@@ -537,6 +638,88 @@ fun TopicSelectionScreen(
             }
         }
     }
+}
+
+/** One doctor row card of the «حسب الدكاترة» classification
+ * (1.2.108, approved mockup): initial medallion, the doctor's
+ * name with «أسئلة قسمه في دورات دمشق» under it, and the real
+ * question count as a trailing badge. Same compact-card rules
+ * as TopicRowCard (52dp floor, no height cap). */
+@Composable
+private fun DoctorRowCard(name: String, questionCount: Int, onClick: () -> Unit) {
+    LibCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp),
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(LibColors.GoldTint),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    doctorInitial(name),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = LibColors.Maroon
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    name,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                Text(
+                    "أسئلة قسمه في دورات دمشق",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(LibColors.GoldTint)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        questionCount.toString(),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = LibColors.Maroon
+                    )
+                    Text(
+                        "سؤال",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The medallion letter of a doctor card: the first letter of
+ * the name itself, academic-title prefixes («أ.د.» / «د.») set
+ * aside — «أ.د. حسام البردان» medallions «ح», as the mockup. */
+private fun doctorInitial(name: String): String {
+    val bare = name.trim()
+        .removePrefix("أ.د.").removePrefix("أ. د.")
+        .removePrefix("د.").trim()
+    return bare.firstOrNull()?.toString() ?: "؟"
 }
 
 /** One compact topic row card of [TopicSelectionScreen] (extracted

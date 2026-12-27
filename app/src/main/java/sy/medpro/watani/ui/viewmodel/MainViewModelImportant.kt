@@ -7,6 +7,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.ImportantPacks
 import sy.medpro.watani.data.importantPackSubject
+import sy.medpro.watani.data.doctorQuestionsFor
 import sy.medpro.watani.data.importantQuestionsFor
 import sy.medpro.watani.data.toImportantQuestionDto
 
@@ -53,6 +54,39 @@ fun MainViewModel.openDamascusQuiz(
                 questions = questions,
                 sourcePath = ImportantPacks.DAMASCUS_ASSET,
                 subjectName = subject
+            )
+        )
+    }
+}
+
+/**
+ * «حسب الدكاترة» (1.2.108, DOCTORS_CLASSIFICATION_1_2_108):
+ * opens one doctor's questions inside one Damascus subject as
+ * an ordinary quiz — pack order (course newest first, file
+ * order inside a course), each question carrying its
+ * explanation, its zubda and its course tag. The gate is the
+ * subject's own path, exactly like «دمشق هامة» from inside a
+ * subject: the subject's payment state decides, nothing is
+ * downloaded (the pack is bundled, see ImportantPacks).
+ */
+fun MainViewModel.openDoctorQuiz(
+    subjectName: String,
+    doctor: String,
+    gatePath: String
+) {
+    viewModelScope.launch {
+        if (!quizEntryAllowed(gatePath)) return@launch
+        val context = getApplication<Application>().applicationContext
+        val questions = withContext(Dispatchers.IO) {
+            doctorQuestionsFor(ImportantPacks.doctors(context), subjectName, doctor)
+                .map { it.toImportantQuestionDto() }
+        }
+        navigateTo(
+            ScreenState.Quiz(
+                title = doctor,
+                questions = questions,
+                sourcePath = ImportantPacks.DOCTORS_ASSET,
+                subjectName = subjectName
             )
         )
     }

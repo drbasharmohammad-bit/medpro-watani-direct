@@ -50,5 +50,17 @@ data class ParallelQuestionDto(
     @Json(name = "stem") val stem: String?,
     @Json(name = "options") val options: List<String?>?,
     @Json(name = "correct") val correct: Int?,
-    @Json(name = "explanation") val explanation: String?
+    @Json(name = "explanation") val explanation: String?,
+    // «حسب الدكاترة» (1.2.108, DOCTORS_CLASSIFICATION_1_2_108):
+    // the Damascus doctors pack (damascus_doctors.json) carries
+    // the same envelope plus these four fields per question —
+    // the attributed doctor (also the topic), the course the
+    // question came from, its position inside that course file,
+    // and its «الزبدة». All nullable with defaults: the packs
+    // published before them (parallel / damascus_important /
+    // board_important) parse exactly as before, absent -> null.
+    @Json(name = "doctor") val doctor: String? = null,
+    @Json(name = "course") val course: String? = null,
+    @Json(name = "order") val order: Int? = null,
+    @Json(name = "zubda") val zubda: String? = null
 )

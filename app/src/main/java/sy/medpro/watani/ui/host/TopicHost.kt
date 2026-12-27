@@ -8,6 +8,7 @@ import sy.medpro.watani.ui.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
 import sy.medpro.watani.ui.viewmodel.ScreenState
 import sy.medpro.watani.ui.viewmodel.openDamascusQuiz
+import sy.medpro.watani.ui.viewmodel.openDoctorQuiz
 
 /** The topic-selection host family: derived flags, envelope
  * warming effects, callbacks and the screen call itself. */
@@ -219,6 +220,19 @@ TopicSelectionScreen(
     // exactly like opening one of its topics.
     onDamascusTopicClick = { topic ->
 viewModel.openDamascusQuiz(screen.subjectName, topic, gatePath = screen.path)
+    },
+    // «حسب الدكاترة» (1.2.108, DOCTORS_CLASSIFICATION_1_2_108):
+    // Damascus subjects only, decided by the subject path —
+    // dawrat_jami3at/damascus/<subject>.json and its years twin
+    // dawrat_jami3at/damascus_years/<subject>.json. Every other
+    // bank (national questions/, other universities) never reads
+    // the doctors pack and never sees the chip. The opening gate
+    // is the subject's own path, exactly like «دمشق هامة» above.
+    showDoctorsClassification =
+        screen.path.startsWith("dawrat_jami3at/damascus/") ||
+            screen.path.startsWith("dawrat_jami3at/damascus_years/"),
+    onDoctorClick = { doctor ->
+        viewModel.openDoctorQuiz(screen.subjectName, doctor, gatePath = screen.path)
     }
 )
 }
