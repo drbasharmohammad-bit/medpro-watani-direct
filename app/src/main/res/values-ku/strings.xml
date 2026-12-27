@@ -43,4 +43,8 @@
     <string name="ui_calculator">Hesabkera navînî û tercîhê</string>
     <string name="ui_language">Ziman</string>
     <string name="ui_welcome">Bi xêr hatî</string>
+    <string name="app_name">Med Pro</string>
+    <string name="widget_countdown_description">Jimêra ezmûnê — roj, demjimêr, xulek û çirkên zindî</string>
+    <string name="widget_day_description">Jimêra ezmûnê, armancên rojê û pêşveçûna pirsan</string>
+    <string name="widget_day_large_description">Jimêra ezmûnê, armancên rojê û baldarî — mezinahiya mezin</string>
 </resources>
