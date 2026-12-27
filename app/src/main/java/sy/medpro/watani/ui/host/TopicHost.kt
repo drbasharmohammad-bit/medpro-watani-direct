@@ -140,6 +140,50 @@ private fun topicCallbacks(
     )
 }
 
+/** The English twin shard of a national subject, when the
+ * manifest carries it; null for every other family. */
+private fun englishTwinPath(
+    screen: ScreenState.TopicSelection,
+    state: DetailHostState
+): String? {
+    return if (screen.path.startsWith("questions/")) {
+        val twin = "questions_en/" + screen.path.removePrefix("questions/")
+        twin.takeIf { state.uiState.files.containsKey(it) }
+    } else null
+}
+
+/** «حسب الدكاترة» (1.2.108): Damascus subjects only, decided
+ * by the subject path — dawrat_jami3at/damascus/<subject>.json
+ * and its years twin dawrat_jami3at/damascus_years/<subject>.json.
+ * Every other bank never sees the chip. */
+private fun showDoctorsClassification(screen: ScreenState.TopicSelection): Boolean {
+    return screen.path.startsWith("dawrat_jami3at/damascus/") ||
+        screen.path.startsWith("dawrat_jami3at/damascus_years/")
+}
+
+/** Re-open after a download error: warm the index/envelope
+ * (and the years envelope) exactly as first entry does. */
+private fun topicRetryOpen(
+    screen: ScreenState.TopicSelection,
+    viewModel: MainViewModel,
+    state: DetailHostState,
+    actions: DetailHostActions,
+    yearsPath: String?
+): () -> Unit {
+    return {
+        state.coroutineScope.launch {
+            val index = viewModel.loadSubjectIndex(screen.path)
+            if (index == null) {
+                actions.onSubjectEnvelope(screen.path, viewModel.getSubjectEnvelope(screen.path))
+            }
+            if (yearsPath != null) {
+                actions.onYearsEnvelope(viewModel.getYearsEnvelope(yearsPath))
+                actions.onYearsPath(yearsPath)
+            }
+        }
+    }
+}
+
 @Composable
 internal fun TopicSelectionContent(
     screen: ScreenState.TopicSelection,
@@ -151,10 +195,7 @@ internal fun TopicSelectionContent(
     val isDownloaded = flags.isDownloaded
     val yearsPath = flags.yearsPath
     val callbacks = topicCallbacks(screen, viewModel, state, actions, yearsPath)
-    val englishPath = if (screen.path.startsWith("questions/")) {
-        val twin = "questions_en/" + screen.path.removePrefix("questions/")
-        twin.takeIf { state.uiState.files.containsKey(it) }
-    } else null
+    val englishPath = englishTwinPath(screen, state)
 TopicSelectionScreen(
     subjectName = screen.subjectName,
     subjectEnvelope = state.activeSubjectEnvelope.takeIf { state.activeSubjectPath == screen.path },
@@ -173,18 +214,7 @@ TopicSelectionScreen(
     isPaused = screen.path in state.uiState.pausedPaths,
     onPauseClick = { viewModel.pauseSectionDownload(screen.path) },
     onCancelClick = { viewModel.cancelSectionDownload(screen.path) },
-    onRetryOpen = {
-        state.coroutineScope.launch {
-            val index = viewModel.loadSubjectIndex(screen.path)
-            if (index == null) {
-                actions.onSubjectEnvelope(screen.path, viewModel.getSubjectEnvelope(screen.path))
-            }
-            if (yearsPath != null) {
-                actions.onYearsEnvelope(viewModel.getYearsEnvelope(yearsPath))
-                actions.onYearsPath(yearsPath)
-            }
-        }
-    },
+    onRetryOpen = topicRetryOpen(screen, viewModel, state, actions, yearsPath),
     onRedownloadClick = {
         actions.onSubjectEnvelope(screen.path, null)
         viewModel.redownloadSubjectFromScratch(screen.path)
@@ -221,16 +251,10 @@ TopicSelectionScreen(
     onDamascusTopicClick = { topic ->
 viewModel.openDamascusQuiz(screen.subjectName, topic, gatePath = screen.path)
     },
-    // «حسب الدكاترة» (1.2.108, DOCTORS_CLASSIFICATION_1_2_108):
-    // Damascus subjects only, decided by the subject path —
-    // dawrat_jami3at/damascus/<subject>.json and its years twin
-    // dawrat_jami3at/damascus_years/<subject>.json. Every other
-    // bank (national questions/, other universities) never reads
-    // the doctors pack and never sees the chip. The opening gate
-    // is the subject's own path, exactly like «دمشق هامة» above.
-    showDoctorsClassification =
-        screen.path.startsWith("dawrat_jami3at/damascus/") ||
-            screen.path.startsWith("dawrat_jami3at/damascus_years/"),
+    // «حسب الدكاترة» (1.2.108): see showDoctorsClassification;
+    // the opening gate is the subject's own path, exactly like
+    // «دمشق هامة» above.
+    showDoctorsClassification = showDoctorsClassification(screen),
     onDoctorClick = { doctor ->
         viewModel.openDoctorQuiz(screen.subjectName, doctor, gatePath = screen.path)
     }

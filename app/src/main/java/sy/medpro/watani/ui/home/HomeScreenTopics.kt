@@ -640,11 +640,9 @@ fun TopicSelectionScreen(
     }
 }
 
-/** One doctor row card of the «حسب الدكاترة» classification
- * (1.2.108, approved mockup): initial medallion, the doctor's
- * name with «أسئلة قسمه في دورات دمشق» under it, and the real
- * question count as a trailing badge. Same compact-card rules
- * as TopicRowCard (52dp floor, no height cap). */
+/** One doctor row card of «حسب الدكاترة» (1.2.108, approved
+ * mockup): medallion, name + «أسئلة قسمه في دورات دمشق», real-count
+ * badge; TopicRowCard's compact rules (52dp floor, no cap). */
 @Composable
 private fun DoctorRowCard(name: String, questionCount: Int, onClick: () -> Unit) {
     LibCard(
@@ -688,33 +686,38 @@ private fun DoctorRowCard(name: String, questionCount: Int, onClick: () -> Unit)
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(LibColors.GoldTint)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        questionCount.toString(),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = LibColors.Maroon
-                    )
-                    Text(
-                        "سؤال",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                    )
-                }
-            }
+            DoctorCountBadge(questionCount)
         }
     }
 }
 
-/** The medallion letter of a doctor card: the first letter of
- * the name itself, academic-title prefixes («أ.د.» / «د.») set
- * aside — «أ.د. حسام البردان» medallions «ح», as the mockup. */
+/** The trailing real-count badge of a [DoctorRowCard]. */
+@Composable
+private fun DoctorCountBadge(questionCount: Int) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(LibColors.GoldTint)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                questionCount.toString(),
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = LibColors.Maroon
+            )
+            Text(
+                "سؤال",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+            )
+        }
+    }
+}
+
+/** Medallion letter: first letter of the name, title prefixes
+ * («أ.د.» / «د.») set aside — «أ.د. حسام البردان» → «ح». */
 private fun doctorInitial(name: String): String {
     val bare = name.trim()
         .removePrefix("أ.د.").removePrefix("أ. د.")
@@ -722,8 +725,7 @@ private fun doctorInitial(name: String): String {
     return bare.firstOrNull()?.toString() ?: "؟"
 }
 
-/** One compact topic row card of [TopicSelectionScreen] (extracted
- * for the tablet two-column grid — the same card in both layouts). */
+/** One compact topic row card of [TopicSelectionScreen] (same card in both layouts). */
 @Composable
 private fun TopicRowCard(name: String, questionCount: Int, onClick: () -> Unit) {
     LibCard(
@@ -755,12 +757,9 @@ private fun TopicRowCard(name: String, questionCount: Int, onClick: () -> Unit) 
     }
 }
 
-/**
- * صفوف سنوات ملف السنوات المستقل (مواد الجامعات — 1.2.44):
- * تنازليًا، وصفّ السنة يعرض اسمها كما بالملف («دمشق 2026») وعدد
- * أسئلتها، ويفتح كويز أسئلة السنة كاملة مباشرة — بنفس صفوف
- * الجلسات (حد أدنى 52dp وبلا سقف حتى لا يُقصّ الاسم بخط كبير).
- */
+/** صفوف سنوات ملف السنوات المستقل (مواد الجامعات — 1.2.44): تنازليًا،
+ * الاسم كما بالملف («دمشق 2026») وعدد الأسئلة، وتفتح كويز السنة كاملة
+ * مباشرة — بصفوف الجلسات نفسها (52dp حد أدنى، بلا سقف). */
 private fun LazyListScope.yearSummaryRows(
     summaries: List<sy.medpro.watani.data.YearSummary>,
     onYearClick: (Int, String) -> Unit

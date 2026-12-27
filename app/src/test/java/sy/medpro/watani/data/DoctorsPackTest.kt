@@ -28,13 +28,12 @@ class DoctorsPackTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
+    // Course/order/zubda ride ParallelQuestionDto.copy at each
+    // call site, keeping this fixture builder to three inputs.
     private fun question(
         id: String,
         subject: String,
-        doctor: String?,
-        course: String? = null,
-        order: Int? = null,
-        zubda: String? = null
+        doctor: String?
     ) = ParallelQuestionDto(
         id = id,
         subject = subject,
@@ -43,21 +42,24 @@ class DoctorsPackTest {
         options = listOf("أ", "ب", "ج", "د"),
         correct = 0,
         explanation = "شرح $id",
-        doctor = doctor,
-        course = course,
-        order = order,
-        zubda = zubda
+        doctor = doctor
     )
 
     // Pack order: subject -> doctor -> course newest first ->
     // position inside the course file.
     private val pack = listOf(
-        question("D1", "الصدرية", "أ.د. حسام البردان", "2026", 1, "زبدة 1"),
-        question("D2", "الصدرية", "أ.د. حسام البردان", "2026", 2),
-        question("D3", "الصدرية", "أ.د. حسام البردان", "دورة 2024", 5, "زبدة 3"),
-        question("D4", "الصدرية", "أ.د. عمار الزين", "2025", 1),
-        question("D5", "أذنية", "د. طبيب أذنية", "2026", 1),
-        question("D6", "الصدرية", null, "2026", 9)
+        question("D1", "الصدرية", "أ.د. حسام البردان")
+            .copy(course = "2026", order = 1, zubda = "زبدة 1"),
+        question("D2", "الصدرية", "أ.د. حسام البردان")
+            .copy(course = "2026", order = 2),
+        question("D3", "الصدرية", "أ.د. حسام البردان")
+            .copy(course = "دورة 2024", order = 5, zubda = "زبدة 3"),
+        question("D4", "الصدرية", "أ.د. عمار الزين")
+            .copy(course = "2025", order = 1),
+        question("D5", "أذنية", "د. طبيب أذنية")
+            .copy(course = "2026", order = 1),
+        question("D6", "الصدرية", null)
+            .copy(course = "2026", order = 9)
     )
 
     @Test
