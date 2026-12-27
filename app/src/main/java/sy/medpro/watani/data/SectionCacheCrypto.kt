@@ -156,8 +156,24 @@ object SectionCacheCrypto {
         // encryptFile streams plain -> temp ciphertext -> rename over
         // [file]; source and target being the same path is safe
         // because the rename happens after the input is closed.
-        if (!ContentEncryption.encryptFile(file, file)) return null
-        val tmp = decryptToTemp(file) ?: return null
+        if (!ContentEncryption.encryptFile(file, file)) {
+            // Migration unavailable (e.g. Keystore hiccup): serve
+            // the legacy plaintext as a stream rather than failing
+            // the read — same acceptance as before, no whole-file
+            // load. Next read retries the migration.
+            return try {
+                FileInputStream(file).use { block(it) }
+            } catch (_: OutOfMemoryError) {
+                null
+            } catch (_: Exception) {
+                null
+            }
+        }
+        val tmp = decryptToTemp(file) ?: return try {
+            FileInputStream(file).use { block(it) }
+        } catch (_: Exception) {
+            null
+        }
         return try {
             FileInputStream(tmp).use { block(it) }
         } catch (_: OutOfMemoryError) {
