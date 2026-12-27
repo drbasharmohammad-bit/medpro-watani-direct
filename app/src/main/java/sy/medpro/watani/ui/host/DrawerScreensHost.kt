@@ -60,10 +60,6 @@ internal fun AccountScreensHost(title: String, viewModel: MainViewModel, actions
 internal fun StudyScreensHost(title: String, viewModel: MainViewModel, state: DrawerScreensState, actions: DrawerScreensActions): Boolean {
     when (title) {
             "دليل الدراسة" -> StudyGuideScreen(onBack = { actions.onDrawerScreenChange(null) })
-            // 1.2.85 — شاشتا التحديث الكبير المعزولتان.
-            "بحث طبي عالمي" -> sy.medpro.watani.ui.medsearch.MedSearchScreen(
-                onBack = { actions.onDrawerScreenChange(null) }
-            )
             "الكلمات المتقاطعة" -> sy.medpro.watani.ui.crossword.CrosswordScreen(
                 onBack = { actions.onDrawerScreenChange(null) }
             )
@@ -85,14 +81,6 @@ internal fun StudyScreensHost(title: String, viewModel: MainViewModel, state: Dr
                 }
             )
             "التحدي اليومي" -> DailyChallengeScreen(onBack = { actions.onDrawerScreenChange(null) })
-            // 1.2.103: «الأسئلة الصعبة» — ليست أداة بعدّاد؛ بوابتها
-            // بوابة الوطني نفسها داخل محمّلها (مفتوحة للموقّعين
-            // بنافذة الوطني المجانية، وللمفعّلين بعدها).
-            "الأسئلة الصعبة" -> sy.medpro.watani.ui.hard.HardQuestionsScreen(
-                viewModel = viewModel,
-                onBack = { actions.onDrawerScreenChange(null) },
-                onOpenActivation = { actions.onDrawerScreenChange("الاشتراك وتفعيل الحساب") }
-            )
             "نقاط الضعف" -> WeakPointsScreen(onBack = { actions.onDrawerScreenChange(null) })
             "مؤقت التركيز" -> FocusTimerScreen(onBack = { actions.onDrawerScreenChange(null) })
             "الإنجازات والأوسمة" -> BadgesScreen(onBack = { actions.onDrawerScreenChange(null) })

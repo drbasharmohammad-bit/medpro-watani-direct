@@ -54,7 +54,6 @@ import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Science
@@ -62,7 +61,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.SupportAgent
-import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VpnKey
@@ -315,21 +313,16 @@ private fun DrawerSheetHeader(context: Context) {
 // ولا تبويبات، وكل بند يفتح شاشته مباشرة.
 internal val drawerStandaloneItems = listOf(
     "ملفاتي المفتوحة",
-    // 1.2.103: «الأسئلة الصعبة» — بند مستقل بارز أعلى الدرج،
-    // يجمع أصعب أسئلة كل دورات الوطني المحمّلة بمعيار حقيقي.
-    "الأسئلة الصعبة",
     "بطاقات FSRS",
     "أخطائي",
     "المراجعة المتباعدة",
     "سجل الاختبارات"
 )
 
-// مجموعات الدرج الباقية (1.2.86): «بحث طبي عالمي» أول بند
-// بالدراسة، و«الكلمات المتقاطعة» بقسم الأدوات، والدراسة مخففة
+// مجموعات الدرج الباقية (1.2.86): «الكلمات المتقاطعة» بقسم الأدوات، والدراسة مخففة
 // لغير المكرر فقط. البنود المستقلة أعلاه ليست داخل أي مجموعة.
 internal val drawerGroups = listOf(
     "الدراسة" to listOf(
-        "بحث طبي عالمي",
         "نقاط الضعف",
         "الإنجازات والأوسمة",
         "المفضلة",
@@ -481,7 +474,6 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "الاشتراك وتفعيل الحساب" to Icons.Default.VpnKey,
     // 1.2.87: أربعة بنود مستقلة، لكلٍّ أيقونته.
     "أخطائي" to Icons.Default.Quiz,
-    "الأسئلة الصعبة" to Icons.Default.Whatshot,
     // نفس أيقونة البطاقات داخل شاشة Anki نفسها.
     "بطاقات FSRS" to Icons.Default.Style,
     "المراجعة المتباعدة" to Icons.Default.Timer,
@@ -514,7 +506,6 @@ private val DRAWER_ITEM_ICONS: Map<String, ImageVector> = mapOf(
     "كاشف السموم" to Icons.Default.Biotech,
     "اعثر على الآفة" to Icons.Default.ZoomIn,
     "حالات سريرية صوتية" to Icons.Default.Headphones,
-    "بحث طبي عالمي" to Icons.Default.Language,
     "الكلمات المتقاطعة" to Icons.Default.Extension,
     "سياسة الخصوصية والشروط" to Icons.Default.Policy
 )

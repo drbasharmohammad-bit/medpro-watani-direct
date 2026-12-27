@@ -60,8 +60,7 @@ object ImportantPacks {
     /** Representative national-bank path for the quiz-entry gate:
      * these packs sit in the national section, so the gate is the
      * national bank's own (free window for signed-in students,
-     * activated-only in the paid window) — the HardQuestions
-     * representative-path pattern, without needing a download. */
+     * activated-only in the paid window), without needing a download. */
     const val GATE_PATH = "questions/التوليد.json"
 
     private val moshi = sy.medpro.watani.security.NetworkFactory.moshi
