@@ -677,7 +677,7 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
                 this.setBrightness = { brightness = it }
                 this.getIsFullscreen = { isFullscreen }
                 this.setIsFullscreen = { isFullscreen = it }
-                this.setReaderError = { error = it }
+                this.setReaderError = { error = it; isLoading = false }
                 this.getShowBookmarks = { showBookmarks }
                 this.setShowBookmarks = { showBookmarks = it }
                 this.getShowSearch = { showSearch }

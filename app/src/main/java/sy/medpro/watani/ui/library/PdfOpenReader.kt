@@ -55,10 +55,15 @@ internal fun PdfOpenReader(
         factory = { context ->
             PDFView(context, null).also { view ->
                 holder[0] = view
-                loadOpenReader(
-                    view, pdfFile, initialPage, nightMode,
-                    password, landscape, onPageChange, onError
-                )
+                // Engine unavailable (native load failure) must
+                // land on the reader error state, never crash
+                // composition (1.2.52 contract).
+                runCatching {
+                    loadOpenReader(
+                        view, pdfFile, initialPage, nightMode,
+                        password, landscape, onPageChange, onError
+                    )
+                }.onFailure(onError)
             }
         },
         update = { view ->
@@ -69,10 +74,12 @@ internal fun PdfOpenReader(
                 view.jumpTo(targetPage.coerceIn(0, view.pageCount - 1))
             }
             if (view.tag != wanted) {
-                loadOpenReader(
-                    view, pdfFile, view.currentPage, nightMode,
-                    password, landscape, onPageChange, onError
-                )
+                runCatching {
+                    loadOpenReader(
+                        view, pdfFile, view.currentPage, nightMode,
+                        password, landscape, onPageChange, onError
+                    )
+                }.onFailure(onError)
             }
         }
     )
