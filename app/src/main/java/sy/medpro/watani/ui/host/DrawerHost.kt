@@ -142,8 +142,8 @@ internal fun BoxScope.DrawerHost(
         modifier = Modifier
             .zIndex(Z_INDEX_LAYER_PANEL)
             .align(Alignment.CenterStart),
-        enter = slideInHorizontally(initialOffsetX = { if (sy.medpro.watani.data.AppLanguage.isKurdish()) -it else it }) + fadeIn(),
-        exit = slideOutHorizontally(targetOffsetX = { if (sy.medpro.watani.data.AppLanguage.isKurdish()) -it else it }) + fadeOut()
+        enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
+        exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut()
     ) {
         Box(
             modifier = Modifier

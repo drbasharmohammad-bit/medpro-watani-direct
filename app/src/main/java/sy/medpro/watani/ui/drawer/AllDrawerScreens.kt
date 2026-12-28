@@ -97,44 +97,12 @@ fun ProfileScreen(onBack: () -> Unit, onOpenRateCalc: () -> Unit = {}) {
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            LanguagePickerCard()
-            Spacer(modifier = Modifier.height(16.dp))
             ProfileContent(state = state, onOpenRateCalc = onOpenRateCalc)
         }
         }
     }
 }
 
-
-@Composable
-private fun LanguagePickerCard() {
-    val context = LocalContext.current
-    val kurdish = sy.medpro.watani.data.AppLanguage.isKurdish()
-    Column(modifier = Modifier.fillMaxWidth().padding(4.dp)) {
-        Text(sy.medpro.watani.data.tr("لغة الواجهة"), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 16.sp)
-        Spacer(modifier = Modifier.height(8.dp))
-        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = {
-                    sy.medpro.watani.data.AppLanguage.setLanguage(context, false)
-                    (context as? android.app.Activity)?.recreate()
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (!kurdish) MaroonPrimary else MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) { Text("العربية") }
-            Button(
-                onClick = {
-                    sy.medpro.watani.data.AppLanguage.setLanguage(context, true)
-                    (context as? android.app.Activity)?.recreate()
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (kurdish) MaroonPrimary else MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) { Text("Kurdî") }
-        }
-    }
-}
 
 // 2. Subscription & Activation — Team 1: Worker activation API.
 // Firestore code validation was replaced (see WorkerActivationApi).
