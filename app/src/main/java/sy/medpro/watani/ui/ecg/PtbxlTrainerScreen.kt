@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber", "LongParameterList") // dp/sp literals of the layout
+@file:Suppress("MaxLineLength", "MagicNumber", "LongParameterList") // dp/sp literals of the layout
 
 package sy.medpro.watani.ui.ecg
 

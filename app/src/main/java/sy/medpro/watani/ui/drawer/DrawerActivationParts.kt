@@ -1,3 +1,5 @@
+@file:Suppress("MaxLineLength") // نصوص عربية طويلة
+
 package sy.medpro.watani.ui.drawer
 
 import android.content.Context

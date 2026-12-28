@@ -1,3 +1,5 @@
+@file:Suppress("MaxLineLength") // نصوص عربية طويلة
+
 package sy.medpro.watani.ui.notify
 
 import androidx.compose.foundation.layout.Arrangement
