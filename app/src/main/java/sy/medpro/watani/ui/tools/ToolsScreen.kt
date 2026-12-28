@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.tools
+import sy.medpro.watani.data.tr
 import sy.medpro.watani.ui.CenteredContent
 import sy.medpro.watani.ui.WidthBreakpoints
 import sy.medpro.watani.ui.gridColumns
@@ -278,7 +279,7 @@ private fun FreeLimitBanner(freeLimit: Int) {
             .background(libGoldTint(), RoundedCornerShape(12.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Text(text = sy.medpro.watani.data.tr("التجربة المجانية: $freeLimit استخدامات لكل أداة — فعّل اشتراكك للمتابعة بلا حدود"),
+        Text(text = tr("التجربة المجانية: $freeLimit استخدامات لكل أداة — فعّل اشتراكك للمتابعة بلا حدود"),
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             color = libGoldText()
@@ -318,9 +319,9 @@ private fun ToolTile(
                 Icon(tool.icon, contentDescription = null, tint = accentInk, modifier = Modifier.size(26.dp))
             }
             Spacer(modifier = Modifier.height(10.dp))
-            Text(sy.medpro.watani.data.tr(tool.title), fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 19.sp)
+            Text(tr(tool.title), fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 19.sp)
             Spacer(modifier = Modifier.height(3.dp))
-            Text(sy.medpro.watani.data.tr(tool.subtitle),
+            Text(tr(tool.subtitle),
                 fontSize = 11.5.sp,
                 lineHeight = 16.sp,
                 // 1.2.80: وصف البلاطة بلون النص الكامل بدل المتغير
@@ -338,7 +339,7 @@ private fun ToolTile(
                         modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(sy.medpro.watani.data.tr("للمفعّلين — فعّل اشتراكك للمتابعة"),
+                    Text(tr("للمفعّلين — فعّل اشتراكك للمتابعة"),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = libGoldText()

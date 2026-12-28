@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.host
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -253,7 +254,7 @@ internal fun UnknownDrawerScreen(title: String, actions: DrawerScreensActions) {
                     modifier = Modifier.fillMaxSize().padding(scaffoldPadding),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(sy.medpro.watani.data.tr("هذه الصفحة غير متاحة حاليًا"))
+                    Text(tr("هذه الصفحة غير متاحة حاليًا"))
                 }
             }
 }

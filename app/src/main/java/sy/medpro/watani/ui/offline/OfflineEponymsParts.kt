@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.offline
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
@@ -66,7 +67,7 @@ internal fun EponymsFilterHeader(
         OutlinedTextField(
             value = searchQuery,
             onValueChange = onQueryChange,
-            placeholder = { Text(sy.medpro.watani.data.tr("ابحث عن علامة أو متلازمة (مثال: كورفوازييه، ويبل، هورنر)...")) },
+            placeholder = { Text(tr("ابحث عن علامة أو متلازمة (مثال: كورفوازييه، ويبل، هورنر)...")) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = brandInk()) },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
@@ -101,9 +102,9 @@ internal fun EponymCard(item: MedicalEponymEntry, isMastered: Boolean, context: 
         Column(modifier = Modifier.padding(16.dp)) {
             EponymCardHeader(item)
             Spacer(modifier = Modifier.height(8.dp))
-            Text(sy.medpro.watani.data.tr(item.arabicName), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+            Text(tr(item.arabicName), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             Spacer(modifier = Modifier.height(6.dp))
-            Text(sy.medpro.watani.data.tr(item.clinicalDescription), fontSize = 14.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(tr(item.clinicalDescription), fontSize = 14.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(10.dp))
             EponymConditionBox(item)
             Spacer(modifier = Modifier.height(8.dp))
@@ -133,7 +134,7 @@ internal fun EponymCardHeader(item: MedicalEponymEntry) {
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
         }
-        Text(text = sy.medpro.watani.data.tr(item.englishName),
+        Text(text = tr(item.englishName),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = goldInk()
@@ -149,7 +150,7 @@ internal fun EponymConditionBox(item: MedicalEponymEntry) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
-            Text(sy.medpro.watani.data.tr("المرض أو الآلية الموافقة:"), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = brandInk())
+            Text(tr("المرض أو الآلية الموافقة:"), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = brandInk())
             Spacer(modifier = Modifier.height(2.dp))
             Text(item.associatedCondition, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
@@ -180,11 +181,11 @@ internal fun EponymCardFooter(item: MedicalEponymEntry, isMastered: Boolean, con
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(sy.medpro.watani.data.tr("المرجع: ${item.reference}"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+        Text(tr("المرجع: ${item.reference}"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
         FilterChip(
             selected = isMastered,
             onClick = { OfflineStudyVault.toggleEponymMastered(context, item.id) },
-            label = { Text(sy.medpro.watani.data.tr(if (isMastered) "محفوظ بذاكرتي ✓" else "تحديد كـ متقن"), fontSize = 11.sp, maxLines = 1) },
+            label = { Text(tr(if (isMastered) "محفوظ بذاكرتي ✓" else "تحديد كـ متقن"), fontSize = 11.sp, maxLines = 1) },
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = SuccessGreen,
                 selectedLabelColor = Color.White

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 // Small reader panels, split out of PdfViewerPanels.kt (1.2.75):
 // the search-hit row, fullscreen exit, viewer status and thumb
@@ -49,7 +50,7 @@ internal fun PdfReaderScope.PdfSearchHitRow() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(sy.medpro.watani.data.tr(if (searchHits.isEmpty()) "لا نتائج"
+        Text(tr(if (searchHits.isEmpty()) "لا نتائج"
             else "${currentHitIndex + 1} من ${searchHits.size} نتيجة"),
             color = Color.White,
             fontSize = 12.sp,
@@ -94,7 +95,7 @@ internal fun PdfReaderScope.PdfFullscreenExit() {
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Black.copy(alpha = 0.6f))
             ) {
-                Text(sy.medpro.watani.data.tr("خروج من ملء الشاشة"), color = Color.White)
+                Text(tr("خروج من ملء الشاشة"), color = Color.White)
             }
         }
     }
@@ -109,7 +110,7 @@ internal fun PdfViewerStatus(isLoading: Boolean, error: String?, onDeleteCorrupt
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(14.dp))
-                Text(sy.medpro.watani.data.tr("جارٍ فتح الكتاب…"), color = Color.White, fontSize = 13.5.sp)
+                Text(tr("جارٍ فتح الكتاب…"), color = Color.White, fontSize = 13.5.sp)
             }
         }
     } else if (error != null) {
@@ -126,7 +127,7 @@ internal fun PdfViewerStatus(isLoading: Boolean, error: String?, onDeleteCorrupt
                         shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.heightIn(min = 48.dp)
                     ) {
-                        Text(sy.medpro.watani.data.tr("حذف النسخة التالفة وإعادة التحميل"))
+                        Text(tr("حذف النسخة التالفة وإعادة التحميل"))
                     }
                 }
             }
@@ -148,7 +149,7 @@ internal fun PdfReaderScope.PdfThumbImage(page: Int, modifier: Modifier = Modifi
     if (bmp != null) {
         Image(
             bitmap = bmp.asImageBitmap(),
-            contentDescription = sy.medpro.watani.data.tr("صفحة ${page + 1}"),
+            contentDescription = tr("صفحة ${page + 1}"),
             contentScale = ContentScale.Fit,
             modifier = modifier.background(Color.White)
         )

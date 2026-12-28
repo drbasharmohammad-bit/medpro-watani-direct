@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.ddx
+import sy.medpro.watani.data.tr
 
 // Diagnosis picker (ddxTypingPicksInstantly, owner defect
 // 2026-12-13): typing must work immediately and every option
@@ -155,13 +156,13 @@ internal fun DdxPickerField(
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier.fillMaxWidth(),
-        label = { Text(sy.medpro.watani.data.tr(fieldLabel)) },
-        placeholder = { Text(sy.medpro.watani.data.tr("مثال: احتشاء…")) },
+        label = { Text(tr(fieldLabel)) },
+        placeholder = { Text(tr("مثال: احتشاء…")) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = if (query.isNotEmpty()) {
             {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = sy.medpro.watani.data.tr("مسح"))
+                    Icon(Icons.Default.Close, contentDescription = tr("مسح"))
                 }
             }
         } else {
@@ -203,13 +204,13 @@ internal fun DdxPickerBody(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text(sy.medpro.watani.data.tr("أُضيف إلى القائمة: ${state.lastAdded} — اكتب تشخيصاً آخر أو تابع."),
+            Text(tr("أُضيف إلى القائمة: ${state.lastAdded} — اكتب تشخيصاً آخر أو تابع."),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = brandInk()
             )
         }
-        state.query.isBlank() -> Text(sy.medpro.watani.data.tr(if (state.dictionaryEmpty) {
+        state.query.isBlank() -> Text(tr(if (state.dictionaryEmpty) {
                 "اكتب اسم التشخيص ثم اضغط زر الإضافة."
             } else {
                 "اكتب أول حروف التشخيص وستظهر اقتراحات — اضغط اقتراحاً واحداً لإضافته فوراً."
@@ -234,7 +235,7 @@ internal fun DdxPickerSuggestions(
     onSelectSuggestion: (DdxDictionaryEntry) -> Unit,
     onAddFreeText: () -> Unit
 ) {
-    Text(sy.medpro.watani.data.tr("اضغط تشخيصاً واحداً لإضافته:"),
+    Text(tr("اضغط تشخيصاً واحداً لإضافته:"),
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
         color = brandInk()
@@ -247,7 +248,7 @@ internal fun DdxPickerSuggestions(
             onClick = onAddFreeText,
             modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("ليس هذا ما قصدته — إضافة «${state.query.trim()}» كنص حر"))
+            Text(tr("ليس هذا ما قصدته — إضافة «${state.query.trim()}» كنص حر"))
         }
     }
 }
@@ -259,7 +260,7 @@ internal fun DdxPickerNoMatch(
     state: DdxPickerBodyState,
     onAddFreeText: () -> Unit
 ) {
-    Text(sy.medpro.watani.data.tr("لا اقتراحات مطابقة لـ«${state.query.trim()}» — جرّب كلمة أقصر أو إملاءً آخر."),
+    Text(tr("لا اقتراحات مطابقة لـ«${state.query.trim()}» — جرّب كلمة أقصر أو إملاءً آخر."),
         fontSize = 13.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
     )
@@ -299,11 +300,11 @@ internal fun DdxSuggestionRow(
             Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 Icons.Default.Add,
-                contentDescription = sy.medpro.watani.data.tr("إضافة ${entry.diagnosisAr}"),
+                contentDescription = tr("إضافة ${entry.diagnosisAr}"),
                 tint = brandInk(),
                 modifier = Modifier.size(24.dp)
             )
-            Text(sy.medpro.watani.data.tr("إضافة"),
+            Text(tr("إضافة"),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = brandInk()
@@ -329,12 +330,12 @@ internal fun DdxFreeTextAction(query: String, onAdd: (String) -> Unit) {
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(modifier = Modifier.width(6.dp))
-            Text(sy.medpro.watani.data.tr("إضافة «${query.trim()}» كما كتبتها"),
+            Text(tr("إضافة «${query.trim()}» كما كتبتها"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
         }
-        Text(sy.medpro.watani.data.tr("نص حر: يظهر في قائمتك لكنه لا يُطابَق مع التشخيصات المرجعية عند التنقيط."),
+        Text(tr("نص حر: يظهر في قائمتك لكنه لا يُطابَق مع التشخيصات المرجعية عند التنقيط."),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
         )

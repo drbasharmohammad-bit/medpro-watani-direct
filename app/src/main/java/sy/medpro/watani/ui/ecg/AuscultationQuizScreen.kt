@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.ecg
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -75,7 +76,7 @@ fun AuscultationQuizScreen(store: EcgProgressStore, onBack: () -> Unit) {
         onDispose { state.stopPlayer() }
     }
 
-    EcgSubScaffold(title = sy.medpro.watani.data.tr("اختبار الإصغاء"), onBack = onBack) {
+    EcgSubScaffold(title = tr("اختبار الإصغاء"), onBack = onBack) {
         CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -83,7 +84,7 @@ fun AuscultationQuizScreen(store: EcgProgressStore, onBack: () -> Unit) {
         ) {
             when {
                 state.isLoading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                state.loadFailed -> Text(sy.medpro.watani.data.tr("حزمة الأصوات غير متاحة — نزّلها أولًا من وحدة الإصغاء القلبي."), fontSize = 14.sp)
+                state.loadFailed -> Text(tr("حزمة الأصوات غير متاحة — نزّلها أولًا من وحدة الإصغاء القلبي."), fontSize = 14.sp)
                 state.finished -> AuscQuizFinishedPane(state)
                 else -> AuscQuizRoundPane(state, onPlay = { state.playCurrent(scope) }, onBack = onBack)
             }

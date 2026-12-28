@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.ecg
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -85,7 +86,7 @@ fun GuidedReaderScreen(
 
     val options = rememberGuidedStepOptions(strip)
 
-    EcgSubScaffold(title = sy.medpro.watani.data.tr("القارئ الموجَّه"), onBack = onBack) {
+    EcgSubScaffold(title = tr("القارئ الموجَّه"), onBack = onBack) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -183,7 +184,7 @@ private fun GuidedStripsBlock(strip: EcgStripDto) {
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     EcgTwelveLeadView(strip = strip, modifier = Modifier.fillMaxWidth())
-    Text(sy.medpro.watani.data.tr("عرض الاتجاهات الاثني عشر — كبّر شريط النظم بالأسفل وقِس بالفرجار بالخطوة الرابعة."),
+    Text(tr("عرض الاتجاهات الاثني عشر — كبّر شريط النظم بالأسفل وقِس بالفرجار بالخطوة الرابعة."),
         fontSize = 11.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -218,15 +219,15 @@ private fun GuidedFinishedCard(guided: sy.medpro.watani.data.EcgGuidedDto?, corr
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr("أنهيت قراءة هذا الشريط"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text(sy.medpro.watani.data.tr("إجابات صحيحة من أول محاولة: $correctPicks/3"), fontSize = 13.sp)
+            Text(tr("أنهيت قراءة هذا الشريط"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(tr("إجابات صحيحة من أول محاولة: $correctPicks/3"), fontSize = 13.sp)
             guided?.conclusionAr?.let {
                 Spacer(Modifier.height(8.dp))
-                Text(sy.medpro.watani.data.tr("الخلاصة: $it"), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(tr("الخلاصة: $it"), fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
             val findings = guided?.findingsAr ?: emptyList()
             findings.forEach { finding ->
-                Text(sy.medpro.watani.data.tr("• $finding"), fontSize = 13.sp)
+                Text(tr("• $finding"), fontSize = 13.sp)
             }
         }
     }
@@ -248,7 +249,7 @@ private fun GuidedStepCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr("الخطوة ${step + 1} من 5: ${GUIDED_STEP_TITLES[step]}"),
+            Text(tr("الخطوة ${step + 1} من 5: ${GUIDED_STEP_TITLES[step]}"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 color = brandInk()
@@ -272,7 +273,7 @@ private fun GuidedStepCard(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(sy.medpro.watani.data.tr(if (step >= LAST_STEP_INDEX) "إنهاء القراءة" else "الخطوة التالية"))
+                    Text(tr(if (step >= LAST_STEP_INDEX) "إنهاء القراءة" else "الخطوة التالية"))
                 }
             }
         }
@@ -284,11 +285,11 @@ private fun GuidedStepCard(
 @Composable
 private fun GuidedStepPrompt(ui: GuidedReaderState, strip: EcgStripDto) {
     when (ui.step) {
-        0 -> Text(sy.medpro.watani.data.tr("ما معدّل القلب التقريبي بهذا الشريط؟ (استخدم طريقة 300 أو الفرجار)"), fontSize = 14.sp)
-        1 -> Text(sy.medpro.watani.data.tr("ما النظم؟ ابحث عن موجات P وانتظام فواصل RR."), fontSize = 14.sp)
-        2 -> Text(sy.medpro.watani.data.tr("ما اتجاه المحور؟ ابدأ بالاتجاهين I وaVF."), fontSize = 14.sp)
+        0 -> Text(tr("ما معدّل القلب التقريبي بهذا الشريط؟ (استخدم طريقة 300 أو الفرجار)"), fontSize = 14.sp)
+        1 -> Text(tr("ما النظم؟ ابحث عن موجات P وانتظام فواصل RR."), fontSize = 14.sp)
+        2 -> Text(tr("ما اتجاه المحور؟ ابدأ بالاتجاهين I وaVF."), fontSize = 14.sp)
         MEASUREMENT_STEP_INDEX -> {
-            Text(sy.medpro.watani.data.tr("قِس الفواصل بالفرجار: ضع العلامتين على قمّتي QRS متتاليتين ثم على بداية P وبداية QRS."), fontSize = 14.sp)
+            Text(tr("قِس الفواصل بالفرجار: ضع العلامتين على قمّتي QRS متتاليتين ثم على بداية P وبداية QRS."), fontSize = 14.sp)
             Spacer(Modifier.height(10.dp))
             EcgCalipersView(
                 strip = strip,
@@ -303,7 +304,7 @@ private fun GuidedStepPrompt(ui: GuidedReaderState, strip: EcgStripDto) {
                 Text(it, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             }
         }
-        else -> Text(sy.medpro.watani.data.tr("راجع ST وT اتجاهًا اتجاهًا، ثم اكشف الموجودات الموثّقة والخلاصة."), fontSize = 14.sp)
+        else -> Text(tr("راجع ST وT اتجاهًا اتجاهًا، ثم اكشف الموجودات الموثّقة والخلاصة."), fontSize = 14.sp)
     }
 }
 

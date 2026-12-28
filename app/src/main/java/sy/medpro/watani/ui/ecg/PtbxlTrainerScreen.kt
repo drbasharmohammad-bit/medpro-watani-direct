@@ -1,6 +1,7 @@
 @file:Suppress("MagicNumber", "LongParameterList") // dp/sp literals of the layout
 
 package sy.medpro.watani.ui.ecg
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -80,7 +81,7 @@ fun PtbxlTrainerScreen(store: EcgProgressStore, onBack: () -> Unit) {
         }
     }
 
-    EcgSubScaffold(title = sy.medpro.watani.data.tr("بنك الشرائط الحقيقية"), onBack = onBack) {
+    EcgSubScaffold(title = tr("بنك الشرائط الحقيقية"), onBack = onBack) {
         CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
             PtbxlPackBanner(packState) {
                 PackDownloadManager.startDownload(context, "ecg_ptbxl.json")
@@ -90,7 +91,7 @@ fun PtbxlTrainerScreen(store: EcgProgressStore, onBack: () -> Unit) {
                     modifier = Modifier.padding(32.dp),
                     color = MaterialTheme.colorScheme.primary
                 )
-                envelope == null || envelope!!.usableStrips().isEmpty() -> Text(sy.medpro.watani.data.tr("تعذّر تحميل بنك الشرائط — تحقق من الاتصال وحاول مجددًا."),
+                envelope == null || envelope!!.usableStrips().isEmpty() -> Text(tr("تعذّر تحميل بنك الشرائط — تحقق من الاتصال وحاول مجددًا."),
                     fontSize = 14.sp,
                     modifier = Modifier.padding(24.dp)
                 )
@@ -236,7 +237,7 @@ internal fun PtbxlQuestionPane(
             }
         )
     }
-    Text(sy.medpro.watani.data.tr("ما التشخيص الأقرب لهذا الشريط؟"),
+    Text(tr("ما التشخيص الأقرب لهذا الشريط؟"),
         fontWeight = FontWeight.Bold,
         fontSize = 15.sp,
         color = brandInk()
@@ -265,12 +266,12 @@ internal fun PtbxlQuestionPane(
 @Composable
 private fun PtbxlQuestionHeader(round: Int, total: Int, score: Int) {
     androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth()) {
-        Text(sy.medpro.watani.data.tr("الشريط ${round + 1}/$total"),
+        Text(tr("الشريط ${round + 1}/$total"),
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
             modifier = Modifier.weight(1f)
         )
-        Text(sy.medpro.watani.data.tr("النقاط: $score"),
+        Text(tr("النقاط: $score"),
             fontSize = 14.sp,
             color = brandInk(),
             fontWeight = FontWeight.Bold

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.firstaid
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -237,7 +238,7 @@ fun FirstAidBookletOpener.RenderDialogs() {
             // Back / outside tap cancels too — the same real stop
             // as the button below, never a trapped dialog.
             onDismissRequest = { cancelDownload() },
-            title = { Text(sy.medpro.watani.data.tr("جارٍ تحميل الكتيّب"), fontFamily = NotoSansArabicFontFamily) },
+            title = { Text(tr("جارٍ تحميل الكتيّب"), fontFamily = NotoSansArabicFontFamily) },
             text = {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -245,7 +246,7 @@ fun FirstAidBookletOpener.RenderDialogs() {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     CircularProgressIndicator()
-                    Text(sy.medpro.watani.data.tr("${downloadPercent(p)}%"),
+                    Text(tr("${downloadPercent(p)}%"),
                         fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp
                     )
                 }
@@ -253,7 +254,7 @@ fun FirstAidBookletOpener.RenderDialogs() {
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { cancelDownload() }) {
-                    Text(sy.medpro.watani.data.tr("إلغاء التحميل"), fontFamily = NotoSansArabicFontFamily)
+                    Text(tr("إلغاء التحميل"), fontFamily = NotoSansArabicFontFamily)
                 }
             }
         )
@@ -262,13 +263,13 @@ fun FirstAidBookletOpener.RenderDialogs() {
     if (e != null) {
         AlertDialog(
             onDismissRequest = { dismissError() },
-            title = { Text(sy.medpro.watani.data.tr("الكتيّب"), fontFamily = NotoSansArabicFontFamily) },
+            title = { Text(tr("الكتيّب"), fontFamily = NotoSansArabicFontFamily) },
             text = {
                 Text(e, fontFamily = NotoSansArabicFontFamily, fontSize = 13.5.sp)
             },
             confirmButton = {
                 TextButton(onClick = { dismissError() }) {
-                    Text(sy.medpro.watani.data.tr("حسنًا"), fontFamily = NotoSansArabicFontFamily)
+                    Text(tr("حسنًا"), fontFamily = NotoSansArabicFontFamily)
                 }
             }
         )
@@ -305,7 +306,7 @@ fun BookletRow(
                     fontFamily = NotoSansArabicFontFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     fontSize = 13.sp, color = faHeading()
                 )
-                Text(sy.medpro.watani.data.tr("Step $step • ${"%.1f".format(sizeMb)} MB • ${if (downloaded) "منزّل — يفتح فورًا" else "يُنزَّل عند أول فتح"}"),
+                Text(tr("Step $step • ${"%.1f".format(sizeMb)} MB • ${if (downloaded) "منزّل — يفتح فورًا" else "يُنزَّل عند أول فتح"}"),
                     fontFamily = NotoSansArabicFontFamily, fontSize = 11.3.sp, color = faMuted()
                 )
             }

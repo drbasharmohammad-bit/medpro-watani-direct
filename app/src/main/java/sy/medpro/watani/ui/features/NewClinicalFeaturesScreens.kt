@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.features
+import sy.medpro.watani.data.tr
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -60,18 +61,18 @@ fun AbgLabScreen(onBack: () -> Unit) {
     val inputs = remember { AbgInputState() }
     var selectedTab by remember { mutableIntStateOf(0) }
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("مختبر غازات الدم والشوارد (ABG Interpreter)"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("مختبر غازات الدم والشوارد (ABG Interpreter)"), onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             ScrollableTabRow(selectedTabIndex = selectedTab, containerColor = MaterialTheme.colorScheme.surface, edgePadding = 0.dp) {
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text(sy.medpro.watani.data.tr("محلل الغازات"), fontWeight = FontWeight.Bold, maxLines = 1) }
+                    text = { Text(tr("محلل الغازات"), fontWeight = FontWeight.Bold, maxLines = 1) }
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text(sy.medpro.watani.data.tr("اختبار الغازات (Quiz)"), fontWeight = FontWeight.Bold, maxLines = 1) }
+                    text = { Text(tr("اختبار الغازات (Quiz)"), fontWeight = FontWeight.Bold, maxLines = 1) }
                 )
             }
             if (selectedTab == 0) {
@@ -98,7 +99,7 @@ fun EcgTrainerScreen(onBack: () -> Unit) {
     var selectedTrace by remember { mutableIntStateOf(0) }
     val traces = ecgTrainerTraces
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("مدرب قراءة تخطيط القلب (ECG Trainer)"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("مدرب قراءة تخطيط القلب (ECG Trainer)"), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -123,7 +124,7 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
 
     val scenarios = nightShiftScenarios
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("محاكاة المناوبة الليلية الإسعافية (Night-Shift ER)"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("محاكاة المناوبة الليلية الإسعافية (Night-Shift ER)"), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -173,18 +174,18 @@ fun LabValuesLabScreen(onBack: () -> Unit) {
     val labs = labValuesEntries
     val filteredLabs = labs.filter { it.first.contains(searchQuery) || it.third.contains(searchQuery) }
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("مختبر القيم المخبرية والتحاليل (Lab Values)"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("مختبر القيم المخبرية والتحاليل (Lab Values)"), onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             ScrollableTabRow(selectedTabIndex = selectedTab, containerColor = MaterialTheme.colorScheme.surface, edgePadding = 0.dp) {
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text(sy.medpro.watani.data.tr("القيم المخبرية"), fontWeight = FontWeight.Bold, maxLines = 1) }
+                    text = { Text(tr("القيم المخبرية"), fontWeight = FontWeight.Bold, maxLines = 1) }
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text(sy.medpro.watani.data.tr("اختبار المختبر (Quiz)"), fontWeight = FontWeight.Bold, maxLines = 1) }
+                    text = { Text(tr("اختبار المختبر (Quiz)"), fontWeight = FontWeight.Bold, maxLines = 1) }
                 )
             }
             if (selectedTab == 0) {
@@ -197,7 +198,7 @@ fun LabValuesLabScreen(onBack: () -> Unit) {
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            label = { Text(sy.medpro.watani.data.tr("بحث عن تحليل أو اختبار مخبري...")) },
+                            label = { Text(tr("بحث عن تحليل أو اختبار مخبري...")) },
                             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
@@ -314,21 +315,21 @@ private fun CalculatorsDirectoryScreen(
     }
     // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
     val mediumWidth = isMediumWidth()
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("الحاسبات الطبية"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("الحاسبات الطبية"), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {
-                Text(sy.medpro.watani.data.tr("كل الحاسبات مرتبة حسب الاختصاص الطبي — اختر اختصاصًا ثم اضغط أي حاسبة لفتحها كاملة بصيغتها ومدخلاتها وتفسيرها."),
+                Text(tr("كل الحاسبات مرتبة حسب الاختصاص الطبي — اختر اختصاصًا ثم اضغط أي حاسبة لفتحها كاملة بصيغتها ومدخلاتها وتفسيرها."),
                     fontSize = 13.sp, lineHeight = 22.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                 )
             }
             item { CalcCategoryChips(selectedCategory, onSelectCategory) }
             item {
-                Text(sy.medpro.watani.data.tr("حاسبات $selectedCategory (${visibleEntries.size})"),
+                Text(tr("حاسبات $selectedCategory (${visibleEntries.size})"),
                     fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk(),
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -372,9 +373,9 @@ private fun CalcDirectoryCard(title: String, description: String, onOpen: () -> 
         modifier = Modifier.fillMaxWidth().clickable { onOpen() }
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(tr(title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
-            Text(sy.medpro.watani.data.tr(description), fontSize = 13.sp, lineHeight = 22.sp)
+            Text(tr(description), fontSize = 13.sp, lineHeight = 22.sp)
         }
     }
 }
@@ -387,7 +388,7 @@ private fun CalcDirectoryCard(title: String, description: String, onOpen: () -> 
 @Composable
 private fun CalcSpecDetailScreen(spec: CalcSpec, onBack: () -> Unit) {
     BackHandler { onBack() }
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("الحاسبات الطبية"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("الحاسبات الطبية"), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -410,11 +411,11 @@ private fun CalcSpecDetailScreen(spec: CalcSpec, onBack: () -> Unit) {
                             // choice chips inside SpecComputeBlock below; the
                             // numeric inputs list (with zero-ish defaults)
                             // would falsely imply an assessment already made.
-                            Text(sy.medpro.watani.data.tr("قيّم البنود التالية — تُحسب الدرجة فور اكتمالها:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
+                            Text(tr("قيّم البنود التالية — تُحسب الدرجة فور اكتمالها:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
                         } else {
-                            Text(sy.medpro.watani.data.tr("المدخلات:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
+                            Text(tr("المدخلات:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
                             spec.inputs.forEach { input ->
-                                Text(sy.medpro.watani.data.tr("• ${input.labelAr} (${input.unit})" +
+                                Text(tr("• ${input.labelAr} (${input.unit})" +
                                         (if (input.min != null && input.max != null) " — المجال: ${input.min} إلى ${input.max}" else "") +
                                         (if (input.default != null) " — الافتراضي: ${input.default}" else "")),
                                     fontSize = 13.sp, lineHeight = 22.sp
@@ -424,13 +425,13 @@ private fun CalcSpecDetailScreen(spec: CalcSpec, onBack: () -> Unit) {
                         Spacer(modifier = Modifier.height(8.dp))
                         SpecComputeBlock(spec)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(sy.medpro.watani.data.tr("التفسير:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
+                        Text(tr("التفسير:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
                         Text(spec.interpretation, fontSize = 13.sp, lineHeight = 22.sp)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(sy.medpro.watani.data.tr("مثال محسوب:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
+                        Text(tr("مثال محسوب:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
                         Text(spec.workedExample, fontSize = 13.sp, lineHeight = 22.sp)
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(sy.medpro.watani.data.tr("المصدر: ${spec.source}"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                        Text(tr("المصدر: ${spec.source}"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                     }
                 }
             }
@@ -658,7 +659,7 @@ private fun LabQuizTab(cases: List<LabQuizCase>) {
                 index = 0; selectedOption = null; submitted = false; score = 0; finished = false
             }
         } else if (current != null) {
-            Text(sy.medpro.watani.data.tr("السؤال ${index + 1} من ${cases.size} — النقاط: $score"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+            Text(tr("السؤال ${index + 1} من ${cases.size} — النقاط: $score"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
             LabQuizQuestionCard(current)
             current.options.forEachIndexed { optIdx, opt ->
                 LabQuizOptionCard(

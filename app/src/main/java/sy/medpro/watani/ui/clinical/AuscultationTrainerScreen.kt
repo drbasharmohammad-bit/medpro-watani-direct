@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.clinical
+import sy.medpro.watani.data.tr
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
@@ -301,7 +302,7 @@ private fun AuscLoadingState(state: AuscTrainerState) {
     ) {
         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
         Spacer(modifier = Modifier.height(16.dp))
-        Text(sy.medpro.watani.data.tr(state.statusText), fontWeight = FontWeight.Bold)
+        Text(tr(state.statusText), fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
         LinearProgressIndicator(
             progress = { state.downloadProgress },
@@ -321,14 +322,14 @@ private fun AuscEmptyState(onRetry: () -> Unit) {
     ) {
         Icon(Icons.Default.CloudDownload, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
         Spacer(modifier = Modifier.height(12.dp))
-        Text(sy.medpro.watani.data.tr("تعذر تحميل حزمة الأصوات."), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(tr("تعذر تحميل حزمة الأصوات."), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Spacer(modifier = Modifier.height(8.dp))
         Button(
             shape = MaterialTheme.shapes.medium,
             onClick = onRetry,
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
         ) {
-            Text(sy.medpro.watani.data.tr("إعادة المحاولة"))
+            Text(tr("إعادة المحاولة"))
         }
     }
 }
@@ -394,7 +395,7 @@ private fun AuscClipCard(
                         IconButton(onClick = { onPlay(clip) }) {
                             Icon(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = sy.medpro.watani.data.tr("تشغيل"),
+                                contentDescription = tr("تشغيل"),
                                 tint = brandInk()
                             )
                         }
@@ -402,7 +403,7 @@ private fun AuscClipCard(
                         Column {
                             val ar = state.arabicClips[clip.id ?: ""]
                             Text(ar?.arTitle ?: clip.label ?: "صوت إصغائي", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Text(sy.medpro.watani.data.tr("الفئة: ${clip.category} • المصدر: " +
+                            Text(tr("الفئة: ${clip.category} • المصدر: " +
                                     "${clip.dataset ?: "CirCor/ICBHI"}"),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -413,7 +414,7 @@ private fun AuscClipCard(
                                 Text(ar.arDescription ?: "", fontSize = 14.sp, fontWeight = FontWeight.Normal)
                                 if (clip.category == "lung") {
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    Text(sy.medpro.watani.data.tr("ملاحظة: التشخيص المعروض هو تشخيص المريض المسجّل، وليس استنتاجًا من هذا الصوت."),
+                                    Text(tr("ملاحظة: التشخيص المعروض هو تشخيص المريض المسجّل، وليس استنتاجًا من هذا الصوت."),
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = brandInk()
@@ -455,7 +456,7 @@ internal fun AuscQuizTab(
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
                 ) {
-                    Text(sy.medpro.watani.data.tr("السؤال التالي ➔"), fontWeight = FontWeight.Bold)
+                    Text(tr("السؤال التالي ➔"), fontWeight = FontWeight.Bold)
                 }
             }
         }

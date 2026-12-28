@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.davidson
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -105,11 +106,11 @@ fun DavidsonUnitScreen(model: DavUnitModel) {
     Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         when {
             failed -> {
-                DavPlayerTopBar(strings = strings, title = sy.medpro.watani.data.tr(""), subtitle = sy.medpro.watani.data.tr(""), onBack = model.onBack)
+                DavPlayerTopBar(strings = strings, title = tr(""), subtitle = tr(""), onBack = model.onBack)
                 DavRetryBlock(strings.loadFailedUnit, strings.retry) { reloadTick++ }
             }
             unit == null -> {
-                DavPlayerTopBar(strings = strings, title = sy.medpro.watani.data.tr(""), subtitle = sy.medpro.watani.data.tr(""), onBack = model.onBack)
+                DavPlayerTopBar(strings = strings, title = tr(""), subtitle = tr(""), onBack = model.onBack)
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = brandInk())
                 }
@@ -277,7 +278,7 @@ private fun DavPlayerTopBar(
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             if (title.isNotBlank()) {
-                Text(sy.medpro.watani.data.tr(title),
+                Text(tr(title),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = brandInk(),
@@ -286,7 +287,7 @@ private fun DavPlayerTopBar(
                 )
             }
             if (subtitle.isNotBlank()) {
-                Text(sy.medpro.watani.data.tr(subtitle), fontSize = 12.5.sp, color = davMuted())
+                Text(tr(subtitle), fontSize = 12.5.sp, color = davMuted())
             }
         }
         if (title.isNotBlank()) {
@@ -363,7 +364,7 @@ private fun DavBottomTile(spec: DavTileSpec, modifier: Modifier = Modifier, onCl
     ) {
         Icon(spec.icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
         Spacer(Modifier.height(4.dp))
-        Text(sy.medpro.watani.data.tr(spec.label), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1)
+        Text(tr(spec.label), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1)
         Text(spec.sub, fontSize = 11.sp, color = fg, maxLines = 1)
     }
 }

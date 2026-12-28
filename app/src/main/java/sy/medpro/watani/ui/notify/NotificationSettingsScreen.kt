@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.notify
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -84,7 +85,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
     NotificationPermissionLauncher(state)
     NotificationTimePickerDialog(state)
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("الإشعارات والتذكير"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("الإشعارات والتذكير"), onBack = onBack) { padding ->
         // Tablet 1.2.75: the toggles are capped at 720 dp and
         // centred instead of stretching across a tablet.
         CenteredContent(maxWidth = 720.dp) {
@@ -102,7 +103,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
             NotificationRafiqSection(state)
 
             if (state.deniedNote) {
-                Text(sy.medpro.watani.data.tr("إشعارات التطبيق غير مفعّلة من النظام بعد — فعّلها من إعدادات هاتفك (التطبيقات ← Med Pro ← الإشعارات) ثم أعد تشغيل المفتاح هنا."),
+                Text(tr("إشعارات التطبيق غير مفعّلة من النظام بعد — فعّلها من إعدادات هاتفك (التطبيقات ← Med Pro ← الإشعارات) ثم أعد تشغيل المفتاح هنا."),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -120,9 +121,9 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
 @Composable
 internal fun SectionHeader(title: String, subtitle: String) {
     Column {
-        Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
+        Text(tr(title), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
         Spacer(modifier = Modifier.height(2.dp))
-        Text(sy.medpro.watani.data.tr(subtitle),
+        Text(tr(subtitle),
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
         )
@@ -145,9 +146,9 @@ internal fun ToggleCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+            Text(tr(title), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
-            Text(sy.medpro.watani.data.tr(description),
+            Text(tr(description),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
@@ -157,7 +158,7 @@ internal fun ToggleCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(sy.medpro.watani.data.tr(if (enabled) "مفعّل" else "معطّل"), fontSize = 14.sp)
+                Text(tr(if (enabled) "مفعّل" else "معطّل"), fontSize = 14.sp)
                 Switch(
                     checked = enabled,
                     onCheckedChange = onToggle,

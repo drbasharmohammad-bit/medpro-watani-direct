@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.features
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -82,7 +83,7 @@ internal fun ScoreStageGroup(
     values: SnapshotStateMap<String, String>,
     selections: Map<String, Int>
 ) {
-    Text(sy.medpro.watani.data.tr(stageLabel), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+    Text(tr(stageLabel), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
     stageItems.forEach { item ->
         ScoreItemChips(item = item, allItems = allItems, values = values)
     }
@@ -90,7 +91,7 @@ internal fun ScoreStageGroup(
         val stageTotal = stageItems.sumOf { stageItem ->
             selections[stageItem.key]?.let { idx -> stageItem.options.getOrNull(idx)?.points ?: 0 } ?: 0
         }
-        Text(sy.medpro.watani.data.tr("مجموع $stageLabel حتى الآن: $stageTotal"),
+        Text(tr("مجموع $stageLabel حتى الآن: $stageTotal"),
             fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk()
         )
     }
@@ -116,7 +117,7 @@ internal fun ScoreOutcomeSurface(
     // does not render them separately.
     if (outcome is CalcOutcome.Value) {
         Surface(color = brandInk().copy(alpha = 0.08f), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Text(sy.medpro.watani.data.tr("النتيجة: ${outcome.text}"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(12.dp))
+            Text(tr("النتيجة: ${outcome.text}"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(12.dp))
         }
     } else if (outcome is CalcOutcome.Rejected && answered < required) {
         ScoreIncompleteSurface(
@@ -127,7 +128,7 @@ internal fun ScoreOutcomeSurface(
         )
     } else if (outcome is CalcOutcome.Rejected) {
         Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Text(sy.medpro.watani.data.tr("لا يمكن الحساب: ${outcome.reason}"),
+            Text(tr("لا يمكن الحساب: ${outcome.reason}"),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onErrorContainer,
@@ -146,7 +147,7 @@ private fun ScoreIncompleteSurface(
 ) {
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(sy.medpro.watani.data.tr("لم يكتمل التقييم بعد — أكمل كل البنود لعرض الدرجة (بقي $remaining من $required)"),
+            Text(tr("لم يكتمل التقييم بعد — أكمل كل البنود لعرض الدرجة (بقي $remaining من $required)"),
                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )

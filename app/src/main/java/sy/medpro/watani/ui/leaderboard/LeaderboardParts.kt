@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.leaderboard
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -202,7 +203,7 @@ internal fun LeaderboardList(
             }
         } else {
             item {
-                Text(sy.medpro.watani.data.tr("ترتيب الطلاب"),
+                Text(tr("ترتيب الطلاب"),
                     style = MaterialTheme.typography.titleMedium,
                     color = brandInk(),
                     fontWeight = FontWeight.Bold
@@ -221,7 +222,7 @@ internal fun LeaderboardHeader() {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = brandInk(), modifier = Modifier.size(28.dp))
         Spacer(modifier = Modifier.width(8.dp))
-        Text(sy.medpro.watani.data.tr("لوحة الصدارة"), style = MaterialTheme.typography.titleLarge, color = brandInk(), fontWeight = FontWeight.Bold)
+        Text(tr("لوحة الصدارة"), style = MaterialTheme.typography.titleLarge, color = brandInk(), fontWeight = FontWeight.Bold)
     }
     Spacer(modifier = Modifier.height(6.dp))
     // 1.2.80 — توقيع ذهبي خفيف: شريط قصير بتدرّج الثيم
@@ -245,8 +246,8 @@ internal fun LeaderboardPointsCard(totalCorrect: Int) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(sy.medpro.watani.data.tr("نقاطك (على جهازك)"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
-            Text(sy.medpro.watani.data.tr("${totalCorrect * XP_PER_CORRECT_ANSWER} نقطة"),
+            Text(tr("نقاطك (على جهازك)"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+            Text(tr("${totalCorrect * XP_PER_CORRECT_ANSWER} نقطة"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 color = brandInk()
@@ -269,15 +270,15 @@ internal fun LeaderboardEmptyState(
     ) {
         when {
             notActivated -> {
-                Text(sy.medpro.watani.data.tr("لوحة الصدارة للمفعّلين فقط"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
-                Text(sy.medpro.watani.data.tr("فعّل حسابك من «الاشتراك وتفعيل الحساب» باللوحة الجانبية لعرض ترتيبك بين زملائك."),
+                Text(tr("لوحة الصدارة للمفعّلين فقط"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+                Text(tr("فعّل حسابك من «الاشتراك وتفعيل الحساب» باللوحة الجانبية لعرض ترتيبك بين زملائك."),
                     color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 14.sp
                 )
             }
             needsSignIn -> {
-                Text(sy.medpro.watani.data.tr("سجّل دخولك بحساب Google لعرض الصدارة"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
-                Text(sy.medpro.watani.data.tr("الصدارة متاحة للطلاب المسجّلين بحساب Google."),
+                Text(tr("سجّل دخولك بحساب Google لعرض الصدارة"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+                Text(tr("الصدارة متاحة للطلاب المسجّلين بحساب Google."),
                     color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 14.sp
                 )
@@ -294,7 +295,7 @@ internal fun LeaderboardEmptyState(
             onClick = onRetry,
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
         ) {
-            Text(sy.medpro.watani.data.tr("إعادة المحاولة"))
+            Text(tr("إعادة المحاولة"))
         }
     }
 }
@@ -312,7 +313,7 @@ internal fun LeaderboardRankBadge(user: LeaderboardUser) {
         modifier = Modifier.size(36.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(sy.medpro.watani.data.tr("${user.rank}"),
+            Text(tr("${user.rank}"),
                 color = if (user.rank <= 3) MaterialTheme.colorScheme.onPrimary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Bold
@@ -338,7 +339,7 @@ internal fun LeaderboardUserRow(user: LeaderboardUser) {
                 LeaderboardRankBadge(user)
                 Spacer(modifier = Modifier.width(16.dp))
                 Column {
-                    Text(sy.medpro.watani.data.tr(user.name), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(tr(user.name), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     if (user.university.isNotBlank()) {
                         Text(user.university, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
@@ -348,7 +349,7 @@ internal fun LeaderboardUserRow(user: LeaderboardUser) {
                 color = brandInk().copy(alpha = 0.1f),
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Text(text = sy.medpro.watani.data.tr("${user.score} نقطة"),
+                Text(text = tr("${user.score} نقطة"),
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     fontWeight = FontWeight.Bold,
                     color = brandInk(),

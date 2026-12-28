@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.girls
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,7 +63,7 @@ fun SelfCareScreen(onBack: () -> Unit) {
     // is gated in TipsScreensHost too, but the screen itself
     // must never render outside Girl mode.
     if (!wataniGirlTheme()) {
-        GirlsModeUnavailable(title = sy.medpro.watani.data.tr("ركن العناية"), onBack = onBack)
+        GirlsModeUnavailable(title = tr("ركن العناية"), onBack = onBack)
         return
     }
     val context = LocalContext.current
@@ -97,7 +98,7 @@ fun SelfCareScreen(onBack: () -> Unit) {
         explainText = "ليصلك تذكير الماء وموعد النوم على شاشة هاتفك حتى والتطبيق مغلق، يحتاج التطبيق إذن الإشعارات من النظام. " +
             "الإشعارات محلية من جهازك فقط، ويمكنك إيقافها متى شئت من هنا."
     )
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("ركن العناية"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("ركن العناية"), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
@@ -145,7 +146,7 @@ internal fun rememberTodayDate(): LocalDate {
 internal fun SelfCareSection(title: String, content: @Composable () -> Unit) {
     LibCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = sy.medpro.watani.data.tr(title),
+            Text(text = tr(title),
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 color = brandInk()
@@ -166,20 +167,20 @@ internal fun SelfCareStepper(
     onIncrease: () -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = sy.medpro.watani.data.tr(label),
+        Text(text = tr(label),
             fontSize = 13.sp,
             modifier = Modifier.weight(1f)
         )
         IconButton(onClick = onDecrease) {
-            Icon(Icons.Default.Remove, contentDescription = sy.medpro.watani.data.tr("إنقاص"))
+            Icon(Icons.Default.Remove, contentDescription = tr("إنقاص"))
         }
-        Text(text = sy.medpro.watani.data.tr(valueText),
+        Text(text = tr(valueText),
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
             color = brandInk()
         )
         IconButton(onClick = onIncrease) {
-            Icon(Icons.Default.Add, contentDescription = sy.medpro.watani.data.tr("زيادة"))
+            Icon(Icons.Default.Add, contentDescription = tr("زيادة"))
         }
     }
 }

@@ -4,6 +4,7 @@
 @file:Suppress("MagicNumber")
 
 package sy.medpro.watani.ui.crossword
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -165,7 +166,7 @@ private fun ResetZoomChip(modifier: Modifier, onReset: () -> Unit) {
             .pointerInput(Unit) { detectTapGestures { onReset() } }
             .padding(horizontal = 14.dp, vertical = 7.dp)
     ) {
-        Text(text = sy.medpro.watani.data.tr("إعادة الحجم"),
+        Text(text = tr("إعادة الحجم"),
             color = Color.White,
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,

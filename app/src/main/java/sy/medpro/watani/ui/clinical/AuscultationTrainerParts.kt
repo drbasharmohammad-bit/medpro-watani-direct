@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.clinical
+import sy.medpro.watani.data.tr
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
@@ -93,12 +94,12 @@ internal fun AuscContent(
             Tab(
                 selected = state.selectedTab == 0,
                 onClick = { state.selectedTab = 0 },
-                text = { Text(sy.medpro.watani.data.tr("مكتبة الأصوات الحقيقية"), fontWeight = FontWeight.Bold, maxLines = 1) }
+                text = { Text(tr("مكتبة الأصوات الحقيقية"), fontWeight = FontWeight.Bold, maxLines = 1) }
             )
             Tab(
                 selected = state.selectedTab == 1,
                 onClick = { state.selectedTab = 1; setupAuscQuiz(state, clips) },
-                text = { Text(sy.medpro.watani.data.tr("اختبار الإصغاء (Quiz)"), fontWeight = FontWeight.Bold, maxLines = 1) }
+                text = { Text(tr("اختبار الإصغاء (Quiz)"), fontWeight = FontWeight.Bold, maxLines = 1) }
             )
         }
         Spacer(modifier = Modifier.height(16.dp))
@@ -147,7 +148,7 @@ internal fun WaveformImage(waveformPath: String?, repo: WataniRepository) {
         Spacer(modifier = Modifier.height(8.dp))
         Image(
             bitmap = bmp.asImageBitmap(),
-            contentDescription = sy.medpro.watani.data.tr("المخطط الموجي للصوت"),
+            contentDescription = tr("المخطط الموجي للصوت"),
             modifier = Modifier.fillMaxWidth().height(54.dp),
             contentScale = ContentScale.FillWidth
         )
@@ -167,7 +168,7 @@ internal fun AuscQuizListenCard(
             modifier = Modifier.padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(sy.medpro.watani.data.tr("استمع للصوت وحدد النتيجة السريرية الأرجح:"),
+            Text(tr("استمع للصوت وحدد النتيجة السريرية الأرجح:"),
                 fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk()
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -177,7 +178,7 @@ internal fun AuscQuizListenCard(
             ) {
                 Icon(Icons.Default.VolumeUp, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(sy.medpro.watani.data.tr("تشغيل مقطع الصوت للإصغاء"))
+                Text(tr("تشغيل مقطع الصوت للإصغاء"))
             }
             WaveformImage(qClip.waveform, repo)
         }
@@ -241,6 +242,6 @@ internal fun AuscQuizSubmitButton(
         modifier = Modifier.fillMaxWidth().height(50.dp),
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
     ) {
-        Text(sy.medpro.watani.data.tr("تأكيد الإجابة"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(tr("تأكيد الإجابة"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }

@@ -1,6 +1,7 @@
 @file:Suppress("MagicNumber") // dp/sp literals of the chip layout
 
 package sy.medpro.watani.ui
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,7 +55,7 @@ fun WrapChip(
             .padding(horizontal = 18.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = sy.medpro.watani.data.tr(label),
+        Text(text = tr(label),
             maxLines = 1,
             softWrap = false,
             fontSize = 14.sp,

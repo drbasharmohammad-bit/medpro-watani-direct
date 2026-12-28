@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.viewmodel
+import sy.medpro.watani.data.tr
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -649,7 +650,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (assembled.questions.isEmpty()) return@launch
             navigateTo(
                 ScreenState.Quiz(
-                    title = sy.medpro.watani.data.tr("دورة $dawraName"),
+                    title = tr("دورة $dawraName"),
                     questions = assembled.questions,
                     sourcePath = null,
                     subjectName = null,
@@ -705,7 +706,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (fromFile.questions.isNotEmpty()) {
                     navigateTo(
                         ScreenState.Quiz(
-                            title = sy.medpro.watani.data.tr("دورة $dawraName"),
+                            title = tr("دورة $dawraName"),
                             questions = fromFile.questions,
                             sourcePath = null,
                             subjectName = null,

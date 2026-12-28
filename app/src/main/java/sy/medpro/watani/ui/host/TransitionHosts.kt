@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.host
+import sy.medpro.watani.data.tr
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -31,7 +32,7 @@ internal fun DrawerTransitionHost(
                 animationSpec = tween(TAB_FADE_OUT_MS)
             ))
         },
-        label = sy.medpro.watani.data.tr("drawerScreenTransition")
+        label = tr("drawerScreenTransition")
     ) { activeDrawer ->
         content(activeDrawer)
     }
@@ -72,7 +73,7 @@ internal fun ScreenTransitionHost(
                         ))
                     }
                 },
-                label = sy.medpro.watani.data.tr("screenTransition")
+                label = tr("screenTransition")
             ) { screen ->
         content(screen)
     }
@@ -106,7 +107,7 @@ internal fun TabTransitionHost(
                 fadeIn(tween(TAB_FADE_IN_MS)) togetherWith fadeOut(tween(TAB_FADE_OUT_MS))
             }
         },
-        label = sy.medpro.watani.data.tr("tabTransition")
+        label = tr("tabTransition")
     ) { tab ->
         content(tab)
     }

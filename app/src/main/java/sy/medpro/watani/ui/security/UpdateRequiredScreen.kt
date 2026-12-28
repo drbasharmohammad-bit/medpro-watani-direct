@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.security
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -140,14 +141,14 @@ private fun UpdateRequiredHeader() {
         modifier = Modifier.size(72.dp)
     )
     Spacer(modifier = Modifier.height(24.dp))
-    Text(sy.medpro.watani.data.tr("يلزم تحديث التطبيق"),
+    Text(tr("يلزم تحديث التطبيق"),
         fontWeight = FontWeight.Bold,
         fontSize = 24.sp, lineHeight = 36.sp,
         color = brandInk(),
         textAlign = TextAlign.Center
     )
     Spacer(modifier = Modifier.height(12.dp))
-    Text(sy.medpro.watani.data.tr("هذه النسخة من التطبيق قديمة ولم تعد مدعومة. حمّل النسخة الجديدة من هنا وستُثبّت فوق نسختك الحالية " +
+    Text(tr("هذه النسخة من التطبيق قديمة ولم تعد مدعومة. حمّل النسخة الجديدة من هنا وستُثبّت فوق نسختك الحالية " +
             "مباشرة — دون أن تفقد أيًّا من بياناتك أو تقدّمك."),
         fontSize = 15.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
@@ -179,7 +180,7 @@ private fun UpdateDownloadingContent(progress: Float) {
         color = MaterialTheme.colorScheme.primary
     )
     Spacer(modifier = Modifier.height(10.dp))
-    Text(sy.medpro.watani.data.tr("جاري تحميل التحديث... ${downloadPercent(progress)}٪"),
+    Text(tr("جاري تحميل التحديث... ${downloadPercent(progress)}٪"),
         fontSize = 13.5.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
@@ -188,7 +189,7 @@ private fun UpdateDownloadingContent(progress: Float) {
 
 @Composable
 private fun UpdateErrorContent(onRetry: () -> Unit) {
-    Text(sy.medpro.watani.data.tr("تعذّر تحميل التحديث — تحقق من اتصالك بالإنترنت وحاول مجددًا."),
+    Text(tr("تعذّر تحميل التحديث — تحقق من اتصالك بالإنترنت وحاول مجددًا."),
         fontSize = 13.5.sp,
         color = MaterialTheme.colorScheme.error,
         textAlign = TextAlign.Center
@@ -200,7 +201,7 @@ private fun UpdateErrorContent(onRetry: () -> Unit) {
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
         shape = RoundedCornerShape(percent = 50)
     ) {
-        Text(sy.medpro.watani.data.tr("إعادة المحاولة"),
+        Text(tr("إعادة المحاولة"),
             fontFamily = NotoKufiFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
@@ -212,7 +213,7 @@ private fun UpdateErrorContent(onRetry: () -> Unit) {
 @Composable
 private fun UpdateDownloadedContent(needsPermission: Boolean, onInstall: () -> Unit) {
     if (needsPermission) {
-        Text(sy.medpro.watani.data.tr("فعّل خيار «تثبيت التطبيقات» لتطبيق Med Pro من صفحة الإعدادات التي فُتحت لك، ثم ارجع واضغط الزرّ من جديد ليبدأ التثبيت."),
+        Text(tr("فعّل خيار «تثبيت التطبيقات» لتطبيق Med Pro من صفحة الإعدادات التي فُتحت لك، ثم ارجع واضغط الزرّ من جديد ليبدأ التثبيت."),
             fontSize = 13.5.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -225,7 +226,7 @@ private fun UpdateDownloadedContent(needsPermission: Boolean, onInstall: () -> U
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
         shape = RoundedCornerShape(percent = 50)
     ) {
-        Text(sy.medpro.watani.data.tr("تثبيت التحديث الآن"),
+        Text(tr("تثبيت التحديث الآن"),
             fontFamily = NotoKufiFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
@@ -242,7 +243,7 @@ private fun UpdateIdleContent(onStart: () -> Unit) {
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
         shape = RoundedCornerShape(percent = 50)
     ) {
-        Text(sy.medpro.watani.data.tr("تحميل التحديث وتثبيته"),
+        Text(tr("تحميل التحديث وتثبيته"),
             fontFamily = NotoKufiFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
@@ -278,7 +279,7 @@ private fun UpdateRequiredBody(
             onInstall = onInstall
         )
         Spacer(modifier = Modifier.height(16.dp))
-        Text(sy.medpro.watani.data.tr("أو حمّل أحدث نسخة من قناة Med Pro الرسمية على تيليجرام."),
+        Text(tr("أو حمّل أحدث نسخة من قناة Med Pro الرسمية على تيليجرام."),
             fontSize = 12.5.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

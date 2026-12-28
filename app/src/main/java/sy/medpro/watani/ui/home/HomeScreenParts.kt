@@ -1,5 +1,6 @@
 @file:Suppress("LongMethod") // 1.2.106 download system
 package sy.medpro.watani.ui.home
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -181,7 +182,7 @@ internal fun HomeBankSectionTabs(
                 selected = bankSection == section,
                 onClick = { onBankSectionChange(section) },
                 text = {
-                    Text(text = sy.medpro.watani.data.tr(section.title),
+                    Text(text = tr(section.title),
                         fontWeight = if (bankSection == section) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 13.sp
                     )
@@ -219,7 +220,7 @@ internal fun HomeDownloadErrorBanner(
                         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                         shape = MaterialTheme.shapes.small
                     ) {
-                        Text(sy.medpro.watani.data.tr("إعادة محاولة الشروحات"), fontSize = 13.sp)
+                        Text(tr("إعادة محاولة الشروحات"), fontSize = 13.sp)
                     }
                 }
                 if (onRetryUworldMedia != null) {
@@ -228,7 +229,7 @@ internal fun HomeDownloadErrorBanner(
                         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                         shape = MaterialTheme.shapes.small
                     ) {
-                        Text(sy.medpro.watani.data.tr("إعادة محاولة الأشكال"), fontSize = 13.sp)
+                        Text(tr("إعادة محاولة الأشكال"), fontSize = 13.sp)
                     }
                 }
             }
@@ -278,12 +279,12 @@ internal fun HomeScreenBody(
                     state.manifest.manifestError != null && state.manifest.files.isEmpty() -> {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                                Text(sy.medpro.watani.data.tr("خطأ في الاتصال: ${state.manifest.manifestError}"),
+                                Text(tr("خطأ في الاتصال: ${state.manifest.manifestError}"),
                                     color = MaterialTheme.colorScheme.error
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Button(shape = MaterialTheme.shapes.medium, onClick = state.actions.onRefreshManifest) {
-                                    Text(sy.medpro.watani.data.tr("إعادة المحاولة"))
+                                    Text(tr("إعادة المحاولة"))
                                 }
                             }
                         }
@@ -335,7 +336,7 @@ internal fun HomeCasesContent(
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 GroupDownloadButton(
                     groupKey = "cases",
-                    label = sy.medpro.watani.data.tr("الحالات السريرية"),
+                    label = tr("الحالات السريرية"),
                     files = state.manifest.files,
                     downloadedSections = state.manifest.downloads.downloadedSections,
                     state = state.manifest.downloads.groupDownloads["cases"],
@@ -406,13 +407,13 @@ internal fun HomeSectionList(
             }
         }
         item {
-            Text(text = sy.medpro.watani.data.tr("${bankSection.title} (${tabFiles.size} قسم)"),
+            Text(text = tr("${bankSection.title} (${tabFiles.size} قسم)"),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = sy.medpro.watani.data.tr("اضغط المادة لتفتح مباشرة، وبعد تحميلها تعمل دون اتصال بالإنترنت"),
+            Text(text = tr("اضغط المادة لتفتح مباشرة، وبعد تحميلها تعمل دون اتصال بالإنترنت"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -558,7 +559,7 @@ if (download.isDownloading) {
                 modifier = Modifier.width(72.dp)
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(sy.medpro.watani.data.tr("${downloadPercent(download.downloadProgress)}%"),
+            Text(tr("${downloadPercent(download.downloadProgress)}%"),
                 fontSize = 11.sp,
                 color = libMuted()
             )
@@ -570,8 +571,8 @@ if (download.isDownloading) {
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            OutlinedButton(onClick = onPauseClick) { Text(sy.medpro.watani.data.tr("إيقاف"), fontSize = 11.sp) }
-            OutlinedButton(onClick = onCancelClick) { Text(sy.medpro.watani.data.tr("إلغاء"), fontSize = 11.sp) }
+            OutlinedButton(onClick = onPauseClick) { Text(tr("إيقاف"), fontSize = 11.sp) }
+            OutlinedButton(onClick = onCancelClick) { Text(tr("إلغاء"), fontSize = 11.sp) }
         }
     }
 } else if (download.isPaused) {
@@ -580,8 +581,8 @@ if (download.isDownloading) {
             onClick = onDownloadClick,
             colors = ButtonDefaults.buttonColors(containerColor = LibColors.Maroon),
             shape = MaterialTheme.shapes.medium
-        ) { Text(sy.medpro.watani.data.tr("استئناف"), fontSize = 13.sp) }
-        OutlinedButton(onClick = onCancelClick) { Text(sy.medpro.watani.data.tr("إلغاء"), fontSize = 11.sp) }
+        ) { Text(tr("استئناف"), fontSize = 13.sp) }
+        OutlinedButton(onClick = onCancelClick) { Text(tr("إلغاء"), fontSize = 11.sp) }
     }
 } else if (download.isDownloaded) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -591,7 +592,7 @@ if (download.isDownloading) {
             shape = MaterialTheme.shapes.medium) {
             Icon(Icons.Default.School, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(4.dp))
-            Text(sy.medpro.watani.data.tr("فتح القسم"), fontSize = 14.sp)
+            Text(tr("فتح القسم"), fontSize = 14.sp)
         }
     }
 } else {
@@ -605,7 +606,7 @@ if (download.isDownloading) {
     ) {
         Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(4.dp))
-        Text(sy.medpro.watani.data.tr("فتح المادة"), fontSize = 14.sp)
+        Text(tr("فتح المادة"), fontSize = 14.sp)
     }
 }
 }

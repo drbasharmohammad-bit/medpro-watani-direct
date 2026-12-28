@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.features
+import sy.medpro.watani.data.tr
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -58,7 +59,7 @@ import sy.medpro.watani.ui.theme.lineColor
 @Composable
 internal fun HardcodedCalcDetailScreen(toolKey: String, onBack: () -> Unit) {
     BackHandler { onBack() }
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("الحاسبات الطبية"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("الحاسبات الطبية"), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -86,8 +87,8 @@ private fun ScoreResultCard(scoreText: String, band: String, action: String) {
         modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(sy.medpro.watani.data.tr("النتيجة: $scoreText"), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = brandInk())
-            Text(sy.medpro.watani.data.tr("التصنيف: $band"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(tr("النتيجة: $scoreText"), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = brandInk())
+            Text(tr("التصنيف: $band"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(action, fontSize = 13.sp, lineHeight = 25.sp)
         }
     }
@@ -139,7 +140,7 @@ private fun CheckRow(label: String, points: String, checked: Boolean, onToggle: 
         Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = checked, onCheckedChange = { onToggle(it) })
             Spacer(modifier = Modifier.width(8.dp))
-            Text(sy.medpro.watani.data.tr(label), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(tr(label), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Text(points, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
         }
     }
@@ -168,12 +169,12 @@ private fun WellsDvtCalculator() {
     }
     val twoTier = if (score >= 2) "مرجح (Likely)" else "غير مرجح (Unlikely)"
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(sy.medpro.watani.data.tr("معيار Wells لخثار الأوردة العميقة (Wells DVT) — اختر الموجود لدى المريض:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+        Text(tr("معيار Wells لخثار الأوردة العميقة (Wells DVT) — اختر الموجود لدى المريض:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         CheckRowsGrid(labels.mapIndexed { idx, (label, pts) ->
             CheckRowSpec(label, if (pts >= 0) "+$pts" else "$pts", checked[idx]) { checked[idx] = it }
         })
         ScoreResultCard("$score", "$band — النموذج ثنائي المستوى: $twoTier", action)
-        Text(sy.medpro.watani.data.tr("المصدر: Wells et al., Lancet 1997 / Wells 2003 (ثلاثي المستوى: ≤0 منخفض، 1-2 متوسط، ≥3 مرتفع؛ ثنائي " +
+        Text(tr("المصدر: Wells et al., Lancet 1997 / Wells 2003 (ثلاثي المستوى: ≤0 منخفض، 1-2 متوسط، ≥3 مرتفع؛ ثنائي " +
                 "المستوى: ≤1 غير مرجح، ≥2 مرجح)."),
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
@@ -202,13 +203,13 @@ private fun WellsPeCalculator() {
     }
     val twoTier = if (score > WELLS_PE_TWO_TIER_THRESHOLD) "مرجح (Likely)" else "غير مرجح (Unlikely)"
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(sy.medpro.watani.data.tr("معيار Wells للانصمام الرئوي (Wells PE) — اختر الموجود لدى المريض:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+        Text(tr("معيار Wells للانصمام الرئوي (Wells PE) — اختر الموجود لدى المريض:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         CheckRowsGrid(labels.mapIndexed { idx, (label, pts) ->
             val ptsText = if (pts % 1.0 == 0.0) "+${pts.toInt()}" else "+$pts"
             CheckRowSpec(label, ptsText, checked[idx]) { checked[idx] = it }
         })
         ScoreResultCard(scoreText, "$band — النموذج ثنائي المستوى: $twoTier", action)
-        Text(sy.medpro.watani.data.tr("المصدر: Wells et al., Thromb Haemost 2000 (ثلاثي المستوى: <2 منخفض، 2-6 متوسط، >6 مرتفع؛ ثنائي المستوى: " +
+        Text(tr("المصدر: Wells et al., Thromb Haemost 2000 (ثلاثي المستوى: <2 منخفض، 2-6 متوسط، >6 مرتفع؛ ثنائي المستوى: " +
                 "≤4 غير مرجح، >4 مرجح)."),
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
@@ -219,7 +220,7 @@ private fun WellsPeCalculator() {
 @Composable
 private fun GcsRadioGroup(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+        Text(tr(title), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
         options.forEachIndexed { idx, opt ->
             val value = idx + 1
             Row(
@@ -245,7 +246,7 @@ private fun GcsCalculator() {
     var motor by remember { mutableStateOf<Int?>(null) }
     val total = if (eye != null && verbal != null && motor != null) eye!! + verbal!! + motor!! else null
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(sy.medpro.watani.data.tr("مقياس غلاسكو للغيبوبة (GCS) — اختر أفضل استجابة في كل محور:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+        Text(tr("مقياس غلاسكو للغيبوبة (GCS) — اختر أفضل استجابة في كل محور:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         // Tablet 1.2.75: the three GCS axes sit side by side at
         // ≥600 dp instead of one long stacked column.
         val eyeGroup: @Composable () -> Unit = {
@@ -291,9 +292,9 @@ private fun GcsCalculator() {
             }
             ScoreResultCard("$total / 15  (عيني $eye + لفظي $verbal + حركي $motor)", band, action)
         } else {
-            Text(sy.medpro.watani.data.tr("اختر الاستجابة في المحاور الثلاثة لعرض النتيجة."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+            Text(tr("اختر الاستجابة في المحاور الثلاثة لعرض النتيجة."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
         }
-        Text(sy.medpro.watani.data.tr("المصدر: Teasdale & Jennett 1974 (13-15 خفيف، 9-12 متوسط، ≤8 وخيم)."),
+        Text(tr("المصدر: Teasdale & Jennett 1974 (13-15 خفيف، 9-12 متوسط، ≤8 وخيم)."),
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
         )
@@ -312,7 +313,7 @@ private fun ChaCalculator() {
     val score = chaScore(ChaFactors(ChaComorbidities(chf, htn, dm, stroke, vascular), female, ageGroup))
     val recommendation = chaRecommendation(female, score)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(sy.medpro.watani.data.tr("مقياس CHA2DS2-VASc (رجفان أذيني) — اختر الموجود لدى المريض:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+        Text(tr("مقياس CHA2DS2-VASc (رجفان أذيني) — اختر الموجود لدى المريض:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         CheckRowsGrid(
             listOf(
                 CheckRowSpec("قصور قلب احتقاني أو خلل وظيفة بطين أيسر (C)", "+1", chf) { chf = it },
@@ -323,21 +324,21 @@ private fun ChaCalculator() {
                 CheckRowSpec("الجنس أنثى (Sc)", "+1", female) { female = it }
             )
         )
-        Text(sy.medpro.watani.data.tr("الفئة العمرية (A):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+        Text(tr("الفئة العمرية (A):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
         Row(modifier = Modifier.fillMaxWidth().clickable { ageGroup = 0 }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected = ageGroup == 0, onClick = { ageGroup = 0 })
             Spacer(modifier = Modifier.width(8.dp))
-            Text(sy.medpro.watani.data.tr("أقل من 65 سنة (0)"), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(tr("أقل من 65 سنة (0)"), fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
         Row(modifier = Modifier.fillMaxWidth().clickable { ageGroup = 1 }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected = ageGroup == 1, onClick = { ageGroup = 1 })
             Spacer(modifier = Modifier.width(8.dp))
-            Text(sy.medpro.watani.data.tr("65-74 سنة (+1)"), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(tr("65-74 سنة (+1)"), fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
         Row(modifier = Modifier.fillMaxWidth().clickable { ageGroup = 2 }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected = ageGroup == 2, onClick = { ageGroup = 2 })
             Spacer(modifier = Modifier.width(8.dp))
-            Text(sy.medpro.watani.data.tr("75 سنة أو أكثر (+2)"), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(tr("75 سنة أو أكثر (+2)"), fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
         ScoreResultCard(
             "$score",
@@ -345,7 +346,7 @@ private fun ChaCalculator() {
             "عتبات التوصية: الرجال ≥2 والنساء ≥3 → مضاد تخثر فموي؛ الرجال 1 والنساء 2 → يُنظر فيه؛ أقل من ذلك → لا " +
                 "يُستطب."
         )
-        Text(sy.medpro.watani.data.tr("المصدر: Lip et al. / ESC Atrial Fibrillation guideline (CHA2DS2-VASc)."),
+        Text(tr("المصدر: Lip et al. / ESC Atrial Fibrillation guideline (CHA2DS2-VASc)."),
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
         )

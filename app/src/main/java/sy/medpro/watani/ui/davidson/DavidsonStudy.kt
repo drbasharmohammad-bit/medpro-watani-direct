@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.davidson
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -167,7 +168,7 @@ private fun DavLayerItemCard(item: DavidsonLayerItemDto, seen: Boolean, open: Bo
             }
             if (open && !item.text.isNullOrBlank()) {
                 Spacer(Modifier.height(8.dp))
-                Text(sy.medpro.watani.data.tr(item.text), fontSize = 14.sp, color = davInk(), lineHeight = 21.sp)
+                Text(tr(item.text), fontSize = 14.sp, color = davInk(), lineHeight = 21.sp)
             }
         }
     }
@@ -401,7 +402,7 @@ private fun DavCaseChoiceBox(
             .clickable(enabled = !answered) { onClick() }
             .padding(12.dp)
     ) {
-        Text(sy.medpro.watani.data.tr(text), fontSize = 14.sp, color = davInk())
+        Text(tr(text), fontSize = 14.sp, color = davInk())
     }
 }
 

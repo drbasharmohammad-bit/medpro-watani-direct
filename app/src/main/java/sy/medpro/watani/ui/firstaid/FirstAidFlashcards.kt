@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.firstaid
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -88,7 +89,7 @@ fun FirstAidFlashcardsPlayer(
             onBack = onClose
         )
         when {
-            cards.isEmpty() -> Text(sy.medpro.watani.data.tr("لا بطاقات مستحقة الآن — أحسنت. ستظهر هنا البطاقات عند استحقاقها."),
+            cards.isEmpty() -> Text(tr("لا بطاقات مستحقة الآن — أحسنت. ستظهر هنا البطاقات عند استحقاقها."),
                 fontFamily = NotoSansArabicFontFamily, fontSize = 13.5.sp,
                 color = faMuted(), modifier = Modifier.padding(top = 12.dp)
             )
@@ -115,11 +116,11 @@ private fun FaDeckFinishedBlock(count: Int, onClose: () -> Unit) {
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("انتهت مراجعة البطاقات"),
+            Text(tr("انتهت مراجعة البطاقات"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 16.sp, color = faHeading()
             )
-            Text(sy.medpro.watani.data.tr("راجعت $count بطاقة — جُدولت كل بطاقة على سلّم التكرار الخاص بالكورس."),
+            Text(tr("راجعت $count بطاقة — جُدولت كل بطاقة على سلّم التكرار الخاص بالكورس."),
                 fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp, color = faMuted()
             )
         }
@@ -209,7 +210,7 @@ private fun FaGradeButton(
         shape = RoundedCornerShape(14.dp),
         color = container
     ) {
-        Text(sy.medpro.watani.data.tr(text), fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
+        Text(tr(text), fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 14.sp, color = fg,
             modifier = Modifier.padding(vertical = 12.dp),
             textAlign = TextAlign.Center
@@ -225,7 +226,7 @@ fun FirstAidGlossaryScreen(
     onClose: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize().background(faReadingBackground())) {
-        FaScreenHeader(title = sy.medpro.watani.data.tr("قاموس الوحدة"), subtitle = title, onBack = onClose)
+        FaScreenHeader(title = tr("قاموس الوحدة"), subtitle = title, onBack = onClose)
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -262,7 +263,7 @@ fun FirstAidGlossaryScreen(
             }
             if (glossary.isEmpty()) {
                 item {
-                    Text(sy.medpro.watani.data.tr("لا مصطلحات في قاموس هذه الوحدة."),
+                    Text(tr("لا مصطلحات في قاموس هذه الوحدة."),
                         fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp, color = faMuted()
                     )
                 }

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.features
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -65,11 +66,11 @@ internal val nightShiftScenarios = listOf(
 internal fun NightShiftHeader(shiftScore: Int) {
     Card(colors = CardDefaults.cardColors(containerColor = MaroonDeep), shape = RoundedCornerShape(16.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr("محاكي المناوبة الليلية (حالات طوارئ متسلسلة)"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(tr("محاكي المناوبة الليلية (حالات طوارئ متسلسلة)"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(sy.medpro.watani.data.tr("تقييم قدرتك على اتخاذ القرارات الإسعافية الحرجة تحت الضغط."), color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
+            Text(tr("تقييم قدرتك على اتخاذ القرارات الإسعافية الحرجة تحت الضغط."), color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
             Spacer(modifier = Modifier.height(6.dp))
-            Text(sy.medpro.watani.data.tr("رصيد نقاط المناوبة: $shiftScore / 100"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(tr("رصيد نقاط المناوبة: $shiftScore / 100"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         }
     }
 }
@@ -85,7 +86,7 @@ internal fun NightShiftScenarioCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr("الحالة الإسعافية رقم ${index + 1} من $total:"),
+            Text(tr("الحالة الإسعافية رقم ${index + 1} من $total:"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
                 color = brandInk()
@@ -122,9 +123,9 @@ internal fun NightShiftFeedback(message: String) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(sy.medpro.watani.data.tr("التغذية الراجعة السريرية:"), fontWeight = FontWeight.Bold, color = successInk(), fontSize = 13.sp)
+            Text(tr("التغذية الراجعة السريرية:"), fontWeight = FontWeight.Bold, color = successInk(), fontSize = 13.sp)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(sy.medpro.watani.data.tr(message), fontSize = 13.sp)
+            Text(tr(message), fontSize = 13.sp)
         }
     }
 }
@@ -137,9 +138,9 @@ internal fun NightShiftCompletedCard(shiftScore: Int, onRestart: () -> Unit) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(sy.medpro.watani.data.tr("تهانينا! لقد أنهيت المناوبة الليلية بنجاح"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(tr("تهانينا! لقد أنهيت المناوبة الليلية بنجاح"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Spacer(modifier = Modifier.height(8.dp))
-            Text(sy.medpro.watani.data.tr("النتيجة النهائية للمناوبة: $shiftScore / 100"),
+            Text(tr("النتيجة النهائية للمناوبة: $shiftScore / 100"),
                 color = Color.White, fontWeight = FontWeight.Bold,
                 fontSize = 24.sp, lineHeight = 36.sp
             )
@@ -148,7 +149,7 @@ internal fun NightShiftCompletedCard(shiftScore: Int, onRestart: () -> Unit) {
                 onClick = onRestart,
                 colors = ButtonDefaults.buttonColors(containerColor = GoldAccent)
             ) {
-                Text(sy.medpro.watani.data.tr("إعادة المناوبة"), color = MaroonDeep, fontWeight = FontWeight.Bold)
+                Text(tr("إعادة المناوبة"), color = MaroonDeep, fontWeight = FontWeight.Bold)
             }
         }
     }

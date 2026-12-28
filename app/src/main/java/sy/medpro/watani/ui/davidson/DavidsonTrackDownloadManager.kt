@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.davidson
+import sy.medpro.watani.data.tr
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -198,13 +199,13 @@ internal fun DavDownloadRow(
                 CircularProgressIndicator(color = brandInk(), modifier = Modifier.size(20.dp))
                 if (progressText != null) {
                     Spacer(Modifier.width(10.dp))
-                    Text(sy.medpro.watani.data.tr(progressText), fontSize = 13.sp, color = davMuted())
+                    Text(tr(progressText), fontSize = 13.sp, color = davMuted())
                 }
             }
         }
         if (failureText != null) {
             Spacer(Modifier.height(6.dp))
-            Text(sy.medpro.watani.data.tr(failureText),
+            Text(tr(failureText),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.error
             )

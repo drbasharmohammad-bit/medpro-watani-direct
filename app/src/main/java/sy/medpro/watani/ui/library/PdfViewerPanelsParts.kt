@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -87,10 +88,10 @@ internal fun BoxScope.PdfHighlightSidePanel(scope: PdfReaderScope, hint: String)
             Text(hint, color = Color.White, fontSize = 12.sp)
             PdfHighlightColorPicker()
             TextButton(onClick = { showTextHighlights = true }) {
-                Text(sy.medpro.watani.data.tr("المظللات (${textHighlights.size})"), color = Color.White, fontSize = 12.sp)
+                Text(tr("المظللات (${textHighlights.size})"), color = Color.White, fontSize = 12.sp)
             }
             TextButton(onClick = { undoLastTextHighlight() }) {
-                Text(sy.medpro.watani.data.tr("تراجع"),
+                Text(tr("تراجع"),
                     color = Color.White.copy(
                         alpha = if (textHighlights.any { it.page == currentPage }) 1f else 0.4f
                     ),
@@ -98,7 +99,7 @@ internal fun BoxScope.PdfHighlightSidePanel(scope: PdfReaderScope, hint: String)
                 )
             }
             TextButton(onClick = { exitTextHighlightMode() }) {
-                Text(sy.medpro.watani.data.tr("إنهاء ✓"), color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(tr("إنهاء ✓"), color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -132,10 +133,10 @@ internal fun BoxScope.PdfHighlightTopRow(scope: PdfReaderScope, hint: String) {
                 PdfHighlightColorPicker()
             }
             TextButton(onClick = { showTextHighlights = true }) {
-                Text(sy.medpro.watani.data.tr("المظللات (${textHighlights.size})"), color = Color.White, fontSize = 12.sp)
+                Text(tr("المظللات (${textHighlights.size})"), color = Color.White, fontSize = 12.sp)
             }
             TextButton(onClick = { undoLastTextHighlight() }) {
-                Text(sy.medpro.watani.data.tr("تراجع"),
+                Text(tr("تراجع"),
                     color = Color.White.copy(
                         alpha = if (textHighlights.any { it.page == currentPage }) 1f else 0.4f
                     ),
@@ -143,7 +144,7 @@ internal fun BoxScope.PdfHighlightTopRow(scope: PdfReaderScope, hint: String) {
                 )
             }
             TextButton(onClick = { exitTextHighlightMode() }) {
-                Text(sy.medpro.watani.data.tr("إنهاء ✓"), color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(tr("إنهاء ✓"), color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -182,12 +183,12 @@ internal fun PdfReaderScope.PdfHighlightColorPicker() {
                     contentAlignment = Alignment.Center
                 ) {
                     if (selected) {
-                        Text(sy.medpro.watani.data.tr("✓"), color = Color.Black, fontSize = 12.sp,
+                        Text(tr("✓"), color = Color.Black, fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
                 }
-                Text(sy.medpro.watani.data.tr(label), color = Color.White, fontSize = 9.sp)
+                Text(tr(label), color = Color.White, fontSize = 9.sp)
             }
         }
     }

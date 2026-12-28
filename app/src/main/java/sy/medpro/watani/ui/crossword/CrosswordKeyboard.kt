@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.crossword
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -79,7 +80,7 @@ private fun KeyButton(label: String, modifier: Modifier = Modifier, onClick: () 
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = sy.medpro.watani.data.tr(label),
+        Text(text = tr(label),
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = KEY_LABEL_SIZE,
@@ -101,7 +102,7 @@ private fun BackspaceKey(modifier: Modifier = Modifier, onClick: () -> Unit) {
     ) {
         Icon(
             Icons.AutoMirrored.Filled.Backspace,
-            contentDescription = sy.medpro.watani.data.tr("حذف حرف"),
+            contentDescription = tr("حذف حرف"),
             tint = MaroonPrimary,
             modifier = Modifier.size(BACKSPACE_ICON_SIZE)
         )

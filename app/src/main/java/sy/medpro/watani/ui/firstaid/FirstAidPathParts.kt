@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.firstaid
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,11 +43,11 @@ internal fun FaPathProgressCard(doneCount: Int, total: Int, currentSystemAr: Str
             horizontalArrangement = Arrangement.spacedBy(13.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(sy.medpro.watani.data.tr("تقدّم المسار"),
+                Text(tr("تقدّم المسار"),
                     fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                     fontSize = 13.sp, color = faHeading()
                 )
-                Text(sy.medpro.watani.data.tr(if (doneCount >= total && total > 0) {
+                Text(tr(if (doneCount >= total && total > 0) {
                         "أكملت المسار كاملًا — أحسنت"
                     } else {
                         "أكملت $doneCount من $total وحدة" +
@@ -60,7 +61,7 @@ internal fun FaPathProgressCard(doneCount: Int, total: Int, currentSystemAr: Str
                     modifier = Modifier.padding(top = 7.dp)
                 )
             }
-            Text(sy.medpro.watani.data.tr("${if (total == 0) 0 else (doneCount * PERCENT_FACTOR) / total}%"),
+            Text(tr("${if (total == 0) 0 else (doneCount * PERCENT_FACTOR) / total}%"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
                 fontSize = 18.sp, color = faAccentText()
             )
@@ -139,7 +140,7 @@ internal fun FaSystemHeader(
             fontSize = 15.5.sp, color = faHeading(),
             modifier = Modifier.weight(1f)
         )
-        Text(sy.medpro.watani.data.tr("$unitCount وحدات" + if (doneInSystem > 0) " · أكملت $doneInSystem" else ""),
+        Text(tr("$unitCount وحدات" + if (doneInSystem > 0) " · أكملت $doneInSystem" else ""),
             fontFamily = NotoSansArabicFontFamily, fontSize = 11.sp, color = faMuted()
         )
         if (hasBooklet) {
@@ -179,7 +180,7 @@ internal fun FaLevelDisc(status: FirstAidProgressRules.UnitStatus, isNow: Boolea
                 Icons.Filled.Check, contentDescription = null,
                 tint = Color.White, modifier = Modifier.size(19.dp)
             )
-            else -> Text(sy.medpro.watani.data.tr("$position"),
+            else -> Text(tr("$position"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
                 fontSize = 13.5.sp, color = if (isNow) FaColors.Maroon else faAccentText()
             )

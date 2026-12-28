@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.dosing
+import sy.medpro.watani.data.tr
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
@@ -78,7 +79,7 @@ fun DosingDrillsScreen(onBack: () -> Unit) {
     }
     BackHandler { goBack() }
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("مدرب الجرعات"), onBack = { goBack() }) { padding ->
+    DrawerScreenScaffold(title = tr("مدرب الجرعات"), onBack = { goBack() }) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -120,12 +121,12 @@ internal fun DosingHome(
             ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(sy.medpro.watani.data.tr("بدء جلسة كاملة (${drills.size} تدريبًا)"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(tr("بدء جلسة كاملة (${drills.size} تدريبًا)"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         }
         if (weakDrills.isNotEmpty()) {
             item {
-                Text(sy.medpro.watani.data.tr("أدويتي الضعيفة — أخطأت فيها من قبل:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                Text(tr("أدويتي الضعيفة — أخطأت فيها من قبل:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             }
             items(weakDrills, key = { it.id ?: it.drug ?: "" }) { drill ->
                 val misses = remember(changes, drill.id) {
@@ -139,7 +140,7 @@ internal fun DosingHome(
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = MaterialTheme.shapes.medium
                 ) {
-                    Text(sy.medpro.watani.data.tr("مراجعة الأدوية الضعيفة فقط"), fontWeight = FontWeight.Bold)
+                    Text(tr("مراجعة الأدوية الضعيفة فقط"), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -214,14 +215,14 @@ internal fun DosingSessionResult(
         item { DosingResultHero(score) }
         if (score.missedDrillIds.isNotEmpty()) {
             item {
-                Text(sy.medpro.watani.data.tr("أدوية أخطأت فيها بهذه الجلسة:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                Text(tr("أدوية أخطأت فيها بهذه الجلسة:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             }
             items(score.missedDrillIds, key = { it }) { id ->
                 DosingMissedRow(drillsById[id], id)
             }
         } else if (score.total > 0) {
             item {
-                Text(sy.medpro.watani.data.tr("جلسة كاملة بلا أخطاء — أحسنت."), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = successInk())
+                Text(tr("جلسة كاملة بلا أخطاء — أحسنت."), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = successInk())
             }
         }
         item {
@@ -234,7 +235,7 @@ internal fun DosingSessionResult(
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(sy.medpro.watani.data.tr("جلسة جديدة"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(tr("جلسة جديدة"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedButton(
@@ -242,7 +243,7 @@ internal fun DosingSessionResult(
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Text(sy.medpro.watani.data.tr("العودة لبداية المدرب"), fontWeight = FontWeight.Bold)
+                Text(tr("العودة لبداية المدرب"), fontWeight = FontWeight.Bold)
             }
         }
     }

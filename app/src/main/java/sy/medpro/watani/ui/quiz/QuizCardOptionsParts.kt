@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.quiz
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -168,7 +169,7 @@ internal fun QuestionOptionRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 QuestionOptionRadio(isSelected, state.girl)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = sy.medpro.watani.data.tr(optionText),
+                Text(text = tr(optionText),
                     modifier = Modifier.weight(1f),
                     fontSize = 15.sp,
                     style = LocalTextStyle.current.copy(
@@ -202,7 +203,7 @@ internal fun QuestionOptionSide(
         // «اختبر نفسك»: the choice is saved, nothing is revealed.
         Icon(
             imageVector = Icons.Default.VisibilityOff,
-            contentDescription = sy.medpro.watani.data.tr("الحل مخفي بوضع اختبر نفسك"),
+            contentDescription = tr("الحل مخفي بوضع اختبر نفسك"),
             tint = brandInk().copy(alpha = 0.7f),
             modifier = Modifier.size(18.dp)
         )
@@ -231,7 +232,7 @@ internal fun QuestionOptionSide(
         // once the question is answered.
         val choicePct = side.choicePct
         if (choicePct != null) {
-            Text(text = sy.medpro.watani.data.tr("$choicePct٪"),
+            Text(text = tr("$choicePct٪"),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)

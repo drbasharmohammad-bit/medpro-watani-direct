@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.newtools
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,7 +61,7 @@ fun ToolDownloadStatus(
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(text = sy.medpro.watani.data.tr(if (progressTotal > 0) {
+                Text(text = tr(if (progressTotal > 0) {
                         "جارٍ تنزيل القضايا… $progressDone من $progressTotal"
                     } else {
                         "جارٍ تنزيل القضايا…"
@@ -76,11 +77,11 @@ fun ToolDownloadStatus(
                     onClick = onRetrySync,
                     colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
                 ) {
-                    Text(text = sy.medpro.watani.data.tr("إعادة المحاولة"), color = Color.White)
+                    Text(text = tr("إعادة المحاولة"), color = Color.White)
                 }
             }
             downloadComplete -> {
-                Text(text = sy.medpro.watani.data.tr("اكتمل تنزيل القضايا ✓"),
+                Text(text = tr("اكتمل تنزيل القضايا ✓"),
                     color = theme.good,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
@@ -112,7 +113,7 @@ internal fun CaseListEmptyState(
             downloadStatus()
             if (!syncing && syncError == null) {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(text = sy.medpro.watani.data.tr("لا توجد قضايا بعد"),
+                Text(text = tr("لا توجد قضايا بعد"),
                     color = theme.onDark,
                     fontSize = 14.sp
                 )
@@ -121,7 +122,7 @@ internal fun CaseListEmptyState(
                     onClick = onRetrySync,
                     colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
                 ) {
-                    Text(text = sy.medpro.watani.data.tr("إعادة المحاولة"), color = Color.White)
+                    Text(text = tr("إعادة المحاولة"), color = Color.White)
                 }
             }
         }

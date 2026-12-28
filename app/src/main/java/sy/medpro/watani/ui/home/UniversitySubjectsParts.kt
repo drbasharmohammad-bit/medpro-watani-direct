@@ -1,5 +1,6 @@
 @file:Suppress("LongMethod") // 1.2.106 download system
 package sy.medpro.watani.ui.home
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -132,12 +133,12 @@ private fun UniversitySubjectsEmptyState() {
             tint = brandInk(),
             modifier = Modifier.size(64.dp)
         )
-        Text(sy.medpro.watani.data.tr("تظهر قريباً"),
+        Text(tr("تظهر قريباً"),
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
             textAlign = TextAlign.Center
         )
-        Text(sy.medpro.watani.data.tr("لا توجد مواد لهذه الجامعة بعد — ستظهر موادها هنا فور رفعها."),
+        Text(tr("لا توجد مواد لهذه الجامعة بعد — ستظهر موادها هنا فور رفعها."),
             fontSize = 13.sp,
             textAlign = TextAlign.Center
         )

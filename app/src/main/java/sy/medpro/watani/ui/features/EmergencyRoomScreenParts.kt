@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.features
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,23 +74,23 @@ internal fun LazyListScope.erShiftReportItems(state: ErScreenState, visibleCount
             shape = RoundedCornerShape(16.dp)
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(sy.medpro.watani.data.tr("تقرير المناوبة"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text(sy.medpro.watani.data.tr("مجموع نقاط المناوبة: ${state.totalScore}"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text(sy.medpro.watani.data.tr("الحالات المنجزة: ${state.caseScores.size} من $visibleCount"), color = Color.White, fontSize = 13.sp)
+                Text(tr("تقرير المناوبة"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(tr("مجموع نقاط المناوبة: ${state.totalScore}"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(tr("الحالات المنجزة: ${state.caseScores.size} من $visibleCount"), color = Color.White, fontSize = 13.sp)
             }
         }
     }
-    item { Text(sy.medpro.watani.data.tr("نتائج الحالات:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()) }
+    item { Text(tr("نتائج الحالات:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()) }
     items(state.caseScores) { (title, score) ->
         Card(shape = RoundedCornerShape(12.dp)) {
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(sy.medpro.watani.data.tr(title), fontSize = 13.sp, modifier = Modifier.weight(1f))
-                Text(sy.medpro.watani.data.tr("$score نقطة"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(tr(title), fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(tr("$score نقطة"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }
     }
     if (state.mistakes.isNotEmpty()) {
-        item { Text(sy.medpro.watani.data.tr("مراجعة الأخطاء:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()) }
+        item { Text(tr("مراجعة الأخطاء:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()) }
         items(state.mistakes) { m ->
             Card(
                 shape = RoundedCornerShape(12.dp),
@@ -98,14 +99,14 @@ internal fun LazyListScope.erShiftReportItems(state: ErScreenState, visibleCount
                 )
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(sy.medpro.watani.data.tr(m.caseTitle), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(sy.medpro.watani.data.tr("اخترت: ${m.actionLabel}"), fontSize = 12.sp)
+                    Text(tr(m.caseTitle), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(tr("اخترت: ${m.actionLabel}"), fontSize = 12.sp)
                     Text(m.feedback, fontSize = 12.sp)
                 }
             }
         }
     } else {
-        item { Text(sy.medpro.watani.data.tr("بلا أخطاء — مناوبة نظيفة تمامًا."), fontSize = 13.sp, color = brandInk(), fontWeight = FontWeight.Bold) }
+        item { Text(tr("بلا أخطاء — مناوبة نظيفة تمامًا."), fontSize = 13.sp, color = brandInk(), fontWeight = FontWeight.Bold) }
     }
     item {
         Button(shape = MaterialTheme.shapes.medium,
@@ -115,7 +116,7 @@ internal fun LazyListScope.erShiftReportItems(state: ErScreenState, visibleCount
             },
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
             modifier = Modifier.fillMaxWidth()
-        ) { Text(sy.medpro.watani.data.tr("إعادة المناوبة")) }
+        ) { Text(tr("إعادة المناوبة")) }
     }
 }
 
@@ -134,8 +135,8 @@ internal fun LazyListScope.erCaseListItems(
             shape = RoundedCornerShape(16.dp)
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(sy.medpro.watani.data.tr("غرفة الطوارئ — مناوبة فردية أوفلاين"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(sy.medpro.watani.data.tr("189 حالة طارئة مقسمة حسب الاختصاص. كل حالة: عرض وعلامات حيوية، ثم اختر إجراءً من " +
+                Text(tr("غرفة الطوارئ — مناوبة فردية أوفلاين"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(tr("189 حالة طارئة مقسمة حسب الاختصاص. كل حالة: عرض وعلامات حيوية، ثم اختر إجراءً من " +
                         "3-4 إجراءات. العلامات تتغير فقط مع قرارك، والتغذية الراجعة تشرح لماذا الصح " +
                         "صحيح ولماذا الخطأ خطأ، مع مرجع إرشادي. بلا اتصال أثناء اللعب."),
                     color = Color.White,
@@ -149,19 +150,19 @@ internal fun LazyListScope.erCaseListItems(
             onClick = onOpenNightShift,
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth()
-        ) { Text(sy.medpro.watani.data.tr("محاكاة المناوبة الليلية الإسعافية"), fontWeight = FontWeight.Bold) }
+        ) { Text(tr("محاكاة المناوبة الليلية الإسعافية"), fontWeight = FontWeight.Bold) }
     }
     erSpecialtyFilterItem(state, erCases, specialtyOrder)
     itemsIndexed(visibleCases) { index, c ->
         Card(shape = RoundedCornerShape(12.dp)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(sy.medpro.watani.data.tr("${index + 1}. ${sy.medpro.watani.data.safeText(c.title)}"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
-                Text(sy.medpro.watani.data.tr("الاختصاص: ${c.specialty}"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                Text(tr("${index + 1}. ${sy.medpro.watani.data.safeText(c.title)}"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+                Text(tr("الاختصاص: ${c.specialty}"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                 Text(sy.medpro.watani.data.safeText(c.presentation), fontSize = 12.sp)
                 Button(shape = MaterialTheme.shapes.medium,
                     onClick = { erStartCase(state, visibleCases, index) },
                     colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-                ) { Text(sy.medpro.watani.data.tr("ابدأ هذه الحالة")) }
+                ) { Text(tr("ابدأ هذه الحالة")) }
             }
         }
     }
@@ -170,7 +171,7 @@ internal fun LazyListScope.erCaseListItems(
             onClick = { erStartCase(state, visibleCases, 0) },
             colors = ButtonDefaults.buttonColors(containerColor = GoldAccent),
             modifier = Modifier.fillMaxWidth()
-        ) { Text(sy.medpro.watani.data.tr("ابدأ المناوبة كاملة (${visibleCases.size} حالة)"), color = Color.Black, fontWeight = FontWeight.Bold) }
+        ) { Text(tr("ابدأ المناوبة كاملة (${visibleCases.size} حالة)"), color = Color.Black, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -188,7 +189,7 @@ internal fun LazyListScope.erSpecialtyFilterItem(
                 FilterChip(
                     selected = state.selectedSpecialty == spec,
                     onClick = { state.selectedSpecialty = spec },
-                    label = { Text(sy.medpro.watani.data.tr("$spec ($count)"), fontSize = 12.sp, fontWeight = FontWeight.Bold) },
+                    label = { Text(tr("$spec ($count)"), fontSize = 12.sp, fontWeight = FontWeight.Bold) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaroonPrimary,
                         selectedLabelColor = Color.White
@@ -217,20 +218,20 @@ internal fun LazyListScope.erActiveCaseItem(state: ErScreenState, visibleCases: 
             colors = CardDefaults.cardColors(containerColor = brandInk().copy(alpha = 0.1f))
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(sy.medpro.watani.data.tr("الحالة ${state.caseIndex + 1} من ${visibleCases.size}: ${sy.medpro.watani.data.safeText(c.title)}"),
+                Text(tr("الحالة ${state.caseIndex + 1} من ${visibleCases.size}: ${sy.medpro.watani.data.safeText(c.title)}"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     color = brandInk()
                 )
                 Text(sy.medpro.watani.data.safeText(c.presentation), fontSize = 13.sp)
-                Text(sy.medpro.watani.data.tr("المرجع: ${sy.medpro.watani.data.safeText(c.guidelineRef)}"),
+                Text(tr("المرجع: ${sy.medpro.watani.data.safeText(c.guidelineRef)}"),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
             }
         }
         VitalsCard(node.vitals)
-        Text(sy.medpro.watani.data.tr("نقاط هذه الحالة: ${state.caseScore} | مجموع المناوبة: ${state.totalScore}"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
+        Text(tr("نقاط هذه الحالة: ${state.caseScore} | مجموع المناوبة: ${state.totalScore}"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
 
         if (state.caseEnded) {
             ErCaseEndedBlock(state, visibleCases, c)
@@ -272,8 +273,8 @@ private fun erMissingNodeFallback(state: ErScreenState, visibleCases: List<ErCas
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(sy.medpro.watani.data.tr("تعذّر تحميل هذه الحالة — محتواها غير مكتمل."), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Text(sy.medpro.watani.data.tr("يمكنك المتابعة إلى الحالة التالية دون أن يتأثر تقدّمك."), fontSize = 13.sp)
+            Text(tr("تعذّر تحميل هذه الحالة — محتواها غير مكتمل."), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(tr("يمكنك المتابعة إلى الحالة التالية دون أن يتأثر تقدّمك."), fontSize = 13.sp)
         }
     }
     Button(shape = MaterialTheme.shapes.medium,
@@ -283,7 +284,7 @@ private fun erMissingNodeFallback(state: ErScreenState, visibleCases: List<ErCas
         },
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
         modifier = Modifier.fillMaxWidth()
-    ) { Text(sy.medpro.watani.data.tr(if (state.caseIndex + 1 < visibleCases.size) "الحالة التالية" else "العودة إلى قائمة الحالات")) }
+    ) { Text(tr(if (state.caseIndex + 1 < visibleCases.size) "الحالة التالية" else "العودة إلى قائمة الحالات")) }
 }
 
 /** The ended-case card + next button (batch 5.7 extraction,
@@ -297,7 +298,7 @@ private fun ErCaseEndedBlock(state: ErScreenState, visibleCases: List<ErCase>, c
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(sy.medpro.watani.data.safeText(state.pendingOutcome ?: c.endSummary), color = Color.White, fontSize = 13.sp)
             Text(sy.medpro.watani.data.safeText(c.endSummary), color = GoldAccent, fontSize = 12.sp)
-            Text(sy.medpro.watani.data.tr("نقاط هذه الحالة: ${state.caseScore}"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(tr("نقاط هذه الحالة: ${state.caseScore}"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         }
     }
     Button(shape = MaterialTheme.shapes.medium,
@@ -307,7 +308,7 @@ private fun ErCaseEndedBlock(state: ErScreenState, visibleCases: List<ErCase>, c
         },
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
         modifier = Modifier.fillMaxWidth()
-    ) { Text(sy.medpro.watani.data.tr(if (state.caseIndex + 1 < visibleCases.size) "الحالة التالية" else "تقرير المناوبة")) }
+    ) { Text(tr(if (state.caseIndex + 1 < visibleCases.size) "الحالة التالية" else "تقرير المناوبة")) }
 }
 
 /** The action-feedback card + continue button (batch 5.7
@@ -322,7 +323,7 @@ private fun ErFeedbackBlock(state: ErScreenState) {
         )
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(sy.medpro.watani.data.tr(if (fb.points >= 0) "إجراء صحيح (+${fb.points})" else "إجراء خاطئ (${fb.points})"),
+            Text(tr(if (fb.points >= 0) "إجراء صحيح (+${fb.points})" else "إجراء خاطئ (${fb.points})"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
@@ -342,5 +343,5 @@ private fun ErFeedbackBlock(state: ErScreenState) {
         },
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
         modifier = Modifier.fillMaxWidth()
-    ) { Text(sy.medpro.watani.data.tr(if (state.pendingNextNode == null) "إنهاء الحالة" else "متابعة")) }
+    ) { Text(tr(if (state.pendingNextNode == null) "إنهاء الحالة" else "متابعة")) }
 }

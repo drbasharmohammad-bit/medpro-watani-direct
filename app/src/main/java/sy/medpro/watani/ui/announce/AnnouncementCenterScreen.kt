@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.announce
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -82,13 +83,13 @@ fun AnnouncementCenterScreen(
         // فشل الجلب (أوف لاين): تبقى القائمة المحفوظة معروضة.
     }
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("مركز الإعلانات"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("مركز الإعلانات"), onBack = onBack) { padding ->
         if (items.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center
             ) {
-                Text(sy.medpro.watani.data.tr("لا توجد إعلانات بعد"),
+                Text(tr("لا توجد إعلانات بعد"),
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -144,7 +145,7 @@ private fun AnnouncementCard(
                     ) {}
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                Text(sy.medpro.watani.data.tr(item.title),
+                Text(tr(item.title),
                     fontWeight = if (read) FontWeight.Normal else FontWeight.Bold,
                     fontSize = 15.sp,
                     color = brandInk(),

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.home
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -192,10 +193,10 @@ internal fun ExamDatePickerDialog(target: Long?, context: Context, onDismiss: ()
                     OfflineStudyVault.setExamDate(context, localMidnight)
                 }
                 onDismiss()
-            }) { Text(sy.medpro.watani.data.tr("تأكيد")) }
+            }) { Text(tr("تأكيد")) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(sy.medpro.watani.data.tr("إلغاء")) }
+            TextButton(onClick = onDismiss) { Text(tr("إلغاء")) }
         }
     ) {
         DatePicker(state = pickerState, showModeToggle = false)
@@ -234,12 +235,12 @@ internal fun CountdownHeader(target: Long?, dark: Boolean, girl: Boolean, countd
             Spacer(modifier = Modifier.width(8.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(sy.medpro.watani.data.tr("العد التنازلي للامتحان الوطني"),
+            Text(tr("العد التنازلي للامتحان الوطني"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = countdownInk
             )
-            Text(sy.medpro.watani.data.tr("يُحفظ على جهازك ويعمل دون إنترنت"),
+            Text(tr("يُحفظ على جهازك ويعمل دون إنترنت"),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -264,7 +265,7 @@ internal fun CountdownNoTarget(girl: Boolean, onPick: () -> Unit) {
         modifier = Modifier.fillMaxWidth().height(48.dp),
         shape = MaterialTheme.shapes.medium
     ) {
-        Text(sy.medpro.watani.data.tr("تحديد تاريخ الامتحان"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(tr("تحديد تاريخ الامتحان"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
     }
 }
 
@@ -282,7 +283,7 @@ internal fun CountdownReached(girl: Boolean, countdownInk: Color, onPick: () -> 
         modifier = Modifier.fillMaxWidth().height(48.dp),
         shape = MaterialTheme.shapes.medium
     ) {
-        Text(sy.medpro.watani.data.tr("تغيير التاريخ"), fontSize = 14.sp)
+        Text(tr("تغيير التاريخ"), fontSize = 14.sp)
     }
 }
 
@@ -298,13 +299,13 @@ internal fun CountdownRunning(target: Long, now: Long, countdownInk: Color, onPi
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CountdownUnit(modifier = Modifier.weight(1f), value = sy.medpro.watani.data.CountdownDigits.unit(days), label = sy.medpro.watani.data.tr("يوماً"))
-        Text(sy.medpro.watani.data.tr(":"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = countdownInk)
-        CountdownUnit(modifier = Modifier.weight(1f), value = sy.medpro.watani.data.CountdownDigits.unit(hours, 2), label = sy.medpro.watani.data.tr("ساعة"))
-        Text(sy.medpro.watani.data.tr(":"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = countdownInk)
-        CountdownUnit(modifier = Modifier.weight(1f), value = sy.medpro.watani.data.CountdownDigits.unit(minutes, 2), label = sy.medpro.watani.data.tr("دقيقة"))
-        Text(sy.medpro.watani.data.tr(":"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = countdownInk)
-        CountdownUnit(modifier = Modifier.weight(1f), value = sy.medpro.watani.data.CountdownDigits.unit(seconds, 2), label = sy.medpro.watani.data.tr("ثانية"))
+        CountdownUnit(modifier = Modifier.weight(1f), value = sy.medpro.watani.data.CountdownDigits.unit(days), label = tr("يوماً"))
+        Text(tr(":"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = countdownInk)
+        CountdownUnit(modifier = Modifier.weight(1f), value = sy.medpro.watani.data.CountdownDigits.unit(hours, 2), label = tr("ساعة"))
+        Text(tr(":"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = countdownInk)
+        CountdownUnit(modifier = Modifier.weight(1f), value = sy.medpro.watani.data.CountdownDigits.unit(minutes, 2), label = tr("دقيقة"))
+        Text(tr(":"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = countdownInk)
+        CountdownUnit(modifier = Modifier.weight(1f), value = sy.medpro.watani.data.CountdownDigits.unit(seconds, 2), label = tr("ثانية"))
     }
     Spacer(modifier = Modifier.height(10.dp))
     val dateText = Instant.ofEpochMilli(target).atZone(ZoneId.systemDefault())
@@ -313,7 +314,7 @@ internal fun CountdownRunning(target: Long, now: Long, countdownInk: Color, onPi
                 "d MMMM yyyy", java.util.Locale("ar")
             )
         )
-    Text(sy.medpro.watani.data.tr("تاريخ الامتحان: ${sy.medpro.watani.data.CountdownDigits.eastern(dateText)}"),
+    Text(tr("تاريخ الامتحان: ${sy.medpro.watani.data.CountdownDigits.eastern(dateText)}"),
         fontSize = 13.sp,
         color = MaterialTheme.colorScheme.onSurface
     )
@@ -323,7 +324,7 @@ internal fun CountdownRunning(target: Long, now: Long, countdownInk: Color, onPi
         modifier = Modifier.fillMaxWidth().height(48.dp),
         shape = MaterialTheme.shapes.medium
     ) {
-        Text(sy.medpro.watani.data.tr("تغيير التاريخ"), fontSize = 14.sp)
+        Text(tr("تغيير التاريخ"), fontSize = 14.sp)
     }
 }
 
@@ -344,7 +345,7 @@ private fun CountdownUnit(modifier: Modifier = Modifier, value: String, label: S
             modifier = Modifier.padding(vertical = 10.dp)
         ) {
             Text(value, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = digitColor)
-            Text(sy.medpro.watani.data.tr(label), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(tr(label), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.tips
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -96,8 +97,8 @@ private fun TipsAddContent(
         modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(sy.medpro.watani.data.tr("المادة: $subject"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        Text(sy.medpro.watani.data.tr("القسم"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text(tr("المادة: $subject"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(tr("القسم"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
         // 1.2.87: FlowRow بدل صفوف chunked(2) — الأقسام تلتف بعرضها الطبيعي.
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -107,20 +108,20 @@ private fun TipsAddContent(
                 FilterChip(
                     selected = sectionId == id,
                     onClick = { sectionId = id },
-                    label = { Text(sy.medpro.watani.data.tr(title), fontSize = 12.sp, maxLines = 1) }
+                    label = { Text(tr(title), fontSize = 12.sp, maxLines = 1) }
                 )
             }
         }
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
-            label = { Text(sy.medpro.watani.data.tr("نص النصيحة")) },
-            placeholder = { Text(sy.medpro.watani.data.tr("اكتب نصيحة قصيرة ومفيدة لزملائك…")) },
+            label = { Text(tr("نص النصيحة")) },
+            placeholder = { Text(tr("اكتب نصيحة قصيرة ومفيدة لزملائك…")) },
             minLines = 4,
             maxLines = 8,
             isError = text.isNotEmpty() && validationError != null,
             supportingText = {
-                Text(sy.medpro.watani.data.tr(when {
+                Text(tr(when {
                         text.isNotEmpty() && validationError != null -> validationError
                         else -> "$counter / ${TipsValidation.MAX_LENGTH} حرف (الحد الأدنى ${TipsValidation.MIN_LENGTH})"
                     }))
@@ -130,7 +131,7 @@ private fun TipsAddContent(
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text(sy.medpro.watani.data.tr("الاسم الذي سيظهر مع النصيحة")) },
+            label = { Text(tr("الاسم الذي سيظهر مع النصيحة")) },
             singleLine = true,
             enabled = !anonymous,
             modifier = Modifier.fillMaxWidth()
@@ -142,10 +143,10 @@ private fun TipsAddContent(
                 colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(sy.medpro.watani.data.tr("بدون اسم"), fontSize = 14.sp)
+            Text(tr("بدون اسم"), fontSize = 14.sp)
         }
         if (!canWrite) {
-            Text(sy.medpro.watani.data.tr("إضافة النصائح متاحة حاليًا للمفعّلين فقط — يمكنك تصفّح كل النصائح المنشورة بحرية."),
+            Text(tr("إضافة النصائح متاحة حاليًا للمفعّلين فقط — يمكنك تصفّح كل النصائح المنشورة بحرية."),
                 fontSize = 13.sp,
                 color = libGoldText(),
                 fontWeight = FontWeight.Bold
@@ -172,9 +173,9 @@ private fun TipsAddContent(
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(sy.medpro.watani.data.tr("إرسال النصيحة"))
+            Text(tr("إرسال النصيحة"))
         }
-        Text(sy.medpro.watani.data.tr("تُحفظ نصيحتك على جهازك فورًا وتُرسل عند توفر الاتصال، ثم تظهر لزملائك بعد المراجعة."),
+        Text(tr("تُحفظ نصيحتك على جهازك فورًا وتُرسل عند توفر الاتصال، ثم تظهر لزملائك بعد المراجعة."),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -183,10 +184,10 @@ private fun TipsAddContent(
         AlertDialog(
             onDismissRequest = { savedMessage = false; onDone() },
             confirmButton = {
-                TextButton(onClick = { savedMessage = false; onDone() }) { Text(sy.medpro.watani.data.tr("حسنًا")) }
+                TextButton(onClick = { savedMessage = false; onDone() }) { Text(tr("حسنًا")) }
             },
-            title = { Text(sy.medpro.watani.data.tr("تم الحفظ")) },
-            text = { Text(sy.medpro.watani.data.tr("حُفظت نصيحتك وستُرسل للمراجعة — تابع حالتها من «إضافاتي».")) }
+            title = { Text(tr("تم الحفظ")) },
+            text = { Text(tr("حُفظت نصيحتك وستُرسل للمراجعة — تابع حالتها من «إضافاتي».")) }
         )
     }
 }
@@ -217,7 +218,7 @@ private fun TipsMineContent(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(sy.medpro.watani.data.tr("سجّل الدخول أولًا لترى إضافاتك."), fontWeight = FontWeight.Bold)
+            Text(tr("سجّل الدخول أولًا لترى إضافاتك."), fontWeight = FontWeight.Bold)
         }
         return
     }
@@ -227,13 +228,13 @@ private fun TipsMineContent(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(sy.medpro.watani.data.tr("حالة نصائحك كما هي الآن — المحلية أولًا، وحالة الخادم تُحدَّث عند كل مزامنة."),
+            Text(tr("حالة نصائحك كما هي الآن — المحلية أولًا، وحالة الخادم تُحدَّث عند كل مزامنة."),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { scope.launch { engine.syncNow() } }) {
-                Icon(Icons.Default.Refresh, contentDescription = sy.medpro.watani.data.tr("تحديث الحالة"), tint = brandInk())
+                Icon(Icons.Default.Refresh, contentDescription = tr("تحديث الحالة"), tint = brandInk())
             }
         }
         if (mine.isEmpty()) {
@@ -242,9 +243,9 @@ private fun TipsMineContent(modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(sy.medpro.watani.data.tr("لا إضافات بعد."), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(tr("لا إضافات بعد."), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(sy.medpro.watani.data.tr("أضف أول نصيحة من صفحة أي مادة وستظهر هنا مع حالتها."),
+                Text(tr("أضف أول نصيحة من صفحة أي مادة وستظهر هنا مع حالتها."),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -274,11 +275,11 @@ private fun TipsMineContent(modifier: Modifier = Modifier) {
         val editError = TipsValidation.errorFor(editText)
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text(sy.medpro.watani.data.tr("تعديل النصيحة")) },
+            title = { Text(tr("تعديل النصيحة")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (editTarget.status == TipLocalStatus.PUBLISHED && !confirmEditPublished) {
-                        Text(sy.medpro.watani.data.tr("هذه النصيحة منشورة — تعديلها يعيدها إلى المراجعة قبل أن تظهر مجددًا."),
+                        Text(tr("هذه النصيحة منشورة — تعديلها يعيدها إلى المراجعة قبل أن تظهر مجددًا."),
                             fontSize = 13.sp,
                             color = libGoldText(),
                             fontWeight = FontWeight.Bold
@@ -307,10 +308,10 @@ private fun TipsMineContent(modifier: Modifier = Modifier) {
                             editing = null
                         }
                     }
-                ) { Text(sy.medpro.watani.data.tr(if (editTarget.status == TipLocalStatus.PUBLISHED && !confirmEditPublished) "أفهم، متابعة" else "حفظ التعديل")) }
+                ) { Text(tr(if (editTarget.status == TipLocalStatus.PUBLISHED && !confirmEditPublished) "أفهم، متابعة" else "حفظ التعديل")) }
             },
             dismissButton = {
-                TextButton(onClick = { editing = null }) { Text(sy.medpro.watani.data.tr("إلغاء")) }
+                TextButton(onClick = { editing = null }) { Text(tr("إلغاء")) }
             }
         )
     }
@@ -319,17 +320,17 @@ private fun TipsMineContent(modifier: Modifier = Modifier) {
     if (deleteTarget != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text(sy.medpro.watani.data.tr("حذف النصيحة")) },
-            text = { Text(sy.medpro.watani.data.tr("سيتم حذف هذه النصيحة نهائيًا. متابعة؟")) },
+            title = { Text(tr("حذف النصيحة")) },
+            text = { Text(tr("سيتم حذف هذه النصيحة نهائيًا. متابعة؟")) },
             confirmButton = {
                 TextButton(onClick = {
                     engine.delete(deleteTarget.localId)
                     scope.launch { engine.flush() }
                     confirmDelete = null
-                }) { Text(sy.medpro.watani.data.tr("حذف")) }
+                }) { Text(tr("حذف")) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = null }) { Text(sy.medpro.watani.data.tr("إلغاء")) }
+                TextButton(onClick = { confirmDelete = null }) { Text(tr("إلغاء")) }
             }
         )
     }
@@ -345,7 +346,7 @@ private fun MineTipCard(
     LibCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(sy.medpro.watani.data.tr("${tip.subject} • ${TipsContract.sectionTitle(tip.sectionId) ?: tip.sectionId}"),
+                Text(tr("${tip.subject} • ${TipsContract.sectionTitle(tip.sectionId) ?: tip.sectionId}"),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
@@ -362,10 +363,10 @@ private fun MineTipCard(
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Text(sy.medpro.watani.data.tr(tip.text), fontSize = 14.sp, lineHeight = 22.sp)
+            Text(tr(tip.text), fontSize = 14.sp, lineHeight = 22.sp)
             if (tip.status == TipLocalStatus.REJECTED && !tip.rejectReason.isNullOrEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(sy.medpro.watani.data.tr("سبب الرفض: ${tip.rejectReason}"),
+                Text(tr("سبب الرفض: ${tip.rejectReason}"),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -379,10 +380,10 @@ private fun MineTipCard(
             )
             Row {
                 IconButton(onClick = onEdit) {
-                    Icon(Icons.Default.Edit, contentDescription = sy.medpro.watani.data.tr("تعديل"), tint = brandInk())
+                    Icon(Icons.Default.Edit, contentDescription = tr("تعديل"), tint = brandInk())
                 }
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = sy.medpro.watani.data.tr("حذف"), tint = MaterialTheme.colorScheme.error)
+                    Icon(Icons.Default.Delete, contentDescription = tr("حذف"), tint = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -393,7 +394,7 @@ private fun MineTipCard(
 @Composable
 internal fun TipsIntroHeader(onOpenMine: () -> Unit) {
     Column {
-        Text(sy.medpro.watani.data.tr("نصائح من زملائك الطلاب، مرتّبة حسب المادة والقسم — وما تضيفه يصل بعد مراجعة سريعة."),
+        Text(tr("نصائح من زملائك الطلاب، مرتّبة حسب المادة والقسم — وما تضيفه يصل بعد مراجعة سريعة."),
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -406,8 +407,8 @@ internal fun TipsIntroHeader(onOpenMine: () -> Unit) {
                 Icon(Icons.Default.Person, contentDescription = null, tint = brandInk())
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(sy.medpro.watani.data.tr("إضافاتي"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(sy.medpro.watani.data.tr("نصائحك وحالتها: بانتظار الإرسال، قيد المراجعة، منشورة، أو مرفوضة مع السبب."),
+                    Text(tr("إضافاتي"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(tr("نصائحك وحالتها: بانتظار الإرسال، قيد المراجعة، منشورة، أو مرفوضة مع السبب."),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

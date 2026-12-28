@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.drawer
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -77,16 +78,16 @@ fun PrivacyPolicyScreen(onBack: () -> Unit, anchorPart: Int = -1) {
             }
         }
     }
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("سياسة الخصوصية وشروط الاستخدام"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("سياسة الخصوصية وشروط الاستخدام"), onBack = onBack) { padding ->
         if (policyText.isBlank()) {
             Column(modifier = Modifier.padding(padding).padding(20.dp)) {
-                Text(sy.medpro.watani.data.tr("تعذّر تحميل نص السياسة — أعد المحاولة"),
+                Text(tr("تعذّر تحميل نص السياسة — أعد المحاولة"),
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.error
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(onClick = { loadAttempt++ }) {
-                    Text(sy.medpro.watani.data.tr("إعادة المحاولة"))
+                    Text(tr("إعادة المحاولة"))
                 }
             }
         } else {
@@ -112,7 +113,7 @@ fun PrivacyPolicyScreen(onBack: () -> Unit, anchorPart: Int = -1) {
 fun PolicyBlockView(block: PolicyBlock) {
     when (block) {
         is PolicyBlock.Title -> {
-            Text(sy.medpro.watani.data.tr(block.text),
+            Text(tr(block.text),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = brandInk(),
@@ -122,7 +123,7 @@ fun PolicyBlockView(block: PolicyBlock) {
         }
         is PolicyBlock.Heading -> {
             Spacer(modifier = Modifier.height(14.dp))
-            Text(sy.medpro.watani.data.tr(block.text),
+            Text(tr(block.text),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = brandInk(),
@@ -132,7 +133,7 @@ fun PolicyBlockView(block: PolicyBlock) {
         }
         is PolicyBlock.SubHeading -> {
             Spacer(modifier = Modifier.height(10.dp))
-            Text(sy.medpro.watani.data.tr(block.text),
+            Text(tr(block.text),
                 fontSize = 14.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,

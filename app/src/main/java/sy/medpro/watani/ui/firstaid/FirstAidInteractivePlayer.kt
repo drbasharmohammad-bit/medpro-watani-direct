@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.firstaid
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,8 +58,8 @@ fun FirstAidInteractivePlayer(
     ) {
         item {
             FaScreenHeader(
-                title = sy.medpro.watani.data.tr("التفاعليات"),
-                subtitle = sy.medpro.watani.data.tr("حالات متفرعة وتمارين ترتيب وجداول مقارنة من نص الوحدة"),
+                title = tr("التفاعليات"),
+                subtitle = tr("حالات متفرعة وتمارين ترتيب وجداول مقارنة من نص الوحدة"),
                 onBack = onClose
             )
         }
@@ -73,7 +74,7 @@ fun FirstAidInteractivePlayer(
         }
         if (branching.isEmpty() && ordering.isEmpty() && comparisons.isEmpty()) {
             item {
-                Text(sy.medpro.watani.data.tr("لا تفاعليات في هذه الوحدة."),
+                Text(tr("لا تفاعليات في هذه الوحدة."),
                     fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp, color = faMuted()
                 )
             }
@@ -109,7 +110,7 @@ private fun FaBranchingCase(case: FirstAidBranchingCaseDto, unitId: String?) {
         ) {
             FaBranchingHeader(case)
             if (done || steps.isEmpty()) {
-                Text(sy.medpro.watani.data.tr("أكملت الحالة — كل الخطوات صحيحة."),
+                Text(tr("أكملت الحالة — كل الخطوات صحيحة."),
                     fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                     fontSize = 13.sp, color = faGreenText()
                 )
@@ -205,7 +206,7 @@ private fun FaOrderingExercise(exercise: FirstAidOrderingDto) {
 
 @Composable
 internal fun Box2StepOption(text: String, onClick: () -> Unit) {
-    Text(sy.medpro.watani.data.tr(text),
+    Text(tr(text),
         fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp, lineHeight = 21.sp,
         color = faInk(),
         modifier = Modifier

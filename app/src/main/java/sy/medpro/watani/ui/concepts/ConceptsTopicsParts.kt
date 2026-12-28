@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.concepts
+import sy.medpro.watani.data.tr
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -71,7 +72,7 @@ fun ConceptsTopicsScreen(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {
-                Text(sy.medpro.watani.data.tr("المواضيع مرتّبة بعدد أسئلة البنك — الأعلى أولًا."),
+                Text(tr("المواضيع مرتّبة بعدد أسئلة البنك — الأعلى أولًا."),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 12.5.sp,
                     color = sy.medpro.watani.ui.library.libMuted()

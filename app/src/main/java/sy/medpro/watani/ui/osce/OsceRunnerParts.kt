@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.osce
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -96,7 +97,7 @@ internal fun OsceRunnerInstructions(station: OsceStation) {
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(sy.medpro.watani.data.tr("تعليمات الفاحص والتقييم المعياري:"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
+            Text(tr("تعليمات الفاحص والتقييم المعياري:"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
             Text(station.instructions ?: "", fontSize = 12.sp)
         }
@@ -112,7 +113,7 @@ internal fun LazyListScope.osceChecklistItems(
 ) {
     if (checklist.isNotEmpty()) {
         item {
-            Text(sy.medpro.watani.data.tr("بنود قائمة الفحص والإنجاز (Examiner Checklist):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(tr("بنود قائمة الفحص والإنجاز (Examiner Checklist):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         }
         items(checklist.size) { idx ->
             OsceChecklistRow(
@@ -161,7 +162,7 @@ internal fun OsceChecklistRow(
                 color = brandInk().copy(alpha = 0.1f),
                 shape = RoundedCornerShape(6.dp)
             ) {
-                Text(text = sy.medpro.watani.data.tr("+${checkItem.points ?: 1} درجات"),
+                Text(text = tr("+${checkItem.points ?: 1} درجات"),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = brandInk(),
@@ -258,7 +259,7 @@ internal fun OsceSubmitButton(onSubmit: () -> Unit) {
         shape = MaterialTheme.shapes.medium) {
         Icon(Icons.Default.DoneAll, contentDescription = null)
         Spacer(modifier = Modifier.width(8.dp))
-        Text(sy.medpro.watani.data.tr("إنهاء المحطة وإصدار تقرير الأداء"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(tr("إنهاء المحطة وإصدار تقرير الأداء"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
     }
 }
 
@@ -273,14 +274,14 @@ internal fun OsceScoreCard(scorePercent: Int, earnedPoints: Int, totalPoints: In
             modifier = Modifier.padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(sy.medpro.watani.data.tr("نتيجة أداء محطة الـ OSCE"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(tr("نتيجة أداء محطة الـ OSCE"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = sy.medpro.watani.data.tr("$scorePercent%"),
+            Text(text = tr("$scorePercent%"),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 fontSize = 42.sp
             )
-            Text(text = sy.medpro.watani.data.tr("الدرجة المكتسبة: $earnedPoints من أصل $totalPoints نقطة"),
+            Text(text = tr("الدرجة المكتسبة: $earnedPoints من أصل $totalPoints نقطة"),
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = 13.sp
             )
@@ -292,7 +293,7 @@ internal fun OsceScoreCard(scorePercent: Int, earnedPoints: Int, totalPoints: In
 internal fun LazyListScope.osceKeyPointItems(station: OsceStation) {
     if (!station.keyPoints.isNullOrEmpty()) {
         item {
-            Text(sy.medpro.watani.data.tr("النقاط الحرجة المفصلية (Key Performance Points):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(tr("النقاط الحرجة المفصلية (Key Performance Points):"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         }
         items(station.keyPoints!!) { kp ->
             Surface(
@@ -314,7 +315,7 @@ internal fun LazyListScope.osceKeyPointItems(station: OsceStation) {
 internal fun LazyListScope.osceLearningPointItems(station: OsceStation) {
     if (!station.learningPoints.isNullOrEmpty()) {
         item {
-            Text(sy.medpro.watani.data.tr("الدروس المستفادة ونقاط التعلم الطبية:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(tr("الدروس المستفادة ونقاط التعلم الطبية:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         }
         items(station.learningPoints!!) { lp ->
             Surface(
@@ -342,6 +343,6 @@ internal fun OsceExitButton(onExit: () -> Unit) {
             .height(50.dp),
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
         shape = MaterialTheme.shapes.medium) {
-        Text(sy.medpro.watani.data.tr("العودة لقائمة محطات OSCE"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(tr("العودة لقائمة محطات OSCE"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
     }
 }

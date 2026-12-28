@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.girls
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,7 +73,7 @@ internal fun SelfCareWaterSection(
     // notification arrive — never a promise the system blocks.
     val reminderOn = reminderStored && permissionGranted
 
-    SelfCareSection(title = sy.medpro.watani.data.tr("الماء — ${glasses * mlPerGlass} مل من ${goal * mlPerGlass}")) {
+    SelfCareSection(title = tr("الماء — ${glasses * mlPerGlass} مل من ${goal * mlPerGlass}")) {
         WaterProgressRow(glasses = glasses, goal = goal)
         Spacer(modifier = Modifier.height(12.dp))
         WaterAddRow(
@@ -111,7 +112,7 @@ private fun WaterProgressRow(glasses: Int, goal: Int) {
                 color = LibColors.Maroon,
                 strokeWidth = 7.dp
             )
-            Text(text = sy.medpro.watani.data.tr("$glasses/$goal"),
+            Text(text = tr("$glasses/$goal"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = brandInk()
@@ -119,7 +120,7 @@ private fun WaterProgressRow(glasses: Int, goal: Int) {
         }
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = sy.medpro.watani.data.tr("كل ضغطة = كوب (250 مل). هدف اليوم 8 أكواب."),
+            Text(text = tr("كل ضغطة = كوب (250 مل). هدف اليوم 8 أكواب."),
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
@@ -148,7 +149,7 @@ private fun WaterAddRow(glasses: Int, goal: Int, onAdd: () -> Unit, onRemove: ()
             enabled = glasses > 0,
             modifier = Modifier.weight(1f)
         ) {
-            Icon(Icons.Default.Remove, contentDescription = sy.medpro.watani.data.tr("كوب أقل"))
+            Icon(Icons.Default.Remove, contentDescription = tr("كوب أقل"))
         }
         Button(
             onClick = onAdd,
@@ -157,7 +158,7 @@ private fun WaterAddRow(glasses: Int, goal: Int, onAdd: () -> Unit, onRemove: ()
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.weight(2f).height(46.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("+ كوب ماء (250 مل)"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(tr("+ كوب ماء (250 مل)"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
         }
         Spacer(modifier = Modifier.weight(1f))
     }
@@ -175,7 +176,7 @@ private fun WaterReminderRow(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = sy.medpro.watani.data.tr("تذكير يومي بالماء"),
+        Text(text = tr("تذكير يومي بالماء"),
             fontSize = 13.sp,
             modifier = Modifier.weight(1f)
         )
@@ -183,18 +184,18 @@ private fun WaterReminderRow(
     }
     if (enabled) {
         SelfCareStepper(
-            label = sy.medpro.watani.data.tr("ساعة التذكير"),
+            label = tr("ساعة التذكير"),
             valueText = twoDigits(hour),
             onDecrease = { onTimeChange((hour + HOURS_PER_DAY - 1) % HOURS_PER_DAY, minute) },
             onIncrease = { onTimeChange((hour + 1) % HOURS_PER_DAY, minute) }
         )
         SelfCareStepper(
-            label = sy.medpro.watani.data.tr("دقيقة التذكير"),
+            label = tr("دقيقة التذكير"),
             valueText = twoDigits(minute),
             onDecrease = { onTimeChange(hour, (minute + TIME_STEP_BACK_MINUTES) % MINUTES_PER_HOUR) },
             onIncrease = { onTimeChange(hour, (minute + TIME_STEP_MINUTES) % MINUTES_PER_HOUR) }
         )
-        Text(text = sy.medpro.watani.data.tr("سيصلك تذكير كل يوم الساعة ${twoDigits(hour)}:${twoDigits(minute)}."),
+        Text(text = tr("سيصلك تذكير كل يوم الساعة ${twoDigits(hour)}:${twoDigits(minute)}."),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
         )

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.girls
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -35,22 +36,22 @@ import sy.medpro.watani.ui.theme.brandInk
 internal fun SelfCareMindSection() {
     GratitudeSection()
     Spacer(modifier = Modifier.height(12.dp))
-    SelfCareSection(title = sy.medpro.watani.data.tr("أكل صحي للدراسة والتركيز")) {
+    SelfCareSection(title = tr("أكل صحي للدراسة والتركيز")) {
         Column {
-            Text(sy.medpro.watani.data.tr("• فطور متوازن: بيض + خبز أسمر + فواكه — وقود بطيء لعقلك."), fontSize = 13.sp, lineHeight = 20.sp)
-            Text(sy.medpro.watani.data.tr("• المكسرات والسمك والبقوليات أصدقاء الذاكرة."), fontSize = 13.sp, lineHeight = 20.sp)
-            Text(sy.medpro.watani.data.tr("• قللي السكريات السريعة ومشروبات الطاقة؛ هبوط السكر يقتل التركيز."), fontSize = 13.sp, lineHeight = 20.sp)
-            Text(sy.medpro.watani.data.tr("• لا تدرسي جائعة ولا متخمة — الشبع المعتدل هو التوازن."), fontSize = 13.sp, lineHeight = 20.sp)
-            Text(sy.medpro.watani.data.tr("• تفاحة أو موزة قبل الامتحان أفضل من أي مشروب طاقة."), fontSize = 13.sp, lineHeight = 20.sp)
+            Text(tr("• فطور متوازن: بيض + خبز أسمر + فواكه — وقود بطيء لعقلك."), fontSize = 13.sp, lineHeight = 20.sp)
+            Text(tr("• المكسرات والسمك والبقوليات أصدقاء الذاكرة."), fontSize = 13.sp, lineHeight = 20.sp)
+            Text(tr("• قللي السكريات السريعة ومشروبات الطاقة؛ هبوط السكر يقتل التركيز."), fontSize = 13.sp, lineHeight = 20.sp)
+            Text(tr("• لا تدرسي جائعة ولا متخمة — الشبع المعتدل هو التوازن."), fontSize = 13.sp, lineHeight = 20.sp)
+            Text(tr("• تفاحة أو موزة قبل الامتحان أفضل من أي مشروب طاقة."), fontSize = 13.sp, lineHeight = 20.sp)
         }
     }
     Spacer(modifier = Modifier.height(12.dp))
-    SelfCareSection(title = sy.medpro.watani.data.tr("فيتامينات ومعادن")) {
+    SelfCareSection(title = tr("فيتامينات ومعادن")) {
         Column {
-            Text(sy.medpro.watani.data.tr("• فيتامين د مهم لعظامك ومزاجك — 15 دقيقة شمس صباحية تساعد."), fontSize = 13.sp, lineHeight = 20.sp)
-            Text(sy.medpro.watani.data.tr("• الحديد من الطعام (عدس، سبانخ، لحوم) يمتصه جسمك جيداً."), fontSize = 13.sp, lineHeight = 20.sp)
-            Text(sy.medpro.watani.data.tr("• لا تأخذي أي مكمل أو فيتامين دون سؤال طبيب أو صيدلي — الجرعة والحاجة تختلفان من شخص لآخر."), fontSize = 13.sp, lineHeight = 20.sp)
-            Text(sy.medpro.watani.data.tr("• إذا شعرتِ بتعب مستمر رغم النوم الكافي، راجعي طبيبك ولا تهملي نفسك."), fontSize = 13.sp, lineHeight = 20.sp)
+            Text(tr("• فيتامين د مهم لعظامك ومزاجك — 15 دقيقة شمس صباحية تساعد."), fontSize = 13.sp, lineHeight = 20.sp)
+            Text(tr("• الحديد من الطعام (عدس، سبانخ، لحوم) يمتصه جسمك جيداً."), fontSize = 13.sp, lineHeight = 20.sp)
+            Text(tr("• لا تأخذي أي مكمل أو فيتامين دون سؤال طبيب أو صيدلي — الجرعة والحاجة تختلفان من شخص لآخر."), fontSize = 13.sp, lineHeight = 20.sp)
+            Text(tr("• إذا شعرتِ بتعب مستمر رغم النوم الكافي، راجعي طبيبك ولا تهملي نفسك."), fontSize = 13.sp, lineHeight = 20.sp)
         }
     }
 }
@@ -64,8 +65,8 @@ private fun GratitudeSection() {
     val entries = remember(changes) { SelfCareJournalStore.gratitudeEntries(context) }
     var draft by remember(changes, today) { mutableStateOf(todayGratitude) }
 
-    SelfCareSection(title = sy.medpro.watani.data.tr("شي حلو اليوم")) {
-        Text(text = sy.medpro.watani.data.tr("اكتبي شيئاً واحداً جميلاً حدث اليوم — صغيراً كان أو كبيراً. قراءته لاحقاً تذكّرك أن الأيام الصعبة تحمل شيئاً حلواً أيضاً."),
+    SelfCareSection(title = tr("شي حلو اليوم")) {
+        Text(text = tr("اكتبي شيئاً واحداً جميلاً حدث اليوم — صغيراً كان أو كبيراً. قراءته لاحقاً تذكّرك أن الأيام الصعبة تحمل شيئاً حلواً أيضاً."),
             fontSize = 13.sp,
             lineHeight = 20.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
@@ -74,7 +75,7 @@ private fun GratitudeSection() {
         OutlinedTextField(
             value = draft,
             onValueChange = { draft = it.take(SelfCareJournalStore.GRATITUDE_MAX_CHARS) },
-            label = { Text(sy.medpro.watani.data.tr("اليوم كان حلواً لأن…")) },
+            label = { Text(tr("اليوم كان حلواً لأن…")) },
             modifier = Modifier.fillMaxWidth(),
             maxLines = 3
         )
@@ -86,17 +87,17 @@ private fun GratitudeSection() {
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().height(46.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("احفظيها"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(tr("احفظيها"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
         }
         if (entries.isNotEmpty()) {
             Spacer(modifier = Modifier.height(12.dp))
-            Text(text = sy.medpro.watani.data.tr("أيام حلوة سابقة"),
+            Text(text = tr("أيام حلوة سابقة"),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = brandInk()
             )
             entries.forEach { (date, text) ->
-                Text(text = sy.medpro.watani.data.tr("• ${date.dayOfMonth}/${date.monthValue}: $text"),
+                Text(text = tr("• ${date.dayOfMonth}/${date.monthValue}: $text"),
                     fontSize = 13.sp,
                     lineHeight = 20.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)

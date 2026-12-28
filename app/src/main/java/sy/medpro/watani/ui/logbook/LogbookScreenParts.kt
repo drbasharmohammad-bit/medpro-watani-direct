@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.logbook
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,8 +45,8 @@ internal fun LogbookListHeaderCard(data: LogbookListData, syncInfo: LogbookSyncI
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text(sy.medpro.watani.data.tr("${data.entries.size} حالة موثّقة"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text(sy.medpro.watani.data.tr("${data.weekCount} هذا الأسبوع"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("${data.entries.size} حالة موثّقة"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(tr("${data.weekCount} هذا الأسبوع"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             SyncStatusBadge(syncInfo)
         }
@@ -65,7 +66,7 @@ internal fun LogbookSpecialtyFilterRow(state: LogbookMainState, data: LogbookLis
                 FilterChip(
                     selected = state.specialtyFilter == null,
                     onClick = { state.specialtyFilter = null },
-                    label = { Text(sy.medpro.watani.data.tr("الكل")) }
+                    label = { Text(tr("الكل")) }
                 )
             }
             items(data.presentSpecialties) { sp ->
@@ -85,7 +86,7 @@ internal fun SyncStatusBadge(info: LogbookSyncInfo) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
             Spacer(Modifier.size(4.dp))
-            Text(sy.medpro.watani.data.tr("${info.blocked} فوق حدّ الرفع — قلّص نصّها"),
+            Text(tr("${info.blocked} فوق حدّ الرفع — قلّص نصّها"),
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.error
             )
         }
@@ -103,6 +104,6 @@ internal fun SyncStatusBadge(info: LogbookSyncInfo) {
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = brandInk(), modifier = Modifier.size(16.dp))
-        Text(sy.medpro.watani.data.tr(" $text"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr(" $text"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

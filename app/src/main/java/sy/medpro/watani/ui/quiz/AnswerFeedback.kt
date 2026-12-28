@@ -1,6 +1,7 @@
 @file:Suppress("MagicNumber") // particle geometry is the design itself
 
 package sy.medpro.watani.ui.quiz
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import android.os.Build
@@ -136,7 +137,7 @@ internal fun CorrectAnswerCelebration(trigger: Int, modifier: Modifier = Modifie
     val p = progress.value.coerceIn(0f, 1f)
     Canvas(
         modifier = modifier.semantics {
-            contentDescription = sy.medpro.watani.data.tr("احتفال الإجابة الصحيحة")
+            contentDescription = tr("احتفال الإجابة الصحيحة")
         }
     ) {
         val center = Offset(size.width / 2f, size.height * 0.38f)

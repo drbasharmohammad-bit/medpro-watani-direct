@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.quiz
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -104,7 +105,7 @@ internal fun UworldLangToggle(
                     .clickable { onToggleLang(ar) }
                     .padding(horizontal = 14.dp, vertical = 7.dp)
             ) {
-                Text(sy.medpro.watani.data.tr(label),
+                Text(tr(label),
                     fontFamily = NotoSansArabicFontFamily,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                     fontSize = 12.5.sp,

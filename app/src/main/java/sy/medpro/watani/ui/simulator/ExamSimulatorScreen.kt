@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.simulator
+import sy.medpro.watani.data.tr
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
@@ -309,7 +310,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                 actions = {
                     if (state.mode == "RUNNING") {
                         IconButton(onClick = { state.showLabModal = true }) {
-                            Icon(Icons.Default.Science, contentDescription = sy.medpro.watani.data.tr("القيم المخبرية"), tint = MaterialTheme.colorScheme.onPrimary)
+                            Icon(Icons.Default.Science, contentDescription = tr("القيم المخبرية"), tint = MaterialTheme.colorScheme.onPrimary)
                         }
                     }
                 }

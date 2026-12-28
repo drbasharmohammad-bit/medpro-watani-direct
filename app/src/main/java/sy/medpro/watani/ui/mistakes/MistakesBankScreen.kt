@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.mistakes
+import sy.medpro.watani.data.tr
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Column
@@ -104,18 +105,18 @@ fun MistakesBankScreen(
     if (state.showClearDialog) {
         AlertDialog(
             onDismissRequest = { state.showClearDialog = false },
-            title = { Text(sy.medpro.watani.data.tr("مسح بنك الأخطاء"), fontWeight = FontWeight.Bold) },
-            text = { Text(sy.medpro.watani.data.tr("سيتم حذف كل الأخطاء المسجلة وجدولتها نهائياً من هذا الجهاز. لا يمكن التراجع عن هذا الإجراء.")) },
+            title = { Text(tr("مسح بنك الأخطاء"), fontWeight = FontWeight.Bold) },
+            text = { Text(tr("سيتم حذف كل الأخطاء المسجلة وجدولتها نهائياً من هذا الجهاز. لا يمكن التراجع عن هذا الإجراء.")) },
             confirmButton = {
                 TextButton(onClick = {
                     MistakesBank.clear(context)
                     state.showClearDialog = false
                     state.subjectFilter = null
                     state.blockFilter = null
-                }) { Text(sy.medpro.watani.data.tr("مسح الكل"), color = errorInk(), fontWeight = FontWeight.Bold) }
+                }) { Text(tr("مسح الكل"), color = errorInk(), fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { state.showClearDialog = false }) { Text(sy.medpro.watani.data.tr("إلغاء")) }
+                TextButton(onClick = { state.showClearDialog = false }) { Text(tr("إلغاء")) }
             }
         )
     }
@@ -130,7 +131,7 @@ internal fun StatColumn(label: String, value: String) {
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp, lineHeight = 33.sp
         )
-        Text(sy.medpro.watani.data.tr(label),
+        Text(tr(label),
             color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
             fontSize = 12.sp
         )

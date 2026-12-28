@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.girls
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,7 +63,7 @@ private fun StretchSection() {
     val today = rememberTodayDate()
     val doneMoves = remember(changes, today) { SelfCareJournalStore.stretchDoneToday(context, today) }
 
-    SelfCareSection(title = sy.medpro.watani.data.tr("تمدد سريع — الرقبة والظهر")) {
+    SelfCareSection(title = tr("تمدد سريع — الرقبة والظهر")) {
         STRETCH_MOVES.forEach { move ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -73,7 +74,7 @@ private fun StretchSection() {
                     onCheckedChange = { SelfCareJournalStore.toggleStretchMove(context, today, move.id) }
                 )
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = sy.medpro.watani.data.tr(move.title),
+                    Text(text = tr(move.title),
                         fontSize = 14.sp,
                         fontWeight = if (move.id in doneMoves) FontWeight.Normal else FontWeight.Bold,
                         color = if (move.id in doneMoves) {
@@ -115,8 +116,8 @@ private fun EyeRestSection() {
         }
     }
 
-    SelfCareSection(title = sy.medpro.watani.data.tr("راحة العينين — قاعدة 20-20-20")) {
-        Text(text = sy.medpro.watani.data.tr("كل 20 دقيقة دراسة، انظري إلى شيء بعيد (6 أمتار) لمدة 20 ثانية. جلسات اليوم: $eyeCount."),
+    SelfCareSection(title = tr("راحة العينين — قاعدة 20-20-20")) {
+        Text(text = tr("كل 20 دقيقة دراسة، انظري إلى شيء بعيد (6 أمتار) لمدة 20 ثانية. جلسات اليوم: $eyeCount."),
             fontSize = 13.sp,
             lineHeight = 20.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
@@ -132,7 +133,7 @@ private fun EyeRestSection() {
         )
         if (eyeRunning) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = sy.medpro.watani.data.tr("أرخي عينيك وانظري من النافذة أو إلى أبعد نقطة في الغرفة."),
+            Text(text = tr("أرخي عينيك وانظري من النافذة أو إلى أبعد نقطة في الغرفة."),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
             )
@@ -149,7 +150,7 @@ private fun EyeRestButton(running: Boolean, secondsLeft: Int, onStart: () -> Uni
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth().height(48.dp)
     ) {
-        Text(text = sy.medpro.watani.data.tr(if (running) "انظري بعيداً… $secondsLeft" else "ابدئي استراحة 20 ثانية"),
+        Text(text = tr(if (running) "انظري بعيداً… $secondsLeft" else "ابدئي استراحة 20 ثانية"),
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp
         )

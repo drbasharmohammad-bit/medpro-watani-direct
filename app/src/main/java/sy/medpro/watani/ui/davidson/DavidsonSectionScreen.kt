@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.davidson
+import sy.medpro.watani.data.tr
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -175,8 +176,8 @@ private fun DavidsonTracksHome(onOpenTrack: (String) -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(sy.medpro.watani.data.tr("Davidson"), fontWeight = FontWeight.Bold, fontSize = 24.sp, color = brandInk())
-        Text(sy.medpro.watani.data.tr("كورس دافيدسون التفاعلي — مساران كاملان مستقلان، إنجليزي وعربي."),
+        Text(tr("Davidson"), fontWeight = FontWeight.Bold, fontSize = 24.sp, color = brandInk())
+        Text(tr("كورس دافيدسون التفاعلي — مساران كاملان مستقلان، إنجليزي وعربي."),
             fontSize = 14.sp,
             color = davMuted()
         )
@@ -223,9 +224,9 @@ private fun DavidsonTrackCard(title: String, subtitle: String, onClick: () -> Un
             )
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = davInk())
+                Text(tr(title), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = davInk())
                 Spacer(Modifier.height(4.dp))
-                Text(sy.medpro.watani.data.tr(subtitle), fontSize = 14.sp, color = davMuted())
+                Text(tr(subtitle), fontSize = 14.sp, color = davMuted())
             }
         }
     }

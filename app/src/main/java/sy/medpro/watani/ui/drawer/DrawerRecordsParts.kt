@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.drawer
+import sy.medpro.watani.data.tr
 
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Arrangement
@@ -59,13 +60,13 @@ internal fun WrongAnswersAnkiCard(count: Int, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(sy.medpro.watani.data.tr("بطاقات Anki الخاطئة"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                Text(sy.medpro.watani.data.tr("$count بطاقة بانتظار المراجعة"),
+                Text(tr("بطاقات Anki الخاطئة"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                Text(tr("$count بطاقة بانتظار المراجعة"),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
             }
-            Text(sy.medpro.watani.data.tr("راجعها الآن"), color = brandInk(), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(tr("راجعها الآن"), color = brandInk(), fontWeight = FontWeight.Bold, fontSize = 13.sp)
         }
     }
 }
@@ -91,12 +92,12 @@ internal fun WrongAnswersEmpty(onBack: () -> Unit, modifier: Modifier = Modifier
                     )
                 }
             }
-            Text(sy.medpro.watani.data.tr("لا توجد أخطاء مسجلة حالياً."),
+            Text(tr("لا توجد أخطاء مسجلة حالياً."),
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,
                 textAlign = TextAlign.Center
             )
-            Text(sy.medpro.watani.data.tr("أي سؤال تخطئ في حله سيُحفظ هنا تلقائياً للمراجعة بدون إنترنت."),
+            Text(tr("أي سؤال تخطئ في حله سيُحفظ هنا تلقائياً للمراجعة بدون إنترنت."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 textAlign = TextAlign.Center
@@ -108,7 +109,7 @@ internal fun WrongAnswersEmpty(onBack: () -> Unit, modifier: Modifier = Modifier
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(sy.medpro.watani.data.tr("عودة"))
+                Text(tr("عودة"))
             }
         }
     }
@@ -124,7 +125,7 @@ internal fun WrongAnswersList(
         item {
             Card(colors = CardDefaults.cardColors(containerColor = MaroonPrimary)) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(sy.medpro.watani.data.tr("إجمالي الأخطاء المحفوظة للمراجعة: ${savedMistakes.size}"),
+                    Text(tr("إجمالي الأخطاء المحفوظة للمراجعة: ${savedMistakes.size}"),
                         color = MaterialTheme.colorScheme.onPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
@@ -151,7 +152,7 @@ internal fun WrongAnswerRow(mistake: SavedMistakeItem, onRemove: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(color = brandInk().copy(alpha = 0.1f), shape = MaterialTheme.shapes.extraSmall) {
-                    Text(sy.medpro.watani.data.tr(mistake.subjectTitle),
+                    Text(tr(mistake.subjectTitle),
                         color = brandInk(),
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
@@ -159,13 +160,13 @@ internal fun WrongAnswerRow(mistake: SavedMistakeItem, onRemove: () -> Unit) {
                     )
                 }
                 TextButton(onClick = onRemove) {
-                    Text(sy.medpro.watani.data.tr("حذف"), color = brandInk(), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(tr("حذف"), color = brandInk(), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Text(sy.medpro.watani.data.tr(mistake.questionText), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(tr(mistake.questionText), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             Spacer(modifier = Modifier.height(6.dp))
-            Text(sy.medpro.watani.data.tr("الجواب الصحيح: ${mistake.correctAnswer}"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
+            Text(tr("الجواب الصحيح: ${mistake.correctAnswer}"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
         }
     }
 }
@@ -191,12 +192,12 @@ internal fun FavoritesEmpty(onBack: () -> Unit) {
                     )
                 }
             }
-            Text(sy.medpro.watani.data.tr("لا توجد عناصر مضافة للمفضلة حالياً."),
+            Text(tr("لا توجد عناصر مضافة للمفضلة حالياً."),
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,
                 textAlign = TextAlign.Center
             )
-            Text(sy.medpro.watani.data.tr("يمكنك إضافة الأسئلة أو الحالات إلى المفضلة بالضغط على أيقونة القلب في بطاقة السؤال أو شاشة " +
+            Text(tr("يمكنك إضافة الأسئلة أو الحالات إلى المفضلة بالضغط على أيقونة القلب في بطاقة السؤال أو شاشة " +
                     "الحالة السريرية."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
@@ -209,7 +210,7 @@ internal fun FavoritesEmpty(onBack: () -> Unit) {
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(sy.medpro.watani.data.tr("تصفح الأقسام"))
+                Text(tr("تصفح الأقسام"))
             }
         }
     }
@@ -228,7 +229,7 @@ internal fun FavoriteRow(item: String, onRemove: () -> Unit) {
         ) {
             Text(item, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.weight(1f))
             IconButton(onClick = onRemove) {
-                Icon(Icons.Default.Delete, contentDescription = sy.medpro.watani.data.tr("حذف"), tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Default.Delete, contentDescription = tr("حذف"), tint = MaterialTheme.colorScheme.error)
             }
         }
     }

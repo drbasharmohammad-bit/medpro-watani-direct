@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.reverse
+import sy.medpro.watani.data.tr
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -90,7 +91,7 @@ internal fun ReverseRoundPlay(
 internal fun DiagnosisHeader(round: ReverseRoundDto, instruction: String) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr("التشخيص"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+            Text(tr("التشخيص"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             Text(round.diagnosis ?: "", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = brandInk())
             round.diagnosisEn?.let {
                 Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
@@ -100,7 +101,7 @@ internal fun DiagnosisHeader(round: ReverseRoundDto, instruction: String) {
                 Text(it, fontSize = 14.sp)
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text(sy.medpro.watani.data.tr("الشبيه المستهدف: ${round.pairRival ?: "—"} • ${difficultyLabel(round.difficulty)}"),
+            Text(tr("الشبيه المستهدف: ${round.pairRival ?: "—"} • ${difficultyLabel(round.difficulty)}"),
                 fontSize = 12.sp, fontWeight = FontWeight.Medium
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -113,20 +114,20 @@ internal fun DiagnosisHeader(round: ReverseRoundDto, instruction: String) {
 internal fun ResultCard(score: Int, max: Int, rating: String?, round: ReverseRoundDto) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr("نتيجتك: $score / $max"), fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = brandInk())
+            Text(tr("نتيجتك: $score / $max"), fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = brandInk())
             if (rating != null) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(rating, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
             round.completePicture?.let {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(sy.medpro.watani.data.tr("الصورة المرجعية الكاملة"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                Text(tr("الصورة المرجعية الكاملة"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(it, fontSize = 14.sp)
             }
             round.keyRule?.let {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(sy.medpro.watani.data.tr("قاعدة التمييز"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                Text(tr("قاعدة التمييز"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(it, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
@@ -142,11 +143,11 @@ internal fun RoundEndButtons(onExit: () -> Unit, onReplay: () -> Unit) {
             onClick = onReplay,
             modifier = Modifier.weight(1f).height(48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-        ) { Text(sy.medpro.watani.data.tr("إعادة الجولة"), fontWeight = FontWeight.Bold) }
+        ) { Text(tr("إعادة الجولة"), fontWeight = FontWeight.Bold) }
         OutlinedButton(
             shape = MaterialTheme.shapes.medium,
             onClick = onExit,
             modifier = Modifier.weight(1f).height(48.dp)
-        ) { Text(sy.medpro.watani.data.tr("جولة أخرى"), fontWeight = FontWeight.Bold) }
+        ) { Text(tr("جولة أخرى"), fontWeight = FontWeight.Bold) }
     }
 }

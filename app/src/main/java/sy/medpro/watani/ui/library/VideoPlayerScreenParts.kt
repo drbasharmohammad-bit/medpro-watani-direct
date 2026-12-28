@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +48,7 @@ import sy.medpro.watani.ui.theme.MaroonPrimary
 @Composable
 internal fun VideoPlayerTopBar(title: String, onBack: () -> Unit) {
     TopAppBar(
-        title = { Text(sy.medpro.watani.data.tr(title), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = Color.White) },
+        title = { Text(tr(title), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = Color.White) },
         navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.White) } },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaroonPrimary)
     )
@@ -95,7 +96,7 @@ internal fun VideoPlayerBottomBar(
                         tint = Color.White
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(sy.medpro.watani.data.tr(if (subtitlesEnabled) "إيقاف الترجمة" else "تشغيل الترجمة"),
+                    Text(tr(if (subtitlesEnabled) "إيقاف الترجمة" else "تشغيل الترجمة"),
                         color = Color.White,
                         maxLines = 1
                     )
@@ -104,10 +105,10 @@ internal fun VideoPlayerBottomBar(
             // 1.2.82 (إصلاح 6): سرعة التشغيل — زر واحد يدور
             // بين السرعات الست، وتُحفظ السرعة لكل الفيديوهات.
             TextButton(onClick = controls.onCycleSpeed) {
-                Text(sy.medpro.watani.data.tr("السرعة: ${controls.speedLabel}"), color = Color.White, maxLines = 1)
+                Text(tr("السرعة: ${controls.speedLabel}"), color = Color.White, maxLines = 1)
             }
             TextButton(onClick = onFullscreen) {
-                Text(sy.medpro.watani.data.tr("ملء الشاشة"), color = Color.White, maxLines = 1)
+                Text(tr("ملء الشاشة"), color = Color.White, maxLines = 1)
             }
             IconButton(onClick = onHide) {
                 Icon(Icons.Default.Close, null, tint = Color.White)
@@ -126,7 +127,7 @@ internal fun VideoPlayerFullscreenExit(onExit: () -> Unit) {
             onClick = onExit,
             colors = ButtonDefaults.buttonColors(containerColor = Color.Black.copy(alpha = 0.6f))
         ) {
-            Text(sy.medpro.watani.data.tr("خروج من ملء الشاشة"), color = Color.White)
+            Text(tr("خروج من ملء الشاشة"), color = Color.White)
         }
     }
 }
@@ -151,7 +152,7 @@ internal fun VideoPlayerErrorSurface(message: String, canRetry: Boolean, onRetry
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(24.dp)
         ) {
-            Text(sy.medpro.watani.data.tr(message), color = Color.White)
+            Text(tr(message), color = Color.White)
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.Center) {
                 if (canRetry) {
@@ -159,12 +160,12 @@ internal fun VideoPlayerErrorSurface(message: String, canRetry: Boolean, onRetry
                         onClick = onRetry,
                         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
                     ) {
-                        Text(sy.medpro.watani.data.tr("إعادة المحاولة"), color = Color.White)
+                        Text(tr("إعادة المحاولة"), color = Color.White)
                     }
                     Spacer(Modifier.width(12.dp))
                 }
                 OutlinedButton(onClick = onBack) {
-                    Text(sy.medpro.watani.data.tr("رجوع"), color = Color.White)
+                    Text(tr("رجوع"), color = Color.White)
                 }
             }
         }

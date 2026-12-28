@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.clinical
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -98,7 +99,7 @@ private fun CrClCalculatorCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = sy.medpro.watani.data.tr("حاسبة تصفية الكرياتينين (Cockcroft-Gault CrCl)"),
+                Text(text = tr("حاسبة تصفية الكرياتينين (Cockcroft-Gault CrCl)"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                     color = brandInk()
@@ -107,19 +108,19 @@ private fun CrClCalculatorCard(
                     FilterChip(
                         selected = !isFemale,
                         onClick = { onFemaleChange(false) },
-                        label = { Text(sy.medpro.watani.data.tr("ذكر"), fontSize = 11.sp) }
+                        label = { Text(tr("ذكر"), fontSize = 11.sp) }
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     FilterChip(
                         selected = isFemale,
                         onClick = { onFemaleChange(true) },
-                        label = { Text(sy.medpro.watani.data.tr("أنثى (×0.85)"), fontSize = 11.sp) }
+                        label = { Text(tr("أنثى (×0.85)"), fontSize = 11.sp) }
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(6.dp))
-            Text(sy.medpro.watani.data.tr("العمر: ${ageYears.toInt()} سنة • الوزن: ${weightKg.toInt()} كغ • الكرياتينين: " +
+            Text(tr("العمر: ${ageYears.toInt()} سنة • الوزن: ${weightKg.toInt()} كغ • الكرياتينين: " +
                     "${String.format(Locale.US, "%.1f", serumCreatinine)} mg/dL"),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
@@ -161,7 +162,7 @@ private fun RenalDrugCard(drug: RenalDrugGuide, crCl: Float) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text(text = sy.medpro.watani.data.tr("الجرعة الموصى بها لمريضك (CrCl = ${crCl.toInt()} mL/min):"),
+                        Text(text = tr("الجرعة الموصى بها لمريضك (CrCl = ${crCl.toInt()} mL/min):"),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = brandInk()
@@ -171,12 +172,12 @@ private fun RenalDrugCard(drug: RenalDrugGuide, crCl: Float) {
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(sy.medpro.watani.data.tr("• الجرعة النظامية: ${drug.normalDose}"), fontSize = 12.sp)
-                Text(sy.medpro.watani.data.tr("• CrCl 30–50: ${drug.crCl30To50}"), fontSize = 12.sp)
-                Text(sy.medpro.watani.data.tr("• CrCl 10–29: ${drug.crCl10To29}"), fontSize = 12.sp)
-                Text(sy.medpro.watani.data.tr("• CrCl < 10 / HD: ${drug.crClUnder10OrHd}"), fontSize = 12.sp)
+                Text(tr("• الجرعة النظامية: ${drug.normalDose}"), fontSize = 12.sp)
+                Text(tr("• CrCl 30–50: ${drug.crCl30To50}"), fontSize = 12.sp)
+                Text(tr("• CrCl 10–29: ${drug.crCl10To29}"), fontSize = 12.sp)
+                Text(tr("• CrCl < 10 / HD: ${drug.crClUnder10OrHd}"), fontSize = 12.sp)
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(sy.medpro.watani.data.tr("ملاحظة Sanford: ${drug.clinicalNoteAr}"), fontSize = 11.sp, color = goldInk(), fontWeight = FontWeight.SemiBold)
+                Text(tr("ملاحظة Sanford: ${drug.clinicalNoteAr}"), fontSize = 11.sp, color = goldInk(), fontWeight = FontWeight.SemiBold)
             }
         }
 }
@@ -203,7 +204,7 @@ private fun CrClResultSurface(crCl: Float) {
                         fontSize = 15.sp,
                         color = if (crCl < CRCL_MODERATE_MIN) errorInk() else brandInk()
                     )
-                    Text(text = sy.medpro.watani.data.tr(when {
+                    Text(text = tr(when {
                             crCl >= CRCL_NORMAL_MIN -> "لا حاجة لتعديل معظم الصادات"
                             crCl >= CRCL_MODERATE_MIN -> "قصور متوسط (تعديل واجب)"
                             else -> "قصور شديد (تخفيض حاسم)"

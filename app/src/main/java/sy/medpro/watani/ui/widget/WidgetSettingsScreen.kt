@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.widget
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -97,7 +98,7 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
         settings, LocalDate.now().toEpochDay(), LandmarkLibrary.all.size
     )
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("إعدادات الويدجت"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("إعدادات الويدجت"), onBack = onBack) { padding ->
         // Tablet 1.2.75: at ≥840 dp the live preview sits beside
         // the settings instead of below them; phones keep the
         // single scrolling column, unchanged.
@@ -148,7 +149,7 @@ private fun WidgetSettingsColumn(
     onDimDraftChange: (Float) -> Unit,
     onApply: (WidgetSettings) -> Unit
 ) {
-    Text(sy.medpro.watani.data.tr("خصّص ويدجت الشاشة الرئيسية: الخلفية والوحدات والأزرار — كل تغيير يظهر على ويدجتك فورًا."),
+    Text(tr("خصّص ويدجت الشاشة الرئيسية: الخلفية والوحدات والأزرار — كل تغيير يظهر على ويدجتك فورًا."),
         fontSize = 13.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
     )
@@ -167,7 +168,7 @@ private fun WidgetSettingsColumn(
  */
 @Composable
 private fun WidgetPreviewCard(settings: WidgetSettings, currentIndex: Int?) {
-    SettingsCard(title = sy.medpro.watani.data.tr("معاينة الويدجت")) {
+    SettingsCard(title = tr("معاينة الويدجت")) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -200,7 +201,7 @@ private fun WidgetPreviewCard(settings: WidgetSettings, currentIndex: Int?) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 listOf("سؤال سريع", "تركيز 25 دقيقة").forEach { label ->
-                    Text(sy.medpro.watani.data.tr(label),
+                    Text(tr(label),
                         fontSize = 12.sp,
                         color = brandInk(),
                         modifier = Modifier
@@ -210,7 +211,7 @@ private fun WidgetPreviewCard(settings: WidgetSettings, currentIndex: Int?) {
                 }
             }
         }
-        Text(sy.medpro.watani.data.tr(if (currentIndex != null) "المعلم المعروض: ${LandmarkLibrary.all[currentIndex].name}" else "الخلفية: رفيق ميد برو (ورقي/ليلي حسب وضع الهاتف)"),
+        Text(tr(if (currentIndex != null) "المعلم المعروض: ${LandmarkLibrary.all[currentIndex].name}" else "الخلفية: رفيق ميد برو (ورقي/ليلي حسب وضع الهاتف)"),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
         )
@@ -226,18 +227,18 @@ private fun WidgetPreviewLabels(settings: WidgetSettings, onPhoto: Boolean) {
         modifier = Modifier.fillMaxSize().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(sy.medpro.watani.data.tr("رفيق ميد برو"), color = labelColor, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(tr("رفيق ميد برو"), color = labelColor, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         if (settings.showCountdown) {
-            Text(sy.medpro.watani.data.tr("العدّ التنازلي للامتحان"), color = labelColor, fontSize = 12.sp)
+            Text(tr("العدّ التنازلي للامتحان"), color = labelColor, fontSize = 12.sp)
         }
         if (settings.showQuestions) {
-            Text(sy.medpro.watani.data.tr("تقدّم الأسئلة"), color = labelColor, fontSize = 12.sp)
+            Text(tr("تقدّم الأسئلة"), color = labelColor, fontSize = 12.sp)
         }
         if (settings.showGoals) {
-            Text(sy.medpro.watani.data.tr("أهداف اليوم"), color = labelColor, fontSize = 12.sp)
+            Text(tr("أهداف اليوم"), color = labelColor, fontSize = 12.sp)
         }
         if (settings.showFocus) {
-            Text(sy.medpro.watani.data.tr("دقائق التركيز"), color = labelColor, fontSize = 12.sp)
+            Text(tr("دقائق التركيز"), color = labelColor, fontSize = 12.sp)
         }
     }
 }
@@ -253,7 +254,7 @@ internal fun SettingsCard(title: String, content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+            Text(tr(title), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             Spacer(modifier = Modifier.height(8.dp))
             content()
         }
@@ -270,7 +271,7 @@ internal fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioButton(selected = selected, onClick = onClick)
-        Text(sy.medpro.watani.data.tr(label), fontSize = 13.sp)
+        Text(tr(label), fontSize = 13.sp)
     }
 }
 
@@ -283,7 +284,7 @@ internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> U
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(sy.medpro.watani.data.tr(label), fontSize = 14.sp)
+        Text(tr(label), fontSize = 14.sp)
         Switch(
             checked = checked,
             onCheckedChange = onChange,

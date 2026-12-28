@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.firstaid
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -239,7 +240,7 @@ internal fun FaUnitLoadingSkeleton() {
                 color = faAccentText(), modifier = Modifier.size(19.dp), strokeWidth = 2.2.dp
             )
             Spacer(modifier = Modifier.width(9.dp))
-            Text(sy.medpro.watani.data.tr("جارٍ تحميل الوحدة…"),
+            Text(tr("جارٍ تحميل الوحدة…"),
                 fontFamily = NotoSansArabicFontFamily, fontSize = 12.5.sp, color = faMuted()
             )
         }

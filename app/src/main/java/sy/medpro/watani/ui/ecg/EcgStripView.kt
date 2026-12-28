@@ -1,6 +1,7 @@
 @file:Suppress("LongParameterList", "TooManyFunctions", "LoopWithTooManyJumpStatements") // 1.2.85 new-feature UI/logic bundles; reviewed against detekt report.
 
 package sy.medpro.watani.ui.ecg
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -200,7 +201,7 @@ fun EcgStripView(
             drawEcgMarkers(spec.markers, samples, pxPerMm, offsetX, fs)
         }
         if (!label.isNullOrBlank()) {
-            Text(text = sy.medpro.watani.data.tr(label),
+            Text(text = tr(label),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaroonPrimary,
@@ -304,7 +305,7 @@ private fun EcgLeadCell(
         Canvas(modifier = Modifier.matchParentSize()) {
             drawStaticLead(strip.leadSamples(lead), startSample, count, strip.sampleRate())
         }
-        Text(text = sy.medpro.watani.data.tr(if (highlighted) "$lead ◆" else lead),
+        Text(text = tr(if (highlighted) "$lead ◆" else lead),
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             color = if (highlighted) GoldAccentDark else MaroonPrimary,
@@ -389,7 +390,7 @@ fun EcgCalipersView(
             onMarkerA = { markerA = it },
             onMarkerB = { markerB = it }
         )
-        Text(text = sy.medpro.watani.data.tr("$lead — اسحب الفرجارين إلى قمّتين متتاليتين"),
+        Text(text = tr("$lead — اسحب الفرجارين إلى قمّتين متتاليتين"),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = MaroonPrimary,

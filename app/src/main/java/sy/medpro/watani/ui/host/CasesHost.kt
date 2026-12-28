@@ -1,4 +1,8 @@
 package sy.medpro.watani.ui.host
+import sy.medpro.watani.data.tr
+
+private const val DEFAULT_CASES_COUNT = 436
+private const val BYTES_PER_KB = 1024
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,7 +85,7 @@ private fun CasesDownloadHost(
         if (entry != null) {
         CasesDownloadCard(entry, isDownloading, onDownload)
         } else {
-            Text(text = sy.medpro.watani.data.tr("لا توجد حالات متاحة حالياً"),
+            Text(text = tr("لا توجد حالات متاحة حالياً"),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                 fontSize = 14.sp
             )
@@ -122,16 +126,16 @@ private fun CasesDownloadHeader(casesEntry: ManifestFileEntry) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = sy.medpro.watani.data.tr("الحالات السريرية التفاعلية"),
+                    Text(text = tr("الحالات السريرية التفاعلية"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = sy.medpro.watani.data.tr("عدد الحالات: " +
-            "${casesEntry.count ?: 436} " +
+                    Text(text = tr("عدد الحالات: " +
+            "${casesEntry.count ?: DEFAULT_CASES_COUNT} " +
             "| الحجم: " +
-            "${((casesEntry.size ?: 0) / 1024)} " +
+            "${((casesEntry.size ?: 0) / BYTES_PER_KB)} " +
             "كيلوبايت"),
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -168,7 +172,7 @@ private fun CasesDownloadActions(isDownloading: Boolean, onDownload: () -> Unit)
                         )
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(sy.medpro.watani.data.tr("تحميل الحالات السريرية"), fontSize = 14.sp)
+                    Text(tr("تحميل الحالات السريرية"), fontSize = 14.sp)
                 }
             }
 }

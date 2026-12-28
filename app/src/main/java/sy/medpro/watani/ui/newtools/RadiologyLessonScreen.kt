@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.newtools
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
@@ -99,7 +100,7 @@ fun RadiologyLessonScreen(
     val bodyText = lesson.body?.takeIf { it.isNotBlank() } ?: lesson.reveal.orEmpty()
     ToolDarkScaffold(
         theme = theme,
-        title = sy.medpro.watani.data.tr("درس رقم ${toolCaseNumber(lesson.number)}"),
+        title = tr("درس رقم ${toolCaseNumber(lesson.number)}"),
         points = 0,
         onBack = onBack,
         showPoints = false
@@ -134,7 +135,7 @@ fun RadiologyLessonScreen(
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
                 ) {
-                    Text(text = sy.medpro.watani.data.tr("عودة إلى القائمة"), color = MaroonInk, fontWeight = FontWeight.Bold)
+                    Text(text = tr("عودة إلى القائمة"), color = MaroonInk, fontWeight = FontWeight.Bold)
                 }
             }
             item { Spacer(modifier = Modifier.height(8.dp)) }
@@ -193,7 +194,7 @@ private fun LessonImageSlot(
                 onTap = {}
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = sy.medpro.watani.data.tr("قرصة للتكبير، سحب للتحريك، نقرة مزدوجة للتقريب"),
+            Text(text = tr("قرصة للتكبير، سحب للتحريك، نقرة مزدوجة للتقريب"),
                 color = theme.mutedOnDark,
                 fontSize = LessonHintSize
             )
@@ -212,7 +213,7 @@ private fun LessonImageSlot(
                 onClick = onRetry,
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = sy.medpro.watani.data.tr("إعادة تحميل الصورة"), color = MaroonInk)
+                Text(text = tr("إعادة تحميل الصورة"), color = MaroonInk)
             }
         }
     }
@@ -228,7 +229,7 @@ private fun LessonBodyCard(theme: NewToolTheme, text: String, sourceLine: String
         ) {
             val blocks = remember(text) { parseLessonBody(text) }
             if (blocks.isEmpty()) {
-                Text(text = sy.medpro.watani.data.tr("لا يوجد شرح لهذا الدرس بعد"),
+                Text(text = tr("لا يوجد شرح لهذا الدرس بعد"),
                     color = theme.paperText,
                     fontSize = LessonBodySize
                 )
@@ -257,10 +258,10 @@ private fun LessonBlockView(theme: NewToolTheme, block: LessonBlock) {
             lineHeight = LessonBodyLineHeight,
             modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)
         )
-        LessonBlockKind.BULLET -> LessonItemRow(theme = theme, label = sy.medpro.watani.data.tr("•"), block = block)
+        LessonBlockKind.BULLET -> LessonItemRow(theme = theme, label = tr("•"), block = block)
         LessonBlockKind.NUMBERED -> LessonItemRow(
             theme = theme,
-            label = sy.medpro.watani.data.tr("${block.number}."),
+            label = tr("${block.number}."),
             block = block
         )
         LessonBlockKind.PARAGRAPH -> Text(
@@ -276,7 +277,7 @@ private fun LessonBlockView(theme: NewToolTheme, block: LessonBlock) {
 @Composable
 private fun LessonItemRow(theme: NewToolTheme, label: String, block: LessonBlock) {
     Row(modifier = Modifier.fillMaxWidth()) {
-        Text(text = sy.medpro.watani.data.tr(label),
+        Text(text = tr(label),
             color = theme.gold,
             fontWeight = FontWeight.Bold,
             fontSize = LessonBodySize,
@@ -296,7 +297,7 @@ private fun LessonItemRow(theme: NewToolTheme, label: String, block: LessonBlock
 /** Section title above the lessons / cases groups in the list. */
 @Composable
 internal fun CaseListSectionHeader(theme: NewToolTheme, title: String) {
-    Text(text = sy.medpro.watani.data.tr(title),
+    Text(text = tr(title),
         color = theme.accent,
         fontWeight = FontWeight.Bold,
         fontSize = 16.sp,
@@ -316,7 +317,7 @@ internal fun LessonListCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(text = sy.medpro.watani.data.tr("درس رقم ${toolCaseNumber(lesson.number)}"),
+            Text(text = tr("درس رقم ${toolCaseNumber(lesson.number)}"),
                 color = theme.accent,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp

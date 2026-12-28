@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.whatsnew
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,14 +43,14 @@ fun WhatsNewScreen(notes: ReleaseNotes, onDismiss: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("جديد هذا الإصدار"),
+            Text(tr("جديد هذا الإصدار"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = brandInk()
             )
             for (note in notes.notes) {
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(sy.medpro.watani.data.tr("•"), fontSize = 15.sp, color = GoldAccent, fontWeight = FontWeight.Bold)
+                    Text(tr("•"), fontSize = 15.sp, color = GoldAccent, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                     Text(
                         note,
@@ -66,7 +67,7 @@ fun WhatsNewScreen(notes: ReleaseNotes, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Text(sy.medpro.watani.data.tr("حسنًا، فهمت"), fontSize = 15.sp)
+                Text(tr("حسنًا، فهمت"), fontSize = 15.sp)
             }
         }
     }

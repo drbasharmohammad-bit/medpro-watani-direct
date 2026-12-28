@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.auth
+import sy.medpro.watani.data.tr
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -93,7 +94,7 @@ internal fun SignInNameField(
     existingUser: FirebaseUser?,
     dark: Boolean
 ) {
-    Text(sy.medpro.watani.data.tr("اسمك يا دكتور/ة"),
+    Text(tr("اسمك يا دكتور/ة"),
         fontFamily = NotoKufiFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.sp,
@@ -105,9 +106,9 @@ internal fun SignInNameField(
     OutlinedTextField(
         value = state.nameInput,
         onValueChange = { if (it.length <= 80) state.nameInput = it },
-        placeholder = { Text(sy.medpro.watani.data.tr("الاسم الكامل")) },
+        placeholder = { Text(tr("الاسم الكامل")) },
         supportingText = {
-            Text(sy.medpro.watani.data.tr("هيك رح نناديك جوّا التطبيق — وفيك تعدّله بأي وقت من ملفك الشخصي."))
+            Text(tr("هيك رح نناديك جوّا التطبيق — وفيك تعدّله بأي وقت من ملفك الشخصي."))
         },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
@@ -129,7 +130,7 @@ internal fun SignInNameField(
     )
     if (existingUser != null) {
         Spacer(modifier = Modifier.height(6.dp))
-        Text(sy.medpro.watani.data.tr("مسجّل الدخول: ${existingUser.email ?: ""}"),
+        Text(tr("مسجّل الدخول: ${existingUser.email ?: ""}"),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -192,7 +193,7 @@ internal fun SignInActions(
             ),
             shape = RoundedCornerShape(percent = 50)
         ) {
-            Text(sy.medpro.watani.data.tr("متابعة"),
+            Text(tr("متابعة"),
                 fontFamily = NotoKufiFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
@@ -264,7 +265,7 @@ private fun SignInGoogleButtonContent(state: SignInGateState) {
                     strokeWidth = 2.5.dp
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(sy.medpro.watani.data.tr("جاري تسجيل الدخول..."),
+                Text(tr("جاري تسجيل الدخول..."),
                     fontFamily = TajawalFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp,
@@ -272,7 +273,7 @@ private fun SignInGoogleButtonContent(state: SignInGateState) {
                 )
             }
         } else {
-            Text(sy.medpro.watani.data.tr("تسجيل الدخول عبر Google"),
+            Text(tr("تسجيل الدخول عبر Google"),
                 fontFamily = TajawalFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
@@ -305,7 +306,7 @@ private fun SignInGoogleConsentBlock(state: SignInGateState, env: SignInEnv) {
         onOpenPolicy = { state.policyAnchor = 0 }
     )
     Spacer(modifier = Modifier.height(8.dp))
-    Text(sy.medpro.watani.data.tr("الدخول بحساب Google مطلوب لفتح التطبيق — وجلستك المحفوظة بتضل تدخّلك أوفلاين كل يوم بلا ما تنقفل."),
+    Text(tr("الدخول بحساب Google مطلوب لفتح التطبيق — وجلستك المحفوظة بتضل تدخّلك أوفلاين كل يوم بلا ما تنقفل."),
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
@@ -356,7 +357,7 @@ internal fun SignInLogoBox(appIconBitmap: androidx.compose.ui.graphics.ImageBitm
         if (appIconBitmap != null) {
             Image(
                 bitmap = appIconBitmap,
-                contentDescription = sy.medpro.watani.data.tr("شعار Med Pro"),
+                contentDescription = tr("شعار Med Pro"),
                 modifier = Modifier
                     .size(if (compact) 88.dp else 112.dp)
                     .shadow(18.dp, RoundedCornerShape(28.dp))
@@ -391,7 +392,7 @@ internal fun SignInLogoFallbackBox(compact: Boolean = false) {
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(sy.medpro.watani.data.tr("M"),
+        Text(tr("M"),
             color = Color.White,
             fontSize = 52.sp,
             fontWeight = FontWeight.Bold

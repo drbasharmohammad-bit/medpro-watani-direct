@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.host
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -279,7 +280,7 @@ private fun ActivationNeededMessage(onOpenActivation: () -> Unit, onBackHome: ()
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(sy.medpro.watani.data.tr("انتهى التفعيل — هذا القسم يحتاج كود تفعيل ساريًا."),
+            Text(tr("انتهى التفعيل — هذا القسم يحتاج كود تفعيل ساريًا."),
                 fontSize = 15.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
@@ -289,11 +290,11 @@ private fun ActivationNeededMessage(onOpenActivation: () -> Unit, onBackHome: ()
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Text(sy.medpro.watani.data.tr("فتح شاشة التفعيل"), fontWeight = FontWeight.Bold)
+                Text(tr("فتح شاشة التفعيل"), fontWeight = FontWeight.Bold)
             }
             Spacer(modifier = Modifier.height(12.dp))
             TextButton(onClick = onBackHome) {
-                Text(sy.medpro.watani.data.tr("العودة إلى الرئيسية"))
+                Text(tr("العودة إلى الرئيسية"))
             }
         }
     }
@@ -311,7 +312,7 @@ private fun GateBlockedMessage(message: String, onBackHome: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(sy.medpro.watani.data.tr(message),
+            Text(tr(message),
                 fontSize = 15.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
@@ -321,7 +322,7 @@ private fun GateBlockedMessage(message: String, onBackHome: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Text(sy.medpro.watani.data.tr("العودة إلى الرئيسية"), fontWeight = FontWeight.Bold)
+                Text(tr("العودة إلى الرئيسية"), fontWeight = FontWeight.Bold)
             }
         }
     }

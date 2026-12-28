@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 import sy.medpro.watani.GateSession
 import sy.medpro.watani.LocalGateSession
@@ -198,7 +199,7 @@ internal fun LibraryErrorRetryButton(text: String, onRetry: () -> Unit) {
     ) {
         Icon(Icons.Default.Refresh, null, Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text(sy.medpro.watani.data.tr(text))
+        Text(tr(text))
     }
 }
 
@@ -421,10 +422,10 @@ internal fun LibrarySubjectPage(
     if (holder.openError != null) {
         AlertDialog(
             onDismissRequest = { holder.openError = null },
-            title = { Text(sy.medpro.watani.data.tr("تعذّر فتح الفيديو"), fontWeight = FontWeight.Bold) },
+            title = { Text(tr("تعذّر فتح الفيديو"), fontWeight = FontWeight.Bold) },
             text = { Text(holder.openError ?: "") },
             confirmButton = {
-                TextButton(onClick = { holder.openError = null }) { Text(sy.medpro.watani.data.tr("حسنًا")) }
+                TextButton(onClick = { holder.openError = null }) { Text(tr("حسنًا")) }
             }
         )
     }

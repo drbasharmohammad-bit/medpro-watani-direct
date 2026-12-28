@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.quiz
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -140,7 +141,7 @@ internal fun UworldFigureImage(
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(sy.medpro.watani.data.tr("تعذّر تحميل الشكل — اضغط لإعادة المحاولة"),
+            Text(tr("تعذّر تحميل الشكل — اضغط لإعادة المحاولة"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
             )

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.quiz
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -96,7 +97,7 @@ internal fun QuizScreenTopBar(
                 modifier = Modifier.weight(1f, fill = false)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = sy.medpro.watani.data.tr("$questionCount سؤالاً"),
+            Text(text = tr("$questionCount سؤالاً"),
                 fontSize = 11.sp,
                 color = GoldAccent,
                 maxLines = 1,
@@ -117,7 +118,7 @@ private fun QuizTopBarActions(
     IconButton(onClick = { session.showReferenceSheet = true }) {
         Icon(
             imageVector = Icons.Default.Science,
-            contentDescription = sy.medpro.watani.data.tr("القيم المخبرية"),
+            contentDescription = tr("القيم المخبرية"),
             tint = MaterialTheme.colorScheme.onPrimary
         )
     }
@@ -153,7 +154,7 @@ private fun QuizTopBarActions(
     IconButton(onClick = { session.showResetConfirm = true }) {
         Icon(
             imageVector = Icons.Default.RestartAlt,
-            contentDescription = sy.medpro.watani.data.tr("إعادة تعيين"),
+            contentDescription = tr("إعادة تعيين"),
             tint = MaterialTheme.colorScheme.onPrimary
         )
     }
@@ -177,7 +178,7 @@ private fun QuizStatCell(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = sy.medpro.watani.data.tr(label),
+            Text(text = tr(label),
                 fontSize = 10.5.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                 maxLines = 1
@@ -197,7 +198,7 @@ private fun QuizStatCell(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = sy.medpro.watani.data.tr(label),
+        Text(text = tr(label),
             fontSize = 9.5.sp,
             lineHeight = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
@@ -249,13 +250,13 @@ private fun androidx.compose.foundation.layout.RowScope.QuizStatsCells(
             .height(30.dp)
     )
     QuizStatCell(
-        label = sy.medpro.watani.data.tr("المنجز"),
+        label = tr("المنجز"),
         value = "${session.selectedAnswers.size}/$totalQuestions",
         valueColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.weight(1f)
     )
     QuizStatCell(
-        label = sy.medpro.watani.data.tr("الدقة"),
+        label = tr("الدقة"),
         value = if (session.selfTestMode) {
             "مخفية"
         } else {
@@ -269,13 +270,13 @@ private fun androidx.compose.foundation.layout.RowScope.QuizStatsCells(
         modifier = Modifier.weight(1f)
     )
     QuizStatCell(
-        label = sy.medpro.watani.data.tr("المؤقت"),
+        label = tr("المؤقت"),
         value = "${session.activeQuestionTimerSeconds}ث",
         valueColor = session.stats.pacerColor,
         modifier = Modifier.weight(1f)
     )
     QuizStatCell(
-        label = sy.medpro.watani.data.tr("السرعة"),
+        label = tr("السرعة"),
         value = "${session.stats.averageSeconds}ث",
         valueColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.weight(1f)
@@ -313,9 +314,9 @@ internal fun QuizResetDialog(session: QuizSessionState) {
     val scope = session.core.scope
     AlertDialog(
         onDismissRequest = { session.showResetConfirm = false },
-        title = { Text(sy.medpro.watani.data.tr("إعادة تعيين تقدم هذا الاختبار؟")) },
+        title = { Text(tr("إعادة تعيين تقدم هذا الاختبار؟")) },
         text = {
-            Text(sy.medpro.watani.data.tr("ستُمسح إجاباتك وخياراتك المشطوبة المحفوظة في هذا الاختبار فقط " +
+            Text(tr("ستُمسح إجاباتك وخياراتك المشطوبة المحفوظة في هذا الاختبار فقط " +
                     "وتبدأ من جديد. إحصاءاتك العامة وبنك أخطائك لا يتأثران."))
         },
         confirmButton = {
@@ -338,10 +339,10 @@ internal fun QuizResetDialog(session: QuizSessionState) {
                         session.core.listState.animateScrollToItem(0)
                     }
                 }
-            ) { Text(sy.medpro.watani.data.tr("إعادة التعيين")) }
+            ) { Text(tr("إعادة التعيين")) }
         },
         dismissButton = {
-            TextButton(onClick = { session.showResetConfirm = false }) { Text(sy.medpro.watani.data.tr("إلغاء")) }
+            TextButton(onClick = { session.showResetConfirm = false }) { Text(tr("إلغاء")) }
         }
     )
 }
@@ -361,13 +362,13 @@ internal fun QuizEmptyState(onRetrySection: (() -> Unit)?) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(sy.medpro.watani.data.tr("لا توجد أسئلة متاحة في هذا القسم."),
+        Text(tr("لا توجد أسئلة متاحة في هذا القسم."),
             color = MaterialTheme.colorScheme.onBackground,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
             fontSize = 16.sp
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Text(sy.medpro.watani.data.tr("هذا الموضوع أو الجلسة غير موجود في النسخة المحمّلة على جهازك — " +
+        Text(tr("هذا الموضوع أو الجلسة غير موجود في النسخة المحمّلة على جهازك — " +
                 "قد يكون القسم حُدّث أو لم يكتمل تحميله."),
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.9f),
             fontSize = 13.5.sp,
@@ -376,7 +377,7 @@ internal fun QuizEmptyState(onRetrySection: (() -> Unit)?) {
         if (onRetrySection != null) {
             Spacer(modifier = Modifier.height(16.dp))
             Button(onClick = onRetrySection) {
-                Text(sy.medpro.watani.data.tr("إعادة تحميل القسم"))
+                Text(tr("إعادة تحميل القسم"))
             }
         }
     }

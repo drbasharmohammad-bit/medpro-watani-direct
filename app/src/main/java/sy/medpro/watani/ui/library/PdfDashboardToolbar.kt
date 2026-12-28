@@ -1,6 +1,7 @@
 @file:Suppress("MagicNumber", "LongMethod", "LongParameterList") // layout literals of the dashboard toolbar
 
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -96,7 +97,7 @@ internal fun DashFloatingToolbar(
                         CircleShape
                     )
                     .clickable { state.color = color; state.tool = DashTool.PEN }
-                    .semantics { contentDescription = sy.medpro.watani.data.tr("لون الحبر") }
+                    .semantics { contentDescription = tr("لون الحبر") }
             )
         }
         DashToolButton("سماكة", false) {
@@ -127,7 +128,7 @@ internal fun DashFloatingToolbar(
 
 @Composable
 private fun DashToolButton(label: String, active: Boolean, onClick: () -> Unit) {
-    Text(sy.medpro.watani.data.tr(label),
+    Text(tr(label),
         Modifier.clip(RoundedCornerShape(50))
             .background(if (active) GoldAccent else Color.Transparent)
             .clickable { onClick() }

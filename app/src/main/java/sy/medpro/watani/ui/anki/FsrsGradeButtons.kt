@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.anki
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,14 +50,14 @@ fun FsrsGradeButtons(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         GradeButton(
-            label = sy.medpro.watani.data.tr("إعادة"),
+            label = tr("إعادة"),
             interval = intervals[AnkiGrade.AGAIN],
             colors = ButtonDefaults.buttonColors(containerColor = ErrorRed),
             modifier = Modifier.weight(1f),
             onClick = { onGrade(AnkiGrade.AGAIN) }
         )
         GradeButton(
-            label = sy.medpro.watani.data.tr("صعب"),
+            label = tr("صعب"),
             interval = intervals[AnkiGrade.HARD],
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -66,14 +67,14 @@ fun FsrsGradeButtons(
             onClick = { onGrade(AnkiGrade.HARD) }
         )
         GradeButton(
-            label = sy.medpro.watani.data.tr("جيد"),
+            label = tr("جيد"),
             interval = intervals[AnkiGrade.GOOD],
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
             modifier = Modifier.weight(1f),
             onClick = { onGrade(AnkiGrade.GOOD) }
         )
         GradeButton(
-            label = sy.medpro.watani.data.tr("سهل"),
+            label = tr("سهل"),
             interval = intervals[AnkiGrade.EASY],
             colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
             modifier = Modifier.weight(1f),
@@ -98,7 +99,7 @@ private fun GradeButton(
         shape = MaterialTheme.shapes.medium
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(sy.medpro.watani.data.tr(label),
+            Text(tr(label),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -127,7 +128,7 @@ private fun GradeButton(
  */
 @Composable
 fun FlashcardFaceText(text: String) {
-    Text(text = sy.medpro.watani.data.tr(text),
+    Text(text = tr(text),
         fontSize = 20.sp,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,

@@ -1,4 +1,7 @@
 package sy.medpro.watani.ui.cases
+import sy.medpro.watani.data.tr
+
+private const val DEFAULT_XP_REWARD = 50
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sy.medpro.watani.ui.PremiumListSkeleton
@@ -205,7 +208,7 @@ fun GermanCasesScreen(onBack: () -> Unit) {
         return
     }
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("الحالات الألمانية (Deutsche Fälle)"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("الحالات الألمانية (Deutsche Fälle)"), onBack = onBack) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -256,7 +259,7 @@ private fun GermanCasesErrorState(errorMessage: String?, onRetry: () -> Unit) {
     ) {
         Icon(Icons.Default.PendingActions, contentDescription = null, tint = goldInk(), modifier = Modifier.size(56.dp))
         Spacer(modifier = Modifier.height(14.dp))
-        Text(sy.medpro.watani.data.tr("تعذر تحميل الحالات الألمانية"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
+        Text(tr("تعذر تحميل الحالات الألمانية"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = errorMessage ?: "حدث خطأ أثناء التحميل.",
@@ -272,7 +275,7 @@ private fun GermanCasesErrorState(errorMessage: String?, onRetry: () -> Unit) {
         ) {
             Icon(Icons.Default.Refresh, contentDescription = null)
             Spacer(modifier = Modifier.width(6.dp))
-            Text(sy.medpro.watani.data.tr("إعادة المحاولة"), fontWeight = FontWeight.Bold)
+            Text(tr("إعادة المحاولة"), fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -300,7 +303,7 @@ private fun GermanCasesList(state: GermanCasesState, context: android.content.Co
         OutlinedTextField(
             value = state.searchQuery,
             onValueChange = { state.searchQuery = it },
-            label = { Text(sy.medpro.watani.data.tr("بحث في الحالات الألمانية...")) },
+            label = { Text(tr("بحث في الحالات الألمانية...")) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = brandInk()) },
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.medium
@@ -386,7 +389,7 @@ private fun GermanCaseCardHeader(caseItem: ClinicalCaseDto) {
             color = goldInk().copy(alpha = 0.2f),
             shape = MaterialTheme.shapes.small
         ) {
-            Text(text = sy.medpro.watani.data.tr("+${caseItem.xpReward ?: 50} XP"),
+            Text(text = tr("+${caseItem.xpReward ?: DEFAULT_XP_REWARD} XP"),
                 color = goldInk(),
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
@@ -417,7 +420,7 @@ private fun GermanCaseTitleBlock(caseItem: ClinicalCaseDto, locked: Boolean) {
                     Spacer(modifier = Modifier.width(6.dp))
                     Icon(
                         imageVector = Icons.Default.Lock,
-                        contentDescription = sy.medpro.watani.data.tr("Nur für aktivierte Konten"),
+                        contentDescription = tr("Nur für aktivierte Konten"),
                         tint = GoldAccent,
                         modifier = Modifier.size(18.dp)
                     )

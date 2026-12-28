@@ -20,6 +20,7 @@ object AppLanguage {
     const val MARKER: String = "KURDISH_LOCALE_1_2_111"
     private const val PREFS = "app_language"
     private const val KEY = "language"
+    private const val MIN_PHRASE = 3
     @Volatile private var kurdish: Boolean = false
     @Volatile private var dict: Map<String, String> = emptyMap()
     private val cache = HashMap<String, String>()
@@ -66,80 +67,46 @@ object AppLanguage {
             dict = map
             templatePatterns = map.entries.filter { it.key.contains('$') }
                 .map { (k, v) -> templateRegex(k) to v }
-            phraseKeys = map.keys.filter { !it.contains('$') && it.length >= 3 }
+            phraseKeys = map.keys.filter { !it.contains('$') && it.length >= MIN_PHRASE }
                 .sortedByDescending { it.length }
         } catch (_: Exception) {
             dict = emptyMap()
         }
     }
 
+    private val placeholder = Regex("\\$\\{[^}]+\\}|\\$[A-Za-z_]\\w*")
+
     private fun templateRegex(template: String): Regex {
-        val sb = StringBuilder("^")
-        var i = 0
-        while (i < template.length) {
-            val c = template[i]
-            if (c == '$' && i + 1 < template.length && template[i + 1] == '{') {
-                val end = template.indexOf('}', i)
-                if (end > i) { sb.append("(.+?)"); i = end + 1; continue }
-            }
-            if (c == '$' && i + 1 < template.length &&
-                (template[i + 1].isLetter() || template[i + 1] == '_')) {
-                var j = i + 1
-                while (j < template.length &&
-                    (template[j].isLetterOrDigit() || template[j] == '_')) j++
-                sb.append("(.+?)"); i = j; continue
-            }
-            sb.append(Regex.escape(c.toString())); i++
-        }
-        sb.append("$")
-        return Regex(sb.toString(), RegexOption.DOT_MATCHES_ALL)
+        val parts = placeholder.split(template)
+        val body = parts.joinToString("(.+?)") { Regex.escape(it) }
+        return Regex("^$body$", RegexOption.DOT_MATCHES_ALL)
     }
 
     private fun fillTemplate(value: String, captures: List<String>): String {
-        var idx = 0
-        val sb = StringBuilder()
-        var i = 0
-        while (i < value.length) {
-            val c = value[i]
-            if (c == '$' && i + 1 < value.length && value[i + 1] == '{') {
-                val end = value.indexOf('}', i)
-                if (end > i && idx < captures.size) {
-                    sb.append(captures[idx++]); i = end + 1; continue
-                }
-            }
-            if (c == '$' && i + 1 < value.length &&
-                (value[i + 1].isLetter() || value[i + 1] == '_')) {
-                var j = i + 1
-                while (j < value.length &&
-                    (value[j].isLetterOrDigit() || value[j] == '_')) j++
-                if (idx < captures.size) sb.append(captures[idx++])
-                i = j; continue
-            }
-            sb.append(c); i++
+        val iter = captures.iterator()
+        return placeholder.replace(value) {
+            if (iter.hasNext()) iter.next() else it.value
         }
-        return sb.toString()
     }
 
     fun tr(text: String): String {
-        if (!kurdish || text.isEmpty()) return text
-        if (!text.any { it in '\u0600'..'\u06FF' }) return text
-        synchronized(cache) { cache[text]?.let { return it } }
+        var result = text
+        if (kurdish && text.any { it in '\u0600'..'\u06FF' }) {
+            synchronized(cache) { result = cache[text] ?: translate(text).also { cache[text] = it } }
+        }
+        return result
+    }
+
+    private fun translate(text: String): String {
         var result = dict[text]
         if (result == null) {
-            for ((regex, value) in templatePatterns) {
-                val match = regex.matchEntire(text) ?: continue
-                result = fillTemplate(value, match.groupValues.drop(1))
-                break
+            val hit = templatePatterns.firstNotNullOfOrNull { (regex, value) ->
+                regex.matchEntire(text)?.let { fillTemplate(value, it.groupValues.drop(1)) }
+            }
+            result = hit ?: phraseKeys.fold(text) { acc, key ->
+                if (key in acc) acc.replace(key, dict.getValue(key)) else acc
             }
         }
-        if (result == null) {
-            var replaced = text
-            for (key in phraseKeys) {
-                if (key in replaced) replaced = replaced.replace(key, dict.getValue(key))
-            }
-            result = replaced
-        }
-        synchronized(cache) { cache[text] = result }
         return result
     }
 }

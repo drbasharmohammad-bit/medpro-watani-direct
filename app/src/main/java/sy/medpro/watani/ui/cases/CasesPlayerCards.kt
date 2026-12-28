@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.cases
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.BorderStroke
@@ -61,7 +62,7 @@ internal fun CaseHeaderCard(state: CasePlayerState, hidePresentationText: Boolea
             // unavailable this card still carries the story.
             if (!hidePresentationText) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = sy.medpro.watani.data.tr(if (isV2) localized(de, "المقدّمة السريرية (Opening):", "Einführung (Opening):")
+            Text(text = tr(if (isV2) localized(de, "المقدّمة السريرية (Opening):", "Einführung (Opening):")
                         else localized(
                             de,
                             "القصة السريرية والعرض البدئي (Presentation):",
@@ -72,7 +73,7 @@ internal fun CaseHeaderCard(state: CasePlayerState, hidePresentationText: Boolea
                 fontSize = 13.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = sy.medpro.watani.data.tr(if (isV2) {
+            Text(text = tr(if (isV2) {
                     caseItem.openingVignette ?:
                         caseItem.presentation ?:
                         caseItem.legacyPresentation ?:

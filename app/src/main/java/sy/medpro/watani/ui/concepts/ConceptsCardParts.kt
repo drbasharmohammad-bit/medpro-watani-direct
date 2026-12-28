@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.concepts
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -65,7 +66,7 @@ internal fun ConceptsDownloadAction(
     ) {
         Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
-        Text(sy.medpro.watani.data.tr(if (downloading) "جارٍ تحميل المواضيع..." else "تحميل المواضيع ($serverCount)"), fontSize = 14.sp)
+        Text(tr(if (downloading) "جارٍ تحميل المواضيع..." else "تحميل المواضيع ($serverCount)"), fontSize = 14.sp)
     }
     if (downloading) {
         Spacer(modifier = Modifier.height(8.dp))
@@ -77,7 +78,7 @@ internal fun ConceptsDownloadAction(
     }
     if (failed && !downloading) {
         Spacer(modifier = Modifier.height(8.dp))
-        Text(sy.medpro.watani.data.tr("تعذّر التحميل — تحقق من الاتصال وحاول مجددًا."),
+        Text(tr("تعذّر التحميل — تحقق من الاتصال وحاول مجددًا."),
             fontSize = 12.sp,
             color = sy.medpro.watani.ui.library.libMuted()
         )

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.davidson
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -573,7 +574,7 @@ private fun DavKitRow(strings: DavStrings, state: DavChapterState) {
                     Icon(icon, contentDescription = null, tint = brandInk(), modifier = Modifier.size(22.dp))
                     Spacer(Modifier.height(4.dp))
                     Text(value.toString(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = davInk())
-                    Text(sy.medpro.watani.data.tr(label), fontSize = 11.5.sp, color = davMuted(), maxLines = 1)
+                    Text(tr(label), fontSize = 11.5.sp, color = davMuted(), maxLines = 1)
                 }
             }
         }

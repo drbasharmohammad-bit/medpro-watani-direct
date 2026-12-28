@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.newtools
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -97,7 +98,7 @@ internal fun AudioMiniDock(
                     .clickable { onOpenNarration() }
                     .padding(vertical = 4.dp)
             ) {
-                Text(text = sy.medpro.watani.data.tr(title),
+                Text(text = tr(title),
                     color = theme.paperText,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -113,7 +114,7 @@ internal fun AudioMiniDock(
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(text = sy.medpro.watani.data.tr(statusText),
+                Text(text = tr(statusText),
                     color = theme.mutedOnDark,
                     fontSize = 12.sp
                 )

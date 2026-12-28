@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.quiz
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,10 +51,10 @@ internal fun QuestionTextNoteDialog(
     val canSave = text.isNotBlank() && text != (existing?.text ?: "")
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(sy.medpro.watani.data.tr("ملاحظة كتابية على هذا السؤال"), fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        title = { Text(tr("ملاحظة كتابية على هذا السؤال"), fontWeight = FontWeight.Bold, fontSize = 16.sp) },
         text = {
             Column {
-                Text(sy.medpro.watani.data.tr("اكتب تذكيرًا قصيرًا لنفسك — فكرة، فخ، سطر يلخّص السؤال. الملاحظة على جهازك فقط ولا يراها أحد."),
+                Text(tr("اكتب تذكيرًا قصيرًا لنفسك — فكرة، فخ، سطر يلخّص السؤال. الملاحظة على جهازك فقط ولا يراها أحد."),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
                 )
@@ -88,10 +89,10 @@ internal fun QuestionTextNoteDialog(
                     onDismiss()
                 },
                 enabled = canSave
-            ) { Text(sy.medpro.watani.data.tr("حفظ")) }
+            ) { Text(tr("حفظ")) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(sy.medpro.watani.data.tr("إلغاء")) }
+            TextButton(onClick = onDismiss) { Text(tr("إلغاء")) }
         }
     )
 }
@@ -109,21 +110,21 @@ private fun QuestionTextNoteField(
     OutlinedTextField(
         value = text,
         onValueChange = { if (it.length <= TEXT_NOTE_MAX_CHARS) onTextChange(it) },
-        label = { Text(sy.medpro.watani.data.tr("ملاحظتك")) },
-        placeholder = { Text(sy.medpro.watani.data.tr("اكتب هنا…")) },
+        label = { Text(tr("ملاحظتك")) },
+        placeholder = { Text(tr("اكتب هنا…")) },
         maxLines = 6,
         modifier = Modifier.fillMaxWidth()
     )
     Spacer(modifier = Modifier.height(6.dp))
     Row(modifier = Modifier.fillMaxWidth()) {
-        Text(text = sy.medpro.watani.data.tr("${text.length}/$TEXT_NOTE_MAX_CHARS"),
+        Text(text = tr("${text.length}/$TEXT_NOTE_MAX_CHARS"),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         )
         Spacer(modifier = Modifier.weight(1f))
         if (hasExisting) {
             TextButton(onClick = onDelete) {
-                Text(sy.medpro.watani.data.tr("حذف الملاحظة"), color = MaterialTheme.colorScheme.error)
+                Text(tr("حذف الملاحظة"), color = MaterialTheme.colorScheme.error)
             }
         }
     }

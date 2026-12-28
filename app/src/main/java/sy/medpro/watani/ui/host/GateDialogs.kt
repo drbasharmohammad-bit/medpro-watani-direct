@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.host
+import sy.medpro.watani.data.tr
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -18,13 +19,13 @@ internal fun GateDialogHost(gateMessage: String?, actions: GateDialogActions) {
             onDismissRequest = {
                 actions.onDismissGate()
             },
-            title = { Text(sy.medpro.watani.data.tr("المحتوى المحمي غير متاح"), fontWeight = FontWeight.Bold) },
-            text = { Text(sy.medpro.watani.data.tr(gateMessage), fontSize = 14.sp) },
+            title = { Text(tr("المحتوى المحمي غير متاح"), fontWeight = FontWeight.Bold) },
+            text = { Text(tr(gateMessage), fontSize = 14.sp) },
             confirmButton = {
                 TextButton(onClick = {
                     actions.onDismissGate()
                 }) {
-                    Text(sy.medpro.watani.data.tr("حسنًا"))
+                    Text(tr("حسنًا"))
                 }
             }
         )

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.newtools
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import androidx.compose.foundation.background
@@ -232,7 +233,7 @@ private fun AudioCaseListScreen(
         CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
             AudioHeader(
                 theme = theme,
-                title = sy.medpro.watani.data.tr("حالات سريرية صوتية"),
+                title = tr("حالات سريرية صوتية"),
                 backLabel = "رجوع",
                 points = bestPoints.values.sum(),
                 onBack = onBack
@@ -293,7 +294,7 @@ private fun AudioCaseListScreen(
                                     onSolvedFilter = { solvedFilter = it }
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
-                                Text(text = sy.medpro.watani.data.tr("${filtered.size} من ${cases.size} حالة"),
+                                Text(text = tr("${filtered.size} من ${cases.size} حالة"),
                                     color = theme.mutedOnDark,
                                     fontSize = 12.sp
                                 )
@@ -342,13 +343,13 @@ private fun AudioListHero(theme: NewToolTheme, solved: Int, total: Int) {
                 }
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = sy.medpro.watani.data.tr("استمع، استقصِ، شخّص"),
+                    Text(text = tr("استمع، استقصِ، شخّص"),
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 19.sp
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = sy.medpro.watani.data.tr("حالات بالإنجليزية صوتاً ونصاً — كل استقصاء يخصم 5 نقاط، " +
+                    Text(text = tr("حالات بالإنجليزية صوتاً ونصاً — كل استقصاء يخصم 5 نقاط، " +
                             "والإجابة الصحيحة 100 نقطة. أصوات القسم كلها تتحمّل " +
                             "مرة واحدة وبعدها تعمل دون اتصال."),
                         color = Color.White.copy(alpha = 0.85f),
@@ -360,7 +361,7 @@ private fun AudioListHero(theme: NewToolTheme, solved: Int, total: Int) {
             if (total > 0) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = sy.medpro.watani.data.tr("$solved من $total محلولة"),
+                    Text(text = tr("$solved من $total محلولة"),
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
@@ -410,7 +411,7 @@ private fun AudioSearchField(
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
         placeholder = {
-            Text(text = sy.medpro.watani.data.tr("ابحث برقم الحالة أو عنوانها أو اختصاصها…"),
+            Text(text = tr("ابحث برقم الحالة أو عنوانها أو اختصاصها…"),
                 color = theme.mutedOnDark,
                 fontSize = 14.sp
             )
@@ -426,7 +427,7 @@ private fun AudioSearchField(
             {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = sy.medpro.watani.data.tr("مسح البحث"),
+                    contentDescription = tr("مسح البحث"),
                     tint = theme.mutedOnDark,
                     modifier = Modifier
                         .clip(CircleShape)
@@ -507,7 +508,7 @@ private fun FilterChip(
             .clickable { onClick() }
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        Text(text = sy.medpro.watani.data.tr(label),
+        Text(text = tr(label),
             color = if (selected) Color.White else theme.paperText,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             fontSize = 13.sp

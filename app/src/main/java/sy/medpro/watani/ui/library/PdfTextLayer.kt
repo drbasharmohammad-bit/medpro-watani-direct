@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
@@ -219,7 +220,7 @@ internal fun PdfReaderScope.PdfPagePlaceholder(page: Int, showPreparing: Boolean
                 tint = MaterialTheme.colorScheme.error
             )
             Spacer(Modifier.height(10.dp))
-            Text(sy.medpro.watani.data.tr("تعذّرت قراءة هذه الصفحة"),
+            Text(tr("تعذّرت قراءة هذه الصفحة"),
                 color = if (nightMode) Color.White else Color.Black,
                 fontSize = 13.5.sp
             )
@@ -234,7 +235,7 @@ internal fun PdfReaderScope.PdfPagePlaceholder(page: Int, showPreparing: Boolean
                     containerColor = MaroonPrimary
                 )
             ) {
-                Text(sy.medpro.watani.data.tr("إعادة المحاولة"))
+                Text(tr("إعادة المحاولة"))
             }
         }
     } else if (showPreparing) {
@@ -245,7 +246,7 @@ internal fun PdfReaderScope.PdfPagePlaceholder(page: Int, showPreparing: Boolean
                 strokeWidth = 3.dp
             )
             Spacer(Modifier.height(10.dp))
-            Text(sy.medpro.watani.data.tr("جارٍ تجهيز الصفحة…"),
+            Text(tr("جارٍ تجهيز الصفحة…"),
                 color = if (nightMode) Color.White else Color.Black,
                 fontSize = 12.5.sp
             )

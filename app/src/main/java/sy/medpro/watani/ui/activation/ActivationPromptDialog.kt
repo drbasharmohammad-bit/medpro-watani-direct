@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.activation
+import sy.medpro.watani.data.tr
 import sy.medpro.watani.ui.library.libGoldText
 import sy.medpro.watani.ui.library.libGoldTint
 
@@ -150,7 +151,7 @@ internal fun ActivationFeatureRow(text: String) {
                     tint = libGoldText(), modifier = Modifier.size(18.dp)
                 )
             }
-            Text(sy.medpro.watani.data.tr(text),
+            Text(tr(text),
                 fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Medium,
                 fontSize = 14.5.sp, color = libInk(),
                 modifier = Modifier.weight(1f)
@@ -188,7 +189,7 @@ internal fun ActivationGoldButton(
                 color = LibColors.MaroonDeep
             )
         } else {
-            Text(sy.medpro.watani.data.tr(text),
+            Text(tr(text),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 16.sp, color = LibColors.MaroonDeep,
                 textAlign = TextAlign.Center
@@ -230,7 +231,7 @@ internal fun ActivationLogo(size: Dp, radius: Dp) {
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {
-            Image(bitmap = bitmap, contentDescription = sy.medpro.watani.data.tr("شعار Med Pro"), modifier = Modifier.size(size))
+            Image(bitmap = bitmap, contentDescription = tr("شعار Med Pro"), modifier = Modifier.size(size))
         }
     }
 }

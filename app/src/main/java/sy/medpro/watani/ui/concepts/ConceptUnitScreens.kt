@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.concepts
+import sy.medpro.watani.data.tr
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -175,7 +176,7 @@ private fun ConceptUnitScreenContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(sy.medpro.watani.data.tr("هذه الوحدة غير متاحة على الجهاز حاليًا."),
+                        Text(tr("هذه الوحدة غير متاحة على الجهاز حاليًا."),
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
                         )
@@ -188,7 +189,7 @@ private fun ConceptUnitScreenContent(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(sy.medpro.watani.data.tr("إعادة المحاولة"), fontSize = 14.sp)
+                                Text(tr("إعادة المحاولة"), fontSize = 14.sp)
                             }
                         }
                     }

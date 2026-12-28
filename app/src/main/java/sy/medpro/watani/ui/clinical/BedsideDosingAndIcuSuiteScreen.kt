@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.clinical
+import sy.medpro.watani.data.tr
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -248,7 +249,7 @@ fun BedsideDosingAndIcuSuiteScreen(
     var selectedTab by remember { mutableStateOf(initialTab) }
 
     DrawerScreenScaffold(
-        title = sy.medpro.watani.data.tr("حاسبات العناية المشددة والسوائل والجرعات السريرية"),
+        title = tr("حاسبات العناية المشددة والسوائل والجرعات السريرية"),
         onBack = onBack
     ) { padding ->
         Column(

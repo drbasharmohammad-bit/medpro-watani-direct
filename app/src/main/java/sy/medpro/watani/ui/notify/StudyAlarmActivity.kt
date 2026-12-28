@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.notify
+import sy.medpro.watani.data.tr
 
 import android.content.Intent
 import android.os.Build
@@ -103,7 +104,7 @@ class StudyAlarmActivity : ComponentActivity() {
                 modifier = Modifier.size(72.dp)
             )
             Spacer(modifier = Modifier.height(20.dp))
-            Text(sy.medpro.watani.data.tr("حان وقت الدراسة"),
+            Text(tr("حان وقت الدراسة"),
                 color = Color.White,
                 fontSize = 28.sp, lineHeight = 42.sp,
                 fontWeight = FontWeight.Bold,
@@ -126,7 +127,7 @@ class StudyAlarmActivity : ComponentActivity() {
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().height(56.dp)
             ) {
-                Text(sy.medpro.watani.data.tr("ابدأ الدراسة الآن"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(tr("ابدأ الدراسة الآن"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
             }
             Spacer(modifier = Modifier.height(12.dp))
             OutlinedButton(
@@ -134,11 +135,11 @@ class StudyAlarmActivity : ComponentActivity() {
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
-                Text(sy.medpro.watani.data.tr("تأجيل ١٠ دقائق"), color = Color.White, fontSize = 15.sp)
+                Text(tr("تأجيل ١٠ دقائق"), color = Color.White, fontSize = 15.sp)
             }
             Spacer(modifier = Modifier.height(8.dp))
             TextButton(onClick = onDismiss) {
-                Text(sy.medpro.watani.data.tr("إغلاق"), color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp)
+                Text(tr("إغلاق"), color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp)
             }
         }
     }

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.drawer
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,7 +56,7 @@ private fun GroupedTabs(
                     selected = selected == index,
                     onClick = { onSelect(index) },
                     text = {
-                        Text(sy.medpro.watani.data.tr(title),
+                        Text(tr(title),
                             fontWeight = if (selected == index) FontWeight.Bold else FontWeight.Medium,
                             fontSize = 13.sp
                         )
@@ -183,12 +184,12 @@ fun DrawerStudyScreen(
         DrawerStudyDestination.MY_MISTAKES -> MistakesBankScreen(
             autoStartReview = autoStartReview,
             onBack = onBack,
-            title = sy.medpro.watani.data.tr("أخطائي")
+            title = tr("أخطائي")
         )
         DrawerStudyDestination.SPACED_REVIEW -> MistakesBankScreen(
             autoStartReview = true,
             onBack = onBack,
-            title = sy.medpro.watani.data.tr("المراجعة المتباعدة")
+            title = tr("المراجعة المتباعدة")
         )
         DrawerStudyDestination.EXAM_HISTORY -> WrongAnswersScreen(
             onBack = onBack,

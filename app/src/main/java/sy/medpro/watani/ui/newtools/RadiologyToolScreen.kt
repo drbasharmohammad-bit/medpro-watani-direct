@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.newtools
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import androidx.compose.foundation.Image
@@ -109,7 +110,7 @@ fun RadiologyToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
 
     val case = selected
     if (case == null) {
-        ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("اعثر على الآفة"), points = 0, onBack = onBack) {
+        ToolDarkScaffold(theme = theme, title = tr("اعثر على الآفة"), points = 0, onBack = onBack) {
             ToolCaseList(
                 theme = theme,
                 cases = cases,
@@ -305,7 +306,7 @@ private fun RadiologyCasePlayer(
                 phase = RadiologyPhase.REVEAL
             }
         )
-        RadiologyPhase.REVEAL -> ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("الكشف"), points = game.points, onBack = onBack) {
+        RadiologyPhase.REVEAL -> ToolDarkScaffold(theme = theme, title = tr("الكشف"), points = game.points, onBack = onBack) {
             RadiologyReveal(
                 theme = theme,
                 case = case,
@@ -332,18 +333,18 @@ private fun RadiologyRequestPhase(
     onBack: () -> Unit,
     onOpenViewer: () -> Unit
 ) {
-    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("طلب أشعة"), points = points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = tr("طلب أشعة"), points = points, onBack = onBack) {
         Column(modifier = Modifier.fillMaxSize()) {
             PaperCard(theme = theme) {
                 Column {
-                    Text(text = sy.medpro.watani.data.tr("نموذج طلب أشعة"), color = theme.accent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(text = tr("نموذج طلب أشعة"), color = theme.accent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Spacer(modifier = Modifier.height(8.dp))
                     // File number only — the title IS the diagnosis (reveal only).
-                    Text(text = sy.medpro.watani.data.tr("ملف رقم ${toolCaseNumber(case.number)}"), color = theme.paperText, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(text = tr("ملف رقم ${toolCaseNumber(case.number)}"), color = theme.paperText, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Spacer(modifier = Modifier.height(6.dp))
                     val request = case.request
                     if (request != null) {
-                        Text(text = sy.medpro.watani.data.tr("العمر: ${request.age ?: "—"} — الجنس: ${when (request.sex) { "male" -> "ذكر"; "female" -> "أنثى"; else -> "—" }}"),
+                        Text(text = tr("العمر: ${request.age ?: "—"} — الجنس: ${when (request.sex) { "male" -> "ذكر"; "female" -> "أنثى"; else -> "—" }}"),
                             color = theme.paperText,
                             fontSize = 14.sp
                         )
@@ -351,10 +352,10 @@ private fun RadiologyRequestPhase(
                         Text(text = request.story ?: "", color = theme.paperText, fontSize = 14.sp)
                         Spacer(modifier = Modifier.height(4.dp))
                         // Safe category, not the raw modality (it may name the finding).
-                        Text(text = sy.medpro.watani.data.tr("نوع الفحص: ${ToolsContent.radiologyCategoryLabel(request.modality)}"), color = theme.paperText, fontSize = 14.sp)
+                        Text(text = tr("نوع الفحص: ${ToolsContent.radiologyCategoryLabel(request.modality)}"), color = theme.paperText, fontSize = 14.sp)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = sy.medpro.watani.data.tr("أين الآفة؟"), color = theme.accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(text = tr("أين الآفة؟"), color = theme.accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -363,7 +364,7 @@ private fun RadiologyRequestPhase(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = sy.medpro.watani.data.tr("افتح الصورة"), color = MaroonInk, fontWeight = FontWeight.Bold)
+                Text(text = tr("افتح الصورة"), color = MaroonInk, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -402,7 +403,7 @@ private fun RadiologyViewerPhase(
                         onClick = { game.loadImage() },
                         colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
                     ) {
-                        Text(text = sy.medpro.watani.data.tr("إعادة تحميل الصورة"), color = MaroonInk)
+                        Text(text = tr("إعادة تحميل الصورة"), color = MaroonInk)
                     }
                 }
             }
@@ -417,9 +418,9 @@ private fun RadiologyViewerPhase(
         }
     }
 
-    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("افحص الصورة"), points = game.points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = tr("افحص الصورة"), points = game.points, onBack = onBack) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Text(text = sy.medpro.watani.data.tr("انقر مرة واحدة على موضع الآفة — قرصة للتكبير، سحب للتحريك"),
+            Text(text = tr("انقر مرة واحدة على موضع الآفة — قرصة للتكبير، سحب للتحريك"),
                 color = theme.mutedOnDark,
                 fontSize = 12.sp
             )
@@ -435,7 +436,7 @@ private fun RadiologyViewerPhase(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = sy.medpro.watani.data.tr("اختر التشخيص"), color = MaroonInk, fontWeight = FontWeight.Bold)
+                Text(text = tr("اختر التشخيص"), color = MaroonInk, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -444,25 +445,25 @@ private fun RadiologyViewerPhase(
 @Composable
 private fun TapStatusText(theme: NewToolTheme, game: RadiologyGameState) {
     when {
-        game.tap == null -> Text(text = sy.medpro.watani.data.tr("لم تنقر بعد"),
+        game.tap == null -> Text(text = tr("لم تنقر بعد"),
             color = theme.mutedOnDark,
             fontSize = 13.sp
         )
-        game.pinned && game.tapHit == true -> Text(text = sy.medpro.watani.data.tr("أصبتَ الآفة! +${game.tapPoints}"),
+        game.pinned && game.tapHit == true -> Text(text = tr("أصبتَ الآفة! +${game.tapPoints}"),
             color = theme.good,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold
         )
-        game.pinned && game.tapHit == false && game.tapAttempts < 2 -> Text(text = sy.medpro.watani.data.tr("ليست هنا — جرّب مرة أخرى (محاولة واحدة متبقية)"),
+        game.pinned && game.tapHit == false && game.tapAttempts < 2 -> Text(text = tr("ليست هنا — جرّب مرة أخرى (محاولة واحدة متبقية)"),
             color = theme.danger,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold
         )
-        game.pinned && game.tapHit == false -> Text(text = sy.medpro.watani.data.tr("انتهت المحاولتان — أكمل بالتشخيص"),
+        game.pinned && game.tapHit == false -> Text(text = tr("انتهت المحاولتان — أكمل بالتشخيص"),
             color = theme.mutedOnDark,
             fontSize = 13.sp
         )
-        else -> Text(text = sy.medpro.watani.data.tr("نقرتك مسجلة — تُقارن بالصورة المشروحة في الكشف"),
+        else -> Text(text = tr("نقرتك مسجلة — تُقارن بالصورة المشروحة في الكشف"),
             color = theme.gold,
             fontSize = 13.sp
         )
@@ -562,7 +563,7 @@ internal fun ZoomableViewer(
         TapMarker()
     }
     if (overlay.showHitZone) {
-        Text(text = sy.medpro.watani.data.tr("الدائرة الذهبية: موضع الآفة في الصورة المشروحة"),
+        Text(text = tr("الدائرة الذهبية: موضع الآفة في الصورة المشروحة"),
             color = theme.mutedOnDark,
             fontSize = 12.sp
         )
@@ -606,7 +607,7 @@ private fun RadiologyDiagnosis(
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(text = sy.medpro.watani.data.tr("ما التشخيص الأرجح؟"),
+        Text(text = tr("ما التشخيص الأرجح؟"),
             color = theme.onDark,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold
@@ -619,7 +620,7 @@ private fun RadiologyDiagnosis(
             Spacer(modifier = Modifier.height(8.dp))
             PaperCard(theme = theme) {
                 Column {
-                    Text(text = sy.medpro.watani.data.tr(if (selected == correct) "تشخيص صحيح ✓" else "التشخيص الصحيح:"),
+                    Text(text = tr(if (selected == correct) "تشخيص صحيح ✓" else "التشخيص الصحيح:"),
                         color = theme.accent,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
@@ -634,7 +635,7 @@ private fun RadiologyDiagnosis(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = sy.medpro.watani.data.tr("اكشف النتيجة"), color = MaroonInk, fontWeight = FontWeight.Bold)
+                Text(text = tr("اكشف النتيجة"), color = MaroonInk, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -648,7 +649,7 @@ private fun RadiologyDiagnosisPhase(
     onBack: () -> Unit,
     onReveal: () -> Unit
 ) {
-    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("اختر التشخيص"), points = game.points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = tr("اختر التشخيص"), points = game.points, onBack = onBack) {
         RadiologyDiagnosis(
             theme = theme,
             case = case,
@@ -692,7 +693,7 @@ private fun RadiologyReveal(
                 onTap = {}
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = sy.medpro.watani.data.tr(if (game.annotatedFile != null) {
+            Text(text = tr(if (game.annotatedFile != null) {
                     "الصورة المشروحة — ونقرتك عليها"
                 } else {
                     "صورتك ونقرتك عليها — الصورة المشروحة تُضاف مع تثبيت مناطق الإصابة"
@@ -701,7 +702,7 @@ private fun RadiologyReveal(
                 fontSize = 12.sp
             )
         } else {
-            Text(text = sy.medpro.watani.data.tr("الصورة غير متاحة دون اتصال"),
+            Text(text = tr("الصورة غير متاحة دون اتصال"),
                 color = theme.mutedOnDark,
                 fontSize = 12.sp
             )
@@ -712,7 +713,7 @@ private fun RadiologyReveal(
     fun RevealDiagnosis() {
         PaperCard(theme = theme) {
             Column {
-                Text(text = sy.medpro.watani.data.tr("التشخيص الحقيقي: ${case.options?.getOrNull(case.correctIndex ?: -1).orEmpty()}"),
+                Text(text = tr("التشخيص الحقيقي: ${case.options?.getOrNull(case.correctIndex ?: -1).orEmpty()}"),
                     color = theme.accent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
@@ -731,14 +732,14 @@ private fun RadiologyReveal(
     fun RevealScore() {
         DarkCard(theme = theme) {
             Column {
-                Text(text = sy.medpro.watani.data.tr("نقاطك: ${game.points} من ${game.maxPoints}"),
+                Text(text = tr("نقاطك: ${game.points} من ${game.maxPoints}"),
                     color = theme.gold,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
                 if (game.mistakes > 0) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = sy.medpro.watani.data.tr("${game.mistakes} أخطاء سُجّلت في «أخطائي» للمراجعة"),
+                    Text(text = tr("${game.mistakes} أخطاء سُجّلت في «أخطائي» للمراجعة"),
                         color = theme.mutedOnDark,
                         fontSize = 12.sp
                     )
@@ -758,14 +759,14 @@ private fun RadiologyReveal(
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = sy.medpro.watani.data.tr("حالة أخرى"), color = MaroonInk, fontWeight = FontWeight.Bold)
+                Text(text = tr("حالة أخرى"), color = MaroonInk, fontWeight = FontWeight.Bold)
             }
             Button(
                 onClick = onMistakes,
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.surfaceVariant)
             ) {
-                Text(text = sy.medpro.watani.data.tr("راجع أخطائي"), color = theme.onDark, fontWeight = FontWeight.Bold)
+                Text(text = tr("راجع أخطائي"), color = theme.onDark, fontWeight = FontWeight.Bold)
             }
         }
     }

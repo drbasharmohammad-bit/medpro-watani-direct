@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +79,7 @@ fun PremiumListSkeleton(
                 color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp), strokeWidth = 2.2.dp
             )
             Spacer(modifier = Modifier.width(9.dp))
-            Text(sy.medpro.watani.data.tr(caption),
+            Text(tr(caption),
                 fontFamily = NotoSansArabicFontFamily, fontSize = 12.5.sp,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
             )

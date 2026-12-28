@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.firstaid
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -159,10 +160,10 @@ internal fun FaPathCardStats(total: Int, index: FirstAidIndexDto, done: Int) {
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(sy.medpro.watani.data.tr("$total وحدة · ${index.totals?.quiz ?: "—"} سؤال تدريب"),
+        Text(tr("$total وحدة · ${index.totals?.quiz ?: "—"} سؤال تدريب"),
             fontFamily = NotoSansArabicFontFamily, fontSize = 11.sp, color = faMuted()
         )
-        Text(sy.medpro.watani.data.tr("أُنجز $done"),
+        Text(tr("أُنجز $done"),
             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 11.sp, color = faAccentText()
         )
@@ -238,13 +239,13 @@ internal fun FaPdfFailedBox(pdfGateError: String?, onBack: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(24.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("تعذّر فتح الكتيّب — ${pdfGateError ?: "خطأ غير معروف"}"),
+            Text(tr("تعذّر فتح الكتيّب — ${pdfGateError ?: "خطأ غير معروف"}"),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 13.5.sp, color = faHeading()
             )
             Spacer(modifier = Modifier.height(14.dp))
             Button(onClick = onBack) {
-                Text(sy.medpro.watani.data.tr("رجوع"), fontFamily = NotoSansArabicFontFamily)
+                Text(tr("رجوع"), fontFamily = NotoSansArabicFontFamily)
             }
         }
     }
@@ -264,7 +265,7 @@ internal fun LazyListScope.faHomeStartItems(
         item {
             FaHomeStartCard(
                 sub = "تابع من حيث توقفت",
-                title = sy.medpro.watani.data.tr("Step $rStep — ${stats.resumeTitle ?: rUnit}"),
+                title = tr("Step $rStep — ${stats.resumeTitle ?: rUnit}"),
                 onClick = { nav.onOpenUnit(rStep, rUnit, false) }
             )
         }
@@ -276,7 +277,7 @@ internal fun LazyListScope.faHomeStartItems(
         item {
             FaHomeStartCard(
                 sub = "ابدأ الكورس",
-                title = sy.medpro.watani.data.tr("ابدأ من Step 1 — الأساسيات بترتيب الكتاب المقترح"),
+                title = tr("ابدأ من Step 1 — الأساسيات بترتيب الكتاب المقترح"),
                 onClick = { nav.onOpenPath(1) }
             )
         }

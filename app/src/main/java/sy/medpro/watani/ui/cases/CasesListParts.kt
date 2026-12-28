@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.cases
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
@@ -108,7 +109,7 @@ private fun CaseListCardHeaderRow(caseItem: ClinicalCaseDto) {
             color = goldInk().copy(alpha = 0.2f),
             shape = MaterialTheme.shapes.small
         ) {
-            Text(text = sy.medpro.watani.data.tr("+${caseItem.xpReward ?: DEFAULT_COMPLETION_XP} XP"),
+            Text(text = tr("+${caseItem.xpReward ?: DEFAULT_COMPLETION_XP} XP"),
                 color = goldInk(),
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
@@ -137,7 +138,7 @@ private fun CaseListCardTitleRow(caseItem: ClinicalCaseDto, locked: Boolean) {
             Spacer(modifier = Modifier.width(6.dp))
             Icon(
                 imageVector = Icons.Default.Lock,
-                contentDescription = sy.medpro.watani.data.tr("حالة للمفعّلين"),
+                contentDescription = tr("حالة للمفعّلين"),
                 tint = GoldAccent,
                 modifier = Modifier.size(18.dp)
             )
@@ -180,7 +181,7 @@ internal fun CasesSearchField(query: String, onQueryChange: (String) -> Unit) {
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        label = { Text(sy.medpro.watani.data.tr("بحث في الحالات السريرية حسب الاختصاص أو القصة...")) },
+        label = { Text(tr("بحث في الحالات السريرية حسب الاختصاص أو القصة...")) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = brandInk()) },
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium

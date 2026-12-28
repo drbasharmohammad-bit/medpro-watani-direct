@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.tips
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,18 +34,18 @@ fun TipsLockedScreen(
     onActivate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("زوادة الطالب"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("زوادة الطالب"), onBack = onBack) { padding ->
         Column(
             modifier = modifier.fillMaxSize().padding(padding).padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = sy.medpro.watani.data.tr(if (needsActivation) "زوادة الطالب للمفعّلين" else "زوادة الطالب مقفلة حاليًا"),
+            Text(text = tr(if (needsActivation) "زوادة الطالب للمفعّلين" else "زوادة الطالب مقفلة حاليًا"),
                 style = MaterialTheme.typography.titleMedium,
                 color = brandInk()
             )
             Spacer(Modifier.height(8.dp))
-            Text(text = sy.medpro.watani.data.tr(if (needsActivation) {
+            Text(text = tr(if (needsActivation) {
                     "فعّل حسابك بكود التفعيل لتفتح هذا القسم."
                 } else {
                     "هذا القسم مقفل حاليًا — جرّب لاحقًا."
@@ -57,7 +58,7 @@ fun TipsLockedScreen(
                     onClick = onActivate,
                     colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
                 ) {
-                    Text(sy.medpro.watani.data.tr("تفعيل الحساب"))
+                    Text(tr("تفعيل الحساب"))
                 }
             }
         }

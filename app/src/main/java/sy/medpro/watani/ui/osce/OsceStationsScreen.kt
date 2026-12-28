@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.osce
+import sy.medpro.watani.data.tr
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -76,7 +77,7 @@ fun OsceStationsScreen(onBack: () -> Unit) {
     }
 
     DrawerScreenScaffold(
-        title = sy.medpro.watani.data.tr("محطات الامتحان السريري المنهجي (OSCE Stations)"),
+        title = tr("محطات الامتحان السريري المنهجي (OSCE Stations)"),
         onBack = stepBack
     ) { padding ->
         Box(

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.firstaid
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -212,7 +213,7 @@ internal fun FaFeedbackPanel(item: FaQuizItem, selected: Int) {
     ) {
         FaFeedbackVerdict(item, selected)
         if (ci == null) {
-            Text(sy.medpro.watani.data.tr("هذا السؤال من البنوك المطبوعة بلا مفتاح مطبوع — يُعرض كما هو بلا تصحيح آلي وبلا تخمين."),
+            Text(tr("هذا السؤال من البنوك المطبوعة بلا مفتاح مطبوع — يُعرض كما هو بلا تصحيح آلي وبلا تخمين."),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 12.3.sp, lineHeight = 22.sp, color = faFeedbackInk()
             )
@@ -258,7 +259,7 @@ private fun FaFeedbackRow(correct: Boolean, text: String) {
                 contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp)
             )
         }
-        Text(sy.medpro.watani.data.tr(text), fontFamily = NotoSansArabicFontFamily,
+        Text(tr(text), fontFamily = NotoSansArabicFontFamily,
             fontSize = 12.3.sp, lineHeight = 22.sp, color = faFeedbackInk(),
             modifier = Modifier.weight(1f)
         )
@@ -288,25 +289,25 @@ private fun FaQuizResult(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(sy.medpro.watani.data.tr("انتهت الجلسة"),
+                Text(tr("انتهت الجلسة"),
                     fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                     fontSize = 17.sp, color = faHeading()
                 )
                 if (timedOut) {
-                    Text(sy.medpro.watani.data.tr("انتهى الوقت المخصص — سُجّلت نتيجتك كما هي."),
+                    Text(tr("انتهى الوقت المخصص — سُجّلت نتيجتك كما هي."),
                         fontFamily = NotoSansArabicFontFamily,
                         fontSize = 12.5.sp, color = faRedText()
                     )
                 }
                 if (keyedTotal > 0) {
                     val pct = (correct * PERCENT_FACTOR) / keyedTotal
-                    Text(sy.medpro.watani.data.tr("$correct من $keyedTotal إجابة صحيحة ($pct%)"),
+                    Text(tr("$correct من $keyedTotal إجابة صحيحة ($pct%)"),
                         fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
                         fontSize = 20.sp, color = faAccentText()
                     )
                     FaProgressBar(fraction = correct.toFloat() / keyedTotal.toFloat())
                 }
-                Text(sy.medpro.watani.data.tr("عدد الأسئلة المعروضة: $total"),
+                Text(tr("عدد الأسئلة المعروضة: $total"),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 12.sp, color = faMuted()
                 )

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
@@ -239,7 +240,7 @@ internal fun LibrarySearchField(
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = sy.medpro.watani.data.tr("مسح البحث"), tint = libMuted(), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Close, contentDescription = tr("مسح البحث"), tint = libMuted(), modifier = Modifier.size(18.dp))
                 }
             }
         },
@@ -319,7 +320,7 @@ internal fun SummaryStat(value: String, label: String, modifier: Modifier = Modi
             fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 25.sp, color = LibColors.GoldSoft, lineHeight = 36.sp
         )
-        Text(sy.medpro.watani.data.tr(label),
+        Text(tr(label),
             fontFamily = NotoSansArabicFontFamily,
             fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f)
         )
@@ -417,13 +418,13 @@ fun DavidsonEntryCard(onClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(sy.medpro.watani.data.tr("كورس دافيدسون"),
+                Text(tr("كورس دافيدسون"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = Color.White
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(sy.medpro.watani.data.tr("Davidson التفاعلي — وحدات بترتيب فصول الكتاب، كتيّب لكل فصل واختبار خروج، يعمل بلا إنترنت"),
+                Text(tr("Davidson التفاعلي — وحدات بترتيب فصول الكتاب، كتيّب لكل فصل واختبار خروج، يعمل بلا إنترنت"),
                     fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.85f),
                     lineHeight = 17.sp
@@ -464,13 +465,13 @@ fun WadihEntryCard(onClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(sy.medpro.watani.data.tr("كورس الواضح في طب الأطفال"),
+                Text(tr("كورس الواضح في طب الأطفال"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = Color.White
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(sy.medpro.watani.data.tr("الواضح في طب الأطفال التفاعلي — وحدات بترتيب فصول الكتاب، واختبار خروج، يعمل بلا إنترنت"),
+                Text(tr("الواضح في طب الأطفال التفاعلي — وحدات بترتيب فصول الكتاب، واختبار خروج، يعمل بلا إنترنت"),
                     fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.85f),
                     lineHeight = 17.sp
@@ -520,13 +521,13 @@ fun LockedCourseEntryCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(sy.medpro.watani.data.tr(title),
+                    Text(tr(title),
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = Color.White
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(sy.medpro.watani.data.tr(subtitle),
+                    Text(tr(subtitle),
                         fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.85f),
                         lineHeight = 17.sp
@@ -548,7 +549,7 @@ fun LockedCourseEntryCard(
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(sy.medpro.watani.data.tr("يُفتح بالتفعيل"),
+                    Text(tr("يُفتح بالتفعيل"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
                         color = GoldAccent
@@ -582,13 +583,13 @@ internal fun LibraryEmptyState(onReload: () -> Unit) {
                     )
                 }
             }
-            Text(sy.medpro.watani.data.tr("لا يوجد محتوى بعد"),
+            Text(tr("لا يوجد محتوى بعد"),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
-            Text(sy.medpro.watani.data.tr("سيظهر هنا عند إضافة فيديوهات جديدة"),
+            Text(tr("سيظهر هنا عند إضافة فيديوهات جديدة"),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -600,9 +601,9 @@ internal fun LibraryEmptyState(onReload: () -> Unit) {
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(sy.medpro.watani.data.tr("إعادة التحميل"))
+                Text(tr("إعادة التحميل"))
             }
-            Text(sy.medpro.watani.data.tr("اسحب للأسفل للتحقق من جديد"),
+            Text(tr("اسحب للأسفل للتحقق من جديد"),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
             )

@@ -1,6 +1,7 @@
 @file:Suppress("MagicNumber", "LongParameterList", "LongMethod") // dp/sp literals of the layout
 
 package sy.medpro.watani.ui.ecg
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +48,7 @@ internal fun PtbxlStartPane(
 ) {
     val strips = envelope.usableStrips()
     val diagnoses = envelope.diagnoses ?: emptyList()
-    Text(sy.medpro.watani.data.tr("شرائط حقيقية موثّقة التشخيص، بلا مؤقّت: اقرأ الاتجاهات الاثني عشر " +
+    Text(tr("شرائط حقيقية موثّقة التشخيص، بلا مؤقّت: اقرأ الاتجاهات الاثني عشر " +
             "على مهل، اختر التشخيص، ثم راجع العلامات مظلَّلة على الشريط نفسه."),
         fontSize = 14.sp
     )
@@ -62,13 +63,13 @@ internal fun PtbxlStartPane(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("${strips.size} شريطًا • ${diagnoses.size} تشخيصًا • " +
+            Text(tr("${strips.size} شريطًا • ${diagnoses.size} تشخيصًا • " +
                     "قرأت ${store.ptbxlSeenCount()} شريطًا حتى الآن"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
             if (store.ptbxlAnswered() > 0) {
-                Text(sy.medpro.watani.data.tr("أفضل جلسة: ${store.ptbxlBestScore()}/$PTBXL_ROUNDS • " +
+                Text(tr("أفضل جلسة: ${store.ptbxlBestScore()}/$PTBXL_ROUNDS • " +
                         "إجاباتك الصحيحة: ${store.ptbxlCorrect()}/${store.ptbxlAnswered()}"),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -76,7 +77,7 @@ internal fun PtbxlStartPane(
             }
         }
     }
-    Text(sy.medpro.watani.data.tr("المستوى"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+    Text(tr("المستوى"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
     // 1.2.87 FlowRow + 1.2.89 WrapChip (صورة المالك مرتين):
     // FilterChip بارتفاعها الثابت قصّت «متقدّم» عمودياً على جهازه
     // رغم الالتفاف. WrapChip تقيس النص نفسه بلا ارتفاع ثابت،
@@ -86,7 +87,7 @@ internal fun PtbxlStartPane(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         sy.medpro.watani.ui.WrapChip(
-            label = sy.medpro.watani.data.tr("الكل — متدرّج"),
+            label = tr("الكل — متدرّج"),
             selected = level == null,
             onClick = { onLevel(null) }
         )
@@ -99,18 +100,18 @@ internal fun PtbxlStartPane(
         }
     }
     Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
-        Text(sy.medpro.watani.data.tr("ابدأ جلسة من $PTBXL_ROUNDS شرائط"))
+        Text(tr("ابدأ جلسة من $PTBXL_ROUNDS شرائط"))
     }
     // نسب PTB-XL الظاهر (CC BY 4.0 يشترط النسب): سطر ثابت أسفل
     // شاشة بنك التخطيطات مع رابط المصدر، لا يعتمد على بيانات الحزمة.
     Spacer(Modifier.height(8.dp))
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-    Text(sy.medpro.watani.data.tr("تخطيطات القلب من قاعدة PTB-XL (Wagner وآخرون، 2020) عبر " +
+    Text(tr("تخطيطات القلب من قاعدة PTB-XL (Wagner وآخرون، 2020) عبر " +
             "PhysioNet، بترخيص CC BY 4.0، مع شرح عربي من Med Pro."),
         fontSize = 11.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
-    Text(sy.medpro.watani.data.tr("https://doi.org/10.13026/qgmg-0d46"),
+    Text(tr("https://doi.org/10.13026/qgmg-0d46"),
         fontSize = 11.sp,
         color = goldInk(),
         modifier = Modifier.clickable {
@@ -178,7 +179,7 @@ internal fun PtbxlAnswerPane(
     PtbxlVerdictCard(correct, wasRight)
     val focus = correct.focusLeads ?: emptyList()
     if (focus.isNotEmpty()) {
-        Text(sy.medpro.watani.data.tr("انظر إلى الاتجاهات المظلَّلة بالذهبي: ${focus.joinToString("، ")}"),
+        Text(tr("انظر إلى الاتجاهات المظلَّلة بالذهبي: ${focus.joinToString("، ")}"),
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             color = goldInk()
@@ -191,7 +192,7 @@ internal fun PtbxlAnswerPane(
         markers = peaks
     )
     if (rr.isNotEmpty()) {
-        Text(sy.medpro.watani.data.tr("قمم R مكتشفة آليًا — فواصل RR (مللي ثانية): ${rr.joinToString("، ")}"),
+        Text(tr("قمم R مكتشفة آليًا — فواصل RR (مللي ثانية): ${rr.joinToString("، ")}"),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -200,7 +201,7 @@ internal fun PtbxlAnswerPane(
         Text(explain, fontSize = 14.sp)
     }
     Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) {
-        Text(sy.medpro.watani.data.tr(if (isLast) "النتيجة" else "الشريط التالي"))
+        Text(tr(if (isLast) "النتيجة" else "الشريط التالي"))
     }
 }
 
@@ -216,7 +217,7 @@ private fun PtbxlVerdictCard(correct: PtbxlDiagnosisDto, wasRight: Boolean) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(sy.medpro.watani.data.tr(if (wasRight) "صحيح — أحسنت القراءة" else "التشخيص الموثّق لهذا الشريط:"),
+            Text(tr(if (wasRight) "صحيح — أحسنت القراءة" else "التشخيص الموثّق لهذا الشريط:"),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
             )
@@ -257,12 +258,12 @@ internal fun PtbxlFinishedPane(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("انتهت الجلسة"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            Text(sy.medpro.watani.data.tr("نتيجتك: $score/$total — الأفضل حتى الآن: " +
+            Text(tr("انتهت الجلسة"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(tr("نتيجتك: $score/$total — الأفضل حتى الآن: " +
                     "${store.ptbxlBestScore()}/$PTBXL_ROUNDS"),
                 fontSize = 14.sp
             )
-            Text(sy.medpro.watani.data.tr("قرأت حتى الآن ${store.ptbxlSeenCount()} شريطًا من " +
+            Text(tr("قرأت حتى الآن ${store.ptbxlSeenCount()} شريطًا من " +
                     "${envelope.usableStrips().size}"),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -272,14 +273,14 @@ internal fun PtbxlFinishedPane(
     val missed = missedCodes.distinct()
         .mapNotNull { envelope.diagnosis(it) }
     if (missed.isNotEmpty()) {
-        Text(sy.medpro.watani.data.tr("تشخيصات أخطأت فيها — راجع علاماتها:"),
+        Text(tr("تشخيصات أخطأت فيها — راجع علاماتها:"),
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
             color = brandInk()
         )
         missed.forEach { diagnosis ->
             Column {
-                Text(sy.medpro.watani.data.tr("• ${diagnosis.ar ?: ""}"),
+                Text(tr("• ${diagnosis.ar ?: ""}"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
@@ -290,7 +291,7 @@ internal fun PtbxlFinishedPane(
         }
     }
     Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) {
-        Text(sy.medpro.watani.data.tr("جلسة جديدة"))
+        Text(tr("جلسة جديدة"))
     }
 }
 
@@ -310,7 +311,7 @@ internal fun PtbxlPackBanner(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("جارٍ تنزيل حزمة الشرائط الكاملة (1000 شريط)… " +
+            Text(tr("جارٍ تنزيل حزمة الشرائط الكاملة (1000 شريط)… " +
                     "${downloadPercent(packState.progress[path] ?: 0f)}%"),
                 fontSize = 13.sp,
                 color = brandInk()
@@ -325,12 +326,12 @@ internal fun PtbxlPackBanner(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("تعذّر تنزيل حزمة الشرائط الكاملة — المعروض الآن النسخة المدمجة. " +
+            Text(tr("تعذّر تنزيل حزمة الشرائط الكاملة — المعروض الآن النسخة المدمجة. " +
                     "تحقق من الاتصال وأعد المحاولة."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.error
             )
-            Button(onClick = onRetry) { Text(sy.medpro.watani.data.tr("إعادة تنزيل الحزمة الكاملة")) }
+            Button(onClick = onRetry) { Text(tr("إعادة تنزيل الحزمة الكاملة")) }
         }
     }
 }

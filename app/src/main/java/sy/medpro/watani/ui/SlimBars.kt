@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -119,7 +120,7 @@ fun SlimBarTitle(
             }
             candidate
         }
-        Text(text = sy.medpro.watani.data.tr(text),
+        Text(text = tr(text),
             fontSize = fitted,
             lineHeight = (fitted.value * SlimBarTitleMetrics.LINE_HEIGHT_FACTOR).sp,
             fontWeight = FontWeight.Bold,
@@ -160,7 +161,7 @@ fun SlimMainBar(
                 IconButton(onClick = onMenuClick) {
                     Icon(
                         Icons.Default.Menu,
-                        contentDescription = sy.medpro.watani.data.tr("القائمة"),
+                        contentDescription = tr("القائمة"),
                         tint = contentColor
                     )
                 }
@@ -224,7 +225,7 @@ fun SlimSubBar(
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = sy.medpro.watani.data.tr("رجوع"),
+                            contentDescription = tr("رجوع"),
                             tint = contentColor
                         )
                     }

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.logbook
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -87,7 +88,7 @@ fun LogbookScreen(onBack: () -> Unit) {
         onDispose { FirebaseAuth.getInstance().removeAuthStateListener(listener) }
     }
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("سجلّ حالاتي السريرية"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("سجلّ حالاتي السريرية"), onBack = onBack) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             val currentUser = user
             if (currentUser == null) {
@@ -115,9 +116,9 @@ private fun LogbookSignedOutState() {
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text(sy.medpro.watani.data.tr("سجلّك مربوط بحسابك"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text(tr("سجلّك مربوط بحسابك"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
         Spacer(Modifier.height(6.dp))
-        Text(sy.medpro.watani.data.tr("سجلّ الحالات بياناتك الشخصية: تُحفظ على جهازك فورًا وتُزامَن سحابيًا مع حساب Google الخاص بك، فتصلها من " +
+        Text(tr("سجلّ الحالات بياناتك الشخصية: تُحفظ على جهازك فورًا وتُزامَن سحابيًا مع حساب Google الخاص بك، فتصلها من " +
                 "أي جهاز تدخل منه بنفس الحساب ولا تضيع بحذف التطبيق. سجّل دخولك لبدء التوثيق."),
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
@@ -136,7 +137,7 @@ private fun LogbookSignedOutState() {
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) { Text(sy.medpro.watani.data.tr(if (busy) "جارٍ تسجيل الدخول…" else "تسجيل الدخول بـ Google")) }
+        ) { Text(tr(if (busy) "جارٍ تسجيل الدخول…" else "تسجيل الدخول بـ Google")) }
     }
 }
 
@@ -180,7 +181,7 @@ private fun LogbookMain(context: Context, user: FirebaseUser) {
     }
     if (state.readyUid != user.uid) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(sy.medpro.watani.data.tr("جارٍ تحميل سجلّك…"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("جارٍ تحميل سجلّك…"), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }
@@ -245,14 +246,14 @@ private fun LogbookListColumn(state: LogbookMainState, data: LogbookListData, sy
             modifier = Modifier.fillMaxWidth().height(50.dp)
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
-            Text(sy.medpro.watani.data.tr("  حالة جديدة — اختر الاختصاص وابدأ"))
+            Text(tr("  حالة جديدة — اختر الاختصاص وابدأ"))
         }
 
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = state.query,
             onValueChange = { state.query = it },
-            label = { Text(sy.medpro.watani.data.tr("ابحث بشكاية أو تشخيص أو وسم…")) },
+            label = { Text(tr("ابحث بشكاية أو تشخيص أو وسم…")) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -288,11 +289,11 @@ private fun LogbookEmptyState(hasEntries: Boolean, onAdd: () -> Unit) {
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text(sy.medpro.watani.data.tr(if (hasEntries) "لا نتائج مطابقة" else "لا حالات موثّقة بعد"),
+        Text(tr(if (hasEntries) "لا نتائج مطابقة" else "لا حالات موثّقة بعد"),
             fontWeight = FontWeight.Bold, fontSize = 17.sp
         )
         Spacer(Modifier.height(6.dp))
-        Text(sy.medpro.watani.data.tr(if (hasEntries) "جرّب كلمة بحث أخرى أو ألغِ فلتر الاختصاص."
+        Text(tr(if (hasEntries) "جرّب كلمة بحث أخرى أو ألغِ فلتر الاختصاص."
             else "وثّق أول حالة تشاهدها بمناوبتك — القالب جاهز وتُحفظ كتابتك تلقائيًا على جهازك وتُزامَن مع حسابك."),
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
@@ -305,7 +306,7 @@ private fun LogbookEmptyState(hasEntries: Boolean, onAdd: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) { Text(sy.medpro.watani.data.tr("أضف أول حالة")) }
+            ) { Text(tr("أضف أول حالة")) }
         }
     }
 }
@@ -321,7 +322,7 @@ private fun LogbookEntryCard(entry: LogbookEntry, onClick: () -> Unit) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.MedicalServices, contentDescription = null, tint = brandInk(), modifier = Modifier.size(20.dp))
-                Text(sy.medpro.watani.data.tr(" ${entry.specialty.ifBlank { "حالة" }}"),
+                Text(tr(" ${entry.specialty.ifBlank { "حالة" }}"),
                     fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk()
                 )
                 Spacer(Modifier.weight(1f))
@@ -332,7 +333,7 @@ private fun LogbookEntryCard(entry: LogbookEntry, onClick: () -> Unit) {
                 Text(headline, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
             }
             if (entry.diagnosis.isNotBlank() && entry.diagnosis != headline) {
-                Text(sy.medpro.watani.data.tr("التشخيص: ${entry.diagnosis}"),
+                Text(tr("التشخيص: ${entry.diagnosis}"),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp)
@@ -353,8 +354,8 @@ private fun TemplatePickerDialog(onDismiss: () -> Unit, onPick: (String) -> Unit
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
             Column(modifier = Modifier.padding(20.dp)) {
-                Text(sy.medpro.watani.data.tr("اختر اختصاص الحالة"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(sy.medpro.watani.data.tr("لمسة واحدة تنشئ الحالة وتفتح المحرّر — الكتابة تُحفظ تلقائيًا."),
+                Text(tr("اختر اختصاص الحالة"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(tr("لمسة واحدة تنشئ الحالة وتفتح المحرّر — الكتابة تُحفظ تلقائيًا."),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
                 )
@@ -366,12 +367,12 @@ private fun TemplatePickerDialog(onDismiss: () -> Unit, onPick: (String) -> Unit
                         ) {
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.MedicalServices, contentDescription = null, tint = brandInk(), modifier = Modifier.size(18.dp))
-                                Text(sy.medpro.watani.data.tr("  $sp"), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                                Text(tr("  $sp"), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                             }
                         }
                     }
                 }
-                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(sy.medpro.watani.data.tr("إلغاء")) }
+                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(tr("إلغاء")) }
             }
         }
     }
@@ -408,12 +409,12 @@ private fun LogbookEditor(context: Context, uid: String, entry: LogbookEntry, on
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(sy.medpro.watani.data.tr("وثّق بصورة مجهّلة تعليمية — دون أسماء مرضى أو أرقام ملفات أو أي ما يدلّ عليهم."),
+            Text(tr("وثّق بصورة مجهّلة تعليمية — دون أسماء مرضى أو أرقام ملفات أو أي ما يدلّ عليهم."),
                 fontSize = 12.sp, modifier = Modifier.padding(12.dp)
             )
         }
         if (draftOversized) {
-            Text(sy.medpro.watani.data.tr("هذا الإدخال تجاوز حدّ المزامنة السحابية (20KB) — محفوظ بجهازك، ولن يُرفع لحسابك حتى تقلّص نصّه."),
+            Text(tr("هذا الإدخال تجاوز حدّ المزامنة السحابية (20KB) — محفوظ بجهازك، ولن يُرفع لحسابك حتى تقلّص نصّه."),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(top = 8.dp)
             )
@@ -432,17 +433,17 @@ private fun LogbookEditor(context: Context, uid: String, entry: LogbookEntry, on
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text(sy.medpro.watani.data.tr("حذف هذه الحالة؟")) },
-            text = { Text(sy.medpro.watani.data.tr("سيُحذف التوثيق من جهازك ومن حسابك عند المزامنة، ولا يمكن التراجع.")) },
+            title = { Text(tr("حذف هذه الحالة؟")) },
+            text = { Text(tr("سيُحذف التوثيق من جهازك ومن حسابك عند المزامنة، ولا يمكن التراجع.")) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     LogbookRepository.deleteEntry(context, uid, state.draft.id)
                     onClose()
-                }) { Text(sy.medpro.watani.data.tr("حذف"), color = MaterialTheme.colorScheme.error) }
+                }) { Text(tr("حذف"), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text(sy.medpro.watani.data.tr("إلغاء")) }
+                TextButton(onClick = { confirmDelete = false }) { Text(tr("إلغاء")) }
             }
         )
     }

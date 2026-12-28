@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.notify
+import sy.medpro.watani.data.tr
 
 import android.Manifest
 import android.content.Intent
@@ -150,7 +151,7 @@ internal fun NotificationPermissionLauncher(
                 state.showExplainDialog = false
                 state.pendingToggle = null
             },
-            title = { Text(sy.medpro.watani.data.tr("إذن الإشعارات")) },
+            title = { Text(tr("إذن الإشعارات")) },
             text = {
                 Text(
                     explainText ?: "ليصلك التذكير على شاشة هاتفك حتى والتطبيق مغلق، يحتاج التطبيق إذن الإشعارات من النظام. " +
@@ -163,13 +164,13 @@ internal fun NotificationPermissionLauncher(
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                }) { Text(sy.medpro.watani.data.tr("متابعة")) }
+                }) { Text(tr("متابعة")) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     state.showExplainDialog = false
                     state.pendingToggle = null
-                }) { Text(sy.medpro.watani.data.tr("ليس الآن")) }
+                }) { Text(tr("ليس الآن")) }
             }
         )
     }
@@ -195,7 +196,7 @@ internal fun NotificationTimePickerDialog(state: NotificationSettingsState) {
     )
     AlertDialog(
         onDismissRequest = { state.pickerTarget = null },
-        title = { Text(sy.medpro.watani.data.tr(pickerTitle)) },
+        title = { Text(tr(pickerTitle)) },
         text = { TimePicker(state = pickerState) },
         confirmButton = {
             TextButton(onClick = {
@@ -209,10 +210,10 @@ internal fun NotificationTimePickerDialog(state: NotificationSettingsState) {
                 state.config = ReminderSettings.config(context)
                 ReminderScheduler.rescheduleAll(context)
                 state.pickerTarget = null
-            }) { Text(sy.medpro.watani.data.tr("حفظ")) }
+            }) { Text(tr("حفظ")) }
         },
         dismissButton = {
-            TextButton(onClick = { state.pickerTarget = null }) { Text(sy.medpro.watani.data.tr("إلغاء")) }
+            TextButton(onClick = { state.pickerTarget = null }) { Text(tr("إلغاء")) }
         }
     )
 }
@@ -228,9 +229,9 @@ internal fun StudyTimeCard(state: NotificationSettingsState) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr("وقت تذكير الدراسة"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+            Text(tr("وقت تذكير الدراسة"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
-            Text(sy.medpro.watani.data.tr("الساعة ${notificationFmtTime(config.hour, config.minute)} — وقت تذكير الدراسة اليومي (والمنبّه القوي " +
+            Text(tr("الساعة ${notificationFmtTime(config.hour, config.minute)} — وقت تذكير الدراسة اليومي (والمنبّه القوي " +
                     "معه). لتنبيه الأخطاء وسؤال اليوم وقتاهما داخل بطاقتيهما " +
                     "بقسم «تذكيرات مجدولة»."),
                 fontSize = 13.sp,
@@ -242,7 +243,7 @@ internal fun StudyTimeCard(state: NotificationSettingsState) {
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Text(sy.medpro.watani.data.tr("تغيير الوقت"), fontSize = 14.sp)
+                Text(tr("تغيير الوقت"), fontSize = 14.sp)
             }
         }
     }
@@ -265,9 +266,9 @@ internal fun StrongAlarmCard(state: NotificationSettingsState) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr("منبّه الدراسة القوي (ملء الشاشة)"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+            Text(tr("منبّه الدراسة القوي (ملء الشاشة)"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
-            Text(sy.medpro.watani.data.tr("بدل الإشعار العادي: في وقت تذكير الدراسة تضيء شاشة كاملة فوق القفل «حان وقت الدراسة» مع هدف " +
+            Text(tr("بدل الإشعار العادي: في وقت تذكير الدراسة تضيء شاشة كاملة فوق القفل «حان وقت الدراسة» مع هدف " +
                     "اليوم وزر بدء أو تأجيل عشر دقائق. يعمل مع تذكير الدراسة اليومي حين يكون مفعّلًا."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
@@ -278,7 +279,7 @@ internal fun StrongAlarmCard(state: NotificationSettingsState) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(sy.medpro.watani.data.tr(when {
+                Text(tr(when {
                         !studyOn && config.strongAlarmEnabled -> "مفعّل لكنه لا يعمل الآن"
                         config.strongAlarmEnabled -> "مفعّل"
                         else -> "معطّل"
@@ -294,7 +295,7 @@ internal fun StrongAlarmCard(state: NotificationSettingsState) {
             }
             if (!studyOn) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(sy.medpro.watani.data.tr("يحتاج تذكير الدراسة اليومي أولًا — فعّله من قسم «التذكير اليومي» " +
+                Text(tr("يحتاج تذكير الدراسة اليومي أولًا — فعّله من قسم «التذكير اليومي» " +
                         "ليشتغل المنبّه القوي في وقته."),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
@@ -333,9 +334,9 @@ internal fun TimedToggleCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+            Text(tr(title), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
-            Text(sy.medpro.watani.data.tr(description),
+            Text(tr(description),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
@@ -345,7 +346,7 @@ internal fun TimedToggleCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(sy.medpro.watani.data.tr(if (enabled) "مفعّل" else "معطّل"), fontSize = 14.sp)
+                Text(tr(if (enabled) "مفعّل" else "معطّل"), fontSize = 14.sp)
                 Switch(
                     checked = enabled,
                     onCheckedChange = { state.onToggle(context, kind, it) },
@@ -358,8 +359,8 @@ internal fun TimedToggleCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(sy.medpro.watani.data.tr("وقته: الساعة $timeLabel"), fontSize = 13.sp)
-                TextButton(onClick = { state.pickerTarget = pickerTarget }) { Text(sy.medpro.watani.data.tr("تغيير")) }
+                Text(tr("وقته: الساعة $timeLabel"), fontSize = 13.sp)
+                TextButton(onClick = { state.pickerTarget = pickerTarget }) { Text(tr("تغيير")) }
             }
         }
     }
@@ -372,7 +373,7 @@ internal fun FullScreenIntentGuidance(config: ReminderConfig, context: android.c
             !StudyNotificationPlumbing.canUseFullScreenIntent(context)
         ) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(sy.medpro.watani.data.tr("ينقصه إذن «إشعارات ملء الشاشة» من نظام هاتفك — بدونه يصلك التذكير إشعارًا عاديًا. فعّله من إعدادات النظام:"),
+            Text(tr("ينقصه إذن «إشعارات ملء الشاشة» من نظام هاتفك — بدونه يصلك التذكير إشعارًا عاديًا. فعّله من إعدادات النظام:"),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.error
             )
@@ -399,7 +400,7 @@ internal fun FullScreenIntentGuidance(config: ReminderConfig, context: android.c
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Text(sy.medpro.watani.data.tr("فتح إعدادات ملء الشاشة"), fontSize = 14.sp)
+                Text(tr("فتح إعدادات ملء الشاشة"), fontSize = 14.sp)
             }
         }
 
@@ -414,14 +415,14 @@ internal fun NotificationDailySection(state: NotificationSettingsState) {
     // القفل مبعثرة بين التذكيرات بلا عنوان يجمعها، فلم يجدها
     // الدكتور أصلًا («وين أشوفها بالتطبيق»).
     SectionHeader(
-        title = sy.medpro.watani.data.tr("التذكير اليومي"),
-        subtitle = sy.medpro.watani.data.tr("الإشعار الأساسي الذي يصلك كل يوم في وقت الدراسة.")
+        title = tr("التذكير اليومي"),
+        subtitle = tr("الإشعار الأساسي الذي يصلك كل يوم في وقت الدراسة.")
     )
 
     // ---------------- تذكير الدراسة اليومي ----------------
     if (config != null) {
         ToggleCard(
-            title = sy.medpro.watani.data.tr("تذكير الدراسة اليومي"),
+            title = tr("تذكير الدراسة اليومي"),
             description = "إشعار يصلك على هاتفك كل يوم في الوقت الذي تختاره — حتى والتطبيق مغلق ودون إنترنت.",
             enabled = config.studyEnabled,
             onToggle = { state.onToggle(context, "study", it) }
@@ -442,8 +443,8 @@ internal fun NotificationScheduledSection(state: NotificationSettingsState) {
     // كانت مجموعة تحت عنوان «الظهور على شاشة القفل» فأوهم
     // العنوان أنها تظهر على القفل؛ الآن بقسمها الخاص.
     SectionHeader(
-        title = sy.medpro.watani.data.tr("تذكيرات مجدولة"),
-        subtitle = sy.medpro.watani.data.tr("تنبيهات يومية بأوقاتها الخاصة — تصل كإشعارات عادية على هاتفك، ") +
+        title = tr("تذكيرات مجدولة"),
+        subtitle = tr("تنبيهات يومية بأوقاتها الخاصة — تصل كإشعارات عادية على هاتفك، ") +
             "وليست من ميزات شاشة القفل."
     )
 
@@ -452,7 +453,7 @@ internal fun NotificationScheduledSection(state: NotificationSettingsState) {
         TimedToggleCard(
             state = state,
             spec = TimedToggleSpec(
-                title = sy.medpro.watani.data.tr("تنبيه مراجعة الأخطاء"),
+                title = tr("تنبيه مراجعة الأخطاء"),
                 description = "إشعار يومي واحد بعدد أسئلة «أخطائي» التي حان وقت مراجعتها — لا يُرسل إن لم يوجد " +
                     "مستحقّات. زره «ابدأ المراجعة» يفتح جلسة المراجعة مباشرة.",
                 kind = "mistakes",
@@ -466,7 +467,7 @@ internal fun NotificationScheduledSection(state: NotificationSettingsState) {
         TimedToggleCard(
             state = state,
             spec = TimedToggleSpec(
-                title = sy.medpro.watani.data.tr("سؤال اليوم صباحًا"),
+                title = tr("سؤال اليوم صباحًا"),
                 description = "كل صباح يصلك سؤال اليوم بنصّه ومادته، والنقر عليه يفتح " +
                     "شاشة «التحدي اليومي» لحلّه فورًا. يحتاج بنوكًا محمّلة على جهازك.",
                 kind = "question",
@@ -487,8 +488,8 @@ internal fun NotificationLockSection(state: NotificationSettingsState) {
     // المنبّه بملء الشاشة وبطاقة العدّاد الدائمة وشريط التركيز
     // الحي. التذكيرات المجدولة انتقلت لقسمها الخاص أعلاه.
     SectionHeader(
-        title = sy.medpro.watani.data.tr("الظهور على شاشة القفل"),
-        subtitle = sy.medpro.watani.data.tr("ميزات تظهر فعلًا على شاشة قفل هاتفك — كل واحدة بمفتاحها، ") +
+        title = tr("الظهور على شاشة القفل"),
+        subtitle = tr("ميزات تظهر فعلًا على شاشة قفل هاتفك — كل واحدة بمفتاحها، ") +
             "وكلها معطّلة حتى تفعّلها بنفسك."
     )
 
@@ -498,7 +499,7 @@ internal fun NotificationLockSection(state: NotificationSettingsState) {
 
         // ---------------- بطاقة العدّاد الدائمة ----------------
         ToggleCard(
-            title = sy.medpro.watani.data.tr("بطاقة العدّاد على شاشة القفل"),
+            title = tr("بطاقة العدّاد على شاشة القفل"),
             description =
                 "بطاقة ثابتة صامتة أعلى إشعارات القفل: كم بقي على الامتحان الوطني وشريط تقدم هدف اليوم — تتحدث " +
                     "وحدها عند منتصف الليل وبعد جلساتك وعند فتح التطبيق.",
@@ -508,7 +509,7 @@ internal fun NotificationLockSection(state: NotificationSettingsState) {
 
         // ---------------- شريط التركيز الحي ----------------
         ToggleCard(
-            title = sy.medpro.watani.data.tr("شريط التركيز على شاشة القفل"),
+            title = tr("شريط التركيز على شاشة القفل"),
             description = "أثناء جلسة التركيز (البومودورو) يعيش عدّادها على شاشة القفل مع زرّي إيقاف مؤقت وإنهاء، والجلسة لا تموت إذا أُغلق التطبيق.",
             enabled = config.focusBarEnabled,
             onToggle = { state.onToggle(context, "focusbar", it) }

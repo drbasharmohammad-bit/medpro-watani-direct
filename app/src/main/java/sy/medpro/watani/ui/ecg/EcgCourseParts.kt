@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.ecg
+import sy.medpro.watani.data.tr
 
 // Shared ECG course pieces, split out of EcgCourseScreen.kt
 // (1.2.75): the sub-scaffold + unit card live here so the course
@@ -93,11 +94,11 @@ internal fun EcgUnitCard(
         ) {
             Icon(icon, contentDescription = null, tint = brandInk())
             Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(sy.medpro.watani.data.tr(subtitle), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr(title), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(tr(subtitle), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (done) {
-                Icon(Icons.Default.CheckCircle, contentDescription = sy.medpro.watani.data.tr("مكتمل"), tint = brandInk())
+                Icon(Icons.Default.CheckCircle, contentDescription = tr("مكتمل"), tint = brandInk())
             }
         }
     }

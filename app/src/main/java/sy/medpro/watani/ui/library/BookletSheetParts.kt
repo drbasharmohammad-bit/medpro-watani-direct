@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -58,11 +59,11 @@ internal fun BookletSheetHeader(chapterTitle: String, pages: Int?, subjectName: 
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(sy.medpro.watani.data.tr("كتيّب القسم"),
+            Text(tr("كتيّب القسم"),
                 fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 12.sp, color = libGoldText()
             )
-            Text(sy.medpro.watani.data.tr(chapterTitle),
+            Text(tr(chapterTitle),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 18.5.sp, color = libHeading(), lineHeight = 26.sp
             )
@@ -113,12 +114,12 @@ internal fun BookletVideoRow(videoTitle: String?, chapter: Int?, subjectName: St
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(sy.medpro.watani.data.tr("الفيديو المرتبط: ${videoTitle ?: "بدون عنوان"}"),
+            Text(tr("الفيديو المرتبط: ${videoTitle ?: "بدون عنوان"}"),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 13.sp, color = libInk()
             )
             if (chapter != null) {
-                Text(sy.medpro.watani.data.tr(if (subjectName != null) {
+                Text(tr(if (subjectName != null) {
                         "الفصل $chapter من كتاب $subjectName"
                     } else {
                         "الفصل $chapter"
@@ -172,12 +173,12 @@ internal fun BookletDownloadingBlock(s: BookletDlState.Downloading, actions: Boo
                 modifier = Modifier.size(16.dp),
                 color = LibColors.Gold, strokeWidth = 2.5.dp
             )
-            Text(sy.medpro.watani.data.tr("جارٍ التنزيل…"),
+            Text(tr("جارٍ التنزيل…"),
                 fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 13.5.sp, color = libAccentText()
             )
         }
-        Text(sy.medpro.watani.data.tr("يُفتح فور اكتمال التنزيل"),
+        Text(tr("يُفتح فور اكتمال التنزيل"),
             fontFamily = NotoSansArabicFontFamily,
             fontSize = 12.sp, color = libMuted()
         )
@@ -186,7 +187,7 @@ internal fun BookletDownloadingBlock(s: BookletDlState.Downloading, actions: Boo
         s.progress, height = 8.dp,
         modifier = Modifier.padding(top = 9.dp)
     )
-    Text(sy.medpro.watani.data.tr("${downloadPercent(s.progress)}٪"),
+    Text(tr("${downloadPercent(s.progress)}٪"),
         fontFamily = NotoSansArabicFontFamily,
         fontSize = 12.sp, color = libMuted(),
         modifier = Modifier.padding(top = 6.dp)
@@ -221,11 +222,11 @@ internal fun BookletDownloadedBlock(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(sy.medpro.watani.data.tr("تقدّم القراءة"),
+            Text(tr("تقدّم القراءة"),
                 fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 13.5.sp, color = libAccentText()
             )
-            Text(sy.medpro.watani.data.tr("صفحة ${readingSnapshot.first} من ${readingSnapshot.second}"),
+            Text(tr("صفحة ${readingSnapshot.first} من ${readingSnapshot.second}"),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 12.sp, color = libMuted()
             )
@@ -252,7 +253,7 @@ internal fun BookletDownloadedBlock(
 
 @Composable
 internal fun BookletFailedBlock(s: BookletDlState.Failed, actions: BookletSheetActions) {
-    Text(sy.medpro.watani.data.tr(s.message),
+    Text(tr(s.message),
         fontFamily = NotoSansArabicFontFamily,
         fontSize = 13.sp, color = MaterialTheme.colorScheme.error
     )
@@ -277,7 +278,7 @@ internal fun BookletNotDownloadedBlock(actions: BookletSheetActions) {
 /** The design's offline note (.prog .note), verbatim from model 03. */
 @Composable
 internal fun BookletOfflineNote() {
-    Text(sy.medpro.watani.data.tr("بعد التنزيل يُحفظ الكتيّب على جهازك ويعمل بلا إنترنت، مثل الفيديوهات تمامًا."),
+    Text(tr("بعد التنزيل يُحفظ الكتيّب على جهازك ويعمل بلا إنترنت، مثل الفيديوهات تمامًا."),
         fontFamily = NotoSansArabicFontFamily,
         fontSize = 12.sp, color = libMuted(),
         modifier = Modifier.padding(top = 9.dp)

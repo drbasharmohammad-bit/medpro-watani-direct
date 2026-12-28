@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.ecg
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -150,10 +151,10 @@ internal class FlashDrillState(
 
 @Composable
 internal fun DrillStartPane(onStart: () -> Unit) {
-    Text(sy.medpro.watani.data.tr("10 شرائط، لكل شريط 10 ثوانٍ لتلتقط التشخيص من لمحة واحدة. الخيارات الأربعة من عائلة متقاربة — والأنماط التي تخطئ فيها تعود إليك أكثر."),
+    Text(tr("10 شرائط، لكل شريط 10 ثوانٍ لتلتقط التشخيص من لمحة واحدة. الخيارات الأربعة من عائلة متقاربة — والأنماط التي تخطئ فيها تعود إليك أكثر."),
         fontSize = 14.sp
     )
-    Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text(sy.medpro.watani.data.tr("ابدأ التدريب")) }
+    Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text(tr("ابدأ التدريب")) }
 }
 
 @Composable
@@ -164,14 +165,14 @@ internal fun DrillFinishedPane(state: FlashDrillState, onOpenPattern: (String) -
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr("انتهى التدريب"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            Text(sy.medpro.watani.data.tr("نتيجتك: ${state.score}/${state.totalRounds} — الأفضل حتى الآن: ${state.bestScore()}/${state.totalRounds}"),
+            Text(tr("انتهى التدريب"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(tr("نتيجتك: ${state.score}/${state.totalRounds} — الأفضل حتى الآن: ${state.bestScore()}/${state.totalRounds}"),
                 fontSize = 14.sp
             )
         }
     }
     if (state.missedPatterns.isNotEmpty()) {
-        Text(sy.medpro.watani.data.tr("أنماط أخطأت فيها — راجعها:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+        Text(tr("أنماط أخطأت فيها — راجعها:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         state.missedPatterns.forEach { pattern ->
             OutlinedButton(
                 onClick = { pattern.id?.let { onOpenPattern(it) } },
@@ -179,7 +180,7 @@ internal fun DrillFinishedPane(state: FlashDrillState, onOpenPattern: (String) -
             ) { Text(pattern.ar ?: pattern.en ?: "نمط") }
         }
     }
-    Button(onClick = { state.restart() }, modifier = Modifier.fillMaxWidth()) { Text(sy.medpro.watani.data.tr("جولة جديدة")) }
+    Button(onClick = { state.restart() }, modifier = Modifier.fillMaxWidth()) { Text(tr("جولة جديدة")) }
 }
 
 @Composable
@@ -215,12 +216,12 @@ internal fun DrillOptionCard(
 @Composable
 internal fun DrillQuestionPane(state: FlashDrillState, q: DrillQuestion) {
     Row(modifier = Modifier.fillMaxWidth()) {
-        Text(sy.medpro.watani.data.tr("الشريط ${state.round + 1}/${state.totalRounds}"),
+        Text(tr("الشريط ${state.round + 1}/${state.totalRounds}"),
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
             modifier = Modifier.weight(1f)
         )
-        Text(sy.medpro.watani.data.tr(if (state.pickedId == null && !state.timedOut) "⏱ ${state.secondsLeft} ث" else "النقاط: ${state.score}"),
+        Text(tr(if (state.pickedId == null && !state.timedOut) "⏱ ${state.secondsLeft} ث" else "النقاط: ${state.score}"),
             fontSize = 14.sp,
             color = brandInk(),
             fontWeight = FontWeight.Bold
@@ -240,11 +241,11 @@ internal fun DrillQuestionPane(state: FlashDrillState, q: DrillQuestion) {
     DrillOptionsGrid(state, q)
     if (state.pickedId != null || state.timedOut) {
         if (state.timedOut) {
-            Text(sy.medpro.watani.data.tr("انتهى الوقت — الجواب: ${q.correct.ar ?: ""}"), fontSize = 13.sp, color = brandInk())
+            Text(tr("انتهى الوقت — الجواب: ${q.correct.ar ?: ""}"), fontSize = 13.sp, color = brandInk())
         }
         Spacer(Modifier.height(4.dp))
         Button(onClick = { state.advance() }, modifier = Modifier.fillMaxWidth()) {
-            Text(sy.medpro.watani.data.tr(if (state.round + 1 >= state.totalRounds) "النتيجة" else "الشريط التالي"))
+            Text(tr(if (state.round + 1 >= state.totalRounds) "النتيجة" else "الشريط التالي"))
         }
     }
 }

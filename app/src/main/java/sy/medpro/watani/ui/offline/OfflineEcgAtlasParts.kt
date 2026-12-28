@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.offline
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -51,7 +52,7 @@ import sy.medpro.watani.ui.theme.warningInk
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EcgCasePicker(selectedCase: EcgAtlasCase, onSelect: (EcgAtlasCase) -> Unit) {
-    Text(sy.medpro.watani.data.tr("اختر التخطيط الامتحاني للمعاينة:"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+    Text(tr("اختر التخطيط الامتحاني للمعاينة:"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
     Spacer(modifier = Modifier.height(8.dp))
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(offlineEcgCases, key = { it.id }) { ecgCase ->
@@ -87,9 +88,9 @@ internal fun EcgCaseImageCard(selectedCase: EcgAtlasCase) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.MonitorHeart, contentDescription = null, tint = errorInk(), modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(sy.medpro.watani.data.tr(selectedCase.title), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+                    Text(tr(selectedCase.title), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                 }
-                Text(sy.medpro.watani.data.tr("25 mm/s • 10 mm/mV"), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = brandInk())
+                Text(tr("25 mm/s • 10 mm/mV"), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = brandInk())
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -119,12 +120,12 @@ internal fun EcgCaseAnalysisCard(selectedCase: EcgAtlasCase) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(sy.medpro.watani.data.tr("التحليل التخطيطي والتدبير السريري المعتمد"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+            Text(tr("التحليل التخطيطي والتدبير السريري المعتمد"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             EcgMechanismBox(selectedCase)
-            Text(sy.medpro.watani.data.tr("المعايير التشخيصية على ورقة التخطيط:"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
+            Text(tr("المعايير التشخيصية على ورقة التخطيط:"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
             selectedCase.ecgCriteria.forEach { crit ->
                 Row(verticalAlignment = Alignment.Top) {
-                    Text(sy.medpro.watani.data.tr("• "), fontWeight = FontWeight.Bold, color = brandInk())
+                    Text(tr("• "), fontWeight = FontWeight.Bold, color = brandInk())
                     Text(crit, fontSize = 13.sp, lineHeight = 20.sp)
                 }
             }
@@ -142,7 +143,7 @@ internal fun EcgMechanismBox(selectedCase: EcgAtlasCase) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(sy.medpro.watani.data.tr("الشريان المصاب / الآلية الإمراضية:"), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = brandInk())
+            Text(tr("الشريان المصاب / الآلية الإمراضية:"), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
             Text(selectedCase.culpritOrMechanism, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -158,7 +159,7 @@ internal fun EcgManagementBox(selectedCase: EcgAtlasCase) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(sy.medpro.watani.data.tr("خط التدبير الإسعافي الأول المعتمد:"), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = successInk())
+            Text(tr("خط التدبير الإسعافي الأول المعتمد:"), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = successInk())
             Spacer(modifier = Modifier.height(4.dp))
             Text(selectedCase.firstLineManagement, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
@@ -175,7 +176,7 @@ internal fun EcgTrapBox(selectedCase: EcgAtlasCase) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
             Icon(Icons.Default.WarningAmber, contentDescription = null, tint = warningInk(), modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text(sy.medpro.watani.data.tr("فخ الامتحان الوطني: ${selectedCase.examTrap}"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk())
+            Text(tr("فخ الامتحان الوطني: ${selectedCase.examTrap}"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk())
         }
     }
 }
@@ -188,7 +189,7 @@ internal fun StemiTableCard() {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr("جدول توضع الاحتشاء السريع والشريان الموافق (STEMI Localization)"),
+            Text(tr("جدول توضع الاحتشاء السريع والشريان الموافق (STEMI Localization)"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
                 color = brandInk()

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.newtools
+import sy.medpro.watani.data.tr
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -79,7 +80,7 @@ internal fun AudioCasePlayScreen(
             CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
                 AudioHeader(
                     theme = theme,
-                    title = sy.medpro.watani.data.tr("حالة صوتية ${toolCaseNumber(game.case.number)}"),
+                    title = tr("حالة صوتية ${toolCaseNumber(game.case.number)}"),
                     backLabel = when (game.stage) {
                         AudioStage.NARRATION, AudioStage.RESULT -> "القائمة"
                         else -> "المرحلة السابقة"
@@ -215,7 +216,7 @@ private fun StageContent(
             }
             enter togetherWith exit
         },
-        label = sy.medpro.watani.data.tr("audioStage")
+        label = tr("audioStage")
     ) { stage ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -276,13 +277,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.narrationItems(
 private fun NarrationGuideCard(theme: NewToolTheme, game: AudioCaseGame) {
     AudioCard(theme = theme) {
         Column {
-            Text(text = sy.medpro.watani.data.tr("استمع أولاً، ثم قرّر"),
+            Text(text = tr("استمع أولاً، ثم قرّر"),
                 color = theme.paperText,
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = sy.medpro.watani.data.tr("شغّل السرد من المشغّل المجاور واقرأ النص إن أردت. " +
+            Text(text = tr("شغّل السرد من المشغّل المجاور واقرأ النص إن أردت. " +
                     "الصوت يكمل أثناء تنقّلك بين المراحل وتمرير الشاشة، " +
                     "ولا يتوقف إلا إذا أوقفته أنت أو غادرت الحالة. " +
                     "بعدها اطلب الاستقصاءات التي تحتاجها — كل واحد يخصم " +
@@ -334,7 +335,7 @@ private fun AudioSection(
         // while downloading, clear retry on failure.
         else -> NarrationPlayerPlaceholder(
             theme = theme,
-            title = sy.medpro.watani.data.tr("سرد الحالة بالإنجليزية"),
+            title = tr("سرد الحالة بالإنجليزية"),
             section = sy.medpro.watani.data.AudioSection.ENGLISH,
             failed = !game.audioLoading,
             onRetry = {

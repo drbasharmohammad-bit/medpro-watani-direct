@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.cases
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.BorderStroke
@@ -72,7 +73,7 @@ internal fun CaseScoreHeaderLines(state: CasePlayerState, score: CaseScore) {
             color = GoldAccent,
             shape = MaterialTheme.shapes.small
         ) {
-            Text(text = sy.medpro.watani.data.tr("+${score.xpEarned} XP"),
+            Text(text = tr("+${score.xpEarned} XP"),
                 color = MaroonDeep,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
@@ -307,7 +308,7 @@ internal fun CaseMissedFactsCard(state: CasePlayerState, score: CaseScore, revea
                 )
                 score.missedFacts.forEach { fact ->
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(sy.medpro.watani.data.tr("• " +
+                    Text(tr("• " +
                     "${fact.label ?: localized(de, "واقعة حاسمة", "Entscheidender Fakt")}"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold

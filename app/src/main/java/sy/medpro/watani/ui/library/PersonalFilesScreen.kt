@@ -1,6 +1,7 @@
 @file:Suppress("MagicNumber", "LongMethod") // layout literals
 
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -77,10 +78,10 @@ internal fun PersonalFilesScreen(
         Modifier.fillMaxSize().background(Color(0xFFFBF6EC))
             .statusBarsPadding().navigationBarsPadding()
             .padding(20.dp)
-            .semantics { contentDescription = sy.medpro.watani.data.tr("ملفاتي") }
+            .semantics { contentDescription = tr("ملفاتي") }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(sy.medpro.watani.data.tr("رجوع"),
+            Text(tr("رجوع"),
                 Modifier.clip(RoundedCornerShape(50))
                     .background(Color.White)
                     .clickable { onBack() }
@@ -90,11 +91,11 @@ internal fun PersonalFilesScreen(
             )
             Spacer(Modifier.padding(horizontal = 6.dp))
             Column {
-                Text(sy.medpro.watani.data.tr("ملفاتي"),
+                Text(tr("ملفاتي"),
                     fontFamily = ThmanyahFontFamily, fontSize = 20.sp,
                     fontWeight = FontWeight.Bold, color = MaroonPrimary
                 )
-                Text(sy.medpro.watani.data.tr("ملفاتك وكتاباتك عليها محفوظة على جهازك فقط، بلا مزامنة"),
+                Text(tr("ملفاتك وكتاباتك عليها محفوظة على جهازك فقط، بلا مزامنة"),
                     fontFamily = ThmanyahFontFamily, fontSize = 12.sp,
                     color = MaroonPrimary.copy(alpha = 0.7f)
                 )
@@ -103,7 +104,7 @@ internal fun PersonalFilesScreen(
         Spacer(Modifier.height(16.dp))
         if (files.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(sy.medpro.watani.data.tr("لم تفتح أي ملف بقارئنا بعد — افتح أي PDF من ملفاتك " +
+                Text(tr("لم تفتح أي ملف بقارئنا بعد — افتح أي PDF من ملفاتك " +
                         "بـ«فتح بواسطة ميد برو» وسيظهر هنا مع كتاباتك عليه."),
                     fontFamily = ThmanyahFontFamily, fontSize = 15.sp,
                     color = MaroonPrimary.copy(alpha = 0.8f),
@@ -122,7 +123,7 @@ internal fun PersonalFilesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(sy.medpro.watani.data.tr(pdf.title),
+                            Text(tr(pdf.title),
                                 fontFamily = ThmanyahFontFamily,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
@@ -130,13 +131,13 @@ internal fun PersonalFilesScreen(
                                 overflow = androidx.compose.ui.text.style
                                     .TextOverflow.Ellipsis
                             )
-                            Text(sy.medpro.watani.data.tr("${(pdf.file.length() / 1024).coerceAtLeast(1)} كيلوبايت — اضغط للفتح بكتاباتك"),
+                            Text(tr("${(pdf.file.length() / 1024).coerceAtLeast(1)} كيلوبايت — اضغط للفتح بكتاباتك"),
                                 fontFamily = ThmanyahFontFamily,
                                 fontSize = 12.sp,
                                 color = MaroonPrimary.copy(alpha = 0.65f)
                             )
                         }
-                        Text(sy.medpro.watani.data.tr(if (confirmDeletePath == pdf.file.absolutePath) {
+                        Text(tr(if (confirmDeletePath == pdf.file.absolutePath) {
                                 "تأكيد الحذف؟"
                             } else {
                                 "حذف"
@@ -165,7 +166,7 @@ internal fun PersonalFilesScreen(
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text(sy.medpro.watani.data.tr("الخصوصية: ملفاتك الشخصية لا تغادر جهازك أبدًا."),
+        Text(tr("الخصوصية: ملفاتك الشخصية لا تغادر جهازك أبدًا."),
             fontFamily = ThmanyahFontFamily, fontSize = 12.sp,
             color = GoldAccent
         )

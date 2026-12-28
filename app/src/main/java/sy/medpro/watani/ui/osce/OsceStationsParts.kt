@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.osce
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -271,7 +272,7 @@ internal fun OsceLoadingState() {
     ) {
         CircularProgressIndicator(color = brandInk())
         Spacer(modifier = Modifier.height(12.dp))
-        Text(sy.medpro.watani.data.tr("جاري تحميل محطات الـ OSCE..."), fontWeight = FontWeight.Bold, color = brandInk())
+        Text(tr("جاري تحميل محطات الـ OSCE..."), fontWeight = FontWeight.Bold, color = brandInk())
     }
 }
 
@@ -286,7 +287,7 @@ internal fun OsceErrorState(errorMessage: String?, onRetry: () -> Unit) {
     ) {
         Icon(Icons.Default.PendingActions, contentDescription = null, tint = goldInk(), modifier = Modifier.size(56.dp))
         Spacer(modifier = Modifier.height(14.dp))
-        Text(sy.medpro.watani.data.tr("تعذر تحميل محطات الامتحان السريري"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
+        Text(tr("تعذر تحميل محطات الامتحان السريري"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = errorMessage ?: "حدث خطأ أثناء تحميل محطات الـ OSCE. يرجى إعادة المحاولة.",
@@ -301,7 +302,7 @@ internal fun OsceErrorState(errorMessage: String?, onRetry: () -> Unit) {
         ) {
             Icon(Icons.Default.Refresh, contentDescription = null)
             Spacer(modifier = Modifier.width(6.dp))
-            Text(sy.medpro.watani.data.tr("إعادة المحاولة"), fontWeight = FontWeight.Bold)
+            Text(tr("إعادة المحاولة"), fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -333,9 +334,9 @@ internal fun OsceProceduresEntryCard(onOpen: () -> Unit) {
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(sy.medpro.watani.data.tr("الإجراءات"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(tr("الإجراءات"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(sy.medpro.watani.data.tr("إجراءات عملية بقوائم فحص موثّقة المصدر + تدرّب على ترتيب الخطوات"),
+                Text(tr("إجراءات عملية بقوائم فحص موثّقة المصدر + تدرّب على ترتيب الخطوات"),
                     color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp
                 )
             }
@@ -352,9 +353,9 @@ internal fun OsceIntroCard() {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(sy.medpro.watani.data.tr("محطات الامتحان السريري العملي (OSCE)"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(tr("محطات الامتحان السريري العملي (OSCE)"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(sy.medpro.watani.data.tr("محطات تقييم سريري معيارية تغطي مهارات الفحص، التواصل، قراءة الاستقصاءات، " +
+            Text(tr("محطات تقييم سريري معيارية تغطي مهارات الفحص، التواصل، قراءة الاستقصاءات، " +
                     "وإعطاء خطة التدبير الإسعافي."),
                 color = Color.White.copy(alpha = 0.9f),
                 fontSize = 12.sp
@@ -391,7 +392,7 @@ internal fun OsceStationRow(station: OsceStation, onClick: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(station.title ?: "", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(sy.medpro.watani.data.tr("التخصص: ${station.specialty ?: "عام"} • المدة: " +
+                Text(tr("التخصص: ${station.specialty ?: "عام"} • المدة: " +
                         "${(station.durationSec ?: DEFAULT_STATION_SECONDS) / SECONDS_PER_MINUTE} دقائق"),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)

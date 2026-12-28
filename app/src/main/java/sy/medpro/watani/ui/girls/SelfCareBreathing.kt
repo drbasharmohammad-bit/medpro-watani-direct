@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.girls
+import sy.medpro.watani.data.tr
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -68,7 +69,7 @@ internal fun SelfCareBreathingSection() {
             state.tick()
         }
     }
-    SelfCareSection(title = sy.medpro.watani.data.tr("تمرين التنفس — دقيقتان ونصف")) {
+    SelfCareSection(title = tr("تمرين التنفس — دقيقتان ونصف")) {
         BreathingContent(state = state)
     }
 }
@@ -119,7 +120,7 @@ private class BreathingState {
 
 @Composable
 private fun BreathingContent(state: BreathingState) {
-    Text(text = sy.medpro.watani.data.tr("10 دورات: شهيق 4 ثوانٍ، حبس 4، زفير 6. تنفس بطيء يهدئ ضربات قلبك قبل الدراسة أو الامتحان."),
+    Text(text = tr("10 دورات: شهيق 4 ثوانٍ، حبس 4، زفير 6. تنفس بطيء يهدئ ضربات قلبك قبل الدراسة أو الامتحان."),
         fontSize = 13.sp,
         lineHeight = 19.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
@@ -133,7 +134,7 @@ private fun BreathingContent(state: BreathingState) {
         color = LibColors.Maroon
     )
     Spacer(modifier = Modifier.height(6.dp))
-    Text(text = sy.medpro.watani.data.tr(if (state.done) "أحسنتِ — انتهى التمرين" else "الدورة ${minOf(state.cycle + 1, BREATH_CYCLES)} من $BREATH_CYCLES"),
+    Text(text = tr(if (state.done) "أحسنتِ — انتهى التمرين" else "الدورة ${minOf(state.cycle + 1, BREATH_CYCLES)} من $BREATH_CYCLES"),
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
     )
@@ -170,7 +171,7 @@ private fun BreathingControls(
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
         ) {
-            Text(text = sy.medpro.watani.data.tr(if (running) "إيقاف مؤقت" else if (done) "إعادة التمرين" else "ابدئي التمرين"),
+            Text(text = tr(if (running) "إيقاف مؤقت" else if (done) "إعادة التمرين" else "ابدئي التمرين"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
@@ -180,7 +181,7 @@ private fun BreathingControls(
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.heightIn(min = 48.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("إعادة ضبط"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(tr("إعادة ضبط"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
         }
     }
 }
@@ -208,7 +209,7 @@ private fun BreathingCircle(
     val scale by animateFloatAsState(
         targetValue = targetScale,
         animationSpec = tween(durationMillis = (phase.seconds * TICK_MILLIS).toInt()),
-        label = sy.medpro.watani.data.tr("breath-scale")
+        label = tr("breath-scale")
     )
     Box(
         contentAlignment = Alignment.Center,
@@ -223,12 +224,12 @@ private fun BreathingCircle(
                 .background(LibColors.Maroon.copy(alpha = 0.16f))
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = sy.medpro.watani.data.tr(if (done) "انتهى" else phase.label),
+                Text(text = tr(if (done) "انتهى" else phase.label),
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     color = brandInk()
                 )
-                Text(text = sy.medpro.watani.data.tr(if (done) "" else "$secondsLeft"),
+                Text(text = tr(if (done) "" else "$secondsLeft"),
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     color = brandInk()

@@ -1,5 +1,6 @@
 @file:Suppress("ReturnCount") // 1.2.109 phone landscape
 package sy.medpro.watani.ui.host
+import sy.medpro.watani.data.tr
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -288,7 +289,7 @@ private fun BottomBarRail(state: BottomBarState, onSelectTab: (AppTab) -> Unit) 
                     }
                 },
                 label = {
-                    Text(sy.medpro.watani.data.tr(label),
+                    Text(tr(label),
                         color = when {
                             state.girlMode && selected -> GirlAccent
                             // 1.2.80: التسمية غير المختارة بلون نص
@@ -335,7 +336,7 @@ private fun BottomBarTabs(
             targetValue = cellWidth * selectedIndex.coerceAtLeast(0) +
                 (cellWidth - 28.dp) / 2,
             animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-            label = sy.medpro.watani.data.tr("bottomBarIndicator")
+            label = tr("bottomBarIndicator")
         )
         // 1.2.67 Girl bars package: the gold
         // indicator line is the LIGHT/DARK
@@ -425,7 +426,7 @@ private fun RowScope.BottomBarCell(
                 )
                 BottomBarBadge(cell.badgeCount, cell.girlMode, cell.tab)
             }
-            Text(sy.medpro.watani.data.tr(cell.label),
+            Text(tr(cell.label),
                 color = when {
                     // Girl (models): rose
                     // active, soft
@@ -476,7 +477,7 @@ private fun BoxScope.BottomBarBadge(count: Int, girlMode: Boolean, tab: AppTab) 
                 .semantics(mergeDescendants = true) { contentDescription = description }
                 .padding(horizontal = 4.dp, vertical = 1.dp)
         ) {
-            Text(sy.medpro.watani.data.tr(if (count > BADGE_COUNT_CAP) "99+" else count.toString()),
+            Text(tr(if (count > BADGE_COUNT_CAP) "99+" else count.toString()),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 fontSize = 9.sp

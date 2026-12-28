@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -206,7 +207,7 @@ internal fun LibraryVideoRowPlayButton(isDownloaded: Boolean, onPlay: () -> Unit
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            Icons.Default.PlayArrow, contentDescription = sy.medpro.watani.data.tr("تشغيل"),
+            Icons.Default.PlayArrow, contentDescription = tr("تشغيل"),
             tint = if (isDownloaded) Color.White else libAccentText(),
             modifier = Modifier.size(20.dp)
         )
@@ -240,14 +241,14 @@ internal fun LibraryVideoRowTexts(item: LibraryItem, isDownloaded: Boolean, modi
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 12.sp, color = libMutedStrong()
             )
-            Text(sy.medpro.watani.data.tr("·"), fontSize = 12.sp, color = libMutedStrong())
+            Text(tr("·"), fontSize = 12.sp, color = libMutedStrong())
             if (isDownloaded) {
-                Text(sy.medpro.watani.data.tr("محمّل على الجهاز"),
+                Text(tr("محمّل على الجهاز"),
                     fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                     fontSize = 12.sp, color = libGreenText()
                 )
             } else {
-                Text(sy.medpro.watani.data.tr("مشاهدة مباشرة أو تنزيل"),
+                Text(tr("مشاهدة مباشرة أو تنزيل"),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 12.sp, color = libMutedStrong()
                 )
@@ -275,7 +276,7 @@ internal fun LibraryVideoRowAction(
                     modifier = Modifier.width(56.dp),
                     color = MaterialTheme.colorScheme.primary
                 )
-                Text(sy.medpro.watani.data.tr("${downloadPercent(downloadProgress)}٪"),
+                Text(tr("${downloadPercent(downloadProgress)}٪"),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 11.sp, color = libMutedStrong()
                 )
@@ -330,7 +331,7 @@ internal fun LibraryVideoRowBookletStrip(state: LibraryVideoRowState, onBookletC
     ) {
         LibraryBookletStripBadge(bookletDownloaded = state.bookletDownloaded)
         Column(modifier = Modifier.weight(1f)) {
-            Text(sy.medpro.watani.data.tr("كتيّب القسم"),
+            Text(tr("كتيّب القسم"),
                 fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 13.sp, color = libAccentText()
             )
@@ -399,7 +400,7 @@ internal fun LibraryBookletStripProgress(state: LibraryVideoRowState) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             LibGoldBar(dlProgress, height = 4.dp, modifier = Modifier.weight(1f))
-            Text(sy.medpro.watani.data.tr("${downloadPercent(dlProgress)}٪"),
+            Text(tr("${downloadPercent(dlProgress)}٪"),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 11.sp, color = libMutedStrong()
             )
@@ -411,7 +412,7 @@ internal fun LibraryBookletStripProgress(state: LibraryVideoRowState) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             LibGoldBar(state.bookletReadingFraction, height = 4.dp, modifier = Modifier.weight(1f))
-            Text(sy.medpro.watani.data.tr("قرأت ${(state.bookletReadingFraction.coerceIn(0f, 1f) * PERCENT_FACTOR).toInt()}٪"),
+            Text(tr("قرأت ${(state.bookletReadingFraction.coerceIn(0f, 1f) * PERCENT_FACTOR).toInt()}٪"),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 11.sp, color = libGoldText()
             )
@@ -423,16 +424,16 @@ internal fun LibraryBookletStripProgress(state: LibraryVideoRowState) {
 internal fun LibraryVideoRowDeleteDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(sy.medpro.watani.data.tr("حذف الملف المحمّل"), fontWeight = FontWeight.Bold) },
-        text = { Text(sy.medpro.watani.data.tr("سيُحذف الملف من جهازك نهائيًا، ويمكنك تحميله مجددًا من المكتبة لاحقًا.")) },
+        title = { Text(tr("حذف الملف المحمّل"), fontWeight = FontWeight.Bold) },
+        text = { Text(tr("سيُحذف الملف من جهازك نهائيًا، ويمكنك تحميله مجددًا من المكتبة لاحقًا.")) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(sy.medpro.watani.data.tr("حذف"), color = MaterialTheme.colorScheme.error)
+                Text(tr("حذف"), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(sy.medpro.watani.data.tr("إلغاء"))
+                Text(tr("إلغاء"))
             }
         }
     )

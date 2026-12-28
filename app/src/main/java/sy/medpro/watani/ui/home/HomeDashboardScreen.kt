@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.home
+import sy.medpro.watani.data.tr
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sy.medpro.watani.data.SupportMessage
@@ -159,7 +160,7 @@ fun HomeDashboardScreen(
                 }
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(sy.medpro.watani.data.tr("زوادة الطالب"),
+                    Text(tr("زوادة الطالب"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
                         color = brandInk()
@@ -169,7 +170,7 @@ fun HomeDashboardScreen(
                         onClick = { tipsExpanded = !tipsExpanded },
                         contentPadding = PaddingValues(0.dp)
                     ) {
-                        Text(sy.medpro.watani.data.tr(if (tipsExpanded) "عرض أقل" else "اقرأ المزيد"),
+                        Text(tr(if (tipsExpanded) "عرض أقل" else "اقرأ المزيد"),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = brandInk()
@@ -287,7 +288,7 @@ item {
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(sy.medpro.watani.data.tr("حالة المزامنة وقاعدة البيانات"),
+                        Text(tr("حالة المزامنة وقاعدة البيانات"),
                             fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 14.sp
                         )
                         Text(
@@ -376,7 +377,7 @@ private fun HomeSupportCard(
                 HomeSupportActions(supportMessage, supportIsFavorite, onNextMessage)
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = sy.medpro.watani.data.tr(supportMessage.text),
+            Text(text = tr(supportMessage.text),
                 fontFamily = ThmanyahFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,
@@ -398,12 +399,12 @@ Row {
     IconButton(onClick = { shareTipAsImage(context, supportMessage) }) {
         Icon(
             Icons.Default.Share,
-            contentDescription = sy.medpro.watani.data.tr("مشاركة الرسالة كصورة"),
+            contentDescription = tr("مشاركة الرسالة كصورة"),
             tint = brandInk()
         )
     }
     IconButton(onClick = { onNextMessage() }) {
-        Icon(Icons.Default.Refresh, contentDescription = sy.medpro.watani.data.tr("رسالة أخرى"), tint = brandInk())
+        Icon(Icons.Default.Refresh, contentDescription = tr("رسالة أخرى"), tint = brandInk())
     }
     IconButton(onClick = { SupportFavorites.toggle(context, supportMessage.id) }) {
         Icon(
@@ -445,9 +446,9 @@ private fun HomeFocusCard(onOpenFocusTimer: () -> Unit) {
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(sy.medpro.watani.data.tr("مؤقت التركيز"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text(sy.medpro.watani.data.tr(focusTimeText), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = brandInk())
-                Text(sy.medpro.watani.data.tr("جلسات اليوم: ${focusState.sessionsToday} · تركيز اليوم: ${focusState.minutesToday} دقيقة"),
+                Text(tr("مؤقت التركيز"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(tr(focusTimeText), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = brandInk())
+                Text(tr("جلسات اليوم: ${focusState.sessionsToday} · تركيز اليوم: ${focusState.minutesToday} دقيقة"),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -457,7 +458,7 @@ private fun HomeFocusCard(onOpenFocusTimer: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = focusAccent),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Text(sy.medpro.watani.data.tr(if (focusState.isRunning) "إيقاف مؤقت" else "بدء التركيز"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(tr(if (focusState.isRunning) "إيقاف مؤقت" else "بدء التركيز"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }
     }
@@ -487,7 +488,7 @@ internal fun HomeBrandHeader(displayName: String) {
                 SmallRose(modifier = Modifier.size(22.dp))
             }
             Spacer(modifier = Modifier.width(10.dp))
-            Text(text = sy.medpro.watani.data.tr(displayName),
+            Text(text = tr(displayName),
                 fontFamily = NotoKufiFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
@@ -500,7 +501,7 @@ internal fun HomeBrandHeader(displayName: String) {
         }
         Spacer(modifier = Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = sy.medpro.watani.data.tr("دراستك اليوم… خطوة أقرب للنجاح"),
+            Text(text = tr("دراستك اليوم… خطوة أقرب للنجاح"),
                 fontFamily = NotoKufiFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.firstaid
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -106,7 +107,7 @@ fun FirstAidPathScreen(
                 // package ALSO carries its integration sessions, and
                 // the two add up to the index's full unit count —
                 // Step 1: 77 + 10 = 87 · Step 2: 61 + 6 = 67.
-                subtitle = sy.medpro.watani.data.tr("${pathIds.size} وحدة بالمسار + ${sessionIds.size} جلسات تكامل = ${units.size} بالحزمة · ") +
+                subtitle = tr("${pathIds.size} وحدة بالمسار + ${sessionIds.size} جلسات تكامل = ${units.size} بالحزمة · ") +
                         "${index.systems.orEmpty().size} نظامًا بترتيب فصول الكتاب",
                 onBack = onBack
             )
@@ -126,7 +127,7 @@ fun FirstAidPathScreen(
         )
 
         item {
-            Text(sy.medpro.watani.data.tr(if (step == 2) {
+            Text(tr(if (step == 2) {
                     "ترتيب فصول الكتاب مقترح لا إلزامي — كل وحدة قابلة للفتح مباشرة، ونجاح اختبار الخروج بـ60% فأكثر يُحسب إتمامًا للوحدة"
                 } else {
                     "ترتيب فصول الكتاب مقترح لا إلزامي — كل وحدة قابلة للفتح مباشرة، وإتمام التدريب يُحسب إتمامًا للوحدة"
@@ -232,7 +233,7 @@ internal fun FaLevelRow(
         ) {
             FaLevelDisc(status, isNow, state.position)
             Column(modifier = Modifier.weight(1f)) {
-                Text(sy.medpro.watani.data.tr(state.title),
+                Text(tr(state.title),
                     fontFamily = sy.medpro.watani.ui.theme.NotoKufiFontFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     fontSize = 14.5.sp,
                     color = faHeading()

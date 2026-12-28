@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.drawer
+import sy.medpro.watani.data.tr
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
@@ -86,7 +87,7 @@ fun DrawerScreenScaffold(title: String, onBack: (() -> Unit)?, content: @Composa
 @Composable
 fun ProfileScreen(onBack: () -> Unit, onOpenRateCalc: () -> Unit = {}) {
     val state = rememberProfileScreenState()
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("الملف الشخصي"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("الملف الشخصي"), onBack = onBack) { padding ->
         // Tablet 1.2.75: the profile form is capped at 560 dp and
         // centred instead of stretching across a tablet.
         Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
@@ -111,7 +112,7 @@ private fun LanguagePickerCard() {
     val context = LocalContext.current
     val kurdish = sy.medpro.watani.data.AppLanguage.isKurdish()
     Column(modifier = Modifier.fillMaxWidth().padding(4.dp)) {
-        Text(sy.medpro.watani.data.tr("لغة الواجهة"), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 16.sp)
+        Text(tr("لغة الواجهة"), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 16.sp)
         Spacer(modifier = Modifier.height(8.dp))
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
@@ -152,7 +153,7 @@ fun ActivationScreen(onBack: () -> Unit, onActivationChanged: () -> Unit = {}) {
     var isLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("الاشتراك وتفعيل الحساب"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("الاشتراك وتفعيل الحساب"), onBack = onBack) { padding ->
         // Tablet 1.2.75: the activation form is capped at 560 dp
         // and centred instead of stretching across a tablet.
         Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
@@ -223,7 +224,7 @@ fun StudyGuideScreen(onBack: () -> Unit) {
         onFailure = { isLoading = false }
     )
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("دليل الدراسة"), onBack = { if (selectedGroup != null) selectedGroup = null else onBack() }) { padding ->
+    DrawerScreenScaffold(title = tr("دليل الدراسة"), onBack = { if (selectedGroup != null) selectedGroup = null else onBack() }) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
                 isLoading -> StudyGuideLoading()
@@ -241,7 +242,7 @@ fun WrongAnswersScreen(onBack: () -> Unit, onOpenAnkiWrong: (() -> Unit)? = null
     LaunchedEffect(Unit) { OfflineStudyVault.ensureInitialized(context) }
     val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("سجل الاختبارات"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("سجل الاختبارات"), onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (stats.wrongFlashcardIds.isNotEmpty() && onOpenAnkiWrong != null) {
                 WrongAnswersAnkiCard(count = stats.wrongFlashcardIds.size) { onOpenAnkiWrong() }
@@ -270,7 +271,7 @@ fun ExamSimulationScreen(onBack: () -> Unit) {
 fun FocusTimerScreen(onBack: () -> Unit) {
     // ترقية 1.2.23: الشاشة الغامرة الكاملة (أنماط، وسم مادة، إحصاءات)
     // تعيش في ui/focus/FocusScreen — هذا المدخل يبقى عنوان الدرج نفسه.
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("مؤقت التركيز"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("مؤقت التركيز"), onBack = onBack) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             sy.medpro.watani.ui.focus.FocusScreen()
         }
@@ -287,7 +288,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
     val prefs = remember(favUid) { context.getSharedPreferences(favPrefsName, Context.MODE_PRIVATE) }
     var favs by remember(favUid) { mutableStateOf(prefs.getStringSet("fav_list", emptySet()) ?: emptySet()) }
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("المفضلة"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("المفضلة"), onBack = onBack) { padding ->
         if (favs.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                 FavoritesEmpty(onBack = onBack)
@@ -317,12 +318,12 @@ fun MyNotesScreen(onBack: () -> Unit) {
     var noteText by remember(notesUid) { mutableStateOf("") }
     var notesList by remember(notesUid) { mutableStateOf(loadNotesJson(prefs)) }
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("ملاحظاتي الشخصية"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = tr("ملاحظاتي الشخصية"), onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             OutlinedTextField(
                 value = noteText,
                 onValueChange = { noteText = it },
-                label = { Text(sy.medpro.watani.data.tr("أضف ملاحظة جديدة...")) },
+                label = { Text(tr("أضف ملاحظة جديدة...")) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium
             )
@@ -339,12 +340,12 @@ fun MyNotesScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
             ) {
-                Text(sy.medpro.watani.data.tr("حفظ الملاحظة محلياً"))
+                Text(tr("حفظ الملاحظة محلياً"))
             }
             Spacer(modifier = Modifier.height(16.dp))
             if (notesList.isEmpty()) {
                 Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Text(sy.medpro.watani.data.tr("لا توجد ملاحظات محفوظة حالياً."))
+                    Text(tr("لا توجد ملاحظات محفوظة حالياً."))
                 }
             } else {
                 MyNotesList(

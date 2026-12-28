@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.newtools
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -32,7 +33,7 @@ import androidx.compose.ui.unit.dp
  *    (audioKeepsPlayingOnScroll) — never do it.
  * 3. Render [CaseNarrationPlayer] with the case transcript and
  *    a title naming the language, e.g.
- *    `title = sy.medpro.watani.data.tr("سرد الحالة بالألمانية")`,
+ *    `title = tr("سرد الحالة بالألمانية")`,
  *    `transcriptTitle = "نص الحالة (ألماني)"`.
  *    The theme comes from [appToolTheme] wherever a
  *    MaterialTheme is present, so light/dark/girl modes match.

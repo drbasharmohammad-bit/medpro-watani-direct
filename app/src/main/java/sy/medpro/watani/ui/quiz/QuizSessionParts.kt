@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.quiz
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import android.os.SystemClock
@@ -513,7 +514,7 @@ internal fun rememberQuizStats(
             activeQuestionTimerSeconds <= 75 -> WarningAmber
             else -> ErrorRed
         },
-        label = sy.medpro.watani.data.tr("pacerColor")
+        label = tr("pacerColor")
     )
     return QuizDerivedStats(averageSeconds, accuracyPercent, pacerColor)
 }

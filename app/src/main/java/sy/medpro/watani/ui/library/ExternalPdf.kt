@@ -1,6 +1,7 @@
 @file:Suppress("MagicNumber", "LongParameterList", "LongMethod", "CyclomaticComplexMethod") // layout/geometry literals of the dashboard
 
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import android.content.Intent
@@ -354,7 +355,7 @@ internal fun ExternalPdfHost(
             ) {
                 CircularProgressIndicator(color = MaroonPrimary)
                 val p = progress
-                Text(sy.medpro.watani.data.tr(if (p != null && p.second > 0) {
+                Text(tr(if (p != null && p.second > 0) {
                         "جارٍ فتح ملفك بقارئ ميد برو… " +
                             "${downloadPercent(downloadFraction(p.first, p.second))}٪"
                     } else {
@@ -370,7 +371,7 @@ internal fun ExternalPdfHost(
                         trackColor = GoldAccent.copy(alpha = 0.35f)
                     )
                 }
-                Text(sy.medpro.watani.data.tr("إلغاء"),
+                Text(tr("إلغاء"),
                     Modifier.clip(RoundedCornerShape(50)).background(Color.White)
                         .clickable {
                             importJob?.cancel()
@@ -395,18 +396,18 @@ internal fun ExternalPdfHost(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(sy.medpro.watani.data.tr(message),
+                Text(tr(message),
                     fontFamily = ThmanyahFontFamily, fontSize = 16.sp,
                     fontWeight = FontWeight.Bold, color = MaroonPrimary
                 )
-                Text(sy.medpro.watani.data.tr("إعادة المحاولة"),
+                Text(tr("إعادة المحاولة"),
                     Modifier.clip(RoundedCornerShape(50)).background(MaroonPrimary)
                         .clickable { startImport(uri) }
                         .padding(horizontal = 22.dp, vertical = 10.dp),
                     fontFamily = ThmanyahFontFamily, fontSize = 14.sp,
                     fontWeight = FontWeight.Bold, color = Color.White
                 )
-                Text(sy.medpro.watani.data.tr("إغلاق"),
+                Text(tr("إغلاق"),
                     Modifier.clip(RoundedCornerShape(50)).background(Color.White)
                         .clickable { failure = null }
                         .padding(horizontal = 22.dp, vertical = 9.dp),

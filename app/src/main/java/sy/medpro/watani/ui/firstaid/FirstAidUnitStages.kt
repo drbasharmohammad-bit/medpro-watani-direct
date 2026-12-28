@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.firstaid
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
@@ -102,7 +103,7 @@ internal fun FaUnitLoadingState(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(sy.medpro.watani.data.tr("تعذّر تحميل الوحدة — تحقق من الاتصال وحاول مجددًا."),
+                    Text(tr("تعذّر تحميل الوحدة — تحقق من الاتصال وحاول مجددًا."),
                         fontFamily = NotoSansArabicFontFamily, fontSize = 13.5.sp, color = faMuted()
                     )
                     Spacer(modifier = Modifier.height(13.dp))
@@ -133,7 +134,7 @@ internal fun FaStageContent(
         FaStage.EXIT -> FaQuizStageExit(input, callbacks)
         FaStage.INTERACTIVE -> FaInteractiveStage(input, callbacks)
         FaStage.FLASHCARDS -> FirstAidFlashcardsPlayer(
-    title = sy.medpro.watani.data.tr("بطاقات الوحدة"),
+    title = tr("بطاقات الوحدة"),
     cards = input.pack.flashcards.orEmpty().mapIndexed { i, card ->
         FaDeckCard(input.unitId, i, card.front.orEmpty(), card.back.orEmpty())
     },
@@ -156,7 +157,7 @@ internal fun FaStageContent(
 @Composable
 internal fun FaQuizStagePrecheck(input: FaStageInput, callbacks: FaStageCallbacks) {
     FirstAidQuizPlayer(
-    title = sy.medpro.watani.data.tr("اختبار المدخل"),
+    title = tr("اختبار المدخل"),
     subtitle = input.title,
     items = input.pack.precheck.orEmpty().mapIndexed { i, q -> q.toFaQuizItem(i) },
     // 1.2.75: the precheck resumes at its question.
@@ -196,7 +197,7 @@ internal fun FaReferenceStage(
     Column(
     modifier = Modifier.fillMaxSize().background(faReadingBackground())
 ) {
-    FaScreenHeader(title = sy.medpro.watani.data.tr("مرجع الوحدة"), subtitle = input.title, onBack = callbacks.onClose)
+    FaScreenHeader(title = tr("مرجع الوحدة"), subtitle = input.title, onBack = callbacks.onClose)
     LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
         item {
             FaCard(modifier = Modifier.fillMaxWidth()) {
@@ -235,8 +236,8 @@ internal fun FaQuizStageTraining(input: FaStageInput, callbacks: FaStageCallback
 @Composable
 internal fun FaQuizStageExit(input: FaStageInput, callbacks: FaStageCallbacks) {
     FirstAidQuizPlayer(
-    title = sy.medpro.watani.data.tr("اختبار الخروج"),
-    subtitle = sy.medpro.watani.data.tr("${input.title} • ${FA_EXIT_TIME_SECONDS / SECONDS_PER_MINUTE} دقائق • النجاح من 60%"),
+    title = tr("اختبار الخروج"),
+    subtitle = tr("${input.title} • ${FA_EXIT_TIME_SECONDS / SECONDS_PER_MINUTE} دقائق • النجاح من 60%"),
     items = input.pack.exitcheck.orEmpty().mapIndexed { i, q -> q.toFaQuizItem(i) },
     timedSeconds = FA_EXIT_TIME_SECONDS,
     // 1.2.75: deliberately NO resumeKey — a timed check
@@ -261,8 +262,8 @@ internal fun FaInteractiveStage(input: FaStageInput, callbacks: FaStageCallbacks
         )
     } else {
         Column(modifier = Modifier.fillMaxSize().background(faReadingBackground())) {
-            FaScreenHeader(title = sy.medpro.watani.data.tr("التفاعليات"), subtitle = input.title, onBack = callbacks.onClose)
-            Text(sy.medpro.watani.data.tr("لا تفاعليات في هذه الوحدة."),
+            FaScreenHeader(title = tr("التفاعليات"), subtitle = input.title, onBack = callbacks.onClose)
+            Text(tr("لا تفاعليات في هذه الوحدة."),
                 fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp, color = faMuted()
             )
         }
@@ -302,7 +303,7 @@ Box(
             Icons.Filled.Check, contentDescription = null,
             tint = Color.White, modifier = Modifier.size(18.dp)
         )
-        else -> Text(sy.medpro.watani.data.tr("$number"),
+        else -> Text(tr("$number"),
             fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
             fontSize = 13.5.sp,
             color = if (r.state == FaStepState.NOW) Color.White

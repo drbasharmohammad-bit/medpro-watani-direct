@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.host
+import sy.medpro.watani.data.tr
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -45,19 +46,19 @@ internal fun BackNavHost(
     if (showExitConfirm) {
         AlertDialog(
             onDismissRequest = { showExitConfirm = false },
-            title = { Text(sy.medpro.watani.data.tr("الخروج من التطبيق"), fontWeight = FontWeight.Bold) },
-            text = { Text(sy.medpro.watani.data.tr("هل تريد تأكيد الخروج من التطبيق؟")) },
+            title = { Text(tr("الخروج من التطبيق"), fontWeight = FontWeight.Bold) },
+            text = { Text(tr("هل تريد تأكيد الخروج من التطبيق؟")) },
             confirmButton = {
                 TextButton(onClick = {
                     showExitConfirm = false
                     actions.onFinish()
                 }) {
-                    Text(sy.medpro.watani.data.tr("خروج"), color = MaterialTheme.colorScheme.error)
+                    Text(tr("خروج"), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showExitConfirm = false }) {
-                    Text(sy.medpro.watani.data.tr("إلغاء"))
+                    Text(tr("إلغاء"))
                 }
             }
         )

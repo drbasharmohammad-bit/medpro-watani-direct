@@ -1,5 +1,6 @@
 @file:Suppress("LongParameterList") // 1.2.106 download system
 package sy.medpro.watani.ui.host
+import sy.medpro.watani.data.tr
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -204,7 +205,7 @@ private fun DrawerLogo(context: Context) {
     if (drawerLogoBitmap != null) {
         Image(
             bitmap = drawerLogoBitmap,
-            contentDescription = sy.medpro.watani.data.tr("شعار Med Pro"),
+            contentDescription = tr("شعار Med Pro"),
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(10.dp))
@@ -244,7 +245,7 @@ private fun DrawerDownloadAllButton(
                 tint = Color.White
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(sy.medpro.watani.data.tr(when {
+            Text(tr(when {
                     downloadAll.running && downloadAll.total > 0 ->
                         "تحميل الكل ${downloadAll.done}/${downloadAll.total} — إيقاف مؤقت"
                     downloadAll.running -> "جارٍ تجهيز التحميل… — إيقاف مؤقت"
@@ -295,7 +296,7 @@ private fun DrawerSheetHeader(context: Context) {
         DrawerLogo(context)
         Spacer(modifier = Modifier.width(12.dp))
         Column {
-            Text(sy.medpro.watani.data.tr("Med Pro"),
+            Text(tr("Med Pro"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = Color.White
@@ -361,10 +362,10 @@ private fun ColumnScope.DrawerSheetList(
         value = drawerQuery,
         onValueChange = { drawerQuery = it },
         singleLine = true,
-        placeholder = { Text(sy.medpro.watani.data.tr("ابحث في الأقسام…"), fontSize = 13.sp) },
+        placeholder = { Text(tr("ابحث في الأقسام…"), fontSize = 13.sp) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = brandInk()) },
         trailingIcon = if (drawerQuery.isNotEmpty()) {
-            { IconButton(onClick = { drawerQuery = "" }) { Icon(Icons.Default.Close, contentDescription = sy.medpro.watani.data.tr("مسح البحث")) } }
+            { IconButton(onClick = { drawerQuery = "" }) { Icon(Icons.Default.Close, contentDescription = tr("مسح البحث")) } }
         } else null,
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
@@ -393,7 +394,7 @@ private fun ColumnScope.DrawerSheetItems(
                     .filter { it.contains(query.trim()) }
                 if (matches.isEmpty()) {
                     item {
-                        Text(sy.medpro.watani.data.tr("لا توجد وجهة مطابقة لبحثك"),
+                        Text(tr("لا توجد وجهة مطابقة لبحثك"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.sp,
                             modifier = Modifier.padding(12.dp)
@@ -431,7 +432,7 @@ private fun DrawerGroupHeader(
 ) {
             val chevronRotation by animateFloatAsState(
                 targetValue = if (expanded) 180f else 0f,
-                label = sy.medpro.watani.data.tr("drawerGroupChevron")
+                label = tr("drawerGroupChevron")
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -443,13 +444,13 @@ private fun DrawerGroupHeader(
                     }
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
-                Text(sy.medpro.watani.data.tr(title),
+                Text(tr(title),
                     color = GoldAccent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.5.sp
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(sy.medpro.watani.data.tr("($count)"),
+                Text(tr("($count)"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp
                 )
@@ -582,7 +583,7 @@ private fun DrawerDestinationItem(
                 Icon(icon, contentDescription = null, tint = brandInk())
             }
         },
-        label = { Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Medium, fontSize = 13.sp) },
+        label = { Text(tr(title), fontWeight = FontWeight.Medium, fontSize = 13.sp) },
         selected = false,
         badge = DrawerItemBadge(title, themeMode, girlMode, onDrawerAction),
         onClick = { onDrawerAction(title) }

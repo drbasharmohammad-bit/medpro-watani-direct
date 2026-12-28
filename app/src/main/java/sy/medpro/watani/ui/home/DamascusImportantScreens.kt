@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.home
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -85,14 +86,14 @@ fun DamascusImportantEntryCard(onClick: () -> Unit) {
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(sy.medpro.watani.data.tr("أسئلة هامة جداً من دمشق"),
+                Text(tr("أسئلة هامة جداً من دمشق"),
                     fontFamily = NotoKufiFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = libHeading()
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(sy.medpro.watani.data.tr("أهم أسئلة دمشق مرتبة حسب المادة والموضوع — الأقرب لأسئلة الوطني أولاً"),
+                Text(tr("أهم أسئلة دمشق مرتبة حسب المادة والموضوع — الأقرب لأسئلة الوطني أولاً"),
                     fontSize = 13.sp,
                     color = libMuted()
                 )
@@ -168,13 +169,13 @@ private fun DamascusImportantContent(
         ) {
             CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(12.dp))
-            Text(sy.medpro.watani.data.tr("جارٍ تحميل الأسئلة…"), fontWeight = FontWeight.Bold)
+            Text(tr("جارٍ تحميل الأسئلة…"), fontWeight = FontWeight.Bold)
         }
         return
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Text(sy.medpro.watani.data.tr("اختر المادة ثم الموضوع للبدء بالأسئلة:"),
+            Text(tr("اختر المادة ثم الموضوع للبدء بالأسئلة:"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.primary
@@ -226,7 +227,7 @@ private fun DamascusSubjectRows(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(sy.medpro.watani.data.tr("($count سؤال)"),
+                Text(tr("($count سؤال)"),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -252,7 +253,7 @@ private fun DamascusTopicRow(name: String, count: Int, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(sy.medpro.watani.data.tr(name),
+            Text(tr(name),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 maxLines = 2,
@@ -260,7 +261,7 @@ private fun DamascusTopicRow(name: String, count: Int, onClick: () -> Unit) {
                 modifier = Modifier.weight(1f)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(sy.medpro.watani.data.tr("($count سؤال)"),
+            Text(tr("($count سؤال)"),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )

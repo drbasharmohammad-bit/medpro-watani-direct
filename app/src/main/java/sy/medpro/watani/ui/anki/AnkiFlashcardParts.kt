@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.anki
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -420,7 +421,7 @@ internal fun ColumnScope.AnkiPickerBody(
 @Composable
 internal fun AnkiModeHeader(session: AnkiSessionState, deck: AnkiDeckFacts) {
     if (session.wrongOnlyMode) {
-        Text(text = sy.medpro.watani.data.tr("مراجعة البطاقات الخاطئة"),
+        Text(text = tr("مراجعة البطاقات الخاطئة"),
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             color = errorInk(),
@@ -428,7 +429,7 @@ internal fun AnkiModeHeader(session: AnkiSessionState, deck: AnkiDeckFacts) {
             textAlign = TextAlign.Center
         )
     } else if (session.dueOnlyMode) {
-        Text(text = sy.medpro.watani.data.tr("مراجعة مستحقات اليوم"),
+        Text(text = tr("مراجعة مستحقات اليوم"),
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             color = brandInk(),
@@ -463,7 +464,7 @@ internal fun ColumnScope.AnkiSessionBody(
 
     if (deck.allCards.isEmpty()) {
         AnkiEmptyState(
-            title = sy.medpro.watani.data.tr("لا توجد بطاقات متاحة."),
+            title = tr("لا توجد بطاقات متاحة."),
             message = "لم يتم تحميل مجموعة البطاقات بعد. تحقق من الاتصال بالإنترنت، أو ستظهر البطاقات المحفوظة عند توفرها."
         )
     } else if (deck.mastery.unmastered.isEmpty() && !session.finished) {

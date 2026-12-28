@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.ecg
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,12 +49,12 @@ fun LeadMapScreen(envelope: EcgEnvelope, store: EcgProgressStore, onBack: () -> 
     var selected by remember { mutableStateOf<Int?>(null) }
     var viewed by remember { mutableStateOf<Set<Int>>(emptySet()) }
 
-    EcgSubScaffold(title = sy.medpro.watani.data.tr("خريطة الاتجاهات"), onBack = onBack) {
+    EcgSubScaffold(title = tr("خريطة الاتجاهات"), onBack = onBack) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("انقر أي مجموعة اتجاهات لترى الجدار الذي تراقبه والشريان المغذّي له. مرّ على المجموعات كلها لإتمام الوحدة."),
+            Text(tr("انقر أي مجموعة اتجاهات لترى الجدار الذي تراقبه والشريان المغذّي له. مرّ على المجموعات كلها لإتمام الوحدة."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -73,7 +74,7 @@ fun LeadMapScreen(envelope: EcgEnvelope, store: EcgProgressStore, onBack: () -> 
                 }
             )
             if (entries.isNotEmpty() && viewed.size >= entries.size) {
-                Text(sy.medpro.watani.data.tr("أتممت خريطة الاتجاهات كلها ✓"),
+                Text(tr("أتممت خريطة الاتجاهات كلها ✓"),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = brandInk()
@@ -160,13 +161,13 @@ private fun LeadMapEntryCard(
             if (isSelected) {
                 Spacer(Modifier.height(8.dp))
                 entry.wallAr?.let {
-                    Text(sy.medpro.watani.data.tr("الجدار: $it"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = brandInk())
+                    Text(tr("الجدار: $it"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = brandInk())
                 }
                 entry.arteryAr?.let {
-                    Text(sy.medpro.watani.data.tr("الشريان: $it"), fontSize = 14.sp)
+                    Text(tr("الشريان: $it"), fontSize = 14.sp)
                 }
             } else if (wasViewed) {
-                Text(sy.medpro.watani.data.tr("✓ ${entry.wallAr ?: ""}"),
+                Text(tr("✓ ${entry.wallAr ?: ""}"),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -111,7 +112,7 @@ internal fun BoxScope.PdfTopBar(scope: PdfReaderScope) {
         IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.White, modifier = Modifier.size(20.dp))
         }
-        Text(sy.medpro.watani.data.tr(title), maxLines = 1, color = Color.White, fontSize = 13.5.sp,
+        Text(tr(title), maxLines = 1, color = Color.White, fontSize = 13.5.sp,
             modifier = Modifier.weight(1f),
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
@@ -234,7 +235,7 @@ internal fun PdfReaderScope.PdfToolsHorizontalRow() {
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(10.dp))
-        Text(sy.medpro.watani.data.tr(if (horizontalScroll) "تمرير أفقي ✓" else "تمرير أفقي"),
+        Text(tr(if (horizontalScroll) "تمرير أفقي ✓" else "تمرير أفقي"),
             color = Color.White, fontSize = 13.sp
         )
     }
@@ -270,7 +271,7 @@ internal fun PdfReaderScope.PdfToolsReflowRow() {
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(10.dp))
-        Text(sy.medpro.watani.data.tr(if (reflowMode) "عودة لعرض الصفحات" else "نص منساب (بدون تمرير أفقي)"),
+        Text(tr(if (reflowMode) "عودة لعرض الصفحات" else "نص منساب (بدون تمرير أفقي)"),
             color = Color.White, fontSize = 13.sp
         )
     }
@@ -297,7 +298,7 @@ internal fun PdfReaderScope.PdfToolsReadingStatsRow() {
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(10.dp))
-        Text(sy.medpro.watani.data.tr("اليوم: ${stats.pages} صفحات • ${stats.minutes} دقيقة — تقدم الكتاب $percent%"),
+        Text(tr("اليوم: ${stats.pages} صفحات • ${stats.minutes} دقيقة — تقدم الكتاب $percent%"),
             color = Color.White, fontSize = 13.sp
         )
     }

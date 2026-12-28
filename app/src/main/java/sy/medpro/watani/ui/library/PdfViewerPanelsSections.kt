@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 // Panel sections, split out of PdfViewerPanels.kt (1.2.75): the
 // named-bookmarks section and the search results live here so the
@@ -44,12 +45,12 @@ internal fun PdfReaderScope.PdfNamedBookmarksSection() {
     // (1.2.75, P2-5) Named bookmarks, grouped by folder
     // with their colour dot: the organized layer above
     // the quick page-number bookmarks.
-    Text(sy.medpro.watani.data.tr("إشارات مسماة"),
+    Text(tr("إشارات مسماة"),
         color = Color.White, fontWeight = FontWeight.Bold,
         fontSize = 13.sp
     )
     if (namedBookmarks.isEmpty()) {
-        Text(sy.medpro.watani.data.tr("لا توجد إشارات مسماة بعد — أضف واحدة لهذه الصفحة"),
+        Text(tr("لا توجد إشارات مسماة بعد — أضف واحدة لهذه الصفحة"),
             color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp
         )
     } else {
@@ -63,7 +64,7 @@ internal fun PdfReaderScope.PdfNamedBookmarksSection() {
         colors = ButtonDefaults.buttonColors(containerColor = GoldAccent),
         modifier = Modifier.fillMaxWidth().height(36.dp)
     ) {
-        Text(sy.medpro.watani.data.tr("إضافة إشارة مسماة لهذه الصفحة"), color = Color.Black, fontSize = 12.sp)
+        Text(tr("إضافة إشارة مسماة لهذه الصفحة"), color = Color.Black, fontSize = 12.sp)
     }
 }
 
@@ -130,8 +131,8 @@ internal fun PdfReaderScope.PdfNamedBookmarkRow(nb: NamedBookmarkDto) {
                 )
         )
         Column(Modifier.weight(1f)) {
-            Text(sy.medpro.watani.data.tr(nb.title), color = Color.White, fontSize = 13.sp)
-            Text(sy.medpro.watani.data.tr("صفحة ${nb.page + 1}"),
+            Text(tr(nb.title), color = Color.White, fontSize = 13.sp)
+            Text(tr("صفحة ${nb.page + 1}"),
                 color = Color.White.copy(alpha = 0.6f),
                 fontSize = 11.sp
             )
@@ -167,7 +168,7 @@ internal fun PdfReaderScope.PdfSearchResults() {
         }
 }
     if (hit != null && snippet != null) {
-        Text(sy.medpro.watani.data.tr("صفحة ${hit.page + 1}" +
+        Text(tr("صفحة ${hit.page + 1}" +
                 (if (hit.crossesPages) " ← تمتد للصفحة ${hit.endPage + 1}" else "") +
                 ": $snippet"),
             color = Color.White.copy(alpha = 0.85f),
@@ -188,7 +189,7 @@ internal fun PdfSearchStatus(scope: PdfReaderScope) {
         // got — search and highlight arrive gradually
         // instead of after one long whole-book wait.
         if (textLayerState == TextLayerState.LOADING && textExtractTotal > 0) {
-            Text(sy.medpro.watani.data.tr("جارٍ تجهيز نص الكتاب… $textExtractDone من $textExtractTotal صفحة"),
+            Text(tr("جارٍ تجهيز نص الكتاب… $textExtractDone من $textExtractTotal صفحة"),
                 color = Color.White.copy(alpha = 0.7f),
                 fontSize = 11.sp
             )
@@ -197,12 +198,12 @@ internal fun PdfSearchStatus(scope: PdfReaderScope) {
         // all: the panel says so plainly instead of letting
         // the empty search box look broken.
         if (textLayerState == TextLayerState.UNAVAILABLE) {
-            Text(sy.medpro.watani.data.tr("هذا الكتاب ممسوح ضوئياً — البحث والتظليل غير متاحين"),
+            Text(tr("هذا الكتاب ممسوح ضوئياً — البحث والتظليل غير متاحين"),
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = 11.sp
             )
         } else if (textIndex == null) {
-            Text(sy.medpro.watani.data.tr("البحث في النصوص يدعم ملفات PDF بطبقة نصية محفوظة."),
+            Text(tr("البحث في النصوص يدعم ملفات PDF بطبقة نصية محفوظة."),
                 color = Color.White.copy(alpha = 0.7f),
                 fontSize = 10.sp
             )

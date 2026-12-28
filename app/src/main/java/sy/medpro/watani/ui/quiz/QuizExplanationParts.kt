@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.quiz
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +85,7 @@ internal fun QuestionExplanationBody(
                 border = BorderStroke(1.dp, if (flags.dark) DarkPrimaryLift else MaroonPrimary),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = if (flags.dark) DarkPrimaryLift else MaroonPrimary)
             ) {
-                Text(sy.medpro.watani.data.tr("إظهار الشرح"), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(tr("إظهار الشرح"), fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         } else {
             QuestionExplanationCards(content, flags, callbacks, layerPresent)
@@ -172,7 +173,7 @@ internal fun QuestionZubdaCard(question: QuestionDto) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = sy.medpro.watani.data.tr("الزبدة:"),
+            Text(text = tr("الزبدة:"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
                 color = brandInk()
@@ -199,7 +200,7 @@ internal fun QuestionExplanationCard(question: QuestionDto) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.MenuBook, contentDescription = null, tint = brandInk(), modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = sy.medpro.watani.data.tr("الشرح السريري والتوضيح المرجعي:"),
+                    Text(text = tr("الشرح السريري والتوضيح المرجعي:"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         color = brandInk()
@@ -240,7 +241,7 @@ internal fun QuestionExplanationLoadState(
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(sy.medpro.watani.data.tr("تعذر تحميل الشرح — تحقق من الاتصال وحاول مجددًا."),
+            Text(tr("تعذر تحميل الشرح — تحقق من الاتصال وحاول مجددًا."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.error
             )
@@ -250,7 +251,7 @@ internal fun QuestionExplanationLoadState(
                 shape = MaterialTheme.shapes.medium,
                 onClick = ex.retry
             ) {
-                Text(sy.medpro.watani.data.tr("إعادة تحميل الشرح"), fontSize = 13.sp)
+                Text(tr("إعادة تحميل الشرح"), fontSize = 13.sp)
             }
         }
         ExplanationUiState.Absent, ExplanationUiState.Idle -> Unit

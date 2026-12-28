@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.widget
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -56,19 +57,19 @@ internal fun WidgetBackgroundCard(
     onDimDraftChange: (Float) -> Unit,
     onApply: (WidgetSettings) -> Unit
 ) {
-    SettingsCard(title = sy.medpro.watani.data.tr("خلفية الويدجت")) {
+    SettingsCard(title = tr("خلفية الويدجت")) {
         RadioRow(
-            label = sy.medpro.watani.data.tr("تدوير المعالم تلقائيًا (صورة جديدة كل يوم)"),
+            label = tr("تدوير المعالم تلقائيًا (صورة جديدة كل يوم)"),
             selected = settings.bgMode == WidgetBgMode.ROTATE,
             onClick = { onApply(settings.copy(bgMode = WidgetBgMode.ROTATE)) }
         )
         RadioRow(
-            label = sy.medpro.watani.data.tr("معلم ثابت أختاره"),
+            label = tr("معلم ثابت أختاره"),
             selected = settings.bgMode == WidgetBgMode.FIXED,
             onClick = { onApply(settings.copy(bgMode = WidgetBgMode.FIXED)) }
         )
         RadioRow(
-            label = sy.medpro.watani.data.tr("رفيق ميد برو (ورقي أو ليلي حسب وضع هاتفك)"),
+            label = tr("رفيق ميد برو (ورقي أو ليلي حسب وضع هاتفك)"),
             selected = settings.bgMode == WidgetBgMode.PLAIN,
             onClick = { onApply(settings.copy(bgMode = WidgetBgMode.PLAIN)) }
         )
@@ -77,7 +78,7 @@ internal fun WidgetBackgroundCard(
 
 
         Spacer(modifier = Modifier.height(8.dp))
-        Text(sy.medpro.watani.data.tr(if (currentIndex != null) {
+        Text(tr(if (currentIndex != null) {
                 "المعلم المعروض حاليًا: ${LandmarkLibrary.all[currentIndex].name}"
             } else {
                 "الخلفية الحالية: رفيق ميد برو (ورقي/ليلي حسب وضع الهاتف)"
@@ -92,8 +93,8 @@ internal fun WidgetBackgroundCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(sy.medpro.watani.data.tr("تعتيم الخلفية"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Text(sy.medpro.watani.data.tr("${dimDraft.toInt()}%"),
+            Text(tr("تعتيم الخلفية"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(tr("${dimDraft.toInt()}%"),
                 fontSize = 13.sp,
                 color = brandInk(),
                 fontWeight = FontWeight.Bold
@@ -108,7 +109,7 @@ internal fun WidgetBackgroundCard(
             valueRange = 0f..100f,
             modifier = Modifier.fillMaxWidth()
         )
-        Text(sy.medpro.watani.data.tr("تعتيم أعلى = نص أوضح فوق الصورة، وتعتيم أخف = صورة أبرز."),
+        Text(tr("تعتيم أعلى = نص أوضح فوق الصورة، وتعتيم أخف = صورة أبرز."),
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         )
@@ -182,7 +183,7 @@ private fun LandmarkGridItem(
                 )
             }
         }
-        Text(sy.medpro.watani.data.tr(landmark.name),
+        Text(tr(landmark.name),
             fontSize = 9.sp,
             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
@@ -195,7 +196,7 @@ internal fun WidgetUnitsCard(
     settings: WidgetSettings,
     onApply: (WidgetSettings) -> Unit
 ) {
-    SettingsCard(title = sy.medpro.watani.data.tr("الوحدات الظاهرة")) {
+    SettingsCard(title = tr("الوحدات الظاهرة")) {
         SwitchRow("العدّ التنازلي", settings.showCountdown) {
             onApply(settings.copy(showCountdown = it))
         }
@@ -219,19 +220,19 @@ internal fun WidgetCountdownStyleCard(
     settings: WidgetSettings,
     onApply: (WidgetSettings) -> Unit
 ) {
-    SettingsCard(title = sy.medpro.watani.data.tr("نمط العدّاد")) {
+    SettingsCard(title = tr("نمط العدّاد")) {
         RadioRow(
-            label = sy.medpro.watani.data.tr("أيام وساعة (أيام + باقي اليوم بالساعة والدقيقة والثانية)"),
+            label = tr("أيام وساعة (أيام + باقي اليوم بالساعة والدقيقة والثانية)"),
             selected = settings.countdownStyle == WidgetCountdownStyle.DAYS_AND_TIME,
             onClick = { onApply(settings.copy(countdownStyle = WidgetCountdownStyle.DAYS_AND_TIME)) }
         )
         RadioRow(
-            label = sy.medpro.watani.data.tr("أيام فقط"),
+            label = tr("أيام فقط"),
             selected = settings.countdownStyle == WidgetCountdownStyle.DAYS_ONLY,
             onClick = { onApply(settings.copy(countdownStyle = WidgetCountdownStyle.DAYS_ONLY)) }
         )
         RadioRow(
-            label = sy.medpro.watani.data.tr("رقمي كامل (إجمالي الساعات المتبقية بعدّاد واحد)"),
+            label = tr("رقمي كامل (إجمالي الساعات المتبقية بعدّاد واحد)"),
             selected = settings.countdownStyle == WidgetCountdownStyle.FULL_DIGITAL,
             onClick = { onApply(settings.copy(countdownStyle = WidgetCountdownStyle.FULL_DIGITAL)) }
         )

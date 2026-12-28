@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.features
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -179,7 +180,7 @@ private fun ScoreSpecBlock(spec: CalcSpec) {
     val remaining = (required - answered).coerceAtLeast(0)
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(sy.medpro.watani.data.tr("قيّم البنود — اختر واحدًا لكل بند:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
+        Text(tr("قيّم البنود — اختر واحدًا لكل بند:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
         // Tablet 1.2.75: on expanded windows the items sit left and
         // the live result right, instead of one ~1088 dp column.
         if (isWideWindow()) {
@@ -258,7 +259,7 @@ private fun NumericSpecBlock(spec: CalcSpec) {
     if (isWideWindow()) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(sy.medpro.watani.data.tr("جرّب بنفسك — أدخل القيم:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
+                Text(tr("جرّب بنفسك — أدخل القيم:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
                 NumericSpecInputRows(spec = spec, values = values)
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -268,7 +269,7 @@ private fun NumericSpecBlock(spec: CalcSpec) {
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(sy.medpro.watani.data.tr("جرّب بنفسك — أدخل القيم:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
+        Text(tr("جرّب بنفسك — أدخل القيم:"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 12.sp)
         NumericSpecInputRows(spec = spec, values = values)
         NumericOutcomeSurfaces(outcome = outcome, errorText = errorText)
     }
@@ -295,7 +296,7 @@ internal fun NumericBinaryInputRow(
                 FilterChip(
                     selected = selectedValue == optionValue,
                     onClick = { onSelect(optionValue) },
-                    label = { Text(sy.medpro.watani.data.tr(optionLabel), fontWeight = FontWeight.Bold) },
+                    label = { Text(tr(optionLabel), fontWeight = FontWeight.Bold) },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaroonPrimary, selectedLabelColor = Color.White)
                 )
             }
@@ -313,7 +314,7 @@ internal fun NumericTextInput(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(sy.medpro.watani.data.tr("${input.labelAr} (${input.unit})")) },
+        label = { Text(tr("${input.labelAr} (${input.unit})")) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         // Tablet 1.2.75: a single-number field never needs ~1088 dp;
         // cap it at 520 dp (the review's accepted alternative to
@@ -329,12 +330,17 @@ internal fun NumericTextInput(
 private fun NumericOutcomeSurfaces(outcome: CalcOutcome?, errorText: String?) {
         if (outcome is CalcOutcome.Value) {
             Surface(color = brandInk().copy(alpha = 0.08f), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Text(sy.medpro.watani.data.tr("النتيجة: ${outcome.text}"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(12.dp))
+                Text(
+                    tr("النتيجة: ${outcome.text}"),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(12.dp)
+                )
             }
         }
         if (errorText != null) {
             Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Text(sy.medpro.watani.data.tr(errorText),
+                Text(tr(errorText),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onErrorContainer,

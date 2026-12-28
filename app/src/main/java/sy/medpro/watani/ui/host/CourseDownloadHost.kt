@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.host
+import sy.medpro.watani.data.tr
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -31,15 +32,15 @@ internal fun CourseDownloadHost(
         AlertDialog(
             onDismissRequest = onDismissMessage,
             title = {
-                Text(sy.medpro.watani.data.tr("تحميل كل ملفات الدورات"),
+                Text(tr("تحميل كل ملفات الدورات"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp
                 )
             },
-            text = { Text(sy.medpro.watani.data.tr(downloadAllMessage), fontSize = 13.5.sp) },
+            text = { Text(tr(downloadAllMessage), fontSize = 13.5.sp) },
             confirmButton = {
                 TextButton(onClick = onDismissMessage) {
-                    Text(sy.medpro.watani.data.tr("تمام"), fontWeight = FontWeight.Bold)
+                    Text(tr("تمام"), fontWeight = FontWeight.Bold)
                 }
             }
         )

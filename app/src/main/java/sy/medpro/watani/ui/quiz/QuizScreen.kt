@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.quiz
+import sy.medpro.watani.data.tr
 import sy.medpro.watani.ui.library.libLine
 
 import androidx.activity.compose.BackHandler
@@ -158,9 +159,9 @@ private fun ShakeReportHost(
     if (confirmVisible && currentQuestion != null) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirmVisible = false },
-            title = { Text(sy.medpro.watani.data.tr("إبلاغ عن هذا السؤال؟"), fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+            title = { Text(tr("إبلاغ عن هذا السؤال؟"), fontWeight = FontWeight.Bold, fontSize = 16.sp) },
             text = {
-                Text(sy.medpro.watani.data.tr("هزّيت الموبايل — بدك تبلّغ عن السؤال الظاهر الآن؟ " +
+                Text(tr("هزّيت الموبايل — بدك تبلّغ عن السؤال الظاهر الآن؟ " +
                         "ما بينبعت شي إلا إذا أكّدت وأرسلت بنفسك."),
                     fontSize = 14.sp
                 )
@@ -168,12 +169,12 @@ private fun ShakeReportHost(
             confirmButton = {
                 androidx.compose.material3.TextButton(
                     onClick = { confirmVisible = false; reportVisible = true }
-                ) { Text(sy.medpro.watani.data.tr("إبلاغ")) }
+                ) { Text(tr("إبلاغ")) }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(
                     onClick = { confirmVisible = false }
-                ) { Text(sy.medpro.watani.data.tr("إلغاء")) }
+                ) { Text(tr("إلغاء")) }
             }
         )
     }
@@ -208,12 +209,12 @@ internal fun DawraSectionHeader(subjectName: String, count: Int) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = sy.medpro.watani.data.tr(subjectName),
+            Text(text = tr(subjectName),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = Color.White
             )
-            Text(text = sy.medpro.watani.data.tr("$count سؤال"),
+            Text(text = tr("$count سؤال"),
                 fontSize = 12.sp,
                 color = Color.White.copy(alpha = 0.95f)
             )
@@ -289,21 +290,21 @@ internal fun DawraResultsCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(sy.medpro.watani.data.tr("نتيجة الدورة حسب المادة"),
+            Text(tr("نتيجة الدورة حسب المادة"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = brandInk()
             )
             Spacer(modifier = Modifier.height(8.dp))
             if (solutionHidden) {
-                Text(sy.medpro.watani.data.tr("نتيجتك مخفية بوضع «اختبر نفسك» — طفّيه من فوق الشاشة لتشوفها."),
+                Text(tr("نتيجتك مخفية بوضع «اختبر نفسك» — طفّيه من فوق الشاشة لتشوفها."),
                     fontSize = 13.sp,
                     color = brandInk()
                 )
             } else {
             DawraResultRows(rows)
             Spacer(modifier = Modifier.height(8.dp))
-            Text(sy.medpro.watani.data.tr("المجموع: $totalCorrect صحيحة من $totalAnswered مُجابة"),
+            Text(tr("المجموع: $totalCorrect صحيحة من $totalAnswered مُجابة"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
                 color = brandInk()
@@ -343,7 +344,7 @@ internal fun ExplanationTabChip(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = sy.medpro.watani.data.tr(text),
+            Text(text = tr(text),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (selected) Color.White else brandInk()
@@ -518,14 +519,14 @@ internal fun UworldEnrichmentBlock(enrichment: UworldEnrichDto) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    Text(text = sy.medpro.watani.data.tr("إحصائيات المجاوبين"),
+                    Text(text = tr("إحصائيات المجاوبين"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = brandInk()
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     val pct = s.percentCorrect
-                    Text(text = sy.medpro.watani.data.tr("أجاب عن هذا السؤال ${s.peopleTaken} طالبًا" +
+                    Text(text = tr("أجاب عن هذا السؤال ${s.peopleTaken} طالبًا" +
                             (if (pct != null) " — أجاب صحيحًا $pct٪ منهم" else "")),
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurface
@@ -537,7 +538,7 @@ internal fun UworldEnrichmentBlock(enrichment: UworldEnrichDto) {
                             "hard" -> "صعب"
                             else -> diff
                         }
-                        Text(text = sy.medpro.watani.data.tr("الصعوبة: $label"),
+                        Text(text = tr("الصعوبة: $label"),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )

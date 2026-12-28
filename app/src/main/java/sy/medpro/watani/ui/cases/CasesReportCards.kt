@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.cases
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.BorderStroke
@@ -54,7 +55,7 @@ internal fun CaseLegacyReportCard(state: CasePlayerState, stats: CaseReportStats
                     color = GoldAccent,
                     shape = MaterialTheme.shapes.small
                 ) {
-                    Text(text = sy.medpro.watani.data.tr("+${caseItem.xpReward ?: DEFAULT_COMPLETION_XP} XP"),
+                    Text(text = tr("+${caseItem.xpReward ?: DEFAULT_COMPLETION_XP} XP"),
                         color = MaroonDeep,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
@@ -145,7 +146,7 @@ internal fun CaseLearningPointsCard(state: CasePlayerState) {
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 caseItem.learningPoints.forEach { lp ->
-                    Text(sy.medpro.watani.data.tr("• $lp"), fontSize = 13.sp, modifier = Modifier.padding(vertical = 2.dp))
+                    Text(tr("• $lp"), fontSize = 13.sp, modifier = Modifier.padding(vertical = 2.dp))
                 }
             }
         }
@@ -199,7 +200,7 @@ internal fun CaseExplanationCard(state: CasePlayerState) {
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 caseItem.learningPoints.forEach { lp ->
-                    Text(sy.medpro.watani.data.tr("• $lp"), fontSize = 13.sp, modifier = Modifier.padding(vertical = 2.dp))
+                    Text(tr("• $lp"), fontSize = 13.sp, modifier = Modifier.padding(vertical = 2.dp))
                 }
             }
         }

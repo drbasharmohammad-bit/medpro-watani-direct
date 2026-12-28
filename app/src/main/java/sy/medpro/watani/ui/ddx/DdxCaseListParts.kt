@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.ddx
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +48,7 @@ internal fun DdxSystemFilterRow(
         FilterChip(
             selected = filters.systemFilter == null,
             onClick = { callbacks.onSystemFilterChange(null) },
-            label = { Text(sy.medpro.watani.data.tr("كل الأجهزة")) }
+            label = { Text(tr("كل الأجهزة")) }
         )
         systems.forEach { system ->
             FilterChip(
@@ -74,12 +75,12 @@ internal fun DdxDifficultyFilterRow(
         // 1.2.89: WrapChip لا FilterChip — الارتفاع الثابت قصّ
         // «متقدّم» على جهاز المالك رغم FlowRow (انظر WrapChip).
         sy.medpro.watani.ui.WrapChip(
-            label = sy.medpro.watani.data.tr("كل المستويات"),
+            label = tr("كل المستويات"),
             selected = filters.difficultyFilter == null,
             onClick = { callbacks.onDifficultyFilterChange(null) }
         )
         sy.medpro.watani.ui.WrapChip(
-            label = sy.medpro.watani.data.tr("أساسي"),
+            label = tr("أساسي"),
             selected = filters.difficultyFilter == "core",
             onClick = {
                 callbacks.onDifficultyFilterChange(
@@ -88,7 +89,7 @@ internal fun DdxDifficultyFilterRow(
             }
         )
         sy.medpro.watani.ui.WrapChip(
-            label = sy.medpro.watani.data.tr("متقدّم"),
+            label = tr("متقدّم"),
             selected = filters.difficultyFilter == "advanced",
             onClick = {
                 callbacks.onDifficultyFilterChange(
@@ -123,7 +124,7 @@ internal fun DdxCaseCardMetaRows(c: DdxCaseDto) {
             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         )
         Spacer(modifier = Modifier.width(4.dp))
-        Text(sy.medpro.watani.data.tr("${ddxDifficultyLabel(c.difficulty)} • ≈ ${c.estimatedMinutes ?: 0} دقيقة"),
+        Text(tr("${ddxDifficultyLabel(c.difficulty)} • ≈ ${c.estimatedMinutes ?: 0} دقيقة"),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         )
@@ -143,7 +144,7 @@ internal fun DdxCaseRecordRow(record: DdxAttemptRecord?) {
                 tint = brandInk()
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text(sy.medpro.watani.data.tr(if (record.total != null) {
+            Text(tr(if (record.total != null) {
                     "المحاولة الأولى محفوظة (الدرجة: ${record.total}/100) — إعادة اللعب تدريب"
                 } else {
                     "المحاولة الأولى محفوظة (أ1: ${record.a1Points}/30) — إعادة اللعب تدريب"

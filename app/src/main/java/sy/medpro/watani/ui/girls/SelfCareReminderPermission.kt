@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.girls
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import android.content.Intent
@@ -72,7 +73,7 @@ fun openAppNotificationSettings(context: Context) {
 @Composable
 internal fun SelfCarePermissionBlockedNote(message: String) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    Text(text = sy.medpro.watani.data.tr(message),
+    Text(text = tr(message),
         fontSize = 13.sp,
         color = MaterialTheme.colorScheme.error
     )
@@ -82,6 +83,6 @@ internal fun SelfCarePermissionBlockedNote(message: String) {
         modifier = Modifier.fillMaxWidth().height(48.dp),
         shape = MaterialTheme.shapes.medium
     ) {
-        Text(sy.medpro.watani.data.tr("فتح إعدادات الإشعارات"), fontSize = 14.sp)
+        Text(tr("فتح إعدادات الإشعارات"), fontSize = 14.sp)
     }
 }

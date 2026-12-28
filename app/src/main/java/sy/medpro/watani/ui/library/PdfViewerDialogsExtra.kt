@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 import androidx.compose.ui.graphics.Color
 
@@ -66,7 +67,7 @@ internal fun PdfReaderScope.PdfNoteEditorDialog() {
     if (th != null) {
         AlertDialog(
             onDismissRequest = { editingNoteHighlight = null },
-            title = { Text(sy.medpro.watani.data.tr("ملاحظة على التظليل")) },
+            title = { Text(tr("ملاحظة على التظليل")) },
             text = {
                 Column(
                     Modifier.imePadding().heightIn(max = 430.dp)
@@ -80,7 +81,7 @@ internal fun PdfReaderScope.PdfNoteEditorDialog() {
                     TextField(
                         value = highlightNoteDraft,
                         onValueChange = { highlightNoteDraft = it },
-                        placeholder = { Text(sy.medpro.watani.data.tr("اكتب ملاحظتك…")) },
+                        placeholder = { Text(tr("اكتب ملاحظتك…")) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -97,10 +98,10 @@ internal fun PdfReaderScope.PdfNoteEditorDialog() {
                         saveTextHighlights()
                     }
                     editingNoteHighlight = null
-                }) { Text(sy.medpro.watani.data.tr("حفظ")) }
+                }) { Text(tr("حفظ")) }
             },
             dismissButton = {
-                TextButton(onClick = { editingNoteHighlight = null }) { Text(sy.medpro.watani.data.tr("إلغاء")) }
+                TextButton(onClick = { editingNoteHighlight = null }) { Text(tr("إلغاء")) }
             }
         )
     }
@@ -119,7 +120,7 @@ internal fun PdfReaderScope.PdfPasswordDialog() {
     if (showPasswordDialog) {
         AlertDialog(
             onDismissRequest = { onBack() },
-            title = { Text(sy.medpro.watani.data.tr("هذا الكتاب مقفل بكلمة مرور")) },
+            title = { Text(tr("هذا الكتاب مقفل بكلمة مرور")) },
             text = {
                 Column(
                     Modifier.imePadding().heightIn(max = 430.dp)
@@ -127,7 +128,7 @@ internal fun PdfReaderScope.PdfPasswordDialog() {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (passwordError) {
-                        Text(sy.medpro.watani.data.tr("كلمة المرور غير صحيحة — جرّب مرة أخرى"),
+                        Text(tr("كلمة المرور غير صحيحة — جرّب مرة أخرى"),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -136,7 +137,7 @@ internal fun PdfReaderScope.PdfPasswordDialog() {
                         value = passwordInput,
                         onValueChange = { passwordInput = it },
                         singleLine = true,
-                        placeholder = { Text(sy.medpro.watani.data.tr("كلمة المرور")) },
+                        placeholder = { Text(tr("كلمة المرور")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -150,10 +151,10 @@ internal fun PdfReaderScope.PdfPasswordDialog() {
                         passwordAttempt++
                     },
                     enabled = passwordInput.isNotBlank()
-                ) { Text(sy.medpro.watani.data.tr("فتح الكتاب")) }
+                ) { Text(tr("فتح الكتاب")) }
             },
             dismissButton = {
-                TextButton(onClick = { onBack() }) { Text(sy.medpro.watani.data.tr("رجوع")) }
+                TextButton(onClick = { onBack() }) { Text(tr("رجوع")) }
             }
         )
     }
@@ -170,7 +171,7 @@ internal fun PdfReaderScope.PdfThumbnailGridDialog() {
     if (showThumbGrid) {
         AlertDialog(
             onDismissRequest = { showThumbGrid = false },
-            title = { Text(sy.medpro.watani.data.tr("صفحات الكتاب")) },
+            title = { Text(tr("صفحات الكتاب")) },
             text = {
                 androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                     columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(THUMBNAIL_GRID_COLUMNS),
@@ -192,7 +193,7 @@ internal fun PdfReaderScope.PdfThumbnailGridDialog() {
                                     .fillMaxWidth()
                                     .height(120.dp)
                             )
-                            Text(sy.medpro.watani.data.tr("${page + 1}"),
+                            Text(tr("${page + 1}"),
                                 fontSize = 11.sp,
                                 color = if (page == currentPage) brandInk() else androidx.compose.ui.graphics.Color.Gray
                             )
@@ -201,7 +202,7 @@ internal fun PdfReaderScope.PdfThumbnailGridDialog() {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showThumbGrid = false }) { Text(sy.medpro.watani.data.tr("إغلاق")) }
+                TextButton(onClick = { showThumbGrid = false }) { Text(tr("إغلاق")) }
             }
         )
     }
@@ -220,7 +221,7 @@ internal fun PdfReaderScope.PdfNamedBookmarkDialog() {
         var colorDraft by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(HighlightColor.YELLOW) }
         AlertDialog(
             onDismissRequest = { showNamedBookmarkDialog = false },
-            title = { Text(sy.medpro.watani.data.tr("إشارة مسماة — صفحة ${currentPage + 1}")) },
+            title = { Text(tr("إشارة مسماة — صفحة ${currentPage + 1}")) },
             text = {
                 Column(
                     Modifier.imePadding().heightIn(max = 430.dp)
@@ -231,14 +232,14 @@ internal fun PdfReaderScope.PdfNamedBookmarkDialog() {
                         value = titleDraft,
                         onValueChange = { titleDraft = it },
                         singleLine = true,
-                        placeholder = { Text(sy.medpro.watani.data.tr("عنوان الإشارة…")) },
+                        placeholder = { Text(tr("عنوان الإشارة…")) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     TextField(
                         value = folderDraft,
                         onValueChange = { folderDraft = it },
                         singleLine = true,
-                        placeholder = { Text(sy.medpro.watani.data.tr("المجلد (اختياري — افتراضياً «عام»)")) },
+                        placeholder = { Text(tr("المجلد (اختياري — افتراضياً «عام»)")) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     PdfNamedBookmarkColorRow(colorDraft) { colorDraft = it }
@@ -254,10 +255,10 @@ internal fun PdfReaderScope.PdfNamedBookmarkDialog() {
                     )
                     saveNamedBookmarks()
                     showNamedBookmarkDialog = false
-                }) { Text(sy.medpro.watani.data.tr("حفظ الإشارة")) }
+                }) { Text(tr("حفظ الإشارة")) }
             },
             dismissButton = {
-                TextButton(onClick = { showNamedBookmarkDialog = false }) { Text(sy.medpro.watani.data.tr("إلغاء")) }
+                TextButton(onClick = { showNamedBookmarkDialog = false }) { Text(tr("إلغاء")) }
             }
         )
     }
@@ -290,7 +291,7 @@ internal fun PdfNamedBookmarkColorRow(
                         )
                         .clickable { onSelect(key) }
                 )
-                Text(sy.medpro.watani.data.tr(label), fontSize = 9.sp)
+                Text(tr(label), fontSize = 9.sp)
             }
         }
     }
@@ -315,24 +316,24 @@ internal fun PdfReaderScope.PdfFlashcardDialogText(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-        Text(sy.medpro.watani.data.tr("الوجه — سؤال أو مصطلح:"), fontSize = 12.sp, color = brandInk())
+        Text(tr("الوجه — سؤال أو مصطلح:"), fontSize = 12.sp, color = brandInk())
         TextField(
             value = flashcardFront,
             onValueChange = { flashcardFront = it },
-            placeholder = { Text(sy.medpro.watani.data.tr("اكتب سؤالاً أو مصطلحاً…")) },
+            placeholder = { Text(tr("اكتب سؤالاً أو مصطلحاً…")) },
             modifier = Modifier.fillMaxWidth()
         )
         TextButton(onClick = onSwap, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(sy.medpro.watani.data.tr("⇄ تبديل الوجه والظهر"))
+            Text(tr("⇄ تبديل الوجه والظهر"))
         }
-        Text(sy.medpro.watani.data.tr("الظهر — قابل للتعديل قبل الحفظ:"), fontSize = 12.sp, color = brandInk())
+        Text(tr("الظهر — قابل للتعديل قبل الحفظ:"), fontSize = 12.sp, color = brandInk())
         TextField(
             value = back,
             onValueChange = onBackChange,
-            placeholder = { Text(sy.medpro.watani.data.tr("الجواب بصياغة نظيفة…")) },
+            placeholder = { Text(tr("الجواب بصياغة نظيفة…")) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)
         )
-        Text(sy.medpro.watani.data.tr("المادة:"), fontSize = 12.sp, color = brandInk())
+        Text(tr("المادة:"), fontSize = 12.sp, color = brandInk())
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -353,7 +354,7 @@ internal fun PdfReaderScope.PdfFlashcardDialogText(
                 )
             }
         }
-        Text(sy.medpro.watani.data.tr("$title — صفحة ${th.page + 1} • تظهر في «بطاقاتي» وتُراجع بنفس جدولة FSRS"),
+        Text(tr("$title — صفحة ${th.page + 1} • تظهر في «بطاقاتي» وتُراجع بنفس جدولة FSRS"),
             fontSize = 11.sp, color = brandInk()
         )
     }
@@ -376,18 +377,18 @@ internal fun PdfReaderScope.PdfSelectionMenuActions(th: TextHighlightDto) {
             ).show()
             showSelectionMenu = false
             pendingSelectionHighlight = null
-        }) { Text(sy.medpro.watani.data.tr("نسخ")) }
+        }) { Text(tr("نسخ")) }
         TextButton(onClick = {
             shareText(context, th.text, "مشاركة النص")
             showSelectionMenu = false
             pendingSelectionHighlight = null
-        }) { Text(sy.medpro.watani.data.tr("مشاركة")) }
+        }) { Text(tr("مشاركة")) }
         TextButton(onClick = {
             editingNoteHighlight = th
             highlightNoteDraft = th.note.orEmpty()
             showSelectionMenu = false
             pendingSelectionHighlight = null
-        }) { Text(sy.medpro.watani.data.tr("أضف ملاحظة")) }
+        }) { Text(tr("أضف ملاحظة")) }
         TextButton(onClick = {
             pendingFlashcardHighlight = th
             flashcardFront = th.text
@@ -395,7 +396,7 @@ internal fun PdfReaderScope.PdfSelectionMenuActions(th: TextHighlightDto) {
             showSelectionMenu = false
             pendingSelectionHighlight = null
             showFlashcardDialog = true
-        }) { Text(sy.medpro.watani.data.tr("بطاقة FSRS")) }
+        }) { Text(tr("بطاقة FSRS")) }
     }
 }
 
@@ -421,7 +422,7 @@ internal fun PdfReaderScope.PdfTextHighlightRow(th: TextHighlightDto) {
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
         if (!th.note.isNullOrBlank()) {
-            Text(sy.medpro.watani.data.tr("ملاحظة: ${th.note}"),
+            Text(tr("ملاحظة: ${th.note}"),
                 fontSize = 12.sp,
                 color = brandInk()
             )
@@ -438,7 +439,7 @@ internal fun PdfReaderScope.PdfTextHighlightRow(th: TextHighlightDto) {
                 showFlashcardDialog = true
             }
         ) {
-            Text(sy.medpro.watani.data.tr("بطاقة FSRS"), fontSize = 12.sp)
+            Text(tr("بطاقة FSRS"), fontSize = 12.sp)
         }
     }
 }
@@ -460,7 +461,7 @@ Row(
                 androidx.compose.foundation.shape.CircleShape
             )
     )
-    Text(sy.medpro.watani.data.tr("الصفحة ${th.page + 1} • ${HighlightColor.label(th.color)}"),
+    Text(tr("الصفحة ${th.page + 1} • ${HighlightColor.label(th.color)}"),
         fontSize = 11.sp, color = brandInk(),
         modifier = Modifier.weight(1f)
     )

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.clinical
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -79,15 +80,15 @@ private fun ParklandCard(patientWeightKg: Float, burnTbsaPercent: Float, onWeigh
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = sy.medpro.watani.data.tr("1. معادلة باركلاند لإنعاش الحروق (Parkland Burn Resuscitation - ATLS)"),
+            Text(text = tr("1. معادلة باركلاند لإنعاش الحروق (Parkland Burn Resuscitation - ATLS)"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = brandInk()
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(sy.medpro.watani.data.tr("وزن المريض:"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Text(sy.medpro.watani.data.tr("${patientWeightKg.toInt()} كغ"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
+                Text(tr("وزن المريض:"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(tr("${patientWeightKg.toInt()} كغ"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
             }
             Slider(
                 value = patientWeightKg,
@@ -97,8 +98,8 @@ private fun ParklandCard(patientWeightKg: Float, burnTbsaPercent: Float, onWeigh
             )
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(sy.medpro.watani.data.tr("نسبة مساحة الحرق (TBSA % للدرجة 2 و 3):"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Text(sy.medpro.watani.data.tr("${burnTbsaPercent.toInt()}%"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = errorInk())
+                Text(tr("نسبة مساحة الحرق (TBSA % للدرجة 2 و 3):"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(tr("${burnTbsaPercent.toInt()}%"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = errorInk())
             }
             Slider(
                 value = burnTbsaPercent,
@@ -121,15 +122,15 @@ private fun FreeWaterDeficitCard(measuredSerumNa: Float, freeWaterDeficitL: Floa
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(text = sy.medpro.watani.data.tr("2. حاسبة عجز الماء الحر في فرط صوديوم الدم (Free Water Deficit)"),
+                Text(text = tr("2. حاسبة عجز الماء الحر في فرط صوديوم الدم (Free Water Deficit)"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     color = brandInk()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(sy.medpro.watani.data.tr("صوديوم المصل الحالي (Na+):"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text(sy.medpro.watani.data.tr("${measuredSerumNa.toInt()} mEq/L"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = brandInk())
+                    Text(tr("صوديوم المصل الحالي (Na+):"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("${measuredSerumNa.toInt()} mEq/L"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = brandInk())
                 }
                 Slider(
                     value = measuredSerumNa,
@@ -150,7 +151,7 @@ private fun FreeWaterDeficitCard(measuredSerumNa: Float, freeWaterDeficitL: Floa
                             fontSize = 14.sp,
                             color = brandInk()
                         )
-                        Text(text = sy.medpro.watani.data.tr("• قاعدة الأمان الذهبية (Harrison's): لا يجوز خفض أو رفع صوديوم المصل بأكثر من " +
+                        Text(text = tr("• قاعدة الأمان الذهبية (Harrison's): لا يجوز خفض أو رفع صوديوم المصل بأكثر من " +
                                     "8–10 mEq/L خلال 24 ساعة لتجنب الوذمة الدماغية (في فرط الصوديوم) أو انحلال " +
                                     "النخاعين الجسري المركزي ODS (في نقص الصوديوم)."),
                             fontSize = 12.sp,
@@ -171,20 +172,20 @@ private fun ParklandResultSurface(totalParklandMl: Float, first8HoursMl: Float, 
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(text = sy.medpro.watani.data.tr("إجمالي رينجر لاكتات (Ringer's Lactate) لأول 24 ساعة: ${totalParklandMl.toInt()} mL"),
+                    Text(text = tr("إجمالي رينجر لاكتات (Ringer's Lactate) لأول 24 ساعة: ${totalParklandMl.toInt()} mL"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = brandInk()
                     )
-                    Text(text = sy.medpro.watani.data.tr("• أول 8 ساعات (من لحظة حدوث الحرق): ${first8HoursMl.toInt()} mL بمعدل ${first8HoursRate.toInt()} mL/hr"),
+                    Text(text = tr("• أول 8 ساعات (من لحظة حدوث الحرق): ${first8HoursMl.toInt()} mL بمعدل ${first8HoursRate.toInt()} mL/hr"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Text(text = sy.medpro.watani.data.tr("• الـ 16 ساعة التالية: ${first8HoursMl.toInt()} mL بمعدل ${next16HoursRate.toInt()} mL/hr"),
+                    Text(text = tr("• الـ 16 ساعة التالية: ${first8HoursMl.toInt()} mL بمعدل ${next16HoursRate.toInt()} mL/hr"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Text(text = sy.medpro.watani.data.tr("ملاحظة ATLS: المعيار الأهم لكفاية الإنعاش هو الصبيب البولي (0.5 mL/kg/hr عند البالغ و 1 mL/kg/hr عند الطفل)."),
+                    Text(text = tr("ملاحظة ATLS: المعيار الأهم لكفاية الإنعاش هو الصبيب البولي (0.5 mL/kg/hr عند البالغ و 1 mL/kg/hr عند الطفل)."),
                         fontSize = 11.sp,
                         color = successInk(),
                         fontWeight = FontWeight.Bold

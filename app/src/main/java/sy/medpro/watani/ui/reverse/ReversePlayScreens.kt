@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.reverse
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -80,7 +81,7 @@ internal fun BuildPlay(
                 },
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-            ) { Text(sy.medpro.watani.data.tr("إنهاء الجولة وعرض النتيجة"), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+            ) { Text(tr("إنهاء الجولة وعرض النتيجة"), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         } else {
             val scored = result!!
             if (scored.missedDiscriminating.isNotEmpty()) {
@@ -178,7 +179,7 @@ internal fun IntruderPlay(
                 enabled = picked != null,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-            ) { Text(sy.medpro.watani.data.tr("تأكيد الاختيار"), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+            ) { Text(tr("تأكيد الاختيار"), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         } else {
             ResultCard(score, intruderMaxScore(), if (score > 0) "أصبت الدخيل 🎯" else "فاتك الدخيل — راجع الشروح", round)
             RoundEndButtons(onExit, onReplay)
@@ -259,7 +260,7 @@ internal fun CompletePlay(
                 enabled = picked != null,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-            ) { Text(sy.medpro.watani.data.tr("تأكيد الاختيار"), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+            ) { Text(tr("تأكيد الاختيار"), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         } else {
             val rating = when (score) {
                 COMPLETE_KEY_POINTS -> "أمسكت السمة الحاسمة 🎯"

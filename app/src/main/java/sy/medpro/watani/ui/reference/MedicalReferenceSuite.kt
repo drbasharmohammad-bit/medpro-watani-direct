@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.reference
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import com.squareup.moshi.JsonClass
@@ -141,7 +142,7 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
     }
 
     DrawerScreenScaffold(
-        title = sy.medpro.watani.data.tr("خوارزميات التدبير السريري"),
+        title = tr("خوارزميات التدبير السريري"),
         onBack = {
             when {
                 selectedAlgorithm != null -> selectedAlgorithm = null
@@ -153,7 +154,7 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
         if (algorithms.isEmpty()) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)
-            ) { Text(sy.medpro.watani.data.tr("لا محتوى متاحاً حالياً.")) }
+            ) { Text(tr("لا محتوى متاحاً حالياً.")) }
             return@DrawerScreenScaffold
         }
         // Tablet: grouped specialty list (360 dp) + detail pane.
@@ -218,7 +219,7 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
                 }
                 else -> {
                     item {
-                        Text(sy.medpro.watani.data.tr("اختر الاختصاص"), fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                        Text(tr("اختر الاختصاص"), fontWeight = FontWeight.Bold, fontSize = 18.sp,
                             color = brandInk(), modifier = Modifier.padding(bottom = 4.dp)
                         )
                     }
@@ -245,7 +246,7 @@ fun ClinicalAlgorithmsScreen(onBack: () -> Unit) {
                                     color = goldInk().copy(alpha = 0.14f),
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
-                                    Text(sy.medpro.watani.data.tr("$count خوارزمية"), fontSize = 12.sp,
+                                    Text(tr("$count خوارزمية"), fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold, color = goldInk(),
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
@@ -298,9 +299,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.algorithmDetailItems(
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(currentAlgorithm.specialty, color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(sy.medpro.watani.data.tr(currentAlgorithm.title), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(tr(currentAlgorithm.title), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(sy.medpro.watani.data.tr("التقييم الأولي الفوري: ${currentAlgorithm.initialAssessment}"), color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
+                        Text(tr("التقييم الأولي الفوري: ${currentAlgorithm.initialAssessment}"), color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
                     }
                 }
             }
@@ -331,10 +332,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.algorithmDetailItems(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text(sy.medpro.watani.data.tr("الرايات الحمراء والتحذيرات السريرية الحاسمة (Red Flags):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = errorInk())
+                        Text(tr("الرايات الحمراء والتحذيرات السريرية الحاسمة (Red Flags):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = errorInk())
                         Spacer(modifier = Modifier.height(6.dp))
                         currentAlgorithm.redFlags.forEach { flag ->
-                            Text(sy.medpro.watani.data.tr("• $flag"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk())
+                            Text(tr("• $flag"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = brandInk())
                             Spacer(modifier = Modifier.height(4.dp))
                         }
                     }
@@ -354,7 +355,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.algorithmDdxCard(curr
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(sy.medpro.watani.data.tr("جدول التشخيص التفريقي السريري المعتمد:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                Text(tr("جدول التشخيص التفريقي السريري المعتمد:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 Spacer(modifier = Modifier.height(8.dp))
                 currentAlgorithm.ddxComparison.forEach { (cond, hallmark, action) ->
                     Surface(
@@ -366,8 +367,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.algorithmDdxCard(curr
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
                             Text(cond, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
-                            Text(sy.medpro.watani.data.tr("العلامة المميزة: $hallmark"), fontSize = 12.sp)
-                            Text(sy.medpro.watani.data.tr("الاستقصاء/التدبير الحاسم: $action"), fontSize = 12.sp, color = successInk(), fontWeight = FontWeight.SemiBold)
+                            Text(tr("العلامة المميزة: $hallmark"), fontSize = 12.sp)
+                            Text(tr("الاستقصاء/التدبير الحاسم: $action"), fontSize = 12.sp, color = successInk(), fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -389,7 +390,7 @@ fun FirstLineDrugsScreen(onBack: () -> Unit) {
     // the algorithms screen above.
     if (drugs.isEmpty()) {
         DrawerScreenScaffold(
-            title = sy.medpro.watani.data.tr("دليل الخطوط العلاجية الأولى والأدوية الأساسية (DOC)"),
+            title = tr("دليل الخطوط العلاجية الأولى والأدوية الأساسية (DOC)"),
             onBack = onBack
         ) { padding ->
             Column(
@@ -398,13 +399,13 @@ fun FirstLineDrugsScreen(onBack: () -> Unit) {
                     .padding(padding)
                     .padding(16.dp)
             ) {
-                Text(sy.medpro.watani.data.tr("لا محتوى متاحاً حالياً."))
+                Text(tr("لا محتوى متاحاً حالياً."))
             }
         }
         return
     }
     DrawerScreenScaffold(
-        title = sy.medpro.watani.data.tr("دليل الخطوط العلاجية الأولى والأدوية الأساسية (DOC)"),
+        title = tr("دليل الخطوط العلاجية الأولى والأدوية الأساسية (DOC)"),
         onBack = onBack
     ) { padding ->
         LazyColumn(
@@ -467,17 +468,17 @@ private fun FirstLineDrugCard(drug: FirstLineDrugModel) {
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
-                                Text(sy.medpro.watani.data.tr("خط العلاج الأول (Drug of Choice):"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = successInk())
+                                Text(tr("خط العلاج الأول (Drug of Choice):"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = successInk())
                                 Text(drug.firstLineDrug, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Text(drug.mechanismOrDose, fontSize = 12.sp)
                             }
                         }
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(sy.medpro.watani.data.tr("• البديل / الحالات الخاصة: ${drug.alternativeOrAllergy}"), fontSize = 12.sp)
+                        Text(tr("• البديل / الحالات الخاصة: ${drug.alternativeOrAllergy}"), fontSize = 12.sp)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(sy.medpro.watani.data.tr("• تحذير ومضاد استطباب: ${drug.pregnancyOrContraindication}"), fontSize = 12.sp, color = errorInk(), fontWeight = FontWeight.SemiBold)
+                        Text(tr("• تحذير ومضاد استطباب: ${drug.pregnancyOrContraindication}"), fontSize = 12.sp, color = errorInk(), fontWeight = FontWeight.SemiBold)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(sy.medpro.watani.data.tr("المرجع: ${drug.sourceRef}"), fontSize = 11.sp, color = goldInk())
+                        Text(tr("المرجع: ${drug.sourceRef}"), fontSize = 11.sp, color = goldInk())
                     }
                 }
 }
@@ -500,7 +501,7 @@ fun QuickMedicalReferenceModal(onDismiss: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Science, contentDescription = null, tint = brandInk())
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(sy.medpro.watani.data.tr("القيم المخبرية المرجعية المعتمدة"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+                Text(tr("القيم المخبرية المرجعية المعتمدة"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             }
         },
         text = {
@@ -519,10 +520,10 @@ fun QuickMedicalReferenceModal(onDismiss: () -> Unit) {
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(sy.medpro.watani.data.tr(lab.analyteName), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
+                                Text(tr(lab.analyteName), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                                 Text(lab.category, fontSize = 10.sp, color = goldInk(), fontWeight = FontWeight.Bold)
                             }
-                            Text(sy.medpro.watani.data.tr("المجال الطبيعي: ${lab.normalRange}"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(tr("المجال الطبيعي: ${lab.normalRange}"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             Text(lab.criticalClinicalNote, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f))
                         }
                     }
@@ -534,7 +535,7 @@ fun QuickMedicalReferenceModal(onDismiss: () -> Unit) {
                 onClick = onDismiss,
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
             ) {
-                Text(sy.medpro.watani.data.tr("إغلاق"))
+                Text(tr("إغلاق"))
             }
         }
     )

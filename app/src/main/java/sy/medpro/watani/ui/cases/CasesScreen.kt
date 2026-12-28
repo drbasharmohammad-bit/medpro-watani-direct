@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.cases
+import sy.medpro.watani.data.tr
 
 import sy.medpro.watani.data.OfflineStudyVault
 
@@ -136,7 +137,7 @@ fun CasesScreen(cases: List<ClinicalCaseDto>, onCaseClick: (ClinicalCaseDto) -> 
 
     // Top-level tab screen: no back destination, so no back arrow
     // (null hides it in SlimSubBar instead of a dead tap).
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("المريض الافتراضي والحالات السريرية (${cases.size} حالة)"), onBack = null) { padding ->
+    DrawerScreenScaffold(title = tr("المريض الافتراضي والحالات السريرية (${cases.size} حالة)"), onBack = null) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -336,7 +337,7 @@ private fun GermanNarrationSection(
         controller != null -> CaseNarrationPlayer(
             theme = appToolTheme(),
             controller = controller,
-            title = sy.medpro.watani.data.tr("Fall anhören (Deutsch)"),
+            title = tr("Fall anhören (Deutsch)"),
             transcript = transcript,
             transcriptTitle = "Falltext (Deutsch)",
             showTranscript = showText,
@@ -349,7 +350,7 @@ private fun GermanNarrationSection(
         // tiny loading line, never a sudden pop-in.
         else -> NarrationPlayerPlaceholder(
             theme = appToolTheme(),
-            title = sy.medpro.watani.data.tr("Fall anhören (Deutsch)"),
+            title = tr("Fall anhören (Deutsch)"),
             section = sy.medpro.watani.data.AudioSection.GERMAN,
             failed = failed && !loading,
             onRetry = onRetry

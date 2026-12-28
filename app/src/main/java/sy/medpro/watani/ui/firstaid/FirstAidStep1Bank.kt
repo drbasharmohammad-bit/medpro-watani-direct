@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.firstaid
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,8 +47,8 @@ fun FaStep1BankHome(
 ) {
     Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
         FaScreenHeader(
-            title = sy.medpro.watani.data.tr("بنك الأسئلة الأصلي — Step 1"),
-            subtitle = sy.medpro.watani.data.tr("${index?.total ?: 0} سؤالًا — بنوك مستقلة حسب المواد، والتدريب المرتبط بالوحدات من داخل كل وحدة"),
+            title = tr("بنك الأسئلة الأصلي — Step 1"),
+            subtitle = tr("${index?.total ?: 0} سؤالًا — بنوك مستقلة حسب المواد، والتدريب المرتبط بالوحدات من داخل كل وحدة"),
             onBack = onBack
         )
         FaBankLangToggle(langAr = langAr, onToggleLang = onToggleLang)
@@ -71,7 +72,7 @@ fun FaStep1BankHome(
                             fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                             fontSize = 14.5.sp, color = faHeading()
                         )
-                        Text(sy.medpro.watani.data.tr("${meta.count ?: 0} سؤالًا"),
+                        Text(tr("${meta.count ?: 0} سؤالًا"),
                             fontFamily = NotoSansArabicFontFamily,
                             fontSize = 11.8.sp, color = faMuted()
                         )
@@ -100,7 +101,7 @@ private fun FaBankLangToggle(langAr: Boolean, onToggleLang: (Boolean) -> Unit) {
                     .clickable { onToggleLang(ar) }
                     .padding(horizontal = 14.dp, vertical = 7.dp)
             ) {
-                Text(sy.medpro.watani.data.tr(label),
+                Text(tr(label),
                     fontFamily = NotoSansArabicFontFamily,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                     fontSize = 12.5.sp,

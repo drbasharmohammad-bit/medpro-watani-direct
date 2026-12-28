@@ -1,5 +1,6 @@
 @file:Suppress("TooManyFunctions") // 1.2.78: وحدة الترويسة والإحصاءات المتماسكة (11 دالة صغيرة مقصودة) بعد قسمة C1.
 package sy.medpro.watani.ui.drawer
+import sy.medpro.watani.data.tr
 
 // 1.2.78 — رأس الملف الشخصي وبطاقة الإحصاءات وشريط الدقة،
 // منقولة من DrawerProfileParts.kt (بوابة C1: سقف 800 سطر
@@ -123,7 +124,7 @@ internal fun ProfileHeroSection(
             ) {
                 ProfileHeroAvatar(userName = userName)
                 Spacer(modifier = Modifier.height(14.dp))
-                Text(sy.medpro.watani.data.tr(userName), fontWeight = FontWeight.Black, fontSize = 25.sp, color = Color.White)
+                Text(tr(userName), fontWeight = FontWeight.Black, fontSize = 25.sp, color = Color.White)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     email,
@@ -195,21 +196,21 @@ private fun ProfileStatsCard(
         ) {
             ProfileStatCell(
                 value = "${totalCorrect * XP_PER_CORRECT_ANSWER}",
-                label = sy.medpro.watani.data.tr("نقطة"),
+                label = tr("نقطة"),
                 gold = true,
                 modifier = Modifier.weight(1f)
             )
             ProfileStatDivider()
             ProfileStatCell(
                 value = "$totalAnswered",
-                label = sy.medpro.watani.data.tr("سؤال مجاب"),
+                label = tr("سؤال مجاب"),
                 gold = false,
                 modifier = Modifier.weight(1f)
             )
             ProfileStatDivider()
             ProfileStatCell(
                 value = "$totalCorrect",
-                label = sy.medpro.watani.data.tr("إجابة صحيحة"),
+                label = tr("إجابة صحيحة"),
                 gold = false,
                 modifier = Modifier.weight(1f)
             )
@@ -226,7 +227,7 @@ private fun ProfileStatCell(value: String, label: String, gold: Boolean, modifie
             fontWeight = FontWeight.Black,
             color = if (gold) goldInk() else deepInk()
         )
-        Text(sy.medpro.watani.data.tr(label),
+        Text(tr(label),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -261,12 +262,12 @@ private fun ProfileAccuracyBar(totalAnswered: Int, totalCorrect: Int) {
         }
         Spacer(modifier = Modifier.height(6.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(sy.medpro.watani.data.tr("دقة الإجابة"),
+            Text(tr("دقة الإجابة"),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Text(sy.medpro.watani.data.tr("$percent%"),
+            Text(tr("$percent%"),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.newtools
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import androidx.compose.foundation.layout.Column
@@ -88,7 +89,7 @@ fun OutbreakToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
 
     val case = selected
     if (case == null) {
-        ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("محقّق الأوبئة"), points = 0, onBack = onBack) {
+        ToolDarkScaffold(theme = theme, title = tr("محقّق الأوبئة"), points = 0, onBack = onBack) {
             ToolCaseList(
                 theme = theme,
                 cases = cases,
@@ -236,7 +237,7 @@ private fun OutbreakStepsDoneScaffold(
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
         ) {
-            Text(text = sy.medpro.watani.data.tr("إلى القرار النهائي"), color = Color.White, fontWeight = FontWeight.Bold)
+            Text(text = tr("إلى القرار النهائي"), color = Color.White, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -289,7 +290,7 @@ private fun OutbreakStepContent(
     onStepAnswered: (Boolean, ToolStepDto) -> Unit,
     onNextStep: () -> Unit
 ) {
-    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("ملف رقم ${toolCaseNumber(case.number)}"), points = points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = tr("ملف رقم ${toolCaseNumber(case.number)}"), points = points, onBack = onBack) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
                 ThreadProgress(
@@ -344,7 +345,7 @@ private fun OutbreakFinalPhase(
     onUnitAnswered: (FinalUnit, Boolean) -> Unit,
     onCloseFile: () -> Unit
 ) {
-    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("القرار النهائي"), points = points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = tr("القرار النهائي"), points = points, onBack = onBack) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
                 FinalDecision(
@@ -370,10 +371,10 @@ private fun OutbreakRevealPhase(
     onBack: () -> Unit,
     onOpenMistakes: () -> Unit
 ) {
-    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("حُلّت القضية"), points = points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = tr("حُلّت القضية"), points = points, onBack = onBack) {
         RevealPanel(
             theme = theme,
-            title = sy.medpro.watani.data.tr("حُلّت القضية ✓"),
+            title = tr("حُلّت القضية ✓"),
             reveal = case.reveal ?: "",
             sourceLine = ToolsContent.partialSourceLine(case),
             pointsEarned = points,
@@ -393,7 +394,7 @@ private fun OutbreakIntro(
     onBack: () -> Unit,
     onStart: () -> Unit
 ) {
-    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("ملف رقم ${toolCaseNumber(case.number)}"), points = points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = tr("ملف رقم ${toolCaseNumber(case.number)}"), points = points, onBack = onBack) {
         Column(modifier = Modifier.fillMaxSize()) {
             PaperCard(theme = theme) {
                 Column {
@@ -413,7 +414,7 @@ private fun OutbreakIntro(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = sy.medpro.watani.data.tr("ابدأ التحقيق"), color = Color.White, fontWeight = FontWeight.Bold)
+                Text(text = tr("ابدأ التحقيق"), color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
     }

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.anki
+import sy.medpro.watani.data.tr
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -48,7 +49,7 @@ internal fun ColumnScope.AnkiAllMasteredBox(onBack: () -> Unit) {
             modifier = Modifier.padding(24.dp)
         ) {
             Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
-            Text(sy.medpro.watani.data.tr("لقد أتقنت جميع البطاقات المتاحة."),
+            Text(tr("لقد أتقنت جميع البطاقات المتاحة."),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = brandInk(),
@@ -59,7 +60,7 @@ internal fun ColumnScope.AnkiAllMasteredBox(onBack: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 modifier = Modifier.heightIn(min = 50.dp),
                 shape = MaterialTheme.shapes.medium) {
-                Text(sy.medpro.watani.data.tr("رجوع"))
+                Text(tr("رجوع"))
             }
         }
     }
@@ -74,19 +75,19 @@ internal fun ColumnScope.AnkiNothingDueBox(onBackToPicker: () -> Unit) {
             modifier = Modifier.padding(24.dp)
         ) {
             Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
-            Text(sy.medpro.watani.data.tr("لا توجد بطاقات مستحقة الآن في هذا النطاق."),
+            Text(tr("لا توجد بطاقات مستحقة الآن في هذا النطاق."),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = brandInk(),
                 textAlign = TextAlign.Center
             )
-            Text(sy.medpro.watani.data.tr("البطاقات التي راجعتها ستعود إليك في مواعيدها المجدولة حسب تقييمك لها."), fontSize = 14.sp, textAlign = TextAlign.Center)
+            Text(tr("البطاقات التي راجعتها ستعود إليك في مواعيدها المجدولة حسب تقييمك لها."), fontSize = 14.sp, textAlign = TextAlign.Center)
             Button(
                 onClick = onBackToPicker,
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 modifier = Modifier.heightIn(min = 50.dp),
                 shape = MaterialTheme.shapes.medium) {
-                Text(sy.medpro.watani.data.tr("اختيار مادة أخرى"))
+                Text(tr("اختيار مادة أخرى"))
             }
         }
     }
@@ -101,15 +102,15 @@ internal fun ColumnScope.AnkiFinishedBox(session: AnkiSessionState) {
             modifier = Modifier.padding(24.dp)
         ) {
             Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
-            Text(sy.medpro.watani.data.tr("أتممت مراجعة جميع البطاقات بنجاح!"),
+            Text(tr("أتممت مراجعة جميع البطاقات بنجاح!"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = brandInk(),
                 textAlign = TextAlign.Center
             )
-            Text(sy.medpro.watani.data.tr("راجعت في هذه الجلسة: ${session.reviewedThisSession}"), fontSize = 15.sp)
-            Text(sy.medpro.watani.data.tr("أتقنتها في هذه الجلسة: ${session.newlyMasteredThisSession}"), fontSize = 15.sp, color = successInk())
-            Text(sy.medpro.watani.data.tr("بطاقات متبقية في القائمة: ${(session.queue.size - session.currentIndex).coerceAtLeast(0)}"), fontSize = 15.sp)
+            Text(tr("راجعت في هذه الجلسة: ${session.reviewedThisSession}"), fontSize = 15.sp)
+            Text(tr("أتقنتها في هذه الجلسة: ${session.newlyMasteredThisSession}"), fontSize = 15.sp, color = successInk())
+            Text(tr("بطاقات متبقية في القائمة: ${(session.queue.size - session.currentIndex).coerceAtLeast(0)}"), fontSize = 15.sp)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
                     onClick = { session.rebuildSession() },
@@ -117,7 +118,7 @@ internal fun ColumnScope.AnkiFinishedBox(session: AnkiSessionState) {
                     modifier = Modifier.weight(1f).heightIn(min = 50.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp),
                     shape = MaterialTheme.shapes.medium) {
-                    Text(sy.medpro.watani.data.tr("إعادة الجلسة"))
+                    Text(tr("إعادة الجلسة"))
                 }
                 Button(
                     onClick = { session.backToPicker() },
@@ -125,7 +126,7 @@ internal fun ColumnScope.AnkiFinishedBox(session: AnkiSessionState) {
                     modifier = Modifier.weight(1f).heightIn(min = 50.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp),
                     shape = MaterialTheme.shapes.medium) {
-                    Text(sy.medpro.watani.data.tr("اختيار مادة أخرى"), color = MaterialTheme.colorScheme.onSurface)
+                    Text(tr("اختيار مادة أخرى"), color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -140,7 +141,7 @@ internal fun ColumnScope.AnkiCardArea(session: AnkiSessionState, card: AnkiCard)
         color = brandInk(),
         trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
     )
-    Text(text = sy.medpro.watani.data.tr("${card.subject} — ${card.topic}"),
+    Text(text = tr("${card.subject} — ${card.topic}"),
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -164,7 +165,7 @@ internal fun AnkiCardFace(session: AnkiSessionState, card: AnkiCard) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = sy.medpro.watani.data.tr(if (!session.showAnswer) "السؤال (انقر لعرض الإجابة):" else "الإجابة النموذجية:"),
+        Text(text = tr(if (!session.showAnswer) "السؤال (انقر لعرض الإجابة):" else "الإجابة النموذجية:"),
             fontWeight = FontWeight.Bold,
             color = brandInk(),
             fontSize = 14.sp
@@ -179,7 +180,7 @@ internal fun AnkiCardFace(session: AnkiSessionState, card: AnkiCard) {
                     Spacer(modifier = Modifier.height(16.dp))
                     HorizontalDivider()
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(sy.medpro.watani.data.tr("المصدر: $src"),
+                    Text(tr("المصدر: $src"),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         textAlign = TextAlign.Center
@@ -208,7 +209,7 @@ internal fun AnkiGradeArea(session: AnkiSessionState, card: AnkiCard) {
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             shape = MaterialTheme.shapes.medium) {
-            Text(sy.medpro.watani.data.tr("إظهار الإجابة"), fontSize = 16.sp)
+            Text(tr("إظهار الإجابة"), fontSize = 16.sp)
         }
     }
 }

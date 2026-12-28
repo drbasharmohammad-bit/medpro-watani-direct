@@ -1,5 +1,6 @@
 @file:Suppress("LongParameterList", "LongMethod") // 1.2.110 specialties tab
 package sy.medpro.watani.ui.ratecalc
+import sy.medpro.watani.data.tr
 
 import android.content.Context
 import androidx.compose.ui.graphics.Color
@@ -93,7 +94,7 @@ internal fun SpecialtiesTab(
             )
         }
         item {
-            Text(sy.medpro.watani.data.tr("النتائج: ${results.size} من ${all.size} حدًا سابقًا"),
+            Text(tr("النتائج: ${results.size} من ${all.size} حدًا سابقًا"),
                 fontSize = 14.sp, fontWeight = FontWeight.Bold, color = libAccentText()
             )
         }
@@ -111,7 +112,7 @@ internal fun SpecialtiesTab(
                         state.province = null
                         state.onlyAvailable = false
                         saveRateInput(context, inputs, "spec_query", "")
-                    }) { Text(sy.medpro.watani.data.tr("مسح الفلاتر")) }
+                    }) { Text(tr("مسح الفلاتر")) }
                 }
             }
         }
@@ -158,7 +159,7 @@ private fun SpecialtyFilters(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             RateNumberField(
                 RateFieldArgs(
-                    label = sy.medpro.watani.data.tr("معدل التفاضل الذي ستتقدم به"),
+                    label = tr("معدل التفاضل الذي ستتقدم به"),
                     value = inputs["spec_mark"] ?: "",
                     maxHint = "/100"), modifier = Modifier.weight(1f
                 )
@@ -167,7 +168,7 @@ private fun SpecialtyFilters(
                 Button(
                     onClick = { saveRateInput(context, inputs, "spec_mark", fmtRate(differential)) },
                     modifier = Modifier.padding(top = 8.dp)
-                ) { Text(sy.medpro.watani.data.tr("معدلي المحسوب")) }
+                ) { Text(tr("معدلي المحسوب")) }
             }
         }
         if (markInvalid) {
@@ -175,7 +176,7 @@ private fun SpecialtyFilters(
         }
         RateNumberField(
             RateFieldArgs(
-                label = sy.medpro.watani.data.tr("ابحث باسم الاختصاص"),
+                label = tr("ابحث باسم الاختصاص"),
                 value = inputs["spec_query"] ?: "",
                 maxHint = "",
                 numeric = false
@@ -209,26 +210,26 @@ private fun SpecialtySortRow(state: SpecialtyUiState) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(sy.medpro.watani.data.tr("الترتيب:"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(tr("الترتيب:"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             FilterChip(
                 selected = state.sort == SpecialtySort.HIGHEST_LIMIT,
                 onClick = { state.sort = SpecialtySort.HIGHEST_LIMIT },
-                label = { Text(sy.medpro.watani.data.tr("الأعلى حدًا")) }
+                label = { Text(tr("الأعلى حدًا")) }
             )
             FilterChip(
                 selected = state.sort == SpecialtySort.LOWEST_LIMIT,
                 onClick = { state.sort = SpecialtySort.LOWEST_LIMIT },
-                label = { Text(sy.medpro.watani.data.tr("الأدنى حدًا")) }
+                label = { Text(tr("الأدنى حدًا")) }
             )
             FilterChip(
                 selected = state.sort == SpecialtySort.BRANCH_NAME,
                 onClick = { state.sort = SpecialtySort.BRANCH_NAME },
-                label = { Text(sy.medpro.watani.data.tr("الاسم")) }
+                label = { Text(tr("الاسم")) }
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = state.onlyAvailable, onCheckedChange = { state.onlyAvailable = it })
-            Text(sy.medpro.watani.data.tr("  إظهار ما يفتحه معدلي فقط"),
+            Text(tr("  إظهار ما يفتحه معدلي فقط"),
                 fontSize = 13.5.sp, fontWeight = FontWeight.Bold
             )
         }
@@ -246,12 +247,12 @@ private fun ChipRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(sy.medpro.watani.data.tr("$label:"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(tr("$label:"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         options.forEach { (value, text) ->
             FilterChip(
                 selected = selected == value,
                 onClick = { onSelect(value) },
-                label = { Text(sy.medpro.watani.data.tr(text)) }
+                label = { Text(tr(text)) }
             )
         }
     }
@@ -266,11 +267,11 @@ private fun ProvincePicker(
     var expanded by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { expanded = true }) {
-            Text(sy.medpro.watani.data.tr("المحافظة: ${province ?: "الكل"}"))
+            Text(tr("المحافظة: ${province ?: "الكل"}"))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
-                text = { Text(sy.medpro.watani.data.tr("كل المحافظات")) },
+                text = { Text(tr("كل المحافظات")) },
                 onClick = { onProvince(null); expanded = false }
             )
             provinces.forEach { item ->
@@ -300,12 +301,12 @@ private fun SpecialtyCard(item: SpecialtyLimit, mark: Double?) {
                 )
             }
             Spacer(Modifier.height(4.dp))
-            Text(sy.medpro.watani.data.tr("${item.type} · ${item.year} · ${item.province} · قبول ${item.admission}"),
+            Text(tr("${item.type} · ${item.year} · ${item.province} · قبول ${item.admission}"),
                 fontSize = 12.5.sp, color = libGoldText(), fontWeight = FontWeight.Bold
             )
             if (mark != null) {
                 Spacer(Modifier.height(4.dp))
-                Text(sy.medpro.watani.data.tr(if (item.minMark <= mark) {
+                Text(tr(if (item.minMark <= mark) {
                         "معدلك أعلى من هذا الحد السابق بمقدار ${fmtRate(mark - item.minMark)}"
                     } else {
                         "ينقصك ${fmtRate(item.minMark - mark)} عن هذا الحد السابق"
@@ -325,7 +326,7 @@ internal fun RateHintCard(text: String) {
             .background(libGoldTint(), RoundedCornerShape(16.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        Text(sy.medpro.watani.data.tr(text), fontSize = 12.5.sp, lineHeight = 19.sp, color = libGoldText())
+        Text(tr(text), fontSize = 12.5.sp, lineHeight = 19.sp, color = libGoldText())
     }
 }
 
@@ -337,7 +338,7 @@ internal fun RateResultCard(title: String, value: String, note: String? = null) 
             .padding(horizontal = 18.dp, vertical = 16.dp)
     ) {
         Column {
-            Text(sy.medpro.watani.data.tr(title), color = LibColors.GoldSoft, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(tr(title), color = LibColors.GoldSoft, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Text(value, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
             if (note != null) {
@@ -360,14 +361,14 @@ internal fun YearSubjectFields(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RateNumberField(
                     RateFieldArgs(
-                        label = sy.medpro.watani.data.tr("${subject.name} — نظري"),
+                        label = tr("${subject.name} — نظري"),
                         value = inputs["y${yearIndex}_m$i"] ?: "",
                         maxHint = "/100"), modifier = Modifier.weight(1f
                     )
                 ) { saveRateInput(context, inputs, "y${yearIndex}_m$i", it) }
                 RateNumberField(
                     RateFieldArgs(
-                        label = sy.medpro.watani.data.tr("${subject.name} — عملي"),
+                        label = tr("${subject.name} — عملي"),
                         value = inputs["y${yearIndex}_p$i"] ?: "",
                         maxHint = "/30"), modifier = Modifier.weight(1f
                     )

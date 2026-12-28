@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.library
+import sy.medpro.watani.data.tr
 
 import sy.medpro.watani.GateSession
 
@@ -160,13 +161,13 @@ private fun TodayReadingStrip(pages: Int, minutes: Int) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(sy.medpro.watani.data.tr("قراءتي اليوم"),
+                Text(tr("قراءتي اليوم"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(sy.medpro.watani.data.tr("$pages صفحة · $minutes دقيقة قراءة"),
+                Text(tr("$pages صفحة · $minutes دقيقة قراءة"),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                 )
@@ -203,8 +204,8 @@ internal fun libraryEntriesCourseSlots(
         }
         CourseCardVisibility.LOCKED -> slots.add {
             LockedCourseEntryCard(
-                title = sy.medpro.watani.data.tr("كورس دافيدسون"),
-                subtitle = sy.medpro.watani.data.tr("Davidson التفاعلي — وحدات بترتيب فصول الكتاب، كتيّب لكل فصل واختبار خروج، يعمل بلا إنترنت"),
+                title = tr("كورس دافيدسون"),
+                subtitle = tr("Davidson التفاعلي — وحدات بترتيب فصول الكتاب، كتيّب لكل فصل واختبار خروج، يعمل بلا إنترنت"),
                 onRequireActivation = callbacks.onRequireActivation
             )
         }
@@ -215,8 +216,8 @@ internal fun libraryEntriesCourseSlots(
         }
         CourseCardVisibility.LOCKED -> slots.add {
             LockedCourseEntryCard(
-                title = sy.medpro.watani.data.tr("كورس الواضح في طب الأطفال"),
-                subtitle = sy.medpro.watani.data.tr("الواضح في طب الأطفال التفاعلي — وحدات بترتيب فصول الكتاب، واختبار خروج، يعمل بلا إنترنت"),
+                title = tr("كورس الواضح في طب الأطفال"),
+                subtitle = tr("الواضح في طب الأطفال التفاعلي — وحدات بترتيب فصول الكتاب، واختبار خروج، يعمل بلا إنترنت"),
                 onRequireActivation = callbacks.onRequireActivation
             )
         }
@@ -344,7 +345,7 @@ internal fun LibraryConceptsEntryCard(
         imagesComplete = imagesComplete != false
     )) {
         ConceptsCardKind.ENTRY -> MaroonConceptsCard(
-            subtitle = sy.medpro.watani.data.tr("شرح المفاهيم الأهم في الدورات — ${conceptState.unitCount} موضوعًا في ") +
+            subtitle = tr("شرح المفاهيم الأهم في الدورات — ${conceptState.unitCount} موضوعًا في ") +
                 "${conceptState.subjectCount} مادة، مرتّبة بأسئلة البنك أولًا",
             onClick = { onNavigate(LibraryRoute.ConceptsSubjects) },
             showArrow = true,
@@ -358,7 +359,7 @@ internal fun LibraryConceptsEntryCard(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(sy.medpro.watani.data.tr(if (serverCount > conceptState.unitCount) {
+                    Text(tr(if (serverCount > conceptState.unitCount) {
                             "أُضيفت مواضيع جديدة — صار المحتوى $serverCount موضوعًا"
                         } else {
                             "توجد إضافة جديدة للمحتوى"
@@ -377,7 +378,7 @@ internal fun LibraryConceptsEntryCard(
         // البطاقة تفتح القسم كالمعتاد، وزرها
         // يستكمل الصور فقط بنفس مسار التحميل.
         ConceptsCardKind.COMPLETE_IMAGES -> MaroonConceptsCard(
-            subtitle = sy.medpro.watani.data.tr("شرح المفاهيم الأهم في الدورات — ${conceptState.unitCount} موضوعًا. ") +
+            subtitle = tr("شرح المفاهيم الأهم في الدورات — ${conceptState.unitCount} موضوعًا. ") +
                 "صور الشرح غير مكتملة على الجهاز بعد.",
             onClick = { onNavigate(LibraryRoute.ConceptsSubjects) },
             showArrow = true,
@@ -390,25 +391,25 @@ internal fun LibraryConceptsEntryCard(
                     downloadProgress()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (panel.imagesTotal > 0) {
-                            Text(sy.medpro.watani.data.tr("${panel.imagesDone}/${panel.imagesTotal}"),
+                            Text(tr("${panel.imagesDone}/${panel.imagesTotal}"),
                                 fontSize = 12.sp,
                                 color = Color.White.copy(alpha = 0.85f)
                             )
                         }
                         Spacer(modifier = Modifier.weight(1f))
                         TextButton(onClick = { sy.medpro.watani.data.ConceptsPackManager.cancelDownload() }) {
-                            Text(sy.medpro.watani.data.tr("إلغاء"), fontSize = 13.sp, color = GoldAccent)
+                            Text(tr("إلغاء"), fontSize = 13.sp, color = GoldAccent)
                         }
                     }
                 } else if (panel.imagesRemaining > 0) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(sy.medpro.watani.data.tr("بقيت ${panel.imagesRemaining} صورة — إعادة المحاولة تجلب الناقصة فقط."),
+                    Text(tr("بقيت ${panel.imagesRemaining} صورة — إعادة المحاولة تجلب الناقصة فقط."),
                         fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.85f)
                     )
                 } else if (panel.failed) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(sy.medpro.watani.data.tr("تعذّر الاستكمال — تحقق من الاتصال وحاول مجددًا."),
+                    Text(tr("تعذّر الاستكمال — تحقق من الاتصال وحاول مجددًا."),
                         fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.85f)
                     )
@@ -419,7 +420,7 @@ internal fun LibraryConceptsEntryCard(
         // بطاقة تحميل صريحة — التحميل مرة واحدة ثم
         // يعمل القسم بلا إنترنت.
         ConceptsCardKind.DOWNLOAD -> MaroonConceptsCard(
-            subtitle = sy.medpro.watani.data.tr("شرح المفاهيم الأهم في الدورات — $serverCount موضوعًا. ") +
+            subtitle = tr("شرح المفاهيم الأهم في الدورات — $serverCount موضوعًا. ") +
                 "حمّلها مرة واحدة وادرسها بعدها بلا إنترنت.",
             onClick = null,
             showArrow = false,
@@ -431,7 +432,7 @@ internal fun LibraryConceptsEntryCard(
                 downloadProgress()
                 if (panel.failed) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(sy.medpro.watani.data.tr("تعذّر التحميل — تحقق من الاتصال وحاول مجددًا."),
+                    Text(tr("تعذّر التحميل — تحقق من الاتصال وحاول مجددًا."),
                         fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.85f)
                     )
@@ -441,7 +442,7 @@ internal fun LibraryConceptsEntryCard(
         // لا حزمة وتعذّر فحص الخادم نفسه: بطاقة
         // صريحة بإعادة الفحص — لا اختفاء صامت.
         ConceptsCardKind.UNVERIFIED -> MaroonConceptsCard(
-            subtitle = sy.medpro.watani.data.tr("شرح المفاهيم الأهم في الدورات — تعذّر التحقق من توفر المواضيع حاليًا. ") +
+            subtitle = tr("شرح المفاهيم الأهم في الدورات — تعذّر التحقق من توفر المواضيع حاليًا. ") +
                 "تحقق من الاتصال وأعد المحاولة.",
             onClick = null,
             showArrow = false,
@@ -457,7 +458,7 @@ internal fun LibraryConceptsEntryCard(
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(sy.medpro.watani.data.tr("إعادة التحقق"), fontSize = 14.sp)
+                    Text(tr("إعادة التحقق"), fontSize = 14.sp)
                 }
             }
         )
@@ -495,13 +496,13 @@ private fun MaroonConceptsCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(sy.medpro.watani.data.tr("ادرس مع ميد برو"),
+                    Text(tr("ادرس مع ميد برو"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = Color.White
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(sy.medpro.watani.data.tr(subtitle),
+                    Text(tr(subtitle),
                         fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.85f),
                         lineHeight = 17.sp
@@ -558,13 +559,13 @@ internal fun VideosEntryCard(
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(sy.medpro.watani.data.tr("الفيديوهات"),
+                Text(tr("الفيديوهات"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = Color.White
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(sy.medpro.watani.data.tr("محاضرات الدورات — $totalVideos فيديو في $subjectsCount مادة"),
+                Text(tr("محاضرات الدورات — $totalVideos فيديو في $subjectsCount مادة"),
                     fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.85f),
                     lineHeight = 17.sp
@@ -602,7 +603,7 @@ internal fun LibraryEntriesTail(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(sy.medpro.watani.data.tr("مكتبتك في لمحة"),
+        Text(tr("مكتبتك في لمحة"),
             fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 16.5.sp, color = libHeading()
         )
@@ -633,11 +634,11 @@ internal fun LibraryEntriesTail(
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(sy.medpro.watani.data.tr("لم تبدأ القراءة اليوم بعد"),
+                        Text(tr("لم تبدأ القراءة اليوم بعد"),
                             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                             fontSize = 15.sp, color = libInk(), lineHeight = 21.sp
                         )
-                        Text(sy.medpro.watani.data.tr("افتح فيديو أو موضوعًا من «ادرس مع ميد برو» — وستظهر قراءتك هنا."),
+                        Text(tr("افتح فيديو أو موضوعًا من «ادرس مع ميد برو» — وستظهر قراءتك هنا."),
                             fontFamily = NotoSansArabicFontFamily,
                             fontSize = 12.5.sp, color = libMutedStrong()
                         )
@@ -682,7 +683,7 @@ private fun LibraryAtAGlanceCard(
                 SummaryStat(totalBooklets.toString(), "كتيّبًا", Modifier.weight(1f))
             }
             if (conceptState.loaded) {
-                Text(sy.medpro.watani.data.tr("«ادرس مع ميد برو»: ${conceptState.unitCount} موضوعًا في ${conceptState.subjectCount} مادة"),
+                Text(tr("«ادرس مع ميد برو»: ${conceptState.unitCount} موضوعًا في ${conceptState.subjectCount} مادة"),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 12.5.sp, color = Color.White.copy(alpha = 0.82f),
                     textAlign = TextAlign.Center,

@@ -1,4 +1,5 @@
 package sy.medpro.watani.ui.activation
+import sy.medpro.watani.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +55,7 @@ internal fun ActivationSheetHeader(onClose: () -> Unit) {
     ) {
         ActivationLogo(size = 46.dp, radius = 14.dp)
         Column(modifier = Modifier.weight(1f)) {
-            Text(sy.medpro.watani.data.tr("Med Pro"),
+            Text(tr("Med Pro"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 21.sp, color = libHeading(), lineHeight = 31.sp
             )
@@ -70,11 +71,11 @@ internal fun ActivationSheetHeader(onClose: () -> Unit) {
 internal fun ActivationHero() {
     ActivationLogo(size = 92.dp, radius = 24.dp)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(sy.medpro.watani.data.tr("الاشتراك الكامل"),
+        Text(tr("الاشتراك الكامل"),
             fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
             fontSize = 26.sp, lineHeight = 39.sp, color = libHeading(), textAlign = TextAlign.Center
         )
-        Text(sy.medpro.watani.data.tr("كل المحتوى... باشتراك واحد"),
+        Text(tr("كل المحتوى... باشتراك واحد"),
             fontFamily = NotoSansArabicFontFamily,
             fontSize = 14.sp, color = libMuted(), textAlign = TextAlign.Center
         )
@@ -105,12 +106,12 @@ internal fun ActivationPriceCard(priceInfo: ActivationPrice) {
                 fontSize = 56.sp, color = LibColors.Bg,
                 textAlign = TextAlign.Center
             )
-            Text(sy.medpro.watani.data.tr("ليرة جديدة — دفعة واحدة"),
+            Text(tr("ليرة جديدة — دفعة واحدة"),
                 fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 16.sp, color = LibColors.GoldSoft,
                 textAlign = TextAlign.Center
             )
-            Text(sy.medpro.watani.data.tr("بلا أي رسوم إضافية"),
+            Text(tr("بلا أي رسوم إضافية"),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 13.sp, color = Color.White.copy(alpha = 0.75f),
                 textAlign = TextAlign.Center
@@ -128,7 +129,7 @@ internal fun ActivationPriceCard(priceInfo: ActivationPrice) {
 
 @Composable
 internal fun ActivationSignInArea(isLoading: Boolean, onSignIn: () -> Unit) {
-    Text(sy.medpro.watani.data.tr("سجّل الدخول بحساب Google أولاً، ثم أدخل كود التفعيل."),
+    Text(tr("سجّل الدخول بحساب Google أولاً، ثم أدخل كود التفعيل."),
         fontFamily = NotoSansArabicFontFamily,
         fontSize = 13.sp, color = libMuted(),
         textAlign = TextAlign.Center,
@@ -153,7 +154,7 @@ internal fun ActivationCodeArea(
         value = code,
         onValueChange = onCodeChange,
         placeholder = {
-            Text(sy.medpro.watani.data.tr("أدخل كود التفعيل"),
+            Text(tr("أدخل كود التفعيل"),
                 fontFamily = NotoSansArabicFontFamily, color = libMuted()
             )
         },
@@ -274,7 +275,7 @@ internal class ActivationPromptState(context: android.content.Context) {
 
 @Composable
 internal fun ActivationMessageText(message: String, isError: Boolean) {
-    Text(sy.medpro.watani.data.tr(message),
+    Text(tr(message),
         color = if (isError) MaterialTheme.colorScheme.error else libMuted(),
         fontFamily = NotoSansArabicFontFamily,
         fontSize = 13.sp,
@@ -286,7 +287,7 @@ internal fun ActivationMessageText(message: String, isError: Boolean) {
 @Composable
 internal fun ActivationFooter() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(sy.medpro.watani.data.tr("الدفع عبر شام كاش لدى إدارة ميد برو"),
+        Text(tr("الدفع عبر شام كاش لدى إدارة ميد برو"),
             fontFamily = NotoSansArabicFontFamily,
             fontSize = 13.sp, color = libMuted(), textAlign = TextAlign.Center
         )
