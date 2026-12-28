@@ -249,6 +249,7 @@ internal fun PdfDashboardEditSurface(
             PdfOpenReader(
                 pdfFile = pdfFile,
                 initialPage = page,
+                targetPage = page,
                 nightMode = nightMode,
                 password = password,
                 onPageChange = { newPage ->

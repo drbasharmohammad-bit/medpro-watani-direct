@@ -34,6 +34,7 @@ internal const val PDF_OPEN_READER_MARKER = "pdfOpenReader112Zacharee"
 internal fun PdfOpenReader(
     pdfFile: File,
     initialPage: Int,
+    targetPage: Int = initialPage,
     nightMode: Boolean,
     password: String?,
     onPageChange: (Int) -> Unit,
@@ -64,6 +65,9 @@ internal fun PdfOpenReader(
             // Orientation flip: landscape fills the height,
             // portrait fits the width. Reload at the same page.
             val wanted = if (landscape) FitPolicy.HEIGHT else FitPolicy.WIDTH
+            if (view.currentPage != targetPage && view.pageCount > 0) {
+                view.jumpTo(targetPage.coerceIn(0, view.pageCount - 1))
+            }
             if (view.tag != wanted) {
                 loadOpenReader(
                     view, pdfFile, view.currentPage, nightMode,
