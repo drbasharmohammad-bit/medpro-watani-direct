@@ -31,22 +31,24 @@ fun MainViewModel.openMedBoss() {
  * copy is missing or stale; returns its text when present. */
 suspend fun MainViewModel.ensureMedBossText(
     path: String,
-    onProgress: (Float) -> Unit = {}
+    onProgress: (Float) -> Unit = {},
+    forceFresh: Boolean = false
 ): String? =
     withContext(Dispatchers.IO) {
-        // 1.2.110 stuck-section fix: local copy opens immediately;
-        // a missing manifest entry is fetched instead of waiting
-        // forever, the download reports its real progress, and the
-        // whole load is bounded by a timeout with a clear failure.
+        // سبب العلق على كاش المالك القديم: النسخة المحلية
+        // موجودة لكن بصمتها لا تطابق المانيفست الجديد، فكان
+        // الفتح يجبر إعادة تحميل قبل العرض ويعلق عندها.
+        // التحديث اختياري: المحلي يفتح فوراً كما هو، ولا
+        // تحميل إلا عند غيابه أو فساد تحليله (forceFresh).
         val local = repository.readSectionText(path)
-        var entry = uiStateFlow.value.files[path]
-        if (local != null && (entry == null || !medBossStale(path))) {
+        if (local != null && !forceFresh) {
             return@withContext local
         }
+        var entry = uiStateFlow.value.files[path]
         if (entry == null) {
             entry = repository.fetchManifest().getOrNull()?.files?.get(path)
         }
-        if (entry != null && (local == null || medBossStale(path))) {
+        if (entry != null) {
             repository.downloadSection(path, entry, onProgress)
         }
         repository.readSectionText(path) ?: local
@@ -61,15 +63,26 @@ private fun MainViewModel.medBossStale(path: String): Boolean {
 
 suspend fun MainViewModel.loadMedBossIndex(
     onProgress: (Float) -> Unit = {}
-): MedBossIndex? =
-    kotlinx.coroutines.withTimeoutOrNull(45_000) {
+): MedBossIndex? {
+    val first = kotlinx.coroutines.withTimeoutOrNull(30_000) {
         ensureMedBossText(MedBossPack.INDEX_PATH, onProgress)
     }?.let { parseMedBossIndex(it) }
+    if (first != null) return first
+    // كاش قديم فاسد التحليل: جلبة طازجة واحدة ثم حسم.
+    return kotlinx.coroutines.withTimeoutOrNull(30_000) {
+        ensureMedBossText(MedBossPack.INDEX_PATH, onProgress, forceFresh = true)
+    }?.let { parseMedBossIndex(it) }
+}
 
-suspend fun MainViewModel.loadMedBossBook(file: String): MedBossBook? =
-    kotlinx.coroutines.withTimeoutOrNull(45_000) {
+suspend fun MainViewModel.loadMedBossBook(file: String): MedBossBook? {
+    val first = kotlinx.coroutines.withTimeoutOrNull(30_000) {
         ensureMedBossText(file)
     }?.let { parseMedBossBook(it) }
+    if (first != null) return first
+    return kotlinx.coroutines.withTimeoutOrNull(30_000) {
+        ensureMedBossText(file, forceFresh = true)
+    }?.let { parseMedBossBook(it) }
+}
 
 /** Offline download of one book: its file plus every content
  * file its topics reference, through the same section download

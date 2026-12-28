@@ -74,6 +74,12 @@ class UpdateGateIntegrationTest {
         // through exactly this public entry point.
         WorkerActivationApi.saveKnownMinVersion(context, current + 1)
         assertEquals(current + 1, WorkerActivationApi.knownMinVersion(context))
+        // الافتراضي اختياري: أرضية أعلى وحدها لا تحظر.
+        assertFalse(AppVersionGate.isUpdateRequired(context))
+        // مفتاح الإجبار من السيرفر وحده يحظر.
+        sy.medpro.watani.data.UpdateModeStore.updateFromConfig(
+            context, org.json.JSONObject("{\"appUpdateMode\":\"forced\"}")
+        )
         assertTrue(AppVersionGate.isUpdateRequired(context))
     }
 
