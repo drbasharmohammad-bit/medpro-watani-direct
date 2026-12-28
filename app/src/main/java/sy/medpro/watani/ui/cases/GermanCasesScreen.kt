@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber") // أعداد عرض ثابتة
+
 package sy.medpro.watani.ui.cases
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
