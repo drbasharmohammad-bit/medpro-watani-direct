@@ -88,15 +88,11 @@ private fun loadOpenReader(
     // rendering thread can race recycle() and crash the app.
     // Tolerate already-closed instead (upstream config flag).
     runCatching {
-        val kt = Class.forName("io.legere.pdfiumandroid.util.ConfigKt")
-        kt.methods.firstOrNull { it.name == "setThrowOnAlreadyClosed" }
-            ?.invoke(null, false)
-    }
-    runCatching {
-        val cfg = Class.forName("io.legere.pdfiumandroid.util.Config")
-        val inst = runCatching { cfg.getField("INSTANCE").get(null) }.getOrNull()
-        cfg.methods.firstOrNull { it.name == "setThrowOnAlreadyClosed" }
-            ?.invoke(inst, false)
+        io.legere.pdfiumandroid.util.pdfiumConfig =
+            io.legere.pdfiumandroid.util.Config(
+                io.legere.pdfiumandroid.util.DefaultLogger(),
+                io.legere.pdfiumandroid.util.AlreadyClosedBehavior.IGNORE
+            )
     }
     val fit = if (landscape) FitPolicy.HEIGHT else FitPolicy.WIDTH
     view.tag = fit
