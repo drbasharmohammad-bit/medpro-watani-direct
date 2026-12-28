@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber") // reader geometry literals
+@file:Suppress("MagicNumber", "LongParameterList") // reader geometry literals
 
 package sy.medpro.watani.ui.library
 

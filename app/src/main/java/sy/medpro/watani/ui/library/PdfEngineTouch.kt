@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber", "UseCheckOrError") // فحص رأس PDF
+
 package sy.medpro.watani.ui.library
 
 import android.content.Context

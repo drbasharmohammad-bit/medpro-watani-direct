@@ -149,11 +149,12 @@ fun isSectionPresentForOpen(
     files: Map<String, ManifestFileEntry>,
     downloaded: Collection<DownloadedSectionEntity>
 ): Boolean {
-    if (UpdateModeStore.isDataForcedNow()) {
-        return isSectionPairUpToDate(path, files, downloaded)
-    }
     val byPath = downloaded.associateBy { it.sectionPath }
-    if (byPath[path] == null) return false
     val twin = yearsPathFor(path)
-    return twin == null || !files.containsKey(twin) || byPath[twin] != null
+    return if (UpdateModeStore.isDataForcedNow()) {
+        isSectionPairUpToDate(path, files, downloaded)
+    } else {
+        byPath[path] != null &&
+            (twin == null || !files.containsKey(twin) || byPath[twin] != null)
+    }
 }

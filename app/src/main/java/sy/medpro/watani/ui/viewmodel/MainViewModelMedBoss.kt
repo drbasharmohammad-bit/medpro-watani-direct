@@ -54,12 +54,6 @@ suspend fun MainViewModel.ensureMedBossText(
         repository.readSectionText(path) ?: local
     }
 
-private fun MainViewModel.medBossStale(path: String): Boolean {
-    val entry = uiStateFlow.value.files[path] ?: return false
-    val downloaded = repository.downloadedSectionsState.value
-        .firstOrNull { it.sectionPath == path }
-    return !sy.medpro.watani.data.isSectionUpToDate(downloaded, entry)
-}
 
 suspend fun MainViewModel.loadMedBossIndex(
     onProgress: (Float) -> Unit = {}

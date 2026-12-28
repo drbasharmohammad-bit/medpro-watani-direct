@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber", "LongMethod") // مهلة فتح القارئ
+
 package sy.medpro.watani.ui.library
 
 import androidx.activity.compose.BackHandler
