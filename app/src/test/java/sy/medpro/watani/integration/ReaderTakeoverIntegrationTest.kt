@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -160,12 +161,23 @@ class ReaderTakeoverIntegrationTest {
             }
         }
 
+        // 1.2.112: the pinned PdfiumAndroidKt 1.0.35 native
+        // library can load under Robolectric, so the book may
+        // legitimately open on the reader surface instead of
+        // landing on the error state. Either resolution pins
+        // the contract: never a crash, never a dead spinner.
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             try {
                 composeRule.onNodeWithText(OPEN_ERROR, substring = true).assertExists()
                 true
             } catch (_: AssertionError) {
-                false
+                try {
+                    composeRule.onNodeWithContentDescription("تقليب عمودي بين الصفحات")
+                        .assertExists()
+                    true
+                } catch (_: AssertionError) {
+                    false
+                }
             }
         }
         composeRule.onNodeWithText(PAGE_PREPARING, substring = true).assertDoesNotExist()
