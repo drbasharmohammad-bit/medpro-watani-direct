@@ -41,7 +41,7 @@ internal fun PdfOpenScope.PdfBookOpenEffect() {
         val watchdog = Thread {
             try {
                 Thread.sleep(6_000)
-                if (isLoading && error == null && totalPages <= 0) {
+                if (isLoading && error == null) {
                     error = "تعذر فتح الملف: انتهت مهلة الفتح"
                     isLoading = false
                 }
@@ -151,7 +151,7 @@ internal fun PdfOpenScope.PdfBookOpenEffect() {
         }
         true
         }
-        if (finished == null && isLoading && error == null && totalPages <= 0) {
+        if (finished == null && isLoading && error == null) {
             error = "تعذر فتح الملف: انتهت مهلة الفتح"
             isLoading = false
         }
