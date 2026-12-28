@@ -296,7 +296,7 @@ private fun OutbreakStepContent(
                     theme = theme,
                     current = stepIndex + 1,
                     total = totalSteps,
-                    label = sy.medpro.watani.data.tr("الخط الزمني — ${case.title ?: ")"}"
+                    label = "الخط الزمني — ${case.title ?: ""}"
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }

@@ -297,7 +297,7 @@ internal fun SubjectGridCardMeta(videosCount: Int, bookletCount: Int) {
             append("بلا كتيّبات")
         }
     }
-    Text(sy.medpro.watani.data.tr(metaText),
+    Text(metaText,
         fontFamily = NotoSansArabicFontFamily,
         fontSize = 12.sp, color = libMutedStrong(),
         modifier = Modifier.padding(top = 8.dp)

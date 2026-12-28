@@ -78,7 +78,7 @@ private fun unitsOfCard(card: ToolFinalCardDto): List<FinalUnit> {
         val persons = card.persons.orEmpty()
         return persons.map { person ->
             FinalUnit(
-                label = sy.medpro.watani.data.tr("${card.label ?: ")"} — ${person.who ?: ""}",
+                label = "${card.label ?: ""} — ${person.who ?: ""}",
                 options = person.options.orEmpty(),
                 correctIndex = person.correctIndex ?: -1,
                 why = person.why ?: "",

@@ -541,7 +541,7 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                             } else {
                                 FirstAidQuizPlayer(
                                     title = test.test ?: "اختبار مطبوع",
-                                    subtitle = sy.medpro.watani.data.tr("بنوك Step 2 المطبوعة — صفحات ${isolateLtrRun(test.sourcePages ?: ")—")}",
+                                    subtitle = "بنوك Step 2 المطبوعة — صفحات ${isolateLtrRun(test.sourcePages ?: "—")}",
                                     items = test.questions.orEmpty()
                                         .mapIndexed { i, q -> q.toFaQuizItem(i) },
                                     // 1.2.75: a printed-bank test resumes
