@@ -69,7 +69,7 @@ import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.lineColor
 
-private const val DEFAULT_XP_REWARD = 50
+private const val GERMAN_DEFAULT_XP = 50
 
 /**
  * الحالات الألمانية — its OWN section for `v1/cases_de.json` (436
@@ -390,7 +390,7 @@ private fun GermanCaseCardHeader(caseItem: ClinicalCaseDto) {
             color = goldInk().copy(alpha = 0.2f),
             shape = MaterialTheme.shapes.small
         ) {
-            Text(text = tr("+${caseItem.xpReward ?: DEFAULT_XP_REWARD} XP"),
+            Text(text = tr("+${caseItem.xpReward ?: GERMAN_DEFAULT_XP} XP"),
                 color = goldInk(),
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
