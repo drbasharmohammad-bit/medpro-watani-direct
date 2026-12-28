@@ -253,7 +253,7 @@ dependencies {
   // incompatible with a closed commercial app (research report
   // 24 Nov 2026, pdf-reader-techniques-2026-11-24).
   implementation(libs.pdfium.android)
-  // 1.2.112: AndroidPdfViewer (oothp fork, Apache 2.0) — the
+  // 1.2.112: AndroidPdfViewer (zacharee fork, Apache 2.0) — the
   // ready-made reader surface for plain reading; dashboard ink
   // stays ours. MuPDF remains rejected (AGPL).
   implementation(libs.android.pdf.viewer)

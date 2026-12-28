@@ -15,9 +15,9 @@ import java.io.File
 
 /**
  * قارئ مفتوح المصدر جاهز (1.2.112، أمر المالك): سطح القراءة
- * الصافية صار AndroidPdfViewer بفرع oothp المصان
- * (io.github.oothp:android-pdf-viewer، Apache License 2.0،
- * Maven Central، محرك Pdfium بمحاذاة 16KB) بدل قلب التقليب
+ * الصافية صار AndroidPdfViewer بفرع zacharee
+ * (com.github.zacharee:AndroidPdfViewer:4.0.1، Apache License 2.0،
+ * JitPack، مبني على محرك PdfiumAndroidKt نفسه عندنا فلا محرك ثانٍ) بدل قلب التقليب
  * والإيماءات المكتوب يدوياً عندنا. المواصفات محفوظة: تقليب
  * عمودي صفحة صفحة مع snap وfling، تكبير بإصبعين ونقرتين،
  * روابط داخلية وخارجية، عرض التعليقات، كلمة سر، وضع ليلي،
@@ -26,7 +26,7 @@ import java.io.File
  */
 
 /** Marker grepped in source + APK before delivery. */
-internal const val PDF_OPEN_READER_MARKER = "pdfOpenReader112Oothp"
+internal const val PDF_OPEN_READER_MARKER = "pdfOpenReader112Zacharee"
 
 @Composable
 internal fun PdfOpenReader(

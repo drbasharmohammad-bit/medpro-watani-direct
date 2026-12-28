@@ -1,6 +1,6 @@
-AndroidPdfViewer (oothp fork)
-io.github.oothp:android-pdf-viewer:3.2.0-beta06
-Source: https://central.sonatype.com/artifact/io.github.oothp/android-pdf-viewer
+AndroidPdfViewer (zacharee fork)
+com.github.zacharee:AndroidPdfViewer:4.0.1:3.2.0-beta06
+Source: https://github.com/zacharee/AndroidPdfViewer
 Original project: https://github.com/DImuthuUpe/AndroidPdfViewer
 
 Licensed under the Apache License, Version 2.0 (the "License");
