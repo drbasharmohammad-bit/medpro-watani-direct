@@ -37,12 +37,20 @@ internal fun PdfOpenScope.PdfBookOpenEffect() {
     // Watchdog: even if the render thread itself is wedged
     // in native code, the reader resolves to its error
     // state instead of an eternal spinner.
-    LaunchedEffect(pdfFile, passwordAttempt) {
-        delay(6_000)
-        if (isLoading && error == null && totalPages <= 0) {
-            error = "تعذر فتح الملف: انتهت مهلة الفتح"
-            isLoading = false
+    DisposableEffect(pdfFile, passwordAttempt) {
+        val watchdog = Thread {
+            try {
+                Thread.sleep(6_000)
+                if (isLoading && error == null && totalPages <= 0) {
+                    error = "تعذر فتح الملف: انتهت مهلة الفتح"
+                    isLoading = false
+                }
+            } catch (_: InterruptedException) {
+            }
         }
+        watchdog.isDaemon = true
+        watchdog.start()
+        onDispose { watchdog.interrupt() }
     }
     LaunchedEffect(pdfFile, passwordAttempt) {
         val finished = withTimeoutOrNull(6_000) {
