@@ -354,6 +354,7 @@ internal class PdfReaderScope {
         set(value) { setBrightness(value) }
     lateinit var getIsFullscreen: () -> Boolean
     lateinit var setIsFullscreen: (Boolean) -> Unit
+    var setReaderError: (String) -> Unit = {}
     var isFullscreen: Boolean
         get() = getIsFullscreen()
         set(value) { setIsFullscreen(value) }
