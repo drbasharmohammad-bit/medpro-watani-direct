@@ -54,6 +54,19 @@ internal suspend fun openPdfBook(
     // it takes the global PdfiumGate like every other
     // one, so a previous book's still-draining text
     // walk or close can never overlap it.
+    // Missing/corrupt files resolve before the native
+    // engine (and its gate) is ever touched: a wedged
+    // native call elsewhere must not turn a plainly
+    // unreadable book into an eternal spinner.
+    if (!pdfFile.isFile) {
+        throw java.io.FileNotFoundException(pdfFile.name)
+    }
+    val header = ByteArray(1024)
+    val read = pdfFile.inputStream().use { it.read(header) }
+    val head = if (read > 0) String(header, 0, read, Charsets.US_ASCII) else ""
+    if (!head.contains("%PDF-")) {
+        throw IllegalStateException("not a PDF file")
+    }
     return sy.medpro.watani.data.PdfiumGate.run {
         val fd = ParcelFileDescriptor.open(
             pdfFile, ParcelFileDescriptor.MODE_READ_ONLY
