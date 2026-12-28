@@ -137,3 +137,23 @@ fun yearSummaries(envelope: YearsEnvelope?): List<YearSummary> =
  */
 fun questionsForYear(envelope: YearsEnvelope?, year: Int): List<QuestionDto> =
     envelope?.years.orEmpty().firstOrNull { it.year == year }?.questions.orEmpty()
+
+/**
+ * حكم الحضور: النسخة المنزلة تعمل كما هي. عند التحديث
+ * الاختياري (الافتراضي) وجود الملف على الجهاز يكفي للفتح،
+ * والتحديث بزر «حمّل الجديد» فقط. عند مفتاح الإجبار من
+ * السيرفر يرجع حكم الحداثة الكامل.
+ */
+fun isSectionPresentForOpen(
+    path: String,
+    files: Map<String, ManifestFileEntry>,
+    downloaded: Collection<DownloadedSectionEntity>
+): Boolean {
+    if (UpdateModeStore.isDataForcedNow()) {
+        return isSectionPairUpToDate(path, files, downloaded)
+    }
+    val byPath = downloaded.associateBy { it.sectionPath }
+    if (byPath[path] == null) return false
+    val twin = yearsPathFor(path)
+    return twin == null || !files.containsKey(twin) || byPath[twin] != null
+}

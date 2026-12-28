@@ -44,7 +44,9 @@ internal fun CasesTabHost(viewModel: MainViewModel, state: TabHostState) {
     // manifest entry, keep the presence verdict.
     val casesGateEntry = state.uiState.files["cases.json"]
     val casesGateEntity = state.downloadedSections.firstOrNull { it.sectionPath == "cases.json" }
-    val casesUpToDate = if (casesGateEntry != null) {
+    val casesUpToDate = if (casesGateEntry != null &&
+        sy.medpro.watani.data.UpdateModeStore.isDataForcedNow()
+    ) {
         sy.medpro.watani.data.isSectionUpToDate(casesGateEntity, casesGateEntry)
     } else {
         state.casesList.isNotEmpty()

@@ -15,7 +15,9 @@ internal fun sectionCardState(
     downloadedMap: Map<String, DownloadedSectionEntity>
 ): SectionCardState {
     val downloadedEntity = downloadedMap[path]
-    val isDownloaded = isSectionUpToDate(downloadedEntity, entry)
+    val isDownloaded = downloadedEntity != null &&
+        (!sy.medpro.watani.data.UpdateModeStore.isDataForcedNow() ||
+            isSectionUpToDate(downloadedEntity, entry))
     val isDownloading = downloads.downloadingPaths.contains(path)
     val subjectDisplayName = path.substringAfterLast("/").substringBeforeLast(".json")
     return SectionCardState(

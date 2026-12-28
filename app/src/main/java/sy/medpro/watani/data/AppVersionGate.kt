@@ -57,7 +57,10 @@ object AppVersionGate {
     /** Synchronous check from the persisted last-known value — safe
      * at cold start, online or offline. */
     fun isUpdateRequired(context: Context): Boolean =
-        isBlocked(currentVersionCode(context), WorkerActivationApi.knownMinVersion(context))
+        // الافتراضي اختياري: لا حظر إلا بمفتاح إجبار صريح
+        // من السيرفر (appUpdateMode=forced).
+        UpdateModeStore.isAppForced(context) &&
+            isBlocked(currentVersionCode(context), WorkerActivationApi.knownMinVersion(context))
 
     /** Fetches GET /v1/config, persists a learned minVersion, and
      * returns the resulting block state. On any failure the persisted
@@ -91,6 +94,8 @@ object AppVersionGate {
         // — غياب الحقل يبقي المخزَّن كما هو؛ الافتراضي عند
         // غياب أي قيمة «يعمل» (لا حظر دون علم).
         MaintenanceStore.updateFromConfig(context, config)
+        // مفاتيح إجبار/اختياري التحديث (تطبيق + بيانات).
+        UpdateModeStore.updateFromConfig(context, config)
         // سعر التفعيل (1.2.61): نفس الجلبة تتعلّم `activationPrice`
         // لعرضه ببطاقة الاشتراك — غياب الحقل أو فساده يبقي آخر
         // قيمة معروفة كما هي، ولا يُمسّ أي منطق تفعيل.

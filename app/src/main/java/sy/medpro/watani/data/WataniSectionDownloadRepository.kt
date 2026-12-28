@@ -86,6 +86,9 @@ class WataniSectionDownloadRepository internal constructor(
      * no error surfacing and no UI flicker.
      */
     suspend fun refreshSectionIfStale(path: String): Boolean {
+        // التحديث اختياري افتراضياً: لا إعادة تحميل صامتة
+        // إلا بمفتاح إجبار البيانات من السيرفر.
+        if (!UpdateModeStore.isDataForced(context)) return false
         var result = false
         try {
             val manifest = host.fetchManifestForRefresh()
@@ -149,7 +152,9 @@ class WataniSectionDownloadRepository internal constructor(
                 // section/university, which downloads only the
                 // changed files. Silent refresh remains only
                 // for families outside those groups.
-                val toRefresh = installed.mapNotNull { entity ->
+                val toRefresh = if (!UpdateModeStore.isDataForced(context)) {
+                    emptyList()
+                } else installed.mapNotNull { entity ->
                     if (isGroupManagedPath(entity.sectionPath)) return@mapNotNull null
                     val entry = files[entity.sectionPath] ?: return@mapNotNull null
                     if (sectionNeedsRefresh(entity, entry)) entity to entry else null

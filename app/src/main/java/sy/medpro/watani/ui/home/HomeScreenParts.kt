@@ -318,7 +318,9 @@ internal fun HomeCasesContent(
     // Hash-aware verdict (see isSectionUpToDate). With no
     // manifest entry to compare against, keep the previous
     // count-only verdict (count >= 1).
-    val casesDownloaded = if (casesEntry != null) {
+    val casesDownloaded = if (casesEntry != null &&
+        sy.medpro.watani.data.UpdateModeStore.isDataForcedNow()
+    ) {
         isSectionUpToDate(casesEntity, casesEntry)
     } else {
         casesEntity != null && casesEntity.count >= 1

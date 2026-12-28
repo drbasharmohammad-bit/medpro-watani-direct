@@ -30,7 +30,7 @@ internal fun topicSelectionFlags(
 // current (isSectionPairUpToDate
 // mirrors the old single-file verdict
 // exactly for twin-less paths).
-val isDownloaded = sy.medpro.watani.data.isSectionPairUpToDate(
+val isDownloaded = sy.medpro.watani.data.isSectionPresentForOpen(
     screen.path, state.uiState.files, state.downloadedSections
 )
 // «حسب السنوات»: the years twin the

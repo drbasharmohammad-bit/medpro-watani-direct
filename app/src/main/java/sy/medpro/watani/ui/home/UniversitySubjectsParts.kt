@@ -54,7 +54,7 @@ internal fun LazyListScope.universitySubjectItems(
         // a subject with a years twin in the manifest counts
         // as downloaded only when BOTH files are present and
         // current — never on the subject file alone.
-        val isDownloaded = sy.medpro.watani.data.isSectionPairUpToDate(
+        val isDownloaded = sy.medpro.watani.data.isSectionPresentForOpen(
             path, files, downloadedSections
         )
         val isDownloading = downloadingPaths.contains(path)
@@ -87,7 +87,7 @@ internal fun LazyListScope.universitySubjectItems(
     // the downloaded verdict are single-file, exactly as before).
     // Tapping one opens the years view directly.
     items(yearsOnlyFiles.entries.toList()) { (path, entry) ->
-        val isDownloaded = sy.medpro.watani.data.isSectionPairUpToDate(
+        val isDownloaded = sy.medpro.watani.data.isSectionPresentForOpen(
             path, files, downloadedSections
         )
         val isDownloading = downloadingPaths.contains(path)
