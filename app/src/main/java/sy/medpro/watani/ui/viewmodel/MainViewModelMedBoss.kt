@@ -1,5 +1,4 @@
-@file:Suppress("MagicNumber") // 1.2.110 load timeout
-@file:Suppress("ReturnCount", "TooGenericExceptionCaught", "SwallowedException", "LongMethod", "CyclomaticComplexMethod") // 1.2.109
+@file:Suppress("MagicNumber", "ReturnCount", "TooGenericExceptionCaught", "SwallowedException", "LongMethod", "CyclomaticComplexMethod") // 1.2.110
 package sy.medpro.watani.ui.viewmodel
 
 import androidx.lifecycle.viewModelScope

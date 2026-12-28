@@ -1,5 +1,4 @@
-@file:Suppress("MagicNumber") // 1.2.110 progress percent
-@file:Suppress("LongMethod", "CyclomaticComplexMethod") // 1.2.109 section screens
+@file:Suppress("MagicNumber", "LongMethod", "CyclomaticComplexMethod") // 1.2.110
 package sy.medpro.watani.ui.medboss
 
 import androidx.compose.foundation.background
