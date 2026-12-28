@@ -1,3 +1,4 @@
+@file:Suppress("ReturnCount") // 1.2.110 daily pool
 package sy.medpro.watani.data
 
 import android.content.Context

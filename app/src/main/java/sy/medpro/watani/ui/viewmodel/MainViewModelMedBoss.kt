@@ -1,3 +1,4 @@
+@file:Suppress("MagicNumber") // 1.2.110 load timeout
 @file:Suppress("ReturnCount", "TooGenericExceptionCaught", "SwallowedException", "LongMethod", "CyclomaticComplexMethod") // 1.2.109
 package sy.medpro.watani.ui.viewmodel
 

@@ -1,3 +1,4 @@
+@file:Suppress("LongParameterList", "LongMethod") // 1.2.110 specialties tab
 package sy.medpro.watani.ui.ratecalc
 
 import android.content.Context

@@ -1,3 +1,4 @@
+@file:Suppress("CyclomaticComplexMethod", "ComplexCondition", "ReturnCount", "MagicNumber") // 1.2.110 streaming decrypt
 package sy.medpro.watani.data
 
 import android.content.Context

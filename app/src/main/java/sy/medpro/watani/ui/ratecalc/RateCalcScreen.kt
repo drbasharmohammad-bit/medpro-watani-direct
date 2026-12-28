@@ -1,3 +1,4 @@
+@file:Suppress("TooManyFunctions") // 1.2.110 calculator tabs
 package sy.medpro.watani.ui.ratecalc
 
 import android.content.Context
