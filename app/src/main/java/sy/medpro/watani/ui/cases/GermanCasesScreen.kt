@@ -1,7 +1,6 @@
 package sy.medpro.watani.ui.cases
 import sy.medpro.watani.data.tr
 
-private const val DEFAULT_XP_REWARD = 50
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sy.medpro.watani.ui.PremiumListSkeleton
@@ -69,6 +68,8 @@ import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
 import sy.medpro.watani.ui.theme.goldInk
 import sy.medpro.watani.ui.theme.lineColor
+
+private const val DEFAULT_XP_REWARD = 50
 
 /**
  * الحالات الألمانية — its OWN section for `v1/cases_de.json` (436

@@ -1,8 +1,6 @@
 package sy.medpro.watani.ui.host
 import sy.medpro.watani.data.tr
 
-private const val DEFAULT_CASES_COUNT = 436
-private const val BYTES_PER_KB = 1024
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +33,9 @@ import sy.medpro.watani.data.ManifestFileEntry
 import sy.medpro.watani.ui.cases.CasesScreen
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.viewmodel.MainViewModel
+
+private const val DEFAULT_CASES_COUNT = 436
+private const val BYTES_PER_KB = 1024
 
 /** Cases tab host: the hash-aware cases gate + the download
  * card / cases list (see the gate comment inside). */
