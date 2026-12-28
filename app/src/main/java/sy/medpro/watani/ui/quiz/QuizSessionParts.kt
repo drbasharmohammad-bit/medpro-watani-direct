@@ -492,13 +492,20 @@ internal fun rememberQuizStats(
     var selectedAnswers by answers.answers
     var questionTimes by answers.times
     var activeQuestionTimerSeconds by ui.timer
+    // السرعة مجملاً لا لكل سؤال (أمر المالك 2026-12-28):
+    // مجموع زمن حل كل الأسئلة المنجزة + زمن السؤال الحالي
+    // الجاري، مقسوماً على عدد المنجز. البسط متصل لحظة
+    // الكبس (المؤقت الجاري ينتقل للمجموع) فلا يقفز الرقم
+    // عشوائياً مع كل إجابة، ويتحدث حياً وهو ظاهر فوق.
+    val answeredCount = selectedAnswers.size
+    val totalSeconds = questionTimes.entries
+        .filter { it.key in selectedAnswers }
+        .sumOf { it.value } + activeQuestionTimerSeconds
     // تقريب لأقرب عدد صحيح — لا اقتطاع يصغّر الرقم الحقيقي.
-    val averageSeconds = remember(questionTimes) {
-        if (questionTimes.isEmpty()) {
-            0
-        } else {
-            (questionTimes.values.sum() + questionTimes.size / 2) / questionTimes.size
-        }
+    val averageSeconds = if (answeredCount == 0) {
+        0
+    } else {
+        (totalSeconds + answeredCount / 2) / answeredCount
     }
     val accuracyPercent = remember(selectedAnswers, score) {
         if (selectedAnswers.isEmpty()) {
