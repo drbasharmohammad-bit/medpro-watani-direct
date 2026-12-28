@@ -46,12 +46,12 @@ fun WeakPointsScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) { OfflineStudyVault.ensureInitialized(context) }
     val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
 
-    DrawerScreenScaffold(title = "نقاط الضعف والتحليل", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("نقاط الضعف والتحليل"), onBack = onBack) { padding ->
         LazyColumn(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("إجمالي الأسئلة المجابة: ${stats.totalAnswered} | الصحيحة: ${stats.totalCorrect}", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(sy.medpro.watani.data.tr("إجمالي الأسئلة المجابة: ${stats.totalAnswered} | الصحيحة: ${stats.totalCorrect}"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
                 }
             }
@@ -64,7 +64,7 @@ fun WeakPointsScreen(onBack: () -> Unit) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(spec, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Text("$ratio% دقة ($cor / $ans)", fontWeight = FontWeight.Bold, color = brandInk())
+                            Text(sy.medpro.watani.data.tr("$ratio% دقة ($cor / $ans)"), fontWeight = FontWeight.Bold, color = brandInk())
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         LinearProgressIndicator(
@@ -88,18 +88,17 @@ fun BadgesScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) { OfflineStudyVault.ensureInitialized(context) }
     val stats by OfflineStudyVault.statsFlow.collectAsStateWithLifecycle()
 
-    DrawerScreenScaffold(title = "الأوسمة ونقاط الخبرة", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("الأوسمة ونقاط الخبرة"), onBack = onBack) { padding ->
         LazyColumn(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaroonPrimary)) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            "إجمالي النقاط: ${stats.totalCorrect * XP_PER_CORRECT_ANSWER} XP",
+                        Text(sy.medpro.watani.data.tr("إجمالي النقاط: ${stats.totalCorrect * XP_PER_CORRECT_ANSWER} XP"),
                             color = MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
-                        Text("الأسئلة المحلولة: ${stats.totalAnswered}", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f), fontSize = 13.sp)
+                        Text(sy.medpro.watani.data.tr("الأسئلة المحلولة: ${stats.totalAnswered}"), color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f), fontSize = 13.sp)
                     }
                 }
             }
@@ -120,8 +119,7 @@ fun BadgesScreen(onBack: () -> Unit) {
                         )
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                title,
+                            Text(sy.medpro.watani.data.tr(title),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
                                 color = if (unlocked) MaterialTheme.colorScheme.onSurface

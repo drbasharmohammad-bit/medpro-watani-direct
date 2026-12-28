@@ -41,9 +41,9 @@ internal fun ActivationStatusCard(isActivated: Boolean, statusMessage: String) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(if (isActivated) "حالة الباقة: مفعلة ✓" else "حالة الباقة: غير مفعلة", fontWeight = FontWeight.Bold, color = brandInk())
+            Text(sy.medpro.watani.data.tr(if (isActivated) "حالة الباقة: مفعلة ✓" else "حالة الباقة: غير مفعلة"), fontWeight = FontWeight.Bold, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
-            Text(statusMessage, fontSize = 13.sp)
+            Text(sy.medpro.watani.data.tr(statusMessage), fontSize = 13.sp)
         }
     }
 }
@@ -58,7 +58,7 @@ internal fun ActivationCodeForm(
     OutlinedTextField(
         value = code,
         onValueChange = onCodeChange,
-        label = { Text("أدخل كود التفعيل الرسمي") },
+        label = { Text(sy.medpro.watani.data.tr("أدخل كود التفعيل الرسمي")) },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
         shape = MaterialTheme.shapes.medium
@@ -74,7 +74,7 @@ internal fun ActivationCodeForm(
         if (isLoading) {
             CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
         } else {
-            Text("التحقق والتفعيل", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("التحقق والتفعيل"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -93,7 +93,7 @@ internal fun ActivationRevokeButton(isLoading: Boolean, onRevoke: () -> Unit) {
         } else {
             // M12: honest label — this device only, not a
             // server-side cancellation (no such endpoint).
-            Text("إزالة التفعيل من هذا الجهاز فقط", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("إزالة التفعيل من هذا الجهاز فقط"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -286,8 +286,7 @@ private fun BrandIntroDefaultColumn(
         AnimatedVisibility(visible = shown, enter = entrance(ENTRANCE_DELAY_1_MS, ENTRANCE_INITIAL_SCALE)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(modifier = Modifier.height(20.dp))
-                Text(
-                    "Med Pro",
+                Text(sy.medpro.watani.data.tr("Med Pro"),
                     fontFamily = ThmanyahFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 40.sp, lineHeight = 60.sp,
@@ -361,7 +360,7 @@ private fun BrandIntroLogoBlock(
             if (appIconBitmap != null) {
                 Image(
                     bitmap = appIconBitmap,
-                    contentDescription = "شعار Med Pro",
+                    contentDescription = sy.medpro.watani.data.tr("شعار Med Pro"),
                     modifier = Modifier
                         .size(112.dp)
                         .shadow(18.dp, RoundedCornerShape(28.dp))
@@ -386,8 +385,7 @@ private fun BrandIntroLogoBlock(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        "M",
+                    Text(sy.medpro.watani.data.tr("M"),
                         color = Color.White,
                         fontSize = 52.sp,
                         fontWeight = FontWeight.Bold

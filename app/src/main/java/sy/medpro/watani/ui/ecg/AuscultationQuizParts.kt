@@ -182,21 +182,19 @@ internal fun AuscQuizFinishedPane(state: AuscultationQuizState) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("انتهى الاختبار", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            Text(
-                "نتيجتك: ${state.score}/${state.totalRounds} — الأفضل حتى الآن: ${state.bestScore()}/${state.totalRounds}",
+            Text(sy.medpro.watani.data.tr("انتهى الاختبار"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(sy.medpro.watani.data.tr("نتيجتك: ${state.score}/${state.totalRounds} — الأفضل حتى الآن: ${state.bestScore()}/${state.totalRounds}"),
                 fontSize = 14.sp
             )
         }
     }
-    Button(onClick = { state.restart() }, modifier = Modifier.fillMaxWidth()) { Text("اختبار جديد") }
+    Button(onClick = { state.restart() }, modifier = Modifier.fillMaxWidth()) { Text(sy.medpro.watani.data.tr("اختبار جديد")) }
 }
 
 @Composable
 internal fun AuscQuizRoundPane(state: AuscultationQuizState, onPlay: () -> Unit, onBack: () -> Unit) {
     val clip = state.currentClip
-    Text(
-        "الصوت ${state.round + 1}/${state.totalRounds} — النقاط: ${state.score}",
+    Text(sy.medpro.watani.data.tr("الصوت ${state.round + 1}/${state.totalRounds} — النقاط: ${state.score}"),
         fontWeight = FontWeight.Bold,
         fontSize = 14.sp
     )
@@ -205,25 +203,23 @@ internal fun AuscQuizRoundPane(state: AuscultationQuizState, onPlay: () -> Unit,
         modifier = Modifier.fillMaxWidth(),
         enabled = !state.preparing && clip != null
     ) {
-        Text(
-            when {
+        Text(sy.medpro.watani.data.tr(when {
                 state.preparing -> "جاري تجهيز الصوت..."
                 state.isPlaying -> "إيقاف الصوت"
                 else -> "▶ تشغيل الصوت"
-            }
-        )
+            }))
     }
-    Text("ما هذا الصوت؟", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+    Text(sy.medpro.watani.data.tr("ما هذا الصوت؟"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
     val correct = clip?.let { state.titleOf(it) }
     AuscQuizOptions(state, correct)
     if (state.picked != null) {
         Spacer(Modifier.height(4.dp))
         Button(onClick = { state.advance() }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (state.round + 1 >= state.totalRounds) "النتيجة" else "الصوت التالي")
+            Text(sy.medpro.watani.data.tr(if (state.round + 1 >= state.totalRounds) "النتيجة" else "الصوت التالي"))
         }
     }
     OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-        Text("إنهاء الاختبار")
+        Text(sy.medpro.watani.data.tr("إنهاء الاختبار"))
     }
 }
 

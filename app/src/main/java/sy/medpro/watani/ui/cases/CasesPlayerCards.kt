@@ -61,27 +61,25 @@ internal fun CaseHeaderCard(state: CasePlayerState, hidePresentationText: Boolea
             // unavailable this card still carries the story.
             if (!hidePresentationText) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = if (isV2) localized(de, "المقدّمة السريرية (Opening):", "Einführung (Opening):")
+            Text(text = sy.medpro.watani.data.tr(if (isV2) localized(de, "المقدّمة السريرية (Opening):", "Einführung (Opening):")
                         else localized(
                             de,
                             "القصة السريرية والعرض البدئي (Presentation):",
                             "Krankengeschichte und Präsentation (Presentation):"
-                        ),
+                        )),
                 fontWeight = FontWeight.Bold,
                 color = GoldAccent,
                 fontSize = 13.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = if (isV2) {
+            Text(text = sy.medpro.watani.data.tr(if (isV2) {
                     caseItem.openingVignette ?:
                         caseItem.presentation ?:
                         caseItem.legacyPresentation ?:
                         localized(de, "لا توجد قصة متاحة", "Keine Geschichte verfügbar")
                 } else {
                     caseItem.presentation ?: localized(de, "لا توجد قصة متاحة", "Keine Geschichte verfügbar")
-                },
+                }),
                 color = Color.White,
                 fontSize = 15.sp,
                 lineHeight = 23.sp

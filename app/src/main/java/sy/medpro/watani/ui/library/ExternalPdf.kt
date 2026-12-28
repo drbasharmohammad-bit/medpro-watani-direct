@@ -354,13 +354,12 @@ internal fun ExternalPdfHost(
             ) {
                 CircularProgressIndicator(color = MaroonPrimary)
                 val p = progress
-                Text(
-                    if (p != null && p.second > 0) {
+                Text(sy.medpro.watani.data.tr(if (p != null && p.second > 0) {
                         "جارٍ فتح ملفك بقارئ ميد برو… " +
                             "${downloadPercent(downloadFraction(p.first, p.second))}٪"
                     } else {
                         "جارٍ فتح ملفك بقارئ ميد برو…"
-                    },
+                    }),
                     fontFamily = ThmanyahFontFamily, fontSize = 16.sp,
                     fontWeight = FontWeight.Bold, color = MaroonPrimary
                 )
@@ -371,8 +370,7 @@ internal fun ExternalPdfHost(
                         trackColor = GoldAccent.copy(alpha = 0.35f)
                     )
                 }
-                Text(
-                    "إلغاء",
+                Text(sy.medpro.watani.data.tr("إلغاء"),
                     Modifier.clip(RoundedCornerShape(50)).background(Color.White)
                         .clickable {
                             importJob?.cancel()
@@ -397,21 +395,18 @@ internal fun ExternalPdfHost(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(
-                    message,
+                Text(sy.medpro.watani.data.tr(message),
                     fontFamily = ThmanyahFontFamily, fontSize = 16.sp,
                     fontWeight = FontWeight.Bold, color = MaroonPrimary
                 )
-                Text(
-                    "إعادة المحاولة",
+                Text(sy.medpro.watani.data.tr("إعادة المحاولة"),
                     Modifier.clip(RoundedCornerShape(50)).background(MaroonPrimary)
                         .clickable { startImport(uri) }
                         .padding(horizontal = 22.dp, vertical = 10.dp),
                     fontFamily = ThmanyahFontFamily, fontSize = 14.sp,
                     fontWeight = FontWeight.Bold, color = Color.White
                 )
-                Text(
-                    "إغلاق",
+                Text(sy.medpro.watani.data.tr("إغلاق"),
                     Modifier.clip(RoundedCornerShape(50)).background(Color.White)
                         .clickable { failure = null }
                         .padding(horizontal = 22.dp, vertical = 9.dp),

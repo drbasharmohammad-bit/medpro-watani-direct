@@ -103,8 +103,7 @@ internal fun StudyGuideEmpty(onLoadGuide: () -> Unit) {
     ) {
         Icon(Icons.Default.MenuBook, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
         Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            "لم يتم تحميل دليل الدراسة (guide.json) بعد.",
+        Text(sy.medpro.watani.data.tr("لم يتم تحميل دليل الدراسة (guide.json) بعد."),
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
             textAlign = TextAlign.Center
@@ -115,7 +114,7 @@ internal fun StudyGuideEmpty(onLoadGuide: () -> Unit) {
             onClick = onLoadGuide,
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
         ) {
-            Text("تحميل دليل الدراسة")
+            Text(sy.medpro.watani.data.tr("تحميل دليل الدراسة"))
         }
     }
 }

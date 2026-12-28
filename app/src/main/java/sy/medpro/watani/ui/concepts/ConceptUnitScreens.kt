@@ -175,8 +175,7 @@ private fun ConceptUnitScreenContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            "هذه الوحدة غير متاحة على الجهاز حاليًا.",
+                        Text(sy.medpro.watani.data.tr("هذه الوحدة غير متاحة على الجهاز حاليًا."),
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
                         )
@@ -189,7 +188,7 @@ private fun ConceptUnitScreenContent(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("إعادة المحاولة", fontSize = 14.sp)
+                                Text(sy.medpro.watani.data.tr("إعادة المحاولة"), fontSize = 14.sp)
                             }
                         }
                     }

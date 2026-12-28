@@ -91,22 +91,19 @@ internal fun AudioResultSection(
                     )
                 }
                 Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = if (correct) "إجابة صحيحة ✓" else "انتهت الحالة",
+                Text(text = sy.medpro.watani.data.tr(if (correct) "إجابة صحيحة ✓" else "انتهت الحالة"),
                     color = theme.paperText,
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = "${game.earnedPoints}",
+                    Text(text = sy.medpro.watani.data.tr("${game.earnedPoints}"),
                         color = theme.accent,
                         fontWeight = FontWeight.Bold,
                         fontSize = 44.sp
                     )
-                    Text(
-                        text = " / ${game.maxPoints} نقطة",
+                    Text(text = sy.medpro.watani.data.tr(" / ${game.maxPoints} نقطة"),
                         color = theme.mutedOnDark,
                         fontSize = 16.sp
                     )
@@ -115,15 +112,13 @@ internal fun AudioResultSection(
                 ResultBreakdownRows(theme = theme, game = game)
                 if (game.finishedAsPractice) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "إعادة تدريب — لم تُحتسب نقاط جديدة لهذه الحالة.",
+                    Text(text = sy.medpro.watani.data.tr("إعادة تدريب — لم تُحتسب نقاط جديدة لهذه الحالة."),
                         color = theme.mutedOnDark,
                         fontSize = 13.sp
                     )
                 } else if (game.mistakes > 0) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "سُجّل خطأ واحد في «أخطائي» للمراجعة.",
+                    Text(text = sy.medpro.watani.data.tr("سُجّل خطأ واحد في «أخطائي» للمراجعة."),
                         color = theme.mutedOnDark,
                         fontSize = 13.sp
                     )
@@ -132,8 +127,7 @@ internal fun AudioResultSection(
         }
         game.case.reveal?.takeIf { it.isNotBlank() }?.let { reveal ->
             Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "ملخص الحالة",
+            Text(text = sy.medpro.watani.data.tr("ملخص الحالة"),
                 color = theme.onDark,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp
@@ -163,8 +157,7 @@ internal fun AudioResultSection(
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(
-                    text = "حالة أخرى",
+                Text(text = sy.medpro.watani.data.tr("حالة أخرى"),
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
@@ -178,8 +171,7 @@ internal fun AudioResultSection(
                     containerColor = theme.surfaceVariant
                 )
             ) {
-                Text(
-                    text = "راجع أخطائي",
+                Text(text = sy.medpro.watani.data.tr("راجع أخطائي"),
                     color = theme.paperText,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
@@ -203,15 +195,13 @@ internal fun AudioResultSection(
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "إعادة الحالة من البداية",
+            Text(text = sy.medpro.watani.data.tr("إعادة الحالة من البداية"),
                 color = theme.accent,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
         }
-        Text(
-            text = "يمكنك الرجوع لأي مرحلة من الشريط أعلاه للمراجعة — السرد يبقى متاحاً.",
+        Text(text = sy.medpro.watani.data.tr("يمكنك الرجوع لأي مرحلة من الشريط أعلاه للمراجعة — السرد يبقى متاحاً."),
             color = theme.mutedOnDark,
             fontSize = 12.sp,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
@@ -250,8 +240,7 @@ private fun BreakdownRow(
         modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = label,
+        Text(text = sy.medpro.watani.data.tr(label),
             color = theme.paperText,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
             fontSize = 14.sp,
@@ -297,8 +286,7 @@ internal fun AudioStageNavButtons(
                     tint = theme.paperText,
                     modifier = Modifier.size(20.dp)
                 )
-                Text(
-                    text = previousLabel,
+                Text(text = sy.medpro.watani.data.tr(previousLabel),
                     color = theme.paperText,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
@@ -316,8 +304,7 @@ internal fun AudioStageNavButtons(
                     disabledContainerColor = theme.surfaceVariant
                 )
             ) {
-                Text(
-                    text = nextLabel,
+                Text(text = sy.medpro.watani.data.tr(nextLabel),
                     color = if (nextEnabled) Color.White else theme.mutedOnDark,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp

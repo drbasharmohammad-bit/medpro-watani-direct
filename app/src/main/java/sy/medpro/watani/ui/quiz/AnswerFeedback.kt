@@ -136,7 +136,7 @@ internal fun CorrectAnswerCelebration(trigger: Int, modifier: Modifier = Modifie
     val p = progress.value.coerceIn(0f, 1f)
     Canvas(
         modifier = modifier.semantics {
-            contentDescription = "احتفال الإجابة الصحيحة"
+            contentDescription = sy.medpro.watani.data.tr("احتفال الإجابة الصحيحة")
         }
     ) {
         val center = Offset(size.width / 2f, size.height * 0.38f)

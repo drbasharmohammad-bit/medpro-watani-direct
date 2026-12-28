@@ -42,15 +42,14 @@ fun WhatsNewScreen(notes: ReleaseNotes, onDismiss: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                "جديد هذا الإصدار",
+            Text(sy.medpro.watani.data.tr("جديد هذا الإصدار"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = brandInk()
             )
             for (note in notes.notes) {
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    Text("•", fontSize = 15.sp, color = GoldAccent, fontWeight = FontWeight.Bold)
+                    Text(sy.medpro.watani.data.tr("•"), fontSize = 15.sp, color = GoldAccent, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                     Text(
                         note,
@@ -67,7 +66,7 @@ fun WhatsNewScreen(notes: ReleaseNotes, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Text("حسنًا، فهمت", fontSize = 15.sp)
+                Text(sy.medpro.watani.data.tr("حسنًا، فهمت"), fontSize = 15.sp)
             }
         }
     }

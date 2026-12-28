@@ -104,7 +104,7 @@ internal fun CurbScoreCard(curbScore: Int) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("مجموع حرز CURB-65: $curbScore من 5", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(sy.medpro.watani.data.tr("مجموع حرز CURB-65: $curbScore من 5"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Spacer(modifier = Modifier.height(6.dp))
             val recommendation = when (curbScore) {
                 0, 1 -> "خطورة منخفضة — التدبير خارج المشفى (Outpatient) بصادات فموية."
@@ -130,7 +130,7 @@ internal fun CurbCriterionRow(label: String, checked: Boolean, onToggle: (Boolea
         ) {
             Checkbox(checked = checked, onCheckedChange = { onToggle(it) })
             Spacer(modifier = Modifier.width(8.dp))
-            Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(sy.medpro.watani.data.tr(label), fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -185,13 +185,12 @@ internal fun AbgResultCard(disorder: String, anionGap: Float) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("النتيجة الفورية لتحليل ABG:", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(sy.medpro.watani.data.tr("النتيجة الفورية لتحليل ABG:"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Spacer(modifier = Modifier.height(6.dp))
             Text(disorder, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                "الفجوة الأنيونية (Anion Gap): ${String.format("%.1f", anionGap)} mEq/L (الطبيعي " +
-                    "8–12)",
+            Text(sy.medpro.watani.data.tr("الفجوة الأنيونية (Anion Gap): ${String.format("%.1f", anionGap)} mEq/L (الطبيعي " +
+                    "8–12)"),
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = 13.sp
             )
@@ -205,21 +204,21 @@ internal fun AbgInputRowFirst(state: AbgInputState) {
         OutlinedTextField(
             value = state.phInput,
             onValueChange = { state.phInput = it },
-            label = { Text("pH") },
+            label = { Text(sy.medpro.watani.data.tr("pH")) },
             modifier = Modifier.weight(1f),
             singleLine = true
         )
         OutlinedTextField(
             value = state.pco2Input,
             onValueChange = { state.pco2Input = it },
-            label = { Text("PaCO2") },
+            label = { Text(sy.medpro.watani.data.tr("PaCO2")) },
             modifier = Modifier.weight(1f),
             singleLine = true
         )
         OutlinedTextField(
             value = state.hco3Input,
             onValueChange = { state.hco3Input = it },
-            label = { Text("HCO3-") },
+            label = { Text(sy.medpro.watani.data.tr("HCO3-")) },
             modifier = Modifier.weight(1f),
             singleLine = true
         )
@@ -232,14 +231,14 @@ internal fun AbgInputRowSecond(state: AbgInputState) {
         OutlinedTextField(
             value = state.naInput,
             onValueChange = { state.naInput = it },
-            label = { Text("Na+ (mEq/L)") },
+            label = { Text(sy.medpro.watani.data.tr("Na+ (mEq/L)")) },
             modifier = Modifier.weight(1f),
             singleLine = true
         )
         OutlinedTextField(
             value = state.clInput,
             onValueChange = { state.clInput = it },
-            label = { Text("Cl- (mEq/L)") },
+            label = { Text(sy.medpro.watani.data.tr("Cl- (mEq/L)")) },
             modifier = Modifier.weight(1f),
             singleLine = true
         )
@@ -254,12 +253,12 @@ internal fun CalcTabRow(selectedTab: Int, onSelect: (Int) -> Unit) {
         Tab(
             selected = selectedTab == 0,
             onClick = { onSelect(0) },
-            text = { Text("معيار CURB-65 لذات الرئة", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1) }
+            text = { Text(sy.medpro.watani.data.tr("معيار CURB-65 لذات الرئة"), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1) }
         )
         Tab(
             selected = selectedTab == 1,
             onClick = { onSelect(1) },
-            text = { Text("مفسر غازات الدم ABG", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1) }
+            text = { Text(sy.medpro.watani.data.tr("مفسر غازات الدم ABG"), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1) }
         )
     }
 }

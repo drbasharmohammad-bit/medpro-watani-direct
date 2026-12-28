@@ -200,8 +200,7 @@ fun EcgStripView(
             drawEcgMarkers(spec.markers, samples, pxPerMm, offsetX, fs)
         }
         if (!label.isNullOrBlank()) {
-            Text(
-                text = label,
+            Text(text = sy.medpro.watani.data.tr(label),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaroonPrimary,
@@ -305,8 +304,7 @@ private fun EcgLeadCell(
         Canvas(modifier = Modifier.matchParentSize()) {
             drawStaticLead(strip.leadSamples(lead), startSample, count, strip.sampleRate())
         }
-        Text(
-            text = if (highlighted) "$lead ◆" else lead,
+        Text(text = sy.medpro.watani.data.tr(if (highlighted) "$lead ◆" else lead),
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             color = if (highlighted) GoldAccentDark else MaroonPrimary,
@@ -391,8 +389,7 @@ fun EcgCalipersView(
             onMarkerA = { markerA = it },
             onMarkerB = { markerB = it }
         )
-        Text(
-            text = "$lead — اسحب الفرجارين إلى قمّتين متتاليتين",
+        Text(text = sy.medpro.watani.data.tr("$lead — اسحب الفرجارين إلى قمّتين متتاليتين"),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = MaroonPrimary,

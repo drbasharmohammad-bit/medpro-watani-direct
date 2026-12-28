@@ -98,16 +98,14 @@ fun MedBossEntryCard(onClick: () -> Unit) {
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "ادرس مع MEDBOSS",
+                Text(sy.medpro.watani.data.tr("ادرس مع MEDBOSS"),
                     fontFamily = NotoKufiFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = libHeading()
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    "أسئلتك منظمة ومرتبة حسب أقسام الكتاب — لن تضيع بالبحث عنها وأنت تدرس",
+                Text(sy.medpro.watani.data.tr("أسئلتك منظمة ومرتبة حسب أقسام الكتاب — لن تضيع بالبحث عنها وأنت تدرس"),
                     fontSize = 13.sp,
                     color = libMuted()
                 )
@@ -229,8 +227,7 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        "تعذّر تحميل القسم — تأكد من الاتصال وحاول مجدداً.",
+                    Text(sy.medpro.watani.data.tr("تعذّر تحميل القسم — تأكد من الاتصال وحاول مجدداً."),
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -243,7 +240,7 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                             }
                             loadFailed = index == null
                         }
-                    }) { Text("إعادة المحاولة") }
+                    }) { Text(sy.medpro.watani.data.tr("إعادة المحاولة")) }
                 }
                 topic != null && bookEntry != null -> MedBossTopicContent(
                     topic = topic,
@@ -301,13 +298,12 @@ private fun MedBossSeriesContent(
                     FilterChip(
                         selected = item.key == series.key,
                         onClick = { onSeries(item.key) },
-                        label = { Text(item.label, maxLines = 1) }
+                        label = { Text(sy.medpro.watani.data.tr(item.label), maxLines = 1) }
                     )
                 }
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                "اختر المادة، وأقسامها مرتبة حسب فهرس كتابها:",
+            Text(sy.medpro.watani.data.tr("اختر المادة، وأقسامها مرتبة حسب فهرس كتابها:"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.primary
@@ -326,12 +322,11 @@ private fun MedBossSeriesContent(
                         color = libHeading()
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        if (entry.placeholder) {
+                    Text(sy.medpro.watani.data.tr(if (entry.placeholder) {
                             "مكانها جاهز — فهرسها قيد التحضير"
                         } else {
                             "${entry.topicsCount} قسماً • ${entry.counts.total} سؤالاً"
-                        },
+                        }),
                         fontSize = 13.sp,
                         color = libMuted()
                     )
@@ -361,17 +356,14 @@ private fun MedBossBookContent(
             Button(onClick = onDownloadOffline, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Download, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    when {
+                Text(sy.medpro.watani.data.tr(when {
                         offlineProgress != null ->
                             "جارٍ التحميل للأوفلاين ${offlineProgress.first}/${offlineProgress.second}"
                         else -> "تحميل المادة للأوفلاين"
-                    }
-                )
+                    }))
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                "الأقسام بترتيب فهرس الكتاب:",
+            Text(sy.medpro.watani.data.tr("الأقسام بترتيب فهرس الكتاب:"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.primary
@@ -388,16 +380,14 @@ private fun MedBossBookContent(
             items(book.topics, key = { it.order.toString() + it.title }) { topic ->
                 LibCard(modifier = Modifier.fillMaxWidth(), onClick = { onTopic(topic) }) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            topic.title,
+                        Text(sy.medpro.watani.data.tr(topic.title),
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             color = libHeading()
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            "وطني ${topic.counts.national} • دمشق ${topic.counts.damascus} • " +
-                                "جامعات ${topic.counts.others} • بورد ${topic.counts.board}",
+                        Text(sy.medpro.watani.data.tr("وطني ${topic.counts.national} • دمشق ${topic.counts.damascus} • " +
+                                "جامعات ${topic.counts.others} • بورد ${topic.counts.board}"),
                             fontSize = 13.sp,
                             color = libMuted()
                         )
@@ -431,7 +421,7 @@ private fun MedBossTopicContent(
                     FilterChip(
                         selected = tab == i,
                         onClick = { onTab(i) },
-                        label = { Text("$label $count", maxLines = 1) }
+                        label = { Text(sy.medpro.watani.data.tr("$label $count"), maxLines = 1) }
                     )
                 }
             }
@@ -480,10 +470,9 @@ private fun MedBossStartCard(
         onClick = { if (refs.isNotEmpty()) onClick() }
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(label, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = libHeading())
+            Text(sy.medpro.watani.data.tr(label), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = libHeading())
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                if (refs.isEmpty()) "لا أسئلة مرتبطة بعد" else "${refs.size} سؤالاً — اضغط للبدء",
+            Text(sy.medpro.watani.data.tr(if (refs.isEmpty()) "لا أسئلة مرتبطة بعد" else "${refs.size} سؤالاً — اضغط للبدء"),
                 fontSize = 13.sp,
                 color = libMuted()
             )
@@ -494,8 +483,7 @@ private fun MedBossStartCard(
 @Composable
 private fun MedBossEmptyCard() {
     LibCard(modifier = Modifier.fillMaxWidth(), onClick = {}) {
-        Text(
-            "لا أسئلة جامعات مرتبطة بهذا القسم بعد",
+        Text(sy.medpro.watani.data.tr("لا أسئلة جامعات مرتبطة بهذا القسم بعد"),
             modifier = Modifier.padding(16.dp),
             fontSize = 13.sp,
             color = libMuted()

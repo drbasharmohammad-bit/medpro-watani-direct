@@ -177,7 +177,7 @@ private fun AudioListEmpty(
             modifier = Modifier.size(44.dp)
         )
         Spacer(modifier = Modifier.height(12.dp))
-        Text(text = text, color = theme.onDark, fontSize = 15.sp)
+        Text(text = sy.medpro.watani.data.tr(text), color = theme.onDark, fontSize = 15.sp)
         if (showRetry || retryLabel != "إعادة المحاولة") {
             Spacer(modifier = Modifier.height(14.dp))
             Box(
@@ -187,8 +187,7 @@ private fun AudioListEmpty(
                     .clickable { onRetrySync() }
                     .padding(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Text(
-                    text = retryLabel,
+                Text(text = sy.medpro.watani.data.tr(retryLabel),
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -293,8 +292,7 @@ private fun AudioCaseCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "محلولة — أفضل نقاطك $bestPoints",
+                        Text(text = sy.medpro.watani.data.tr("محلولة — أفضل نقاطك $bestPoints"),
                             color = theme.paperText,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
@@ -306,7 +304,7 @@ private fun AudioCaseCard(
             }
             Icon(
                 imageVector = Icons.Default.KeyboardArrowLeft,
-                contentDescription = "فتح الحالة",
+                contentDescription = sy.medpro.watani.data.tr("فتح الحالة"),
                 tint = theme.mutedOnDark,
                 modifier = Modifier.size(26.dp).align(Alignment.CenterVertically)
             )
@@ -371,6 +369,6 @@ private fun MetaItem(
             modifier = Modifier.size(16.dp)
         )
         Spacer(modifier = Modifier.width(5.dp))
-        Text(text = label, color = theme.mutedOnDark, fontSize = 12.sp, lineHeight = 18.sp)
+        Text(text = sy.medpro.watani.data.tr(label), color = theme.mutedOnDark, fontSize = 12.sp, lineHeight = 18.sp)
     }
 }

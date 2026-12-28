@@ -119,8 +119,7 @@ fun SlimBarTitle(
             }
             candidate
         }
-        Text(
-            text = text,
+        Text(text = sy.medpro.watani.data.tr(text),
             fontSize = fitted,
             lineHeight = (fitted.value * SlimBarTitleMetrics.LINE_HEIGHT_FACTOR).sp,
             fontWeight = FontWeight.Bold,
@@ -161,7 +160,7 @@ fun SlimMainBar(
                 IconButton(onClick = onMenuClick) {
                     Icon(
                         Icons.Default.Menu,
-                        contentDescription = "القائمة",
+                        contentDescription = sy.medpro.watani.data.tr("القائمة"),
                         tint = contentColor
                     )
                 }
@@ -225,7 +224,7 @@ fun SlimSubBar(
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "رجوع",
+                            contentDescription = sy.medpro.watani.data.tr("رجوع"),
                             tint = contentColor
                         )
                     }

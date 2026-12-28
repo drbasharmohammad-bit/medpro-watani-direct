@@ -360,17 +360,15 @@ internal fun AudioPlayerCard(
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = title,
+                Text(text = sy.medpro.watani.data.tr(title),
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = if (german) {
+                Text(text = sy.medpro.watani.data.tr(if (german) {
                             if (controller.playing) "Wird abgespielt" else "Pausiert"
-                        } else if (controller.playing) "يُشغَّل الآن" else "متوقف",
+                        } else if (controller.playing) "يُشغَّل الآن" else "متوقف"),
                     color = Color.White.copy(alpha = 0.75f),
                     fontSize = 12.sp
                 )
@@ -383,7 +381,7 @@ internal fun AudioPlayerCard(
             SpeedChips(theme = theme, controller = controller)
             controller.error?.let { message ->
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(text = message, color = Color.White, fontSize = 13.sp)
+                Text(text = sy.medpro.watani.data.tr(message), color = Color.White, fontSize = 13.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
@@ -392,8 +390,7 @@ internal fun AudioPlayerCard(
                         .clickable { controller.retry() }
                         .padding(horizontal = 18.dp, vertical = 12.dp)
                 ) {
-                    Text(
-                        text = if (german) "Erneut versuchen" else "إعادة المحاولة",
+                    Text(text = sy.medpro.watani.data.tr(if (german) "Erneut versuchen" else "إعادة المحاولة"),
                         color = MaroonInk,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
@@ -407,7 +404,7 @@ internal fun AudioPlayerCard(
 /** Gold waveform that fills with progress and breathes while playing. */
 @Composable
 private fun PlayerWaveform(theme: NewToolTheme, controller: AudioPlayerController) {
-    val transition = rememberInfiniteTransition(label = "wave")
+    val transition = rememberInfiniteTransition(label = sy.medpro.watani.data.tr("wave"))
     val pulse by transition.animateFloat(
         initialValue = 0.82f,
         targetValue = 1f,
@@ -415,7 +412,7 @@ private fun PlayerWaveform(theme: NewToolTheme, controller: AudioPlayerControlle
             animation = tween(WAVE_PULSE_MS),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "wavePulse"
+        label = sy.medpro.watani.data.tr("wavePulse")
     )
     val scale = if (controller.playing) pulse else 1f
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

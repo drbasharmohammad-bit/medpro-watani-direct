@@ -22,19 +22,19 @@ internal fun GateBranchesHost(
         // floor: while the gateway says the app is under
         // maintenance, nobody reaches any other branch.
         state.maintenance -> {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides sy.medpro.watani.data.AppLanguage.layoutDirection()) {
             sy.medpro.watani.ui.security.MaintenanceScreen(
                 onRetry = actions.onMaintenanceRetry
             )
         }
         }
         state.updateRequired -> {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides sy.medpro.watani.data.AppLanguage.layoutDirection()) {
             sy.medpro.watani.ui.security.UpdateRequiredScreen()
         }
         }
         state.showSplash -> {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides sy.medpro.watani.data.AppLanguage.layoutDirection()) {
             BrandIntroScreen(onDone = actions.onSplashDone)
         }
         }
@@ -49,7 +49,7 @@ internal fun GateBranchesHost(
         // and after sign-in the free sections are open at
         // once while the paid ones keep the activation gate
         // below, completely unchanged.
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides sy.medpro.watani.data.AppLanguage.layoutDirection()) {
             sy.medpro.watani.ui.auth.SignInGate(
                 onSignedIn = actions.onSignedIn
             )
@@ -66,7 +66,7 @@ internal fun GateBranchesHost(
         // stored as fallback). The prompt-done flag is set
         // by the gate itself, so it never reappears; daily
         // offline entry afterwards is the plain else branch.
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides sy.medpro.watani.data.AppLanguage.layoutDirection()) {
             sy.medpro.watani.ui.auth.SignInGate(
                 existingUser = state.currentUser,
                 onSignedIn = actions.onNameGatePassed

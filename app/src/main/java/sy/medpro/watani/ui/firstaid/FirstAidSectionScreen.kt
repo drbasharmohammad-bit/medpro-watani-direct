@@ -318,7 +318,7 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
         if (records.isEmpty()) return
         push(
             FaDest.BankQuiz(
-                title = "بنك Step 1 — $nameEn",
+                title = sy.medpro.watani.data.tr("بنك Step 1 — $nameEn"),
                 questions = records.map { it.toBankQuestionDto(bankLangAr) },
                 enrichment = records.associate { (it.id ?: "") to it.toEnrichDto() },
                 ltr = !bankLangAr
@@ -340,7 +340,7 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                 if (records.isNotEmpty()) {
                     push(
                         FaDest.BankQuiz(
-                            title = "تدريب الوحدة — بنك Step 1",
+                            title = sy.medpro.watani.data.tr("تدريب الوحدة — بنك Step 1"),
                             questions = records.map { it.toBankQuestionDto(bankLangAr) },
                             enrichment = records.associate { (it.id ?: "") to it.toEnrichDto() },
                             ltr = !bankLangAr
@@ -367,7 +367,7 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                 if (questions.isNotEmpty()) {
                     push(
                         FaDest.BankQuiz(
-                            title = "أسئلة UWorld المرتبطة بالوحدة",
+                            title = sy.medpro.watani.data.tr("أسئلة UWorld المرتبطة بالوحدة"),
                             questions = questions,
                             enrichment = enrich,
                             ltr = false
@@ -387,8 +387,7 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                     modifier = Modifier.padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        "تعذّر تحميل قسم First Aid — تحقق من الاتصال وحاول مجددًا.",
+                    Text(sy.medpro.watani.data.tr("تعذّر تحميل قسم First Aid — تحقق من الاتصال وحاول مجددًا."),
                         fontFamily = NotoSansArabicFontFamily
                     )
                     Spacer(modifier = Modifier.height(13.dp))
@@ -538,11 +537,11 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
                         is FaDest.BankTest -> {
                             val test = banks?.tests.orEmpty().getOrNull(current.testIndex)
                             if (test == null) {
-                                FaScreenHeader(title = "بنوك الكتاب المطبوعة", onBack = { pop() })
+                                FaScreenHeader(title = sy.medpro.watani.data.tr("بنوك الكتاب المطبوعة"), onBack = { pop() })
                             } else {
                                 FirstAidQuizPlayer(
                                     title = test.test ?: "اختبار مطبوع",
-                                    subtitle = "بنوك Step 2 المطبوعة — صفحات ${isolateLtrRun(test.sourcePages ?: "—")}",
+                                    subtitle = sy.medpro.watani.data.tr("بنوك Step 2 المطبوعة — صفحات ${isolateLtrRun(test.sourcePages ?: ")—")}",
                                     items = test.questions.orEmpty()
                                         .mapIndexed { i, q -> q.toFaQuizItem(i) },
                                     // 1.2.75: a printed-bank test resumes
@@ -597,8 +596,7 @@ fun FirstAidSectionScreen(onReaderFullscreenChange: ((Boolean) -> Unit)? = null)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 CircularProgressIndicator(color = faAccentText())
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    "جارٍ تجهيز أسئلة البنك…",
+                Text(sy.medpro.watani.data.tr("جارٍ تجهيز أسئلة البنك…"),
                     fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp, color = faMuted()
                 )
             }
@@ -682,8 +680,7 @@ internal fun FaHeroStat(value: String, label: String, modifier: Modifier = Modif
             value, fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
             fontSize = 15.sp, color = Color.White
         )
-        Text(
-            label, fontFamily = NotoSansArabicFontFamily,
+        Text(sy.medpro.watani.data.tr(label), fontFamily = NotoSansArabicFontFamily,
             fontSize = 10.5.sp, color = sy.medpro.watani.ui.theme.FaCaptionOnHero
         )
     }
@@ -725,8 +722,7 @@ internal fun FaPathCard(
         ) {
             FaPathCardBadge(badge, step)
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    if (step == 1) "Step 1 — الأساسيات" else "Step 2 — التطبيق السريري",
+                Text(sy.medpro.watani.data.tr(if (step == 1) "Step 1 — الأساسيات" else "Step 2 — التطبيق السريري"),
                     fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                     fontSize = 16.sp, color = faHeading()
                 )

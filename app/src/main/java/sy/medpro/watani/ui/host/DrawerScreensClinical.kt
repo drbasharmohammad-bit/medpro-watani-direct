@@ -253,7 +253,7 @@ internal fun UnknownDrawerScreen(title: String, actions: DrawerScreensActions) {
                     modifier = Modifier.fillMaxSize().padding(scaffoldPadding),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("هذه الصفحة غير متاحة حاليًا")
+                    Text(sy.medpro.watani.data.tr("هذه الصفحة غير متاحة حاليًا"))
                 }
             }
 }

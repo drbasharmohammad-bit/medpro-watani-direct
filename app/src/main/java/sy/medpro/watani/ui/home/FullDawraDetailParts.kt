@@ -174,15 +174,14 @@ internal fun DawraStartButton(totalForDawra: Int, onStart: () -> Unit) {
     ) {
         Icon(Icons.Default.PlayArrow, contentDescription = null)
         Spacer(modifier = Modifier.width(8.dp))
-        Text("بدء الدورة كاملة ($totalForDawra سؤال)", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(sy.medpro.watani.data.tr("بدء الدورة كاملة ($totalForDawra سؤال)"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
 internal fun DawraStandaloneNote() {
     LibCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            "هذه الدورة عندك بملفها المستقل — كاملة وتعمل أوفلاين من ملفها وحده، بلا حاجة لأي مادة أخرى.",
+        Text(sy.medpro.watani.data.tr("هذه الدورة عندك بملفها المستقل — كاملة وتعمل أوفلاين من ملفها وحده، بلا حاجة لأي مادة أخرى."),
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
             color = libAccentText(),
@@ -195,14 +194,12 @@ internal fun DawraStandaloneNote() {
 internal fun DawraMissingHeader(totalForDawra: Int) {
     LibCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                "الدورة مجمّعة عندك بـ$totalForDawra سؤالًا — حمّل المواد الناقصة لتكملها:",
+            Text(sy.medpro.watani.data.tr("الدورة مجمّعة عندك بـ$totalForDawra سؤالًا — حمّل المواد الناقصة لتكملها:"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
                 color = libAccentText()
             )
-            Text(
-                "المواد التالية غير منزّلة على جهازك، وقد تحوي أسئلة إضافية من هذه الدورة.",
+            Text(sy.medpro.watani.data.tr("المواد التالية غير منزّلة على جهازك، وقد تحوي أسئلة إضافية من هذه الدورة."),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
             )

@@ -71,8 +71,7 @@ fun GatedExplanationSection(content: ExplanationContent?, modifier: Modifier = M
             border = BorderStroke(1.dp, brandInk()),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk())
         ) {
-            Text(
-                text = "إظهار الشرح",
+            Text(text = sy.medpro.watani.data.tr("إظهار الشرح"),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -142,8 +141,7 @@ private fun ExplanationBadge() {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Filled.Info, contentDescription = null, tint = brandInk(), modifier = Modifier.size(16.dp))
-        Text(
-            text = "ثقة متوسطة",
+        Text(text = sy.medpro.watani.data.tr("ثقة متوسطة"),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = brandInk()
@@ -155,8 +153,7 @@ private fun ExplanationBadge() {
 @Composable
 private fun ExplanationWhyCorrect(whyCorrect: String) {
     Spacer(modifier = Modifier.height(16.dp))
-    Text(
-        text = "لماذا الإجابة الصحيحة صحيحة:",
+    Text(text = sy.medpro.watani.data.tr("لماذا الإجابة الصحيحة صحيحة:"),
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
         color = brandInk()
@@ -168,8 +165,7 @@ private fun ExplanationWhyCorrect(whyCorrect: String) {
 @Composable
 private fun ExplanationWhyWrong(whyWrong: List<Pair<String, String>>) {
     Spacer(modifier = Modifier.height(16.dp))
-    Text(
-        text = "لماذا الخيارات الأخرى غير صحيحة:",
+    Text(text = sy.medpro.watani.data.tr("لماذا الخيارات الأخرى غير صحيحة:"),
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
         color = brandInk()
@@ -182,8 +178,7 @@ private fun ExplanationWhyWrong(whyWrong: List<Pair<String, String>>) {
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = "${pair.first}.",
+                Text(text = sy.medpro.watani.data.tr("${pair.first}."),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = brandInk()
@@ -203,8 +198,7 @@ private fun ExplanationWhyWrong(whyWrong: List<Pair<String, String>>) {
 @Composable
 private fun ExplanationSources(sources: List<String>) {
     Spacer(modifier = Modifier.height(10.dp))
-    Text(
-        text = "المصادر:",
+    Text(text = sy.medpro.watani.data.tr("المصادر:"),
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
         color = brandInk()

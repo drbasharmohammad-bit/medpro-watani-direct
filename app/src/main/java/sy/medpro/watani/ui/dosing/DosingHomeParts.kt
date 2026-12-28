@@ -47,10 +47,9 @@ internal fun DosingHomeHero() {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("مدرب الجرعات والأدوية", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(sy.medpro.watani.data.tr("مدرب الجرعات والأدوية"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                "سيناريوهات سريرية قصيرة: اختر الدواء والجرعة والطريق الصحيحين. كل جرعة موثّقة بمصدرها (لصاقة رسمية أو إرشاد معتمد) يظهر مع الشرح.",
+            Text(sy.medpro.watani.data.tr("سيناريوهات سريرية قصيرة: اختر الدواء والجرعة والطريق الصحيحين. كل جرعة موثّقة بمصدرها (لصاقة رسمية أو إرشاد معتمد) يظهر مع الشرح."),
                 color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp
             )
         }
@@ -72,7 +71,7 @@ internal fun DosingWeakRow(drill: DosingDrillDto, misses: Int) {
                 Text(drill.drug ?: "", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                 Text(drill.focusAr ?: "", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
             }
-            Text("أخطأت $misses", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = errorInk())
+            Text(sy.medpro.watani.data.tr("أخطأت $misses"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = errorInk())
         }
     }
 }
@@ -85,11 +84,10 @@ internal fun DosingResultHero(score: DosingSessionScore) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("نتيجة جلسة الجرعات", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(sy.medpro.watani.data.tr("نتيجة جلسة الجرعات"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Spacer(modifier = Modifier.height(8.dp))
-            Text("${score.percent}%", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 42.sp)
-            Text(
-                "أجبت صحيحًا عن ${score.correct} من ${score.total} تدريبًا",
+            Text(sy.medpro.watani.data.tr("${score.percent}%"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 42.sp)
+            Text(sy.medpro.watani.data.tr("أجبت صحيحًا عن ${score.correct} من ${score.total} تدريبًا"),
                 color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp
             )
         }
@@ -125,7 +123,7 @@ internal fun DosingLoadingColumn() {
     ) {
         CircularProgressIndicator(color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
         Spacer(modifier = Modifier.height(12.dp))
-        Text("جاري تحميل تدريبات الجرعات...", fontWeight = FontWeight.Bold, color = brandInk())
+        Text(sy.medpro.watani.data.tr("جاري تحميل تدريبات الجرعات..."), fontWeight = FontWeight.Bold, color = brandInk())
     }
 }
 
@@ -138,7 +136,7 @@ internal fun DosingLoadErrorColumn(errorMessage: String?, onRetry: () -> Unit) {
     ) {
         Icon(Icons.Default.PendingActions, contentDescription = null, tint = goldInk(), modifier = Modifier.size(56.dp))
         Spacer(modifier = Modifier.height(14.dp))
-        Text("تعذر تحميل تدريبات الجرعات", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
+        Text(sy.medpro.watani.data.tr("تعذر تحميل تدريبات الجرعات"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = errorMessage ?: "حدث خطأ أثناء تحميل التدريبات. يرجى إعادة المحاولة.",
@@ -153,7 +151,7 @@ internal fun DosingLoadErrorColumn(errorMessage: String?, onRetry: () -> Unit) {
         ) {
             Icon(Icons.Default.Refresh, contentDescription = null)
             Spacer(modifier = Modifier.width(6.dp))
-            Text("إعادة المحاولة", fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("إعادة المحاولة"), fontWeight = FontWeight.Bold)
         }
     }
 }

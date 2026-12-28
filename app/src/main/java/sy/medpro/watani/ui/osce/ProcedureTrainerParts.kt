@@ -59,9 +59,8 @@ import sy.medpro.watani.ui.theme.successInk
 internal fun TrainerHeader(procedure: ProcedureDto, hasResult: Boolean) {
     Text(procedure.ar ?: "", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = brandInk())
     Spacer(modifier = Modifier.height(4.dp))
-    Text(
-        if (!hasResult) "اضغط الخطوات بالترتيب الصحيح لبناء قائمة الفحص. اضغط خطوة مرتّبة لإعادتها."
-        else "النتيجة والترتيب الصحيح مع سبب كل خطوة:",
+    Text(sy.medpro.watani.data.tr(if (!hasResult) "اضغط الخطوات بالترتيب الصحيح لبناء قائمة الفحص. اضغط خطوة مرتّبة لإعادتها."
+        else "النتيجة والترتيب الصحيح مع سبب كل خطوة:"),
         fontSize = 12.5.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
     )
@@ -75,11 +74,11 @@ internal fun LazyListScope.placedStepItems(
     onUnplace: (ProcedureStepDto) -> Unit
 ) {
     item {
-        Text("ترتيبك (${placed.size}/$total):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+        Text(sy.medpro.watani.data.tr("ترتيبك (${placed.size}/$total):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
     }
     if (placed.isEmpty()) {
         item {
-            Text("لم ترتّب أي خطوة بعد.", fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+            Text(sy.medpro.watani.data.tr("لم ترتّب أي خطوة بعد."), fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
         }
     }
     items(placed, key = { "p_${it.order}" }) { step ->
@@ -92,8 +91,7 @@ internal fun LazyListScope.placedStepItems(
         ) {
             Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(color = brandInk(), shape = RoundedCornerShape(8.dp)) {
-                    Text(
-                        "$pos",
+                    Text(sy.medpro.watani.data.tr("$pos"),
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
@@ -103,7 +101,7 @@ internal fun LazyListScope.placedStepItems(
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(step.ar ?: "", fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 if (step.critical == true) {
-                    Icon(Icons.Default.Warning, contentDescription = "خطوة حرجة", tint = errorInk(), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Warning, contentDescription = sy.medpro.watani.data.tr("خطوة حرجة"), tint = errorInk(), modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -117,7 +115,7 @@ internal fun LazyListScope.poolStepItems(
     onPlace: (ProcedureStepDto) -> Unit
 ) {
     item {
-        Text("الخطوات المتبقية:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+        Text(sy.medpro.watani.data.tr("الخطوات المتبقية:"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
     }
     items(pool, key = { "s_${it.order}" }) { step ->
         Card(
@@ -131,7 +129,7 @@ internal fun LazyListScope.poolStepItems(
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(step.ar ?: "", fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 if (step.critical == true) {
-                    Icon(Icons.Default.Warning, contentDescription = "خطوة حرجة", tint = errorInk(), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Warning, contentDescription = sy.medpro.watani.data.tr("خطوة حرجة"), tint = errorInk(), modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -150,7 +148,7 @@ internal fun TrainerCheckButton(enabled: Boolean, onCheck: () -> Unit) {
     ) {
         Icon(Icons.Default.DoneAll, contentDescription = null)
         Spacer(modifier = Modifier.width(8.dp))
-        Text("تحقق من الترتيب", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(sy.medpro.watani.data.tr("تحقق من الترتيب"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
     }
 }
 
@@ -162,17 +160,15 @@ internal fun TrainerScoreCard(score: OrderingScore) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("نتيجة ترتيب الخطوات", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(sy.medpro.watani.data.tr("نتيجة ترتيب الخطوات"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Spacer(modifier = Modifier.height(8.dp))
-            Text("${score.percent}%", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 42.sp)
-            Text(
-                "مواضع صحيحة: ${score.exactPositions} من ${score.totalSteps}",
+            Text(sy.medpro.watani.data.tr("${score.percent}%"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 42.sp)
+            Text(sy.medpro.watani.data.tr("مواضع صحيحة: ${score.exactPositions} من ${score.totalSteps}"),
                 color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp
             )
             if (score.missedCriticalOrders.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "⚠ أخطأت ${score.missedCriticalOrders.size} خطوة حرجة لسلامة المريض — راجعها بالأسفل.",
+                Text(sy.medpro.watani.data.tr("⚠ أخطأت ${score.missedCriticalOrders.size} خطوة حرجة لسلامة المريض — راجعها بالأسفل."),
                     color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
@@ -188,7 +184,7 @@ internal fun LazyListScope.trainerResultItems(
     score: OrderingScore
 ) {
     item {
-        Text("قائمة الفحص الصحيحة ومواضعك:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+        Text(sy.medpro.watani.data.tr("قائمة الفحص الصحيحة ومواضعك:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
     }
     items(ordered, key = { "r_${it.order}" }) { step ->
         val idx = ordered.indexOf(step)
@@ -234,17 +230,17 @@ internal fun TrainerResultRow(
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("${step.order}. ${step.ar ?: ""}", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(sy.medpro.watani.data.tr("${step.order}. ${step.ar ?: ""}"), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 if (!step.whyAr.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(step.whyAr, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                 }
                 if (missedCritical) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("⚠ أخطأت خطوة حرجة — وضعتها في غير موضعها الصحيح.", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = errorInk())
+                    Text(sy.medpro.watani.data.tr("⚠ أخطأت خطوة حرجة — وضعتها في غير موضعها الصحيح."), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = errorInk())
                 } else if (step.critical == true) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("خطوة حرجة لسلامة المريض", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = brandInk())
+                    Text(sy.medpro.watani.data.tr("خطوة حرجة لسلامة المريض"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = brandInk())
                 }
             }
         }
@@ -262,7 +258,7 @@ internal fun TrainerResultActions(onRetry: () -> Unit, onDone: () -> Unit) {
     ) {
         Icon(Icons.Default.Refresh, contentDescription = null)
         Spacer(modifier = Modifier.width(8.dp))
-        Text("إعادة المحاولة بخلط جديد", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(sy.medpro.watani.data.tr("إعادة المحاولة بخلط جديد"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
     }
     Spacer(modifier = Modifier.height(8.dp))
     OutlinedButton(
@@ -270,6 +266,6 @@ internal fun TrainerResultActions(onRetry: () -> Unit, onDone: () -> Unit) {
         modifier = Modifier.fillMaxWidth().height(48.dp),
         shape = MaterialTheme.shapes.medium
     ) {
-        Text("العودة لصفحة الإجراء", fontWeight = FontWeight.Bold)
+        Text(sy.medpro.watani.data.tr("العودة لصفحة الإجراء"), fontWeight = FontWeight.Bold)
     }
 }

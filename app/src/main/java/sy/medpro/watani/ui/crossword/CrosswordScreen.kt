@@ -71,7 +71,7 @@ fun CrosswordScreen(onBack: () -> Unit) {
             if (!enabled) {
                 CrosswordHeader("الكلمات المتقاطعة", "ميد برو", points = null, onBack = onBack)
                 CrosswordMessage(
-                    title = "متوقفة مؤقتاً",
+                    title = sy.medpro.watani.data.tr("متوقفة مؤقتاً"),
                     body = "الكلمات المتقاطعة متوقفة حالياً، ترجع قريباً إن شاء الله",
                     actionLabel = "رجوع",
                     onAction = onBack
@@ -110,8 +110,8 @@ private fun CrosswordDestinationContent(
                 }
             }
             CrosswordHeader(
-                title = "الكلمات المتقاطعة",
-                subtitle = "اختر المادة وحلّ على كيفك",
+                title = sy.medpro.watani.data.tr("الكلمات المتقاطعة"),
+                subtitle = sy.medpro.watani.data.tr("اختر المادة وحلّ على كيفك"),
                 points = remember(refreshTick) { CrosswordProgressStore.pointsBalance(context) },
                 onBack = onBack
             )
@@ -138,7 +138,7 @@ private fun CrosswordDestinationContent(
             }
             CrosswordHeader(
                 title = destination.subject.name,
-                subtitle = "اختر أي لوحة، كل اللوحات مفتوحة",
+                subtitle = sy.medpro.watani.data.tr("اختر أي لوحة، كل اللوحات مفتوحة"),
                 points = remember(refreshTick) { CrosswordProgressStore.pointsBalance(context) },
                 onBack = { onNavigate(CrosswordDestination.Subjects) }
             )
@@ -174,7 +174,7 @@ private fun PlayDestination(
                 onBack = { onNavigate(CrosswordDestination.Boards(destination.subject)) }
             )
             CrosswordMessage(
-                title = "اللوحات غير متاحة",
+                title = sy.medpro.watani.data.tr("اللوحات غير متاحة"),
                 body = "صار خلل بتحميل لوحات هذه المادة، جرّب مرة ثانية",
                 actionLabel = "حاول مرة ثانية",
                 onAction = { retryTick++ }
@@ -212,8 +212,8 @@ private fun PlayDestination(
 @Composable
 internal fun PlayLayout(state: CrosswordPlayState, onBack: () -> Unit) {
     CrosswordHeader(
-        title = "الكلمات المتقاطعة",
-        subtitle = "${state.subject.name} · اللوحة ${state.boardIndex + 1} · " +
+        title = sy.medpro.watani.data.tr("الكلمات المتقاطعة"),
+        subtitle = sy.medpro.watani.data.tr("${state.subject.name} · اللوحة ${state.boardIndex + 1} · ") +
             "حللت ${state.solvedWords.size} من ${state.board.words.size}",
         points = state.balance,
         onBack = onBack

@@ -25,8 +25,7 @@ import sy.medpro.watani.ui.library.libAccentText
 @Composable
 internal fun DawraCompleteNote(totalForDawra: Int) {
     LibCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            "كل مواد البنك منزّلة عندك — الدورة مكتملة بـ$totalForDawra سؤالًا.",
+        Text(sy.medpro.watani.data.tr("كل مواد البنك منزّلة عندك — الدورة مكتملة بـ$totalForDawra سؤالًا."),
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
             color = libAccentText(),
@@ -37,8 +36,7 @@ internal fun DawraCompleteNote(totalForDawra: Int) {
 
 @Composable
 internal fun DawraSubjectsHeader() {
-    Text(
-        "الأسئلة حسب المادة:",
+    Text(sy.medpro.watani.data.tr("الأسئلة حسب المادة:"),
         fontWeight = FontWeight.Bold,
         fontSize = 15.sp,
         color = MaterialTheme.colorScheme.primary
@@ -58,8 +56,7 @@ internal fun LazyListScope.dawraSubjectItems(perSubject: List<Pair<String, Int>>
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    subjectName,
+                Text(sy.medpro.watani.data.tr(subjectName),
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     maxLines = 2,
@@ -67,8 +64,7 @@ internal fun LazyListScope.dawraSubjectItems(perSubject: List<Pair<String, Int>>
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    "($count سؤال)",
+                Text(sy.medpro.watani.data.tr("($count سؤال)"),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -79,8 +75,7 @@ internal fun LazyListScope.dawraSubjectItems(perSubject: List<Pair<String, Int>>
 
 @Composable
 internal fun DawraNoQuestionsNote() {
-    Text(
-        "لا توجد أسئلة من هذه الدورة بالمواد المنزّلة عندك.",
+    Text(sy.medpro.watani.data.tr("لا توجد أسئلة من هذه الدورة بالمواد المنزّلة عندك."),
         fontWeight = FontWeight.Bold,
         fontSize = 14.sp,
         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)

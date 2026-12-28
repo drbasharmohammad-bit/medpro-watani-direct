@@ -302,8 +302,7 @@ internal fun SectionCardContent(
                 SectionCardIcon(state.displayName)
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = state.displayName,
+                    Text(text = sy.medpro.watani.data.tr(state.displayName),
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = libInk()
@@ -373,15 +372,13 @@ fun UniversityTabContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text(
-                text = "جامعات",
+            Text(text = sy.medpro.watani.data.tr("جامعات"),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "اختر الجامعة للاطلاع على مقررات وأسئلة كل جامعة",
+            Text(text = sy.medpro.watani.data.tr("اختر الجامعة للاطلاع على مقررات وأسئلة كل جامعة"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -439,7 +436,7 @@ private fun UniversityTabCard(
                 Icon(Icons.Default.AccountBalance, contentDescription = null, tint = LibColors.Maroon)
             }
             Spacer(modifier = Modifier.width(16.dp))
-            Text(text = name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = libInk())
+            Text(text = sy.medpro.watani.data.tr(name), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = libInk())
         }
     }
 }
@@ -498,8 +495,7 @@ fun UniversitySubjectsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Text(
-                    text = "مقررات وأسئلة $universityName (${univFiles.size + yearsOnlyFiles.size})",
+                Text(text = sy.medpro.watani.data.tr("مقررات وأسئلة $universityName (${univFiles.size + yearsOnlyFiles.size})"),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold

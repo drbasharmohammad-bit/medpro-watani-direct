@@ -39,8 +39,8 @@ import sy.medpro.watani.ui.theme.brandInk
 fun GirlsCardsHomeCard(onClick: () -> Unit) {
     GirlsHomeCard(
         icon = Icons.Default.Favorite,
-        title = "بطاقات تحفيزية",
-        subtitle = "بطاقة مفاجئة كل مرة — عبارة جديدة لم تريها من قبل، شاركيها مع صديقاتك.",
+        title = sy.medpro.watani.data.tr("بطاقات تحفيزية"),
+        subtitle = sy.medpro.watani.data.tr("بطاقة مفاجئة كل مرة — عبارة جديدة لم تريها من قبل، شاركيها مع صديقاتك."),
         onClick = onClick
     )
 }
@@ -50,8 +50,8 @@ fun GirlsCardsHomeCard(onClick: () -> Unit) {
 fun SelfCareHomeCard(onClick: () -> Unit) {
     GirlsHomeCard(
         icon = Icons.Default.Spa,
-        title = "ركن العناية",
-        subtitle = "مزاجك، ماؤك، تنفسك، نومك — عناية صغيرة كل يوم لطالبة الطب.",
+        title = sy.medpro.watani.data.tr("ركن العناية"),
+        subtitle = sy.medpro.watani.data.tr("مزاجك، ماؤك، تنفسك، نومك — عناية صغيرة كل يوم لطالبة الطب."),
         onClick = onClick
     )
 }
@@ -82,14 +82,12 @@ private fun GirlsHomeCard(icon: ImageVector, title: String, subtitle: String, on
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    title,
+                Text(sy.medpro.watani.data.tr(title),
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,
                     color = brandInk()
                 )
-                Text(
-                    subtitle,
+                Text(sy.medpro.watani.data.tr(subtitle),
                     fontSize = 12.sp,
                     color = libMuted()
                 )

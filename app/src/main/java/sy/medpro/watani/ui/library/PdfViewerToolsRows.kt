@@ -47,9 +47,8 @@ internal fun PdfReaderScope.PdfToolsBookmarkToggleRow() {
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(10.dp))
-        Text(
-            if (currentPage in bookmarks) "إزالة إشارة هذه الصفحة"
-            else "إشارة لهذه الصفحة",
+        Text(sy.medpro.watani.data.tr(if (currentPage in bookmarks) "إزالة إشارة هذه الصفحة"
+            else "إشارة لهذه الصفحة"),
             color = Color.White, fontSize = 13.sp
         )
     }
@@ -73,7 +72,7 @@ internal fun PdfReaderScope.PdfToolsBookmarksListRow() {
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(10.dp))
-        Text("قائمة الفهارس", color = Color.White, fontSize = 13.sp)
+        Text(sy.medpro.watani.data.tr("قائمة الفهارس"), color = Color.White, fontSize = 13.sp)
     }
 }
 
@@ -100,12 +99,11 @@ internal fun PdfReaderScope.PdfToolsDisplayRow() {
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(10.dp))
-        Text(
-            "وضع العرض: " + when (displayMode) {
+        Text(sy.medpro.watani.data.tr("وضع العرض: " + when (displayMode) {
                 "WARM" -> "دافئ"
                 "NIGHT" -> "ليلي"
                 else -> "عادي"
-            },
+            }),
             color = Color.White, fontSize = 13.sp
         )
     }
@@ -129,7 +127,7 @@ internal fun PdfReaderScope.PdfToolsRecentsRow() {
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(10.dp))
-        Text("آخر الكتيّبات المفتوحة", color = Color.White, fontSize = 13.sp)
+        Text(sy.medpro.watani.data.tr("آخر الكتيّبات المفتوحة"), color = Color.White, fontSize = 13.sp)
     }
 }
 
@@ -152,7 +150,7 @@ internal fun PdfReaderScope.PdfToolsOutlineRow() {
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(10.dp))
-            Text("فهرس الكتاب", color = Color.White, fontSize = 13.sp)
+            Text(sy.medpro.watani.data.tr("فهرس الكتاب"), color = Color.White, fontSize = 13.sp)
         }
     }
 }
@@ -177,7 +175,7 @@ internal fun PdfReaderScope.PdfToolsFullscreenRow() {
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(10.dp))
-        Text("ملء الشاشة", color = Color.White, fontSize = 13.sp)
+        Text(sy.medpro.watani.data.tr("ملء الشاشة"), color = Color.White, fontSize = 13.sp)
     }
 }
 
@@ -196,8 +194,7 @@ internal fun PdfReaderScope.PdfToolsThumbnailsRow() {
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(10.dp))
-        Text(
-            if (showThumbnails) "إخفاء المصغرات" else "مصغرات الصفحات",
+        Text(sy.medpro.watani.data.tr(if (showThumbnails) "إخفاء المصغرات" else "مصغرات الصفحات"),
             color = Color.White, fontSize = 13.sp
         )
     }
@@ -223,8 +220,7 @@ internal fun PdfReaderScope.PdfToolsSpreadRow() {
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(10.dp))
-        Text(
-            if (spreadMode) "عرض الصفحتين ✓" else "عرض صفحتين جنباً إلى جنب",
+        Text(sy.medpro.watani.data.tr(if (spreadMode) "عرض الصفحتين ✓" else "عرض صفحتين جنباً إلى جنب"),
             color = Color.White, fontSize = 13.sp
         )
     }

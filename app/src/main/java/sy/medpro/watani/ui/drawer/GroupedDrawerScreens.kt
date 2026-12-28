@@ -55,8 +55,7 @@ private fun GroupedTabs(
                     selected = selected == index,
                     onClick = { onSelect(index) },
                     text = {
-                        Text(
-                            title,
+                        Text(sy.medpro.watani.data.tr(title),
                             fontWeight = if (selected == index) FontWeight.Bold else FontWeight.Medium,
                             fontSize = 13.sp
                         )
@@ -184,12 +183,12 @@ fun DrawerStudyScreen(
         DrawerStudyDestination.MY_MISTAKES -> MistakesBankScreen(
             autoStartReview = autoStartReview,
             onBack = onBack,
-            title = "أخطائي"
+            title = sy.medpro.watani.data.tr("أخطائي")
         )
         DrawerStudyDestination.SPACED_REVIEW -> MistakesBankScreen(
             autoStartReview = true,
             onBack = onBack,
-            title = "المراجعة المتباعدة"
+            title = sy.medpro.watani.data.tr("المراجعة المتباعدة")
         )
         DrawerStudyDestination.EXAM_HISTORY -> WrongAnswersScreen(
             onBack = onBack,

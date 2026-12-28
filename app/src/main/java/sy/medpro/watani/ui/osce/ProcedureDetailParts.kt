@@ -51,8 +51,7 @@ internal fun LazyListScope.procedureStepItems(procedure: ProcedureDto) {
         ) {
             Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
                 Surface(color = brandInk(), shape = RoundedCornerShape(8.dp)) {
-                    Text(
-                        "${step.order ?: ""}",
+                    Text(sy.medpro.watani.data.tr("${step.order ?: ""}"),
                         color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
@@ -66,7 +65,7 @@ internal fun LazyListScope.procedureStepItems(procedure: ProcedureDto) {
                     }
                     if (step.critical == true) {
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text("⚠ خطوة حرجة لسلامة المريض", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = errorInk())
+                        Text(sy.medpro.watani.data.tr("⚠ خطوة حرجة لسلامة المريض"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = errorInk())
                     }
                 }
             }
@@ -82,10 +81,10 @@ internal fun ProcedureSourcesCard(procedure: ProcedureDto) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("المصادر", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("المصادر"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
             Spacer(modifier = Modifier.height(6.dp))
             procedure.sources?.forEach { src ->
-                Text("• ${src.name ?: ""}", fontSize = 12.sp, lineHeight = 21.sp)
+                Text(sy.medpro.watani.data.tr("• ${src.name ?: ""}"), fontSize = 12.sp, lineHeight = 21.sp)
             }
             if (!procedure.sourceNote.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
@@ -106,7 +105,7 @@ internal fun ProcedureDetailActions(onStartTrain: () -> Unit, onBackToList: () -
     ) {
         Icon(Icons.Default.PlayArrow, contentDescription = null)
         Spacer(modifier = Modifier.width(8.dp))
-        Text("تدرّب: رتّب الخطوات بنفسك", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(sy.medpro.watani.data.tr("تدرّب: رتّب الخطوات بنفسك"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
     }
     Spacer(modifier = Modifier.height(8.dp))
     OutlinedButton(
@@ -114,6 +113,6 @@ internal fun ProcedureDetailActions(onStartTrain: () -> Unit, onBackToList: () -
         modifier = Modifier.fillMaxWidth().height(48.dp),
         shape = MaterialTheme.shapes.medium
     ) {
-        Text("العودة لقائمة الإجراءات", fontWeight = FontWeight.Bold)
+        Text(sy.medpro.watani.data.tr("العودة لقائمة الإجراءات"), fontWeight = FontWeight.Bold)
     }
 }

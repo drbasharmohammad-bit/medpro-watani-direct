@@ -220,12 +220,12 @@ fun RoseDivider(modifier: Modifier = Modifier) {
 @Suppress("MagicNumber")
 @Composable
 fun FallingPetals(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "girlPetals")
+    val transition = rememberInfiniteTransition(label = sy.medpro.watani.data.tr("girlPetals"))
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(durationMillis = 13_000, easing = LinearEasing)),
-        label = "girlPetalPhase"
+        label = sy.medpro.watani.data.tr("girlPetalPhase")
     )
     Canvas(modifier) {
         val w = size.width

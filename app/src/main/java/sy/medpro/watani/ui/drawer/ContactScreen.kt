@@ -78,7 +78,7 @@ fun ContactScreen(onBack: () -> Unit) {
             else "تعذّر فتح الرابط — تحقق من الاتصال وحاول مجددًا."
     }
 
-    DrawerScreenScaffold(title = "التواصل مع الإدارة والدعم الفني", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("التواصل مع الإدارة والدعم الفني"), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -149,14 +149,14 @@ internal fun ContactChannelsCard(links: ContactLinks, onOpenLink: (String) -> Un
     val noSocialLinks = links.medproChannel.isBlank() && links.instagram.isBlank()
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("قنوات التواصل الرسمية", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 16.sp)
+            Text(sy.medpro.watani.data.tr("قنوات التواصل الرسمية"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 16.sp)
             Spacer(modifier = Modifier.height(16.dp))
             ContactPrimaryLinks(links = links, onOpenLink = onOpenLink)
             ContactSocialLinks(links = links, onOpenLink = onOpenLink)
             if (noPrimaryLinks && noSocialLinks) {
                 // Sweep fix M-5: never render an unexplained
                 // empty channels card.
-                Text("لا توجد روابط تواصل متاحة حاليًا — تُحدَّث الروابط من إدارة التطبيق.", fontSize = 13.sp)
+                Text(sy.medpro.watani.data.tr("لا توجد روابط تواصل متاحة حاليًا — تُحدَّث الروابط من إدارة التطبيق."), fontSize = 13.sp)
             }
         }
     }
@@ -173,7 +173,7 @@ internal fun ContactPrimaryLinks(links: ContactLinks, onOpenLink: (String) -> Un
         ) {
             Icon(Icons.Default.SupportAgent, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("بوت الدعم الفني")
+            Text(sy.medpro.watani.data.tr("بوت الدعم الفني"))
         }
         Spacer(modifier = Modifier.height(8.dp))
     }
@@ -186,7 +186,7 @@ internal fun ContactPrimaryLinks(links: ContactLinks, onOpenLink: (String) -> Un
         ) {
             Icon(Icons.Default.Send, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("القناة الرسمية")
+            Text(sy.medpro.watani.data.tr("القناة الرسمية"))
         }
         Spacer(modifier = Modifier.height(8.dp))
     }
@@ -203,7 +203,7 @@ internal fun ContactSocialLinks(links: ContactLinks, onOpenLink: (String) -> Uni
         ) {
             Icon(Icons.Default.Send, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("منصة Med Pro SY")
+            Text(sy.medpro.watani.data.tr("منصة Med Pro SY"))
         }
         Spacer(modifier = Modifier.height(8.dp))
     }
@@ -216,7 +216,7 @@ internal fun ContactSocialLinks(links: ContactLinks, onOpenLink: (String) -> Uni
         ) {
             Icon(Icons.Default.CameraAlt, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("إنستغرام")
+            Text(sy.medpro.watani.data.tr("إنستغرام"))
         }
     }
 }
@@ -225,7 +225,7 @@ internal fun ContactSocialLinks(links: ContactLinks, onOpenLink: (String) -> Uni
 internal fun ContactSupportCard(info: GuideInfoDto, onEmailClick: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("قنوات الدعم الرسمي", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 16.sp)
+            Text(sy.medpro.watani.data.tr("قنوات الدعم الرسمي"), fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 16.sp)
             Spacer(modifier = Modifier.height(8.dp))
             Text(info.supportMessage ?: "تواصل معنا عبر القنوات الرسمية أدناه:", fontSize = 13.sp)
             if (!info.adminEmail.isNullOrBlank()) {
@@ -238,7 +238,7 @@ internal fun ContactSupportCard(info: GuideInfoDto, onEmailClick: () -> Unit) {
                 ) {
                     Icon(Icons.Default.Email, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("راسلنا عبر البريد الإلكتروني")
+                    Text(sy.medpro.watani.data.tr("راسلنا عبر البريد الإلكتروني"))
                 }
             }
         }
@@ -251,7 +251,7 @@ internal fun ContactGuideErrorCard(onRetry: () -> Unit) {
     // support card vanish with no explanation.
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("تعذّر تحميل قنوات الدعم الرسمي — تحقق من الاتصال.", fontSize = 13.sp)
+            Text(sy.medpro.watani.data.tr("تعذّر تحميل قنوات الدعم الرسمي — تحقق من الاتصال."), fontSize = 13.sp)
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedButton(
                 border = BorderStroke(1.dp, brandInk()),
@@ -259,7 +259,7 @@ internal fun ContactGuideErrorCard(onRetry: () -> Unit) {
                 onClick = onRetry,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("إعادة المحاولة")
+                Text(sy.medpro.watani.data.tr("إعادة المحاولة"))
             }
         }
     }

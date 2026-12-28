@@ -122,7 +122,7 @@ data class ErCase(
 private val erCasesPilot: List<ErCase> = listOf(
     ErCase(
         id = "stemi",
-        title = "ألم صدري حاد — احتشاء بارتفاع ST",
+        title = sy.medpro.watani.data.tr("ألم صدري حاد — احتشاء بارتفاع ST"),
         presentation =
             "رجل 58 سنة، ألم صدري ضاغط خلف القص منذ ساعتين ينتشر للذراع اليسرى، مع تعرق وغثيان. لا قصة نزف حديث ولا " +
                 "جراحة. ضغطه 150/90، ولا علامات قصور قلب.",
@@ -135,25 +135,25 @@ private val erCasesPilot: List<ErCase> = listOf(
                 vitals = ErVitals(hr = 98, sbp = 150, dbp = 90, rr = 18, spo2 = 97, gcs = 15),
                 actions = listOf(
                     ErAction(
-                        label = "تخطيط قلب 12 مسرى فورًا + أسبرين 300 ملغ + مراقبة قلبية",
+                        label = sy.medpro.watani.data.tr("تخطيط قلب 12 مسرى فورًا + أسبرين 300 ملغ + مراقبة قلبية"),
                         points = 10,
                         feedback = "صحيح. تخطيط القلب خلال 10 دقائق هو ما يثبت STEMI ويفتح باب إعادة التروية، والأسبرين يقلل الوفيات.",
                         nextNodeId = "s2"
                     ),
                     ErAction(
-                        label = "إعطاء حالّ للخثرة فورًا قبل التخطيط",
+                        label = sy.medpro.watani.data.tr("إعطاء حالّ للخثرة فورًا قبل التخطيط"),
                         points = -5,
                         feedback = "خطأ. إعادة التروية لا تُعطى قبل إثبات STEMI بالتخطيط؛ التشخيص الخاطئ قد يعرّض المريض لنزف بلا فائدة.",
                         nextNodeId = "s2"
                     ),
                     ErAction(
-                        label = "صورة صدر أولًا ثم انتظار التروبونين",
+                        label = sy.medpro.watani.data.tr("صورة صدر أولًا ثم انتظار التروبونين"),
                         points = -5,
                         feedback = "خطأ. الصورة والتروبونين يؤخران إعادة التروية؛ في STEMI القرار بالتخطيط لا بانتظار الواسمات.",
                         nextNodeId = "s2"
                     ),
                     ErAction(
-                        label = "تخريج المريض بمضاد حموضة لاشتباه حرقة",
+                        label = sy.medpro.watani.data.tr("تخريج المريض بمضاد حموضة لاشتباه حرقة"),
                         points = -10,
                         feedback = "خطير. ألم صدري ضاغط مع تعرق عند رجل 58 سنة لا يُفسَّر بالحرقة قبل نفي الاحتشاء.",
                         nextNodeId = null,
@@ -167,19 +167,19 @@ private val erCasesPilot: List<ErCase> = listOf(
                 vitals = ErVitals(hr = 104, sbp = 145, dbp = 88, rr = 20, spo2 = 96, gcs = 15),
                 actions = listOf(
                     ErAction(
-                        label = "تحويل فوري لقثطرة أولية (Primary PCI)",
+                        label = sy.medpro.watani.data.tr("تحويل فوري لقثطرة أولية (Primary PCI)"),
                         points = 10,
                         feedback = "صحيح. PCI الأولي هو الخيار الأول عندما يكون متاحًا خلال 120 دقيقة من التشخيص.",
                         nextNodeId = "s3"
                     ),
                     ErAction(
-                        label = "حالّ للخثرة رغم توفر القثطرة خلال ساعة",
+                        label = sy.medpro.watani.data.tr("حالّ للخثرة رغم توفر القثطرة خلال ساعة"),
                         points = -5,
                         feedback = "غير مثالي. الحالّ خيار عندما تتأخر القثطرة أكثر من 120 دقيقة، أما هنا فـPCI متفوق.",
                         nextNodeId = "s3"
                     ),
                     ErAction(
-                        label = "انتظار نتيجة التروبونين قبل أي إعادة تروية",
+                        label = sy.medpro.watani.data.tr("انتظار نتيجة التروبونين قبل أي إعادة تروية"),
                         points = -5,
                         feedback = "خطأ. في STEMI لا ننتظر الواسمات؛ كل دقيقة تأخير تموت فيها عضلة قلبية.",
                         nextNodeId = "s3"
@@ -192,21 +192,21 @@ private val erCasesPilot: List<ErCase> = listOf(
                 vitals = ErVitals(hr = 82, sbp = 128, dbp = 78, rr = 16, spo2 = 98, gcs = 15),
                 actions = listOf(
                     ErAction(
-                        label = "مضادا صفيحات (أسبرين + مثبط P2Y12) + ستاتين عالي الشدة + مراقبة",
+                        label = sy.medpro.watani.data.tr("مضادا صفيحات (أسبرين + مثبط P2Y12) + ستاتين عالي الشدة + مراقبة"),
                         points = 10,
                         feedback = "صحيح. العلاج المضاد للصفيحات المزدوج والستاتين عالي الشدة هما أساس ما بعد PCI.",
                         nextNodeId = null,
                         endOutcome = "أُنجزت الحالة: إعادة تروية ناجحة وخطة ثانوية صحيحة."
                     ),
                     ErAction(
-                        label = "إيقاف الأسبرين لتجنب النزف",
+                        label = sy.medpro.watani.data.tr("إيقاف الأسبرين لتجنب النزف"),
                         points = -10,
                         feedback = "خطأ خطير. إيقاف مضاد الصفيحات بعد الدعامة يرفع خطر خثار الدعامة والاحتشاء المتكرر.",
                         nextNodeId = null,
                         endOutcome = "انتهت الحالة بخطأ علاجي: لا يُوقف مضاد الصفيحات بعد الدعامة."
                     ),
                     ErAction(
-                        label = "تخريج فوري بلا مراقبة ولا أدوية",
+                        label = sy.medpro.watani.data.tr("تخريج فوري بلا مراقبة ولا أدوية"),
                         points = -5,
                         feedback = "خطأ. مريض ما بعد STEMI يحتاج مراقبة وعلاجًا ثانويًا وقائيًا قبل التخريج.",
                         nextNodeId = null,
@@ -219,7 +219,7 @@ private val erCasesPilot: List<ErCase> = listOf(
     ),
     ErCase(
         id = "anaphylaxis",
-        title = "صدمة تأقية بعد لسعة نحل",
+        title = sy.medpro.watani.data.tr("صدمة تأقية بعد لسعة نحل"),
         presentation = "امرأة 34 سنة، بعد لسعة نحل بدقائق: شرى منتشر، تورم شفاه، صرير، ضيق نفس، ودوخة. لا قصة ربو شديد سابق.",
         guidelineRef = "Resuscitation Council / NICE: أدرينالين عضلي 0.5 ملغ فورًا هو العلاج الأول والمنقذ للحياة في التأق.",
         startNodeId = "a1",
@@ -230,25 +230,25 @@ private val erCasesPilot: List<ErCase> = listOf(
                 vitals = ErVitals(hr = 122, sbp = 82, dbp = 50, rr = 28, spo2 = 90, gcs = 14),
                 actions = listOf(
                     ErAction(
-                        label = "أدرينالين 0.5 ملغ عضلي في منتصف الفخذ الخارجي فورًا",
+                        label = sy.medpro.watani.data.tr("أدرينالين 0.5 ملغ عضلي في منتصف الفخذ الخارجي فورًا"),
                         points = 10,
                         feedback = "صحيح ومنقذ للحياة. الأدرينالين العضلي هو العلاج الأول في التأق ولا يُؤجَّل لأي دواء آخر.",
                         nextNodeId = "a2"
                     ),
                     ErAction(
-                        label = "مضاد هستامين وريدي فقط ومراقبة",
+                        label = sy.medpro.watani.data.tr("مضاد هستامين وريدي فقط ومراقبة"),
                         points = -10,
                         feedback = "خطأ خطير. مضاد الهستامين لا يعالج انسداد الطريق الهوائي ولا الصدمة، وتأخير الأدرينالين قاتل.",
                         nextNodeId = "a2"
                     ),
                     ErAction(
-                        label = "ستيرويد فموي وانتظار التحسن",
+                        label = sy.medpro.watani.data.tr("ستيرويد فموي وانتظار التحسن"),
                         points = -10,
                         feedback = "خطأ. الستيرويد بطيء ولا يوقف التأق الحاد؛ لا مكان له كعلاج أول.",
                         nextNodeId = "a2"
                     ),
                     ErAction(
-                        label = "أدرينالين وريدي جرعة كبيرة فورًا",
+                        label = sy.medpro.watani.data.tr("أدرينالين وريدي جرعة كبيرة فورًا"),
                         points = -5,
                         feedback = "غير صحيح كخطوة أولى خارج العناية: الجرعة الوريدية الكبيرة تسبب اضطراب نظم؛ الطريق العضلي هو الآمن والموصى به.",
                         nextNodeId = "a2"
@@ -261,21 +261,21 @@ private val erCasesPilot: List<ErCase> = listOf(
                 vitals = ErVitals(hr = 108, sbp = 105, dbp = 65, rr = 22, spo2 = 94, gcs = 15),
                 actions = listOf(
                     ErAction(
-                        label = "أكسجين + سوائل وريدية + مراقبة 6-12 ساعة مع جرعة أدرينالين ثانية عند الحاجة",
+                        label = sy.medpro.watani.data.tr("أكسجين + سوائل وريدية + مراقبة 6-12 ساعة مع جرعة أدرينالين ثانية عند الحاجة"),
                         points = 10,
                         feedback = "صحيح. التأق قد يعود بطور ثانٍ (biphasic)؛ المراقبة لساعات والاستعداد لجرعة ثانية إلزاميان.",
                         nextNodeId = null,
                         endOutcome = "أُنجزت الحالة: تأق عولج بالأدرينالين الفوري ثم مراقبة كاملة."
                     ),
                     ErAction(
-                        label = "تخريج فوري لأنها تحسنت",
+                        label = sy.medpro.watani.data.tr("تخريج فوري لأنها تحسنت"),
                         points = -10,
                         feedback = "خطأ خطير. الطور الثاني للتأق قد يعود بعد ساعات؛ التخريج الفوري يعرضها لخطر الوفاة خارج المستشفى.",
                         nextNodeId = null,
                         endOutcome = "انتهت الحالة بخطأ: التخريج المبكر بعد التأق مرفوض."
                     ),
                     ErAction(
-                        label = "إعطاء مهدئ للنوم ومراقبة خفيفة",
+                        label = sy.medpro.watani.data.tr("إعطاء مهدئ للنوم ومراقبة خفيفة"),
                         points = -5,
                         feedback = "خطأ. التهدئة تخفي تدهور الطريق الهوائي؛ المطلوب مراقبة يقظة وأكسجين وسوائل.",
                         nextNodeId = null,
@@ -288,7 +288,7 @@ private val erCasesPilot: List<ErCase> = listOf(
     ),
     ErCase(
         id = "sepsis",
-        title = "صدمة إنتانية عند مسنّ",
+        title = sy.medpro.watani.data.tr("صدمة إنتانية عند مسنّ"),
         presentation = "رجل 76 سنة، حرارة 39.2، ارتباك جديد، ضغط 88/55، بول قليل، ولاكتات 4.2 mmol/L. مصدر محتمل: التهاب بول.",
         guidelineRef = "Surviving Sepsis Campaign: مزارع + صادات واسعة خلال ساعة، و30 مل/كغ بلوريات، ونورأدرينالين عند MAP أقل من 65 بعد السوائل.",
         startNodeId = "p1",
@@ -299,25 +299,25 @@ private val erCasesPilot: List<ErCase> = listOf(
                 vitals = ErVitals(hr = 118, sbp = 88, dbp = 55, rr = 24, spo2 = 93, gcs = 13),
                 actions = listOf(
                     ErAction(
-                        label = "مزارع دم وبول + صادات واسعة خلال ساعة + 30 مل/كغ سوائل بلورية",
+                        label = sy.medpro.watani.data.tr("مزارع دم وبول + صادات واسعة خلال ساعة + 30 مل/كغ سوائل بلورية"),
                         points = 10,
                         feedback = "صحيح. حزمة الساعة الأولى: لا تؤخر الصادات بانتظار المزارع، ولا تؤخر السوائل.",
                         nextNodeId = "p2"
                     ),
                     ErAction(
-                        label = "انتظار نتائج المزارع قبل إعطاء الصادات",
+                        label = sy.medpro.watani.data.tr("انتظار نتائج المزارع قبل إعطاء الصادات"),
                         points = -10,
                         feedback = "خطأ. كل ساعة تأخير بالصادات في الصدمة الإنتانية ترفع الوفيات؛ المزارع تُؤخذ أولًا لكن لا تُنتظر.",
                         nextNodeId = "p2"
                     ),
                     ErAction(
-                        label = "سوائل فقط بلا صادات",
+                        label = sy.medpro.watani.data.tr("سوائل فقط بلا صادات"),
                         points = -5,
                         feedback = "ناقص. السوائل وحدها لا تعالج مصدر الإنتان؛ الصادات المبكرة ركن أساسي.",
                         nextNodeId = "p2"
                     ),
                     ErAction(
-                        label = "خافض حرارة فقط ومراقبة",
+                        label = sy.medpro.watani.data.tr("خافض حرارة فقط ومراقبة"),
                         points = -10,
                         feedback = "خطأ. خافض الحرارة لا يعالج الصدمة الإنتانية ولا يغني عن الصادات والسوائل.",
                         nextNodeId = "p2"
@@ -330,21 +330,21 @@ private val erCasesPilot: List<ErCase> = listOf(
                 vitals = ErVitals(hr = 112, sbp = 88, dbp = 52, rr = 22, spo2 = 94, gcs = 13),
                 actions = listOf(
                     ErAction(
-                        label = "نورأدرينالين وريدي لرفع MAP إلى 65 فأعلى + قبول عناية",
+                        label = sy.medpro.watani.data.tr("نورأدرينالين وريدي لرفع MAP إلى 65 فأعلى + قبول عناية"),
                         points = 10,
                         feedback = "صحيح. النورأدرينالين هو مقبض الأوعية الأول عندما يبقى MAP أقل من 65 بعد السوائل.",
                         nextNodeId = null,
                         endOutcome = "أُنجزت الحالة: حزمة إنتان كاملة ثم مقبض أوعية عند الحاجة."
                     ),
                     ErAction(
-                        label = "دوبامين كخيار أول",
+                        label = sy.medpro.watani.data.tr("دوبامين كخيار أول"),
                         points = -5,
                         feedback = "غير مفضل. الدوبامين يسبب اضطراب نظم أكثر من النورأدرينالين ولا يُستخدم أولًا في الصدمة الإنتانية.",
                         nextNodeId = null,
                         endOutcome = "انتهت الحالة بخيار غير مفضل: النورأدرينالين أولًا."
                     ),
                     ErAction(
-                        label = "المزيد من السوائل بلا نهاية وبلا مقبض أوعية",
+                        label = sy.medpro.watani.data.tr("المزيد من السوائل بلا نهاية وبلا مقبض أوعية"),
                         points = -5,
                         feedback = "خطأ. الإفراط بالسوائل بعد عدم الاستجابة يسبب وذمة رئوية؛ عندها يُضاف مقبض الأوعية.",
                         nextNodeId = null,
@@ -357,7 +357,7 @@ private val erCasesPilot: List<ErCase> = listOf(
     ),
     ErCase(
         id = "asthma",
-        title = "ربو حاد شديد عند شاب",
+        title = sy.medpro.watani.data.tr("ربو حاد شديد عند شاب"),
         presentation = "شاب 22 سنة، ربو معروف، نوبة منذ 6 ساعات: لا يستطيع إكمال جملة، صدر صامت نسبيًا، إعياء واضح، SpO2 ‏88% على الهواء.",
         guidelineRef = "GINA: أكسجين بهدف 94-98%، SABA + إبراتروبيوم بالرذاذ، ستيرويد جهازي، وكبريتات المغنيسيوم الوريدية عند الشدة غير المستجيبة.",
         startNodeId = "h1",
@@ -368,25 +368,25 @@ private val erCasesPilot: List<ErCase> = listOf(
                 vitals = ErVitals(hr = 128, sbp = 132, dbp = 80, rr = 32, spo2 = 88, gcs = 15),
                 actions = listOf(
                     ErAction(
-                        label = "أكسجين (هدف 94-98%) + سالبوتامول وإبراتروبيوم بالرذاذ + ستيرويد جهازي",
+                        label = sy.medpro.watani.data.tr("أكسجين (هدف 94-98%) + سالبوتامول وإبراتروبيوم بالرذاذ + ستيرويد جهازي"),
                         points = 10,
                         feedback = "صحيح. هذه الثلاثية هي أساس علاج الربو الحاد الشديد، مع مراقبة مستمرة.",
                         nextNodeId = "h2"
                     ),
                     ErAction(
-                        label = "صادات وريدية فقط",
+                        label = sy.medpro.watani.data.tr("صادات وريدية فقط"),
                         points = -5,
                         feedback = "خطأ. الصادات لا تعالج التشنج القصبي؛ الربو الحاد علاجه موسعات وستيرويد.",
                         nextNodeId = "h2"
                     ),
                     ErAction(
-                        label = "تهدئة قوية ليرتاح المريض",
+                        label = sy.medpro.watani.data.tr("تهدئة قوية ليرتاح المريض"),
                         points = -10,
                         feedback = "خطير. التهدئة في ضائقة تنفسية شديدة تخفي التدهور وتسرّع توقف التنفس.",
                         nextNodeId = "h2"
                     ),
                     ErAction(
-                        label = "تنبيب فوري قبل أي علاج دوائي",
+                        label = sy.medpro.watani.data.tr("تنبيب فوري قبل أي علاج دوائي"),
                         points = -5,
                         feedback = "غير صحيح كخطوة أولى. التنبيب يُحفظ للإعياء أو توقف التنفس أو فشل العلاج الطبي، وهو نفسه محفوف بالخطر في الربو.",
                         nextNodeId = "h2"
@@ -399,21 +399,21 @@ private val erCasesPilot: List<ErCase> = listOf(
                 vitals = ErVitals(hr = 120, sbp = 128, dbp = 78, rr = 28, spo2 = 91, gcs = 15),
                 actions = listOf(
                     ErAction(
-                        label = "كبريتات المغنيسيوم وريدي + استمرار الرذاذ ومراقبة لصيقة",
+                        label = sy.medpro.watani.data.tr("كبريتات المغنيسيوم وريدي + استمرار الرذاذ ومراقبة لصيقة"),
                         points = 10,
                         feedback = "صحيح. المغنيسيوم الوريدي مفيد في الربو الشديد غير المستجيب، مع استمرار العلاج الأساسي.",
                         nextNodeId = null,
                         endOutcome = "أُنجزت الحالة: علاج ربو حاد متدرج حتى الاستجابة."
                     ),
                     ErAction(
-                        label = "تخريج المريض لأن التحسن جزئي موجود",
+                        label = sy.medpro.watani.data.tr("تخريج المريض لأن التحسن جزئي موجود"),
                         points = -10,
                         feedback = "خطأ. التحسن الجزئي مع SpO2 منخفض وضائقة مستمرة ليس معيار تخريج آمن.",
                         nextNodeId = null,
                         endOutcome = "انتهت الحالة بتخريج غير آمن."
                     ),
                     ErAction(
-                        label = "إيقاف كل العلاج والانتظار",
+                        label = sy.medpro.watani.data.tr("إيقاف كل العلاج والانتظار"),
                         points = -10,
                         feedback = "خطأ. إيقاف العلاج في ربو شديد يعيد التدهور سريعًا.",
                         nextNodeId = null,
@@ -426,7 +426,7 @@ private val erCasesPilot: List<ErCase> = listOf(
     ),
     ErCase(
         id = "hypo",
-        title = "نقص سكر مع غياب وعي جزئي",
+        title = sy.medpro.watani.data.tr("نقص سكر مع غياب وعي جزئي"),
         presentation = "رجل 64 سنة، سكري على أنسولين، وُجد مرتبكًا ومتعرقًا، لا يستطيع البلع بأمان. سكر الدم الشعري 38 ملغ/دل. لا علامات إنتان ولا سكتة واضحة.",
         guidelineRef = "ADA Standards of Care: المريض فاقد الوعي أو غير القادر على البلع لا يُعطى شيئًا بالفم (خطر الشفط) — دكستروز وريدي أو غلوكاغون عضلي.",
         startNodeId = "g1",
@@ -437,25 +437,25 @@ private val erCasesPilot: List<ErCase> = listOf(
                 vitals = ErVitals(hr = 104, sbp = 138, dbp = 82, rr = 18, spo2 = 97, gcs = 11),
                 actions = listOf(
                     ErAction(
-                        label = "دكستروز وريدي (أو غلوكاغون عضلي إن تعذر الوريد) ولا شيء بالفم",
+                        label = sy.medpro.watani.data.tr("دكستروز وريدي (أو غلوكاغون عضلي إن تعذر الوريد) ولا شيء بالفم"),
                         points = 10,
                         feedback = "صحيح. في نقص الوعي أو عدم القدرة على البلع، الفم ممنوع (شفط) والعلاج وريدي أو غلوكاغون.",
                         nextNodeId = "g2"
                     ),
                     ErAction(
-                        label = "عصير أو سكر بالفم رغم عدم القدرة على البلع",
+                        label = sy.medpro.watani.data.tr("عصير أو سكر بالفم رغم عدم القدرة على البلع"),
                         points = -10,
                         feedback = "خطير. إعطاء سوائل بالفم لمريض لا يبلع بأمان يسبب شفطًا والتهاب رئة شفطي.",
                         nextNodeId = "g2"
                     ),
                     ErAction(
-                        label = "جرعة أنسولين لتصحيح السكر",
+                        label = sy.medpro.watani.data.tr("جرعة أنسولين لتصحيح السكر"),
                         points = -10,
                         feedback = "خطأ قاتل. الأنسولين يعمّق نقص السكر؛ المريض يحتاج غلوكوز لا أنسولين.",
                         nextNodeId = "g2"
                     ),
                     ErAction(
-                        label = "انتظار استيقاظه من تلقاء نفسه",
+                        label = sy.medpro.watani.data.tr("انتظار استيقاظه من تلقاء نفسه"),
                         points = -10,
                         feedback = "خطأ. نقص السكر الشديد المطوّل يسبب أذية دماغية؛ العلاج فوري.",
                         nextNodeId = "g2"
@@ -468,14 +468,14 @@ private val erCasesPilot: List<ErCase> = listOf(
                 vitals = ErVitals(hr = 88, sbp = 126, dbp = 76, rr = 16, spo2 = 98, gcs = 15),
                 actions = listOf(
                     ErAction(
-                        label = "كربوهيدرات طويلة المفعول + مراجعة سبب النقص (جرعة أنسولين، طعام، كحول) وتثقيف",
+                        label = sy.medpro.watani.data.tr("كربوهيدرات طويلة المفعول + مراجعة سبب النقص (جرعة أنسولين، طعام، كحول) وتثقيف"),
                         points = 10,
                         feedback = "صحيح. بعد رفع السكر سريعًا، الكربوهيدرات الطويلة تمنع النكس، ومراجعة السبب تمنع التكرار.",
                         nextNodeId = null,
                         endOutcome = "أُنجزت الحالة: إنقاذ من نقص سكر ثم وقاية من النكس."
                     ),
                     ErAction(
-                        label = "تخريج فوري بلا طعام ولا مراجعة سبب",
+                        label = sy.medpro.watani.data.tr("تخريج فوري بلا طعام ولا مراجعة سبب"),
                         points = -5,
                         feedback = "ناقص. نقص السكر قد ينكس، خاصة مع الأنسولين طويل المفعول؛ لا تخريج بلا وقاية ومراجعة.",
                         nextNodeId = null,
@@ -730,7 +730,7 @@ fun EmergencyRoomScreen(onBack: () -> Unit, onOpenNightShift: () -> Unit) {
 
     BackHandler { erGoBack(state, onBack) }
 
-    DrawerScreenScaffold(title = "غرفة الطوارئ (مناوبة فردية)", onBack = { erGoBack(state, onBack) }) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("غرفة الطوارئ (مناوبة فردية)"), onBack = { erGoBack(state, onBack) }) { padding ->
         // Lazy composition (1.2.48, performance list item 4 —
         // windowed lists): the case index holds 189 cards and the
         // pre-1.2.48 scrolling Column composed every one of them
@@ -759,10 +759,10 @@ internal fun VitalsCard(v: ErVitals) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Default.MonitorHeart, null, tint = brandInk())
-                Text("العلامات الحيوية", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+                Text(sy.medpro.watani.data.tr("العلامات الحيوية"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
             }
-            Text("النبض: ${fmt(v.hr, "")} /د  •  الضغط: ${fmt(v.sbp, "")}/${fmt(v.dbp, "")}  •  التنفس: ${fmt(v.rr, "")} /د", fontSize = 13.sp)
-            Text("الأكسجة SpO2: ${fmt(v.spo2, "%")}  •  غلاسكو GCS: ${fmt(v.gcs, "/15")}", fontSize = 13.sp)
+            Text(sy.medpro.watani.data.tr("النبض: ${fmt(v.hr, "")} /د  •  الضغط: ${fmt(v.sbp, "")}/${fmt(v.dbp, "")}  •  التنفس: ${fmt(v.rr, "")} /د"), fontSize = 13.sp)
+            Text(sy.medpro.watani.data.tr("الأكسجة SpO2: ${fmt(v.spo2, "%")}  •  غلاسكو GCS: ${fmt(v.gcs, "/15")}"), fontSize = 13.sp)
         }
     }
 }

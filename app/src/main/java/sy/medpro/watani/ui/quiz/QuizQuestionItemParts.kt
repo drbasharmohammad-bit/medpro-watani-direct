@@ -267,10 +267,9 @@ internal fun DawraResultRows(rows: List<Triple<String, Int, Int>>) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(subjectName, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(sy.medpro.watani.data.tr(subjectName), fontSize = 13.sp, modifier = Modifier.weight(1f))
             val pct = if (answered > 0) (correct * PERCENT_FACTOR) / answered else 0
-            Text(
-                "$correct صحيحة من $answered مُجابة ($pct%)",
+            Text(sy.medpro.watani.data.tr("$correct صحيحة من $answered مُجابة ($pct%)"),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)

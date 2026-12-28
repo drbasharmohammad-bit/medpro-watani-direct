@@ -61,13 +61,13 @@ fun CaliperScreen(envelope: EcgEnvelope, onBack: () -> Unit) {
     val rr = rrText.toDoubleOrNull()
     val qtc = if (qt != null && rr != null) EcgMath.qtcBazettMs(qt, rr) else null
 
-    EcgSubScaffold(title = "الفرجار والقياس", onBack = onBack) {
+    EcgSubScaffold(title = sy.medpro.watani.data.tr("الفرجار والقياس"), onBack = onBack) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (strip == null) {
-                Text("لا شرائط متاحة للقياس بعد.", fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr("لا شرائط متاحة للقياس بعد."), fontSize = 14.sp)
                 return@Column
             }
             CaliperStripPicker(
@@ -166,8 +166,7 @@ private fun CaliperStripBlock(
     if (readout.isNotBlank()) {
         Text(readout, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = brandInk())
     }
-    Text(
-        "تلميح: الفرجار يلتصق بأقرب قمّة عند إفلاته. جرّب قياس PR (من بداية P إلى بداية QRS) وQT (من بداية QRS إلى نهاية T).",
+    Text(sy.medpro.watani.data.tr("تلميح: الفرجار يلتصق بأقرب قمّة عند إفلاته. جرّب قياس PR (من بداية P إلى بداية QRS) وQT (من بداية QRS إلى نهاية T)."),
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -190,13 +189,13 @@ private fun CaliperQtcCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("حاسبة QTc (بازيت)", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("حاسبة QTc (بازيت)"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = qtText,
                     onValueChange = { onQtChange(it.filter { ch -> ch.isDigit() || ch == '.' }) },
-                    label = { Text("QT (ms)") },
+                    label = { Text(sy.medpro.watani.data.tr("QT (ms)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f),
                     singleLine = true
@@ -204,7 +203,7 @@ private fun CaliperQtcCard(
                 OutlinedTextField(
                     value = rrText,
                     onValueChange = { onRrChange(it.filter { ch -> ch.isDigit() || ch == '.' }) },
-                    label = { Text("RR (ms)") },
+                    label = { Text(sy.medpro.watani.data.tr("RR (ms)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f),
                     singleLine = true
@@ -212,12 +211,11 @@ private fun CaliperQtcCard(
             }
             if (qtc != null && qtc > 0) {
                 Spacer(Modifier.height(10.dp))
-                Text(
-                    "QTc ≈ ${qtc.toInt()}ms" + when {
+                Text(sy.medpro.watani.data.tr("QTc ≈ ${qtc.toInt()}ms" + when {
                         qtc > QTC_PROLONGED_THRESHOLD_MS -> " — مطوَّل، راجع الأسباب (شوارد/أدوية/خلقي)."
                         qtc < QTC_SHORT_THRESHOLD_MS -> " — قصير، راجع الشوارد والسياق."
                         else -> " — ضمن الحدود المعتادة."
-                    },
+                    }),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )

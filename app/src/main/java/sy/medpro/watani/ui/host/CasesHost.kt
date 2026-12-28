@@ -81,8 +81,7 @@ private fun CasesDownloadHost(
         if (entry != null) {
         CasesDownloadCard(entry, isDownloading, onDownload)
         } else {
-            Text(
-                text = "لا توجد حالات متاحة حالياً",
+            Text(text = sy.medpro.watani.data.tr("لا توجد حالات متاحة حالياً"),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                 fontSize = 14.sp
             )
@@ -123,19 +122,17 @@ private fun CasesDownloadHeader(casesEntry: ManifestFileEntry) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "الحالات السريرية التفاعلية",
+                    Text(text = sy.medpro.watani.data.tr("الحالات السريرية التفاعلية"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "عدد الحالات: " +
+                    Text(text = sy.medpro.watani.data.tr("عدد الحالات: " +
             "${casesEntry.count ?: 436} " +
             "| الحجم: " +
             "${((casesEntry.size ?: 0) / 1024)} " +
-            "كيلوبايت",
+            "كيلوبايت"),
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
@@ -171,7 +168,7 @@ private fun CasesDownloadActions(isDownloading: Boolean, onDownload: () -> Unit)
                         )
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("تحميل الحالات السريرية", fontSize = 14.sp)
+                    Text(sy.medpro.watani.data.tr("تحميل الحالات السريرية"), fontSize = 14.sp)
                 }
             }
 }

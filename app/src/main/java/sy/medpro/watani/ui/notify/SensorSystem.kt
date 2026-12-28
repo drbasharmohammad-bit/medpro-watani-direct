@@ -339,18 +339,16 @@ private fun EyeProximityOverlay(onSkip: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(24.dp)
         ) {
-            Text(
-                text = "الموبايل قريب عنك، بعّده شوي",
+            Text(text = sy.medpro.watani.data.tr("الموبايل قريب عنك، بعّده شوي"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 24.sp,
                 textAlign = TextAlign.Center,
                 color = brandInk()
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "انظر إلى مكان بعيد لحظة وخلّي مسافة مريحة " +
+            Text(text = sy.medpro.watani.data.tr("انظر إلى مكان بعيد لحظة وخلّي مسافة مريحة " +
                     "بين عيونك والشاشة. بتختفي هالشاشة لحالها " +
-                    "لما تبعّد الموبايل.",
+                    "لما تبعّد الموبايل."),
                 fontSize = 16.sp,
                 lineHeight = 35.sp,
                 textAlign = TextAlign.Center,
@@ -358,7 +356,7 @@ private fun EyeProximityOverlay(onSkip: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(20.dp))
             TextButton(onClick = onSkip) {
-                Text("تجاوز ومتابعة الدراسة", fontSize = 15.sp, color = brandInk())
+                Text(sy.medpro.watani.data.tr("تجاوز ومتابعة الدراسة"), fontSize = 15.sp, color = brandInk())
             }
         }
     }
@@ -386,14 +384,12 @@ private fun PostureBanner(onDismiss: () -> Unit) {
                 modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "عدّل جلستك",
+                    Text(text = sy.medpro.watani.data.tr("عدّل جلستك"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = brandInk()
                     )
-                    Text(
-                        text = "ارفع الموبايل شوي وخلّي رقبتك مستقيمة.",
+                    Text(text = sy.medpro.watani.data.tr("ارفع الموبايل شوي وخلّي رقبتك مستقيمة."),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
                     )
@@ -401,7 +397,7 @@ private fun PostureBanner(onDismiss: () -> Unit) {
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "إغلاق تنبيه الوضعية",
+                        contentDescription = sy.medpro.watani.data.tr("إغلاق تنبيه الوضعية"),
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                     )
                 }

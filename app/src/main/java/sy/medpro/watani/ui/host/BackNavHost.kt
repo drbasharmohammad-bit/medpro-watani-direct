@@ -45,19 +45,19 @@ internal fun BackNavHost(
     if (showExitConfirm) {
         AlertDialog(
             onDismissRequest = { showExitConfirm = false },
-            title = { Text("الخروج من التطبيق", fontWeight = FontWeight.Bold) },
-            text = { Text("هل تريد تأكيد الخروج من التطبيق؟") },
+            title = { Text(sy.medpro.watani.data.tr("الخروج من التطبيق"), fontWeight = FontWeight.Bold) },
+            text = { Text(sy.medpro.watani.data.tr("هل تريد تأكيد الخروج من التطبيق؟")) },
             confirmButton = {
                 TextButton(onClick = {
                     showExitConfirm = false
                     actions.onFinish()
                 }) {
-                    Text("خروج", color = MaterialTheme.colorScheme.error)
+                    Text(sy.medpro.watani.data.tr("خروج"), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showExitConfirm = false }) {
-                    Text("إلغاء")
+                    Text(sy.medpro.watani.data.tr("إلغاء"))
                 }
             }
         )

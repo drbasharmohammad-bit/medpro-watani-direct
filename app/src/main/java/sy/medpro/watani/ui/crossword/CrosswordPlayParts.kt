@@ -64,9 +64,8 @@ internal fun SelectedClueBar(state: CrosswordPlayState) {
         ) {
             ClueNavChip("السابق") { state.selectRelative(-1) }
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "$number $direction (${word.letters.length})" +
-                        if (solved) " · ${word.answer}" else "",
+                Text(text = sy.medpro.watani.data.tr("$number $direction (${word.letters.length})" +
+                        if (solved) " · ${word.answer}" else ""),
                     fontFamily = ThmanyahFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
@@ -84,8 +83,7 @@ internal fun SelectedClueBar(state: CrosswordPlayState) {
         }
         state.message?.let { message ->
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = message,
+            Text(text = sy.medpro.watani.data.tr(message),
                 fontFamily = ThmanyahFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
@@ -93,8 +91,7 @@ internal fun SelectedClueBar(state: CrosswordPlayState) {
             )
         }
         Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "الخلايا الذهبية المنقّطة: أحرف معطاة ثابتة مجانية",
+        Text(text = sy.medpro.watani.data.tr("الخلايا الذهبية المنقّطة: أحرف معطاة ثابتة مجانية"),
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 12.sp,
@@ -113,8 +110,7 @@ private fun ClueNavChip(label: String, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        Text(
-            text = label,
+        Text(text = sy.medpro.watani.data.tr(label),
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
@@ -132,7 +128,7 @@ internal fun CrosswordActions(state: CrosswordPlayState) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         ActionButton(
-            label = "تلميح حرف · ${CrosswordScoring.HINT_COST} نقاط",
+            label = sy.medpro.watani.data.tr("تلميح حرف · ${CrosswordScoring.HINT_COST} نقاط"),
             filled = true,
             modifier = Modifier.weight(1.4f)
         ) { state.useHint() }
@@ -162,8 +158,7 @@ private fun ActionButton(
             .padding(horizontal = 10.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
+        Text(text = sy.medpro.watani.data.tr(label),
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
@@ -208,8 +203,7 @@ private fun ClueColumn(
             .border(1.dp, lineColor(), RoundedCornerShape(16.dp))
             .padding(12.dp)
     ) {
-        Text(
-            text = title,
+        Text(text = sy.medpro.watani.data.tr(title),
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 17.sp,
@@ -226,9 +220,8 @@ private fun ClueRow(state: CrosswordPlayState, index: Int) {
     val number = state.numbering[CellPos(word.row, word.col)] ?: 0
     val solved = index in state.solvedWords
     val selected = index == state.selectedWord
-    Text(
-        text = "$number. ${if (solved) word.answer + " · " else ""}" +
-            "${word.clue} (${word.letters.length})",
+    Text(text = sy.medpro.watani.data.tr("$number. ${if (solved) word.answer + " · " else ""}" +
+            "${word.clue} (${word.letters.length})"),
         fontFamily = ThmanyahFontFamily,
         fontSize = 14.sp,
         lineHeight = 21.sp,

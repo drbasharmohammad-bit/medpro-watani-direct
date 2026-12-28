@@ -108,8 +108,7 @@ private fun CaseListCardHeaderRow(caseItem: ClinicalCaseDto) {
             color = goldInk().copy(alpha = 0.2f),
             shape = MaterialTheme.shapes.small
         ) {
-            Text(
-                text = "+${caseItem.xpReward ?: DEFAULT_COMPLETION_XP} XP",
+            Text(text = sy.medpro.watani.data.tr("+${caseItem.xpReward ?: DEFAULT_COMPLETION_XP} XP"),
                 color = goldInk(),
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
@@ -138,7 +137,7 @@ private fun CaseListCardTitleRow(caseItem: ClinicalCaseDto, locked: Boolean) {
             Spacer(modifier = Modifier.width(6.dp))
             Icon(
                 imageVector = Icons.Default.Lock,
-                contentDescription = "حالة للمفعّلين",
+                contentDescription = sy.medpro.watani.data.tr("حالة للمفعّلين"),
                 tint = GoldAccent,
                 modifier = Modifier.size(18.dp)
             )
@@ -181,7 +180,7 @@ internal fun CasesSearchField(query: String, onQueryChange: (String) -> Unit) {
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        label = { Text("بحث في الحالات السريرية حسب الاختصاص أو القصة...") },
+        label = { Text(sy.medpro.watani.data.tr("بحث في الحالات السريرية حسب الاختصاص أو القصة...")) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = brandInk()) },
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium

@@ -177,11 +177,10 @@ internal fun ExamReportSummaryCard(
             modifier = Modifier.padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("تقرير نتيجة المحاكاة", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(sy.medpro.watani.data.tr("تقرير نتيجة المحاكاة"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Spacer(modifier = Modifier.height(8.dp))
-            Text("$percent%", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 38.sp)
-            Text(
-                "الإجابات الصحيحة: $correctCount من $totalCount",
+            Text(sy.medpro.watani.data.tr("$percent%"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 38.sp)
+            Text(sy.medpro.watani.data.tr("الإجابات الصحيحة: $correctCount من $totalCount"),
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = 14.sp
             )
@@ -190,8 +189,7 @@ internal fun ExamReportSummaryCard(
             // real blocks (the sample fallback has no blocks).
             if (blockStats.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    if (overallPassed) "ناجح ✓ — تجاوزت 60% في كل كتلة" else "راسب ✗ — إحدى الكتل دون 60%",
+                Text(sy.medpro.watani.data.tr(if (overallPassed) "ناجح ✓ — تجاوزت 60% في كل كتلة" else "راسب ✗ — إحدى الكتل دون 60%"),
                     color = if (overallPassed) Color.White else GoldAccent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
@@ -200,8 +198,7 @@ internal fun ExamReportSummaryCard(
                 blockStats.forEach { stat ->
                     val blockLabel = if (stat.block == 1) "الأولى" else "الثانية"
                     val resultLabel = if (stat.passed) "ناجح ✓" else "راسب ✗"
-                    Text(
-                        "الكتلة $blockLabel: ${stat.correct} من ${stat.total} (${stat.percent}%) — $resultLabel",
+                    Text(sy.medpro.watani.data.tr("الكتلة $blockLabel: ${stat.correct} من ${stat.total} (${stat.percent}%) — $resultLabel"),
                         color = Color.White.copy(alpha = 0.85f),
                         fontSize = 13.sp
                     )
@@ -209,15 +206,13 @@ internal fun ExamReportSummaryCard(
             }
             if (isSampleExam) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "هذه أسئلة عينة فقط — نزّل البنوك لتحصل على امتحان حقيقي كامل.",
+                Text(sy.medpro.watani.data.tr("هذه أسئلة عينة فقط — نزّل البنوك لتحصل على امتحان حقيقي كامل."),
                     color = GoldAccent,
                     fontSize = 12.sp
                 )
             } else if (servedShort) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "الامتحان غير مكتمل: $totalCount من $examTarget سؤالاً — نزّل باقي البنوك.",
+                Text(sy.medpro.watani.data.tr("الامتحان غير مكتمل: $totalCount من $examTarget سؤالاً — نزّل باقي البنوك."),
                     color = GoldAccent,
                     fontSize = 12.sp
                 )
@@ -256,14 +251,13 @@ internal fun ExamReportQuestionCard(idx: Int, q: ExamPoolQuestion, userAns: Int?
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                "سؤال ${idx + 1} (${q.specialty}) — ${if (isCorrect) "إجابة صحيحة ✓" else "إجابة خاطئة ✗"}",
+            Text(sy.medpro.watani.data.tr("سؤال ${idx + 1} (${q.specialty}) — ${if (isCorrect) "إجابة صحيحة ✓" else "إجابة خاطئة ✗"}"),
                 fontWeight = FontWeight.Bold,
                 color = if (isCorrect) successInk() else errorInk(),
                 fontSize = 13.sp
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Text("الجواب المعتمد: ${q.options[q.correctIndex]}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(sy.medpro.watani.data.tr("الجواب المعتمد: ${q.options[q.correctIndex]}"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             if (q.explanation.isNotBlank()) {
                 ExamEmbeddedExplanation(
                     explanation = q.explanation,
@@ -281,8 +275,7 @@ internal fun ExamReportQuestionCard(idx: Int, q: ExamPoolQuestion, userAns: Int?
                         contentColor = brandInk()
                     )
                 ) {
-                    Text(
-                        "إظهار الشرح",
+                    Text(sy.medpro.watani.data.tr("إظهار الشرح"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -304,7 +297,7 @@ internal fun ExamEmbeddedExplanation(explanation: String, showExplanation: Boole
             border = BorderStroke(1.dp, brandInk()),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk())
         ) {
-            Text("إظهار الشرح", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("إظهار الشرح"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
     } else {
         Text(explanation, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f))
@@ -329,14 +322,13 @@ internal fun ExamExplanationLayer(state: ExplanationUiState) {
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                "تعذر تحميل الشرح — تحقق من الاتصال وحاول مجددًا.",
+            Text(sy.medpro.watani.data.tr("تعذر تحميل الشرح — تحقق من الاتصال وحاول مجددًا."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.error
             )
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedButton(border = BorderStroke(1.dp, brandInk()), shape = MaterialTheme.shapes.medium, onClick = ex.retry) {
-                Text("إعادة تحميل الشرح", fontSize = 13.sp)
+                Text(sy.medpro.watani.data.tr("إعادة تحميل الشرح"), fontSize = 13.sp)
             }
         }
         ExplanationUiState.Absent, ExplanationUiState.Idle -> Unit
@@ -350,6 +342,6 @@ internal fun ExamNewSessionButton(onClick: () -> Unit) {
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
         modifier = Modifier.fillMaxWidth().height(50.dp),
         shape = MaterialTheme.shapes.medium) {
-        Text("بدء جلسة محاكاة جديدة")
+        Text(sy.medpro.watani.data.tr("بدء جلسة محاكاة جديدة"))
     }
 }

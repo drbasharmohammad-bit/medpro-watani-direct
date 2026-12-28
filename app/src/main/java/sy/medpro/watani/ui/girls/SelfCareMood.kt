@@ -91,7 +91,7 @@ internal fun SelfCareMoodSection() {
     val history = remember(changes, today) { SelfCareStore.moodHistory(context, today) }
     val dailyTip = remember(today) { SelfCareTips.tipForDay(today.dayOfYear) }
 
-    SelfCareSection(title = "كيف حالك اليوم؟") {
+    SelfCareSection(title = sy.medpro.watani.data.tr("كيف حالك اليوم؟")) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -115,8 +115,7 @@ internal fun SelfCareMoodSection() {
             )
         }
         Spacer(modifier = Modifier.height(14.dp))
-        Text(
-            text = "آخر 7 أيام",
+        Text(text = sy.medpro.watani.data.tr("آخر 7 أيام"),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = brandInk()
@@ -124,8 +123,7 @@ internal fun SelfCareMoodSection() {
         Spacer(modifier = Modifier.height(8.dp))
         MoodHistoryStrip(history = history)
         Spacer(modifier = Modifier.height(14.dp))
-        Text(
-            text = "نصيحة اليوم",
+        Text(text = sy.medpro.watani.data.tr("نصيحة اليوم"),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = brandInk()
@@ -162,8 +160,7 @@ private fun MoodButton(mood: MoodOption, selected: Boolean, onClick: () -> Unit)
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = mood.label,
+        Text(text = sy.medpro.watani.data.tr(mood.label),
             fontSize = 10.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) mood.color else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
@@ -191,8 +188,7 @@ private fun MoodHistoryStrip(history: List<Pair<LocalDate, Int?>>) {
                         )
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "${date.dayOfMonth}/${date.monthValue}",
+                Text(text = sy.medpro.watani.data.tr("${date.dayOfMonth}/${date.monthValue}"),
                     fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )

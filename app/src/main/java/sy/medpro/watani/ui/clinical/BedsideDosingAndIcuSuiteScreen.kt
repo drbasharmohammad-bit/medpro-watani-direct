@@ -248,7 +248,7 @@ fun BedsideDosingAndIcuSuiteScreen(
     var selectedTab by remember { mutableStateOf(initialTab) }
 
     DrawerScreenScaffold(
-        title = "حاسبات العناية المشددة والسوائل والجرعات السريرية",
+        title = sy.medpro.watani.data.tr("حاسبات العناية المشددة والسوائل والجرعات السريرية"),
         onBack = onBack
     ) { padding ->
         Column(

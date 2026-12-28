@@ -68,12 +68,11 @@ internal fun GuidedPickOptionCard(
 internal fun GuidedRevealedAnswerLine(ui: GuidedReaderState, step: Int, strip: EcgStripDto) {
     if (ui.revealed) {
         val correct = guidedCorrectForStep(step, strip)
-        Text(
-            when (step) {
+        Text(sy.medpro.watani.data.tr(when (step) {
                 0 -> "المعدّل الموثّق: ${strip.hr ?: "—"}/دقيقة"
                 1 -> "النظم الموثّق: ${strip.guided?.rhythmAr ?: "—"}"
                 else -> "المحور الموثّق: ${strip.guided?.axisAr ?: "—"}${strip.axis?.let { " ($it°)" } ?: ""}"
-            },
+            }),
             fontSize = 13.sp,
             color = brandInk()
         )
@@ -88,15 +87,15 @@ internal fun GuidedMeasurementReveal(ui: GuidedReaderState, guided: sy.medpro.wa
     if (ui.step == MEASUREMENT_STEP_INDEX && !ui.revealed) {
         Spacer(Modifier.height(10.dp))
         OutlinedButton(onClick = { ui.revealed = true }) {
-            Text("قستُ — اكشف الموجودات")
+            Text(sy.medpro.watani.data.tr("قستُ — اكشف الموجودات"))
         }
     }
     if (ui.step == MEASUREMENT_STEP_INDEX && ui.revealed) {
         val findings = guided?.findingsAr ?: emptyList()
         if (findings.isEmpty()) {
-            Text("لا موجودات موثّقة بهذا الشريط بعد.", fontSize = 13.sp)
+            Text(sy.medpro.watani.data.tr("لا موجودات موثّقة بهذا الشريط بعد."), fontSize = 13.sp)
         } else {
-            findings.forEach { Text("• $it", fontSize = 13.sp) }
+            findings.forEach { Text(sy.medpro.watani.data.tr("• $it"), fontSize = 13.sp) }
         }
     }
 }
@@ -108,14 +107,14 @@ internal fun GuidedConclusionReveal(ui: GuidedReaderState, guided: sy.medpro.wat
     if (ui.step == LAST_STEP_INDEX && !ui.revealed) {
         Spacer(Modifier.height(10.dp))
         OutlinedButton(onClick = { ui.revealed = true }) {
-            Text("اكشف الخلاصة")
+            Text(sy.medpro.watani.data.tr("اكشف الخلاصة"))
         }
     }
     if (ui.step == LAST_STEP_INDEX && ui.revealed) {
         guided?.conclusionAr?.let {
-            Text("الخلاصة: $it", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(sy.medpro.watani.data.tr("الخلاصة: $it"), fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
         val findings = guided?.findingsAr ?: emptyList()
-        findings.forEach { Text("• $it", fontSize = 13.sp) }
+        findings.forEach { Text(sy.medpro.watani.data.tr("• $it"), fontSize = 13.sp) }
     }
 }

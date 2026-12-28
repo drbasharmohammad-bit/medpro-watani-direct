@@ -69,8 +69,7 @@ fun FaChip(text: String, bg: Color, fg: Color, modifier: Modifier = Modifier) {
             .background(bg)
             .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
-        Text(
-            text, fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
+        Text(sy.medpro.watani.data.tr(text), fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 11.sp, color = fg
         )
     }
@@ -120,20 +119,18 @@ fun FaScreenHeader(title: String, subtitle: String? = null, onBack: (() -> Unit)
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "رجوع",
+                    contentDescription = sy.medpro.watani.data.tr("رجوع"),
                     tint = faAccentText(),
                     modifier = Modifier.size(20.dp)
                 )
             }
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                title, fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
+            Text(sy.medpro.watani.data.tr(title), fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 18.5.sp, color = faHeading(), lineHeight = 25.sp
             )
             if (!subtitle.isNullOrBlank()) {
-                Text(
-                    subtitle, fontFamily = NotoSansArabicFontFamily,
+                Text(sy.medpro.watani.data.tr(subtitle), fontFamily = NotoSansArabicFontFamily,
                     fontSize = 12.sp, color = faMuted()
                 )
             }
@@ -154,8 +151,7 @@ fun FaPrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> 
             .padding(vertical = 13.5.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text, fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
+        Text(sy.medpro.watani.data.tr(text), fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 15.sp, color = Color.White
         )
     }
@@ -197,12 +193,11 @@ fun faFeedbackInk(): Color =
 @Composable
 fun FaFeedbackVerdict(item: FaQuizItem, selected: Int) {
     val ci = item.correctIndex
-    Text(
-        when {
+    Text(sy.medpro.watani.data.tr(when {
             ci == null -> "سؤال بلا مفتاح مطبوع"
             selected == ci -> "إجابة صحيحة"
             else -> "إجابة غير صحيحة"
-        },
+        }),
         fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
         fontSize = 12.8.sp,
         color = when {

@@ -72,8 +72,7 @@ fun openAppNotificationSettings(context: Context) {
 @Composable
 internal fun SelfCarePermissionBlockedNote(message: String) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    Text(
-        text = message,
+    Text(text = sy.medpro.watani.data.tr(message),
         fontSize = 13.sp,
         color = MaterialTheme.colorScheme.error
     )
@@ -83,6 +82,6 @@ internal fun SelfCarePermissionBlockedNote(message: String) {
         modifier = Modifier.fillMaxWidth().height(48.dp),
         shape = MaterialTheme.shapes.medium
     ) {
-        Text("فتح إعدادات الإشعارات", fontSize = 14.sp)
+        Text(sy.medpro.watani.data.tr("فتح إعدادات الإشعارات"), fontSize = 14.sp)
     }
 }

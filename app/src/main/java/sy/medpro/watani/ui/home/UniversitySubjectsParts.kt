@@ -132,14 +132,12 @@ private fun UniversitySubjectsEmptyState() {
             tint = brandInk(),
             modifier = Modifier.size(64.dp)
         )
-        Text(
-            "تظهر قريباً",
+        Text(sy.medpro.watani.data.tr("تظهر قريباً"),
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
             textAlign = TextAlign.Center
         )
-        Text(
-            "لا توجد مواد لهذه الجامعة بعد — ستظهر موادها هنا فور رفعها.",
+        Text(sy.medpro.watani.data.tr("لا توجد مواد لهذه الجامعة بعد — ستظهر موادها هنا فور رفعها."),
             fontSize = 13.sp,
             textAlign = TextAlign.Center
         )

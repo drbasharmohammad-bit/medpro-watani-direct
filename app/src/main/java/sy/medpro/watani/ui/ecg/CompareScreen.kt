@@ -45,18 +45,17 @@ fun CompareScreen(envelope: EcgEnvelope, pattern: EcgPatternDto, onBack: () -> U
     }
     val lead = patternStrip?.rhythmLead() ?: "II"
 
-    EcgSubScaffold(title = "المقارنة مع الطبيعي", onBack = onBack) {
+    EcgSubScaffold(title = sy.medpro.watani.data.tr("المقارنة مع الطبيعي"), onBack = onBack) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (normStrip == null || patternStrip == null) {
-                Text("لا تتوفر شرائط مقارنة لهذا النمط بعد.", fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr("لا تتوفر شرائط مقارنة لهذا النمط بعد."), fontSize = 14.sp)
                 return@Column
             }
             CompareStrips(normStrip, patternStrip, pattern, lead)
-            Text(
-                "نفس الاتجاه ($lead) وبنفس المقياس — قارن شكل المركّب وقطعة ST وموجة T بين الشريطين.",
+            Text(sy.medpro.watani.data.tr("نفس الاتجاه ($lead) وبنفس المقياس — قارن شكل المركّب وقطعة ST وموجة T بين الشريطين."),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -73,7 +72,7 @@ private fun CompareStrips(
     lead: String
 ) {
     val normBlock: @Composable () -> Unit = {
-        Text("الطبيعي", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+        Text(sy.medpro.watani.data.tr("الطبيعي"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         EcgRhythmView(
             strip = normStrip,
             lead = lead,
@@ -109,7 +108,7 @@ private fun CompareHooks(pattern: EcgPatternDto) {
     val hooks = pattern.hooks ?: emptyList()
     if (hooks.isNotEmpty()) {
         Spacer(Modifier.height(4.dp))
-        Text("ما الذي يختلف؟ علامات اللمحة:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-        hooks.forEach { hook -> Text("• $hook", fontSize = 14.sp) }
+        Text(sy.medpro.watani.data.tr("ما الذي يختلف؟ علامات اللمحة:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+        hooks.forEach { hook -> Text(sy.medpro.watani.data.tr("• $hook"), fontSize = 14.sp) }
     }
 }

@@ -96,8 +96,7 @@ internal fun QuizScreenTopBar(
                 modifier = Modifier.weight(1f, fill = false)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "$questionCount سؤالاً",
+            Text(text = sy.medpro.watani.data.tr("$questionCount سؤالاً"),
                 fontSize = 11.sp,
                 color = GoldAccent,
                 maxLines = 1,
@@ -118,7 +117,7 @@ private fun QuizTopBarActions(
     IconButton(onClick = { session.showReferenceSheet = true }) {
         Icon(
             imageVector = Icons.Default.Science,
-            contentDescription = "القيم المخبرية",
+            contentDescription = sy.medpro.watani.data.tr("القيم المخبرية"),
             tint = MaterialTheme.colorScheme.onPrimary
         )
     }
@@ -154,7 +153,7 @@ private fun QuizTopBarActions(
     IconButton(onClick = { session.showResetConfirm = true }) {
         Icon(
             imageVector = Icons.Default.RestartAlt,
-            contentDescription = "إعادة تعيين",
+            contentDescription = sy.medpro.watani.data.tr("إعادة تعيين"),
             tint = MaterialTheme.colorScheme.onPrimary
         )
     }
@@ -178,8 +177,7 @@ private fun QuizStatCell(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = label,
+            Text(text = sy.medpro.watani.data.tr(label),
                 fontSize = 10.5.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                 maxLines = 1
@@ -199,8 +197,7 @@ private fun QuizStatCell(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = label,
+        Text(text = sy.medpro.watani.data.tr(label),
             fontSize = 9.5.sp,
             lineHeight = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
@@ -252,13 +249,13 @@ private fun androidx.compose.foundation.layout.RowScope.QuizStatsCells(
             .height(30.dp)
     )
     QuizStatCell(
-        label = "المنجز",
+        label = sy.medpro.watani.data.tr("المنجز"),
         value = "${session.selectedAnswers.size}/$totalQuestions",
         valueColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.weight(1f)
     )
     QuizStatCell(
-        label = "الدقة",
+        label = sy.medpro.watani.data.tr("الدقة"),
         value = if (session.selfTestMode) {
             "مخفية"
         } else {
@@ -272,13 +269,13 @@ private fun androidx.compose.foundation.layout.RowScope.QuizStatsCells(
         modifier = Modifier.weight(1f)
     )
     QuizStatCell(
-        label = "المؤقت",
+        label = sy.medpro.watani.data.tr("المؤقت"),
         value = "${session.activeQuestionTimerSeconds}ث",
         valueColor = session.stats.pacerColor,
         modifier = Modifier.weight(1f)
     )
     QuizStatCell(
-        label = "السرعة",
+        label = sy.medpro.watani.data.tr("السرعة"),
         value = "${session.stats.averageSeconds}ث",
         valueColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.weight(1f)
@@ -316,12 +313,10 @@ internal fun QuizResetDialog(session: QuizSessionState) {
     val scope = session.core.scope
     AlertDialog(
         onDismissRequest = { session.showResetConfirm = false },
-        title = { Text("إعادة تعيين تقدم هذا الاختبار؟") },
+        title = { Text(sy.medpro.watani.data.tr("إعادة تعيين تقدم هذا الاختبار؟")) },
         text = {
-            Text(
-                "ستُمسح إجاباتك وخياراتك المشطوبة المحفوظة في هذا الاختبار فقط " +
-                    "وتبدأ من جديد. إحصاءاتك العامة وبنك أخطائك لا يتأثران."
-            )
+            Text(sy.medpro.watani.data.tr("ستُمسح إجاباتك وخياراتك المشطوبة المحفوظة في هذا الاختبار فقط " +
+                    "وتبدأ من جديد. إحصاءاتك العامة وبنك أخطائك لا يتأثران."))
         },
         confirmButton = {
             TextButton(
@@ -343,10 +338,10 @@ internal fun QuizResetDialog(session: QuizSessionState) {
                         session.core.listState.animateScrollToItem(0)
                     }
                 }
-            ) { Text("إعادة التعيين") }
+            ) { Text(sy.medpro.watani.data.tr("إعادة التعيين")) }
         },
         dismissButton = {
-            TextButton(onClick = { session.showResetConfirm = false }) { Text("إلغاء") }
+            TextButton(onClick = { session.showResetConfirm = false }) { Text(sy.medpro.watani.data.tr("إلغاء")) }
         }
     )
 }
@@ -366,16 +361,14 @@ internal fun QuizEmptyState(onRetrySection: (() -> Unit)?) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            "لا توجد أسئلة متاحة في هذا القسم.",
+        Text(sy.medpro.watani.data.tr("لا توجد أسئلة متاحة في هذا القسم."),
             color = MaterialTheme.colorScheme.onBackground,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
             fontSize = 16.sp
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            "هذا الموضوع أو الجلسة غير موجود في النسخة المحمّلة على جهازك — " +
-                "قد يكون القسم حُدّث أو لم يكتمل تحميله.",
+        Text(sy.medpro.watani.data.tr("هذا الموضوع أو الجلسة غير موجود في النسخة المحمّلة على جهازك — " +
+                "قد يكون القسم حُدّث أو لم يكتمل تحميله."),
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.9f),
             fontSize = 13.5.sp,
             lineHeight = 20.sp
@@ -383,7 +376,7 @@ internal fun QuizEmptyState(onRetrySection: (() -> Unit)?) {
         if (onRetrySection != null) {
             Spacer(modifier = Modifier.height(16.dp))
             Button(onClick = onRetrySection) {
-                Text("إعادة تحميل القسم")
+                Text(sy.medpro.watani.data.tr("إعادة تحميل القسم"))
             }
         }
     }
@@ -426,7 +419,7 @@ internal fun QuizScreenScaffold(
     LaunchedEffect(Unit) {
         QuestionReportsSync.flushPending(flushContext)
     }
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(LocalLayoutDirection provides sy.medpro.watani.data.AppLanguage.layoutDirection()) {
         Scaffold(
             topBar = {
                 QuizScreenTopBar(

@@ -162,8 +162,7 @@ internal fun TipsSubjectsContent(
                     Text(subject, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
                     val count = counts[subject]
                     if (count != null && count > 0) {
-                        Text(
-                            "$count نصيحة",
+                        Text(sy.medpro.watani.data.tr("$count نصيحة"),
                             fontSize = 12.sp,
                             color = libGoldText(),
                             fontWeight = FontWeight.Bold
@@ -205,8 +204,7 @@ internal fun TipsSubjectContent(
         ) {
             if (pack == null && settled) {
                 item(key = "tips_empty_subject") {
-                    Text(
-                        "لا نصائح منشورة في هذه المادة بعد — كن أول من يضيف زوادة لزملائه.",
+                    Text(sy.medpro.watani.data.tr("لا نصائح منشورة في هذه المادة بعد — كن أول من يضيف زوادة لزملائه."),
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 8.dp)
@@ -220,9 +218,8 @@ internal fun TipsSubjectContent(
                         modifier = Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(sectionTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                        Text(
-                            if (count > 0) "$count" else "—",
+                        Text(sy.medpro.watani.data.tr(sectionTitle), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(sy.medpro.watani.data.tr(if (count > 0) "$count" else "—"),
                             fontSize = 13.sp,
                             color = libGoldText(),
                             fontWeight = FontWeight.Bold
@@ -237,7 +234,7 @@ internal fun TipsSubjectContent(
             contentColor = LibColors.Bg,
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = "أضف نصيحة")
+            Icon(Icons.Default.Add, contentDescription = sy.medpro.watani.data.tr("أضف نصيحة"))
         }
     }
 }
@@ -295,14 +292,12 @@ internal fun TipsSectionContent(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    "لا نصائح في هذا القسم بعد.",
+                Text(sy.medpro.watani.data.tr("لا نصائح في هذا القسم بعد."),
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "أضف أول نصيحة هنا وستظهر لزملائك بعد المراجعة.",
+                Text(sy.medpro.watani.data.tr("أضف أول نصيحة هنا وستظهر لزملائك بعد المراجعة."),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -312,14 +307,14 @@ internal fun TipsSectionContent(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("جارٍ جلب النصائح…", fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr("جارٍ جلب النصائح…"), fontSize = 14.sp)
             }
         }
         if (message != null) {
             AlertDialog(
                 onDismissRequest = { message = null },
                 confirmButton = {
-                    TextButton(onClick = { message = null }) { Text("حسنًا") }
+                    TextButton(onClick = { message = null }) { Text(sy.medpro.watani.data.tr("حسنًا")) }
                 },
                 text = { Text(message ?: "") }
             )
@@ -330,7 +325,7 @@ internal fun TipsSectionContent(
             contentColor = LibColors.Bg,
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = "أضف نصيحة")
+            Icon(Icons.Default.Add, contentDescription = sy.medpro.watani.data.tr("أضف نصيحة"))
         }
     }
 }
@@ -339,7 +334,7 @@ internal fun TipsSectionContent(
 private fun TipCard(tip: TipItem, onReport: () -> Unit, modifier: Modifier = Modifier) {
     LibCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(tip.text, fontSize = 15.sp, lineHeight = 24.sp)
+            Text(sy.medpro.watani.data.tr(tip.text), fontSize = 15.sp, lineHeight = 24.sp)
             Spacer(modifier = Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -364,7 +359,7 @@ private fun TipCard(tip: TipItem, onReport: () -> Unit, modifier: Modifier = Mod
                     IconButton(onClick = onReport) {
                         Icon(
                             Icons.Default.Flag,
-                            contentDescription = "إبلاغ عن النصيحة",
+                            contentDescription = sy.medpro.watani.data.tr("إبلاغ عن النصيحة"),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

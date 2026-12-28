@@ -40,8 +40,7 @@ internal fun DosingDrillHeader(state: DosingDrillState) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(state.drill.drug ?: "", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
         Surface(color = brandInk().copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp)) {
-            Text(
-                "تدريب ${state.position} من ${state.total}",
+            Text(sy.medpro.watani.data.tr("تدريب ${state.position} من ${state.total}"),
                 fontSize = 12.sp, fontWeight = FontWeight.Bold, color = brandInk(),
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
@@ -63,7 +62,7 @@ internal fun DosingScenarioCard(drill: DosingDrillDto) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("الحالة:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("الحالة:"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
             Text(drill.scenarioAr ?: "", fontSize = 14.sp, lineHeight = 22.sp)
             val patient = drill.patient
@@ -110,7 +109,7 @@ internal fun DosingOptionCard(
         modifier = Modifier.fillMaxWidth().clickable(enabled = !answered) { onClick() }
     ) {
         Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(sy.medpro.watani.data.tr(text), fontSize = 13.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             if (answered && isCorrect) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = successInk(), modifier = Modifier.size(20.dp))
             } else if (answered && isChosen) {
@@ -130,8 +129,7 @@ internal fun DosingVerdictCard(drill: DosingDrillDto, wasCorrect: Boolean, corre
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                if (wasCorrect) "إجابة صحيحة ✓" else "إجابة خاطئة — الصواب: $correctText",
+            Text(sy.medpro.watani.data.tr(if (wasCorrect) "إجابة صحيحة ✓" else "إجابة خاطئة — الصواب: $correctText"),
                 fontWeight = FontWeight.Bold, fontSize = 14.sp,
                 color = if (wasCorrect) successInk() else errorInk()
             )
@@ -142,8 +140,7 @@ internal fun DosingVerdictCard(drill: DosingDrillDto, wasCorrect: Boolean, corre
             val src = drill.source
             if (src != null && (!src.name.isNullOrBlank() || !src.detail.isNullOrBlank())) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "المصدر: ${src.name ?: ""}" + if (!src.detail.isNullOrBlank()) " — ${src.detail}" else "",
+                Text(sy.medpro.watani.data.tr("المصدر: ${src.name ?: ""}" + if (!src.detail.isNullOrBlank()) " — ${src.detail}" else ""),
                     fontSize = 11.5.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     lineHeight = 17.sp
@@ -161,6 +158,6 @@ internal fun DosingNextButton(isLast: Boolean, onNext: () -> Unit) {
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
         shape = MaterialTheme.shapes.medium
     ) {
-        Text(if (isLast) "إنهاء الجلسة ورؤية النتيجة" else "التدريب التالي", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(sy.medpro.watani.data.tr(if (isLast) "إنهاء الجلسة ورؤية النتيجة" else "التدريب التالي"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
     }
 }

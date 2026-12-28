@@ -62,8 +62,7 @@ internal fun GraduationTab(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            "التخرج والمفاضلة الموحدة",
+        Text(sy.medpro.watani.data.tr("التخرج والمفاضلة الموحدة"),
             fontSize = 17.sp, fontWeight = FontWeight.Bold, color = libAccentText()
         )
         RateHintCard(
@@ -88,29 +87,29 @@ private fun GraduationFields(
     five: Double?
 ) {
     GraduationPresets(context, inputs)
-    Text("وزن السنة السادسة في معدل التخرج", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    Text(sy.medpro.watani.data.tr("وزن السنة السادسة في معدل التخرج"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
             selected = inputs["grad_weight"] != "sixth",
             onClick = { saveRateInput(context, inputs, "grad_weight", "15") },
-            label = { Text("85% خمس + 15% سادسة", fontWeight = FontWeight.Bold) }
+            label = { Text(sy.medpro.watani.data.tr("85% خمس + 15% سادسة"), fontWeight = FontWeight.Bold) }
         )
         FilterChip(
             selected = inputs["grad_weight"] == "sixth",
             onClick = { saveRateInput(context, inputs, "grad_weight", "sixth") },
-            label = { Text("المتوسط السداسي", fontWeight = FontWeight.Bold) }
+            label = { Text(sy.medpro.watani.data.tr("المتوسط السداسي"), fontWeight = FontWeight.Bold) }
         )
     }
     RateNumberField(
         RateFieldArgs(
-            label = "معدل السنوات الخمس",
+            label = sy.medpro.watani.data.tr("معدل السنوات الخمس"),
             value = inputs["grad_five"] ?: five?.let { fmtRate(it) } ?: "",
             maxHint = "/100"
         )
     ) { saveRateInput(context, inputs, "grad_five", it) }
     RateNumberField(
         RateFieldArgs(
-            label = "عملي السنة السادسة والمقابلات",
+            label = sy.medpro.watani.data.tr("عملي السنة السادسة والمقابلات"),
             value = inputs["grad_prac"] ?: "",
             maxHint = "/30"
         )
@@ -124,7 +123,7 @@ private fun GraduationNationalFields(
     context: Context,
     inputs: SnapshotStateMap<String, String>
 ) {
-    Text("الوطني — دورة كانون", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = libAccentText())
+    Text(sy.medpro.watani.data.tr("الوطني — دورة كانون"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = libAccentText())
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         RateNumberField(
             RateFieldArgs("الكتلة الأولى", inputs["grad_jan1"] ?: "", "/100"),
@@ -145,8 +144,7 @@ private fun GraduationNationalFields(
             modifier = Modifier.weight(1f)
         ) { saveRateInput(context, inputs, "grad_sd2", it) }
     }
-    Text(
-        "الوطني — تحسين أيار (اختياري)",
+    Text(sy.medpro.watani.data.tr("الوطني — تحسين أيار (اختياري)"),
         fontWeight = FontWeight.Bold, fontSize = 15.sp, color = libAccentText()
     )
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -166,7 +164,7 @@ private fun GraduationPresets(context: Context, inputs: SnapshotStateMap<String,
     fun preset(values: Map<String, String>) {
         values.forEach { (key, value) -> saveRateInput(context, inputs, key, value) }
     }
-    Text("سيناريوهات جاهزة للتجربة", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    Text(sy.medpro.watani.data.tr("سيناريوهات جاهزة للتجربة"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -180,7 +178,7 @@ private fun GraduationPresets(context: Context, inputs: SnapshotStateMap<String,
                     "grad_may1" to "90", "grad_may2" to "90"
                 )
             )
-        }) { Text("الافتراضي: كانون 85 ← أيار 90") }
+        }) { Text(sy.medpro.watani.data.tr("الافتراضي: كانون 85 ← أيار 90")) }
         OutlinedButton(onClick = {
             preset(
                 mapOf(
@@ -190,7 +188,7 @@ private fun GraduationPresets(context: Context, inputs: SnapshotStateMap<String,
                     "grad_may1" to "", "grad_may2" to ""
                 )
             )
-        }) { Text("انحراف +2 بالأولى") }
+        }) { Text(sy.medpro.watani.data.tr("انحراف +2 بالأولى")) }
         OutlinedButton(onClick = {
             preset(
                 mapOf(
@@ -200,7 +198,7 @@ private fun GraduationPresets(context: Context, inputs: SnapshotStateMap<String,
                     "grad_may1" to "94", "grad_may2" to "94"
                 )
             )
-        }) { Text("قفزة أيار 94") }
+        }) { Text(sy.medpro.watani.data.tr("قفزة أيار 94")) }
     }
 }
 
@@ -244,13 +242,13 @@ private fun GraduationResults(
             "والمعدل التفاضلي ${fmtRate(result.perPointDiff)} قبل التثبيت."
     )
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(onClick = { copyGraduationReport(context, result) }) { Text("نسخ التقرير") }
+        Button(onClick = { copyGraduationReport(context, result) }) { Text(sy.medpro.watani.data.tr("نسخ التقرير")) }
         OutlinedButton(onClick = {
             listOf(
                 "grad_five", "grad_prac", "grad_jan1", "grad_jan2",
                 "grad_sd1", "grad_sd2", "grad_may1", "grad_may2"
             ).forEach { saveRateInput(context, inputs, it, "") }
-        }) { Text("إعادة الضبط") }
+        }) { Text(sy.medpro.watani.data.tr("إعادة الضبط")) }
     }
 }
 

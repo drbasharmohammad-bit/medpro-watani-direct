@@ -63,9 +63,8 @@ internal fun GroupDownloadButton(
                 val fraction = if (totalBytes > 0) {
                     (state.doneBytes.toFloat() / totalBytes).coerceIn(0f, 0.99f)
                 } else 0f
-                Text(
-                    "جارٍ تحميل $label: ${state.doneFiles}/${state.totalFiles} ملفاً • " +
-                        "${DiskSpace.formatBytes(state.doneBytes)} / ${DiskSpace.formatBytes(totalBytes)}",
+                Text(sy.medpro.watani.data.tr("جارٍ تحميل $label: ${state.doneFiles}/${state.totalFiles} ملفاً • " +
+                        "${DiskSpace.formatBytes(state.doneBytes)} / ${DiskSpace.formatBytes(totalBytes)}"),
                     fontSize = 13.sp, fontWeight = FontWeight.Bold, color = LibColors.Maroon
                 )
                 Spacer(modifier = Modifier.height(6.dp))
@@ -79,17 +78,16 @@ internal fun GroupDownloadButton(
                     OutlinedButton(onClick = { onPauseGroup(groupKey) }) {
                         Icon(Icons.Default.PauseCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("إيقاف مؤقت")
+                        Text(sy.medpro.watani.data.tr("إيقاف مؤقت"))
                     }
                     OutlinedButton(onClick = { onCancelGroup(groupKey) }) {
-                        Text("إلغاء")
+                        Text(sy.medpro.watani.data.tr("إلغاء"))
                     }
                 }
             }
             paused -> {
-                Text(
-                    "التحميل موقوف مؤقتاً: ${state.doneFiles}/${state.totalFiles} ملفاً • " +
-                        "${DiskSpace.formatBytes(state.doneBytes)} / ${DiskSpace.formatBytes(state.totalBytes)}",
+                Text(sy.medpro.watani.data.tr("التحميل موقوف مؤقتاً: ${state.doneFiles}/${state.totalFiles} ملفاً • " +
+                        "${DiskSpace.formatBytes(state.doneBytes)} / ${DiskSpace.formatBytes(state.totalBytes)}"),
                     fontSize = 13.sp, fontWeight = FontWeight.Bold, color = LibColors.Maroon
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -100,9 +98,9 @@ internal fun GroupDownloadButton(
                     ) {
                         Icon(Icons.Default.PlayCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("استئناف التحميل", color = Color.White)
+                        Text(sy.medpro.watani.data.tr("استئناف التحميل"), color = Color.White)
                     }
-                    OutlinedButton(onClick = { onCancelGroup(groupKey) }) { Text("إلغاء") }
+                    OutlinedButton(onClick = { onCancelGroup(groupKey) }) { Text(sy.medpro.watani.data.tr("إلغاء")) }
                 }
             }
             plan.toDownload.isNotEmpty() -> {
@@ -114,36 +112,35 @@ internal fun GroupDownloadButton(
                 ) {
                     Icon(Icons.Default.CloudDownload, contentDescription = null, tint = Color.White)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        if (isUpdate) {
+                    Text(sy.medpro.watani.data.tr(if (isUpdate) {
                             "حمّل الجديد (${plan.toDownload.size} ملفاً • ${DiskSpace.formatBytes(plan.totalBytes)})"
                         } else {
                             "تحميل الكل (${plan.toDownload.size} مادة • ${DiskSpace.formatBytes(plan.totalBytes)})"
-                        },
+                        }),
                         fontWeight = FontWeight.Bold, color = Color.White
                     )
                 }
                 if (plan.lockedSkipped > 0) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("${plan.lockedSkipped} ملفاً يحتاج تفعيل الحساب.", fontSize = 12.sp)
+                    Text(sy.medpro.watani.data.tr("${plan.lockedSkipped} ملفاً يحتاج تفعيل الحساب."), fontSize = 12.sp)
                 }
             }
             plan.lockedSkipped > 0 -> {
                 OutlinedButton(onClick = { onDownloadGroup(groupKey, label) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("يحتاج تفعيل الحساب (${plan.lockedSkipped} ملفاً)")
+                    Text(sy.medpro.watani.data.tr("يحتاج تفعيل الحساب (${plan.lockedSkipped} ملفاً)"))
                 }
             }
             else -> {
                 OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("كل المواد محمّلة ومحدّثة")
+                    Text(sy.medpro.watani.data.tr("كل المواد محمّلة ومحدّثة"))
                 }
             }
         }
         state?.message?.let { message ->
             Spacer(modifier = Modifier.height(6.dp))
-            Text(message, fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f))
+            Text(sy.medpro.watani.data.tr(message), fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f))
         }
     }
 }

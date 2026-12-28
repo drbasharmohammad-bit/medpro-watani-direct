@@ -182,13 +182,12 @@ private fun UserCardsList(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("بطاقاتي", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
-                Text(
-                    when {
+                Text(sy.medpro.watani.data.tr("بطاقاتي"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
+                Text(sy.medpro.watani.data.tr(when {
                         cards.isEmpty() -> "لم تنشئ أي بطاقة بعد — اكتب بطاقاتك بنفسك وادرسها بتكرار متباعد ذكي (FSRS)."
                         dueCount > 0 -> "لديك ${cards.size} بطاقة، منها $dueCount مستحقة اليوم."
                         else -> "لديك ${cards.size} بطاقة، ولا مستحقات اليوم."
-                    },
+                    }),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -199,7 +198,7 @@ private fun UserCardsList(
                 shape = MaterialTheme.shapes.medium
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("بطاقة جديدة", fontSize = 13.sp)
+                Text(sy.medpro.watani.data.tr("بطاقة جديدة"), fontSize = 13.sp)
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
@@ -211,12 +210,12 @@ private fun UserCardsList(
                     colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                     modifier = Modifier.weight(1f),
                     shape = MaterialTheme.shapes.medium
-                ) { Text("دراسة المستحقة ($dueCount)", fontSize = 13.sp) }
+                ) { Text(sy.medpro.watani.data.tr("دراسة المستحقة ($dueCount)"), fontSize = 13.sp) }
                 OutlinedButton(
                     onClick = onStudyAll,
                     modifier = Modifier.weight(1f),
                     shape = MaterialTheme.shapes.medium
-                ) { Text("دراسة الكل", fontSize = 13.sp) }
+                ) { Text(sy.medpro.watani.data.tr("دراسة الكل"), fontSize = 13.sp) }
             }
             Spacer(modifier = Modifier.height(12.dp))
         }
@@ -285,9 +284,8 @@ private fun UserCardSubjectHeader(
                         fontSize = 15.sp,
                         color = brandInk()
                     )
-                    Text(
-                        "${subjectCards.size} بطاقة" +
-                            if (dueCount > 0) " • $dueCount مستحقة اليوم" else "",
+                    Text(sy.medpro.watani.data.tr("${subjectCards.size} بطاقة" +
+                            if (dueCount > 0) " • $dueCount مستحقة اليوم" else ""),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
@@ -299,13 +297,13 @@ private fun UserCardSubjectHeader(
                     colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                     modifier = Modifier.weight(1f),
                     shape = MaterialTheme.shapes.medium
-                ) { Text("دراسة المادة", fontSize = 13.sp, maxLines = 1) }
+                ) { Text(sy.medpro.watani.data.tr("دراسة المادة"), fontSize = 13.sp, maxLines = 1) }
                 OutlinedButton(
                     onClick = { onStudySubject(true) },
                     enabled = dueCount > 0 || hasFresh,
                     modifier = Modifier.weight(1f),
                     shape = MaterialTheme.shapes.medium
-                ) { Text("مستحقة المادة ($dueCount)", fontSize = 13.sp, maxLines = 1) }
+                ) { Text(sy.medpro.watani.data.tr("مستحقة المادة ($dueCount)"), fontSize = 13.sp, maxLines = 1) }
             }
         }
     }
@@ -317,8 +315,7 @@ private fun UserCardsEmptyState() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(56.dp))
             Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                "بطاقة جيدة = معلومة واحدة: الوجه يطلبها والخلف يعطيها.",
+            Text(sy.medpro.watani.data.tr("بطاقة جيدة = معلومة واحدة: الوجه يطلبها والخلف يعطيها."),
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -352,21 +349,20 @@ private fun UserCardRow(card: UserCard, onEdit: () -> Unit) {
                 card.sourceLabel()?.let { source ->
                     Text(source, fontSize = 11.sp, color = goldInk(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(
-                    when {
+                Text(sy.medpro.watani.data.tr(when {
                         state == null -> "جديدة — لم تُدرس بعد"
                         state.dueAtMillis <= System.currentTimeMillis() -> "مستحقة الآن"
                         else -> "مراجعتها القادمة مجدولة"
-                    },
+                    }),
                     fontSize = 11.sp,
                     color = brandInk()
                 )
             }
             IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = brandInk())
+                Icon(Icons.Default.Edit, contentDescription = sy.medpro.watani.data.tr("تعديل"), tint = brandInk())
             }
             IconButton(onClick = { UserCards.delete(context, card.id) }) {
-                Icon(Icons.Default.Delete, contentDescription = "حذف", tint = errorInk())
+                Icon(Icons.Default.Delete, contentDescription = sy.medpro.watani.data.tr("حذف"), tint = errorInk())
             }
         }
     }
@@ -379,8 +375,7 @@ private fun FaceChip(label: String) {
         shape = RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        Text(
-            label,
+        Text(sy.medpro.watani.data.tr(label),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = goldInk(),
@@ -461,18 +456,16 @@ private fun UserCardEditor(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                if (initial == null) "بطاقة جديدة" else "تعديل البطاقة",
+            Text(sy.medpro.watani.data.tr(if (initial == null) "بطاقة جديدة" else "تعديل البطاقة"),
                 fontWeight = FontWeight.Bold, fontSize = 20.sp, color = brandInk()
             )
-            Text(
-                "عبّئ الوجه والخلف بنفسك: الوجه يطلب معلومة واحدة محددة، " +
-                    "والخلف يعطي المعلومة نفسها بصياغة نظيفة.",
+            Text(sy.medpro.watani.data.tr("عبّئ الوجه والخلف بنفسك: الوجه يطلب معلومة واحدة محددة، " +
+                    "والخلف يعطي المعلومة نفسها بصياغة نظيفة."),
                 fontSize = 13.sp, lineHeight = 20.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
             )
             AnkiDropdown(
-                label = "المادة",
+                label = sy.medpro.watani.data.tr("المادة"),
                 options = subjectOptions,
                 selected = subject,
                 onSelected = { subject = it },
@@ -493,8 +486,7 @@ private fun UserCardEditor(
                 onValueChange = { back = it }
             )
             if (!savable) {
-                Text(
-                    "املأ الوجه والخلف معاً ليُفعَّل الحفظ.",
+                Text(sy.medpro.watani.data.tr("املأ الوجه والخلف معاً ليُفعَّل الحفظ."),
                     fontSize = 12.sp,
                     color = goldInk()
                 )
@@ -505,7 +497,7 @@ private fun UserCardEditor(
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(50)
-            ) { Text("حفظ البطاقة", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+            ) { Text(sy.medpro.watani.data.tr("حفظ البطاقة"), fontSize = 16.sp, fontWeight = FontWeight.Bold) }
             if (onSaveAndAddAnother != null) {
                 OutlinedButton(
                     onClick = {
@@ -516,16 +508,15 @@ private fun UserCardEditor(
                     enabled = savable,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(50)
-                ) { Text("حفظ وإضافة بطاقة أخرى", fontSize = 14.sp) }
+                ) { Text(sy.medpro.watani.data.tr("حفظ وإضافة بطاقة أخرى"), fontSize = 14.sp) }
             }
-            Text(
-                "بعد الحفظ تظهر بطاقتك في «بطاقاتي» تحت مادتها وتُراجع بنفس جدولة FSRS لباقي البطاقات.",
+            Text(sy.medpro.watani.data.tr("بعد الحفظ تظهر بطاقتك في «بطاقاتي» تحت مادتها وتُراجع بنفس جدولة FSRS لباقي البطاقات."),
                 fontSize = 12.sp, lineHeight = 18.sp, textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 modifier = Modifier.fillMaxWidth()
             )
             TextButton(onClick = onCancel, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("إلغاء")
+                Text(sy.medpro.watani.data.tr("إلغاء"))
             }
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -541,9 +532,8 @@ private fun UserCardSessionDone(reviewed: Int, onExit: () -> Unit) {
     ) {
         Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(56.dp))
         Spacer(modifier = Modifier.height(12.dp))
-        Text("أنهيت الجلسة", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
-        Text(
-            "راجعت $reviewed بطاقة — ستعود إليك كل بطاقة في موعدها المجدول بـFSRS.",
+        Text(sy.medpro.watani.data.tr("أنهيت الجلسة"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
+        Text(sy.medpro.watani.data.tr("راجعت $reviewed بطاقة — ستعود إليك كل بطاقة في موعدها المجدول بـFSRS."),
             fontSize = 13.sp, textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(16.dp))
@@ -551,7 +541,7 @@ private fun UserCardSessionDone(reviewed: Int, onExit: () -> Unit) {
             onClick = onExit,
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
             shape = MaterialTheme.shapes.medium
-        ) { Text("عودة لبطاقاتي") }
+        ) { Text(sy.medpro.watani.data.tr("عودة لبطاقاتي")) }
     }
 }
 
@@ -582,8 +572,7 @@ private fun UserCardStudySession(queue: List<UserCard>, onExit: () -> Unit) {
             color = GoldAccent,
             trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
         )
-        Text(
-            "بطاقة ${index + 1} من ${queue.size}",
+        Text(sy.medpro.watani.data.tr("بطاقة ${index + 1} من ${queue.size}"),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -610,8 +599,7 @@ private fun UserCardStudySession(queue: List<UserCard>, onExit: () -> Unit) {
         }
         Spacer(modifier = Modifier.height(14.dp))
         if (showAnswer) {
-            Text(
-                "كيف كان تذكّرك؟",
+            Text(sy.medpro.watani.data.tr("كيف كان تذكّرك؟"),
                 fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -632,17 +620,16 @@ private fun UserCardStudySession(queue: List<UserCard>, onExit: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(50)
-            ) { Text("اضغط البطاقة لقلبها", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+            ) { Text(sy.medpro.watani.data.tr("اضغط البطاقة لقلبها"), fontSize = 16.sp, fontWeight = FontWeight.Bold) }
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                "تذكّر الجواب بنفسك قبل القلب — الخلف مخفي تماماً حتى تضغط.",
+            Text(sy.medpro.watani.data.tr("تذكّر الجواب بنفسك قبل القلب — الخلف مخفي تماماً حتى تضغط."),
                 fontSize = 12.sp, textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 modifier = Modifier.fillMaxWidth()
             )
         }
         TextButton(onClick = onExit, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text("إنهاء الجلسة")
+            Text(sy.medpro.watani.data.tr("إنهاء الجلسة"))
         }
     }
 }

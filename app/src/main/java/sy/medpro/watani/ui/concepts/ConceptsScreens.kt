@@ -261,15 +261,13 @@ fun ConceptsEntryCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "ادرس مع ميد برو",
+                    Text(sy.medpro.watani.data.tr("ادرس مع ميد برو"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = sy.medpro.watani.ui.library.libHeading()
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        "شرح المفاهيم الأهم في الدورات — $unitCount موضوعًا في $subjectsCount مادة، مرتّبة بأسئلة البنك أولًا",
+                    Text(sy.medpro.watani.data.tr("شرح المفاهيم الأهم في الدورات — $unitCount موضوعًا في $subjectsCount مادة، مرتّبة بأسئلة البنك أولًا"),
                         fontSize = 12.sp,
                         color = sy.medpro.watani.ui.library.libMuted(),
                         lineHeight = 17.sp
@@ -292,11 +290,10 @@ fun ConceptsEntryCard(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        if (serverCount != null && serverCount > unitCount)
+                    Text(sy.medpro.watani.data.tr(if (serverCount != null && serverCount > unitCount)
                             "أُضيفت مواضيع جديدة — صار المحتوى $serverCount موضوعًا"
                         else
-                            "توجد إضافة جديدة للمحتوى",
+                            "توجد إضافة جديدة للمحتوى"),
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = sy.medpro.watani.ui.library.libHeading(),
@@ -311,7 +308,7 @@ fun ConceptsEntryCard(
                         ),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text(if (updating) "جارٍ التحديث..." else "حدّث الآن", fontSize = 13.sp)
+                        Text(sy.medpro.watani.data.tr(if (updating) "جارٍ التحديث..." else "حدّث الآن"), fontSize = 13.sp)
                     }
                 }
                 if (updating) {
@@ -357,15 +354,13 @@ fun ConceptsDownloadCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "ادرس مع ميد برو",
+                    Text(sy.medpro.watani.data.tr("ادرس مع ميد برو"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = sy.medpro.watani.ui.library.libHeading()
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        "شرح المفاهيم الأهم في الدورات — $serverCount موضوعًا. حمّلها مرة واحدة وادرسها بعدها بلا إنترنت.",
+                    Text(sy.medpro.watani.data.tr("شرح المفاهيم الأهم في الدورات — $serverCount موضوعًا. حمّلها مرة واحدة وادرسها بعدها بلا إنترنت."),
                         fontSize = 12.sp,
                         color = sy.medpro.watani.ui.library.libMuted(),
                         lineHeight = 17.sp
@@ -412,15 +407,13 @@ fun ConceptsUnverifiedCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "ادرس مع ميد برو",
+                    Text(sy.medpro.watani.data.tr("ادرس مع ميد برو"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = sy.medpro.watani.ui.library.libHeading()
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        "شرح المفاهيم الأهم في الدورات — تعذّر التحقق من توفر المواضيع حاليًا. تحقق من الاتصال وأعد المحاولة.",
+                    Text(sy.medpro.watani.data.tr("شرح المفاهيم الأهم في الدورات — تعذّر التحقق من توفر المواضيع حاليًا. تحقق من الاتصال وأعد المحاولة."),
                         fontSize = 12.sp,
                         color = sy.medpro.watani.ui.library.libMuted(),
                         lineHeight = 17.sp
@@ -439,7 +432,7 @@ fun ConceptsUnverifiedCard(
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("إعادة التحقق", fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr("إعادة التحقق"), fontSize = 14.sp)
             }
         }
     }
@@ -500,15 +493,13 @@ fun ConceptsImagesIncompleteCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "ادرس مع ميد برو",
+                    Text(sy.medpro.watani.data.tr("ادرس مع ميد برو"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = sy.medpro.watani.ui.library.libHeading()
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        "شرح المفاهيم الأهم في الدورات — $unitCount موضوعًا. صور الشرح غير مكتملة على الجهاز بعد.",
+                    Text(sy.medpro.watani.data.tr("شرح المفاهيم الأهم في الدورات — $unitCount موضوعًا. صور الشرح غير مكتملة على الجهاز بعد."),
                         fontSize = 12.sp,
                         color = sy.medpro.watani.ui.library.libMuted(),
                         lineHeight = 17.sp
@@ -534,7 +525,7 @@ fun ConceptsImagesIncompleteCard(
             ) {
                 Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(if (downloading) "جارٍ استكمال الصور..." else "استكمال الصور", fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr(if (downloading) "جارٍ استكمال الصور..." else "استكمال الصور"), fontSize = 14.sp)
             }
             if (downloading) {
                 Spacer(modifier = Modifier.height(8.dp))
@@ -548,29 +539,26 @@ fun ConceptsImagesIncompleteCard(
                 // indistinguishable from a hang.
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (imagesTotal > 0) {
-                        Text(
-                            "$imagesDone/$imagesTotal",
+                        Text(sy.medpro.watani.data.tr("$imagesDone/$imagesTotal"),
                             fontSize = 12.sp,
                             color = sy.medpro.watani.ui.library.libMuted()
                         )
                     }
                     Spacer(modifier = Modifier.weight(1f))
                     TextButton(onClick = onCancelClick) {
-                        Text("إلغاء", fontSize = 13.sp)
+                        Text(sy.medpro.watani.data.tr("إلغاء"), fontSize = 13.sp)
                     }
                 }
             }
             if (!downloading && imagesRemaining > 0) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "بقيت $imagesRemaining صورة — إعادة المحاولة تجلب الناقصة فقط.",
+                Text(sy.medpro.watani.data.tr("بقيت $imagesRemaining صورة — إعادة المحاولة تجلب الناقصة فقط."),
                     fontSize = 12.sp,
                     color = sy.medpro.watani.ui.library.libMuted()
                 )
             } else if (failed && !downloading) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "تعذّر الاستكمال — تحقق من الاتصال وحاول مجددًا.",
+                Text(sy.medpro.watani.data.tr("تعذّر الاستكمال — تحقق من الاتصال وحاول مجددًا."),
                     fontSize = 12.sp,
                     color = sy.medpro.watani.ui.library.libMuted()
                 )
@@ -609,7 +597,7 @@ fun ConceptsSubjectsScreen(
     val maxWatani = remember(groups) { groups.maxOfOrNull { it.totalWatani } ?: 0 }
     // Tablet pass (1.2.68): same column widening as the library grid.
     val subjectColumns = sy.medpro.watani.ui.gridColumns()
-    DrawerScreenScaffold(title = "ادرس مع ميد برو", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("ادرس مع ميد برو"), onBack = onBack) { padding ->
         if (units.isEmpty() && loading) {
             // First entry while the pack decrypts/parses: a real
             // loading state, never a blank subjects page.
@@ -634,8 +622,7 @@ fun ConceptsSubjectsScreen(
             if (updating) {
                 item {
                     Column {
-                        Text(
-                            "جاري تحديث المحتوى تلقائيًا…",
+                        Text(sy.medpro.watani.data.tr("جاري تحديث المحتوى تلقائيًا…"),
                             fontSize = 12.5.sp,
                             color = sy.medpro.watani.ui.library.libMuted()
                         )
@@ -649,8 +636,7 @@ fun ConceptsSubjectsScreen(
                 }
             }
             item {
-                Text(
-                    "المواد مرتّبة بمجموع أسئلة البنك في مواضيعها — الأعلى أولًا.",
+                Text(sy.medpro.watani.data.tr("المواد مرتّبة بمجموع أسئلة البنك في مواضيعها — الأعلى أولًا."),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 12.5.sp,
                     color = sy.medpro.watani.ui.library.libMuted()
@@ -746,8 +732,7 @@ private fun ConceptSubjectGridCard(
                 fraction = if (maxWatani > 0) group.totalWatani.toFloat() / maxWatani else 0f,
                 modifier = Modifier.padding(top = 8.dp)
             )
-            Text(
-                "وزن المادة في أسئلة البنك",
+            Text(sy.medpro.watani.data.tr("وزن المادة في أسئلة البنك"),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 10.5.sp, color = sy.medpro.watani.ui.library.libBarLabel(),
                 modifier = Modifier.padding(top = 4.dp)

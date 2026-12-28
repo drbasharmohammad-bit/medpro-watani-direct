@@ -37,9 +37,9 @@ import sy.medpro.watani.ui.theme.lineColor
 internal fun AbgHeaderCard() {
     Card(colors = CardDefaults.cardColors(containerColor = MaroonDeep), shape = RoundedCornerShape(16.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("محلل غازات الدم الشرياني ومفسر الفجوة الصواعدية", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(sy.medpro.watani.data.tr("محلل غازات الدم الشرياني ومفسر الفجوة الصواعدية"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Spacer(modifier = Modifier.height(4.dp))
-            Text("ادخل قيم المختبر لتظهر لك المقاربة التشخيصية التدريجية فوراً.", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
+            Text(sy.medpro.watani.data.tr("ادخل قيم المختبر لتظهر لك المقاربة التشخيصية التدريجية فوراً."), color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
         }
     }
 }
@@ -51,16 +51,16 @@ internal fun AbgSlidersCard(inputs: AbgInputState) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("درجة الحموضة (pH): ${String.format(Locale.US, "%.2f", inputs.ph)}", fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("درجة الحموضة (pH): ${String.format(Locale.US, "%.2f", inputs.ph)}"), fontWeight = FontWeight.Bold)
             Slider(value = inputs.ph, onValueChange = { inputs.ph = it }, valueRange = 6.8f..7.7f)
 
-            Text("الضغط الجزئي لـ CO2 (PaCO2): ${inputs.pco2.toInt()} mmHg", fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("الضغط الجزئي لـ CO2 (PaCO2): ${inputs.pco2.toInt()} mmHg"), fontWeight = FontWeight.Bold)
             Slider(value = inputs.pco2, onValueChange = { inputs.pco2 = it }, valueRange = 20f..80f)
 
-            Text("البيكاربونات (HCO3-): ${inputs.hco3.toInt()} mEq/L", fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("البيكاربونات (HCO3-): ${inputs.hco3.toInt()} mEq/L"), fontWeight = FontWeight.Bold)
             Slider(value = inputs.hco3, onValueChange = { inputs.hco3 = it }, valueRange = 10f..HCO3_SLIDER_MAX)
 
-            Text("الصوديوم (Na+): ${inputs.na.toInt()} | الكلور (Cl-): ${inputs.cl.toInt()}", fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("الصوديوم (Na+): ${inputs.na.toInt()} | الكلور (Cl-): ${inputs.cl.toInt()}"), fontWeight = FontWeight.Bold)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Slider(value = inputs.na, onValueChange = { inputs.na = it }, valueRange = 120f..160f, modifier = Modifier.weight(1f))
                 Slider(value = inputs.cl, onValueChange = { inputs.cl = it }, valueRange = 80f..130f, modifier = Modifier.weight(1f))
@@ -82,15 +82,14 @@ internal fun AbgInterpretationCard(
         border = BorderStroke(1.dp, lineColor())
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("التفسير السريري الفوري:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-            Text("• الاضطراب الأولي: $primaryDisorder", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text(
-                "• الفجوة الصواعدية الحسابية (Anion Gap): ${String.format(Locale.US, "%.1f", anionGap)} " +
-                    "mEq/L (المجال الطبيعي 8–12)",
+            Text(sy.medpro.watani.data.tr("التفسير السريري الفوري:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("• الاضطراب الأولي: $primaryDisorder"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(sy.medpro.watani.data.tr("• الفجوة الصواعدية الحسابية (Anion Gap): ${String.format(Locale.US, "%.1f", anionGap)} " +
+                    "mEq/L (المجال الطبيعي 8–12)"),
                 fontSize = 13.sp
             )
             if (ph < PH_ACIDOSIS_MAX) {
-                Text("• تصنيف الحماض: $anionGapStatus", fontSize = 13.sp, color = errorInk(), fontWeight = FontWeight.Bold)
+                Text(sy.medpro.watani.data.tr("• تصنيف الحماض: $anionGapStatus"), fontSize = 13.sp, color = errorInk(), fontWeight = FontWeight.Bold)
             }
         }
     }

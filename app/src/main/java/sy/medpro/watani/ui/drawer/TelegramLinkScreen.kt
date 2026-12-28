@@ -166,7 +166,7 @@ fun TelegramLinkScreen(onBack: () -> Unit) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    DrawerScreenScaffold(title = "ربط التليجرام", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("ربط التليجرام"), onBack = onBack) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -210,18 +210,16 @@ private fun TelegramLinkIntroCard() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Send, contentDescription = null, tint = brandInk(), modifier = Modifier.size(28.dp))
                 Spacer(modifier = Modifier.width(10.dp))
-                Text("لماذا تربط تليجرامك؟", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+                Text(sy.medpro.watani.data.tr("لماذا تربط تليجرامك؟"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             }
             Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                "بربط حسابك هنا ببوت «Med Pro» على تليجرام تصلك تقارير دورية عن دراستك: " +
-                    "أخطاؤك، ومواضيع ضعفك، وتقدّمك ونشاطك — إضافة إلى معلومات ونصائح دراسية مفيدة، كلها على تليجرامك مباشرة.",
+            Text(sy.medpro.watani.data.tr("بربط حسابك هنا ببوت «Med Pro» على تليجرام تصلك تقارير دورية عن دراستك: " +
+                    "أخطاؤك، ومواضيع ضعفك، وتقدّمك ونشاطك — إضافة إلى معلومات ونصائح دراسية مفيدة، كلها على تليجرامك مباشرة."),
                 fontSize = 14.sp,
                 lineHeight = 22.sp
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                "الربط اختياري تمامًا، وبإمكانك إلغاؤه متى شئت من هذه الشاشة. وبدونه يعمل التطبيق كالمعتاد بكل أقسامه.",
+            Text(sy.medpro.watani.data.tr("الربط اختياري تمامًا، وبإمكانك إلغاؤه متى شئت من هذه الشاشة. وبدونه يعمل التطبيق كالمعتاد بكل أقسامه."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 lineHeight = 22.sp
@@ -237,7 +235,7 @@ private fun TelegramLinkLoadingState() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(color = brandInk())
             Spacer(modifier = Modifier.height(12.dp))
-            Text("جارٍ التحقق من حالة الربط…", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+            Text(sy.medpro.watani.data.tr("جارٍ التحقق من حالة الربط…"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
         }
     }
 }
@@ -253,8 +251,7 @@ private fun TelegramLinkErrorState(onRetry: () -> Unit) {
             modifier = Modifier.padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                "تعذر التحقق من حالة الربط — يبدو أن الاتصال غير متاح الآن.",
+            Text(sy.medpro.watani.data.tr("تعذر التحقق من حالة الربط — يبدو أن الاتصال غير متاح الآن."),
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center
             )
@@ -265,7 +262,7 @@ private fun TelegramLinkErrorState(onRetry: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Text("إعادة المحاولة", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(sy.medpro.watani.data.tr("إعادة المحاولة"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -279,9 +276,9 @@ private fun TelegramLinkNotLinkedState(state: TelegramLinkState, onStartLinking:
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("الحالة: غير مربوط بعد", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("الحالة: غير مربوط بعد"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
-            Text("حسابك هنا غير مرتبط بأي حساب تليجرام حاليًا.", fontSize = 13.sp)
+            Text(sy.medpro.watani.data.tr("حسابك هنا غير مرتبط بأي حساب تليجرام حاليًا."), fontSize = 13.sp)
         }
     }
     Spacer(modifier = Modifier.height(16.dp))
@@ -297,12 +294,11 @@ private fun TelegramLinkNotLinkedState(state: TelegramLinkState, onStartLinking:
         } else {
             Icon(Icons.Default.Send, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("ربط الآن", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("ربط الآن"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
     Spacer(modifier = Modifier.height(10.dp))
-    Text(
-        "سيفتح زر الربط بوت «Med Pro» على تليجرام: اضغط «ابدأ» (Start) في البوت ثم عُد إلى هنا.",
+    Text(sy.medpro.watani.data.tr("سيفتح زر الربط بوت «Med Pro» على تليجرام: اضغط «ابدأ» (Start) في البوت ثم عُد إلى هنا."),
         fontSize = 13.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
         lineHeight = 22.sp
@@ -328,16 +324,15 @@ private fun TelegramLinkLinkedState(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = brandInk(), modifier = Modifier.size(26.dp))
                 Spacer(modifier = Modifier.width(10.dp))
-                Text("حسابك مربوط ✓", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+                Text(sy.medpro.watani.data.tr("حسابك مربوط ✓"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             }
             if (!username.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 val shown = if (username.startsWith("@")) username else "@$username"
-                Text("حساب التليجرام المرتبط: $shown", fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr("حساب التليجرام المرتبط: $shown"), fontSize = 14.sp)
             }
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                "ستصلك تقارير دراستك والنصائح على هذا الحساب. يمكنك إلغاء الربط متى شئت.",
+            Text(sy.medpro.watani.data.tr("ستصلك تقارير دراستك والنصائح على هذا الحساب. يمكنك إلغاء الربط متى شئت."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 lineHeight = 22.sp
@@ -353,7 +348,7 @@ private fun TelegramLinkLinkedState(
             colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk()),
             shape = MaterialTheme.shapes.medium
         ) {
-            Text("إلغاء الربط", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("إلغاء الربط"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     } else {
         TelegramLinkUnlinkConfirm(state, onDoUnlink)
@@ -372,10 +367,9 @@ private fun TelegramLinkUnlinkConfirm(state: TelegramLinkState, onDoUnlink: () -
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("إلغاء الربط؟", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("إلغاء الربط؟"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                "لن تصلك تقارير الدراسة على تليجرام بعد الإلغاء، ويمكنك إعادة الربط في أي وقت.",
+            Text(sy.medpro.watani.data.tr("لن تصلك تقارير الدراسة على تليجرام بعد الإلغاء، ويمكنك إعادة الربط في أي وقت."),
                 fontSize = 13.sp,
                 lineHeight = 22.sp
             )
@@ -390,7 +384,7 @@ private fun TelegramLinkUnlinkConfirm(state: TelegramLinkState, onDoUnlink: () -
                 if (state.isUnlinking) {
                     CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
                 } else {
-                    Text("تأكيد الإلغاء", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(sy.medpro.watani.data.tr("تأكيد الإلغاء"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -402,7 +396,7 @@ private fun TelegramLinkUnlinkConfirm(state: TelegramLinkState, onDoUnlink: () -
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk()),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Text("تراجع", fontSize = 15.sp)
+                Text(sy.medpro.watani.data.tr("تراجع"), fontSize = 15.sp)
             }
         }
     }

@@ -59,13 +59,12 @@ internal fun FaIntegrationScreen(
     CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
     Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
         FaScreenHeader(
-            title = "طبقة التكامل",
-            subtitle = "روابط مواضيع موثّقة بين الكتابين — وجلسات التكامل للمفعّلين بالكود",
+            title = sy.medpro.watani.data.tr("طبقة التكامل"),
+            subtitle = sy.medpro.watani.data.tr("روابط مواضيع موثّقة بين الكتابين — وجلسات التكامل للمفعّلين بالكود"),
             onBack = onBack
         )
         if (integration == null) {
-            Text(
-                "تعذّر تحميل طبقة التكامل.",
+            Text(sy.medpro.watani.data.tr("تعذّر تحميل طبقة التكامل."),
                 fontFamily = NotoSansArabicFontFamily, fontSize = 13.sp, color = faMuted(),
                 modifier = Modifier.padding(top = 12.dp)
             )
@@ -79,8 +78,7 @@ internal fun FaIntegrationScreen(
         ) {
             faIntegrationSessionItems(sessions1, sessions2, unitTitleOf, onOpenUnit)
             item {
-                Text(
-                    "روابط المواضيع (${integration.links.orEmpty().size})",
+                Text(sy.medpro.watani.data.tr("روابط المواضيع (${integration.links.orEmpty().size})"),
                     fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                     fontSize = 14.5.sp, color = faHeading(),
                     modifier = Modifier.padding(top = 8.dp)
@@ -138,14 +136,12 @@ internal fun FaUnitLinkRow(step: Int, title: String, onClick: () -> Unit) {
                 .background(if (isStep1) FaColors.Maroon else FaColors.GoldText)
                 .padding(horizontal = 9.dp, vertical = 3.dp)
         ) {
-            Text(
-                "Step $step",
+            Text(sy.medpro.watani.data.tr("Step $step"),
                 fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 10.5.sp, color = Color.White
             )
         }
-        Text(
-            title,
+        Text(sy.medpro.watani.data.tr(title),
             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 12.5.sp, lineHeight = 19.sp,
             color = if (isStep1) faCodeText() else faGoldText(),
@@ -167,8 +163,8 @@ internal fun FaBanksList(
     CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
     Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
         FaScreenHeader(
-            title = "بنوك الكتاب المطبوعة — Step 2",
-            subtitle = "خمسة اختبارات كما هي مطبوعة — الأسئلة بلا مفتاح مطبوع تُعرض بلا تصحيح آلي",
+            title = sy.medpro.watani.data.tr("بنوك الكتاب المطبوعة — Step 2"),
+            subtitle = sy.medpro.watani.data.tr("خمسة اختبارات كما هي مطبوعة — الأسئلة بلا مفتاح مطبوع تُعرض بلا تصحيح آلي"),
             onBack = onBack
         )
         val tests = banks?.tests.orEmpty()
@@ -189,9 +185,8 @@ internal fun FaBanksList(
                             fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                             fontSize = 14.5.sp, color = faHeading()
                         )
-                        Text(
-                            "${test.questions.orEmpty().size} سؤالًا · صفحات ${isolateLtrRun(test.sourcePages ?: "—")}" +
-                                if (unkeyed > 0) " · $unkeyed بلا مفتاح مطبوع" else "",
+                        Text(sy.medpro.watani.data.tr("${test.questions.orEmpty().size} سؤالًا · صفحات ${isolateLtrRun(test.sourcePages ?: "—")}" +
+                                if (unkeyed > 0) " · $unkeyed بلا مفتاح مطبوع" else ""),
                             fontFamily = NotoSansArabicFontFamily,
                             fontSize = 11.8.sp, color = faMuted()
                         )
@@ -235,7 +230,7 @@ internal fun FaDueReview(
     val cards = deck
     if (cards == null) {
         Column(modifier = Modifier.fillMaxSize().background(faScreenBackground())) {
-            FaScreenHeader(title = "مراجعة المستحق اليوم", onBack = onBack)
+            FaScreenHeader(title = sy.medpro.watani.data.tr("مراجعة المستحق اليوم"), onBack = onBack)
             Box(
                 modifier = Modifier.fillMaxWidth().padding(top = 40.dp),
                 contentAlignment = Alignment.Center
@@ -243,7 +238,7 @@ internal fun FaDueReview(
         }
     } else {
         FirstAidFlashcardsPlayer(
-            title = "مراجعة المستحق اليوم",
+            title = sy.medpro.watani.data.tr("مراجعة المستحق اليوم"),
             cards = cards,
             onClose = onBack
         )

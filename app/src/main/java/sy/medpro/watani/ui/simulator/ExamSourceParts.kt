@@ -28,7 +28,7 @@ import sy.medpro.watani.ui.theme.brandInk
 @Composable
 internal fun ExamSourceChips(state: ExamSessionState) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    Text("نوع الأسئلة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    Text(sy.medpro.watani.data.tr("نوع الأسئلة:"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     val sources = listOf(
         ExamSource.NATIONAL to "وطني",
         ExamSource.BOARD to "بورد هامة",
@@ -43,12 +43,11 @@ internal fun ExamSourceChips(state: ExamSessionState) {
             FilterChip(
                 selected = state.examSource == source,
                 onClick = { state.chooseSource(source, scope) },
-                label = { Text(label, fontSize = 11.sp, maxLines = 1) }
+                label = { Text(sy.medpro.watani.data.tr(label), fontSize = 11.sp, maxLines = 1) }
             )
         }
     }
-    Text(
-        when (state.examSource) {
+    Text(sy.medpro.watani.data.tr(when (state.examSource) {
             ExamSource.NATIONAL -> "من بنك أسئلة الوطني المنزّل على جهازك"
             ExamSource.BOARD ->
                 "350 سؤالاً هاماً من مواد الكتلة الثانية، بجلسة كتلة ثانية"
@@ -61,7 +60,7 @@ internal fun ExamSourceChips(state: ExamSessionState) {
                     } else {
                         ""
                     }
-        },
+        }),
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
     )
@@ -81,9 +80,8 @@ internal fun SupportingPackBanner(state: ExamSessionState) {
         path in packState.downloading -> Column(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                "جارٍ تنزيل الأسئلة الداعمة الجديدة… " +
-                    "${downloadPercent(packState.progress[path] ?: 0f)}%",
+            Text(sy.medpro.watani.data.tr("جارٍ تنزيل الأسئلة الداعمة الجديدة… " +
+                    "${downloadPercent(packState.progress[path] ?: 0f)}%"),
                 fontSize = 13.sp,
                 color = brandInk()
             )
@@ -96,19 +94,17 @@ internal fun SupportingPackBanner(state: ExamSessionState) {
         path in packState.failed -> Column(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                "تعذّر تنزيل الأسئلة الداعمة" +
+            Text(sy.medpro.watani.data.tr("تعذّر تنزيل الأسئلة الداعمة" +
                     (packState.errors[path]?.let { " — $it" }
-                        ?: " — تحقق من الاتصال وأعد المحاولة."),
+                        ?: " — تحقق من الاتصال وأعد المحاولة.")),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.error
             )
             Button(onClick = {
                 sy.medpro.watani.data.PackDownloadManager.startDownload(context, path)
-            }) { Text("إعادة تنزيل الأسئلة الداعمة") }
+            }) { Text(sy.medpro.watani.data.tr("إعادة تنزيل الأسئلة الداعمة")) }
         }
-        else -> Text(
-            "ستُنزَّل الأسئلة الداعمة عند اختيارها أول مرة.",
+        else -> Text(sy.medpro.watani.data.tr("ستُنزَّل الأسئلة الداعمة عند اختيارها أول مرة."),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
         )

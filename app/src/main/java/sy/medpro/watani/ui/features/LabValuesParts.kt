@@ -93,7 +93,7 @@ internal fun LabValuesRow(lab: Triple<String, String, String>) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(lab.first, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             Spacer(modifier = Modifier.height(2.dp))
-            Text("المجال الطبيعي: ${lab.second}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = successInk())
+            Text(sy.medpro.watani.data.tr("المجال الطبيعي: ${lab.second}"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = successInk())
             Spacer(modifier = Modifier.height(4.dp))
             Text(lab.third, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f))
         }
@@ -113,14 +113,14 @@ internal fun LabQuizFinishedCard(score: Int, total: Int, onRestart: () -> Unit) 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("انتهى الاختبار!", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
-            Text("نتيجتك: $score من $total", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(sy.medpro.watani.data.tr("انتهى الاختبار!"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("نتيجتك: $score من $total"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Button(
                 onClick = onRestart,
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Text("إعادة الاختبار")
+                Text(sy.medpro.watani.data.tr("إعادة الاختبار"))
             }
         }
     }
@@ -135,7 +135,7 @@ internal fun LabQuizQuestionCard(current: LabQuizCase) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(current.valuesText, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr(current.valuesText), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             Text(current.question, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         }
     }
@@ -182,8 +182,7 @@ internal fun LabQuizResultCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                if (selectedOption == current.correctIndex) "إجابة صحيحة ✓" else "إجابة خاطئة — الصحيح: ${current.options[current.correctIndex]}",
+            Text(sy.medpro.watani.data.tr(if (selectedOption == current.correctIndex) "إجابة صحيحة ✓" else "إجابة خاطئة — الصحيح: ${current.options[current.correctIndex]}"),
                 fontWeight = FontWeight.Bold, fontSize = 15.sp,
                 color = if (selectedOption == current.correctIndex) successInk() else MaterialTheme.colorScheme.error
             )
@@ -196,7 +195,7 @@ internal fun LabQuizResultCard(
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth().height(52.dp)
     ) {
-        Text(if (isLast) "إنهاء الاختبار" else "السؤال التالي", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(sy.medpro.watani.data.tr(if (isLast) "إنهاء الاختبار" else "السؤال التالي"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }
 
@@ -209,6 +208,6 @@ internal fun LabQuizSubmitButton(enabled: Boolean, onSubmit: () -> Unit) {
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth().height(52.dp)
     ) {
-        Text("تأكيد الإجابة", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(sy.medpro.watani.data.tr("تأكيد الإجابة"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }

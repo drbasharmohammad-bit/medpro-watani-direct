@@ -72,17 +72,15 @@ fun MaintenanceScreen(onRetry: () -> Unit) {
             modifier = Modifier.size(ICON_SIZE_DP.dp)
         )
         Spacer(modifier = Modifier.height(ICON_TITLE_GAP_DP.dp))
-        Text(
-            "التطبيق تحت الصيانة",
+        Text(sy.medpro.watani.data.tr("التطبيق تحت الصيانة"),
             fontWeight = FontWeight.Bold,
             fontSize = TITLE_FONT_SP.sp, lineHeight = TITLE_LINE_HEIGHT_SP.sp,
             color = brandInk(),
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(TITLE_BODY_GAP_DP.dp))
-        Text(
-            "نعمل حاليًا على تحسين التطبيق، وسيعود للعمل قريبًا. " +
-                "لا تفقد أيًّا من بياناتك أو تقدّمك — كل شيء محفوظ كما هو.",
+        Text(sy.medpro.watani.data.tr("نعمل حاليًا على تحسين التطبيق، وسيعود للعمل قريبًا. " +
+                "لا تفقد أيًّا من بياناتك أو تقدّمك — كل شيء محفوظ كما هو."),
             fontSize = BODY_FONT_SP.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = BODY_TEXT_ALPHA),
             textAlign = TextAlign.Center
@@ -94,8 +92,7 @@ fun MaintenanceScreen(onRetry: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
             shape = RoundedCornerShape(percent = BUTTON_CORNER_PERCENT)
         ) {
-            Text(
-                "إعادة المحاولة",
+            Text(sy.medpro.watani.data.tr("إعادة المحاولة"),
                 fontFamily = NotoKufiFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = BODY_FONT_SP.sp,
@@ -103,8 +100,7 @@ fun MaintenanceScreen(onRetry: () -> Unit) {
             )
         }
         Spacer(modifier = Modifier.height(BUTTON_FOOTNOTE_GAP_DP.dp))
-        Text(
-            "إذا استمرت الصيانة طويلًا، تابع قناة Med Pro الرسمية على تيليجرام لآخر المستجدات.",
+        Text(sy.medpro.watani.data.tr("إذا استمرت الصيانة طويلًا، تابع قناة Med Pro الرسمية على تيليجرام لآخر المستجدات."),
             fontSize = FOOTNOTE_FONT_SP.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

@@ -234,7 +234,7 @@ fun WataniTheme(
     }
 
     CompositionLocalProvider(
-        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalLayoutDirection provides sy.medpro.watani.data.AppLanguage.layoutDirection(),
         LocalWataniDarkTheme provides darkTheme,
         LocalWataniThemeMode provides mode
     ) {

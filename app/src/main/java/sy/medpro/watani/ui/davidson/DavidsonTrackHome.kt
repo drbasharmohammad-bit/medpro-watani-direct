@@ -344,8 +344,7 @@ private fun DavTrackDownloadItem(model: DavTrackModel, data: DavTrackData) {
 
 @Composable
 private fun DavMapSectionTitle(title: String) {
-    Text(
-        title,
+    Text(sy.medpro.watani.data.tr(title),
         fontSize = 17.sp,
         fontWeight = FontWeight.Bold,
         color = brandInk(),
@@ -418,8 +417,7 @@ private fun DavChapterCard(data: DavChapterCardData, strings: DavStrings, onClic
                         .background(GoldAccent)
                 )
                 Spacer(Modifier.width(12.dp))
-                Text(
-                    data.title,
+                Text(sy.medpro.watani.data.tr(data.title),
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,
                     lineHeight = 24.sp,

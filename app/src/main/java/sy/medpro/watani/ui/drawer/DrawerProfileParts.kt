@@ -262,13 +262,11 @@ internal fun ProfileRateCalcCard(onOpenRateCalc: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = MaroonPrimary)
     ) {
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
-            Text(
-                "حاسبة المعدل والمفاضلة",
+            Text(sy.medpro.watani.data.tr("حاسبة المعدل والمفاضلة"),
                 fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = GoldAccent
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                "معدلك سنة بسنة، التخرج وكتلتا الوطني وتحسين أيار، والاختصاصات التي يفتحها معدلك",
+            Text(sy.medpro.watani.data.tr("معدلك سنة بسنة، التخرج وكتلتا الوطني وتحسين أيار، والاختصاصات التي يفتحها معدلك"),
                 fontSize = 13.sp, lineHeight = 19.sp, color = Color.White
             )
         }
@@ -288,7 +286,7 @@ internal fun ProfileAvatarHeader(userName: String, email: String) {
         }
     }
     Spacer(modifier = Modifier.height(16.dp))
-    Text(userName, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp)
+    Text(sy.medpro.watani.data.tr(userName), fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp)
     Text(email, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
     Spacer(modifier = Modifier.height(24.dp))
 }
@@ -297,17 +295,17 @@ internal fun ProfileAvatarHeader(userName: String, email: String) {
 internal fun ProfileAccountCard(isSignedIn: Boolean, totalAnswered: Int, totalCorrect: Int) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("حساب Google المرتبط (Firebase Auth)", fontWeight = FontWeight.Bold, color = brandInk())
+            Text(sy.medpro.watani.data.tr("حساب Google المرتبط (Firebase Auth)"), fontWeight = FontWeight.Bold, color = brandInk())
             Spacer(modifier = Modifier.height(8.dp))
             if (isSignedIn) {
-                Text("الحالة: متصل بنجاح ✓")
+                Text(sy.medpro.watani.data.tr("الحالة: متصل بنجاح ✓"))
             } else {
                 // 1.2.78 (قرار المالك 19:30): الدخول بحساب Google فقط؛
                 // النص القديم «اختياري — التصفح المجاني متاح بدونه» حُذف.
-                Text("الحالة: غير مسجل الدخول — تسجيل الدخول بحساب Google مطلوب")
+                Text(sy.medpro.watani.data.tr("الحالة: غير مسجل الدخول — تسجيل الدخول بحساب Google مطلوب"))
             }
-            Text("إجمالي النقاط المكتسبة: ${totalCorrect * XP_PER_CORRECT_ANSWER} XP")
-            Text("الأسئلة المجابة محلياً: $totalAnswered ($totalCorrect صحيحة)")
+            Text(sy.medpro.watani.data.tr("إجمالي النقاط المكتسبة: ${totalCorrect * XP_PER_CORRECT_ANSWER} XP"))
+            Text(sy.medpro.watani.data.tr("الأسئلة المجابة محلياً: $totalAnswered ($totalCorrect صحيحة)"))
         }
     }
 }
@@ -320,7 +318,7 @@ internal fun ProfileAccountCard(isSignedIn: Boolean, totalAnswered: Int, totalCo
 @Composable
 internal fun ProfileAccountDetailsCard(totalAnswered: Int, totalCorrect: Int) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text("حسابي", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = goldInk())
+        Text(sy.medpro.watani.data.tr("حسابي"), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = goldInk())
         Spacer(modifier = Modifier.height(10.dp))
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -330,20 +328,18 @@ internal fun ProfileAccountDetailsCard(totalAnswered: Int, totalCorrect: Int) {
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
-                ProfileDetailRow(label = "حساب Google المرتبط") { ConnectedPill() }
+                ProfileDetailRow(label = sy.medpro.watani.data.tr("حساب Google المرتبط")) { ConnectedPill() }
                 ProfileDetailDivider()
-                ProfileDetailRow(label = "إجمالي النقاط المكتسبة") {
-                    Text(
-                        "${totalCorrect * XP_PER_CORRECT_ANSWER} XP",
+                ProfileDetailRow(label = sy.medpro.watani.data.tr("إجمالي النقاط المكتسبة")) {
+                    Text(sy.medpro.watani.data.tr("${totalCorrect * XP_PER_CORRECT_ANSWER} XP"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 ProfileDetailDivider()
-                ProfileDetailRow(label = "الأسئلة المجابة محلياً") {
-                    Text(
-                        "$totalAnswered ($totalCorrect صحيحة)",
+                ProfileDetailRow(label = sy.medpro.watani.data.tr("الأسئلة المجابة محلياً")) {
+                    Text(sy.medpro.watani.data.tr("$totalAnswered ($totalCorrect صحيحة)"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -361,7 +357,7 @@ private fun ProfileDetailRow(label: String, value: @Composable () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = deepInk())
+        Text(sy.medpro.watani.data.tr(label), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = deepInk())
         value()
     }
 }
@@ -379,8 +375,7 @@ private fun ConnectedPill() {
         shape = RoundedCornerShape(999.dp),
         color = successInk().copy(alpha = 0.12f)
     ) {
-        Text(
-            "● متصل",
+        Text(sy.medpro.watani.data.tr("● متصل"),
             fontSize = 12.sp,
             fontWeight = FontWeight.ExtraBold,
             color = successInk(),
@@ -412,7 +407,7 @@ internal fun ProfileLeaderboardCard(
     callbacks: ProfileEditCallbacks
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text("الاسم والجامعة بالصدارة", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = goldInk())
+        Text(sy.medpro.watani.data.tr("الاسم والجامعة بالصدارة"), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = goldInk())
         Spacer(modifier = Modifier.height(10.dp))
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -429,12 +424,11 @@ internal fun ProfileLeaderboardCard(
                     onUniversityChange = callbacks.onUniversityChange
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("الجنس", fontWeight = FontWeight.Bold, color = brandInk())
+                Text(sy.medpro.watani.data.tr("الجنس"), fontWeight = FontWeight.Bold, color = brandInk())
                 Spacer(modifier = Modifier.height(8.dp))
                 GenderPills(selectedGender = gender, onGenderChange = callbacks.onGenderChange)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "اختيارك يحدد فريقك في لوحة الطبيبات ضد الأطباء",
+                Text(sy.medpro.watani.data.tr("اختيارك يحدد فريقك في لوحة الطبيبات ضد الأطباء"),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -447,8 +441,7 @@ internal fun ProfileLeaderboardCard(
             onSave = callbacks.onSave
         )
         Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            "الاسم المعروض بالصدارة فقط — بريدك لا يظهر أبدًا لأي طالب.",
+        Text(sy.medpro.watani.data.tr("الاسم المعروض بالصدارة فقط — بريدك لا يظهر أبدًا لأي طالب."),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -473,8 +466,8 @@ internal fun GenderPills(selectedGender: String, onGenderChange: (String) -> Uni
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         GenderPill(
-            label = "طبيبة",
-            subtitle = "فريق الطبيبات",
+            label = sy.medpro.watani.data.tr("طبيبة"),
+            subtitle = sy.medpro.watani.data.tr("فريق الطبيبات"),
             selected = selectedGender == GENDER_FEMALE,
             selectedBackground = if (dark) DoctorsFemalePinkSoftDark else DoctorsFemalePinkSoft,
             unselectedBackground = if (dark) DoctorsFemalePinkLightDark else DoctorsFemalePinkLight,
@@ -484,8 +477,8 @@ internal fun GenderPills(selectedGender: String, onGenderChange: (String) -> Uni
             modifier = Modifier.weight(1f)
         )
         GenderPill(
-            label = "طبيب",
-            subtitle = "فريق الأطباء",
+            label = sy.medpro.watani.data.tr("طبيب"),
+            subtitle = sy.medpro.watani.data.tr("فريق الأطباء"),
             selected = selectedGender == GENDER_MALE,
             selectedBackground = if (dark) DoctorsMaleBlueSoftDark else DoctorsMaleBlueSoft,
             unselectedBackground = if (dark) DoctorsMaleBlueLightDark else DoctorsMaleBlueLight,
@@ -521,9 +514,8 @@ private fun GenderPill(
             modifier = Modifier.padding(vertical = 20.dp, horizontal = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(label, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = textColor)
-            Text(
-                subtitle,
+            Text(sy.medpro.watani.data.tr(label), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = textColor)
+            Text(sy.medpro.watani.data.tr(subtitle),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
@@ -551,7 +543,7 @@ internal fun GenderPromptCard(
     onDismiss: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text("حدد جنسك ليُحتسب فريقك", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = goldInk())
+        Text(sy.medpro.watani.data.tr("حدد جنسك ليُحتسب فريقك"), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = goldInk())
         Spacer(modifier = Modifier.height(10.dp))
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -561,8 +553,7 @@ internal fun GenderPromptCard(
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
-                Text(
-                    "اختيارك يحدد فريقك في لوحة الطبيبات ضد الأطباء",
+                Text(sy.medpro.watani.data.tr("اختيارك يحدد فريقك في لوحة الطبيبات ضد الأطباء"),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -579,19 +570,18 @@ internal fun GenderPromptCard(
                         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                         shape = MaterialTheme.shapes.medium
                     ) {
-                        Text("حفظ", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(sy.medpro.watani.data.tr("حفظ"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (profileSaveMessage != null) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        profileSaveMessage,
+                    Text(sy.medpro.watani.data.tr(profileSaveMessage),
                         fontSize = 13.sp,
                         color = if (profileSaveMessage.startsWith("تم")) brandInk() else MaterialTheme.colorScheme.error
                     )
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                    Text("ليس الآن", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
+                    Text(sy.medpro.watani.data.tr("ليس الآن"), color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
                 }
             }
         }
@@ -614,7 +604,7 @@ internal fun ProfileEditFields(
     OutlinedTextField(
         value = displayName,
         onValueChange = { if (it.length <= 80) onDisplayNameChange(it) },
-        label = { Text("الاسم المعروض") },
+        label = { Text(sy.medpro.watani.data.tr("الاسم المعروض")) },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
         shape = MaterialTheme.shapes.medium,
@@ -624,8 +614,8 @@ internal fun ProfileEditFields(
     OutlinedTextField(
         value = university,
         onValueChange = { if (it.length <= 80) onUniversityChange(it) },
-        label = { Text("الجامعة (نص حر)") },
-        placeholder = { Text("مثال: جامعة حمص، جامعة دمشق، أو جامعتك الخاصة") },
+        label = { Text(sy.medpro.watani.data.tr("الجامعة (نص حر)")) },
+        placeholder = { Text(sy.medpro.watani.data.tr("مثال: جامعة حمص، جامعة دمشق، أو جامعتك الخاصة")) },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
         shape = MaterialTheme.shapes.medium,
@@ -656,13 +646,12 @@ internal fun ProfileSaveArea(isSavingProfile: Boolean, profileSaveMessage: Strin
             ),
             shape = RoundedCornerShape(16.dp)
         ) {
-            Text("حفظ الاسم والجامعة والجنس", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("حفظ الاسم والجامعة والجنس"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
     if (profileSaveMessage != null) {
         Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            profileSaveMessage,
+        Text(sy.medpro.watani.data.tr(profileSaveMessage),
             fontSize = 13.sp,
             color = if (profileSaveMessage.startsWith("تم")) brandInk() else MaterialTheme.colorScheme.error
         )
@@ -732,7 +721,7 @@ internal fun ProfileSignInSection(
         ) {
             // 1.2.78 (قرار المالك 19:43): الدخول بحساب Google فقط —
             // كلمة «(اختياري)» حُذفت من نص الزر.
-            Text("تسجيل الدخول بحساب Google", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("تسجيل الدخول بحساب Google"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
     if (signInError != null) {

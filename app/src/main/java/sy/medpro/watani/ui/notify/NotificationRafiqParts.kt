@@ -34,14 +34,14 @@ internal fun NotificationRafiqSection(state: NotificationSettingsState) {
     val context = LocalContext.current
     val config = state.config ?: return
     SectionHeader(
-        title = "رفيق ميد برو",
-        subtitle = "حدود موحدة لكل إشعارات الرفيق: 3 إشعارات منبّهة باليوم كحد أقصى، " +
+        title = sy.medpro.watani.data.tr("رفيق ميد برو"),
+        subtitle = sy.medpro.watani.data.tr("حدود موحدة لكل إشعارات الرفيق: 3 إشعارات منبّهة باليوم كحد أقصى، ") +
             "ولا إشعارات منبّهة بالأوقات الصامتة الليلية. بطاقة العدّاد الصامتة " +
             "وإشعار انتهاء جلستك لا يُحسبان بالسقف."
     )
 
     ToggleCard(
-        title = "إشعار انتهاء التركيز",
+        title = sy.medpro.watani.data.tr("إشعار انتهاء التركيز"),
         description = "حين تنتهي جلسة التركيز أو الاستراحة يصلك إشعار بذلك — حتى بالأوقات " +
             "الصامتة، لأنها جلسة بدأتها بنفسك. أوقفه من هنا إن لم ترده.",
         enabled = config.focusDoneEnabled,
@@ -63,13 +63,12 @@ internal fun QuietHoursCard(state: NotificationSettingsState) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("الأوقات الصامتة الليلية", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("الأوقات الصامتة الليلية"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                "من الساعة ${notificationFmtTime(config.quietStartHour, 0)} إلى الساعة " +
+            Text(sy.medpro.watani.data.tr("من الساعة ${notificationFmtTime(config.quietStartHour, 0)} إلى الساعة " +
                     "${notificationFmtTime(config.quietEndHour, 0)} لا تصلك إشعارات الرفيق المنبّهة " +
                     "(سؤال اليوم، مراجعة الأخطاء، تذكير المذاكرة). اجعل البداية والنهاية " +
-                    "الساعة نفسها لتعطيل الصمت.",
+                    "الساعة نفسها لتعطيل الصمت."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
@@ -79,16 +78,16 @@ internal fun QuietHoursCard(state: NotificationSettingsState) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("البداية: ${notificationFmtTime(config.quietStartHour, 0)}", fontSize = 13.sp)
-                TextButton(onClick = { state.pickerTarget = "quiet_start" }) { Text("تغيير") }
+                Text(sy.medpro.watani.data.tr("البداية: ${notificationFmtTime(config.quietStartHour, 0)}"), fontSize = 13.sp)
+                TextButton(onClick = { state.pickerTarget = "quiet_start" }) { Text(sy.medpro.watani.data.tr("تغيير")) }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("النهاية: ${notificationFmtTime(config.quietEndHour, 0)}", fontSize = 13.sp)
-                TextButton(onClick = { state.pickerTarget = "quiet_end" }) { Text("تغيير") }
+                Text(sy.medpro.watani.data.tr("النهاية: ${notificationFmtTime(config.quietEndHour, 0)}"), fontSize = 13.sp)
+                TextButton(onClick = { state.pickerTarget = "quiet_end" }) { Text(sy.medpro.watani.data.tr("تغيير")) }
             }
         }
     }

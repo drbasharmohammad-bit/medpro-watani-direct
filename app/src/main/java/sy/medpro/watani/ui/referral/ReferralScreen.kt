@@ -127,7 +127,7 @@ fun ReferralRoute(
 
 @Composable
 fun ReferralScreen(state: ReferralUiState, actions: ReferralActions) {
-    DrawerScreenScaffold(title = "ادعُ أصدقاءك", onBack = actions.onBack) {
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("ادعُ أصدقاءك"), onBack = actions.onBack) {
         when (state) {
             ReferralUiState.Loading -> ReferralLoading()
             ReferralUiState.Failed -> ReferralFailed(onRetry = actions.onRetry)
@@ -145,7 +145,7 @@ private fun ReferralLoading() {
     ) {
         CircularProgressIndicator(color = brandInk())
         Spacer(Modifier.height(12.dp))
-        Text("جارٍ تحميل بيانات الإحالة…", color = brandInk())
+        Text(sy.medpro.watani.data.tr("جارٍ تحميل بيانات الإحالة…"), color = brandInk())
     }
 }
 
@@ -156,15 +156,14 @@ private fun ReferralFailed(onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            "تعذّر تحميل بيانات الإحالة — تحقق من الاتصال وحاول مجددًا",
+        Text(sy.medpro.watani.data.tr("تعذّر تحميل بيانات الإحالة — تحقق من الاتصال وحاول مجددًا"),
             color = brandInk(), textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(12.dp))
         Button(
             onClick = onRetry,
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-        ) { Text("إعادة المحاولة") }
+        ) { Text(sy.medpro.watani.data.tr("إعادة المحاولة")) }
     }
 }
 
@@ -176,9 +175,8 @@ private fun ReferralContent(state: ReferralUiState.Content, actions: ReferralAct
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            "شارك رمزك مع أصدقائك، وعندما يُفعّل ${me.threshold} منهم حساباتهم " +
-                "يصلك تفعيل مجاني لمدة 18 شهرًا تلقائيًا.",
+        Text(sy.medpro.watani.data.tr("شارك رمزك مع أصدقائك، وعندما يُفعّل ${me.threshold} منهم حساباتهم " +
+                "يصلك تفعيل مجاني لمدة 18 شهرًا تلقائيًا."),
             fontSize = 14.sp, color = brandInk()
         )
         ReferralCodeCard(me = me, copied = state.copied, onCopy = actions.onCopy, onShare = actions.onShare)
@@ -187,8 +185,7 @@ private fun ReferralContent(state: ReferralUiState.Content, actions: ReferralAct
             ReferralRewardCard(reward = reward)
         }
         if (me.rewards.isEmpty() && me.activationActivated && me.activationExpiresAt > 0) {
-            Text(
-                "حسابك مفعّل حاليًا حتى ${formatReferralDate(me.activationExpiresAt)}",
+            Text(sy.medpro.watani.data.tr("حسابك مفعّل حاليًا حتى ${formatReferralDate(me.activationExpiresAt)}"),
                 fontSize = 12.sp, color = brandInk()
             )
         }

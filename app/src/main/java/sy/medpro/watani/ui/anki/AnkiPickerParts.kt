@@ -66,10 +66,9 @@ internal fun AnkiSubjectPicker(
     // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
     val mediumWidth = isMediumWidth()
     Column(modifier = Modifier.fillMaxSize()) {
-        Text("اختر مادة للمراجعة", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
+        Text(sy.medpro.watani.data.tr("اختر مادة للمراجعة"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
         Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            "اختر مادة لمراجعة بطاقاتها فقط، أو راجع بطاقاتك الخاطئة المحفوظة.",
+        Text(sy.medpro.watani.data.tr("اختر مادة لمراجعة بطاقاتها فقط، أو راجع بطاقاتك الخاطئة المحفوظة."),
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         )
@@ -143,9 +142,8 @@ internal fun AnkiDueCard(dueCount: Int, onDueSelected: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("مستحق اليوم", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                Text(
-                    if (dueCount > 0) "$dueCount بطاقة حان موعد مراجعتها المجدولة" else "لا بطاقات مستحقة اليوم — راجع لاحقًا",
+                Text(sy.medpro.watani.data.tr("مستحق اليوم"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                Text(sy.medpro.watani.data.tr(if (dueCount > 0) "$dueCount بطاقة حان موعد مراجعتها المجدولة" else "لا بطاقات مستحقة اليوم — راجع لاحقًا"),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -182,10 +180,9 @@ internal fun AnkiSubjectRow(
                 Spacer(modifier = Modifier.width(12.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(subject.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                Text(
-                    "${subjectCards.size} بطاقة • $unmasteredCount غير متقنة" +
-                        if (dueCount > 0) " • $dueCount مستحقة اليوم" else "",
+                Text(sy.medpro.watani.data.tr(subject.name), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                Text(sy.medpro.watani.data.tr("${subjectCards.size} بطاقة • $unmasteredCount غير متقنة" +
+                        if (dueCount > 0) " • $dueCount مستحقة اليوم" else ""),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -208,9 +205,8 @@ internal fun AnkiMixedCard(totalCards: Int, totalUnmastered: Int, onMixedSelecte
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("الكل (مختلط)", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                Text(
-                    "$totalCards بطاقة • $totalUnmastered غير متقنة",
+                Text(sy.medpro.watani.data.tr("الكل (مختلط)"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                Text(sy.medpro.watani.data.tr("$totalCards بطاقة • $totalUnmastered غير متقنة"),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -235,9 +231,8 @@ internal fun AnkiWrongCard(wrongCount: Int, onWrongSelected: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("راجع بطاقاتي الخاطئة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = errorInk())
-                Text(
-                    if (wrongCount > 0) "$wrongCount بطاقة خاطئة بانتظار المراجعة" else "لا توجد بطاقات خاطئة حاليًا",
+                Text(sy.medpro.watani.data.tr("راجع بطاقاتي الخاطئة"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = errorInk())
+                Text(sy.medpro.watani.data.tr(if (wrongCount > 0) "$wrongCount بطاقة خاطئة بانتظار المراجعة" else "لا توجد بطاقات خاطئة حاليًا"),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -257,14 +252,14 @@ internal fun AnkiFilterBar(
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AnkiDropdown(
-            label = "المادة",
+            label = sy.medpro.watani.data.tr("المادة"),
             options = listOf(ANKI_ALL) + state.subjects,
             selected = state.selectedSubject,
             onSelected = onSubjectSelected,
             modifier = Modifier.weight(1f)
         )
         AnkiDropdown(
-            label = "الموضوع",
+            label = sy.medpro.watani.data.tr("الموضوع"),
             options = listOf(ANKI_ALL) + state.topics,
             selected = state.selectedTopic,
             onSelected = onTopicSelected,
@@ -294,7 +289,7 @@ internal fun AnkiDropdown(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    Text(sy.medpro.watani.data.tr(label), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     Text(selected, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = brandInk())
@@ -335,8 +330,8 @@ internal fun AnkiEmptyState(title: String, message: String) {
             modifier = Modifier.padding(24.dp)
         ) {
             Icon(Icons.Default.Style, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
-            Text(message, fontSize = 13.sp, textAlign = TextAlign.Center)
+            Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
+            Text(sy.medpro.watani.data.tr(message), fontSize = 13.sp, textAlign = TextAlign.Center)
         }
     }
 }
@@ -358,7 +353,7 @@ internal fun DeckSwitcherRow(myCardsMode: Boolean, onSelect: (Boolean) -> Unit) 
         FilterChip(
             selected = !myCardsMode,
             onClick = { onSelect(false) },
-            label = { Text("المجموعة الجاهزة", fontWeight = FontWeight.Bold, maxLines = 1) },
+            label = { Text(sy.medpro.watani.data.tr("المجموعة الجاهزة"), fontWeight = FontWeight.Bold, maxLines = 1) },
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaroonPrimary,
                 selectedLabelColor = androidx.compose.ui.graphics.Color.White
@@ -367,7 +362,7 @@ internal fun DeckSwitcherRow(myCardsMode: Boolean, onSelect: (Boolean) -> Unit) 
         FilterChip(
             selected = myCardsMode,
             onClick = { onSelect(true) },
-            label = { Text("بطاقاتي", fontWeight = FontWeight.Bold, maxLines = 1) },
+            label = { Text(sy.medpro.watani.data.tr("بطاقاتي"), fontWeight = FontWeight.Bold, maxLines = 1) },
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaroonPrimary,
                 selectedLabelColor = androidx.compose.ui.graphics.Color.White

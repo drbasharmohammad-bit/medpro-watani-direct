@@ -59,25 +59,23 @@ internal fun DdxDraftComparisonCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                "مسودتك الأولى — من الشكاية وحدها (بلا تنقيط)",
+            Text(sy.medpro.watani.data.tr("مسودتك الأولى — من الشكاية وحدها (بلا تنقيط)"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = brandInk()
             )
             Spacer(modifier = Modifier.height(6.dp))
             draft.forEachIndexed { index, entry ->
-                Text("${index + 1}. ${entry.labelAr}", fontSize = 13.sp)
+                Text(sy.medpro.watani.data.tr("${index + 1}. ${entry.labelAr}"), fontSize = 13.sp)
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                if (draftPosition != null) {
+            Text(sy.medpro.watani.data.tr(if (draftPosition != null) {
                     "التشخيص الأرجح «${topDiagnosisAr ?: ""}» كان في مسودتك " +
                         "الأولى بالموضع $draftPosition — حدسك المبكر كان في محله."
                 } else {
                     "التشخيص الأرجح «${topDiagnosisAr ?: ""}» لم يكن في مسودتك " +
                         "الأولى — لاحظ ما الذي غيّر رأيك أثناء المراحل."
-                },
+                }),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -104,17 +102,15 @@ internal fun DdxDecisiveTestStep(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                "قبل الكشف: ما الفحص الأكثر حسمًا؟",
+            Text(sy.medpro.watani.data.tr("قبل الكشف: ما الفحص الأكثر حسمًا؟"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = brandInk()
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                "قائمتك مقفلة ومُنقَّطة. اختر الفحص الواحد الذي يميّز " +
+            Text(sy.medpro.watani.data.tr("قائمتك مقفلة ومُنقَّطة. اختر الفحص الواحد الذي يميّز " +
                     "بأقوى شكل بين التشخيصات المتصدرة ويحسم الأرجح منها. " +
-                    "هذه الخطوة للتدريب وبلا تنقيط.",
+                    "هذه الخطوة للتدريب وبلا تنقيط."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
@@ -150,14 +146,14 @@ internal fun DdxDecisiveTestStep(
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
             ) {
-                Text("تأكيد الفحص وعرض الكشف", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(sy.medpro.watani.data.tr("تأكيد الفحص وعرض الكشف"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedButton(
                 onClick = { onPick(null) },
                 modifier = Modifier.fillMaxWidth().height(46.dp)
             ) {
-                Text("تخطّي إلى الكشف", fontWeight = FontWeight.Bold)
+                Text(sy.medpro.watani.data.tr("تخطّي إلى الكشف"), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -173,21 +169,19 @@ internal fun DdxDecisiveTestVerdictCard(pick: String?, correct: String?) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                "اختيارك للفحص الفاصل (بلا تنقيط)",
+            Text(sy.medpro.watani.data.tr("اختيارك للفحص الفاصل (بلا تنقيط)"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = brandInk()
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Text("اخترتَ: $pick", fontSize = 13.sp)
+            Text(sy.medpro.watani.data.tr("اخترتَ: $pick"), fontSize = 13.sp)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                if (pick == correct) {
+            Text(sy.medpro.watani.data.tr(if (pick == correct) {
                     "صحيح — هذا هو الفحص الحاسم للتشخيص الأرجح."
                 } else {
                     "الفحص الحاسم للتشخيص الأرجح هو: $correct"
-                },
+                }),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )

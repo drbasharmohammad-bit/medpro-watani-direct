@@ -97,8 +97,7 @@ internal fun AudioMiniDock(
                     .clickable { onOpenNarration() }
                     .padding(vertical = 4.dp)
             ) {
-                Text(
-                    text = title,
+                Text(text = sy.medpro.watani.data.tr(title),
                     color = theme.paperText,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -114,8 +113,7 @@ internal fun AudioMiniDock(
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = statusText,
+                Text(text = sy.medpro.watani.data.tr(statusText),
                     color = theme.mutedOnDark,
                     fontSize = 12.sp
                 )

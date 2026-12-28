@@ -31,7 +31,7 @@ internal fun DrawerTransitionHost(
                 animationSpec = tween(TAB_FADE_OUT_MS)
             ))
         },
-        label = "drawerScreenTransition"
+        label = sy.medpro.watani.data.tr("drawerScreenTransition")
     ) { activeDrawer ->
         content(activeDrawer)
     }
@@ -72,7 +72,7 @@ internal fun ScreenTransitionHost(
                         ))
                     }
                 },
-                label = "screenTransition"
+                label = sy.medpro.watani.data.tr("screenTransition")
             ) { screen ->
         content(screen)
     }
@@ -106,7 +106,7 @@ internal fun TabTransitionHost(
                 fadeIn(tween(TAB_FADE_IN_MS)) togetherWith fadeOut(tween(TAB_FADE_OUT_MS))
             }
         },
-        label = "tabTransition"
+        label = sy.medpro.watani.data.tr("tabTransition")
     ) { tab ->
         content(tab)
     }

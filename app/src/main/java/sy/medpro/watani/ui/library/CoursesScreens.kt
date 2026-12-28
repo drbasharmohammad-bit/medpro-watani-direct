@@ -90,10 +90,9 @@ fun CoursesEntryCard(
             Icon(Icons.Default.School, contentDescription = null, tint = GoldAccent, modifier = Modifier.size(30.dp))
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("الكورسات", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                Text(sy.medpro.watani.data.tr("الكورسات"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    "$coursesCount كورس — حمّل الكورس وادرسه بلا إنترنت",
+                Text(sy.medpro.watani.data.tr("$coursesCount كورس — حمّل الكورس وادرسه بلا إنترنت"),
                     fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f), lineHeight = 23.sp
                 )
             }
@@ -110,7 +109,7 @@ fun CoursesListScreen(
 ) {
     CenteredContent(maxWidth = WidthBreakpoints.CONTENT_MAX) {
     Column(modifier = Modifier.fillMaxSize()) {
-        CoursesTopBar(title = "الكورسات", onBack = onBack)
+        CoursesTopBar(title = sy.medpro.watani.data.tr("الكورسات"), onBack = onBack)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
@@ -147,8 +146,7 @@ private fun CourseCard(course: Course, onClick: () -> Unit) {
                     Text(course.description ?: "", fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f), lineHeight = 23.sp)
                 }
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    "${course.lessons?.size ?: 0} درس" + if (locked) " — للمفعّلين" else "",
+                Text(sy.medpro.watani.data.tr("${course.lessons?.size ?: 0} درس" + if (locked) " — للمفعّلين" else ""),
                     fontSize = 12.sp, color = GoldAccent, lineHeight = 23.sp
                 )
             }
@@ -168,9 +166,9 @@ fun CoursesTopBar(title: String, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "رجوع", tint = brandInk())
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = sy.medpro.watani.data.tr("رجوع"), tint = brandInk())
         }
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = brandInk())
+        Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = brandInk())
     }
 }
 
@@ -286,12 +284,11 @@ fun LessonRow(
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(lesson.title ?: "", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = brandInk())
-                Text(
-                    when {
+                Text(sy.medpro.watani.data.tr(when {
                         downloaded -> "محمّل — يفتح بلا إنترنت"
                         downloading -> "جارٍ التحميل…"
                         else -> "غير محمّل"
-                    },
+                    }),
                     fontSize = 11.sp, color = brandInk().copy(alpha = 0.7f)
                 )
                 if (error != null) {
@@ -405,12 +402,11 @@ fun CourseAccessHeader(
         // dead end — it offers the payment page directly (the
         // Library model), one tap from the locked course.
         !state.canAccess -> Column {
-            Text(
-                "هذا الكورس للمفعّلين — فعّل حسابك بكود التفعيل لتحميله ودراسته.",
+            Text(sy.medpro.watani.data.tr("هذا الكورس للمفعّلين — فعّل حسابك بكود التفعيل لتحميله ودراسته."),
                 fontSize = 13.sp, lineHeight = 19.sp, color = brandInk()
             )
             TextButton(onClick = onRequireActivation) {
-                Text("فتح صفحة التفعيل", fontWeight = FontWeight.Bold, color = brandInk())
+                Text(sy.medpro.watani.data.tr("فتح صفحة التفعيل"), fontWeight = FontWeight.Bold, color = brandInk())
             }
         }
         !state.fullyDownloaded -> Button(
@@ -422,15 +418,15 @@ fun CourseAccessHeader(
             if (state.anyDownloading) {
                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("جارٍ تحميل الكورس… (${state.downloadedCount} من ${state.items.size})")
+                Text(sy.medpro.watani.data.tr("جارٍ تحميل الكورس… (${state.downloadedCount} من ${state.items.size})"))
             } else {
-                Text(if (state.downloadedCount > 0) "إكمال تحميل الكورس (${state.downloadedCount} من ${state.items.size})" else "تحميل الكورس كاملًا")
+                Text(sy.medpro.watani.data.tr(if (state.downloadedCount > 0) "إكمال تحميل الكورس (${state.downloadedCount} من ${state.items.size})" else "تحميل الكورس كاملًا"))
             }
         }
         else -> Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("الكورس محمّل بالكامل — يعمل بلا إنترنت", fontSize = 13.sp, color = brandInk(), modifier = Modifier.weight(1f))
+            Text(sy.medpro.watani.data.tr("الكورس محمّل بالكامل — يعمل بلا إنترنت"), fontSize = 13.sp, color = brandInk(), modifier = Modifier.weight(1f))
             TextButton(onClick = onDeleteAll) {
-                Text("حذف الكورس", color = brandInk())
+                Text(sy.medpro.watani.data.tr("حذف الكورس"), color = brandInk())
             }
         }
     }
@@ -453,16 +449,16 @@ private fun LessonActionButton(
         // 1.2.71 paywall package: the lock is a button — tapping
         // it opens the payment page instead of doing nothing.
         !canAccess -> IconButton(onClick = onRequireActivation) {
-            Icon(Icons.Default.Lock, contentDescription = "مقفل — فتح صفحة التفعيل", tint = brandInk(), modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.Lock, contentDescription = sy.medpro.watani.data.tr("مقفل — فتح صفحة التفعيل"), tint = brandInk(), modifier = Modifier.size(18.dp))
         }
         downloading -> CircularProgressIndicator(color = brandInk(), modifier = Modifier.size(20.dp))
         downloaded -> Button(
             onClick = onOpenClick,
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-        ) { Text("فتح") }
+        ) { Text(sy.medpro.watani.data.tr("فتح")) }
         else -> Button(
             onClick = onDownloadClick,
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-        ) { Text("تحميل") }
+        ) { Text(sy.medpro.watani.data.tr("تحميل")) }
     }
 }

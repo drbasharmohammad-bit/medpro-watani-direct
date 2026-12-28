@@ -103,7 +103,7 @@ internal fun CalcCategoryChips(selectedCategory: String, onSelectCategory: (Stri
             FilterChip(
                 selected = selectedCategory == category,
                 onClick = { onSelectCategory(category) },
-                label = { Text("$category (${calcCatalogCountOf(category)})", fontWeight = FontWeight.Bold) },
+                label = { Text(sy.medpro.watani.data.tr("$category (${calcCatalogCountOf(category)})"), fontWeight = FontWeight.Bold) },
                 colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaroonPrimary, selectedLabelColor = Color.White)
             )
         }

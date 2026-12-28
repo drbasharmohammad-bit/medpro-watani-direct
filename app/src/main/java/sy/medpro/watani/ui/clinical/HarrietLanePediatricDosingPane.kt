@@ -72,7 +72,7 @@ private fun PediatricWeightCard(childWeightKg: Float, onWeightChange: (Float) ->
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("وزن الطفل (Harriet Lane Weight Dosing):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+                    Text(sy.medpro.watani.data.tr("وزن الطفل (Harriet Lane Weight Dosing):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                     Text(
                         text = String.format(Locale.US, "%.1f كغ", childWeightKg),
                         fontWeight = FontWeight.Bold,
@@ -110,8 +110,8 @@ private fun PediatricDrugCard(med: PediatricMedication, childWeightKg: Float) {
 
                 PediatricDoseSurface(med, rawDoseMg, suspensionMl)
                 Spacer(modifier = Modifier.height(6.dp))
-                Text("• المعادلة المعتمدة: ${med.doseMgPerKg} mg/kg/dose (الحد الأقصى للجرعة: ${med.maxSingleDoseMg.toInt()} mg)", fontSize = 11.sp)
-                Text("• تنبيه Harriet Lane: ${med.noteAr}", fontSize = 11.sp, color = goldInk(), fontWeight = FontWeight.Medium)
+                Text(sy.medpro.watani.data.tr("• المعادلة المعتمدة: ${med.doseMgPerKg} mg/kg/dose (الحد الأقصى للجرعة: ${med.maxSingleDoseMg.toInt()} mg)"), fontSize = 11.sp)
+                Text(sy.medpro.watani.data.tr("• تنبيه Harriet Lane: ${med.noteAr}"), fontSize = 11.sp, color = goldInk(), fontWeight = FontWeight.Medium)
             }
         }
 }

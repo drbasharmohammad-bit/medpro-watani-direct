@@ -42,7 +42,7 @@ import sy.medpro.watani.ui.theme.MaroonPrimary
  */
 @Composable
 fun RootBlockedScreen(onClose: () -> Unit) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(LocalLayoutDirection provides sy.medpro.watani.data.AppLanguage.layoutDirection()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -69,16 +69,14 @@ fun RootBlockedScreen(onClose: () -> Unit) {
                         modifier = Modifier.size(56.dp),
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = "جهاز مروّت",
+                    Text(text = sy.medpro.watani.data.tr("جهاز مروّت"),
                         fontSize = 22.sp, lineHeight = 33.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaroonPrimary,
                         textAlign = TextAlign.Center,
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "لا يعمل التطبيق على الأجهزة المروّتة حفاظًا على أمان المحتوى",
+                    Text(text = sy.medpro.watani.data.tr("لا يعمل التطبيق على الأجهزة المروّتة حفاظًا على أمان المحتوى"),
                         fontSize = 16.sp,
                         color = BlockedMessageInk,
                         textAlign = TextAlign.Center,
@@ -89,7 +87,7 @@ fun RootBlockedScreen(onClose: () -> Unit) {
                         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(text = "إغلاق", fontSize = 16.sp, color = Color.White)
+                        Text(text = sy.medpro.watani.data.tr("إغلاق"), fontSize = 16.sp, color = Color.White)
                     }
                 }
             }

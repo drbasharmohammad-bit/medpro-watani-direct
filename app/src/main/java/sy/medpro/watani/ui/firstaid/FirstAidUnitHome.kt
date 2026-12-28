@@ -197,7 +197,7 @@ internal fun LazyListScope.faUnitHeaderItem(
 item {
     FaScreenHeader(
         title = meta?.sectionAr ?: "Step $step",
-        subtitle = "Step $step" + (meta?.sourceSpan?.let { " · $it" } ?: ""),
+        subtitle = sy.medpro.watani.data.tr("Step $step") + (meta?.sourceSpan?.let { " · $it" } ?: ""),
         onBack = nav.onBack
     )
     Text(
@@ -205,8 +205,7 @@ item {
         fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
         fontSize = 11.5.sp, color = FaColors.Gold
     )
-    Text(
-        title,
+    Text(sy.medpro.watani.data.tr(title),
         fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
         fontSize = 19.5.sp, lineHeight = 29.sp, color = faHeading(),
         modifier = Modifier.padding(top = 4.dp)
@@ -255,13 +254,11 @@ if (bankActionLabel != null) {
     item {
         FaCard(modifier = Modifier.fillMaxWidth(), onClick = onBankAction) {
             Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
-                Text(
-                    bankActionLabel,
+                Text(sy.medpro.watani.data.tr(bankActionLabel),
                     fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                     fontSize = 14.5.sp, color = faHeading()
                 )
-                Text(
-                    "أسئلة من بنك UWorld — بإحصائيات المجاوبين وصور الشرح الأصلية",
+                Text(sy.medpro.watani.data.tr("أسئلة من بنك UWorld — بإحصائيات المجاوبين وصور الشرح الأصلية"),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 11.8.sp, color = faMuted()
                 )
@@ -302,13 +299,11 @@ if (systemBooklet != null) {
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "كتيّب هذا النظام (PDF)",
+                Text(sy.medpro.watani.data.tr("كتيّب هذا النظام (PDF)"),
                     fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                     fontSize = 14.5.sp, color = Color.White
                 )
-                Text(
-                    "متاح دائمًا بجانب المسار — يُنزَّل عند أول فتح ويُقرأ بقارئ التطبيق",
+                Text(sy.medpro.watani.data.tr("متاح دائمًا بجانب المسار — يُنزَّل عند أول فتح ويُقرأ بقارئ التطبيق"),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 11.3.sp, color = FaColors.HeroTextSoft
                 )
@@ -349,14 +344,12 @@ if (pack.flashcards.orEmpty().isNotEmpty()) {
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "بطاقات الوحدة",
+                    Text(sy.medpro.watani.data.tr("بطاقات الوحدة"),
                         fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                         fontSize = 13.5.sp, color = faHeading()
                     )
-                    Text(
-                        if (unitDue > 0) "$unitDue بطاقة مستحقة اليوم من هذه الوحدة"
-                        else "مراجعة متباعدة بسلّم الكورس نفسه",
+                    Text(sy.medpro.watani.data.tr(if (unitDue > 0) "$unitDue بطاقة مستحقة اليوم من هذه الوحدة"
+                        else "مراجعة متباعدة بسلّم الكورس نفسه"),
                         fontFamily = NotoSansArabicFontFamily,
                         fontSize = 11.3.sp, color = faMuted()
                     )
@@ -367,8 +360,7 @@ if (pack.flashcards.orEmpty().isNotEmpty()) {
                         .background(FaColors.Maroon)
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                 ) {
-                    Text(
-                        "ابدأ", fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
+                    Text(sy.medpro.watani.data.tr("ابدأ"), fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                         fontSize = 12.3.sp, color = Color.White
                     )
                 }
@@ -386,8 +378,7 @@ internal fun LazyListScope.faUnitLinksItem(
 if (links.isNotEmpty()) {
     item {
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(
-                "روابط التكامل — وحدات مرتبطة في الكتاب الآخر",
+            Text(sy.medpro.watani.data.tr("روابط التكامل — وحدات مرتبطة في الكتاب الآخر"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 13.5.sp, color = faHeading()
             )
@@ -414,8 +405,7 @@ if (links.isNotEmpty()) {
                             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                             fontSize = 12.3.sp, color = faAccentText()
                         )
-                        Text(
-                            "Step $targetStep — ${nav.unitTitleOf(targetStep, targetId) ?: targetId}",
+                        Text(sy.medpro.watani.data.tr("Step $targetStep — ${nav.unitTitleOf(targetStep, targetId) ?: targetId}"),
                             fontFamily = NotoSansArabicFontFamily,
                             fontSize = 11.3.sp, color = faMuted()
                         )
@@ -433,14 +423,12 @@ val topics = pack.wataniTopics.orEmpty()
 if (topics.isNotEmpty()) {
     item {
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(
-                "مواضيع البنك المرتبطة",
+            Text(sy.medpro.watani.data.tr("مواضيع البنك المرتبطة"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 13.5.sp, color = faHeading()
             )
             topics.forEach { topic ->
-                Text(
-                    "• ${topic.subject ?: ""} — ${topic.topic ?: ""}",
+                Text(sy.medpro.watani.data.tr("• ${topic.subject ?: ""} — ${topic.topic ?: ""}"),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 12.sp, color = faMuted()
                 )
@@ -467,8 +455,7 @@ internal fun FaFlowStep(
         ) {
             FaFlowStepDisc(number = number, r = r)
             Column(modifier = Modifier.weight(1f).padding(top = 1.dp)) {
-                Text(
-                    r.label,
+                Text(sy.medpro.watani.data.tr(r.label),
                     fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                     fontSize = 14.5.sp,
                     color = faHeading()

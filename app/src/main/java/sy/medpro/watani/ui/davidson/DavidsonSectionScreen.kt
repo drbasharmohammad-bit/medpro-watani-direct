@@ -75,7 +75,7 @@ fun DavidsonSectionScreen(
     val direction = if (davDestLang(dest) == DavidsonAccess.LANG_EN) {
         LayoutDirection.Ltr
     } else {
-        LayoutDirection.Rtl
+        sy.medpro.watani.data.AppLanguage.layoutDirection()
     }
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
         DavDestHost(
@@ -175,9 +175,8 @@ private fun DavidsonTracksHome(onOpenTrack: (String) -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Davidson", fontWeight = FontWeight.Bold, fontSize = 24.sp, color = brandInk())
-        Text(
-            "كورس دافيدسون التفاعلي — مساران كاملان مستقلان، إنجليزي وعربي.",
+        Text(sy.medpro.watani.data.tr("Davidson"), fontWeight = FontWeight.Bold, fontSize = 24.sp, color = brandInk())
+        Text(sy.medpro.watani.data.tr("كورس دافيدسون التفاعلي — مساران كاملان مستقلان، إنجليزي وعربي."),
             fontSize = 14.sp,
             color = davMuted()
         )
@@ -224,9 +223,9 @@ private fun DavidsonTrackCard(title: String, subtitle: String, onClick: () -> Un
             )
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = davInk())
+                Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = davInk())
                 Spacer(Modifier.height(4.dp))
-                Text(subtitle, fontSize = 14.sp, color = davMuted())
+                Text(sy.medpro.watani.data.tr(subtitle), fontSize = 14.sp, color = davMuted())
             }
         }
     }

@@ -101,8 +101,7 @@ internal fun QuestionCardHeader(
                     color = brandInk(),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text(
-                        text = "سؤال $questionNumber",
+                    Text(text = sy.medpro.watani.data.tr("سؤال $questionNumber"),
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                         fontSize = 12.sp,
@@ -190,7 +189,7 @@ internal fun QuestionCardOverflowButton(
         ) {
             Icon(
                 imageVector = Icons.Default.MoreVert,
-                contentDescription = "خيارات إضافية",
+                contentDescription = sy.medpro.watani.data.tr("خيارات إضافية"),
                 tint = brandInk(),
                 modifier = Modifier.size(20.dp)
             )
@@ -233,7 +232,7 @@ private fun QuestionOverflowMenuContent(
     onShare: () -> Unit
 ) {
     DropdownMenuItem(
-        text = { Text("مشاركة السؤال") },
+        text = { Text(sy.medpro.watani.data.tr("مشاركة السؤال")) },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Default.Share,
@@ -269,7 +268,7 @@ internal fun QuestionFavButton(isFav: Boolean, onToggle: () -> Unit) {
     ) {
         Icon(
             imageVector = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-            contentDescription = "إضافة للمفضلة",
+            contentDescription = sy.medpro.watani.data.tr("إضافة للمفضلة"),
             tint = if (isFav) Color.Red else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
             modifier = Modifier.size(20.dp)
         )
@@ -283,8 +282,7 @@ internal fun QuestionMetaChips(question: QuestionDto, timeSpentSeconds: Int?) {
             color = MaterialTheme.colorScheme.surfaceVariant,
             shape = RoundedCornerShape(6.dp)
         ) {
-            Text(
-                text = "زمن الحل: ${timeSpentSeconds}ث",
+            Text(text = sy.medpro.watani.data.tr("زمن الحل: ${timeSpentSeconds}ث"),
                 fontSize = 11.sp,
                 color = brandInk(),
                 fontWeight = FontWeight.SemiBold,
@@ -359,8 +357,7 @@ internal fun QuestionConceptLink(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "شرح فكرة هالسؤال",
+            Text(text = sy.medpro.watani.data.tr("شرح فكرة هالسؤال"),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = brandInk(),

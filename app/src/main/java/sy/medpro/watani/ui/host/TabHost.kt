@@ -279,8 +279,7 @@ private fun ActivationNeededMessage(onOpenActivation: () -> Unit, onBackHome: ()
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                "انتهى التفعيل — هذا القسم يحتاج كود تفعيل ساريًا.",
+            Text(sy.medpro.watani.data.tr("انتهى التفعيل — هذا القسم يحتاج كود تفعيل ساريًا."),
                 fontSize = 15.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
@@ -290,11 +289,11 @@ private fun ActivationNeededMessage(onOpenActivation: () -> Unit, onBackHome: ()
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Text("فتح شاشة التفعيل", fontWeight = FontWeight.Bold)
+                Text(sy.medpro.watani.data.tr("فتح شاشة التفعيل"), fontWeight = FontWeight.Bold)
             }
             Spacer(modifier = Modifier.height(12.dp))
             TextButton(onClick = onBackHome) {
-                Text("العودة إلى الرئيسية")
+                Text(sy.medpro.watani.data.tr("العودة إلى الرئيسية"))
             }
         }
     }
@@ -312,8 +311,7 @@ private fun GateBlockedMessage(message: String, onBackHome: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                message,
+            Text(sy.medpro.watani.data.tr(message),
                 fontSize = 15.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
@@ -323,7 +321,7 @@ private fun GateBlockedMessage(message: String, onBackHome: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Text("العودة إلى الرئيسية", fontWeight = FontWeight.Bold)
+                Text(sy.medpro.watani.data.tr("العودة إلى الرئيسية"), fontWeight = FontWeight.Bold)
             }
         }
     }

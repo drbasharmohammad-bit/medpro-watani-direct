@@ -62,10 +62,10 @@ fun MethodCourseScreen(
         return
     }
 
-    EcgSubScaffold(title = "منهج القراءة — من الأساس إلى الاحتراف", onBack = onBack) {
+    EcgSubScaffold(title = sy.medpro.watani.data.tr("منهج القراءة — من الأساس إلى الاحتراف"), onBack = onBack) {
         if (lessons.isEmpty()) {
             Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-                Text("دروس المنهج لم تصل بعد — تُنزَّل تلقائيًا مع حزمة الكورس الكاملة.", fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr("دروس المنهج لم تصل بعد — تُنزَّل تلقائيًا مع حزمة الكورس الكاملة."), fontSize = 14.sp)
             }
             return@EcgSubScaffold
         }

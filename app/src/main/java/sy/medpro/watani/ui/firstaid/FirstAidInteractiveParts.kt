@@ -82,8 +82,7 @@ internal fun FaBranchingStep(
     val step = ui.step
     val stepIndex = ui.stepIndex
     val stepsCount = ui.stepsCount
-    Text(
-        "الخطوة ${step.step ?: stepIndex + 1} من $stepsCount",
+    Text(sy.medpro.watani.data.tr("الخطوة ${step.step ?: stepIndex + 1} من $stepsCount"),
         fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
         fontSize = 11.5.sp, color = faGoldText()
     )
@@ -116,8 +115,7 @@ internal fun FaBranchingStep(
 
 @Composable
 internal fun FaOrderingChosen(chosen: List<String>, onRemove: (String) -> Unit) {
-    Text(
-        "ترتيبك الحالي (انقر خطوة لإزالتها):",
+    Text(sy.medpro.watani.data.tr("ترتيبك الحالي (انقر خطوة لإزالتها):"),
         fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
         fontSize = 12.sp, color = faAccentText()
     )
@@ -131,12 +129,10 @@ internal fun FaOrderingChosen(chosen: List<String>, onRemove: (String) -> Unit) 
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Text(
-                "${i + 1}.", fontFamily = NotoSansArabicFontFamily,
+            Text(sy.medpro.watani.data.tr("${i + 1}."), fontFamily = NotoSansArabicFontFamily,
                 fontWeight = FontWeight.Bold, fontSize = 13.sp, color = faAccentText()
             )
-            Text(
-                stepText, fontFamily = NotoSansArabicFontFamily,
+            Text(sy.medpro.watani.data.tr(stepText), fontFamily = NotoSansArabicFontFamily,
                 fontSize = 13.sp, lineHeight = 21.sp, color = faInk()
             )
         }
@@ -145,8 +141,7 @@ internal fun FaOrderingChosen(chosen: List<String>, onRemove: (String) -> Unit) 
 
 @Composable
 internal fun FaOrderingRemaining(remaining: List<String>, onChoose: (String) -> Unit) {
-    Text(
-        "اختر الخطوة التالية:",
+    Text(sy.medpro.watani.data.tr("اختر الخطوة التالية:"),
         fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
         fontSize = 12.sp, color = faAccentText()
     )
@@ -164,13 +159,11 @@ internal fun FaOrderingVerdict(verdict: Boolean?, canCheck: Boolean, onCheck: ()
         )
     }
     when (verdict) {
-        true -> Text(
-            "ترتيب صحيح — أحسنت.",
+        true -> Text(sy.medpro.watani.data.tr("ترتيب صحيح — أحسنت."),
             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 13.sp, color = faGreenText()
         )
-        false -> Text(
-            "الترتيب غير صحيح — راجع الخطوات وحاول مجددًا.",
+        false -> Text(sy.medpro.watani.data.tr("الترتيب غير صحيح — راجع الخطوات وحاول مجددًا."),
             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 13.sp, color = faRedText()
         )

@@ -146,7 +146,7 @@ internal fun PdfDashboardEditSurface(
     val marginFrac by animateFloatAsState(
         targetValue = if (dashboardActive) 0.075f else 0f,
         animationSpec = tween(260),
-        label = "dashboardMargins"
+        label = sy.medpro.watani.data.tr("dashboardMargins")
     )
 
     BackHandler {
@@ -237,13 +237,13 @@ internal fun PdfDashboardEditSurface(
                 wasLandscape = land
             }
             .semantics {
-                contentDescription = "داشبورد تعديل الصفحة $PDF_DASHBOARD_MARKER"
+                contentDescription = sy.medpro.watani.data.tr("داشبورد تعديل الصفحة $PDF_DASHBOARD_MARKER")
             }
     ) {
         VerticalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize()
-                .semantics { contentDescription = "تقليب عمودي بين الصفحات" },
+                .semantics { contentDescription = sy.medpro.watani.data.tr("تقليب عمودي بين الصفحات") },
             beyondViewportPageCount = 1,
             // Hand flips vertically; writing/text-select own
             // the finger, zoomed hand pans. Buttons always flip.
@@ -307,13 +307,13 @@ internal fun PdfDashboardEditSurface(
         // Big side page buttons (1.2.93): page turning without
         // hunting the small top arrows.
         if (!fullscreen) DashSideNavButton(
-            label = "↑", description = "الصفحة السابقة عمودياً",
+            label = sy.medpro.watani.data.tr("↑"), description = "الصفحة السابقة عمودياً",
             enabled = page > 0,
             modifier = Modifier.align(Alignment.CenterStart)
                 .padding(start = 6.dp)
         ) { goToPage(page - 1) }
         if (!fullscreen) DashSideNavButton(
-            label = "↓", description = "الصفحة التالية عمودياً",
+            label = sy.medpro.watani.data.tr("↓"), description = "الصفحة التالية عمودياً",
             enabled = page < totalPages - 1,
             modifier = Modifier.align(Alignment.CenterEnd)
                 .padding(end = 6.dp)
@@ -328,38 +328,36 @@ internal fun PdfDashboardEditSurface(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "${page + 1} / $totalPages",
+                Text(sy.medpro.watani.data.tr("${page + 1} / $totalPages"),
                     Modifier.clip(RoundedCornerShape(50))
                         .background(MaroonPrimary.copy(alpha = 0.85f))
                         .border(1.dp, GoldAccent, RoundedCornerShape(50))
                         .padding(horizontal = 10.dp, vertical = 5.dp)
-                        .semantics { contentDescription = "رقم الصفحة بملء الشاشة" },
+                        .semantics { contentDescription = sy.medpro.watani.data.tr("رقم الصفحة بملء الشاشة") },
                     fontFamily = ThmanyahFontFamily, fontSize = 12.sp,
                     fontWeight = FontWeight.Bold, color = Color.White,
                     maxLines = 1
                 )
-                Text(
-                    "خروج من ملء الشاشة",
+                Text(sy.medpro.watani.data.tr("خروج من ملء الشاشة"),
                     Modifier.clip(RoundedCornerShape(50))
                         .background(MaroonPrimary.copy(alpha = 0.85f))
                         .border(1.dp, GoldAccent, RoundedCornerShape(50))
                         .clickable { fullscreen = false }
                         .padding(horizontal = 12.dp, vertical = 5.dp)
-                        .semantics { contentDescription = "خروج من ملء الشاشة" },
+                        .semantics { contentDescription = sy.medpro.watani.data.tr("خروج من ملء الشاشة") },
                     fontFamily = ThmanyahFontFamily, fontSize = 12.sp,
                     fontWeight = FontWeight.Bold, color = Color.White,
                     maxLines = 1
                 )
             }
             DashSideNavButton(
-                label = "↑", description = "الصفحة السابقة بملء الشاشة",
+                label = sy.medpro.watani.data.tr("↑"), description = "الصفحة السابقة بملء الشاشة",
                 enabled = page > 0,
                 modifier = Modifier.align(Alignment.CenterStart)
                     .padding(start = 6.dp)
             ) { goToPage(page - 1) }
             DashSideNavButton(
-                label = "↓", description = "الصفحة التالية بملء الشاشة",
+                label = sy.medpro.watani.data.tr("↓"), description = "الصفحة التالية بملء الشاشة",
                 enabled = page < totalPages - 1,
                 modifier = Modifier.align(Alignment.CenterEnd)
                     .padding(end = 6.dp)
@@ -547,13 +545,11 @@ private fun DashboardPage(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    "تعذّر رسم هذه الصفحة",
+                Text(sy.medpro.watani.data.tr("تعذّر رسم هذه الصفحة"),
                     fontFamily = ThmanyahFontFamily, fontSize = 16.sp,
                     fontWeight = FontWeight.Bold, color = MaroonPrimary
                 )
-                Text(
-                    "إعادة المحاولة",
+                Text(sy.medpro.watani.data.tr("إعادة المحاولة"),
                     Modifier.clip(RoundedCornerShape(50)).background(MaroonPrimary)
                         .clickable { onRetry() }
                         .padding(horizontal = 20.dp, vertical = 9.dp),
@@ -589,36 +585,32 @@ private fun DashTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            if (dashboardActive) "✓ إيقاف الداشبورد" else "رجوع",
+        Text(sy.medpro.watani.data.tr(if (dashboardActive) "✓ إيقاف الداشبورد" else "رجوع"),
             Modifier.clip(RoundedCornerShape(50)).background(MaroonPrimary)
                 .border(1.dp, GoldAccent, RoundedCornerShape(50))
                 .clickable { onDone() }
                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                .semantics { contentDescription = "إيقاف الداشبورد" },
+                .semantics { contentDescription = sy.medpro.watani.data.tr("إيقاف الداشبورد") },
             fontFamily = ThmanyahFontFamily, fontSize = 14.sp,
             fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1
         )
         // «داشبورد» lives in the small top bar (owner's order),
         // never as an element over the page face.
-        Text(
-            "داشبورد",
+        Text(sy.medpro.watani.data.tr("داشبورد"),
             Modifier.clip(RoundedCornerShape(50))
                 .background(GoldAccent)
                 .padding(horizontal = 10.dp, vertical = 4.dp)
-                .semantics { contentDescription = "داشبورد" },
+                .semantics { contentDescription = sy.medpro.watani.data.tr("داشبورد") },
             fontFamily = ThmanyahFontFamily, fontSize = 12.sp,
             fontWeight = FontWeight.Bold, color = MaroonPrimary,
             maxLines = 1
         )
         Column(Modifier.weight(1f)) {
-            Text(
-                title, fontFamily = ThmanyahFontFamily, fontSize = 15.sp,
+            Text(sy.medpro.watani.data.tr(title), fontFamily = ThmanyahFontFamily, fontSize = 15.sp,
                 fontWeight = FontWeight.Bold, color = MaroonPrimary, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
-            Text(
-                "صفحة ${page + 1} من $totalPages — " +
+            Text(sy.medpro.watani.data.tr("صفحة ${page + 1} من $totalPages — " +
                     (if (dashboardActive) {
                         "الداشبورد مفعّل: إصبع للكتابة وإصبعان للتحريك والتكبير"
                     } else {
@@ -628,7 +620,7 @@ private fun DashTopBar(
                         " — $scalePct٪"
                     } else {
                         ""
-                    },
+                    }),
                 fontFamily = ThmanyahFontFamily, fontSize = 11.sp,
                 color = MaroonPrimary.copy(alpha = 0.7f), maxLines = 1
             )
@@ -640,8 +632,7 @@ private fun DashTopBar(
 
 @Composable
 private fun DashNavButton(label: String, description: String, onClick: () -> Unit) {
-    Text(
-        label,
+    Text(sy.medpro.watani.data.tr(label),
         Modifier.size(38.dp).clip(CircleShape).background(Color.White)
             .border(1.dp, GoldAccent, CircleShape)
             .clickable { onClick() }
@@ -661,8 +652,7 @@ private fun DashSideNavButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Text(
-        label,
+    Text(sy.medpro.watani.data.tr(label),
         modifier.size(48.dp).clip(CircleShape)
             .background(
                 if (enabled) MaroonPrimary else MaroonPrimary.copy(alpha = 0.25f)
@@ -705,8 +695,7 @@ private fun DashReadingBar(
 
 @Composable
 private fun DashReadingButton(label: String, active: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
+    Text(sy.medpro.watani.data.tr(label),
         Modifier.clip(RoundedCornerShape(50))
             .background(if (active) GoldAccent else Color.Transparent)
             .clickable { onClick() }

@@ -78,7 +78,7 @@ private fun unitsOfCard(card: ToolFinalCardDto): List<FinalUnit> {
         val persons = card.persons.orEmpty()
         return persons.map { person ->
             FinalUnit(
-                label = "${card.label ?: ""} — ${person.who ?: ""}",
+                label = sy.medpro.watani.data.tr("${card.label ?: ")"} — ${person.who ?: ""}",
                 options = person.options.orEmpty(),
                 correctIndex = person.correctIndex ?: -1,
                 why = person.why ?: "",
@@ -114,8 +114,7 @@ fun FinalDecision(
     var selected by remember(units) { mutableStateOf<Int?>(null) }
     val allAnswered = opened >= units.size
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "القرار النهائي — أغلق الملف",
+        Text(text = sy.medpro.watani.data.tr("القرار النهائي — أغلق الملف"),
             color = theme.onDark,
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold
@@ -149,7 +148,7 @@ fun FinalDecision(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = "أغلق الملف", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(text = sy.medpro.watani.data.tr("أغلق الملف"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }
@@ -180,8 +179,7 @@ private fun FinalUnitEnvelope(
             .padding(14.dp)
     ) {
         Column {
-            Text(
-                text = if (state == EnvelopeState.DONE) "✓ ${unit.label}" else unit.label,
+            Text(text = sy.medpro.watani.data.tr(if (state == EnvelopeState.DONE) "✓ ${unit.label}" else unit.label),
                 color = if (state == EnvelopeState.OPEN) theme.paperText else theme.onDark,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
@@ -240,7 +238,7 @@ private fun FinalUnitOptions(
             onClick = onConfirm,
             colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
         ) {
-            Text(text = "تأكيد ومتابعة", color = Color.White)
+            Text(text = sy.medpro.watani.data.tr("تأكيد ومتابعة"), color = Color.White)
         }
     }
 }
@@ -268,11 +266,11 @@ fun RevealPanel(
     LaunchedEffect(Unit) { appeared = true }
     val scale by animateFloatAsState(
         targetValue = if (appeared) 1f else STAMP_START_SCALE,
-        label = "stamp"
+        label = sy.medpro.watani.data.tr("stamp")
     )
     val alpha by animateFloatAsState(
         targetValue = if (appeared) 1f else 0f,
-        label = "stampAlpha"
+        label = sy.medpro.watani.data.tr("stampAlpha")
     )
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -313,8 +311,7 @@ private fun RevealStampItem(theme: NewToolTheme, title: String, scale: Float, al
             .padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = title,
+        Text(text = sy.medpro.watani.data.tr(title),
             color = Color.White,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp
@@ -331,8 +328,7 @@ private fun RevealResultItem(
 ) {
     PaperCard(theme = theme) {
         Column {
-            Text(
-                text = "النتيجة الحقيقية",
+            Text(text = sy.medpro.watani.data.tr("النتيجة الحقيقية"),
                 color = theme.accent,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
@@ -364,16 +360,14 @@ private fun RevealScoreActionsItem(
     Column {
         DarkCard(theme = theme) {
             Column {
-                Text(
-                    text = "نقاطك: $pointsEarned من $maxPoints",
+                Text(text = sy.medpro.watani.data.tr("نقاطك: $pointsEarned من $maxPoints"),
                     color = theme.gold,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
                 if (mistakes > 0) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "$mistakes أخطاء سُجّلت في «أخطائي» للمراجعة",
+                    Text(text = sy.medpro.watani.data.tr("$mistakes أخطاء سُجّلت في «أخطائي» للمراجعة"),
                         color = theme.mutedOnDark,
                         fontSize = 12.sp
                     )
@@ -390,14 +384,14 @@ private fun RevealScoreActionsItem(
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = "قضية أخرى", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(text = sy.medpro.watani.data.tr("قضية أخرى"), color = Color.White, fontWeight = FontWeight.Bold)
             }
             Button(
                 onClick = onMistakes,
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.surfaceVariant)
             ) {
-                Text(text = "راجع أخطائي", color = theme.paperText, fontWeight = FontWeight.Bold)
+                Text(text = sy.medpro.watani.data.tr("راجع أخطائي"), color = theme.paperText, fontWeight = FontWeight.Bold)
             }
         }
     }

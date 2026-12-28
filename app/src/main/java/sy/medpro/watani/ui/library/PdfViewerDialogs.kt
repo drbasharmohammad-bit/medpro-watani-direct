@@ -67,7 +67,7 @@ internal fun PdfReaderScope.PdfOutlineDialog() {
         val outline = textIndex?.outline.orEmpty()
         AlertDialog(
             onDismissRequest = { showOutline = false },
-            title = { Text("فهرس الكتاب") },
+            title = { Text(sy.medpro.watani.data.tr("فهرس الكتاب")) },
             text = {
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(outline) { item ->
@@ -85,14 +85,14 @@ internal fun PdfReaderScope.PdfOutlineDialog() {
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(item.title, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                            Text("${item.page + 1}", fontSize = 12.sp, color = brandInk())
+                            Text(sy.medpro.watani.data.tr(item.title), fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            Text(sy.medpro.watani.data.tr("${item.page + 1}"), fontSize = 12.sp, color = brandInk())
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showOutline = false }) { Text("إغلاق") }
+                TextButton(onClick = { showOutline = false }) { Text(sy.medpro.watani.data.tr("إغلاق")) }
             }
         )
     }
@@ -110,10 +110,10 @@ internal fun PdfReaderScope.PdfTextHighlightsDialog() {
     if (showTextHighlights) {
         AlertDialog(
             onDismissRequest = { showTextHighlights = false },
-            title = { Text("المظللات النصية") },
+            title = { Text(sy.medpro.watani.data.tr("المظللات النصية")) },
             text = {
                 if (textHighlights.isEmpty()) {
-                    Text("لا توجد مظللات نصية بعد", fontSize = 13.sp)
+                    Text(sy.medpro.watani.data.tr("لا توجد مظللات نصية بعد"), fontSize = 13.sp)
                 } else {
                     LazyColumn(Modifier.heightIn(max = 420.dp)) {
                         items(textHighlights) { th ->
@@ -134,7 +134,7 @@ internal fun PdfReaderScope.PdfTextHighlightsDialog() {
                             ReaderHighlightExport.formatText(title, textHighlights),
                             "مشاركة المظللات"
                         )
-                    }) { Text("تصدير نص", maxLines = 1) }
+                    }) { Text(sy.medpro.watani.data.tr("تصدير نص"), maxLines = 1) }
                     TextButton(onClick = {
                         val json = ReaderHighlightExport.formatJson(
                             textHighlightAdapter, textHighlights
@@ -144,8 +144,8 @@ internal fun PdfReaderScope.PdfTextHighlightsDialog() {
                             json ?: ReaderHighlightExport.formatText(title, textHighlights),
                             "مشاركة المظللات"
                         )
-                    }) { Text("تصدير JSON", maxLines = 1) }
-                    TextButton(onClick = { showTextHighlights = false }) { Text("إغلاق", maxLines = 1) }
+                    }) { Text(sy.medpro.watani.data.tr("تصدير JSON"), maxLines = 1) }
+                    TextButton(onClick = { showTextHighlights = false }) { Text(sy.medpro.watani.data.tr("إغلاق"), maxLines = 1) }
                 }
             }
         )
@@ -175,10 +175,10 @@ internal fun PdfReaderScope.PdfRecentsDialog() {
     if (showRecents) {
         AlertDialog(
             onDismissRequest = { showRecents = false },
-            title = { Text("آخر الكتيّبات المفتوحة") },
+            title = { Text(sy.medpro.watani.data.tr("آخر الكتيّبات المفتوحة")) },
             text = {
                 if (recents.isEmpty()) {
-                    Text("لا توجد كتيّبات مفتوحة بعد", fontSize = 13.sp)
+                    Text(sy.medpro.watani.data.tr("لا توجد كتيّبات مفتوحة بعد"), fontSize = 13.sp)
                 } else {
                     LazyColumn(Modifier.heightIn(max = 420.dp)) {
                         items(recents) { recent ->
@@ -195,9 +195,8 @@ internal fun PdfReaderScope.PdfRecentsDialog() {
                                     }
                                     .padding(vertical = 8.dp)
                             ) {
-                                Text(recent.title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                Text(
-                                    "صفحة ${recent.page + 1} من ${recent.totalPages}",
+                                Text(sy.medpro.watani.data.tr(recent.title), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text(sy.medpro.watani.data.tr("صفحة ${recent.page + 1} من ${recent.totalPages}"),
                                     fontSize = 11.sp, color = brandInk()
                                 )
                             }
@@ -206,7 +205,7 @@ internal fun PdfReaderScope.PdfRecentsDialog() {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showRecents = false }) { Text("إغلاق") }
+                TextButton(onClick = { showRecents = false }) { Text(sy.medpro.watani.data.tr("إغلاق")) }
             }
         )
     }
@@ -219,7 +218,7 @@ internal fun PdfReaderScope.PdfGoToPageDialog() {
     if (showGoToPage) {
         AlertDialog(
             onDismissRequest = { showGoToPage = false },
-            title = { Text("اذهب إلى صفحة") },
+            title = { Text(sy.medpro.watani.data.tr("اذهب إلى صفحة")) },
             text = {
                 Column(
                     Modifier.imePadding().verticalScroll(rememberScrollState()),
@@ -230,7 +229,7 @@ internal fun PdfReaderScope.PdfGoToPageDialog() {
                         onValueChange = { goToPageText = it.filter { ch -> ch.isDigit() } },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
-                        placeholder = { Text("رقم الصفحة (1-$totalPages)") }
+                        placeholder = { Text(sy.medpro.watani.data.tr("رقم الصفحة (1-$totalPages)")) }
                     )
                     // The full remaining-pages line moved
                     // here from the bottom bar (1.2.38 diet):
@@ -243,8 +242,7 @@ internal fun PdfReaderScope.PdfGoToPageDialog() {
                         remainingPages in REMAINING_PAGES_PLURAL_MIN..REMAINING_PAGES_PLURAL_MAX -> "تبقّى $remainingPages صفحات"
                         else -> "تبقّى $remainingPages صفحة"
                     }
-                    Text(
-                        "أنت في الصفحة ${currentPage + 1} — $remainingText",
+                    Text(sy.medpro.watani.data.tr("أنت في الصفحة ${currentPage + 1} — $remainingText"),
                         fontSize = 11.5.sp, color = brandInk()
                     )
                 }
@@ -255,10 +253,10 @@ internal fun PdfReaderScope.PdfGoToPageDialog() {
                         scrollToPage(n - 1, animate = true)
                     }
                     showGoToPage = false
-                }) { Text("اذهب") }
+                }) { Text(sy.medpro.watani.data.tr("اذهب")) }
             },
             dismissButton = {
-                TextButton(onClick = { showGoToPage = false }) { Text("إلغاء") }
+                TextButton(onClick = { showGoToPage = false }) { Text(sy.medpro.watani.data.tr("إلغاء")) }
             }
         )
     }
@@ -284,15 +282,14 @@ internal fun PdfReaderScope.PdfSelectionMenuDialog() {
                 showSelectionMenu = false
                 pendingSelectionHighlight = null
             },
-            title = { Text("النص المحدد") },
+            title = { Text(sy.medpro.watani.data.tr("النص المحدد")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         th.text.take(HIGHLIGHT_SNIPPET_MAX_CHARS),
                         fontSize = 13.sp, maxLines = 3
                     )
-                    Text(
-                        "صفحة ${th.page + 1} • ${HighlightColor.label(th.color)}",
+                    Text(sy.medpro.watani.data.tr("صفحة ${th.page + 1} • ${HighlightColor.label(th.color)}"),
                         fontSize = 11.sp, color = brandInk()
                     )
                 }
@@ -304,7 +301,7 @@ internal fun PdfReaderScope.PdfSelectionMenuDialog() {
                 TextButton(onClick = {
                     showSelectionMenu = false
                     pendingSelectionHighlight = null
-                }) { Text("إغلاق") }
+                }) { Text(sy.medpro.watani.data.tr("إغلاق")) }
             }
         )
     }
@@ -336,7 +333,7 @@ internal fun PdfReaderScope.PdfFlashcardDialog() {
                 showFlashcardDialog = false
                 pendingFlashcardHighlight = null
             },
-            title = { Text("بطاقة FSRS") },
+            title = { Text(sy.medpro.watani.data.tr("بطاقة FSRS")) },
             text = {
                 PdfFlashcardDialogText(
                     th = th,
@@ -373,13 +370,13 @@ internal fun PdfReaderScope.PdfFlashcardDialog() {
                         pendingFlashcardHighlight = null
                     },
                     enabled = flashcardFront.isNotBlank() && back.isNotBlank()
-                ) { Text("حفظ البطاقة") }
+                ) { Text(sy.medpro.watani.data.tr("حفظ البطاقة")) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     showFlashcardDialog = false
                     pendingFlashcardHighlight = null
-                }) { Text("إلغاء") }
+                }) { Text(sy.medpro.watani.data.tr("إلغاء")) }
             }
         )
     }

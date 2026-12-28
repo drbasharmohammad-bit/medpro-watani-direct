@@ -73,8 +73,7 @@ fun RateCalcScreen(onBack: () -> Unit) {
                 .background(libScreenBackground()).padding(horizontal = 16.dp)
         ) {
             Spacer(Modifier.height(10.dp))
-            Text(
-                "احسب معدلك سنة بسنة، واعرف علامة الوطني التي تحتاجها والاختصاصات التي تفتحها لك.",
+            Text(sy.medpro.watani.data.tr("احسب معدلك سنة بسنة، واعرف علامة الوطني التي تحتاجها والاختصاصات التي تفتحها لك."),
                 fontSize = 13.5.sp, lineHeight = 20.sp,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -87,7 +86,7 @@ fun RateCalcScreen(onBack: () -> Unit) {
                     FilterChip(
                         selected = tab == index,
                         onClick = { tab = index },
-                        label = { Text(label, fontWeight = FontWeight.Bold) }
+                        label = { Text(sy.medpro.watani.data.tr(label), fontWeight = FontWeight.Bold) }
                     )
                 }
             }
@@ -187,7 +186,7 @@ internal fun RateNumberField(
         onValueChange = {
             onChange(if (args.numeric) sanitizeNumericInput(it) else it)
         },
-        label = { Text(args.label, fontSize = 13.sp) },
+        label = { Text(sy.medpro.watani.data.tr(args.label), fontSize = 13.sp) },
         suffix = { Text(args.maxHint, fontSize = 11.sp, color = libGoldText()) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(
@@ -221,7 +220,7 @@ private fun YearsTab(
                 )
             }
         }
-        Text(year.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = libAccentText())
+        Text(sy.medpro.watani.data.tr(year.title), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = libAccentText())
         if (yearIndex == 0) {
             RateHintCard(
                 "مواد النظري والعملي: تُجمع علامة المادة من 0.7 × النظري (من 100) + العملي (من 30) " +
@@ -250,12 +249,12 @@ private fun FiveAndNationalTab(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("معدلات السنوات الخمس", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = libAccentText())
+        Text(sy.medpro.watani.data.tr("معدلات السنوات الخمس"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = libAccentText())
         RateHintCard("تُملأ من حسابك في «معدل السنوات» إن وجد، ويمكنك كتابة أي معدل يدويًا هنا.")
         RateCalcLogic.YEARS.forEachIndexed { i, year ->
             RateNumberField(
                 RateFieldArgs(
-                    label = "معدل ${year.title}",
+                    label = sy.medpro.watani.data.tr("معدل ${year.title}"),
                     value = inputs["year_avg_$i"]
                         ?: yearAverages[i]?.let { fmtRate(it) } ?: "",
                     maxHint = "/100"
@@ -266,10 +265,10 @@ private fun FiveAndNationalTab(
             RateResultCard("معدل الخمس سنين", fmtRate(five))
         }
         Spacer(Modifier.height(4.dp))
-        Text("الوطني والمعدلان النهائيان", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = libAccentText())
+        Text(sy.medpro.watani.data.tr("الوطني والمعدلان النهائيان"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = libAccentText())
         RateNumberField(
             RateFieldArgs(
-                label = "علامتك في الامتحان الوطني",
+                label = sy.medpro.watani.data.tr("علامتك في الامتحان الوطني"),
                 value = inputs["national_mark"] ?: "",
                 maxHint = "/100"
             )
@@ -303,21 +302,21 @@ private fun RequiredMarkTab(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("كم تحتاج في الوطني؟", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = libAccentText())
+        Text(sy.medpro.watani.data.tr("كم تحتاج في الوطني؟"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = libAccentText())
         RateHintCard(
             "اختر معدل التفاضل الذي تطمح له، وسنحسب علامة الوطني اللازمة له: " +
                 "ضعف المعدل المرغوب ناقص معدل الخمس سنين."
         )
         RateNumberField(
             RateFieldArgs(
-                label = "معدل الخمس سنين",
+                label = sy.medpro.watani.data.tr("معدل الخمس سنين"),
                 value = inputs["five_avg"] ?: five?.let { fmtRate(it) } ?: "",
                 maxHint = "/100"
             )
         ) { saveRateInput(context, inputs, "five_avg", it) }
         RateNumberField(
             RateFieldArgs(
-                label = "معدل التفاضل الذي تريده",
+                label = sy.medpro.watani.data.tr("معدل التفاضل الذي تريده"),
                 value = inputs["desired_diff"] ?: "",
                 maxHint = "/100"
             )

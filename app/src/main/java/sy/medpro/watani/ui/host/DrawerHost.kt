@@ -142,8 +142,8 @@ internal fun BoxScope.DrawerHost(
         modifier = Modifier
             .zIndex(Z_INDEX_LAYER_PANEL)
             .align(Alignment.CenterStart),
-        enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
-        exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut()
+        enter = slideInHorizontally(initialOffsetX = { if (sy.medpro.watani.data.AppLanguage.isKurdish()) -it else it }) + fadeIn(),
+        exit = slideOutHorizontally(targetOffsetX = { if (sy.medpro.watani.data.AppLanguage.isKurdish()) -it else it }) + fadeOut()
     ) {
         Box(
             modifier = Modifier
@@ -204,7 +204,7 @@ private fun DrawerLogo(context: Context) {
     if (drawerLogoBitmap != null) {
         Image(
             bitmap = drawerLogoBitmap,
-            contentDescription = "شعار Med Pro",
+            contentDescription = sy.medpro.watani.data.tr("شعار Med Pro"),
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(10.dp))
@@ -244,14 +244,13 @@ private fun DrawerDownloadAllButton(
                 tint = Color.White
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                when {
+            Text(sy.medpro.watani.data.tr(when {
                     downloadAll.running && downloadAll.total > 0 ->
                         "تحميل الكل ${downloadAll.done}/${downloadAll.total} — إيقاف مؤقت"
                     downloadAll.running -> "جارٍ تجهيز التحميل… — إيقاف مؤقت"
                     downloadAll.paused -> "استئناف تحميل الكل ${downloadAll.done}/${downloadAll.total}"
                     else -> "تحميل كل ملفات الدورات"
-                },
+                }),
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.5.sp,
                 color = Color.White
@@ -296,8 +295,7 @@ private fun DrawerSheetHeader(context: Context) {
         DrawerLogo(context)
         Spacer(modifier = Modifier.width(12.dp))
         Column {
-            Text(
-                "Med Pro",
+            Text(sy.medpro.watani.data.tr("Med Pro"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = Color.White
@@ -363,10 +361,10 @@ private fun ColumnScope.DrawerSheetList(
         value = drawerQuery,
         onValueChange = { drawerQuery = it },
         singleLine = true,
-        placeholder = { Text("ابحث في الأقسام…", fontSize = 13.sp) },
+        placeholder = { Text(sy.medpro.watani.data.tr("ابحث في الأقسام…"), fontSize = 13.sp) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = brandInk()) },
         trailingIcon = if (drawerQuery.isNotEmpty()) {
-            { IconButton(onClick = { drawerQuery = "" }) { Icon(Icons.Default.Close, contentDescription = "مسح البحث") } }
+            { IconButton(onClick = { drawerQuery = "" }) { Icon(Icons.Default.Close, contentDescription = sy.medpro.watani.data.tr("مسح البحث")) } }
         } else null,
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
@@ -395,8 +393,7 @@ private fun ColumnScope.DrawerSheetItems(
                     .filter { it.contains(query.trim()) }
                 if (matches.isEmpty()) {
                     item {
-                        Text(
-                            "لا توجد وجهة مطابقة لبحثك",
+                        Text(sy.medpro.watani.data.tr("لا توجد وجهة مطابقة لبحثك"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.sp,
                             modifier = Modifier.padding(12.dp)
@@ -434,7 +431,7 @@ private fun DrawerGroupHeader(
 ) {
             val chevronRotation by animateFloatAsState(
                 targetValue = if (expanded) 180f else 0f,
-                label = "drawerGroupChevron"
+                label = sy.medpro.watani.data.tr("drawerGroupChevron")
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -446,15 +443,13 @@ private fun DrawerGroupHeader(
                     }
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
-                Text(
-                    title,
+                Text(sy.medpro.watani.data.tr(title),
                     color = GoldAccent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.5.sp
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    "($count)",
+                Text(sy.medpro.watani.data.tr("($count)"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp
                 )
@@ -587,7 +582,7 @@ private fun DrawerDestinationItem(
                 Icon(icon, contentDescription = null, tint = brandInk())
             }
         },
-        label = { Text(title, fontWeight = FontWeight.Medium, fontSize = 13.sp) },
+        label = { Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Medium, fontSize = 13.sp) },
         selected = false,
         badge = DrawerItemBadge(title, themeMode, girlMode, onDrawerAction),
         onClick = { onDrawerAction(title) }

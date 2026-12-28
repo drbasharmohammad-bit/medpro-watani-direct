@@ -101,8 +101,7 @@ private fun IcuDrugPickerCard(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "اختر الدواء الوعائي الفعال (Vasopressor / Inotrope):",
+                Text(text = sy.medpro.watani.data.tr("اختر الدواء الوعائي الفعال (Vasopressor / Inotrope):"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                     color = brandInk()
@@ -129,10 +128,9 @@ private fun IcuDrugPickerCard(
                                     drug.nameAr, fontWeight = FontWeight.Bold, fontSize = 13.sp,
                                     color = if (isSelected) brandInk() else MaterialTheme.colorScheme.onSurface
                                 )
-                                Text(
-                                    text = "التمديد القياسي: ${drug.standardDilutionMg.toInt()} mg في " +
+                                Text(text = sy.medpro.watani.data.tr("التمديد القياسي: ${drug.standardDilutionMg.toInt()} mg في " +
                                             "${drug.standardVolumeMl.toInt()} mL " +
-                                            "(${concentrationMcgPerMl.toInt()} mcg/mL)",
+                                            "(${concentrationMcgPerMl.toInt()} mcg/mL)"),
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                                 )
@@ -164,8 +162,8 @@ private fun IcuWeightDoseCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("وزن المريض:", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text("${weightKg.toInt()} كغ", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+                    Text(sy.medpro.watani.data.tr("وزن المريض:"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(sy.medpro.watani.data.tr("${weightKg.toInt()} كغ"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
                 }
                 Slider(
                     value = weightKg,
@@ -180,7 +178,7 @@ private fun IcuWeightDoseCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("الجرعة المطلوبة (mcg/kg/min):", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(sy.medpro.watani.data.tr("الجرعة المطلوبة (mcg/kg/min):"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text(
                         text = String.format(Locale.US, "%.2f mcg/kg/min", doseMcgKgMin),
                         fontWeight = FontWeight.Bold,
@@ -211,7 +209,7 @@ private fun IcuInfusionResultCard(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
-                Text("نتيجة سرعة مضخة التسريب الوريدي الفورية", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(sy.medpro.watani.data.tr("نتيجة سرعة مضخة التسريب الوريدي الفورية"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -225,8 +223,7 @@ private fun IcuInfusionResultCard(
                             fontWeight = FontWeight.Bold,
                             fontSize = 26.sp
                         )
-                        Text(
-                            text = "أو ${microDropsPerMin.toInt()} قطرة/دقيقة (بجهاز الميكرودريب 60 gtt/mL)",
+                        Text(text = sy.medpro.watani.data.tr("أو ${microDropsPerMin.toInt()} قطرة/دقيقة (بجهاز الميكرودريب 60 gtt/mL)"),
                             color = Color.White.copy(alpha = WHITE_OVERLAY_ALPHA),
                             fontSize = 12.sp
                         )
@@ -247,11 +244,11 @@ private fun IcuInfusionResultCard(
                 Spacer(modifier = Modifier.height(10.dp))
                 HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("• الطيف المستقبلات: ${selectedDrug.receptorProfile}", color = Color.White, fontSize = 12.sp)
+                Text(sy.medpro.watani.data.tr("• الطيف المستقبلات: ${selectedDrug.receptorProfile}"), color = Color.White, fontSize = 12.sp)
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("• الاستطباب الأول: ${selectedDrug.firstLineIndicationAr}", color = Color.White, fontSize = 12.sp)
+                Text(sy.medpro.watani.data.tr("• الاستطباب الأول: ${selectedDrug.firstLineIndicationAr}"), color = Color.White, fontSize = 12.sp)
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("• تنبيه سريري: ${selectedDrug.clinicalWarningAr}", color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(sy.medpro.watani.data.tr("• تنبيه سريري: ${selectedDrug.clinicalWarningAr}"), color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
         }
 }

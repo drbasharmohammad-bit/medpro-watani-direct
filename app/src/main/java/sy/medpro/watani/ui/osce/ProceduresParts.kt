@@ -79,7 +79,7 @@ internal fun ProceduresLoadingState() {
     ) {
         CircularProgressIndicator(color = brandInk())
         Spacer(modifier = Modifier.height(12.dp))
-        Text("جاري تحميل الإجراءات...", fontWeight = FontWeight.Bold, color = brandInk())
+        Text(sy.medpro.watani.data.tr("جاري تحميل الإجراءات..."), fontWeight = FontWeight.Bold, color = brandInk())
     }
 }
 
@@ -92,7 +92,7 @@ internal fun ProceduresErrorState(errorMessage: String?, onRetry: () -> Unit) {
     ) {
         Icon(Icons.Default.PendingActions, contentDescription = null, tint = goldInk(), modifier = Modifier.size(56.dp))
         Spacer(modifier = Modifier.height(14.dp))
-        Text("تعذر تحميل الإجراءات", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
+        Text(sy.medpro.watani.data.tr("تعذر تحميل الإجراءات"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = brandInk())
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = errorMessage ?: "حدث خطأ أثناء تحميل الإجراءات. يرجى إعادة المحاولة.",
@@ -107,7 +107,7 @@ internal fun ProceduresErrorState(errorMessage: String?, onRetry: () -> Unit) {
         ) {
             Icon(Icons.Default.Refresh, contentDescription = null)
             Spacer(modifier = Modifier.width(6.dp))
-            Text("إعادة المحاولة", fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("إعادة المحاولة"), fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -120,10 +120,9 @@ internal fun ProceduresListHeader() {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("الإجراءات العملية بقوائم فحص موثّقة المصدر", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(sy.medpro.watani.data.tr("الإجراءات العملية بقوائم فحص موثّقة المصدر"), color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                "اقرأ قائمة الفحص لكل إجراء ثم تدرّب على ترتيب خطواته بنفسك — الخطوات الحرجة لسلامة المريض مُعلَّمة، وإخطاؤها يظهر لك صراحة.",
+            Text(sy.medpro.watani.data.tr("اقرأ قائمة الفحص لكل إجراء ثم تدرّب على ترتيب خطواته بنفسك — الخطوات الحرجة لسلامة المريض مُعلَّمة، وإخطاؤها يظهر لك صراحة."),
                 color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp
             )
         }
@@ -149,8 +148,7 @@ internal fun ProcedureListRow(proc: ProcedureDto, best: Int, onOpen: () -> Unit)
             Column(modifier = Modifier.weight(1f)) {
                 Text(proc.ar ?: "", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    "${proc.steps?.size ?: 0} خطوة" + if (best >= 0) " • أفضل ترتيب: $best%" else "",
+                Text(sy.medpro.watani.data.tr("${proc.steps?.size ?: 0} خطوة" + if (best >= 0) " • أفضل ترتيب: $best%" else ""),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )

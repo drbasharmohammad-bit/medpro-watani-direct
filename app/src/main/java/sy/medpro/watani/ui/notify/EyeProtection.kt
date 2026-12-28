@@ -245,15 +245,13 @@ internal fun EyeProtectionBreakOverlay(state: EyeProtectionState) {
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(24.dp)
         ) {
-            Text(
-                text = "راحة للعينين",
+            Text(text = sy.medpro.watani.data.tr("راحة للعينين"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 24.sp,
                 color = brandInk()
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "توقف وانظر إلى شيء بعيد (نحو 20 قدمًا) لمدة 20 ثانية",
+            Text(text = sy.medpro.watani.data.tr("توقف وانظر إلى شيء بعيد (نحو 20 قدمًا) لمدة 20 ثانية"),
                 fontSize = 16.sp,
                 lineHeight = 35.sp,
                 textAlign = TextAlign.Center,
@@ -262,14 +260,13 @@ internal fun EyeProtectionBreakOverlay(state: EyeProtectionState) {
             Spacer(modifier = Modifier.height(24.dp))
             EyeBreakCountdownText(state)
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "ثانية ثم تعود إلى دراستك",
+            Text(text = sy.medpro.watani.data.tr("ثانية ثم تعود إلى دراستك"),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
             Spacer(modifier = Modifier.height(16.dp))
             TextButton(onClick = { state.dismissBreak() }) {
-                Text("متابعة الدراسة الآن", fontSize = 15.sp, color = brandInk())
+                Text(sy.medpro.watani.data.tr("متابعة الدراسة الآن"), fontSize = 15.sp, color = brandInk())
             }
         }
     }
@@ -283,8 +280,7 @@ internal fun EyeProtectionBreakOverlay(state: EyeProtectionState) {
  */
 @Composable
 private fun EyeBreakCountdownText(state: EyeProtectionState) {
-    Text(
-        text = "${state.secondsLeft}",
+    Text(text = sy.medpro.watani.data.tr("${state.secondsLeft}"),
         fontWeight = FontWeight.Bold,
         fontSize = 64.sp,
         color = brandInk()

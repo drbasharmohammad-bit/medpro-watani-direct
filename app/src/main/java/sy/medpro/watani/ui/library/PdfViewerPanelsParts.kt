@@ -87,11 +87,10 @@ internal fun BoxScope.PdfHighlightSidePanel(scope: PdfReaderScope, hint: String)
             Text(hint, color = Color.White, fontSize = 12.sp)
             PdfHighlightColorPicker()
             TextButton(onClick = { showTextHighlights = true }) {
-                Text("المظللات (${textHighlights.size})", color = Color.White, fontSize = 12.sp)
+                Text(sy.medpro.watani.data.tr("المظللات (${textHighlights.size})"), color = Color.White, fontSize = 12.sp)
             }
             TextButton(onClick = { undoLastTextHighlight() }) {
-                Text(
-                    "تراجع",
+                Text(sy.medpro.watani.data.tr("تراجع"),
                     color = Color.White.copy(
                         alpha = if (textHighlights.any { it.page == currentPage }) 1f else 0.4f
                     ),
@@ -99,7 +98,7 @@ internal fun BoxScope.PdfHighlightSidePanel(scope: PdfReaderScope, hint: String)
                 )
             }
             TextButton(onClick = { exitTextHighlightMode() }) {
-                Text("إنهاء ✓", color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(sy.medpro.watani.data.tr("إنهاء ✓"), color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -133,11 +132,10 @@ internal fun BoxScope.PdfHighlightTopRow(scope: PdfReaderScope, hint: String) {
                 PdfHighlightColorPicker()
             }
             TextButton(onClick = { showTextHighlights = true }) {
-                Text("المظللات (${textHighlights.size})", color = Color.White, fontSize = 12.sp)
+                Text(sy.medpro.watani.data.tr("المظللات (${textHighlights.size})"), color = Color.White, fontSize = 12.sp)
             }
             TextButton(onClick = { undoLastTextHighlight() }) {
-                Text(
-                    "تراجع",
+                Text(sy.medpro.watani.data.tr("تراجع"),
                     color = Color.White.copy(
                         alpha = if (textHighlights.any { it.page == currentPage }) 1f else 0.4f
                     ),
@@ -145,7 +143,7 @@ internal fun BoxScope.PdfHighlightTopRow(scope: PdfReaderScope, hint: String) {
                 )
             }
             TextButton(onClick = { exitTextHighlightMode() }) {
-                Text("إنهاء ✓", color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(sy.medpro.watani.data.tr("إنهاء ✓"), color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -184,13 +182,12 @@ internal fun PdfReaderScope.PdfHighlightColorPicker() {
                     contentAlignment = Alignment.Center
                 ) {
                     if (selected) {
-                        Text(
-                            "✓", color = Color.Black, fontSize = 12.sp,
+                        Text(sy.medpro.watani.data.tr("✓"), color = Color.Black, fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
                 }
-                Text(label, color = Color.White, fontSize = 9.sp)
+                Text(sy.medpro.watani.data.tr(label), color = Color.White, fontSize = 9.sp)
             }
         }
     }

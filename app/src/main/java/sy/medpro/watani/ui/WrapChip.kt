@@ -54,8 +54,7 @@ fun WrapChip(
             .padding(horizontal = 18.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
+        Text(text = sy.medpro.watani.data.tr(label),
             maxLines = 1,
             softWrap = false,
             fontSize = 14.sp,

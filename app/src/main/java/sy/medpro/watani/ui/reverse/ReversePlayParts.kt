@@ -53,10 +53,10 @@ internal fun BuildMissedCard(missedDiscriminating: List<ReverseFeatureDto>) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Warning, contentDescription = null, tint = brandInk())
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("فجوات حاسمة — سمات مميِّزة فاتتك", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(sy.medpro.watani.data.tr("فجوات حاسمة — سمات مميِّزة فاتتك"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
             missedDiscriminating.forEach { feature ->
-                Text("• ${feature.text ?: ""}", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(sy.medpro.watani.data.tr("• ${feature.text ?: ""}"), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 feature.why?.let { Text(it, fontSize = 13.sp) }
             }
         }
@@ -81,16 +81,16 @@ internal fun IntruderFeatureStatus(feature: ReverseFeatureDto, isCorrectIndex: B
 internal fun CompletePresentedCard(round: ReverseRoundDto, finished: Boolean) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("السمات المعروضة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("السمات المعروضة"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             round.presentedFeatures.orEmpty().forEach { presented ->
-                Text("• ${presented.text ?: ""}", fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr("• ${presented.text ?: ""}"), fontSize = 14.sp)
                 if (finished) {
                     presented.why?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)) }
                 }
             }
             round.missingSlot?.let {
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("المحور الناقص: $it", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = brandInk())
+                Text(sy.medpro.watani.data.tr("المحور الناقص: $it"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = brandInk())
             }
         }
     }
@@ -104,7 +104,7 @@ internal fun CompleteOptionStatus(option: ReverseOptionDto) {
         ReverseVerdicts.TRUE_WEAK -> "صحيحة لكن غير حاسمة (+2)"
         else -> "سمة الشبيه (0)"
     }
-    Text(verdictLabel, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
+    Text(sy.medpro.watani.data.tr(verdictLabel), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk())
     option.why?.let {
         Spacer(modifier = Modifier.height(4.dp))
         Text(it, fontSize = 13.sp)

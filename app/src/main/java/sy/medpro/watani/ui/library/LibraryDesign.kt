@@ -140,8 +140,7 @@ fun LibChip(text: String, pdfStyle: Boolean, modifier: Modifier = Modifier) {
             .background(if (pdfStyle) libGoldTint() else libPlayTint())
             .padding(horizontal = 11.dp, vertical = 4.dp)
     ) {
-        Text(
-            text,
+        Text(sy.medpro.watani.data.tr(text),
             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 11.5.sp,
             color = if (pdfStyle) libGoldText() else sy.medpro.watani.ui.theme.brandInk()
@@ -207,7 +206,7 @@ fun LibAppLogo(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {
-            Image(bitmap = bitmap, contentDescription = "شعار Med Pro", modifier = Modifier.size(46.dp))
+            Image(bitmap = bitmap, contentDescription = sy.medpro.watani.data.tr("شعار Med Pro"), modifier = Modifier.size(46.dp))
         }
     }
 }
@@ -238,8 +237,7 @@ fun LibPrimaryButton(
             .then(if (enabled) Modifier.clickable { onClick() } else Modifier),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text, fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
+        Text(sy.medpro.watani.data.tr(text), fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
             color = if (sy.medpro.watani.ui.theme.wataniGirlTheme()) {
                 sy.medpro.watani.ui.theme.GirlIvory
@@ -265,8 +263,7 @@ fun LibGhostButton(text: String, modifier: Modifier = Modifier, onClick: () -> U
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text, fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
+        Text(sy.medpro.watani.data.tr(text), fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 15.sp, color = libAccentText()
         )
     }

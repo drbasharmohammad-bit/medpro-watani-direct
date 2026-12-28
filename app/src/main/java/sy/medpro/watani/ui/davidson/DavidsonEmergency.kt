@@ -245,8 +245,7 @@ internal fun DavEmergencyColumn(
             DavBackButton(onClick = model.onBack, dark = true)
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(
-                    strings.emergencyModeLabel,
+                Text(sy.medpro.watani.data.tr(strings.emergencyModeLabel),
                     color = GoldAccent,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold
@@ -312,8 +311,7 @@ private fun DavEmergencyBody(
                 .padding(18.dp)
         ) {
             Column {
-                Text(
-                    strings.currentDrillLabel,
+                Text(sy.medpro.watani.data.tr(strings.currentDrillLabel),
                     color = GoldAccent,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold
@@ -384,7 +382,7 @@ private fun DavAnswerBlock(item: DavidsonLayerItemDto, strings: DavStrings, onAs
                 .padding(14.dp)
         ) {
             Column {
-                Text(strings.answerLabel, fontWeight = FontWeight.Bold, color = deepInk(), fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr(strings.answerLabel), fontWeight = FontWeight.Bold, color = deepInk(), fontSize = 14.sp)
                 Spacer(Modifier.height(6.dp))
                 Text(item.text.orEmpty(), color = davInk(), fontSize = 14.5.sp, lineHeight = 22.sp)
             }
@@ -436,8 +434,7 @@ private fun DavEmergencyStats(strings: DavStrings, state: DavDrillState, total: 
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(value, color = TextOnDark, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    label,
+                Text(sy.medpro.watani.data.tr(label),
                     color = Color.White.copy(alpha = ALPHA_TEXT),
                     fontSize = 11.sp,
                     maxLines = 1,

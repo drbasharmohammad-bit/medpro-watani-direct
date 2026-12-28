@@ -67,7 +67,7 @@ class StudyAlarmActivity : ComponentActivity() {
         val goalLine = computeGoalLine()
         setContent {
             WataniTheme(darkTheme = false) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                CompositionLocalProvider(LocalLayoutDirection provides sy.medpro.watani.data.AppLanguage.layoutDirection()) {
                     StudyAlarmContent(
                         goalLine = goalLine,
                         onStart = { startStudy() },
@@ -103,8 +103,7 @@ class StudyAlarmActivity : ComponentActivity() {
                 modifier = Modifier.size(72.dp)
             )
             Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                "حان وقت الدراسة",
+            Text(sy.medpro.watani.data.tr("حان وقت الدراسة"),
                 color = Color.White,
                 fontSize = 28.sp, lineHeight = 42.sp,
                 fontWeight = FontWeight.Bold,
@@ -127,7 +126,7 @@ class StudyAlarmActivity : ComponentActivity() {
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().height(56.dp)
             ) {
-                Text("ابدأ الدراسة الآن", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(sy.medpro.watani.data.tr("ابدأ الدراسة الآن"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
             }
             Spacer(modifier = Modifier.height(12.dp))
             OutlinedButton(
@@ -135,11 +134,11 @@ class StudyAlarmActivity : ComponentActivity() {
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
-                Text("تأجيل ١٠ دقائق", color = Color.White, fontSize = 15.sp)
+                Text(sy.medpro.watani.data.tr("تأجيل ١٠ دقائق"), color = Color.White, fontSize = 15.sp)
             }
             Spacer(modifier = Modifier.height(8.dp))
             TextButton(onClick = onDismiss) {
-                Text("إغلاق", color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr("إغلاق"), color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp)
             }
         }
     }

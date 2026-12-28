@@ -63,16 +63,16 @@ internal fun ReferralFetchEffect(
 internal fun ReferralClaimDialog(state: ReferralDialogState, actions: ReferralDialogActions) {
 AlertDialog(
     onDismissRequest = actions.onDismiss,
-    title = { Text("عندك رمز إحالة؟", fontWeight = FontWeight.Bold) },
+    title = { Text(sy.medpro.watani.data.tr("عندك رمز إحالة؟"), fontWeight = FontWeight.Bold) },
     text = {
         Column {
-            Text("إذا دعاك صديق إلى Med Pro، أدخل رمز الإحالة الخاص به — يُحتسب له عندما تُفعّل حسابك.")
+            Text(sy.medpro.watani.data.tr("إذا دعاك صديق إلى Med Pro، أدخل رمز الإحالة الخاص به — يُحتسب له عندما تُفعّل حسابك."))
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 value = state.text,
                 onValueChange = actions.onTextChange,
                 singleLine = true,
-                label = { Text("رمز الإحالة") },
+                label = { Text(sy.medpro.watani.data.tr("رمز الإحالة")) },
                 modifier = Modifier.fillMaxWidth()
             )
             state.error?.let { err ->
@@ -85,10 +85,10 @@ AlertDialog(
         TextButton(
             enabled = state.text.isNotBlank() && !state.busy,
             onClick = actions.onConfirm
-) { Text(if (state.busy) "جارٍ التسجيل…" else "تسجيل الرمز") }
+) { Text(sy.medpro.watani.data.tr(if (state.busy) "جارٍ التسجيل…" else "تسجيل الرمز")) }
     },
     dismissButton = {
-        TextButton(onClick = actions.onLater) { Text("لاحقًا") }
+        TextButton(onClick = actions.onLater) { Text(sy.medpro.watani.data.tr("لاحقًا")) }
     }
 )
 }

@@ -72,8 +72,7 @@ internal fun ExamQuestionNavRow(state: ExamSessionState) {
                     .clickable { state.currentIndex = idx }
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "${idx + 1}",
+                    Text(text = sy.medpro.watani.data.tr("${idx + 1}"),
                         fontWeight = FontWeight.Bold,
                         color = if (isCurrent || isFlag) Color.White else MaterialTheme.colorScheme.onSurface
                     )
@@ -120,7 +119,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.ExamQuestionCard(sta
                     if (isFlagged) state.flaggedQuestions - state.currentIndex
                     else state.flaggedQuestions + state.currentIndex
             },
-            label = { Text(if (isFlagged) "مُعلّم للمراجعة ★" else "تعليم السؤال", fontSize = 11.sp) }
+            label = { Text(sy.medpro.watani.data.tr(if (isFlagged) "مُعلّم للمراجعة ★" else "تعليم السؤال"), fontSize = 11.sp) }
         )
     }
     Spacer(modifier = Modifier.height(8.dp))
@@ -190,7 +189,7 @@ internal fun ExamNavButtons(state: ExamSessionState) {
             enabled = state.currentIndex > 0,
             modifier = Modifier.weight(1f)
         ) {
-            Text("السؤال السابق")
+            Text(sy.medpro.watani.data.tr("السؤال السابق"))
         }
         if (state.currentIndex < state.activeQuestions.lastIndex) {
             Button(shape = MaterialTheme.shapes.medium,
@@ -198,7 +197,7 @@ internal fun ExamNavButtons(state: ExamSessionState) {
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 modifier = Modifier.weight(1f)
             ) {
-                Text("السؤال التالي")
+                Text(sy.medpro.watani.data.tr("السؤال التالي"))
             }
         } else {
             Button(shape = MaterialTheme.shapes.medium,
@@ -206,7 +205,7 @@ internal fun ExamNavButtons(state: ExamSessionState) {
                 colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
                 modifier = Modifier.weight(1f)
             ) {
-                Text("إنهاء والتصحيح")
+                Text(sy.medpro.watani.data.tr("إنهاء والتصحيح"))
             }
         }
     }

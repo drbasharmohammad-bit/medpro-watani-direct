@@ -138,8 +138,7 @@ internal fun FaHomeHero(totalDone: Int, totalUnits: Int, dueToday: Int, linkCoun
             .background(FaColors.MaroonBrush)
             .padding(horizontal = 18.dp, vertical = 16.dp)
     ) {
-        Text(
-            "قسم التعلّم التفاعلي",
+        Text(sy.medpro.watani.data.tr("قسم التعلّم التفاعلي"),
             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 11.5.sp, color = FaColors.Gold
         )
@@ -147,20 +146,17 @@ internal fun FaHomeHero(totalDone: Int, totalUnits: Int, dueToday: Int, linkCoun
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             verticalAlignment = Alignment.Bottom
         ) {
-            Text(
-                "First Aid",
+            Text(sy.medpro.watani.data.tr("First Aid"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
                 fontSize = 27.sp, lineHeight = 40.sp, color = FaHeroCream
             )
-            Text(
-                " - Med Pro",
+            Text(sy.medpro.watani.data.tr(" - Med Pro"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.SemiBold,
                 fontSize = 13.5.sp, color = FaColors.GoldSoft,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
         }
-        Text(
-            "كورس First Aid بمسارين مترابطين — أساسيات Step 1 وتطبيق Step 2، بترتيب الكتابين وطبقة تكامل بينهما.",
+        Text(sy.medpro.watani.data.tr("كورس First Aid بمسارين مترابطين — أساسيات Step 1 وتطبيق Step 2، بترتيب الكتابين وطبقة تكامل بينهما."),
             fontFamily = NotoSansArabicFontFamily,
             fontSize = 12.sp, lineHeight = 19.sp, color = FaColors.HeroTextSoft,
             modifier = Modifier.padding(top = 4.dp)
@@ -209,8 +205,7 @@ internal fun FaHomeStartCard(sub: String, title: String, onClick: () -> Unit) {
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 11.3.sp, color = faMuted()
                 )
-                Text(
-                    title,
+                Text(sy.medpro.watani.data.tr(title),
                     fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                     fontSize = 13.5.sp, color = faHeading()
                 )
@@ -239,15 +234,13 @@ internal fun FaIntegrationStrip(integration: FirstAidIntegrationDto, linkCount: 
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                "طبقة التكامل بين الكتابين",
+            Text(sy.medpro.watani.data.tr("طبقة التكامل بين الكتابين"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 13.5.sp, color = faGoldDeepText()
             )
-            Text(
-                "$linkCount رابط مواضيع موثّقًا + " +
+            Text(sy.medpro.watani.data.tr("$linkCount رابط مواضيع موثّقًا + " +
                     "${integration.integrationSessions?.step1.orEmpty().size} جلسة Step 1 و" +
-                    "${integration.integrationSessions?.step2.orEmpty().size} جلسات Step 2 — جلسات التكامل للمفعّلين بالكود.",
+                    "${integration.integrationSessions?.step2.orEmpty().size} جلسات Step 2 — جلسات التكامل للمفعّلين بالكود."),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 11.3.sp, lineHeight = 18.sp,
                 color = if (sy.medpro.watani.ui.theme.wataniDarkTheme()) faGoldDeepText() else sy.medpro.watani.ui.theme.FaHeroGoldText
@@ -268,13 +261,11 @@ internal fun FaDueEntryCard(dueToday: Int, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "مراجعة البطاقات المستحقة",
+                Text(sy.medpro.watani.data.tr("مراجعة البطاقات المستحقة"),
                     fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                     fontSize = 13.5.sp, color = faHeading()
                 )
-                Text(
-                    "$dueToday بطاقة مستحقة اليوم على سلّم تكرار الكورس",
+                Text(sy.medpro.watani.data.tr("$dueToday بطاقة مستحقة اليوم على سلّم تكرار الكورس"),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 11.3.sp, color = faMuted()
                 )
@@ -290,14 +281,12 @@ internal fun FaDueEntryCard(dueToday: Int, onClick: () -> Unit) {
 internal fun FaStep1BankEntryCard(index: Step1BankIndexDto, onClick: () -> Unit) {
     FaCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
-            Text(
-                "بنك الأسئلة الأصلي — Step 1",
+            Text(sy.medpro.watani.data.tr("بنك الأسئلة الأصلي — Step 1"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 14.5.sp, color = faHeading()
             )
-            Text(
-                "${index.total ?: 0} سؤالًا بالعربية والإنجليزية — تدريب مرتبط بوحدات " +
-                    "مسار Step 1 وبنوك مستقلة حسب المواد، بإحصائيات المجاوبين وصور الشرح",
+            Text(sy.medpro.watani.data.tr("${index.total ?: 0} سؤالًا بالعربية والإنجليزية — تدريب مرتبط بوحدات " +
+                    "مسار Step 1 وبنوك مستقلة حسب المواد، بإحصائيات المجاوبين وصور الشرح"),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 11.8.sp, lineHeight = 18.sp, color = faMuted()
             )
@@ -311,14 +300,12 @@ internal fun FaStep1BankEntryCard(index: Step1BankIndexDto, onClick: () -> Unit)
 internal fun FaPrintedBanksEntryCard(banks: FirstAidBanksDto, onClick: () -> Unit) {
     FaCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
-            Text(
-                "بنوك الكتاب المطبوعة — Step 2",
+            Text(sy.medpro.watani.data.tr("بنوك الكتاب المطبوعة — Step 2"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 14.5.sp, color = faHeading()
             )
-            Text(
-                "${banks.count ?: BANK_TOTAL_FALLBACK_COUNT} سؤالًا كما هي مطبوعة في خمسة اختبارات (${banks.keyed ?: KEYED_FALLBACK_COUNT} " +
-                    "بمفتاح مطبوع، ${banks.unkeyed ?: UNKEYED_FALLBACK_COUNT} بلا مفتاح تُعرض بلا تصحيح آلي)",
+            Text(sy.medpro.watani.data.tr("${banks.count ?: BANK_TOTAL_FALLBACK_COUNT} سؤالًا كما هي مطبوعة في خمسة اختبارات (${banks.keyed ?: KEYED_FALLBACK_COUNT} " +
+                    "بمفتاح مطبوع، ${banks.unkeyed ?: UNKEYED_FALLBACK_COUNT} بلا مفتاح تُعرض بلا تصحيح آلي)"),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 11.8.sp, lineHeight = 18.sp, color = faMuted()
             )
@@ -337,8 +324,7 @@ internal fun LazyListScope.faBookletCatalogItems(
         index2?.booklets.orEmpty().map { 2 to it })
     if (booklets.isNotEmpty()) {
         item {
-            Text(
-                "الكتيّبات (PDF — تُفتح حسب بوابة وحدتها)",
+            Text(sy.medpro.watani.data.tr("الكتيّبات (PDF — تُفتح حسب بوابة وحدتها)"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 15.5.sp, color = faHeading(),
                 modifier = Modifier.padding(top = 4.dp)
@@ -378,8 +364,7 @@ internal fun LazyListScope.faHomePathAndEntryItems(
     val stats = items.stats
     // The two paths (.paths / .path).
     item {
-        Text(
-            "المساران",
+        Text(sy.medpro.watani.data.tr("المساران"),
             fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 15.5.sp, color = faHeading(),
             modifier = Modifier.padding(top = 4.dp)
@@ -441,8 +426,7 @@ internal fun LazyListScope.faIntegrationSessionItems(
 ) {
     if (sessions1.isNotEmpty() || sessions2.isNotEmpty()) {
         item {
-            Text(
-                "جلسات التكامل (اختبار 25 سؤالًا — للمفعّلين بالكود)",
+            Text(sy.medpro.watani.data.tr("جلسات التكامل (اختبار 25 سؤالًا — للمفعّلين بالكود)"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 14.5.sp, color = faHeading(),
                 modifier = Modifier.padding(top = 6.dp)

@@ -427,7 +427,7 @@ fun safeText(value: String?): String = value ?: ""
  * copy of a JSON-sourced options list. Moshi never validates the
  * ELEMENTS of a `List<String>` — `"options": ["a", null, "c"]`
  * injects a runtime null element, and the option row's
- * `Text(optionText)` crashes exactly like the stem. Null elements
+ * `Text(sy.medpro.watani.data.tr(optionText))` crashes exactly like the stem. Null elements
  * are replaced with `""`, NOT dropped: dropping would shift every
  * later index and break the positional `correctIndices` /
  * `correctIndex` grading. The unchecked cast is the honest form of

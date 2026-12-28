@@ -59,7 +59,7 @@ internal fun OutbreakAlert(
     onBack: () -> Unit,
     onContinue: () -> Unit
 ) {
-    ToolDarkScaffold(theme = theme, title = "محقّق الأوبئة", points = 0, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("محقّق الأوبئة"), points = 0, onBack = onBack) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
@@ -67,8 +67,7 @@ internal fun OutbreakAlert(
                     .background(theme.danger, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
                     .padding(16.dp)
             ) {
-                Text(
-                    text = "بلاغ تفشٍّ",
+                Text(text = sy.medpro.watani.data.tr("بلاغ تفشٍّ"),
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
@@ -93,7 +92,7 @@ internal fun OutbreakAlert(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = "افتح الملف", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(text = sy.medpro.watani.data.tr("افتح الملف"), color = Color.White, fontWeight = FontWeight.Bold)
             }
             Spacer(modifier = Modifier.height(8.dp))
             Button(
@@ -101,7 +100,7 @@ internal fun OutbreakAlert(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.surfaceVariant)
             ) {
-                Text(text = "رجوع", color = theme.onDark)
+                Text(text = sy.medpro.watani.data.tr("رجوع"), color = theme.onDark)
             }
         }
     }
@@ -135,7 +134,7 @@ internal fun OutbreakInteractionPanel(theme: NewToolTheme, interaction: ToolInte
 @Composable
 private fun DataTextCard(theme: NewToolTheme, text: String) {
     DarkCard(theme = theme) {
-        Text(text = text, color = theme.onDark, fontSize = 13.sp)
+        Text(text = sy.medpro.watani.data.tr(text), color = theme.onDark, fontSize = 13.sp)
     }
 }
 
@@ -174,8 +173,7 @@ private fun TappableRowsPanel(theme: NewToolTheme, interaction: ToolInteractionD
 private fun MapPinPanel(theme: NewToolTheme, interaction: ToolInteractionDto) {
     var pin by remember(interaction.dataText) { mutableStateOf<Offset?>(null) }
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "انقر على الخريطة لوضع دبوس على المصدر المشتبه — يُحفظ مع إجابتك",
+        Text(text = sy.medpro.watani.data.tr("انقر على الخريطة لوضع دبوس على المصدر المشتبه — يُحفظ مع إجابتك"),
             color = theme.mutedOnDark,
             fontSize = 12.sp
         )
@@ -296,7 +294,7 @@ private fun EpiCurveActions(
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
     ) {
-        Text(text = "ارسم المنحنى", color = Color.White, fontWeight = FontWeight.Bold)
+        Text(text = sy.medpro.watani.data.tr("ارسم المنحنى"), color = Color.White, fontWeight = FontWeight.Bold)
     }
     if (complete) {
         Spacer(modifier = Modifier.height(8.dp))
@@ -305,7 +303,7 @@ private fun EpiCurveActions(
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = theme.surfaceVariant)
         ) {
-            Text(text = "تحقق من المنحنى", color = theme.onDark, fontWeight = FontWeight.Bold)
+            Text(text = sy.medpro.watani.data.tr("تحقق من المنحنى"), color = theme.onDark, fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -157,9 +157,8 @@ internal fun ExamSetupHero() {
                 Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = GoldAccent, modifier = Modifier.size(36.dp))
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
-                    Text("بيئة محاكاة الامتحان الطبي الموحد", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text(
-                        "كتلتان × 120 سؤالاً بساعتين • النجاح 60% في كل كتلة • تقرير تحليلي",
+                    Text(sy.medpro.watani.data.tr("بيئة محاكاة الامتحان الطبي الموحد"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(sy.medpro.watani.data.tr("كتلتان × 120 سؤالاً بساعتين • النجاح 60% في كل كتلة • تقرير تحليلي"),
                         color = Color.White.copy(alpha = 0.8f),
                         fontSize = 12.sp
                     )
@@ -177,7 +176,7 @@ internal fun ExamSetupCard(state: ExamSessionState) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("تخصيص جلسة المحاكاة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("تخصيص جلسة المحاكاة"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
             ExamKindChips(state = state)
             if (state.examKind != ExamKind.PAST_SESSION) {
                 // Source and time first (visible at once); the
@@ -204,7 +203,7 @@ internal fun ExamSetupCard(state: ExamSessionState) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExamKindChips(state: ExamSessionState) {
-    Text("نوع الامتحان:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    Text(sy.medpro.watani.data.tr("نوع الامتحان:"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     val kinds = listOf(
         ExamKind.BLOCK_1 to "الكتلة الأولى",
         ExamKind.BLOCK_2 to "الكتلة الثانية",
@@ -221,17 +220,16 @@ internal fun ExamKindChips(state: ExamSessionState) {
             FilterChip(
                 selected = state.examKind == kind,
                 onClick = { state.examKind = kind },
-                label = { Text(label, fontSize = 11.sp, maxLines = 1) }
+                label = { Text(sy.medpro.watani.data.tr(label), fontSize = 11.sp, maxLines = 1) }
             )
         }
     }
-    Text(
-        when (state.examKind) {
+    Text(sy.medpro.watani.data.tr(when (state.examKind) {
             ExamKind.BLOCK_1 -> "120 سؤالاً • ساعتان — باطنة وأطفال وجلدية"
             ExamKind.BLOCK_2 -> "120 سؤالاً • ساعتان — نسائية وتوليد وجراحة وعينية وأذنية"
             ExamKind.FULL_EXAM -> "240 سؤالاً • 4 ساعات — الكتلتان معاً"
             ExamKind.PAST_SESSION -> "جلسة سابقة كاملة بأسئلتها الحقيقية وترتيبها"
-        },
+        }),
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
     )
@@ -243,16 +241,15 @@ internal fun ExamKindChips(state: ExamSessionState) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExamSessionPicker(state: ExamSessionState) {
-    Text("اختر الدورة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    Text(sy.medpro.watani.data.tr("اختر الدورة:"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     if (state.sessionsLoading) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("جارٍ البحث عن الدورات المنزّلة…", fontSize = 12.sp)
+            Text(sy.medpro.watani.data.tr("جارٍ البحث عن الدورات المنزّلة…"), fontSize = 12.sp)
         }
     } else if (state.downloadedSessions.isEmpty()) {
-        Text(
-            "لا توجد دورة منزّلة — نزّل دورة كاملة من قسم «الدورات» أولاً.",
+        Text(sy.medpro.watani.data.tr("لا توجد دورة منزّلة — نزّل دورة كاملة من قسم «الدورات» أولاً."),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
         )
@@ -262,11 +259,11 @@ internal fun ExamSessionPicker(state: ExamSessionState) {
                 FilterChip(
                     selected = state.selectedSession == session.name,
                     onClick = { state.selectedSession = session.name },
-                    label = { Text("${session.name} (${session.count} سؤالاً)", fontSize = 11.sp) }
+                    label = { Text(sy.medpro.watani.data.tr("${session.name} (${session.count} سؤالاً)"), fontSize = 11.sp) }
                 )
             }
         }
-        Text("نطاق الدورة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(sy.medpro.watani.data.tr("نطاق الدورة:"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -275,7 +272,7 @@ internal fun ExamSessionPicker(state: ExamSessionState) {
                 FilterChip(
                     selected = state.pastSessionBlock == block,
                     onClick = { state.pastSessionBlock = block },
-                    label = { Text(label, fontSize = 11.sp, maxLines = 1) }
+                    label = { Text(sy.medpro.watani.data.tr(label), fontSize = 11.sp, maxLines = 1) }
                 )
             }
         }
@@ -303,12 +300,11 @@ internal fun ExamStartButton(state: ExamSessionState, onStart: () -> Unit) {
                 color = Color.White
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                if (state.examSource == ExamSource.SUPPORTING) {
+            Text(sy.medpro.watani.data.tr(if (state.examSource == ExamSource.SUPPORTING) {
                     "جارٍ تنزيل الأسئلة الداعمة الجديدة…"
                 } else {
                     "جارٍ تجهيز الأسئلة…"
-                },
+                }),
                 fontSize = 16.sp, fontWeight = FontWeight.Bold
             )
         } else if (state.buildingExam) {
@@ -318,11 +314,11 @@ internal fun ExamStartButton(state: ExamSessionState, onStart: () -> Unit) {
                 color = Color.White
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text("جارٍ تجهيز الأسئلة…", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("جارٍ تجهيز الأسئلة…"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         } else {
             Icon(Icons.Default.PlayArrow, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("بدء الامتحان التجريبي الآن", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("بدء الامتحان التجريبي الآن"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

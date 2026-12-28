@@ -71,8 +71,7 @@ fun ConceptsTopicsScreen(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {
-                Text(
-                    "المواضيع مرتّبة بعدد أسئلة البنك — الأعلى أولًا.",
+                Text(sy.medpro.watani.data.tr("المواضيع مرتّبة بعدد أسئلة البنك — الأعلى أولًا."),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 12.5.sp,
                     color = sy.medpro.watani.ui.library.libMuted()

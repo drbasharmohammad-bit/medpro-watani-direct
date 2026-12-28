@@ -260,7 +260,7 @@ Column(
 ) {
     CircularProgressIndicator(color = brandInk())
     Spacer(modifier = Modifier.height(16.dp))
-    Text(pack.statusText, fontWeight = FontWeight.Bold)
+    Text(sy.medpro.watani.data.tr(pack.statusText), fontWeight = FontWeight.Bold)
     Spacer(modifier = Modifier.height(8.dp))
     LinearProgressIndicator(
         progress = { pack.downloadProgress },
@@ -285,14 +285,14 @@ Column(
         modifier = Modifier.size(64.dp)
     )
     Spacer(modifier = Modifier.height(12.dp))
-    Text("تعذر تحميل حزمة الحالات.", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    Text(sy.medpro.watani.data.tr("تعذر تحميل حزمة الحالات."), fontWeight = FontWeight.Bold, fontSize = 16.sp)
     Spacer(modifier = Modifier.height(8.dp))
     Button(
         shape = MaterialTheme.shapes.medium,
         onClick = onRetry,
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
     ) {
-        Text("إعادة المحاولة")
+        Text(sy.medpro.watani.data.tr("إعادة المحاولة"))
     }
 }
 }
@@ -355,7 +355,7 @@ internal fun DdxCaseList(
             value = filters.searchQuery,
             onValueChange = callbacks.onSearchChange,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("بحث بالشكاية أو الاختصاص") },
+            placeholder = { Text(sy.medpro.watani.data.tr("بحث بالشكاية أو الاختصاص")) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             singleLine = true
         )
@@ -365,8 +365,7 @@ internal fun DdxCaseList(
         DdxDifficultyFilterRow(filters, callbacks)
         Spacer(modifier = Modifier.height(12.dp))
         if (filtered.isEmpty()) {
-            Text(
-                "لا حالات مطابقة للتصفية الحالية.",
+            Text(sy.medpro.watani.data.tr("لا حالات مطابقة للتصفية الحالية."),
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )

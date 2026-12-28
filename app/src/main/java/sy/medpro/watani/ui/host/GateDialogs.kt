@@ -18,13 +18,13 @@ internal fun GateDialogHost(gateMessage: String?, actions: GateDialogActions) {
             onDismissRequest = {
                 actions.onDismissGate()
             },
-            title = { Text("المحتوى المحمي غير متاح", fontWeight = FontWeight.Bold) },
-            text = { Text(gateMessage, fontSize = 14.sp) },
+            title = { Text(sy.medpro.watani.data.tr("المحتوى المحمي غير متاح"), fontWeight = FontWeight.Bold) },
+            text = { Text(sy.medpro.watani.data.tr(gateMessage), fontSize = 14.sp) },
             confirmButton = {
                 TextButton(onClick = {
                     actions.onDismissGate()
                 }) {
-                    Text("حسنًا")
+                    Text(sy.medpro.watani.data.tr("حسنًا"))
                 }
             }
         )

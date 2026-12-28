@@ -224,11 +224,11 @@ private fun BulletSection(title: String, items: List<String>?) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
             Spacer(modifier = Modifier.height(8.dp))
             items.forEach { line ->
                 Row(modifier = Modifier.padding(vertical = 3.dp)) {
-                    Text("•", color = brandInk(), fontWeight = FontWeight.Bold)
+                    Text(sy.medpro.watani.data.tr("•"), color = brandInk(), fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(line, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
                 }
@@ -258,7 +258,7 @@ private fun ProcedureDetail(
         item { BulletSection("مضادات الاستطباب", procedure.contraindicationsAr) }
         item { BulletSection("التجهيزات", procedure.equipmentAr) }
         item {
-            Text("قائمة الفحص بالترتيب الصحيح:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("قائمة الفحص بالترتيب الصحيح:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         }
         procedureStepItems(procedure)
         item { BulletSection("العناية بعد الإجراء والتوثيق", procedure.aftercareAr) }

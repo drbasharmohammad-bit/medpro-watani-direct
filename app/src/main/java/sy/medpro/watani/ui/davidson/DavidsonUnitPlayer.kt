@@ -105,11 +105,11 @@ fun DavidsonUnitScreen(model: DavUnitModel) {
     Column(modifier = Modifier.fillMaxSize().background(screenBackdrop())) {
         when {
             failed -> {
-                DavPlayerTopBar(strings = strings, title = "", subtitle = "", onBack = model.onBack)
+                DavPlayerTopBar(strings = strings, title = sy.medpro.watani.data.tr(""), subtitle = sy.medpro.watani.data.tr(""), onBack = model.onBack)
                 DavRetryBlock(strings.loadFailedUnit, strings.retry) { reloadTick++ }
             }
             unit == null -> {
-                DavPlayerTopBar(strings = strings, title = "", subtitle = "", onBack = model.onBack)
+                DavPlayerTopBar(strings = strings, title = sy.medpro.watani.data.tr(""), subtitle = sy.medpro.watani.data.tr(""), onBack = model.onBack)
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = brandInk())
                 }
@@ -277,8 +277,7 @@ private fun DavPlayerTopBar(
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             if (title.isNotBlank()) {
-                Text(
-                    title,
+                Text(sy.medpro.watani.data.tr(title),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = brandInk(),
@@ -287,7 +286,7 @@ private fun DavPlayerTopBar(
                 )
             }
             if (subtitle.isNotBlank()) {
-                Text(subtitle, fontSize = 12.5.sp, color = davMuted())
+                Text(sy.medpro.watani.data.tr(subtitle), fontSize = 12.5.sp, color = davMuted())
             }
         }
         if (title.isNotBlank()) {
@@ -364,7 +363,7 @@ private fun DavBottomTile(spec: DavTileSpec, modifier: Modifier = Modifier, onCl
     ) {
         Icon(spec.icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
         Spacer(Modifier.height(4.dp))
-        Text(spec.label, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1)
+        Text(sy.medpro.watani.data.tr(spec.label), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1)
         Text(spec.sub, fontSize = 11.sp, color = fg, maxLines = 1)
     }
 }

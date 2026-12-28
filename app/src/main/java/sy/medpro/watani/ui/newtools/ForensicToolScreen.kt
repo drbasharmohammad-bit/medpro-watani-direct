@@ -81,7 +81,7 @@ fun ForensicToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
 
     val case = selected
     if (case == null) {
-        ToolDarkScaffold(theme = theme, title = "المحقّق الشرعيّ", points = 0, onBack = onBack) {
+        ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("المحقّق الشرعيّ"), points = 0, onBack = onBack) {
             ToolCaseList(
                 theme = theme,
                 cases = cases,
@@ -235,7 +235,7 @@ private fun ForensicStepsDoneScaffold(
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
         ) {
-            Text(text = "إلى القرار النهائي", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(text = sy.medpro.watani.data.tr("إلى القرار النهائي"), color = Color.White, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -260,7 +260,7 @@ private fun ForensicStepsPhase(
         ForensicStepsDoneScaffold(theme, "ملف رقم ${toolCaseNumber(case.number)}", points, onBack, onStepsDone)
         return
     }
-    ToolDarkScaffold(theme = theme, title = "ملف رقم ${toolCaseNumber(case.number)}", points = points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("ملف رقم ${toolCaseNumber(case.number)}"), points = points, onBack = onBack) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
                 ThreadProgress(
@@ -269,7 +269,7 @@ private fun ForensicStepsPhase(
                     total = steps.size,
                     // No case title here: forensic titles name
                     // the cause/manner the student must decide.
-                    label = "لوحة الأدلة"
+                    label = sy.medpro.watani.data.tr("لوحة الأدلة")
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
@@ -311,7 +311,7 @@ private fun ForensicFinalPhase(
     onUnitAnswered: (FinalUnit, Boolean) -> Unit,
     onCloseFile: () -> Unit
 ) {
-    ToolDarkScaffold(theme = theme, title = "القرار النهائي", points = points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("القرار النهائي"), points = points, onBack = onBack) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
                 FinalDecision(
@@ -337,10 +337,10 @@ private fun ForensicRevealPhase(
     onBack: () -> Unit,
     onOpenMistakes: () -> Unit
 ) {
-    ToolDarkScaffold(theme = theme, title = "أُغلقت القضية", points = points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("أُغلقت القضية"), points = points, onBack = onBack) {
         RevealPanel(
             theme = theme,
-            title = "أُغلقت القضية ✓",
+            title = sy.medpro.watani.data.tr("أُغلقت القضية ✓"),
             reveal = case.reveal ?: "",
             sourceLine = ToolsContent.partialSourceLine(case),
             pointsEarned = points,
@@ -363,12 +363,11 @@ private fun ForensicIntro(
     onBack: () -> Unit,
     onStart: () -> Unit
 ) {
-    ToolDarkScaffold(theme = theme, title = "ملف رقم ${toolCaseNumber(case.number)}", points = points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("ملف رقم ${toolCaseNumber(case.number)}"), points = points, onBack = onBack) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             PaperCard(theme = theme) {
                 Column {
-                    Text(
-                        text = "سرّي",
+                    Text(text = sy.medpro.watani.data.tr("سرّي"),
                         color = theme.danger,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
@@ -376,8 +375,7 @@ private fun ForensicIntro(
                     Spacer(modifier = Modifier.height(6.dp))
                     // Generic headline — the case title names
                     // the cause/manner (the final decision).
-                    Text(
-                        text = "ملف قضية شرعية",
+                    Text(text = sy.medpro.watani.data.tr("ملف قضية شرعية"),
                         color = theme.paperText,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
@@ -393,7 +391,7 @@ private fun ForensicIntro(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = "ابدأ التحقيق", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(text = sy.medpro.watani.data.tr("ابدأ التحقيق"), color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
     }

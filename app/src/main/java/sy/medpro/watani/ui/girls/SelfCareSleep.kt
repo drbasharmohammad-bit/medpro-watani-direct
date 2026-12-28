@@ -68,7 +68,7 @@ internal fun SelfCareSleepSection(
     // notification arrive — never a promise the system blocks.
     val bedReminder = bedReminderStored && permissionGranted
 
-    SelfCareSection(title = "النوم") {
+    SelfCareSection(title = sy.medpro.watani.data.tr("النوم")) {
         BedtimeSettings(
             bedHour = bedHour,
             bedMinute = bedMinute,
@@ -103,20 +103,19 @@ private fun BedtimeSettings(
     onBedtimeChange: (Int, Int) -> Unit,
     onReminderChange: (Boolean) -> Unit
 ) {
-    Text(
-        text = "موعد نومك",
+    Text(text = sy.medpro.watani.data.tr("موعد نومك"),
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
         color = brandInk()
     )
     SelfCareStepper(
-        label = "ساعة النوم",
+        label = sy.medpro.watani.data.tr("ساعة النوم"),
         valueText = twoDigits(bedHour),
         onDecrease = { onBedtimeChange((bedHour + HOURS_PER_DAY - 1) % HOURS_PER_DAY, bedMinute) },
         onIncrease = { onBedtimeChange((bedHour + 1) % HOURS_PER_DAY, bedMinute) }
     )
     SelfCareStepper(
-        label = "دقيقة النوم",
+        label = sy.medpro.watani.data.tr("دقيقة النوم"),
         valueText = twoDigits(bedMinute),
         onDecrease = { onBedtimeChange(bedHour, (bedMinute + TIME_STEP_BACK_MINUTES) % MINUTES_PER_HOUR) },
         onIncrease = { onBedtimeChange(bedHour, (bedMinute + TIME_STEP_MINUTES) % MINUTES_PER_HOUR) }
@@ -125,8 +124,7 @@ private fun BedtimeSettings(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = "تذكير بموعد النوم",
+        Text(text = sy.medpro.watani.data.tr("تذكير بموعد النوم"),
             fontSize = 13.sp,
             modifier = Modifier.weight(1f)
         )
@@ -147,20 +145,19 @@ private fun SleepLogForm(
     var logWakeHour by remember { mutableIntStateOf(DEFAULT_WAKE_HOUR) }
     var logWakeMinute by remember { mutableIntStateOf(0) }
 
-    Text(
-        text = "سجّل نوم الليلة الماضية",
+    Text(text = sy.medpro.watani.data.tr("سجّل نوم الليلة الماضية"),
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
         color = brandInk()
     )
     SelfCareStepper(
-        label = "نمتِ الساعة",
+        label = sy.medpro.watani.data.tr("نمتِ الساعة"),
         valueText = "${twoDigits(logBedHour)}:${twoDigits(logBedMinute)}",
         onDecrease = { logBedHour = (logBedHour + 23) % 24 },
         onIncrease = { logBedHour = (logBedHour + 1) % 24 }
     )
     SelfCareStepper(
-        label = "استيقظتِ الساعة",
+        label = sy.medpro.watani.data.tr("استيقظتِ الساعة"),
         valueText = "${twoDigits(logWakeHour)}:${twoDigits(logWakeMinute)}",
         onDecrease = { logWakeHour = (logWakeHour + 23) % 24 },
         onIncrease = { logWakeHour = (logWakeHour + 1) % 24 }
@@ -180,7 +177,7 @@ private fun SleepLogForm(
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth().height(46.dp)
     ) {
-        Text("حفظ الليلة", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(sy.medpro.watani.data.tr("حفظ الليلة"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
     if (log.isNotEmpty()) {
         Spacer(modifier = Modifier.height(10.dp))
@@ -191,9 +188,8 @@ private fun SleepLogForm(
 @Composable
 private fun SleepLogEntries(log: List<SelfCareStore.SleepEntry>) {
     log.take(SLEEP_LOG_SHOWN_ENTRIES).forEach { entry ->
-        Text(
-            text = "${entry.date.dayOfMonth}/${entry.date.monthValue}: " +
-                "من ${entry.bedtime} إلى ${entry.wakeTime} — ${entry.hours} ساعات",
+        Text(text = sy.medpro.watani.data.tr("${entry.date.dayOfMonth}/${entry.date.monthValue}: " +
+                "من ${entry.bedtime} إلى ${entry.wakeTime} — ${entry.hours} ساعات"),
             fontSize = 13.sp,
             lineHeight = 20.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
@@ -203,17 +199,16 @@ private fun SleepLogEntries(log: List<SelfCareStore.SleepEntry>) {
 
 @Composable
 private fun ExamNightTips() {
-    Text(
-        text = "ليلة الامتحان",
+    Text(text = sy.medpro.watani.data.tr("ليلة الامتحان"),
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
         color = brandInk()
     )
     Column {
-        Text("• راجعي بخفة ثم نامي مبكراً — السهر يسرق ما حفظتِه.", fontSize = 13.sp, lineHeight = 20.sp)
-        Text("• جهّزي أوراقك وثيابك من الليلة لتستيقظي هادئة.", fontSize = 13.sp, lineHeight = 20.sp)
-        Text("• لا مادة جديدة ليلة الامتحان؛ الثقة بما راجعتِه تكفي.", fontSize = 13.sp, lineHeight = 20.sp)
-        Text("• استيقظي مبكراً وتناولي فطوراً خفيفاً قبل الخروج.", fontSize = 13.sp, lineHeight = 20.sp)
+        Text(sy.medpro.watani.data.tr("• راجعي بخفة ثم نامي مبكراً — السهر يسرق ما حفظتِه."), fontSize = 13.sp, lineHeight = 20.sp)
+        Text(sy.medpro.watani.data.tr("• جهّزي أوراقك وثيابك من الليلة لتستيقظي هادئة."), fontSize = 13.sp, lineHeight = 20.sp)
+        Text(sy.medpro.watani.data.tr("• لا مادة جديدة ليلة الامتحان؛ الثقة بما راجعتِه تكفي."), fontSize = 13.sp, lineHeight = 20.sp)
+        Text(sy.medpro.watani.data.tr("• استيقظي مبكراً وتناولي فطوراً خفيفاً قبل الخروج."), fontSize = 13.sp, lineHeight = 20.sp)
     }
 }
 

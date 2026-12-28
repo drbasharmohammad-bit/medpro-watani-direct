@@ -61,7 +61,7 @@ fun FlashDrillScreen(
         }
     }
 
-    EcgSubScaffold(title = "تدريب اللمحات", onBack = onBack) {
+    EcgSubScaffold(title = sy.medpro.watani.data.tr("تدريب اللمحات"), onBack = onBack) {
         CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -80,7 +80,7 @@ fun FlashDrillScreen(
             }
             val q = state.question
             if (q == null) {
-                Text("لا شرائط كافية للتدريب بعد.", fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr("لا شرائط كافية للتدريب بعد."), fontSize = 14.sp)
                 return@Column
             }
             DrillQuestionPane(state, q)

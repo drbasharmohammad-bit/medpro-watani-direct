@@ -62,8 +62,7 @@ private const val SELF_TEST_SWITCH_SCALE = 0.78f
 internal fun SelfTestMiniSwitch(session: QuizSessionState) {
     val context = session.core.context
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "اختبر نفسك",
+        Text(sy.medpro.watani.data.tr("اختبر نفسك"),
             fontWeight = FontWeight.Bold,
             fontSize = 12.5.sp,
             color = brandInk(),
@@ -79,7 +78,7 @@ internal fun SelfTestMiniSwitch(session: QuizSessionState) {
             modifier = Modifier
                 .scale(SELF_TEST_SWITCH_SCALE)
                 .semantics {
-                    contentDescription = "مفتاح اختبر نفسك"
+                    contentDescription = sy.medpro.watani.data.tr("مفتاح اختبر نفسك")
                 }
         )
     }

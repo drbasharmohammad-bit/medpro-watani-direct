@@ -212,8 +212,7 @@ internal fun FaFeedbackPanel(item: FaQuizItem, selected: Int) {
     ) {
         FaFeedbackVerdict(item, selected)
         if (ci == null) {
-            Text(
-                "هذا السؤال من البنوك المطبوعة بلا مفتاح مطبوع — يُعرض كما هو بلا تصحيح آلي وبلا تخمين.",
+            Text(sy.medpro.watani.data.tr("هذا السؤال من البنوك المطبوعة بلا مفتاح مطبوع — يُعرض كما هو بلا تصحيح آلي وبلا تخمين."),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 12.3.sp, lineHeight = 22.sp, color = faFeedbackInk()
             )
@@ -259,8 +258,7 @@ private fun FaFeedbackRow(correct: Boolean, text: String) {
                 contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp)
             )
         }
-        Text(
-            text, fontFamily = NotoSansArabicFontFamily,
+        Text(sy.medpro.watani.data.tr(text), fontFamily = NotoSansArabicFontFamily,
             fontSize = 12.3.sp, lineHeight = 22.sp, color = faFeedbackInk(),
             modifier = Modifier.weight(1f)
         )
@@ -290,29 +288,25 @@ private fun FaQuizResult(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    "انتهت الجلسة",
+                Text(sy.medpro.watani.data.tr("انتهت الجلسة"),
                     fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                     fontSize = 17.sp, color = faHeading()
                 )
                 if (timedOut) {
-                    Text(
-                        "انتهى الوقت المخصص — سُجّلت نتيجتك كما هي.",
+                    Text(sy.medpro.watani.data.tr("انتهى الوقت المخصص — سُجّلت نتيجتك كما هي."),
                         fontFamily = NotoSansArabicFontFamily,
                         fontSize = 12.5.sp, color = faRedText()
                     )
                 }
                 if (keyedTotal > 0) {
                     val pct = (correct * PERCENT_FACTOR) / keyedTotal
-                    Text(
-                        "$correct من $keyedTotal إجابة صحيحة ($pct%)",
+                    Text(sy.medpro.watani.data.tr("$correct من $keyedTotal إجابة صحيحة ($pct%)"),
                         fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.ExtraBold,
                         fontSize = 20.sp, color = faAccentText()
                     )
                     FaProgressBar(fraction = correct.toFloat() / keyedTotal.toFloat())
                 }
-                Text(
-                    "عدد الأسئلة المعروضة: $total",
+                Text(sy.medpro.watani.data.tr("عدد الأسئلة المعروضة: $total"),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 12.sp, color = faMuted()
                 )

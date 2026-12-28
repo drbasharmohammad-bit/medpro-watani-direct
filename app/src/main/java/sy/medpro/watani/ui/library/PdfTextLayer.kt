@@ -219,8 +219,7 @@ internal fun PdfReaderScope.PdfPagePlaceholder(page: Int, showPreparing: Boolean
                 tint = MaterialTheme.colorScheme.error
             )
             Spacer(Modifier.height(10.dp))
-            Text(
-                "تعذّرت قراءة هذه الصفحة",
+            Text(sy.medpro.watani.data.tr("تعذّرت قراءة هذه الصفحة"),
                 color = if (nightMode) Color.White else Color.Black,
                 fontSize = 13.5.sp
             )
@@ -235,7 +234,7 @@ internal fun PdfReaderScope.PdfPagePlaceholder(page: Int, showPreparing: Boolean
                     containerColor = MaroonPrimary
                 )
             ) {
-                Text("إعادة المحاولة")
+                Text(sy.medpro.watani.data.tr("إعادة المحاولة"))
             }
         }
     } else if (showPreparing) {
@@ -246,8 +245,7 @@ internal fun PdfReaderScope.PdfPagePlaceholder(page: Int, showPreparing: Boolean
                 strokeWidth = 3.dp
             )
             Spacer(Modifier.height(10.dp))
-            Text(
-                "جارٍ تجهيز الصفحة…",
+            Text(sy.medpro.watani.data.tr("جارٍ تجهيز الصفحة…"),
                 color = if (nightMode) Color.White else Color.Black,
                 fontSize = 12.5.sp
             )

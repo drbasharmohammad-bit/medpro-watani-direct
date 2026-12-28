@@ -123,7 +123,7 @@ internal fun ProfileHeroSection(
             ) {
                 ProfileHeroAvatar(userName = userName)
                 Spacer(modifier = Modifier.height(14.dp))
-                Text(userName, fontWeight = FontWeight.Black, fontSize = 25.sp, color = Color.White)
+                Text(sy.medpro.watani.data.tr(userName), fontWeight = FontWeight.Black, fontSize = 25.sp, color = Color.White)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     email,
@@ -195,21 +195,21 @@ private fun ProfileStatsCard(
         ) {
             ProfileStatCell(
                 value = "${totalCorrect * XP_PER_CORRECT_ANSWER}",
-                label = "نقطة",
+                label = sy.medpro.watani.data.tr("نقطة"),
                 gold = true,
                 modifier = Modifier.weight(1f)
             )
             ProfileStatDivider()
             ProfileStatCell(
                 value = "$totalAnswered",
-                label = "سؤال مجاب",
+                label = sy.medpro.watani.data.tr("سؤال مجاب"),
                 gold = false,
                 modifier = Modifier.weight(1f)
             )
             ProfileStatDivider()
             ProfileStatCell(
                 value = "$totalCorrect",
-                label = "إجابة صحيحة",
+                label = sy.medpro.watani.data.tr("إجابة صحيحة"),
                 gold = false,
                 modifier = Modifier.weight(1f)
             )
@@ -226,8 +226,7 @@ private fun ProfileStatCell(value: String, label: String, gold: Boolean, modifie
             fontWeight = FontWeight.Black,
             color = if (gold) goldInk() else deepInk()
         )
-        Text(
-            label,
+        Text(sy.medpro.watani.data.tr(label),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -262,14 +261,12 @@ private fun ProfileAccuracyBar(totalAnswered: Int, totalCorrect: Int) {
         }
         Spacer(modifier = Modifier.height(6.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                "دقة الإجابة",
+            Text(sy.medpro.watani.data.tr("دقة الإجابة"),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Text(
-                "$percent%",
+            Text(sy.medpro.watani.data.tr("$percent%"),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

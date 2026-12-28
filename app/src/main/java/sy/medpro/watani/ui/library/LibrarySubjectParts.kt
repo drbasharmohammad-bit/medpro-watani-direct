@@ -107,8 +107,7 @@ internal fun LibFilterChip(text: String, selected: Boolean, onClick: () -> Unit)
             .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 7.dp)
     ) {
-        Text(
-            text,
+        Text(sy.medpro.watani.data.tr(text),
             maxLines = 1,
             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 12.5.sp,
@@ -125,8 +124,7 @@ internal fun LibraryGroupLabel(text: String, countText: String? = null) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text,
+        Text(sy.medpro.watani.data.tr(text),
             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 12.5.sp, color = libGoldText()
         )
@@ -136,8 +134,7 @@ internal fun LibraryGroupLabel(text: String, countText: String? = null) {
                 .background(libLine())
         )
         if (countText != null) {
-            Text(
-                countText,
+            Text(sy.medpro.watani.data.tr(countText),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 11.5.sp, color = libMuted()
             )
@@ -168,12 +165,11 @@ internal fun SubjectVideosHeader(
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 21.sp, color = libHeading(), lineHeight = 31.sp
             )
-            Text(
-                if (bookletCount > 0) {
+            Text(sy.medpro.watani.data.tr(if (bookletCount > 0) {
                     "$videosCount فيديو · $bookletCount ${libBookletCountWord(bookletCount)} من كتاب ${subject.name ?: ""}"
                 } else {
                     "$videosCount فيديو"
-                },
+                }),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 12.5.sp, color = libMuted()
             )
@@ -385,7 +381,7 @@ internal fun SubjectVideosList(
                 LibrarySearchField(
                     query = ui.query,
                     onQueryChange = { ui.query = it },
-                    placeholder = "ابحث باسم الفيديو في هذه المادة…"
+                    placeholder = sy.medpro.watani.data.tr("ابحث باسم الفيديو في هذه المادة…")
                 )
             }
         }
@@ -394,8 +390,7 @@ internal fun SubjectVideosList(
         }
         if (groups.isEmpty) {
             item {
-                Text(
-                    "لا فيديوهات مطابقة",
+                Text(sy.medpro.watani.data.tr("لا فيديوهات مطابقة"),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 13.sp, color = libMuted(),
                     modifier = Modifier.padding(vertical = 24.dp)

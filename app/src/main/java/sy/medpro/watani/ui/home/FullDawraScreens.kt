@@ -93,16 +93,14 @@ fun FullDawraEntryCard(onClick: () -> Unit) {
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "دورة كاملة",
+                Text(sy.medpro.watani.data.tr("دورة كاملة"),
                     fontFamily = NotoKufiFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = libHeading()
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    "ادرس دورة كاملة مجمّعة من كل المواد بجلسة واحدة — كالامتحان الحقيقي",
+                Text(sy.medpro.watani.data.tr("ادرس دورة كاملة مجمّعة من كل المواد بجلسة واحدة — كالامتحان الحقيقي"),
                     fontSize = 13.sp,
                     color = libMuted()
                 )

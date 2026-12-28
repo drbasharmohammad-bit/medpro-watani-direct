@@ -187,11 +187,10 @@ internal fun FocusResetControl(context: Context) {
         ),
         modifier = Modifier.fillMaxWidth().height(52.dp)
     ) {
-        Text("إعادة ضبط المؤقت", fontSize = 15.sp)
+        Text(sy.medpro.watani.data.tr("إعادة ضبط المؤقت"), fontSize = 15.sp)
     }
     Spacer(modifier = Modifier.height(8.dp))
-    Text(
-        "إعادة الضبط توقف الجلسة وتعيد المؤقت كاملًا دون تسجيل الدقائق المنقضية.",
+    Text(sy.medpro.watani.data.tr("إعادة الضبط توقف الجلسة وتعيد المؤقت كاملًا دون تسجيل الدقائق المنقضية."),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 12.sp,
         textAlign = TextAlign.Center

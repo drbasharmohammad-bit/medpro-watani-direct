@@ -309,7 +309,7 @@ fun ExamSimulatorScreen(onBack: () -> Unit) {
                 actions = {
                     if (state.mode == "RUNNING") {
                         IconButton(onClick = { state.showLabModal = true }) {
-                            Icon(Icons.Default.Science, contentDescription = "القيم المخبرية", tint = MaterialTheme.colorScheme.onPrimary)
+                            Icon(Icons.Default.Science, contentDescription = sy.medpro.watani.data.tr("القيم المخبرية"), tint = MaterialTheme.colorScheme.onPrimary)
                         }
                     }
                 }

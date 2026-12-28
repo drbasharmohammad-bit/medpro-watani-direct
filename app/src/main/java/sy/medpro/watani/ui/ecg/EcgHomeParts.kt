@@ -75,8 +75,7 @@ internal fun EcgCourseHome(
     ) {
         if (usedSample) {
             item {
-                Text(
-                    "هذه نسخة عيّنة من المحتوى — الحزمة الكاملة تُنزَّل تلقائيًا عند توفّرها.",
+                Text(sy.medpro.watani.data.tr("هذه نسخة عيّنة من المحتوى — الحزمة الكاملة تُنزَّل تلقائيًا عند توفّرها."),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -109,14 +108,12 @@ internal fun EcgMethodCourseCard(onClick: () -> Unit) {
                 modifier = Modifier.padding(end = 12.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "منهج القراءة — من الأساس إلى الاحتراف",
+                Text(sy.medpro.watani.data.tr("منهج القراءة — من الأساس إلى الاحتراف"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,
                     color = MaterialTheme.colorScheme.onPrimary
                 )
-                Text(
-                    "دروس مرقّمة بمستويات: من أول مبادئ التخطيط إلى الحالات الثقيلة، بمصادر موثّقة وشرائط تطبيقية",
+                Text(sy.medpro.watani.data.tr("دروس مرقّمة بمستويات: من أول مبادئ التخطيط إلى الحالات الثقيلة، بمصادر موثّقة وشرائط تطبيقية"),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
                 )
@@ -140,20 +137,18 @@ internal fun EcgProgressCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("تقدّمك بالكورس", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(sy.medpro.watani.data.tr("تقدّمك بالكورس"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Spacer(Modifier.height(6.dp))
-            Text(
-                "منهج القراءة: ${store.methodDoneCount(methodCount)}/$methodCount خطوات • " +
+            Text(sy.medpro.watani.data.tr("منهج القراءة: ${store.methodDoneCount(methodCount)}/$methodCount خطوات • " +
                     "قراءات موجَّهة: ${store.guidedDoneCount(strips.mapNotNull { it.id })}/${strips.size} • " +
-                    "أفضل لمحات: ${store.drillBestScore()}/10",
+                    "أفضل لمحات: ${store.drillBestScore()}/10"),
                 fontSize = 13.sp
             )
             if (weak.isNotEmpty()) {
                 val names = patterns.filter { weak.contains(it.id) }
                     .mapNotNull { it.ar }.joinToString("، ")
                 if (names.isNotBlank()) {
-                    Text(
-                        "أنماط تحتاج تقوية: $names",
+                    Text(sy.medpro.watani.data.tr("أنماط تحتاج تقوية: $names"),
                         fontSize = 12.sp,
                         color = brandInk()
                     )
@@ -242,9 +237,9 @@ internal fun LazyListScope.ecgUnitItems(
 internal fun LazyListScope.ecgPatternHooks(hooks: List<String>) {
     if (hooks.isNotEmpty()) {
         item {
-            Text("علامات اللمحة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("علامات اللمحة"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         }
-        items(hooks) { hook -> Text("• $hook", fontSize = 14.sp) }
+        items(hooks) { hook -> Text(sy.medpro.watani.data.tr("• $hook"), fontSize = 14.sp) }
     }
 }
 
@@ -253,13 +248,13 @@ internal fun LazyListScope.ecgPatternHooks(hooks: List<String>) {
 internal fun LazyListScope.ecgPatternCriteria(criteria: List<sy.medpro.watani.data.EcgCriterionDto>) {
     if (criteria.isNotEmpty()) {
         item {
-            Text("المعايير", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("المعايير"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         }
         items(criteria) { criterion ->
             Column {
-                Text("• ${criterion.ar ?: ""}", fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr("• ${criterion.ar ?: ""}"), fontSize = 14.sp)
                 criterion.source?.let {
-                    Text("  المصدر: $it", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(sy.medpro.watani.data.tr("  المصدر: $it"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -271,9 +266,9 @@ internal fun LazyListScope.ecgPatternCriteria(criteria: List<sy.medpro.watani.da
 internal fun LazyListScope.ecgPatternPitfalls(pitfalls: List<String>) {
     if (pitfalls.isNotEmpty()) {
         item {
-            Text("أخطاء شائعة", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("أخطاء شائعة"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         }
-        items(pitfalls) { pitfall -> Text("• $pitfall", fontSize = 14.sp) }
+        items(pitfalls) { pitfall -> Text(sy.medpro.watani.data.tr("• $pitfall"), fontSize = 14.sp) }
     }
 }
 
@@ -288,7 +283,7 @@ internal fun LazyListScope.ecgPatternActions(
             Button(onClick = onCompare, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.CompareArrows, contentDescription = null)
                 Spacer(Modifier.height(0.dp))
-                Text("  قارن مع الطبيعي")
+                Text(sy.medpro.watani.data.tr("  قارن مع الطبيعي"))
             }
         }
     }
@@ -297,7 +292,7 @@ internal fun LazyListScope.ecgPatternActions(
             OutlinedButton(
                 onClick = { patternStrips.first().id?.let { onGuidedStrip(it) } },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("اقرأ شريطًا من هذا النمط بالقارئ الموجَّه") }
+            ) { Text(sy.medpro.watani.data.tr("اقرأ شريطًا من هذا النمط بالقارئ الموجَّه")) }
         }
     }
 }
@@ -313,8 +308,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.EcgHomeContent(
             modifier = Modifier.align(Alignment.Center),
             color = MaterialTheme.colorScheme.primary
         )
-        loadState.envelope == null -> Text(
-            "تعذّر تحميل محتوى الكورس — تحقق من الاتصال وحاول مجددًا.",
+        loadState.envelope == null -> Text(sy.medpro.watani.data.tr("تعذّر تحميل محتوى الكورس — تحقق من الاتصال وحاول مجددًا."),
             modifier = Modifier.align(Alignment.Center).padding(24.dp)
         )
         else -> EcgCourseHome(

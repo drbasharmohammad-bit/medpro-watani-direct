@@ -77,11 +77,10 @@ internal fun PersonalFilesScreen(
         Modifier.fillMaxSize().background(Color(0xFFFBF6EC))
             .statusBarsPadding().navigationBarsPadding()
             .padding(20.dp)
-            .semantics { contentDescription = "ملفاتي" }
+            .semantics { contentDescription = sy.medpro.watani.data.tr("ملفاتي") }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "رجوع",
+            Text(sy.medpro.watani.data.tr("رجوع"),
                 Modifier.clip(RoundedCornerShape(50))
                     .background(Color.White)
                     .clickable { onBack() }
@@ -91,13 +90,11 @@ internal fun PersonalFilesScreen(
             )
             Spacer(Modifier.padding(horizontal = 6.dp))
             Column {
-                Text(
-                    "ملفاتي",
+                Text(sy.medpro.watani.data.tr("ملفاتي"),
                     fontFamily = ThmanyahFontFamily, fontSize = 20.sp,
                     fontWeight = FontWeight.Bold, color = MaroonPrimary
                 )
-                Text(
-                    "ملفاتك وكتاباتك عليها محفوظة على جهازك فقط، بلا مزامنة",
+                Text(sy.medpro.watani.data.tr("ملفاتك وكتاباتك عليها محفوظة على جهازك فقط، بلا مزامنة"),
                     fontFamily = ThmanyahFontFamily, fontSize = 12.sp,
                     color = MaroonPrimary.copy(alpha = 0.7f)
                 )
@@ -106,9 +103,8 @@ internal fun PersonalFilesScreen(
         Spacer(Modifier.height(16.dp))
         if (files.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    "لم تفتح أي ملف بقارئنا بعد — افتح أي PDF من ملفاتك " +
-                        "بـ«فتح بواسطة ميد برو» وسيظهر هنا مع كتاباتك عليه.",
+                Text(sy.medpro.watani.data.tr("لم تفتح أي ملف بقارئنا بعد — افتح أي PDF من ملفاتك " +
+                        "بـ«فتح بواسطة ميد برو» وسيظهر هنا مع كتاباتك عليه."),
                     fontFamily = ThmanyahFontFamily, fontSize = 15.sp,
                     color = MaroonPrimary.copy(alpha = 0.8f),
                     modifier = Modifier.padding(24.dp)
@@ -126,8 +122,7 @@ internal fun PersonalFilesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(
-                                pdf.title,
+                            Text(sy.medpro.watani.data.tr(pdf.title),
                                 fontFamily = ThmanyahFontFamily,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
@@ -135,19 +130,17 @@ internal fun PersonalFilesScreen(
                                 overflow = androidx.compose.ui.text.style
                                     .TextOverflow.Ellipsis
                             )
-                            Text(
-                                "${(pdf.file.length() / 1024).coerceAtLeast(1)} كيلوبايت — اضغط للفتح بكتاباتك",
+                            Text(sy.medpro.watani.data.tr("${(pdf.file.length() / 1024).coerceAtLeast(1)} كيلوبايت — اضغط للفتح بكتاباتك"),
                                 fontFamily = ThmanyahFontFamily,
                                 fontSize = 12.sp,
                                 color = MaroonPrimary.copy(alpha = 0.65f)
                             )
                         }
-                        Text(
-                            if (confirmDeletePath == pdf.file.absolutePath) {
+                        Text(sy.medpro.watani.data.tr(if (confirmDeletePath == pdf.file.absolutePath) {
                                 "تأكيد الحذف؟"
                             } else {
                                 "حذف"
-                            },
+                            }),
                             Modifier.clip(RoundedCornerShape(50))
                                 .background(Color(0xFFF3E8D8))
                                 .clickable {
@@ -172,8 +165,7 @@ internal fun PersonalFilesScreen(
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text(
-            "الخصوصية: ملفاتك الشخصية لا تغادر جهازك أبدًا.",
+        Text(sy.medpro.watani.data.tr("الخصوصية: ملفاتك الشخصية لا تغادر جهازك أبدًا."),
             fontFamily = ThmanyahFontFamily, fontSize = 12.sp,
             color = GoldAccent
         )

@@ -277,8 +277,7 @@ private fun SignInHero(shown: Boolean, context: android.content.Context, compact
             val appIconBitmap = rememberSignInAppIcon(context)
             SignInLogoBox(appIconBitmap, compact)
             Spacer(modifier = Modifier.height(if (compact) 10.dp else 20.dp))
-            Text(
-                "Med Pro",
+            Text(sy.medpro.watani.data.tr("Med Pro"),
                 fontFamily = ThmanyahFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 40.sp, lineHeight = 60.sp,
@@ -352,8 +351,7 @@ private fun SignInSheet(
                         .padding(horizontal = 28.dp, vertical = if (compact) 20.dp else 26.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        "أهلاً بك",
+                    Text(sy.medpro.watani.data.tr("أهلاً بك"),
                         fontFamily = NotoKufiFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp, lineHeight = 33.sp,
@@ -362,8 +360,7 @@ private fun SignInSheet(
                         textAlign = TextAlign.Start
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        "سجّل دخولك بحساب Google لفتح التطبيق ومتابعة دراستك",
+                    Text(sy.medpro.watani.data.tr("سجّل دخولك بحساب Google لفتح التطبيق ومتابعة دراستك"),
                         fontFamily = TajawalFontFamily,
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

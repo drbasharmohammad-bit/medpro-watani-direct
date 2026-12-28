@@ -48,12 +48,11 @@ internal fun GoalItemsSection(
     val girl = data.girl
     GoalItemsHeader(items = items, girl = girl)
     if (items.isEmpty()) {
-        Text(
-            if (girl) {
+        Text(sy.medpro.watani.data.tr(if (girl) {
                 "لا أهداف مكتوبة لليوم — اكتبي مادة تدرسينها اليوم أو أي هدف تريدين إنجازه."
             } else {
                 "لا أهداف مكتوبة لليوم — اكتب مادة تدرسها اليوم أو أي هدف تريد إنجازه."
-            },
+            }),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             modifier = Modifier.padding(top = 6.dp)
@@ -89,18 +88,16 @@ internal fun GoalItemsSection(
 @Composable
 internal fun GoalItemsHeader(items: List<DayGoalItem>, girl: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "أهداف اليوم المكتوبة",
+        Text(sy.medpro.watani.data.tr("أهداف اليوم المكتوبة"),
             fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk(),
             modifier = Modifier.weight(1f)
         )
         if (items.isNotEmpty()) {
-            Text(
-                if (girl) {
+            Text(sy.medpro.watani.data.tr(if (girl) {
                     "أنجزتِ ${DayGoalsMath.doneCount(items)} من ${items.size}"
                 } else {
                     "أنجزت ${DayGoalsMath.doneCount(items)} من ${items.size}"
-                },
+                }),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
@@ -166,8 +163,7 @@ internal fun GoalItemRow(
             context = context,
             onAfterChange = onAfterChange
         )
-        Text(
-            item.text,
+        Text(sy.medpro.watani.data.tr(item.text),
             fontSize = 13.sp,
             modifier = Modifier.weight(1f),
             textDecoration = if (item.done) TextDecoration.LineThrough else TextDecoration.None,
@@ -177,7 +173,7 @@ internal fun GoalItemRow(
             DayGoalsStore.saveItems(context, DayGoalsMath.removeItem(items, item.id))
             onAfterChange()
         }) {
-            Icon(Icons.Default.Delete, contentDescription = "حذف الهدف", tint = libAccentText())
+            Icon(Icons.Default.Delete, contentDescription = sy.medpro.watani.data.tr("حذف الهدف"), tint = libAccentText())
         }
     }
 }
@@ -191,7 +187,7 @@ internal fun GoalAddRow(text: String, onTextChange: (String) -> Unit, onAdd: () 
         OutlinedTextField(
             value = text,
             onValueChange = { onTextChange(it.take(GOAL_TEXT_MAX_CHARS)) },
-            label = { Text("هدف جديد — مادة أو مهمة اليوم") },
+            label = { Text(sy.medpro.watani.data.tr("هدف جديد — مادة أو مهمة اليوم")) },
             singleLine = true,
             modifier = Modifier.weight(1f)
         )
@@ -201,15 +197,14 @@ internal fun GoalAddRow(text: String, onTextChange: (String) -> Unit, onAdd: () 
             colors = ButtonDefaults.buttonColors(containerColor = LibColors.Maroon),
             shape = MaterialTheme.shapes.medium
         ) {
-            Text("إضافة", fontSize = 13.sp)
+            Text(sy.medpro.watani.data.tr("إضافة"), fontSize = 13.sp)
         }
     }
 }
 
 @Composable
 internal fun GoalMaxReachedNote() {
-    Text(
-        "وصلت للحد الأقصى لأهداف اليوم (${DayGoalsMath.MAX_ITEMS}).",
+    Text(sy.medpro.watani.data.tr("وصلت للحد الأقصى لأهداف اليوم (${DayGoalsMath.MAX_ITEMS})."),
         fontSize = 11.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
         modifier = Modifier.padding(top = 6.dp)
@@ -224,8 +219,7 @@ internal fun GoalFocusRow(minutesToday: Int, sessionsToday: Int) {
             tint = libAccentText(), modifier = Modifier.size(15.dp)
         )
         Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            "تركيز اليوم: $minutesToday دقيقة · $sessionsToday جلسة",
+        Text(sy.medpro.watani.data.tr("تركيز اليوم: $minutesToday دقيقة · $sessionsToday جلسة"),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
         )

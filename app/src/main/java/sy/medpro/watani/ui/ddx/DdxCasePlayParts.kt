@@ -122,14 +122,14 @@ internal fun DdxFinalDiagnosisCard(case: DdxCaseDto) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("التشخيص النهائي", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("التشخيص النهائي"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             Spacer(modifier = Modifier.height(6.dp))
             Text(fin?.diagnosisAr ?: "", fontWeight = FontWeight.Bold, fontSize = 17.sp)
             if (!fin?.diagnosisEn.isNullOrBlank()) {
                 Text(fin.diagnosisEn, fontSize = 12.sp)
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text("الدليل الحاسم:", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(sy.medpro.watani.data.tr("الدليل الحاسم:"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Text(fin?.decisiveEvidenceAr ?: "", fontSize = 14.sp)
         }
     }
@@ -143,7 +143,7 @@ internal fun DdxReferenceRankingList(
     score: DdxScoreBreakdown?,
     dangerRanks: Set<Int>
 ) {
-    Text("الترتيب المرجعي الكامل", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+    Text(sy.medpro.watani.data.tr("الترتيب المرجعي الكامل"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
     case.differentialReference.orEmpty()
         .sortedBy { it.rank ?: Int.MAX_VALUE }
         .forEach { ref ->
@@ -168,8 +168,7 @@ internal fun DdxReferenceCard(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "${ref.rank ?: "—"}.",
+                        Text(sy.medpro.watani.data.tr("${ref.rank ?: "—"}."),
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
                             color = brandInk()
@@ -184,35 +183,34 @@ internal fun DdxReferenceCard(
                         if (isDanger) {
                             Icon(Icons.Default.Warning, contentDescription = null, tint = brandInk(), modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("لا يُفوَّت", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = brandInk())
+                            Text(sy.medpro.watani.data.tr("لا يُفوَّت"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = brandInk())
                         }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        if (placement?.studentPosition != null) "موضعك لهذا التشخيص: ${placement.studentPosition}"
-                        else "موضعك لهذا التشخيص: غائب عن قائمتك",
+                    Text(sy.medpro.watani.data.tr(if (placement?.studentPosition != null) "موضعك لهذا التشخيص: ${placement.studentPosition}"
+                        else "موضعك لهذا التشخيص: غائب عن قائمتك"),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("سبب الموضع:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
+                    Text(sy.medpro.watani.data.tr("سبب الموضع:"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                     Text(ref.placementReasonAr ?: "", fontSize = 13.sp)
                     if (!ref.supportingAr.isNullOrEmpty()) {
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text("مؤيّد:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
+                        Text(sy.medpro.watani.data.tr("مؤيّد:"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                         ref.supportingAr.forEach { item ->
-                            Text("• $item", fontSize = 13.sp)
+                            Text(sy.medpro.watani.data.tr("• $item"), fontSize = 13.sp)
                         }
                     }
                     if (!ref.refutingAr.isNullOrEmpty()) {
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text("مفنّد / مضعّف:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
+                        Text(sy.medpro.watani.data.tr("مفنّد / مضعّف:"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                         ref.refutingAr.forEach { item ->
-                            Text("• $item", fontSize = 13.sp)
+                            Text(sy.medpro.watani.data.tr("• $item"), fontSize = 13.sp)
                         }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text("الفحص الحاسم:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
+                    Text(sy.medpro.watani.data.tr("الفحص الحاسم:"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
                     Text(ref.decisiveTestAr ?: "", fontSize = 13.sp)
                 }
             }
@@ -228,7 +226,7 @@ internal fun DdxDangerStatusCard(score: DdxScoreBreakdown?) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("مجموعة «لا يُفوَّت» المرجعية", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                Text(sy.medpro.watani.data.tr("مجموعة «لا يُفوَّت» المرجعية"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 Spacer(modifier = Modifier.height(8.dp))
                 score.mustNotMissStatus.forEach { status ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -239,9 +237,8 @@ internal fun DdxDangerStatusCard(score: DdxScoreBreakdown?) {
                             tint = if (status.markedByStudent) brandInk() else MaterialTheme.colorScheme.error
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            "${status.diagnosisAr ?: status.diagnosisEn ?: ""} — " +
-                        "${if (status.markedByStudent) "مُعلَّم في مجموعتك" else "غير مُعلَّم في مجموعتك"}",
+                        Text(sy.medpro.watani.data.tr("${status.diagnosisAr ?: status.diagnosisEn ?: ""} — " +
+                        "${if (status.markedByStudent) "مُعلَّم في مجموعتك" else "غير مُعلَّم في مجموعتك"}"),
                             fontSize = 13.sp
                         )
                     }
@@ -253,10 +250,9 @@ internal fun DdxDangerStatusCard(score: DdxScoreBreakdown?) {
                 // no named cause.
                 if (score.falseDangerLabels.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        "علّمتَ أيضًا: ${score.falseDangerLabels.joinToString("، ")} — " +
+                    Text(sy.medpro.watani.data.tr("علّمتَ أيضًا: ${score.falseDangerLabels.joinToString("، ")} — " +
                             "ليست من مجموعة «لا يُفوَّت» المرجعية، فخفّضت دقة مكوّن الخطر. " +
-                            "الخطر يُعلَّم لما يقتل إن فُوّت، لا لكل ما هو محتمل.",
+                            "الخطر يُعلَّم لما يقتل إن فُوّت، لا لكل ما هو محتمل."),
                         fontSize = 12.sp
                     )
                 }
@@ -275,10 +271,10 @@ internal fun DdxRedFlagsCard(case: DdxCaseDto) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("الأعلام الحمراء", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(sy.medpro.watani.data.tr("الأعلام الحمراء"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 case.redFlagsAr.forEach { flag ->
-                    Text("• $flag", fontSize = 13.sp)
+                    Text(sy.medpro.watani.data.tr("• $flag"), fontSize = 13.sp)
                 }
             }
         }
@@ -295,7 +291,7 @@ internal fun DdxTeachingSummaryCard(case: DdxCaseDto) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("الخلاصة التعليمية", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                Text(sy.medpro.watani.data.tr("الخلاصة التعليمية"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(case.teachingSummaryAr, fontSize = 14.sp)
             }

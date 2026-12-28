@@ -120,7 +120,7 @@ internal fun PlannerSettingsCard(stats: OfflineStudyStats, context: Context) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("ضبط الأيام المتبقية وساعات الدراسة اليومية:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("ضبط الأيام المتبقية وساعات الدراسة اليومية:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             Spacer(modifier = Modifier.height(10.dp))
             PlannerDayChips(stats, context)
             Spacer(modifier = Modifier.height(10.dp))
@@ -134,7 +134,7 @@ internal fun PlannerSettingsCard(stats: OfflineStudyStats, context: Context) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlannerDayChips(stats: OfflineStudyStats, context: Context) {
-    Text("الأيام المتبقية للامتحان الوطني: ${stats.examDaysRemaining} يوماً", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    Text(sy.medpro.watani.data.tr("الأيام المتبقية للامتحان الوطني: ${stats.examDaysRemaining} يوماً"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     Spacer(modifier = Modifier.height(6.dp))
     if (stats.adminExamDateMillis == null) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,7 +142,7 @@ internal fun PlannerDayChips(stats: OfflineStudyStats, context: Context) {
                 FilterChip(
                     selected = stats.examDaysRemaining == days,
                     onClick = { OfflineStudyVault.updateStudyPlannerConfig(context, days, stats.dailyStudyHours) },
-                    label = { Text("$days يوماً", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
+                    label = { Text(sy.medpro.watani.data.tr("$days يوماً"), fontSize = 12.sp, fontWeight = FontWeight.Bold) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaroonPrimary,
                         selectedLabelColor = Color.White
@@ -156,14 +156,14 @@ internal fun PlannerDayChips(stats: OfflineStudyStats, context: Context) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlannerHourChips(stats: OfflineStudyStats, context: Context) {
-    Text("ساعات الدراسة الصافية يومياً: ${stats.dailyStudyHours} ساعات", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    Text(sy.medpro.watani.data.tr("ساعات الدراسة الصافية يومياً: ${stats.dailyStudyHours} ساعات"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     Spacer(modifier = Modifier.height(6.dp))
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(PLANNER_HOUR_OPTIONS) { hrs ->
             FilterChip(
                 selected = stats.dailyStudyHours == hrs,
                 onClick = { OfflineStudyVault.updateDailyHours(context, hrs) },
-                label = { Text("$hrs ساعات/يوم", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
+                label = { Text(sy.medpro.watani.data.tr("$hrs ساعات/يوم"), fontSize = 12.sp, fontWeight = FontWeight.Bold) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaroonPrimary,
                     selectedLabelColor = Color.White
@@ -181,7 +181,7 @@ internal fun PlannerExamDateBlock(stats: OfflineStudyStats) {
     // date counts down daily. Manual chips remain only
     // as a fallback while the panel has no date.
     val examDateMillis = stats.adminExamDateMillis
-    Text("تاريخ الامتحان الوطني:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+    Text(sy.medpro.watani.data.tr("تاريخ الامتحان الوطني:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
     Spacer(modifier = Modifier.height(6.dp))
     if (examDateMillis != null) {
         val examDateText = try {
@@ -189,13 +189,11 @@ internal fun PlannerExamDateBlock(stats: OfflineStudyStats) {
             val d = java.time.Instant.ofEpochMilli(examDateMillis).atZone(zone).toLocalDate()
             "%02d/%02d/%04d".format(d.dayOfMonth, d.monthValue, d.year)
         } catch (_: Exception) { "" }
-        Text(
-            "الامتحان: $examDateText — باقي ${stats.examDaysRemaining} يوماً (محدد من لوحة الإدارة ويظهر لكل المستخدمين)",
+        Text(sy.medpro.watani.data.tr("الامتحان: $examDateText — باقي ${stats.examDaysRemaining} يوماً (محدد من لوحة الإدارة ويظهر لكل المستخدمين)"),
             fontSize = 13.sp, fontWeight = FontWeight.SemiBold
         )
     } else {
-        Text(
-            "لم يُحدد موعد الامتحان من لوحة الإدارة بعد — العداد يدوي حاليًا: ${stats.examDaysRemaining} يوماً.",
+        Text(sy.medpro.watani.data.tr("لم يُحدد موعد الامتحان من لوحة الإدارة بعد — العداد يدوي حاليًا: ${stats.examDaysRemaining} يوماً."),
             fontSize = 13.sp, fontWeight = FontWeight.SemiBold
         )
     }
@@ -215,16 +213,14 @@ internal fun PlannerTotalsCard(stats: OfflineStudyStats) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("إجمالي الساعات التخصصية المخططة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text(
-                    "${stats.examDaysRemaining * stats.dailyStudyHours} ساعة دراسية صافية • أُنجزت $completedCount من 6 مراحل",
+                Text(sy.medpro.watani.data.tr("إجمالي الساعات التخصصية المخططة"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(sy.medpro.watani.data.tr("${stats.examDaysRemaining * stats.dailyStudyHours} ساعة دراسية صافية • أُنجزت $completedCount من 6 مراحل"),
                     color = Color.White.copy(alpha = 0.85f),
                     fontSize = 12.sp
                 )
             }
             Surface(color = GoldAccent, shape = RoundedCornerShape(8.dp)) {
-                Text(
-                    text = "${(completedCount * PERCENT_FACTOR) / PHASE_COUNT}%",
+                Text(text = sy.medpro.watani.data.tr("${(completedCount * PERCENT_FACTOR) / PHASE_COUNT}%"),
                     color = MaroonDeep,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -246,7 +242,7 @@ internal fun PlannerPhaseCard(phase: StudyPhaseAllocation, isDone: Boolean, cont
         Column(modifier = Modifier.padding(16.dp)) {
             PlannerPhaseHeader(phase)
             Spacer(modifier = Modifier.height(8.dp))
-            Text(phase.specialtyTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(sy.medpro.watani.data.tr(phase.specialtyTitle), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(4.dp))
             Text(phase.keyTopicsChecklist, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f))
             Spacer(modifier = Modifier.height(10.dp))
@@ -257,7 +253,7 @@ internal fun PlannerPhaseCard(phase: StudyPhaseAllocation, isDone: Boolean, cont
                 FilterChip(
                     selected = isDone,
                     onClick = { OfflineStudyVault.togglePlanPhaseCompleted(context, phase.id) },
-                    label = { Text(if (isDone) "تم إنجاز المرحلة ✓" else "تأشير كمكتملة", fontSize = 12.sp) },
+                    label = { Text(sy.medpro.watani.data.tr(if (isDone) "تم إنجاز المرحلة ✓" else "تأشير كمكتملة"), fontSize = 12.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = SuccessGreen,
                         selectedLabelColor = Color.White
@@ -279,8 +275,7 @@ internal fun PlannerPhaseHeader(phase: StudyPhaseAllocation) {
             color = brandInk().copy(alpha = 0.12f),
             shape = RoundedCornerShape(6.dp)
         ) {
-            Text(
-                text = "الثقل الامتحاني: ${phase.examWeightPercent}%",
+            Text(text = sy.medpro.watani.data.tr("الثقل الامتحاني: ${phase.examWeightPercent}%"),
                 color = brandInk(),
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
@@ -291,8 +286,7 @@ internal fun PlannerPhaseHeader(phase: StudyPhaseAllocation) {
             color = GoldAccent.copy(alpha = 0.2f),
             shape = RoundedCornerShape(6.dp)
         ) {
-            Text(
-                text = "${phase.allocatedDays} أيام (${phase.totalHours} ساعة)",
+            Text(text = sy.medpro.watani.data.tr("${phase.allocatedDays} أيام (${phase.totalHours} ساعة)"),
                 color = brandInk(),
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,

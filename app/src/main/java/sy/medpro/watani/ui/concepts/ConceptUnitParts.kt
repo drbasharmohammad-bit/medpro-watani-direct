@@ -112,7 +112,7 @@ internal fun ConceptSelfTestCard(
                     border = BorderStroke(1.dp, sy.medpro.watani.ui.library.libLine()),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk())
                 ) {
-                    Text("إظهار الجواب", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(sy.medpro.watani.data.tr("إظهار الجواب"), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             } else {
                 ConceptSelfTestRevealedFooter(
@@ -137,8 +137,7 @@ internal fun ConceptSelfTestBankChip(bank: String?) {
             color = brandInk().copy(alpha = 0.1f),
             shape = RoundedCornerShape(8.dp)
         ) {
-            Text(
-                if (bank == "watani") "من البنك" else "من بنك دمشق",
+            Text(sy.medpro.watani.data.tr(if (bank == "watani") "من البنك" else "من بنك دمشق"),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = brandInk(),
@@ -203,8 +202,7 @@ internal fun ConceptSelfTestRevealedFooter(
     onOpenQuestionById: (String) -> Unit
 ) {
     if (correctIndex != null) {
-        Text(
-            "الإجابة الصحيحة: ${options.getOrNull(correctIndex) ?: ""}",
+        Text(sy.medpro.watani.data.tr("الإجابة الصحيحة: ${options.getOrNull(correctIndex) ?: ""}"),
             fontWeight = FontWeight.Bold,
             fontSize = 13.5.sp,
             color = successInk()
@@ -225,7 +223,7 @@ internal fun ConceptSelfTestRevealedFooter(
         ) {
             Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("افتح السؤال في البنك", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(sy.medpro.watani.data.tr("افتح السؤال في البنك"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
         }
     }
 }
@@ -254,7 +252,7 @@ internal fun ConceptBlockTitle(title: String, icon: androidx.compose.ui.graphics
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = brandInk(), modifier = Modifier.size(20.dp))
         Spacer(modifier = Modifier.width(8.dp))
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
+        Text(sy.medpro.watani.data.tr(title), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = brandInk())
     }
 }
 
@@ -277,8 +275,7 @@ internal fun ConceptRichText(
                 Spacer(modifier = Modifier.height(4.dp))
             } else if (line.startsWith("- ")) {
                 Row {
-                    Text(
-                        "• ",
+                    Text(sy.medpro.watani.data.tr("• "),
                         fontSize = fontSize,
                         fontWeight = FontWeight.Bold,
                         color = brandInk()

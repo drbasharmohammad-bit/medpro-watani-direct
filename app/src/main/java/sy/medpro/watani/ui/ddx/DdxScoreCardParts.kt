@@ -17,19 +17,17 @@ import sy.medpro.watani.ui.theme.brandInk
 /** The head group: title, practice note, total, band, warning. */
 @Composable
 internal fun DdxScoreHeadTexts(score: DdxScoreBreakdown, practiceRun: Boolean) {
-    Text("نتيجة التنقيط", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+    Text(sy.medpro.watani.data.tr("نتيجة التنقيط"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
     if (practiceRun) {
-        Text("محاولة تدريبية — لم تُستبدل نتيجة المحاولة الأولى.", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(sy.medpro.watani.data.tr("محاولة تدريبية — لم تُستبدل نتيجة المحاولة الأولى."), fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
     Spacer(modifier = Modifier.height(8.dp))
-    Text(
-        "الدرجة الكلية: ${score.total}/100",
+    Text(sy.medpro.watani.data.tr("الدرجة الكلية: ${score.total}/100"),
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp, lineHeight = 30.sp,
         color = brandInk()
     )
-    Text(
-        score.bandText,
+    Text(sy.medpro.watani.data.tr(score.bandText),
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold
     )
@@ -48,35 +46,30 @@ internal fun DdxScoreHeadTexts(score: DdxScoreBreakdown, practiceRun: Boolean) {
 /** The middle group: A1 position, A2, risk and breadth lines. */
 @Composable
 internal fun DdxScoreDetailTexts(score: DdxScoreBreakdown) {
-    Text(
-        "موضع التشخيص الأرجح (أ1): ${score.a1Points}/30",
+    Text(sy.medpro.watani.data.tr("موضع التشخيص الأرجح (أ1): ${score.a1Points}/30"),
         fontWeight = FontWeight.Bold,
         fontSize = 16.sp
     )
-    Text(
-        if (score.topStudentPosition != null) {
+    Text(sy.medpro.watani.data.tr(if (score.topStudentPosition != null) {
             "وضعتَ التشخيص الأرجح «${score.topDiagnosisAr ?: score.topDiagnosisEn ?: ""}» في الموضع ${score.topStudentPosition} من قائمتك."
         } else {
             "التشخيص الأرجح «${score.topDiagnosisAr ?: score.topDiagnosisEn ?: ""}» كان غائبًا عن قائمتك."
-        },
+        }),
         fontSize = 13.sp
     )
     Spacer(modifier = Modifier.height(6.dp))
-    Text(
-        "قرب باقي الترتيب (أ2): ${ddxFormatPoints(score.a2Points)}/20",
+    Text(sy.medpro.watani.data.tr("قرب باقي الترتيب (أ2): ${ddxFormatPoints(score.a2Points)}/20"),
         fontSize = 14.sp
     )
-    Text(
-        "بُعد الخطر «لا يُفوَّت» (ب): ${ddxFormatPoints(score.riskPoints)}/30",
+    Text(sy.medpro.watani.data.tr("بُعد الخطر «لا يُفوَّت» (ب): ${ddxFormatPoints(score.riskPoints)}/30"),
         fontSize = 14.sp
     )
-    Text(
-        "الاتساع (ج): ${ddxFormatPoints(score.breadthPoints)}/20" +
+    Text(sy.medpro.watani.data.tr("الاتساع (ج): ${ddxFormatPoints(score.breadthPoints)}/20" +
             if (score.disciplineFactor < 1.0) {
                 " (خُفّض بعامل انضباط لتجاوز حدّ الإفراط)"
             } else {
                 ""
-            },
+            }),
         fontSize = 14.sp
     )
 }
@@ -85,8 +78,7 @@ internal fun DdxScoreDetailTexts(score: DdxScoreBreakdown) {
 @Composable
 internal fun DdxScorePenaltyTexts(score: DdxScoreBreakdown) {
     if (score.penaltyPoints > 0) {
-        Text(
-            "عقوبة إغفال خطر قاتل بالكامل: −${score.penaltyPoints}",
+        Text(sy.medpro.watani.data.tr("عقوبة إغفال خطر قاتل بالكامل: −${score.penaltyPoints}"),
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.error

@@ -96,6 +96,9 @@ import sy.medpro.watani.ui.viewmodel.ScreenState
 // pattern).
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(sy.medpro.watani.data.AppLanguage.wrap(newBase))
+    }
     private val viewModel: MainViewModel by viewModels()
     // onCreate, unregistered in onDestroy).
     private var revocationNetworkCallback: ConnectivityManager.NetworkCallback? = null
@@ -658,7 +661,7 @@ class MainActivity : ComponentActivity() {
                             deps = drawerActionDeps
                         )
                     }
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    CompositionLocalProvider(LocalLayoutDirection provides sy.medpro.watani.data.AppLanguage.layoutDirection()) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             WhatsNewHost(
                                 notes = whatsNew,

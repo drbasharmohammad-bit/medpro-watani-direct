@@ -80,7 +80,7 @@ fun PtbxlTrainerScreen(store: EcgProgressStore, onBack: () -> Unit) {
         }
     }
 
-    EcgSubScaffold(title = "بنك الشرائط الحقيقية", onBack = onBack) {
+    EcgSubScaffold(title = sy.medpro.watani.data.tr("بنك الشرائط الحقيقية"), onBack = onBack) {
         CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
             PtbxlPackBanner(packState) {
                 PackDownloadManager.startDownload(context, "ecg_ptbxl.json")
@@ -90,8 +90,7 @@ fun PtbxlTrainerScreen(store: EcgProgressStore, onBack: () -> Unit) {
                     modifier = Modifier.padding(32.dp),
                     color = MaterialTheme.colorScheme.primary
                 )
-                envelope == null || envelope!!.usableStrips().isEmpty() -> Text(
-                    "تعذّر تحميل بنك الشرائط — تحقق من الاتصال وحاول مجددًا.",
+                envelope == null || envelope!!.usableStrips().isEmpty() -> Text(sy.medpro.watani.data.tr("تعذّر تحميل بنك الشرائط — تحقق من الاتصال وحاول مجددًا."),
                     fontSize = 14.sp,
                     modifier = Modifier.padding(24.dp)
                 )
@@ -237,8 +236,7 @@ internal fun PtbxlQuestionPane(
             }
         )
     }
-    Text(
-        "ما التشخيص الأقرب لهذا الشريط؟",
+    Text(sy.medpro.watani.data.tr("ما التشخيص الأقرب لهذا الشريط؟"),
         fontWeight = FontWeight.Bold,
         fontSize = 15.sp,
         color = brandInk()
@@ -267,14 +265,12 @@ internal fun PtbxlQuestionPane(
 @Composable
 private fun PtbxlQuestionHeader(round: Int, total: Int, score: Int) {
     androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            "الشريط ${round + 1}/$total",
+        Text(sy.medpro.watani.data.tr("الشريط ${round + 1}/$total"),
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
             modifier = Modifier.weight(1f)
         )
-        Text(
-            "النقاط: $score",
+        Text(sy.medpro.watani.data.tr("النقاط: $score"),
             fontSize = 14.sp,
             color = brandInk(),
             fontWeight = FontWeight.Bold

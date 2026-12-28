@@ -188,7 +188,7 @@ Card(
     modifier = Modifier.fillMaxWidth()
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("بطاقة التقديم", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+        Text(sy.medpro.watani.data.tr("بطاقة التقديم"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         Spacer(modifier = Modifier.height(8.dp))
         val pres = case.presentation
         Text(
@@ -204,8 +204,7 @@ Card(
         Text(pres?.chiefComplaintTextAr ?: case.chiefComplaintAr ?: "", fontSize = 15.sp)
         if (hasFirstAttempt && phase != 2) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                "هذه إعادة لعب — تُوسم «تدريب» ولا تستبدل محاولتك الأولى المحفوظة.",
+            Text(sy.medpro.watani.data.tr("هذه إعادة لعب — تُوسم «تدريب» ولا تستبدل محاولتك الأولى المحفوظة."),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = brandInk()
@@ -248,13 +247,13 @@ internal fun DdxRevealSection(
         modifier = Modifier.fillMaxWidth().height(48.dp),
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
     ) {
-        Text("إعادة اللعب (تدريب)", fontWeight = FontWeight.Bold)
+        Text(sy.medpro.watani.data.tr("إعادة اللعب (تدريب)"), fontWeight = FontWeight.Bold)
     }
     OutlinedButton(
         onClick = onExitToList,
         modifier = Modifier.fillMaxWidth().height(48.dp)
     ) {
-        Text("عودة إلى قائمة الحالات", fontWeight = FontWeight.Bold)
+        Text(sy.medpro.watani.data.tr("عودة إلى قائمة الحالات"), fontWeight = FontWeight.Bold)
     }
 }
 
@@ -292,15 +291,14 @@ internal fun DdxStageCard(stage: DdxStageDto) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    "المرحلة ${stage.stage ?: ""}: ${stage.titleAr ?: ""}",
+                Text(sy.medpro.watani.data.tr("المرحلة ${stage.stage ?: ""}: ${stage.titleAr ?: ""}"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     color = brandInk()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 stage.itemsAr.orEmpty().forEach { item ->
-                    Text("• $item", fontSize = 14.sp)
+                    Text(sy.medpro.watani.data.tr("• $item"), fontSize = 14.sp)
                     Spacer(modifier = Modifier.height(4.dp))
                 }
             }
@@ -323,34 +321,30 @@ internal fun DdxWorkingListCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                when {
+            Text(sy.medpro.watani.data.tr(when {
                     play.phase == 1 -> "الالتزام النهائي — (أ) قائمة الأرجح احتماليةً"
                     play.revealedCount == 0 -> "المسودة الأولى (اختيارية — بلا تنقيط، يمكن تخطّيها بفتح المرحلة الأولى)"
                     else -> "القائمة العاملة — حدّثها بعد كل مرحلة"
-                },
+                }),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = brandInk()
             )
             if (play.phase == 1) {
-                Text(
-                    "رتّب القائمة من الأرجح إلى الأقل ترجيحًا، وعلّم بمربع «لا يُفوَّت» كل تشخيص مهدِّد إن فُوّت.",
+                Text(sy.medpro.watani.data.tr("رتّب القائمة من الأرجح إلى الأقل ترجيحًا، وعلّم بمربع «لا يُفوَّت» كل تشخيص مهدِّد إن فُوّت."),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
             }
             if (play.phase == 0 && play.revealedCount == 0) {
-                Text(
-                    "أضف 2–4 تشخيصات تخطر لك من الشكاية وحدها قبل رؤية أي معطيات — هذه المسودة للتدريب الذهني ولا تُنقَّط.",
+                Text(sy.medpro.watani.data.tr("أضف 2–4 تشخيصات تخطر لك من الشكاية وحدها قبل رؤية أي معطيات — هذه المسودة للتدريب الذهني ولا تُنقَّط."),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
             if (play.working.isEmpty()) {
-                Text(
-                    "القائمة فارغة — اكتب تشخيصاً بالأسفل واضغط الاقتراح لإضافته.",
+                Text(sy.medpro.watani.data.tr("القائمة فارغة — اكتب تشخيصاً بالأسفل واضغط الاقتراح لإضافته."),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -370,10 +364,9 @@ internal fun DdxWorkingListCard(
                 // Audit 2026-12-13: list cap reached — say so
                 // instead of silently refusing additions.
                 Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    "بلغت قائمتك الحد الأقصى ($DDX_MAX_WORKING_LIST تشخيصات). " +
+                Text(sy.medpro.watani.data.tr("بلغت قائمتك الحد الأقصى ($DDX_MAX_WORKING_LIST تشخيصات). " +
                         "القائمة التفريقية الجيدة مركّزة: احذف الأبعد احتمالًا " +
-                        "قبل إضافة غيره.",
+                        "قبل إضافة غيره."),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = brandInk()
@@ -449,14 +442,12 @@ internal fun DdxDangerCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                "(ب) مجموعة «لا يُفوَّت» — إضافات مباشرة",
+            Text(sy.medpro.watani.data.tr("(ب) مجموعة «لا يُفوَّت» — إضافات مباشرة"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = brandInk()
             )
-            Text(
-                "تشخيص مهدِّد ليس في قائمتك الاحتمالية؟ أضفه هنا إلى مجموعة الخطر مباشرة.",
+            Text(sy.medpro.watani.data.tr("تشخيص مهدِّد ليس في قائمتك الاحتمالية؟ أضفه هنا إلى مجموعة الخطر مباشرة."),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
@@ -509,8 +500,7 @@ internal fun DdxRevealNextButton(
             modifier = Modifier.fillMaxWidth().height(50.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
         ) {
-            Text(
-                "فتح المرحلة التالية: ${nextStage?.titleAr ?: ""}",
+            Text(sy.medpro.watani.data.tr("فتح المرحلة التالية: ${nextStage?.titleAr ?: ""}"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp
             )
@@ -540,11 +530,10 @@ internal fun DdxCommitPhaseSection(
         ) {
             Icon(Icons.Default.Lock, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("الالتزام النهائي", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(sy.medpro.watani.data.tr("الالتزام النهائي"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
         }
         if (play.working.isEmpty()) {
-            Text(
-                "أضف تشخيصًا واحدًا على الأقل إلى القائمة قبل الالتزام.",
+            Text(sy.medpro.watani.data.tr("أضف تشخيصًا واحدًا على الأقل إلى القائمة قبل الالتزام."),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
@@ -566,10 +555,9 @@ internal fun DdxCommitPhaseSection(
         ) {
             Icon(Icons.Default.Lock, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("تأكيد الالتزام وعرض الكشف", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(sy.medpro.watani.data.tr("تأكيد الالتزام وعرض الكشف"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
         }
-        Text(
-            "بعد التأكيد يُقفل كل شيء ولا يمكن تعديل القائمتين.",
+        Text(sy.medpro.watani.data.tr("بعد التأكيد يُقفل كل شيء ولا يمكن تعديل القائمتين."),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         )
@@ -577,10 +565,9 @@ internal fun DdxCommitPhaseSection(
         // the whole 30-point danger component; warn before the
         // lock, while it is still fixable.
         if (commit.mnmSelected.isEmpty() && commit.dangerExtras.isEmpty()) {
-            Text(
-                "تنبيه: لم تعلّم أي تشخيص «لا يُفوَّت» — مكوّن الخطر " +
+            Text(sy.medpro.watani.data.tr("تنبيه: لم تعلّم أي تشخيص «لا يُفوَّت» — مكوّن الخطر " +
                     "(30 نقطة) سيكون صفرًا. علّم بمربع «لا يُفوَّت» كل " +
-                    "تشخيص مهدِّد إن فُوّت، أو أضفه إلى مجموعة الخطر أعلاه.",
+                    "تشخيص مهدِّد إن فُوّت، أو أضفه إلى مجموعة الخطر أعلاه."),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.error

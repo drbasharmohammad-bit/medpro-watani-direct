@@ -103,19 +103,17 @@ internal fun NarrationPlayerPlaceholder(
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = title,
+                Text(text = sy.medpro.watani.data.tr(title),
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = when {
+                Text(text = sy.medpro.watani.data.tr(when {
                         failed && !downloading -> "ما اكتمل التحميل"
                         downloading -> "عم يتحمّل الصوت"
                         else -> "عم يتحمّل الصوت"
-                    },
+                    }),
                     color = Color.White.copy(alpha = 0.85f),
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
@@ -147,12 +145,11 @@ internal fun NarrationPlayerPlaceholder(
                 }
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (failed && !downloading) {
+                    Text(text = sy.medpro.watani.data.tr(if (failed && !downloading) {
                             "الصوت ما تحمّل — تحقق من الاتصال وحاول مجدداً"
                         } else {
                             "عم يتحمّل الصوت… أول ما يجهز بيشتغل من هون"
-                        },
+                        }),
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
@@ -160,8 +157,7 @@ internal fun NarrationPlayerPlaceholder(
                     val sizeLabel = sectionSizeLabel(sectionState)
                     if (sizeLabel.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "أصوات القسم كلها: $sizeLabel",
+                        Text(text = sy.medpro.watani.data.tr("أصوات القسم كلها: $sizeLabel"),
                             color = Color.White.copy(alpha = 0.8f),
                             fontSize = 12.sp
                         )
@@ -191,8 +187,7 @@ internal fun NarrationPlayerPlaceholder(
                         .clickable { onRetry() }
                         .padding(horizontal = 18.dp, vertical = 12.dp)
                 ) {
-                    Text(
-                        text = "أعد المحاولة",
+                    Text(text = sy.medpro.watani.data.tr("أعد المحاولة"),
                         color = MaroonInk,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
@@ -230,12 +225,11 @@ internal fun SectionAudioDownloadBanner(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = if (sectionState.failed) {
+                Text(text = sy.medpro.watani.data.tr(if (sectionState.failed) {
                         "ما اكتمل تحميل أصوات القسم"
                     } else {
                         "عم تتحمّل أصوات القسم كلها…"
-                    },
+                    }),
                     color = theme.paperText,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -243,9 +237,8 @@ internal fun SectionAudioDownloadBanner(
             }
             Spacer(modifier = Modifier.height(6.dp))
             val sizeLabel = sectionSizeLabel(sectionState)
-            Text(
-                text = "تحميلة واحدة وبعدها كل الحالات بتشتغل دون اتصال" +
-                    if (sizeLabel.isNotEmpty()) " — $sizeLabel" else "",
+            Text(text = sy.medpro.watani.data.tr("تحميلة واحدة وبعدها كل الحالات بتشتغل دون اتصال" +
+                    if (sizeLabel.isNotEmpty()) " — $sizeLabel" else ""),
                 color = theme.mutedOnDark,
                 fontSize = 12.sp
             )
@@ -274,8 +267,7 @@ internal fun SectionAudioDownloadBanner(
                         }
                         .padding(horizontal = 18.dp, vertical = 12.dp)
                 ) {
-                    Text(
-                        text = "أكمل التحميل",
+                    Text(text = sy.medpro.watani.data.tr("أكمل التحميل"),
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp

@@ -132,10 +132,9 @@ internal fun MistakesEmptyPane(padding: PaddingValues, onBack: () -> Unit) {
                     Icon(Icons.Default.CheckCircle, contentDescription = null, tint = brandInk(), modifier = Modifier.size(48.dp))
                 }
             }
-            Text("لا توجد أخطاء مسجلة حالياً.", fontWeight = FontWeight.Bold, fontSize = 17.sp, textAlign = TextAlign.Center)
-            Text(
-                "أي سؤال تخطئ فيه بأي بنك (البنك، الإنجليزي، دورات الجامعات، UWorld، التحدي اليومي، المحاكاة) " +
-                    "سيُحفظ هنا تلقائياً لتراجعه بجدولة متباعدة حتى تتقنه — كل ذلك على جهازك وبدون إنترنت.",
+            Text(sy.medpro.watani.data.tr("لا توجد أخطاء مسجلة حالياً."), fontWeight = FontWeight.Bold, fontSize = 17.sp, textAlign = TextAlign.Center)
+            Text(sy.medpro.watani.data.tr("أي سؤال تخطئ فيه بأي بنك (البنك، الإنجليزي، دورات الجامعات، UWorld، التحدي اليومي، المحاكاة) " +
+                    "سيُحفظ هنا تلقائياً لتراجعه بجدولة متباعدة حتى تتقنه — كل ذلك على جهازك وبدون إنترنت."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 textAlign = TextAlign.Center
@@ -145,7 +144,7 @@ internal fun MistakesEmptyPane(padding: PaddingValues, onBack: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.heightIn(min = 48.dp)
-            ) { Text("عودة") }
+            ) { Text(sy.medpro.watani.data.tr("عودة")) }
         }
     }
 }
@@ -193,7 +192,7 @@ internal fun MistakesDeckPane(state: MistakesBankScreenState, padding: PaddingVa
             ) {
                 Icon(Icons.Default.Delete, contentDescription = null, tint = errorInk(), modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("مسح بنك الأخطاء", color = errorInk(), fontSize = 13.sp)
+                Text(sy.medpro.watani.data.tr("مسح بنك الأخطاء"), color = errorInk(), fontSize = 13.sp)
             }
         }
     }
@@ -216,8 +215,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.mistakesDeckStatsIte
                     StatColumn("أتقنتها", state.mastered.size.toString())
                 }
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    "أخطاؤك أنت فقط من كل البنوك، مرتبة بعدد مرات خطئك — بلا نسب حل طلاب.",
+                Text(sy.medpro.watani.data.tr("أخطاؤك أنت فقط من كل البنوك، مرتبة بعدد مرات خطئك — بلا نسب حل طلاب."),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)
                 )
@@ -237,7 +235,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.mistakesDeckTrainIte
         ) {
             Icon(Icons.Default.PlayArrow, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("ابدأ حل أخطائي (${state.visibleDeck.size})", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(sy.medpro.watani.data.tr("ابدأ حل أخطائي (${state.visibleDeck.size})"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
         }
     }
 }
@@ -249,21 +247,21 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.mistakesBlockChipsIt
                 FilterChip(
                     selected = state.blockFilter == null,
                     onClick = { state.blockFilter = null; state.subjectFilter = null },
-                    label = { Text("الكتلتان (${state.blockCount(null)})", fontSize = 12.sp) }
+                    label = { Text(sy.medpro.watani.data.tr("الكتلتان (${state.blockCount(null)})"), fontSize = 12.sp) }
                 )
             }
             item {
                 FilterChip(
                     selected = state.blockFilter == 1,
                     onClick = { state.blockFilter = 1; state.subjectFilter = null },
-                    label = { Text("الكتلة الأولى (${state.blockCount(1)})", fontSize = 12.sp) }
+                    label = { Text(sy.medpro.watani.data.tr("الكتلة الأولى (${state.blockCount(1)})"), fontSize = 12.sp) }
                 )
             }
             item {
                 FilterChip(
                     selected = state.blockFilter == 2,
                     onClick = { state.blockFilter = 2; state.subjectFilter = null },
-                    label = { Text("الكتلة الثانية (${state.blockCount(2)})", fontSize = 12.sp) }
+                    label = { Text(sy.medpro.watani.data.tr("الكتلة الثانية (${state.blockCount(2)})"), fontSize = 12.sp) }
                 )
             }
         }
@@ -279,14 +277,14 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.mistakesSubjectChips
                     FilterChip(
                         selected = state.subjectFilter == null,
                         onClick = { state.subjectFilter = null },
-                        label = { Text("كل المواد (${state.blockScoped.size})", fontSize = 12.sp) }
+                        label = { Text(sy.medpro.watani.data.tr("كل المواد (${state.blockScoped.size})"), fontSize = 12.sp) }
                     )
                 }
                 items(subjects, key = { it.first }) { (subject, count) ->
                     FilterChip(
                         selected = state.subjectFilter == subject,
                         onClick = { state.subjectFilter = if (state.subjectFilter == subject) null else subject },
-                        label = { Text("$subject ($count)", fontSize = 12.sp) }
+                        label = { Text(sy.medpro.watani.data.tr("$subject ($count)"), fontSize = 12.sp) }
                     )
                 }
             }
@@ -309,8 +307,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.mistakesMasteredItem
                 ) {
                     Icon(Icons.Default.CheckCircle, contentDescription = null, tint = successInk(), modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        "أتقنتها (${state.mastered.size}) — اضغط ${if (state.showMastered) "للإخفاء" else "للعرض"}",
+                    Text(sy.medpro.watani.data.tr("أتقنتها (${state.mastered.size}) — اضغط ${if (state.showMastered) "للإخفاء" else "للعرض"}"),
                         fontWeight = FontWeight.Bold, fontSize = 13.sp, color = successInk()
                     )
                 }
@@ -331,8 +328,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.mistakesMasteredItem
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            "${entry.subject} • ${bankLabel(entry.bank)}",
+                        Text(sy.medpro.watani.data.tr("${entry.subject} • ${bankLabel(entry.bank)}"),
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -366,8 +362,7 @@ internal fun MistakeDeckCard(state: MistakesBankScreenState, entry: MistakeEntry
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "${entry.subject} • ${bankLabel(entry.bank)}",
+                Text(sy.medpro.watani.data.tr("${entry.subject} • ${bankLabel(entry.bank)}"),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -378,12 +373,11 @@ internal fun MistakeDeckCard(state: MistakesBankScreenState, entry: MistakeEntry
                     color = if (MistakesSrs.isDue(entry, now)) errorInk() else brandInk()
                 )
             }
-            Text(
-                when (entry.wrongCount) {
+            Text(sy.medpro.watani.data.tr(when (entry.wrongCount) {
                     1 -> "أخطأت فيه مرة"
                     2 -> "أخطأت فيه مرتين"
                     else -> "أخطأت فيه ${entry.wrongCount} مرات"
-                },
+                }),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = errorInk()
@@ -406,18 +400,16 @@ internal fun MistakesSessionHeader(state: MistakesBankScreenState, finished: Boo
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    if (finished) "انتهت الجلسة: $correctCount صحيحة من $totalCount"
-                    else "جلسة تدريب الأخطاء: أجبت عن $answeredCount من $totalCount",
+                Text(sy.medpro.watani.data.tr(if (finished) "انتهت الجلسة: $correctCount صحيحة من $totalCount"
+                    else "جلسة تدريب الأخطاء: أجبت عن $answeredCount من $totalCount"),
                     fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk()
                 )
                 TextButton(onClick = { state.sessionItems = null }) {
-                    Text(if (finished) "عودة للبنك" else "إنهاء الجلسة", fontSize = 13.sp)
+                    Text(sy.medpro.watani.data.tr(if (finished) "عودة للبنك" else "إنهاء الجلسة"), fontSize = 13.sp)
                 }
             }
             if (finished) {
-                Text(
-                    "الأخطاء المتكررة عادت لجدولتها بعد يوم، والصحيحة تقدّمت بفواصل أطول (3 ثم 7 ثم 21 يومًا) حتى الإتقان.",
+                Text(sy.medpro.watani.data.tr("الأخطاء المتكررة عادت لجدولتها بعد يوم، والصحيحة تقدّمت بفواصل أطول (3 ثم 7 ثم 21 يومًا) حتى الإتقان."),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )

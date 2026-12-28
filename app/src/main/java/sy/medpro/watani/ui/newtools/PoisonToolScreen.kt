@@ -88,7 +88,7 @@ fun PoisonToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
 
     val case = selected
     if (case == null) {
-        ToolDarkScaffold(theme = theme, title = "كاشف السموم", points = 0, onBack = onBack) {
+        ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("كاشف السموم"), points = 0, onBack = onBack) {
             ToolCaseList(
                 theme = theme,
                 cases = cases,
@@ -290,25 +290,25 @@ private fun PoisonStepsPhase(
                 .background(theme.danger, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                 .padding(12.dp)
         ) {
-            Text(text = "تدهور المريض: $deterioration", color = Color.White, fontSize = 13.sp)
+            Text(text = sy.medpro.watani.data.tr("تدهور المريض: $deterioration"), color = Color.White, fontSize = 13.sp)
         }
     }
 
     val step = steps.getOrNull(game.stepIndex)
     if (step == null) {
-        ToolDarkScaffold(theme = theme, title = "كاشف السموم", points = game.points, onBack = onBack) {
+        ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("كاشف السموم"), points = game.points, onBack = onBack) {
             Button(
                 onClick = onToFinal,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = "إلى صينية الترياق", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(text = sy.medpro.watani.data.tr("إلى صينية الترياق"), color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
         return
     }
     val stepStatus = step.vitals?.status?.let { statusOf(it) } ?: game.status
-    ToolDarkScaffold(theme = theme, title = "مناوبة إسعافية", points = game.points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("مناوبة إسعافية"), points = game.points, onBack = onBack) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
                 VitalsStrip(theme = theme, vitalsText = step.vitals?.text, status = stepStatus)
@@ -319,7 +319,7 @@ private fun PoisonStepsPhase(
                     theme = theme,
                     current = game.stepIndex + 1,
                     total = steps.size,
-                    label = "الوقت منذ الوصول: الدقيقة ${game.stepIndex * 2}–${game.stepIndex * 2 + 2}"
+                    label = sy.medpro.watani.data.tr("الوقت منذ الوصول: الدقيقة ${game.stepIndex * 2}–${game.stepIndex * 2 + 2}")
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
@@ -353,7 +353,7 @@ private fun PoisonFinalPhase(
     onBack: () -> Unit,
     onCloseFile: () -> Unit
 ) {
-    ToolDarkScaffold(theme = theme, title = "صينية الترياق — القرار النهائي", points = game.points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("صينية الترياق — القرار النهائي"), points = game.points, onBack = onBack) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
                 VitalsStrip(theme = theme, vitalsText = null, status = game.status)
@@ -382,7 +382,7 @@ private fun PoisonRevealPhase(
     onAnother: () -> Unit,
     onMistakes: () -> Unit
 ) {
-    ToolDarkScaffold(theme = theme, title = "النتيجة", points = game.points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("النتيجة"), points = game.points, onBack = onBack) {
         RevealPanel(
             theme = theme,
             title = if (game.finalAllCorrect) "أُنقذ المريض ✓" else "توفي المريض",
@@ -411,12 +411,12 @@ private fun VitalsStrip(theme: NewToolTheme, vitalsText: String?, status: Patien
                     .background(status.color, androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
-                Text(text = status.label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(text = sy.medpro.watani.data.tr(status.label), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
         if (!vitalsText.isNullOrBlank()) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = vitalsText, color = theme.onDark, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(text = sy.medpro.watani.data.tr(vitalsText), color = theme.onDark, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -429,14 +429,13 @@ private fun PoisonIntro(
     onBack: () -> Unit,
     onStart: () -> Unit
 ) {
-    ToolDarkScaffold(theme = theme, title = "استقبال مريض", points = points, onBack = onBack) {
+    ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("استقبال مريض"), points = points, onBack = onBack) {
         Column(modifier = Modifier.fillMaxSize()) {
             PaperCard(theme = theme) {
                 Column {
                     // Generic headline — poison titles name the
                     // poison itself (the final decision).
-                    Text(
-                        text = "ملف حالة تسمم",
+                    Text(text = sy.medpro.watani.data.tr("ملف حالة تسمم"),
                         color = theme.paperText,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
@@ -451,7 +450,7 @@ private fun PoisonIntro(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
-                Text(text = "استقبل المريض", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(text = sy.medpro.watani.data.tr("استقبل المريض"), color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
     }

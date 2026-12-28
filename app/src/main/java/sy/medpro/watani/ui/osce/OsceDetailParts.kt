@@ -51,14 +51,13 @@ internal fun OsceDetailHeader(station: OsceStation, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.Default.ArrowForward, contentDescription = "رجوع")
+            Icon(Icons.Default.ArrowForward, contentDescription = sy.medpro.watani.data.tr("رجوع"))
         }
         Text(station.specialty ?: "", fontWeight = FontWeight.Bold, color = brandInk(), fontSize = 14.sp)
     }
     Spacer(modifier = Modifier.height(6.dp))
     Text(station.title ?: "", fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 30.sp, color = brandInk())
-    Text(
-        "المدة الزمنية للمحطة: ${(station.durationSec ?: DEFAULT_STATION_SECONDS) / SECONDS_PER_MINUTE} دقائق",
+    Text(sy.medpro.watani.data.tr("المدة الزمنية للمحطة: ${(station.durationSec ?: DEFAULT_STATION_SECONDS) / SECONDS_PER_MINUTE} دقائق"),
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
     )
@@ -72,7 +71,7 @@ internal fun OsceScenarioCard(station: OsceStation) {
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("السيناريو السريري (Clinical Scenario):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("السيناريو السريري (Clinical Scenario):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
             Spacer(modifier = Modifier.height(6.dp))
             Text(station.scenario ?: "", fontSize = 14.sp, lineHeight = 22.sp)
         }
@@ -86,7 +85,7 @@ internal fun OsceInstructionsCard(station: OsceStation) {
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("تعليمات الطبيب المرشح (Candidate Instructions):", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("تعليمات الطبيب المرشح (Candidate Instructions):"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = brandInk())
             Spacer(modifier = Modifier.height(6.dp))
             Text(station.instructions ?: "", fontSize = 14.sp, lineHeight = 22.sp)
         }
@@ -98,7 +97,7 @@ internal fun OsceInstructionsCard(station: OsceStation) {
 internal fun LazyListScope.osceTaskItems(station: OsceStation) {
     if (!station.tasks.isNullOrEmpty()) {
         item {
-            Text("المطلوب منك تنفيذه في هذه المحطة:", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("المطلوب منك تنفيذه في هذه المحطة:"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         }
         items(station.tasks!!) { task ->
             Surface(
@@ -128,6 +127,6 @@ internal fun OsceStartExamButton(onStartExam: () -> Unit) {
         shape = MaterialTheme.shapes.medium) {
         Icon(Icons.Default.PlayArrow, contentDescription = null)
         Spacer(modifier = Modifier.width(8.dp))
-        Text("بدء وضع الامتحان الفعلي مع مؤقت المحطة", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(sy.medpro.watani.data.tr("بدء وضع الامتحان الفعلي مع مؤقت المحطة"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
     }
 }

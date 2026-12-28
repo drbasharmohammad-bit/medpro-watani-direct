@@ -239,8 +239,7 @@ internal fun FaUnitLoadingSkeleton() {
                 color = faAccentText(), modifier = Modifier.size(19.dp), strokeWidth = 2.2.dp
             )
             Spacer(modifier = Modifier.width(9.dp))
-            Text(
-                "جارٍ تحميل الوحدة…",
+            Text(sy.medpro.watani.data.tr("جارٍ تحميل الوحدة…"),
                 fontFamily = NotoSansArabicFontFamily, fontSize = 12.5.sp, color = faMuted()
             )
         }

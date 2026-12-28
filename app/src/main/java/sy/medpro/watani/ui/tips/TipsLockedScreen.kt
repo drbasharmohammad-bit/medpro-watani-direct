@@ -33,24 +33,22 @@ fun TipsLockedScreen(
     onActivate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    DrawerScreenScaffold(title = "زوادة الطالب", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("زوادة الطالب"), onBack = onBack) { padding ->
         Column(
             modifier = modifier.fillMaxSize().padding(padding).padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = if (needsActivation) "زوادة الطالب للمفعّلين" else "زوادة الطالب مقفلة حاليًا",
+            Text(text = sy.medpro.watani.data.tr(if (needsActivation) "زوادة الطالب للمفعّلين" else "زوادة الطالب مقفلة حاليًا"),
                 style = MaterialTheme.typography.titleMedium,
                 color = brandInk()
             )
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = if (needsActivation) {
+            Text(text = sy.medpro.watani.data.tr(if (needsActivation) {
                     "فعّل حسابك بكود التفعيل لتفتح هذا القسم."
                 } else {
                     "هذا القسم مقفل حاليًا — جرّب لاحقًا."
-                },
+                }),
                 style = MaterialTheme.typography.bodyMedium
             )
             if (needsActivation) {
@@ -59,7 +57,7 @@ fun TipsLockedScreen(
                     onClick = onActivate,
                     colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
                 ) {
-                    Text("تفعيل الحساب")
+                    Text(sy.medpro.watani.data.tr("تفعيل الحساب"))
                 }
             }
         }

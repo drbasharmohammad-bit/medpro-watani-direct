@@ -395,8 +395,7 @@ private fun FaMdList(block: FaMdBlock.ListBlock) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         for (item in block.items) {
             Row(modifier = Modifier.padding(start = (item.level * 18).dp)) {
-                Text(
-                    if (item.ordered) "${item.number ?: ""}. " else "•  ",
+                Text(sy.medpro.watani.data.tr(if (item.ordered) "${item.number ?: ""}. " else "•  "),
                     fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
                     fontSize = 13.5.sp, color = faAccentText()
                 )
@@ -595,16 +594,14 @@ private fun FaFigure(
                     .padding(14.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    "شكل ${block.mediaId} — يُنزَّل مع الوحدة ويظهر هنا عند توفره",
+                Text(sy.medpro.watani.data.tr("شكل ${block.mediaId} — يُنزَّل مع الوحدة ويظهر هنا عند توفره"),
                     fontFamily = NotoSansArabicFontFamily, fontSize = 12.sp, color = faMuted()
                 )
             }
         }
         val caption = figureCaption(block.mediaId) ?: block.caption
         if (caption.isNotBlank()) {
-            Text(
-                caption, fontFamily = NotoSansArabicFontFamily,
+            Text(sy.medpro.watani.data.tr(caption), fontFamily = NotoSansArabicFontFamily,
                 fontSize = 11.5.sp, lineHeight = 18.sp, color = faMuted()
             )
         }

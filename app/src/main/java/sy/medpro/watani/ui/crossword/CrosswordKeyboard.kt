@@ -79,8 +79,7 @@ private fun KeyButton(label: String, modifier: Modifier = Modifier, onClick: () 
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
+        Text(text = sy.medpro.watani.data.tr(label),
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = KEY_LABEL_SIZE,
@@ -102,7 +101,7 @@ private fun BackspaceKey(modifier: Modifier = Modifier, onClick: () -> Unit) {
     ) {
         Icon(
             Icons.AutoMirrored.Filled.Backspace,
-            contentDescription = "حذف حرف",
+            contentDescription = sy.medpro.watani.data.tr("حذف حرف"),
             tint = MaroonPrimary,
             modifier = Modifier.size(BACKSPACE_ICON_SIZE)
         )

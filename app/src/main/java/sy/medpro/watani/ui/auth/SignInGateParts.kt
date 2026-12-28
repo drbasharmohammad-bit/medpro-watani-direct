@@ -93,8 +93,7 @@ internal fun SignInNameField(
     existingUser: FirebaseUser?,
     dark: Boolean
 ) {
-    Text(
-        "اسمك يا دكتور/ة",
+    Text(sy.medpro.watani.data.tr("اسمك يا دكتور/ة"),
         fontFamily = NotoKufiFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.sp,
@@ -106,9 +105,9 @@ internal fun SignInNameField(
     OutlinedTextField(
         value = state.nameInput,
         onValueChange = { if (it.length <= 80) state.nameInput = it },
-        placeholder = { Text("الاسم الكامل") },
+        placeholder = { Text(sy.medpro.watani.data.tr("الاسم الكامل")) },
         supportingText = {
-            Text("هيك رح نناديك جوّا التطبيق — وفيك تعدّله بأي وقت من ملفك الشخصي.")
+            Text(sy.medpro.watani.data.tr("هيك رح نناديك جوّا التطبيق — وفيك تعدّله بأي وقت من ملفك الشخصي."))
         },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
@@ -130,8 +129,7 @@ internal fun SignInNameField(
     )
     if (existingUser != null) {
         Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            "مسجّل الدخول: ${existingUser.email ?: ""}",
+        Text(sy.medpro.watani.data.tr("مسجّل الدخول: ${existingUser.email ?: ""}"),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -194,8 +192,7 @@ internal fun SignInActions(
             ),
             shape = RoundedCornerShape(percent = 50)
         ) {
-            Text(
-                "متابعة",
+            Text(sy.medpro.watani.data.tr("متابعة"),
                 fontFamily = NotoKufiFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
@@ -267,8 +264,7 @@ private fun SignInGoogleButtonContent(state: SignInGateState) {
                     strokeWidth = 2.5.dp
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    "جاري تسجيل الدخول...",
+                Text(sy.medpro.watani.data.tr("جاري تسجيل الدخول..."),
                     fontFamily = TajawalFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp,
@@ -276,8 +272,7 @@ private fun SignInGoogleButtonContent(state: SignInGateState) {
                 )
             }
         } else {
-            Text(
-                "تسجيل الدخول عبر Google",
+            Text(sy.medpro.watani.data.tr("تسجيل الدخول عبر Google"),
                 fontFamily = TajawalFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
@@ -310,8 +305,7 @@ private fun SignInGoogleConsentBlock(state: SignInGateState, env: SignInEnv) {
         onOpenPolicy = { state.policyAnchor = 0 }
     )
     Spacer(modifier = Modifier.height(8.dp))
-    Text(
-        "الدخول بحساب Google مطلوب لفتح التطبيق — وجلستك المحفوظة بتضل تدخّلك أوفلاين كل يوم بلا ما تنقفل.",
+    Text(sy.medpro.watani.data.tr("الدخول بحساب Google مطلوب لفتح التطبيق — وجلستك المحفوظة بتضل تدخّلك أوفلاين كل يوم بلا ما تنقفل."),
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
@@ -362,7 +356,7 @@ internal fun SignInLogoBox(appIconBitmap: androidx.compose.ui.graphics.ImageBitm
         if (appIconBitmap != null) {
             Image(
                 bitmap = appIconBitmap,
-                contentDescription = "شعار Med Pro",
+                contentDescription = sy.medpro.watani.data.tr("شعار Med Pro"),
                 modifier = Modifier
                     .size(if (compact) 88.dp else 112.dp)
                     .shadow(18.dp, RoundedCornerShape(28.dp))
@@ -397,8 +391,7 @@ internal fun SignInLogoFallbackBox(compact: Boolean = false) {
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            "M",
+        Text(sy.medpro.watani.data.tr("M"),
             color = Color.White,
             fontSize = 52.sp,
             fontWeight = FontWeight.Bold

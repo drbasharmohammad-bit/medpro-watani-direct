@@ -84,11 +84,11 @@ internal fun ReverseRoundList(
             )
         }
         item {
-            Text("الجولات (${filtered.size})", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("الجولات (${filtered.size})"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
         }
         if (filtered.isEmpty()) {
             item {
-                Text("لا جولات مطابقة للمرشّحات الحالية.", fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr("لا جولات مطابقة للمرشّحات الحالية."), fontSize = 14.sp)
             }
         }
         // Key includes the index so a future bank with a duplicated or
@@ -107,13 +107,11 @@ internal fun ReverseRoundList(
 internal fun ReverseRoundListHeader(intruderStreak: Int, intruderBestStreak: Int, onMixed: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                "يُعرض التشخيص جاهزًا — ومهمّتك أن تبني صورته السريرية بنفسك: ما الذي يجب أن تجده عند هذا المريض، وما الذي ينقض التشخيص؟",
+            Text(sy.medpro.watani.data.tr("يُعرض التشخيص جاهزًا — ومهمّتك أن تبني صورته السريرية بنفسك: ما الذي يجب أن تجده عند هذا المريض، وما الذي ينقض التشخيص؟"),
                 fontSize = 14.sp
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                "سلسلة «اطرِد الدخيل» الحالية: $intruderStreak • أفضل سلسلة: $intruderBestStreak",
+            Text(sy.medpro.watani.data.tr("سلسلة «اطرِد الدخيل» الحالية: $intruderStreak • أفضل سلسلة: $intruderBestStreak"),
                 fontSize = 13.sp, fontWeight = FontWeight.Bold, color = brandInk()
             )
         }
@@ -125,30 +123,30 @@ internal fun ReverseRoundListHeader(intruderStreak: Int, intruderBestStreak: Int
         modifier = Modifier.fillMaxWidth().height(50.dp),
         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
     ) {
-        Text("🎲 جولة مختلطة عشوائية", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(sy.medpro.watani.data.tr("🎲 جولة مختلطة عشوائية"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReversePatternFilterRow(patternFilter: String?, onPatternFilter: (String?) -> Unit) {
-    Text("النمط", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    Text(sy.medpro.watani.data.tr("النمط"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-        FilterChip(selected = patternFilter == null, onClick = { onPatternFilter(null) }, label = { Text("الكل") })
+        FilterChip(selected = patternFilter == null, onClick = { onPatternFilter(null) }, label = { Text(sy.medpro.watani.data.tr("الكل")) })
         FilterChip(
             selected = patternFilter == ReversePatterns.BUILD,
             onClick = { onPatternFilter(ReversePatterns.BUILD) },
-            label = { Text("ركّب الصورة") }
+            label = { Text(sy.medpro.watani.data.tr("ركّب الصورة")) }
         )
         FilterChip(
             selected = patternFilter == ReversePatterns.INTRUDER,
             onClick = { onPatternFilter(ReversePatterns.INTRUDER) },
-            label = { Text("اطرِد الدخيل") }
+            label = { Text(sy.medpro.watani.data.tr("اطرِد الدخيل")) }
         )
         FilterChip(
             selected = patternFilter == ReversePatterns.COMPLETE,
             onClick = { onPatternFilter(ReversePatterns.COMPLETE) },
-            label = { Text("أكمل الناقص") }
+            label = { Text(sy.medpro.watani.data.tr("أكمل الناقص")) }
         )
     }
 }
@@ -156,11 +154,11 @@ internal fun ReversePatternFilterRow(patternFilter: String?, onPatternFilter: (S
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReverseDifficultyFilterRow(difficultyFilter: Int?, onDifficultyFilter: (Int?) -> Unit) {
-    Text("الصعوبة", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    Text(sy.medpro.watani.data.tr("الصعوبة"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         // 1.2.89: WrapChip لا FilterChip (قصّ الارتفاع الثابت).
         sy.medpro.watani.ui.WrapChip(
-            label = "الكل",
+            label = sy.medpro.watani.data.tr("الكل"),
             selected = difficultyFilter == null,
             onClick = { onDifficultyFilter(null) }
         )
@@ -177,12 +175,12 @@ internal fun ReverseDifficultyFilterRow(difficultyFilter: Int?, onDifficultyFilt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReverseSystemFilterRow(systems: List<String>, systemFilter: String?, onSystemFilter: (String?) -> Unit) {
-    Text("الجهاز / الاختصاص", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    Text(sy.medpro.watani.data.tr("الجهاز / الاختصاص"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
     ) {
-        FilterChip(selected = systemFilter == null, onClick = { onSystemFilter(null) }, label = { Text("الكل") })
+        FilterChip(selected = systemFilter == null, onClick = { onSystemFilter(null) }, label = { Text(sy.medpro.watani.data.tr("الكل")) })
         systems.forEach { system ->
             FilterChip(
                 selected = systemFilter == system,
@@ -204,23 +202,22 @@ internal fun ReverseRoundCard(round: ReverseRoundDto, best: Pair<Int, Int>?, onP
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(round.diagnosis ?: "", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
                 if (best != null && best.second > 0 && best.first >= best.second) {
-                    Icon(Icons.Default.Check, contentDescription = "مكتملة", tint = brandInk())
+                    Icon(Icons.Default.Check, contentDescription = sy.medpro.watani.data.tr("مكتملة"), tint = brandInk())
                 }
             }
             round.diagnosisEn?.let {
                 Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                "${patternLabel(round.pattern)} • ${round.systemAr ?: ""} • ${difficultyLabel(round.difficulty)}",
+            Text(sy.medpro.watani.data.tr("${patternLabel(round.pattern)} • ${round.systemAr ?: ""} • ${difficultyLabel(round.difficulty)}"),
                 fontSize = 13.sp, color = brandInk(), fontWeight = FontWeight.Medium
             )
             round.pairRival?.let {
-                Text("الشبيه المستهدف: $it", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                Text(sy.medpro.watani.data.tr("الشبيه المستهدف: $it"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
             }
             if (best != null) {
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("أفضل نتيجة: ${best.first}/${best.second}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(sy.medpro.watani.data.tr("أفضل نتيجة: ${best.first}/${best.second}"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

@@ -104,8 +104,7 @@ internal fun UworldLangToggle(
                     .clickable { onToggleLang(ar) }
                     .padding(horizontal = 14.dp, vertical = 7.dp)
             ) {
-                Text(
-                    label,
+                Text(sy.medpro.watani.data.tr(label),
                     fontFamily = NotoSansArabicFontFamily,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                     fontSize = 12.5.sp,

@@ -63,15 +63,13 @@ internal fun DawraAutoDownloadCard(
                     tint = libAccentText()
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    "جارٍ تنزيل أسئلة دورة $dawraName كاملة…",
+                Text(sy.medpro.watani.data.tr("جارٍ تنزيل أسئلة دورة $dawraName كاملة…"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                     color = libAccentText(),
                     modifier = Modifier.weight(1f)
                 )
-                Text(
-                    "${downloadPercent(fraction)}%",
+                Text(sy.medpro.watani.data.tr("${downloadPercent(fraction)}%"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     color = libAccentText()
@@ -118,8 +116,7 @@ internal fun DawraAutoDownloadFailedCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                "تعذّر تنزيل أسئلة دورة $dawraName كاملة",
+            Text(sy.medpro.watani.data.tr("تعذّر تنزيل أسئلة دورة $dawraName كاملة"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.error
@@ -137,7 +134,7 @@ internal fun DawraAutoDownloadFailedCard(
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("إعادة تنزيل الدورة", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr("إعادة تنزيل الدورة"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }
     }

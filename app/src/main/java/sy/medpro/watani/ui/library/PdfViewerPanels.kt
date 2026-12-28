@@ -80,8 +80,7 @@ internal fun BoxScope.PdfBottomBar(scope: PdfReaderScope) {
             goToPageText = (currentPage + 1).toString()
             showGoToPage = true
         }) {
-            Text(
-                "صفحة ${currentPage + 1} من $totalPages (${((currentPage + 1).toFloat() / totalPages * PERCENT_FACTOR).toInt()}%)",
+            Text(sy.medpro.watani.data.tr("صفحة ${currentPage + 1} من $totalPages (${((currentPage + 1).toFloat() / totalPages * PERCENT_FACTOR).toInt()}%)"),
                 color = Color.White, fontWeight = FontWeight.Medium, fontSize = 12.sp
             )
         }
@@ -128,8 +127,7 @@ internal fun PdfReaderScope.PdfBottomBarTail() {
             showBrightnessPopup = false
             showZoomPopup = !showZoomPopup
         }) {
-            Text(
-                "${(zoom * PERCENT_FACTOR).toInt()}%",
+            Text(sy.medpro.watani.data.tr("${(zoom * PERCENT_FACTOR).toInt()}%"),
                 color = if (showZoomPopup) GoldAccent else Color.White,
                 fontWeight = FontWeight.Medium, fontSize = 12.sp
             )
@@ -195,7 +193,7 @@ internal fun BoxScope.PdfZoomPopup(scope: PdfReaderScope) {
                 zoom = 1f
                 pan = Offset.Zero
             }) {
-                Text("100%", color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(sy.medpro.watani.data.tr("100%"), color = GoldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -253,9 +251,9 @@ internal fun BoxScope.PdfBookmarksPanel(scope: PdfReaderScope) {
                 .padding(16.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("الفهارس", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(sy.medpro.watani.data.tr("الفهارس"), color = Color.White, fontWeight = FontWeight.Bold)
                 if (bookmarks.isEmpty()) {
-                    Text("لا توجد فهارس", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+                    Text(sy.medpro.watani.data.tr("لا توجد فهارس"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(bookmarks.sorted()) { page ->
@@ -269,7 +267,7 @@ internal fun BoxScope.PdfBookmarksPanel(scope: PdfReaderScope) {
                                     .fillMaxWidth()
                                     .height(32.dp)
                             ) {
-                                Text("الصفحة ${page + 1}", color = Color.Black, fontSize = 12.sp)
+                                Text(sy.medpro.watani.data.tr("الصفحة ${page + 1}"), color = Color.Black, fontSize = 12.sp)
                             }
                         }
                     }
@@ -301,7 +299,7 @@ internal fun BoxScope.PdfSearchPanel(scope: PdfReaderScope) {
                     TextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("البحث في الملف...") },
+                        placeholder = { Text(sy.medpro.watani.data.tr("البحث في الملف...")) },
                         modifier = Modifier
                             .weight(1f)
                             .height(40.dp),
@@ -345,8 +343,7 @@ internal fun BoxScope.PdfNoTextLayerBanner(scope: PdfReaderScope) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Text(
-                    "هذا الكتاب ممسوح ضوئياً — البحث والتظليل غير متاحين",
+                Text(sy.medpro.watani.data.tr("هذا الكتاب ممسوح ضوئياً — البحث والتظليل غير متاحين"),
                     color = Color.White, fontSize = 12.sp
                 )
             }
@@ -438,7 +435,7 @@ internal fun PdfOutlineSidePanel(scope: PdfReaderScope, modifier: Modifier = Mod
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("فهرس الكتاب", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(sy.medpro.watani.data.tr("فهرس الكتاب"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 IconButton(
                     onClick = { showOutline = false },
                     modifier = Modifier.size(32.dp)
@@ -447,8 +444,7 @@ internal fun PdfOutlineSidePanel(scope: PdfReaderScope, modifier: Modifier = Mod
                 }
             }
             if (outline.isEmpty()) {
-                Text(
-                    "لا يوجد فهرس في هذا الكتاب",
+                Text(sy.medpro.watani.data.tr("لا يوجد فهرس في هذا الكتاب"),
                     color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp
                 )
             } else {
@@ -465,8 +461,8 @@ internal fun PdfOutlineSidePanel(scope: PdfReaderScope, modifier: Modifier = Mod
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(item.title, color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                            Text("${item.page + 1}", color = GoldAccent, fontSize = 12.sp)
+                            Text(sy.medpro.watani.data.tr(item.title), color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            Text(sy.medpro.watani.data.tr("${item.page + 1}"), color = GoldAccent, fontSize = 12.sp)
                         }
                     }
                 }

@@ -513,7 +513,7 @@ internal fun rememberQuizStats(
             activeQuestionTimerSeconds <= 75 -> WarningAmber
             else -> ErrorRed
         },
-        label = "pacerColor"
+        label = sy.medpro.watani.data.tr("pacerColor")
     )
     return QuizDerivedStats(averageSeconds, accuracyPercent, pacerColor)
 }

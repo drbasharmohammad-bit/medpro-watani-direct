@@ -82,14 +82,13 @@ fun AnnouncementCenterScreen(
         // فشل الجلب (أوف لاين): تبقى القائمة المحفوظة معروضة.
     }
 
-    DrawerScreenScaffold(title = "مركز الإعلانات", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("مركز الإعلانات"), onBack = onBack) { padding ->
         if (items.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    "لا توجد إعلانات بعد",
+                Text(sy.medpro.watani.data.tr("لا توجد إعلانات بعد"),
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -145,8 +144,7 @@ private fun AnnouncementCard(
                     ) {}
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                Text(
-                    item.title,
+                Text(sy.medpro.watani.data.tr(item.title),
                     fontWeight = if (read) FontWeight.Normal else FontWeight.Bold,
                     fontSize = 15.sp,
                     color = brandInk(),

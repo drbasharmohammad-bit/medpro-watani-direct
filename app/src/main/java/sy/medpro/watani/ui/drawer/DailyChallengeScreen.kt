@@ -103,7 +103,7 @@ internal fun DailyChallengeContent(
             modifier = Modifier.fillMaxWidth().height(48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
         ) {
-            Text("تأكيد الإجابة", fontWeight = FontWeight.Bold)
+            Text(sy.medpro.watani.data.tr("تأكيد الإجابة"), fontWeight = FontWeight.Bold)
         }
         if (state.submitted) {
             DailyChallengeResultCard(
@@ -152,7 +152,7 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
         state.loading = false
     }
 
-    DrawerScreenScaffold(title = "التحدي اليومي", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("التحدي اليومي"), onBack = onBack) { padding ->
         val selected = state.selectedQuestion
         if (state.loading) {
             Box(
@@ -246,10 +246,9 @@ internal fun DailyChallengeEmpty(modifier: Modifier = Modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Default.CloudDownload, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
             Spacer(modifier = Modifier.height(12.dp))
-            Text("لا توجد بنوك أسئلة محملة حالياً.", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(sy.medpro.watani.data.tr("لا توجد بنوك أسئلة محملة حالياً."), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                "يرجى تحميل بعض الأقسام من الشاشة الرئيسية لتوليد التحدي اليومي من البنوك الحقيقية.",
+            Text(sy.medpro.watani.data.tr("يرجى تحميل بعض الأقسام من الشاشة الرئيسية لتوليد التحدي اليومي من البنوك الحقيقية."),
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center
             )
@@ -264,8 +263,8 @@ internal fun DailyChallengeHeaderCard(subj: String) {
             Icon(Icons.Default.Whatshot, contentDescription = null, tint = brandInk(), modifier = Modifier.size(32.dp))
             Spacer(modifier = Modifier.width(12.dp))
             Column {
-                Text("سؤال التحدي اليومي • مادة: $subj", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
-                Text("مستخرج من بنوك الأسئلة المعتمدة", fontSize = 12.sp)
+                Text(sy.medpro.watani.data.tr("سؤال التحدي اليومي • مادة: $subj"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+                Text(sy.medpro.watani.data.tr("مستخرج من بنوك الأسئلة المعتمدة"), fontSize = 12.sp)
             }
         }
     }
@@ -319,9 +318,8 @@ internal fun DailyChallengeResultCard(
     val options = q.options ?: emptyList()
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                if (selectedOptionIndex == correctIdx) "إجابة صحيحة!"
-                    else "إجابة غير صحيحة. الجواب الصحيح: ${options.getOrNull(correctIdx)}",
+            Text(sy.medpro.watani.data.tr(if (selectedOptionIndex == correctIdx) "إجابة صحيحة!"
+                    else "إجابة غير صحيحة. الجواب الصحيح: ${options.getOrNull(correctIdx)}"),
                 fontWeight = FontWeight.Bold,
                 color = brandInk()
             )
@@ -335,10 +333,10 @@ internal fun DailyChallengeResultCard(
                         border = BorderStroke(1.dp, brandInk()),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = brandInk())
                     ) {
-                        Text("إظهار الشرح", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(sy.medpro.watani.data.tr("إظهار الشرح"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 } else {
-                    Text("الشرح: ${q.explanation}", fontSize = 13.sp)
+                    Text(sy.medpro.watani.data.tr("الشرح: ${q.explanation}"), fontSize = 13.sp)
                 }
             }
             DailyChallengeExplanation(state = explanationState)
@@ -364,8 +362,7 @@ internal fun DailyChallengeExplanation(state: ExplanationUiState) {
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                "تعذر تحميل الشرح — تحقق من الاتصال وحاول مجددًا.",
+            Text(sy.medpro.watani.data.tr("تعذر تحميل الشرح — تحقق من الاتصال وحاول مجددًا."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.error
             )
@@ -375,7 +372,7 @@ internal fun DailyChallengeExplanation(state: ExplanationUiState) {
                 shape = MaterialTheme.shapes.medium,
                 onClick = state.retry
             ) {
-                Text("إعادة تحميل الشرح", fontSize = 13.sp)
+                Text(sy.medpro.watani.data.tr("إعادة تحميل الشرح"), fontSize = 13.sp)
             }
         }
         ExplanationUiState.Idle, ExplanationUiState.Absent -> Unit

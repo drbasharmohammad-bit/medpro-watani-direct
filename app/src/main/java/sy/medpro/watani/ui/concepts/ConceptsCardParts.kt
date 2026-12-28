@@ -65,7 +65,7 @@ internal fun ConceptsDownloadAction(
     ) {
         Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
-        Text(if (downloading) "جارٍ تحميل المواضيع..." else "تحميل المواضيع ($serverCount)", fontSize = 14.sp)
+        Text(sy.medpro.watani.data.tr(if (downloading) "جارٍ تحميل المواضيع..." else "تحميل المواضيع ($serverCount)"), fontSize = 14.sp)
     }
     if (downloading) {
         Spacer(modifier = Modifier.height(8.dp))
@@ -77,8 +77,7 @@ internal fun ConceptsDownloadAction(
     }
     if (failed && !downloading) {
         Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            "تعذّر التحميل — تحقق من الاتصال وحاول مجددًا.",
+        Text(sy.medpro.watani.data.tr("تعذّر التحميل — تحقق من الاتصال وحاول مجددًا."),
             fontSize = 12.sp,
             color = sy.medpro.watani.ui.library.libMuted()
         )

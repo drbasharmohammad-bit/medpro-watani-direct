@@ -106,13 +106,13 @@ internal fun LogbookEditorHeader(onBack: () -> Unit, onDeleteClick: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = sy.medpro.watani.data.tr("رجوع"))
         }
-        Text("توثيق حالة", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(sy.medpro.watani.data.tr("توثيق حالة"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Spacer(Modifier.weight(1f))
-        Text("يُحفظ تلقائيًا", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(sy.medpro.watani.data.tr("يُحفظ تلقائيًا"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         IconButton(onClick = onDeleteClick) {
-            Icon(Icons.Default.Delete, contentDescription = "حذف", tint = MaterialTheme.colorScheme.error)
+            Icon(Icons.Default.Delete, contentDescription = sy.medpro.watani.data.tr("حذف"), tint = MaterialTheme.colorScheme.error)
         }
     }
 }
@@ -125,7 +125,7 @@ internal fun LazyListScope.logbookEditorMainItems(
     update: ((LogbookEntry) -> LogbookEntry) -> Unit
 ) {
     item {
-        Text("الاختصاص", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(sy.medpro.watani.data.tr("الاختصاص"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
             items(LOGBOOK_SPECIALTIES) { sp ->
                 FilterChip(
@@ -142,16 +142,16 @@ internal fun LazyListScope.logbookEditorMainItems(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("تاريخ المشاهدة: ${formatDay(state.draft.seenDate)}", fontSize = 12.sp)
+            Text(sy.medpro.watani.data.tr("تاريخ المشاهدة: ${formatDay(state.draft.seenDate)}"), fontSize = 12.sp)
             FilterChip(
                 selected = formatDay(state.draft.seenDate) == formatDay(System.currentTimeMillis()),
                 onClick = { update { it.copy(seenDate = System.currentTimeMillis()) } },
-                label = { Text("اليوم", maxLines = 1) }
+                label = { Text(sy.medpro.watani.data.tr("اليوم"), maxLines = 1) }
             )
             FilterChip(
                 selected = formatDay(state.draft.seenDate) == formatDay(System.currentTimeMillis() - DAY_MILLIS),
                 onClick = { update { it.copy(seenDate = System.currentTimeMillis() - DAY_MILLIS) } },
-                label = { Text("أمس", maxLines = 1) }
+                label = { Text(sy.medpro.watani.data.tr("أمس"), maxLines = 1) }
             )
         }
     }
@@ -159,7 +159,7 @@ internal fun LazyListScope.logbookEditorMainItems(
         OutlinedTextField(
             value = state.draft.chiefComplaint,
             onValueChange = { v -> update { it.copy(chiefComplaint = v) } },
-            label = { Text("الشكاية الرئيسية") },
+            label = { Text(sy.medpro.watani.data.tr("الشكاية الرئيسية")) },
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -167,14 +167,14 @@ internal fun LazyListScope.logbookEditorMainItems(
         OutlinedTextField(
             value = state.draft.diagnosis,
             onValueChange = { v -> update { it.copy(diagnosis = v) } },
-            label = { Text("التشخيص") },
+            label = { Text(sy.medpro.watani.data.tr("التشخيص")) },
             modifier = Modifier.fillMaxWidth()
         )
     }
     item {
         TextButton(onClick = { state.expanded = !state.expanded }) {
             Icon(if (state.expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
-            Text(if (state.expanded) "إخفاء التفاصيل الإضافية" else "تفاصيل إضافية: القسم، الفحص، التحاليل، التدبير، الدروس")
+            Text(sy.medpro.watani.data.tr(if (state.expanded) "إخفاء التفاصيل الإضافية" else "تفاصيل إضافية: القسم، الفحص، التحاليل، التدبير، الدروس"))
         }
     }
 }
@@ -189,7 +189,7 @@ internal fun LazyListScope.logbookEditorDetailItems(
         OutlinedTextField(
             value = state.draft.ward,
             onValueChange = { v -> update { it.copy(ward = v) } },
-            label = { Text("القسم / مكان المشاهدة") },
+            label = { Text(sy.medpro.watani.data.tr("القسم / مكان المشاهدة")) },
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -197,7 +197,7 @@ internal fun LazyListScope.logbookEditorDetailItems(
         OutlinedTextField(
             value = state.draft.keyFindings,
             onValueChange = { v -> update { it.copy(keyFindings = v) } },
-            label = { Text("أهم موجودات الفحص") },
+            label = { Text(sy.medpro.watani.data.tr("أهم موجودات الفحص")) },
             minLines = 2, modifier = Modifier.fillMaxWidth()
         )
     }
@@ -205,7 +205,7 @@ internal fun LazyListScope.logbookEditorDetailItems(
         OutlinedTextField(
             value = state.draft.investigations,
             onValueChange = { v -> update { it.copy(investigations = v) } },
-            label = { Text("التحاليل والاستقصاءات") },
+            label = { Text(sy.medpro.watani.data.tr("التحاليل والاستقصاءات")) },
             minLines = 2, modifier = Modifier.fillMaxWidth()
         )
     }
@@ -213,7 +213,7 @@ internal fun LazyListScope.logbookEditorDetailItems(
         OutlinedTextField(
             value = state.draft.management,
             onValueChange = { v -> update { it.copy(management = v) } },
-            label = { Text("التدبير") },
+            label = { Text(sy.medpro.watani.data.tr("التدبير")) },
             minLines = 2, modifier = Modifier.fillMaxWidth()
         )
     }
@@ -221,7 +221,7 @@ internal fun LazyListScope.logbookEditorDetailItems(
         OutlinedTextField(
             value = state.draft.lessons,
             onValueChange = { v -> update { it.copy(lessons = v) } },
-            label = { Text("الدروس المستفادة") },
+            label = { Text(sy.medpro.watani.data.tr("الدروس المستفادة")) },
             minLines = 2, modifier = Modifier.fillMaxWidth()
         )
     }
@@ -234,14 +234,14 @@ internal fun LazyListScope.logbookEditorTagsItem(
     update: ((LogbookEntry) -> LogbookEntry) -> Unit
 ) {
     item {
-        Text("الوسوم", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(sy.medpro.watani.data.tr("الوسوم"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         if (state.draft.tags.isNotEmpty()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                 items(state.draft.tags) { tag ->
                     FilterChip(
                         selected = false,
                         onClick = { update { e -> e.copy(tags = e.tags - tag) } },
-                        label = { Text("#$tag ✕") }
+                        label = { Text(sy.medpro.watani.data.tr("#$tag ✕")) }
                     )
                 }
             }
@@ -254,7 +254,7 @@ internal fun LazyListScope.logbookEditorTagsItem(
             OutlinedTextField(
                 value = state.tagInput,
                 onValueChange = { state.tagInput = it },
-                label = { Text("وسم جديد") },
+                label = { Text(sy.medpro.watani.data.tr("وسم جديد")) },
                 singleLine = true,
                 modifier = Modifier.weight(1f)
             )
@@ -267,7 +267,7 @@ internal fun LazyListScope.logbookEditorTagsItem(
                     state.tagInput = ""
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-            ) { Text("إضافة") }
+            ) { Text(sy.medpro.watani.data.tr("إضافة")) }
         }
         Spacer(Modifier.height(24.dp))
     }

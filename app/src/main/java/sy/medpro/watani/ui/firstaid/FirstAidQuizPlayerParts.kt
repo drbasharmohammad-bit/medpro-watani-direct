@@ -49,8 +49,7 @@ internal fun FaQuizProgressRow(index: Int, total: Int, timedSeconds: Int?, remai
             fraction = (index + 1).toFloat() / total.toFloat(),
             modifier = Modifier.weight(1f)
         )
-        Text(
-            "السؤال ${index + 1} من ${total}",
+        Text(sy.medpro.watani.data.tr("السؤال ${index + 1} من ${total}"),
             fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Bold,
             fontSize = 11.5.sp, color = faAccentText()
         )
@@ -103,8 +102,7 @@ internal fun FaQuizNextSection(item: FaQuizItem, selected: Int?, isLast: Boolean
             onClick = onAdvance
         )
         if (item.correctIndex != null && selected != item.correctIndex) {
-            Text(
-                "أخطأت في هذا السؤال — حُفظ في «أخطائي» وستجده في مراجعاتك.",
+            Text(sy.medpro.watani.data.tr("أخطأت في هذا السؤال — حُفظ في «أخطائي» وستجده في مراجعاتك."),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 11.3.sp, color = faMuted(),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -163,8 +161,7 @@ private fun FaOptionRow(letter: String, text: String, state: FaOptionState, onCl
                 fontSize = 12.5.sp, color = letterFg
             )
         }
-        Text(
-            text, fontFamily = NotoSansArabicFontFamily,
+        Text(sy.medpro.watani.data.tr(text), fontFamily = NotoSansArabicFontFamily,
             fontSize = 13.3.sp, lineHeight = 22.5.sp, color = faInk(),
             modifier = Modifier.weight(1f).padding(top = 2.dp)
         )

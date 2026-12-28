@@ -161,7 +161,7 @@ private fun DavCheckOption(
             .clickable(enabled = !answered) { onClick() }
             .padding(12.dp)
     ) {
-        Text(text, fontSize = 14.sp, color = davInk())
+        Text(sy.medpro.watani.data.tr(text), fontSize = 14.sp, color = davInk())
     }
 }
 
@@ -174,8 +174,7 @@ fun DavFinaleCaseCard(strings: DavStrings, stepsCount: Int, onClick: () -> Unit)
         modifier = Modifier.fillMaxWidth().clickable { onClick() }
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                strings.finaleTitle,
+            Text(sy.medpro.watani.data.tr(strings.finaleTitle),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = GoldAccent
@@ -208,8 +207,7 @@ fun DavRelatedSection(
     onOpenUnit: (String) -> Unit
 ) {
     Column {
-        Text(
-            strings.relatedTitle,
+        Text(sy.medpro.watani.data.tr(strings.relatedTitle),
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
             color = brandInk()
@@ -326,8 +324,7 @@ private fun DavZubdaSectionCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                heading,
+            Text(sy.medpro.watani.data.tr(heading),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = goldInk()

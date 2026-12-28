@@ -138,7 +138,7 @@ private fun DavParagraph(
     Column {
         val title = block.title
         if (!title.isNullOrBlank()) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = deepInk())
+            Text(sy.medpro.watani.data.tr(title), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = deepInk())
             Spacer(Modifier.height(4.dp))
         }
         val text = block.text
@@ -296,10 +296,10 @@ private fun DavFigureCard(
                 Icon(Icons.Filled.Image, null, tint = goldInk(), modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(strings.figureLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = goldInk())
+                    Text(sy.medpro.watani.data.tr(strings.figureLabel), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = goldInk())
                     val title = block.title
                     if (!title.isNullOrBlank()) {
-                        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = deepInk())
+                        Text(sy.medpro.watani.data.tr(title), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = deepInk())
                     }
                 }
             }
@@ -349,8 +349,7 @@ private fun DavExamMapCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                strings.examMapLabel,
+            Text(sy.medpro.watani.data.tr(strings.examMapLabel),
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = goldInk()
@@ -358,7 +357,7 @@ private fun DavExamMapCard(
             val title = block.title
             if (!title.isNullOrBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = deepInk())
+                Text(sy.medpro.watani.data.tr(title), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = deepInk())
             }
             Spacer(Modifier.height(10.dp))
             for (point in points) {
@@ -457,7 +456,7 @@ fun DavTermDialog(term: DavidsonTermDto, strings: DavStrings, onDismiss: () -> U
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(strings.back) }
         },
-        title = { Text(strings.termCardTitle) },
+        title = { Text(sy.medpro.watani.data.tr(strings.termCardTitle)) },
         text = {
             Column {
                 Text(

@@ -122,7 +122,7 @@ internal fun QuestionFeedbackButtons(
     ) {
         Icon(
             imageVector = Icons.Default.Flag,
-            contentDescription = "إبلاغ عن هذا السؤال",
+            contentDescription = sy.medpro.watani.data.tr("إبلاغ عن هذا السؤال"),
             tint = brandInk(),
             modifier = Modifier.size(20.dp)
         )
@@ -194,11 +194,10 @@ internal fun QuestionReportDialog(feedback: QuestionFeedbackContext, onDismiss: 
     var sendState by remember { mutableStateOf(ReportSendState.IDLE) }
     AlertDialog(
         onDismissRequest = { if (sendState != ReportSendState.SENDING) onDismiss() },
-        title = { Text("إبلاغ عن هذا السؤال", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        title = { Text(sy.medpro.watani.data.tr("إبلاغ عن هذا السؤال"), fontWeight = FontWeight.Bold, fontSize = 16.sp) },
         text = {
             Column {
-                Text(
-                    "اختر سبب البلاغ — بتساعدنا نصحّح السؤال. البلاغ مجهول تمامًا.",
+                Text(sy.medpro.watani.data.tr("اختر سبب البلاغ — بتساعدنا نصحّح السؤال. البلاغ مجهول تمامًا."),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
                 )
@@ -218,7 +217,7 @@ internal fun QuestionReportDialog(feedback: QuestionFeedbackContext, onDismiss: 
                         ) {
                             RadioButton(selected = reason == option, onClick = { reason = option })
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = option.arabicLabel, fontSize = 14.sp)
+                            Text(text = sy.medpro.watani.data.tr(option.arabicLabel), fontSize = 14.sp)
                         }
                     }
                 }
@@ -226,15 +225,14 @@ internal fun QuestionReportDialog(feedback: QuestionFeedbackContext, onDismiss: 
                 OutlinedTextField(
                     value = comment,
                     onValueChange = { if (it.length <= QUESTION_REPORT_MAX_COMMENT_CHARS) comment = it },
-                    label = { Text("ملاحظة إضافية (اختياري)") },
-                    placeholder = { Text("اكتب باختصار شو المشكلة…") },
+                    label = { Text(sy.medpro.watani.data.tr("ملاحظة إضافية (اختياري)")) },
+                    placeholder = { Text(sy.medpro.watani.data.tr("اكتب باختصار شو المشكلة…")) },
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (sendState == ReportSendState.SENT) {
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        "تم إرسال البلاغ — شكرًا لمساعدتك في تحسين البنك.",
+                    Text(sy.medpro.watani.data.tr("تم إرسال البلاغ — شكرًا لمساعدتك في تحسين البنك."),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = brandInk()
@@ -242,8 +240,7 @@ internal fun QuestionReportDialog(feedback: QuestionFeedbackContext, onDismiss: 
                 }
                 if (sendState == ReportSendState.SAVED_PENDING) {
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        "حُفظ البلاغ على جهازك وسيُرسل تلقائيًا عند توفر الاتصال.",
+                    Text(sy.medpro.watani.data.tr("حُفظ البلاغ على جهازك وسيُرسل تلقائيًا عند توفر الاتصال."),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = brandInk()
@@ -253,7 +250,7 @@ internal fun QuestionReportDialog(feedback: QuestionFeedbackContext, onDismiss: 
         },
         confirmButton = {
             if (sendState == ReportSendState.SENT || sendState == ReportSendState.SAVED_PENDING) {
-                TextButton(onClick = onDismiss) { Text("إغلاق") }
+                TextButton(onClick = onDismiss) { Text(sy.medpro.watani.data.tr("إغلاق")) }
             } else {
                 Button(
                     onClick = {
@@ -294,7 +291,7 @@ internal fun QuestionReportDialog(feedback: QuestionFeedbackContext, onDismiss: 
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }
-                    Text("إرسال البلاغ")
+                    Text(sy.medpro.watani.data.tr("إرسال البلاغ"))
                 }
             }
         },
@@ -303,7 +300,7 @@ internal fun QuestionReportDialog(feedback: QuestionFeedbackContext, onDismiss: 
                 TextButton(
                     onClick = onDismiss,
                     enabled = sendState != ReportSendState.SENDING
-                ) { Text("إلغاء") }
+                ) { Text(sy.medpro.watani.data.tr("إلغاء")) }
             }
         }
     )
@@ -424,16 +421,15 @@ internal fun QuestionVoiceNoteDialog(
             }
             onDismiss()
         },
-        title = { Text("ملاحظة صوتية على هذا السؤال", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        title = { Text(sy.medpro.watani.data.tr("ملاحظة صوتية على هذا السؤال"), fontWeight = FontWeight.Bold, fontSize = 16.sp) },
         text = {
             Column {
                 when (stage) {
                     VoiceNoteStage.IDLE -> {
-                        Text(
-                            "سجّل ملاحظة صوتية لنفسك على هذا السؤال (شرح، تنبيه، أو سؤال)، " +
+                        Text(sy.medpro.watani.data.tr("سجّل ملاحظة صوتية لنفسك على هذا السؤال (شرح، تنبيه، أو سؤال)، " +
                                 "لتتذكر المعلومة عندما تراجع السؤال. الملاحظة تُحفظ على جهازك " +
                                 "أنت فقط ولا تُرسل إلى أي مكان. الحد الأقصى دقيقتان (2:00) — " +
-                                "التسجيل يتوقف تلقائيًا عندها.",
+                                "التسجيل يتوقف تلقائيًا عندها."),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                         )
@@ -447,21 +443,19 @@ internal fun QuestionVoiceNoteDialog(
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                "${format(VoiceNoteTimer.elapsedSeconds(elapsedMs))} / 2:00",
+                            Text(sy.medpro.watani.data.tr("${format(VoiceNoteTimer.elapsedSeconds(elapsedMs))} / 2:00"),
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.Red
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text("جارٍ التسجيل… اضغط «إيقاف» عند الانتهاء.", fontSize = 13.sp)
+                        Text(sy.medpro.watani.data.tr("جارٍ التسجيل… اضغط «إيقاف» عند الانتهاء."), fontSize = 13.sp)
                     }
                     VoiceNoteStage.REVIEW -> {
-                        Text(
-                            "مدة التسجيل: ${format(recordedSeconds)}" +
+                        Text(sy.medpro.watani.data.tr("مدة التسجيل: ${format(recordedSeconds)}" +
                                 (if (reachedCap) " (وصلت للحد الأقصى دقيقتين)" else "") +
-                                ". اسمعها قبل الحفظ.",
+                                ". اسمعها قبل الحفظ."),
                             fontSize = 13.sp
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -474,12 +468,11 @@ internal fun QuestionVoiceNoteDialog(
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
-                            Text(if (isPlaying) "جارٍ التشغيل…" else "استماع", fontSize = 13.sp)
+                            Text(sy.medpro.watani.data.tr(if (isPlaying) "جارٍ التشغيل…" else "استماع"), fontSize = 13.sp)
                         }
                     }
                     VoiceNoteStage.SAVED -> {
-                        Text(
-                            "حُفظت الملاحظة على جهازك — بتقدر تسمعها كل ما رجعت لهذا السؤال.",
+                        Text(sy.medpro.watani.data.tr("حُفظت الملاحظة على جهازك — بتقدر تسمعها كل ما رجعت لهذا السؤال."),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = brandInk()
@@ -494,12 +487,11 @@ internal fun QuestionVoiceNoteDialog(
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
-                            Text(if (isPlaying) "جارٍ التشغيل…" else "استماع", fontSize = 13.sp)
+                            Text(sy.medpro.watani.data.tr(if (isPlaying) "جارٍ التشغيل…" else "استماع"), fontSize = 13.sp)
                         }
                     }
                     VoiceNoteStage.EXISTING -> {
-                        Text(
-                            "عندك ملاحظة محفوظة على هذا السؤال — مدتها ${format(existingNote?.durationSeconds ?: 0)}.",
+                        Text(sy.medpro.watani.data.tr("عندك ملاحظة محفوظة على هذا السؤال — مدتها ${format(existingNote?.durationSeconds ?: 0)}."),
                             fontSize = 13.sp
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -512,18 +504,16 @@ internal fun QuestionVoiceNoteDialog(
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
-                            Text(if (isPlaying) "جارٍ التشغيل…" else "استماع", fontSize = 13.sp)
+                            Text(sy.medpro.watani.data.tr(if (isPlaying) "جارٍ التشغيل…" else "استماع"), fontSize = 13.sp)
                         }
                     }
                     VoiceNoteStage.FAILED_START -> {
-                        Text(
-                            "تعذّر بدء التسجيل — تأكد أن الميكروفون غير مستخدم من تطبيق آخر ثم أعد المحاولة.",
+                        Text(sy.medpro.watani.data.tr("تعذّر بدء التسجيل — تأكد أن الميكروفون غير مستخدم من تطبيق آخر ثم أعد المحاولة."),
                             fontSize = 13.sp
                         )
                     }
                     VoiceNoteStage.DENIED -> {
-                        Text(
-                            "التسجيل يحتاج إذن الميكروفون. يمكنك تفعيله من إعدادات التطبيق ثم المحاولة من جديد.",
+                        Text(sy.medpro.watani.data.tr("التسجيل يحتاج إذن الميكروفون. يمكنك تفعيله من إعدادات التطبيق ثم المحاولة من جديد."),
                             fontSize = 13.sp
                         )
                     }
@@ -533,7 +523,7 @@ internal fun QuestionVoiceNoteDialog(
         confirmButton = {
             when (stage) {
                 VoiceNoteStage.IDLE, VoiceNoteStage.FAILED_START -> {
-                    Button(onClick = { requestAndStart() }) { Text("بدء التسجيل") }
+                    Button(onClick = { requestAndStart() }) { Text(sy.medpro.watani.data.tr("بدء التسجيل")) }
                 }
                 VoiceNoteStage.RECORDING -> {
                     Button(
@@ -552,7 +542,7 @@ internal fun QuestionVoiceNoteDialog(
                     ) {
                         Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("إيقاف")
+                        Text(sy.medpro.watani.data.tr("إيقاف"))
                     }
                 }
                 VoiceNoteStage.REVIEW -> {
@@ -579,10 +569,10 @@ internal fun QuestionVoiceNoteDialog(
                             onNoteChanged()
                             stage = VoiceNoteStage.SAVED
                         }
-                    ) { Text("حفظ على جهازي") }
+                    ) { Text(sy.medpro.watani.data.tr("حفظ على جهازي")) }
                 }
                 VoiceNoteStage.SAVED, VoiceNoteStage.EXISTING -> {
-                    TextButton(onClick = onDismiss) { Text("إغلاق") }
+                    TextButton(onClick = onDismiss) { Text(sy.medpro.watani.data.tr("إغلاق")) }
                 }
                 VoiceNoteStage.DENIED -> {
                     Button(
@@ -593,7 +583,7 @@ internal fun QuestionVoiceNoteDialog(
                             }
                             context.startActivity(intent)
                         }
-                    ) { Text("فتح الإعدادات") }
+                    ) { Text(sy.medpro.watani.data.tr("فتح الإعدادات")) }
                 }
             }
         },
@@ -607,7 +597,7 @@ internal fun QuestionVoiceNoteDialog(
                             recordedFile = null
                             stage = VoiceNoteStage.IDLE
                         }
-                    ) { Text("إعادة التسجيل") }
+                    ) { Text(sy.medpro.watani.data.tr("إعادة التسجيل")) }
                 }
                 VoiceNoteStage.EXISTING -> {
                     Row {
@@ -616,7 +606,7 @@ internal fun QuestionVoiceNoteDialog(
                                 player.stop()
                                 stage = VoiceNoteStage.IDLE
                             }
-                        ) { Text("إعادة التسجيل") }
+                        ) { Text(sy.medpro.watani.data.tr("إعادة التسجيل")) }
                         TextButton(
                             onClick = {
                                 player.stop()
@@ -625,11 +615,11 @@ internal fun QuestionVoiceNoteDialog(
                                 onNoteChanged()
                                 stage = VoiceNoteStage.IDLE
                             }
-                        ) { Text("حذف الملاحظة") }
+                        ) { Text(sy.medpro.watani.data.tr("حذف الملاحظة")) }
                     }
                 }
                 VoiceNoteStage.DENIED, VoiceNoteStage.IDLE, VoiceNoteStage.FAILED_START -> {
-                    TextButton(onClick = onDismiss) { Text("إلغاء") }
+                    TextButton(onClick = onDismiss) { Text(sy.medpro.watani.data.tr("إلغاء")) }
                 }
                 else -> {
                 }

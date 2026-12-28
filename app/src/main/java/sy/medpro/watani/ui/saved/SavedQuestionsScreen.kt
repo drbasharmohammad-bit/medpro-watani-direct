@@ -94,7 +94,7 @@ fun SavedQuestionsScreen(onBack: () -> Unit) {
         return
     }
 
-    DrawerScreenScaffold(title = "أسئلتي المحفوظة", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("أسئلتي المحفوظة"), onBack = onBack) { padding ->
         if (saved.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                 SavedQuestionsEmpty(onBack = onBack)
@@ -157,7 +157,7 @@ private fun SavedQuestionRow(
                 IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = "إلغاء الحفظ",
+                        contentDescription = sy.medpro.watani.data.tr("إلغاء الحفظ"),
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(20.dp)
                     )
@@ -173,8 +173,7 @@ private fun SavedQuestionRow(
             )
             if (hasNote) {
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "لديك ملاحظة كتابية على هذا السؤال",
+                Text(text = sy.medpro.watani.data.tr("لديك ملاحظة كتابية على هذا السؤال"),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = brandInk()
@@ -205,14 +204,12 @@ private fun SavedQuestionsEmpty(onBack: () -> Unit) {
                     )
                 }
             }
-            Text(
-                "لا توجد أسئلة محفوظة حالياً.",
+            Text(sy.medpro.watani.data.tr("لا توجد أسئلة محفوظة حالياً."),
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,
                 textAlign = TextAlign.Center
             )
-            Text(
-                "احفظ أي سؤال بالضغط على أيقونة الإشارة المرجعية في بطاقة السؤال، وستجده هنا لتراجعه متى شئت.",
+            Text(sy.medpro.watani.data.tr("احفظ أي سؤال بالضغط على أيقونة الإشارة المرجعية في بطاقة السؤال، وستجده هنا لتراجعه متى شئت."),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 textAlign = TextAlign.Center
@@ -224,7 +221,7 @@ private fun SavedQuestionsEmpty(onBack: () -> Unit) {
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("تصفح الأقسام")
+                Text(sy.medpro.watani.data.tr("تصفح الأقسام"))
             }
         }
     }
@@ -258,7 +255,7 @@ private fun SavedQuestionReview(entry: SavedQuestion, onBack: () -> Unit) {
             ltr = entry.ltr
         )
     }
-    DrawerScreenScaffold(title = "مراجعة السؤال", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("مراجعة السؤال"), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

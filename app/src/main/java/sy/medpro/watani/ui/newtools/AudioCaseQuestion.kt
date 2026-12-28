@@ -50,16 +50,14 @@ import sy.medpro.watani.ui.theme.MaroonInk
 internal fun AudioInvestigationsSection(theme: NewToolTheme, game: AudioCaseGame) {
     val investigations = game.case.investigations.orEmpty()
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "الاستقصاءات",
+        Text(text = sy.medpro.watani.data.tr("الاستقصاءات"),
             color = theme.onDark,
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp
         )
         Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "اطلب ما تحتاجه فقط — كل استقصاء يخصم ${game.investigationCost} نقاط " +
-                "من نتيجتك فوراً. يمكنك المتابعة دون أي استقصاء.",
+        Text(text = sy.medpro.watani.data.tr("اطلب ما تحتاجه فقط — كل استقصاء يخصم ${game.investigationCost} نقاط " +
+                "من نتيجتك فوراً. يمكنك المتابعة دون أي استقصاء."),
             color = theme.mutedOnDark,
             fontSize = 13.sp,
             lineHeight = 19.sp
@@ -67,8 +65,7 @@ internal fun AudioInvestigationsSection(theme: NewToolTheme, game: AudioCaseGame
         Spacer(modifier = Modifier.height(16.dp))
         if (investigations.isEmpty()) {
             AudioCard(theme = theme) {
-                Text(
-                    text = "لا استقصاءات في هذه الحالة — تابع إلى السؤال.",
+                Text(text = sy.medpro.watani.data.tr("لا استقصاءات في هذه الحالة — تابع إلى السؤال."),
                     color = theme.paperText,
                     fontSize = 14.sp
                 )
@@ -142,8 +139,7 @@ private fun InvestigationCard(
                     CompositionLocalProvider(
                         LocalLayoutDirection provides LayoutDirection.Ltr
                     ) {
-                        Text(
-                            text = title,
+                        Text(text = sy.medpro.watani.data.tr(title),
                             color = theme.paperText,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
@@ -178,12 +174,11 @@ private fun InvestigationCard(
             }
             if (!revealed) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = if (game.answered) {
+                Text(text = sy.medpro.watani.data.tr(if (game.answered) {
                         "لم تُطلب — أُغلقت بعد الإجابة"
                     } else {
                         "اضغط لطلب النتيجة — تُخصم ${game.investigationCost} نقاط فوراً"
-                    },
+                    }),
                     color = theme.mutedOnDark,
                     fontSize = 13.sp
                 )
@@ -207,12 +202,11 @@ private fun InvestigationCostBadge(
             )
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
-        Text(
-            text = if (revealed) {
+        Text(text = sy.medpro.watani.data.tr(if (revealed) {
                 "خُصم ${game.investigationCost} ✓"
             } else {
                 "−${game.investigationCost} نقاط"
-            },
+            }),
             color = if (revealed) theme.paperText else Color.White,
             fontWeight = FontWeight.Bold,
             fontSize = 12.sp
@@ -232,20 +226,18 @@ internal fun AudioQuestionSection(theme: NewToolTheme, game: AudioCaseGame) {
     val options = step.options.orEmpty()
     val correct = step.correctIndex ?: -1
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "السؤال",
+        Text(text = sy.medpro.watani.data.tr("السؤال"),
             color = theme.onDark,
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp
         )
         Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = if (game.answered) {
+        Text(text = sy.medpro.watani.data.tr(if (game.answered) {
                 "أجبت عن هذا السؤال — يمكنك مراجعة الشرح والرجوع للسرد والاستقصاءات."
             } else {
                 "إجابة صحيحة تمنحك ${game.reachablePoints} نقطة " +
                     "(بعد خصم الاستقصاءات). اختر إجابة واحدة."
-            },
+            }),
             color = theme.mutedOnDark,
             fontSize = 13.sp,
             lineHeight = 19.sp
@@ -355,14 +347,14 @@ private fun QuestionOptionCard(
                 if (game.answered && isCorrect) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
-                        contentDescription = "الإجابة الصحيحة",
+                        contentDescription = sy.medpro.watani.data.tr("الإجابة الصحيحة"),
                         tint = Color.White,
                         modifier = Modifier.size(24.dp)
                     )
                 } else if (game.answered && isSelected) {
                     Icon(
                         imageVector = Icons.Default.Cancel,
-                        contentDescription = "إجابتك غير صحيحة",
+                        contentDescription = sy.medpro.watani.data.tr("إجابتك غير صحيحة"),
                         tint = Color.White,
                         modifier = Modifier.size(24.dp)
                     )
@@ -407,12 +399,11 @@ private fun AnswerFeedback(theme: NewToolTheme, game: AudioCaseGame) {
                     modifier = Modifier.size(28.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = if (correct) {
+                Text(text = sy.medpro.watani.data.tr(if (correct) {
                         "إجابة صحيحة ✓  +${game.earnedPoints} نقطة"
                     } else {
                         "إجابة غير صحيحة — 0 نقطة"
-                    },
+                    }),
                     color = theme.paperText,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp
@@ -420,12 +411,11 @@ private fun AnswerFeedback(theme: NewToolTheme, game: AudioCaseGame) {
             }
             if (!correct) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = if (game.isPractice) {
+                Text(text = sy.medpro.watani.data.tr(if (game.isPractice) {
                         "الإجابة الصحيحة مظللة بالأخضر أعلاه — هذه إعادة تدريب."
                     } else {
                         "سُجّلت في «أخطائي» للمراجعة — الإجابة الصحيحة مظللة بالأخضر أعلاه."
-                    },
+                    }),
                     color = theme.mutedOnDark,
                     fontSize = 13.sp,
                     lineHeight = 19.sp
@@ -433,8 +423,7 @@ private fun AnswerFeedback(theme: NewToolTheme, game: AudioCaseGame) {
             }
             step?.why?.takeIf { it.isNotBlank() }?.let { why ->
                 Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = "لماذا؟",
+                Text(text = sy.medpro.watani.data.tr("لماذا؟"),
                     color = theme.accent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp

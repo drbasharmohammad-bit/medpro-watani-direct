@@ -179,19 +179,17 @@ internal fun rememberDawraCoverage(state: FullDawraDetailState): DawraCoverage {
 @Composable
 internal fun androidx.compose.foundation.layout.RowScope.DawraRowText(dawra: DawraInfo) {
     Column(modifier = Modifier.weight(1f)) {
-        Text(
-            dawra.name,
+        Text(sy.medpro.watani.data.tr(dawra.name),
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        Text(
-            "${dawra.totalQuestions} سؤالًا • " + when {
+        Text(sy.medpro.watani.data.tr("${dawra.totalQuestions} سؤالًا • " + when {
                 dawra.standaloneFile -> "كاملة عندك بملفها المستقل"
                 dawra.subjectsPresent > 0 -> "من ${dawra.subjectsPresent} مادة منزّلة"
                 else -> "متاحة كملف دورة كامل"
-            },
+            }),
             fontSize = 12.sp,
             color = libMuted()
         )
@@ -201,25 +199,22 @@ internal fun androidx.compose.foundation.layout.RowScope.DawraRowText(dawra: Daw
 @Composable
 internal fun androidx.compose.foundation.layout.RowScope.DawraHeaderText(coverage: DawraCoverage, dawraName: String) {
     Column(modifier = Modifier.weight(1f)) {
-        Text(
-            "دورة $dawraName — كاملة",
+        Text(sy.medpro.watani.data.tr("دورة $dawraName — كاملة"),
             fontFamily = NotoKufiFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 17.sp,
             color = libHeading()
         )
         Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            if (coverage.fromStandaloneFile) {
+        Text(sy.medpro.watani.data.tr(if (coverage.fromStandaloneFile) {
                 "من ملف الدورة المستقل عندك"
             } else {
                 "مجمّعة من ${coverage.effectiveInputs.size} مادة منزّلة عندك"
-            },
+            }),
             fontSize = 13.sp,
             color = libMuted()
         )
-        Text(
-            "${coverage.totalForDawra} سؤالًا",
+        Text(sy.medpro.watani.data.tr("${coverage.totalForDawra} سؤالًا"),
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
             color = libGoldText()
@@ -237,12 +232,11 @@ internal fun DawraListLoading() {
 @Composable
 internal fun DawraListEmpty(inputsEmpty: Boolean) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
-            if (inputsEmpty) {
+        Text(sy.medpro.watani.data.tr(if (inputsEmpty) {
                 "لا توجد مواد منزّلة بعد — حمّل مواد البنك أولًا لتظهر دوراتها الكاملة هنا."
             } else {
                 "المواد المنزّلة عندك لا تحوي دورات مسمّاة بعد."
-            },
+            }),
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
         )
@@ -265,8 +259,7 @@ internal fun DawraListHero(totalQuestions: Int) {
                     .background(libGoldTint()),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    "و",
+                Text(sy.medpro.watani.data.tr("و"),
                     fontFamily = NotoKufiFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 26.sp, lineHeight = 39.sp,
@@ -275,20 +268,17 @@ internal fun DawraListHero(totalQuestions: Int) {
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "البنك",
+                Text(sy.medpro.watani.data.tr("البنك"),
                     fontFamily = NotoKufiFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 21.sp, lineHeight = 32.sp,
                     color = libHeading()
                 )
-                Text(
-                    "أسئلة الدورات كاملة… بشروحاتها",
+                Text(sy.medpro.watani.data.tr("أسئلة الدورات كاملة… بشروحاتها"),
                     fontSize = 13.sp,
                     color = libMuted()
                 )
-                Text(
-                    "$totalQuestions سؤالًا",
+                Text(sy.medpro.watani.data.tr("$totalQuestions سؤالًا"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                     color = libGoldText()
@@ -300,15 +290,13 @@ internal fun DawraListHero(totalQuestions: Int) {
 
 @Composable
 internal fun DawraListHeader() {
-    Text(
-        "اختر الدورة لدراستها كاملة:",
+    Text(sy.medpro.watani.data.tr("اختر الدورة لدراستها كاملة:"),
         fontWeight = FontWeight.Bold,
         fontSize = 16.sp,
         color = MaterialTheme.colorScheme.primary
     )
     Spacer(modifier = Modifier.height(4.dp))
-    Text(
-        "كل دورة إما كاملة عندك بملفها المستقل، أو تُجمَّع من موادها المنزّلة عندك.",
+    Text(sy.medpro.watani.data.tr("كل دورة إما كاملة عندك بملفها المستقل، أو تُجمَّع من موادها المنزّلة عندك."),
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f)
     )

@@ -62,7 +62,7 @@ fun GirlsCardsScreen(onBack: () -> Unit) {
     // render outside Girl mode — a stale drawer route can
     // outlive the theme toggle.
     if (!wataniGirlTheme()) {
-        GirlsModeUnavailable(title = "بطاقات تحفيزية", onBack = onBack)
+        GirlsModeUnavailable(title = sy.medpro.watani.data.tr("بطاقات تحفيزية"), onBack = onBack)
         return
     }
     val context = LocalContext.current
@@ -70,23 +70,21 @@ fun GirlsCardsScreen(onBack: () -> Unit) {
     var current by remember { mutableStateOf<GirlsPhrase?>(null) }
     val seenCount = remember(changes) { GirlsCardStore.seenCount(context) }
 
-    DrawerScreenScaffold(title = "بطاقات تحفيزية", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("بطاقات تحفيزية"), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Text(
-                    text = "اضغطي زر المفاجأة، فتظهر لكِ بطاقة تحفيزية لم تريها من قبل — شاركيها مع صديقاتك.",
+                Text(text = sy.medpro.watani.data.tr("اضغطي زر المفاجأة، فتظهر لكِ بطاقة تحفيزية لم تريها من قبل — شاركيها مع صديقاتك."),
                     fontSize = 14.sp,
                     lineHeight = 22.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                 )
             }
             item {
-                Text(
-                    text = "شاهدتِ $seenCount من ${GirlsPhrases.all.size} بطاقات",
+                Text(text = sy.medpro.watani.data.tr("شاهدتِ $seenCount من ${GirlsPhrases.all.size} بطاقات"),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = brandInk()
@@ -120,8 +118,7 @@ internal fun GirlsModeUnavailable(title: String, onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "هذا القسم متاح في وضع البنات فقط — فعّلي وضع البنات من الدرج الجانبي لتظهر البطاقات وركن العناية.",
+            Text(text = sy.medpro.watani.data.tr("هذا القسم متاح في وضع البنات فقط — فعّلي وضع البنات من الدرج الجانبي لتظهر البطاقات وركن العناية."),
                 fontSize = 15.sp,
                 lineHeight = 24.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
@@ -146,8 +143,7 @@ private fun GirlsCardsActions(
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().height(52.dp)
         ) {
-            Text(
-                text = if (hasCard) "بطاقة مفاجئة أخرى" else "بطاقة مفاجئة",
+            Text(text = sy.medpro.watani.data.tr(if (hasCard) "بطاقة مفاجئة أخرى" else "بطاقة مفاجئة"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp
             )
@@ -159,10 +155,10 @@ private fun GirlsCardsActions(
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().height(52.dp)
         ) {
-            Text("مشاركة البطاقة", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(sy.medpro.watani.data.tr("مشاركة البطاقة"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         TextButton(onClick = onReset) {
-            Text("ابدئي من جديد", fontSize = 13.sp)
+            Text(sy.medpro.watani.data.tr("ابدئي من جديد"), fontSize = 13.sp)
         }
     }
 }
@@ -176,16 +172,14 @@ private fun DrawnCardPlaceholder() {
             modifier = Modifier.fillMaxWidth().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "بطاقتكِ المفاجئة ستظهر هنا",
+            Text(text = sy.medpro.watani.data.tr("بطاقتكِ المفاجئة ستظهر هنا"),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = brandInk(),
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "مئة بطاقة بانتظارك — كل ضغطة تكشف واحدة جديدة لم تريها من قبل.",
+            Text(text = sy.medpro.watani.data.tr("مئة بطاقة بانتظارك — كل ضغطة تكشف واحدة جديدة لم تريها من قبل."),
                 fontSize = 13.sp,
                 lineHeight = 20.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
@@ -223,13 +217,12 @@ private fun DrawnCardPreview(phrase: GirlsPhrase?) {
         bitmap?.let {
             Image(
                 bitmap = it.asImageBitmap(),
-                contentDescription = "بطاقة تحفيزية: ${phrase.text}",
+                contentDescription = sy.medpro.watani.data.tr("بطاقة تحفيزية: ${phrase.text}"),
                 modifier = Modifier.fillMaxWidth().aspectRatio(GIRLS_CARD_ASPECT_RATIO)
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "عائلة ${family.nameAr} • بطاقة ${phrase.id} من ${GirlsPhrases.all.size}",
+        Text(text = sy.medpro.watani.data.tr("عائلة ${family.nameAr} • بطاقة ${phrase.id} من ${GirlsPhrases.all.size}"),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
         )

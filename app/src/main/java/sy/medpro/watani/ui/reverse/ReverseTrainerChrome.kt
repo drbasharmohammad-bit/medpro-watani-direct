@@ -70,7 +70,7 @@ internal fun ReverseTrainerLoadingContent(statusText: String, downloadProgress: 
     ) {
         CircularProgressIndicator(color = brandInk())
         Spacer(modifier = Modifier.height(16.dp))
-        Text(statusText, fontWeight = FontWeight.Bold)
+        Text(sy.medpro.watani.data.tr(statusText), fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
         LinearProgressIndicator(progress = { downloadProgress }, modifier = Modifier.fillMaxWidth().height(8.dp), color = brandInk())
     }
@@ -85,14 +85,14 @@ internal fun ReverseTrainerEmptyContent(onRetry: () -> Unit) {
     ) {
         Icon(Icons.Default.CloudDownload, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
         Spacer(modifier = Modifier.height(12.dp))
-        Text("تعذر تحميل حزمة «اقلبها».", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(sy.medpro.watani.data.tr("تعذر تحميل حزمة «اقلبها»."), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Spacer(modifier = Modifier.height(8.dp))
         Button(
             shape = MaterialTheme.shapes.medium,
             onClick = onRetry,
             colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
         ) {
-            Text("إعادة المحاولة")
+            Text(sy.medpro.watani.data.tr("إعادة المحاولة"))
         }
     }
 }

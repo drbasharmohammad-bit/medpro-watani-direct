@@ -27,7 +27,7 @@ private val EXAM_TIME_CHOICES_MINUTES = listOf(30, 60, 90, 120, 180, 240)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExamSubjectChips(state: ExamSessionState) {
-    Text("المادة:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    Text(sy.medpro.watani.data.tr("المادة:"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -35,7 +35,7 @@ internal fun ExamSubjectChips(state: ExamSessionState) {
         FilterChip(
             selected = state.selectedSubject == null,
             onClick = { state.selectedSubject = null },
-            label = { Text("كل المواد", fontSize = 11.sp, maxLines = 1) }
+            label = { Text(sy.medpro.watani.data.tr("كل المواد"), fontSize = 11.sp, maxLines = 1) }
         )
         state.subjectChoices().forEach { subject ->
             FilterChip(
@@ -59,7 +59,7 @@ internal fun ExamSubjectChips(state: ExamSessionState) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExamTimeChips(state: ExamSessionState) {
-    Text("الوقت:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    Text(sy.medpro.watani.data.tr("الوقت:"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     val realMinutes = state.kindMinutes()
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -69,20 +69,19 @@ internal fun ExamTimeChips(state: ExamSessionState) {
             selected = state.selectedMinutes == null,
             onClick = { state.selectedMinutes = null },
             label = {
-                Text("الزمن الحقيقي ($realMinutes دقيقة)", fontSize = 11.sp, maxLines = 1)
+                Text(sy.medpro.watani.data.tr("الزمن الحقيقي ($realMinutes دقيقة)"), fontSize = 11.sp, maxLines = 1)
             }
         )
         EXAM_TIME_CHOICES_MINUTES.forEach { minutes ->
             FilterChip(
                 selected = state.selectedMinutes == minutes,
                 onClick = { state.selectedMinutes = minutes },
-                label = { Text("$minutes دقيقة", fontSize = 11.sp, maxLines = 1) }
+                label = { Text(sy.medpro.watani.data.tr("$minutes دقيقة"), fontSize = 11.sp, maxLines = 1) }
             )
         }
     }
-    Text(
-        "زمن جلستك: ${state.sittingMinutes()} دقيقة — الصيغة الحقيقية كتلتان، " +
-            "كل كتلة 120 سؤالًا في ساعتين، والنجاح 60% في كل كتلة.",
+    Text(sy.medpro.watani.data.tr("زمن جلستك: ${state.sittingMinutes()} دقيقة — الصيغة الحقيقية كتلتان، " +
+            "كل كتلة 120 سؤالًا في ساعتين، والنجاح 60% في كل كتلة."),
         fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
         color = brandInk()

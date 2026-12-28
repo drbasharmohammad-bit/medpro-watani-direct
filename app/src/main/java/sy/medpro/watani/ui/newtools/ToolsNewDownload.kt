@@ -60,12 +60,11 @@ fun ToolDownloadStatus(
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = if (progressTotal > 0) {
+                Text(text = sy.medpro.watani.data.tr(if (progressTotal > 0) {
                         "جارٍ تنزيل القضايا… $progressDone من $progressTotal"
                     } else {
                         "جارٍ تنزيل القضايا…"
-                    },
+                    }),
                     color = theme.onDark,
                     fontSize = 13.sp
                 )
@@ -77,12 +76,11 @@ fun ToolDownloadStatus(
                     onClick = onRetrySync,
                     colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
                 ) {
-                    Text(text = "إعادة المحاولة", color = Color.White)
+                    Text(text = sy.medpro.watani.data.tr("إعادة المحاولة"), color = Color.White)
                 }
             }
             downloadComplete -> {
-                Text(
-                    text = "اكتمل تنزيل القضايا ✓",
+                Text(text = sy.medpro.watani.data.tr("اكتمل تنزيل القضايا ✓"),
                     color = theme.good,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
@@ -114,8 +112,7 @@ internal fun CaseListEmptyState(
             downloadStatus()
             if (!syncing && syncError == null) {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "لا توجد قضايا بعد",
+                Text(text = sy.medpro.watani.data.tr("لا توجد قضايا بعد"),
                     color = theme.onDark,
                     fontSize = 14.sp
                 )
@@ -124,7 +121,7 @@ internal fun CaseListEmptyState(
                     onClick = onRetrySync,
                     colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
                 ) {
-                    Text(text = "إعادة المحاولة", color = Color.White)
+                    Text(text = sy.medpro.watani.data.tr("إعادة المحاولة"), color = Color.White)
                 }
             }
         }

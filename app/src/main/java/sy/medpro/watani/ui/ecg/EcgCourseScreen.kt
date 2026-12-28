@@ -259,7 +259,7 @@ private fun EcgDestDispatchB(
 private fun EcgMethodScreen(envelope: EcgEnvelope?, store: EcgProgressStore, onBack: () -> Unit) {
     val steps = (envelope?.method ?: emptyList()).sortedBy { it.step ?: Int.MAX_VALUE }
     var tick by remember { mutableStateOf(0) }
-    EcgSubScaffold(title = "منهج القراءة", onBack = onBack) {
+    EcgSubScaffold(title = sy.medpro.watani.data.tr("منهج القراءة"), onBack = onBack) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
@@ -277,14 +277,13 @@ private fun EcgMethodScreen(envelope: EcgEnvelope?, store: EcgProgressStore, onB
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "الخطوة $num: ${step.title ?: ""}",
+                            Text(sy.medpro.watani.data.tr("الخطوة $num: ${step.title ?: ""}"),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
                                 modifier = Modifier.weight(1f)
                             )
                             if (done) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = "مكتملة", tint = brandInk())
+                                Icon(Icons.Default.CheckCircle, contentDescription = sy.medpro.watani.data.tr("مكتملة"), tint = brandInk())
                             }
                         }
                         step.ar?.let {
@@ -293,14 +292,14 @@ private fun EcgMethodScreen(envelope: EcgEnvelope?, store: EcgProgressStore, onB
                         }
                         step.source?.let {
                             Spacer(Modifier.height(6.dp))
-                            Text("المصدر: $it", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(sy.medpro.watani.data.tr("المصدر: $it"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (num > 0 && !done) {
                             Spacer(Modifier.height(10.dp))
                             OutlinedButton(onClick = {
                                 store.markMethodStepDone(num)
                                 tick++
-                            }) { Text("أتممت هذه الخطوة") }
+                            }) { Text(sy.medpro.watani.data.tr("أتممت هذه الخطوة")) }
                         }
                     }
                 }
@@ -319,7 +318,7 @@ private fun EcgPatternsScreen(
     val grouped = patterns.groupBy { it.category ?: "أنماط" }
     // Tablet 1.2.75: hoisted — LazyColumn's scope is not @Composable.
     val expandedWidth = isExpandedWidth()
-    EcgSubScaffold(title = "مكتبة الأنماط", onBack = onBack) {
+    EcgSubScaffold(title = sy.medpro.watani.data.tr("مكتبة الأنماط"), onBack = onBack) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
@@ -421,7 +420,7 @@ private fun EcgPatternDetailScreen(
             ecgPatternPitfalls(pattern.pitfalls ?: emptyList())
             pattern.sourceLine?.let { line ->
                 item {
-                    Text("مرجع النمط: $line", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(sy.medpro.watani.data.tr("مرجع النمط: $line"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             ecgPatternActions(normStripExists, patternStrips, onCompare, onGuidedStrip)
@@ -437,7 +436,7 @@ private fun EcgGuidedListScreen(
     onBack: () -> Unit
 ) {
     val strips = envelope?.strips ?: emptyList()
-    EcgSubScaffold(title = "القارئ الموجَّه", onBack = onBack) {
+    EcgSubScaffold(title = sy.medpro.watani.data.tr("القارئ الموجَّه"), onBack = onBack) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
@@ -461,8 +460,7 @@ private fun EcgGuidedListScreen(
                             // IS the guided-read conclusion, and
                             // the heart rate is its first step —
                             // neither belongs in the list.
-                            Text(
-                                "شريط تدريبي رقم ${index + 1}",
+                            Text(sy.medpro.watani.data.tr("شريط تدريبي رقم ${index + 1}"),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             )
@@ -476,7 +474,7 @@ private fun EcgGuidedListScreen(
                             )
                         }
                         if (strip.id != null && store.isGuidedDone(strip.id)) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = "مقروء", tint = brandInk())
+                            Icon(Icons.Default.CheckCircle, contentDescription = sy.medpro.watani.data.tr("مقروء"), tint = brandInk())
                         }
                     }
                 }

@@ -92,8 +92,7 @@ internal fun VideoPlayerInfoPanel(ui: VideoPlayerUiState) {
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(
-            ui.title,
+        Text(sy.medpro.watani.data.tr(ui.title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -104,16 +103,16 @@ internal fun VideoPlayerInfoPanel(ui: VideoPlayerUiState) {
         ) {
             if (ui.hasSubtitles) {
                 OutlinedButton(onClick = { ui.subtitlesEnabled = !ui.subtitlesEnabled }) {
-                    Text(if (ui.subtitlesEnabled) "إيقاف الترجمة" else "تشغيل الترجمة", maxLines = 1)
+                    Text(sy.medpro.watani.data.tr(if (ui.subtitlesEnabled) "إيقاف الترجمة" else "تشغيل الترجمة"), maxLines = 1)
                 }
             }
             // 1.2.82 (إصلاح 6): السرعة في اللوحة أيضًا — تظهر
             // حتى حين تُخفى أشرطة التحكم فوق الفيديو.
             OutlinedButton(onClick = { ui.cycleSpeed() }) {
-                Text("السرعة: ${sy.medpro.watani.data.VideoPlaybackSpeedMath.label(ui.playbackSpeed)}", maxLines = 1)
+                Text(sy.medpro.watani.data.tr("السرعة: ${sy.medpro.watani.data.VideoPlaybackSpeedMath.label(ui.playbackSpeed)}"), maxLines = 1)
             }
             OutlinedButton(onClick = { ui.enterFullscreen() }) {
-                Text("ملء الشاشة", maxLines = 1)
+                Text(sy.medpro.watani.data.tr("ملء الشاشة"), maxLines = 1)
             }
         }
     }

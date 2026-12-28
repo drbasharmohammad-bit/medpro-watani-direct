@@ -67,13 +67,11 @@ internal fun SubjectsGridHeader(onBackToEntries: () -> Unit, onToggleSearch: () 
         )
         LibAppLogo()
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                "المكتبة",
+            Text(sy.medpro.watani.data.tr("المكتبة"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 21.sp, color = libHeading(), lineHeight = 31.sp
             )
-            Text(
-                "فيديوهات المواد وكتيّباتها في مكان واحد",
+            Text(sy.medpro.watani.data.tr("فيديوهات المواد وكتيّباتها في مكان واحد"),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 12.5.sp, color = libMutedStrong()
             )
@@ -128,8 +126,7 @@ internal fun LazyListScope.subjectsSearchItems(
 ) {
     if (results.isEmpty()) {
         item {
-            Text(
-                "لا فيديوهات مطابقة لبحثك",
+            Text(sy.medpro.watani.data.tr("لا فيديوهات مطابقة لبحثك"),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 13.sp, color = libMutedStrong(),
                 modifier = Modifier.padding(vertical = 24.dp)
@@ -178,8 +175,7 @@ internal fun LazyListScope.subjectsSummaryItem(
                     )
                     SummaryStat(totalBooklets.toString(), "كتيّبًا", Modifier.weight(1f))
                 }
-                Text(
-                    "لكل فيديو كتيّب قسمه من كتاب المادة — تجده تحت الفيديو نفسه",
+                Text(sy.medpro.watani.data.tr("لكل فيديو كتيّب قسمه من كتاب المادة — تجده تحت الفيديو نفسه"),
                     fontFamily = NotoSansArabicFontFamily,
                     fontSize = 12.5.sp, color = Color.White.copy(alpha = 0.82f),
                     textAlign = TextAlign.Center,
@@ -197,13 +193,11 @@ internal fun LazyListScope.subjectsSectionTitleItem() {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom
         ) {
-            Text(
-                "المواد",
+            Text(sy.medpro.watani.data.tr("المواد"),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 16.5.sp, color = libHeading()
             )
-            Text(
-                "مرتّبة حسب المنهج",
+            Text(sy.medpro.watani.data.tr("مرتّبة حسب المنهج"),
                 fontFamily = NotoSansArabicFontFamily,
                 fontSize = 12.sp, color = libMutedStrong()
             )
@@ -303,8 +297,7 @@ internal fun SubjectGridCardMeta(videosCount: Int, bookletCount: Int) {
             append("بلا كتيّبات")
         }
     }
-    Text(
-        metaText,
+    Text(sy.medpro.watani.data.tr(metaText),
         fontFamily = NotoSansArabicFontFamily,
         fontSize = 12.sp, color = libMutedStrong(),
         modifier = Modifier.padding(top = 8.dp)
@@ -361,7 +354,7 @@ internal fun SubjectsGridList(
                 LibrarySearchField(
                     query = data.query,
                     onQueryChange = callbacks.onQueryChange,
-                    placeholder = "ابحث باسم الفيديو في كل المواد…"
+                    placeholder = sy.medpro.watani.data.tr("ابحث باسم الفيديو في كل المواد…")
                 )
             }
         }

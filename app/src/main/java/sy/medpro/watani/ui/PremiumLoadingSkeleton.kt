@@ -78,8 +78,7 @@ fun PremiumListSkeleton(
                 color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp), strokeWidth = 2.2.dp
             )
             Spacer(modifier = Modifier.width(9.dp))
-            Text(
-                caption,
+            Text(sy.medpro.watani.data.tr(caption),
                 fontFamily = NotoSansArabicFontFamily, fontSize = 12.5.sp,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
             )

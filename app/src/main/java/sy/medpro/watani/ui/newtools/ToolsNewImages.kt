@@ -142,7 +142,7 @@ private fun CaseImageItem(theme: NewToolTheme, image: ToolCaseImageDto, context:
         )
         if (caption.isNotBlank()) {
             Spacer(modifier = Modifier.height(6.dp))
-            Text(text = caption, color = theme.mutedOnDark, fontSize = CAPTION_FONT_SIZE)
+            Text(text = sy.medpro.watani.data.tr(caption), color = theme.mutedOnDark, fontSize = CAPTION_FONT_SIZE)
         }
     }
     if (enlarged) {
@@ -196,10 +196,10 @@ private fun CaseImageDialog(
             }
             if (caption.isNotBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = caption, color = theme.mutedOnDark, fontSize = CAPTION_FONT_SIZE)
+                Text(text = sy.medpro.watani.data.tr(caption), color = theme.mutedOnDark, fontSize = CAPTION_FONT_SIZE)
             }
             TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                Text(text = "إغلاق", color = theme.onDark, fontWeight = FontWeight.Bold)
+                Text(text = sy.medpro.watani.data.tr("إغلاق"), color = theme.onDark, fontWeight = FontWeight.Bold)
             }
         }
     }

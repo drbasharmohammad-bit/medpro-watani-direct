@@ -189,7 +189,7 @@ internal fun DoctorsBoardSection(
                         onClick = onRetry,
                         colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
                     ) {
-                        Text("إعادة المحاولة")
+                        Text(sy.medpro.watani.data.tr("إعادة المحاولة"))
                     }
                 }
             }
@@ -200,8 +200,7 @@ internal fun DoctorsBoardSection(
         // تلميح لطيف لمن لم يحدد جنسه بعد — لا يحجب اللوحة.
         if (userGender != null && userGender.isBlank() && loadState.data != null) {
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "لم تحدد جنسك بعد — حدده من الملف الشخصي ليُحتسب فريقك",
+            Text(text = sy.medpro.watani.data.tr("لم تحدد جنسك بعد — حدده من الملف الشخصي ليُحتسب فريقك"),
                 color = brandInk(),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -216,8 +215,7 @@ internal fun DoctorsBoardSection(
 
 @Composable
 private fun DoctorsBoardNote(text: String) {
-    Text(
-        text = text,
+    Text(text = sy.medpro.watani.data.tr(text),
         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
         fontSize = 14.sp,
         textAlign = TextAlign.Center,
@@ -298,8 +296,7 @@ private fun DoctorsBoardContent(data: DoctorsBoardData) {
                 )
             }
             DoctorsBoardStatus.TIE -> {
-                Text(
-                    text = "تعادل",
+                Text(text = sy.medpro.watani.data.tr("تعادل"),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Black,
                     color = brandInk(),
@@ -363,7 +360,7 @@ private fun DoctorsTeamCard(
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(name, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, color = nameColor)
+                    Text(sy.medpro.watani.data.tr(name), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, color = nameColor)
                     Text(
                         formatBoardPoints(points),
                         fontSize = 36.sp,
@@ -371,7 +368,7 @@ private fun DoctorsTeamCard(
                         color = pointsColor,
                         lineHeight = 48.sp
                     )
-                    Text("نقطة", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = nameColor.copy(alpha = 0.7f))
+                    Text(sy.medpro.watani.data.tr("نقطة"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = nameColor.copy(alpha = 0.7f))
                 }
             }
         }
@@ -424,14 +421,12 @@ private fun DoctorsSplitBar(femaleShare: Int, maleShare: Int) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            "$femaleShare%",
+        Text(sy.medpro.watani.data.tr("$femaleShare%"),
             fontWeight = FontWeight.ExtraBold,
             fontSize = 14.sp,
             color = DoctorsFemaleName
         )
-        Text(
-            "$maleShare%",
+        Text(sy.medpro.watani.data.tr("$maleShare%"),
             fontWeight = FontWeight.ExtraBold,
             fontSize = 14.sp,
             color = DoctorsMaleName

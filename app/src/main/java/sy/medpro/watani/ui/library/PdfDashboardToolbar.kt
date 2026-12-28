@@ -96,7 +96,7 @@ internal fun DashFloatingToolbar(
                         CircleShape
                     )
                     .clickable { state.color = color; state.tool = DashTool.PEN }
-                    .semantics { contentDescription = "لون الحبر" }
+                    .semantics { contentDescription = sy.medpro.watani.data.tr("لون الحبر") }
             )
         }
         DashToolButton("سماكة", false) {
@@ -127,8 +127,7 @@ internal fun DashFloatingToolbar(
 
 @Composable
 private fun DashToolButton(label: String, active: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
+    Text(sy.medpro.watani.data.tr(label),
         Modifier.clip(RoundedCornerShape(50))
             .background(if (active) GoldAccent else Color.Transparent)
             .clickable { onClick() }

@@ -58,19 +58,19 @@ fun ReferralCodeCard(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("رمز الإحالة الخاص بك", color = GoldAccent, fontSize = 13.sp)
+            Text(sy.medpro.watani.data.tr("رمز الإحالة الخاص بك"), color = GoldAccent, fontSize = 13.sp)
             Text(
                 me.displayCode,
                 color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { onCopy(me.displayCode) }) {
-                    Text(if (copied) "تم النسخ" else "نسخ الرمز", color = Color.White)
+                    Text(sy.medpro.watani.data.tr(if (copied) "تم النسخ" else "نسخ الرمز"), color = Color.White)
                 }
                 Button(
                     onClick = { onShare(me.displayCode) },
                     colors = ButtonDefaults.buttonColors(containerColor = GoldAccent)
-                ) { Text("مشاركة", color = MaroonPrimary) }
+                ) { Text(sy.medpro.watani.data.tr("مشاركة"), color = MaroonPrimary) }
             }
         }
     }
@@ -84,8 +84,7 @@ fun ReferralCounterCard(me: ReferralMe) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(
-                "فعّل عن طريقك ${me.count} من ${me.threshold}",
+            Text(sy.medpro.watani.data.tr("فعّل عن طريقك ${me.count} من ${me.threshold}"),
                 fontSize = 18.sp, fontWeight = FontWeight.Bold, color = brandInk()
             )
             Spacer(Modifier.height(8.dp))
@@ -101,15 +100,13 @@ fun ReferralCounterCard(me: ReferralMe) {
             )
             Spacer(Modifier.height(8.dp))
             if (me.remainingForNextReward > 0) {
-                Text(
-                    "بقي ${me.remainingForNextReward} تفعيلًا وتصلك مكافأة التفعيل المجاني",
+                Text(sy.medpro.watani.data.tr("بقي ${me.remainingForNextReward} تفعيلًا وتصلك مكافأة التفعيل المجاني"),
                     fontSize = 13.sp, color = brandInk()
                 )
             }
             if (me.registeredCount > me.count) {
-                Text(
-                    "سجّل عن طريقك ${me.registeredCount} طالبًا، منهم " +
-                        "${me.registeredCount - me.count} لم يُفعّلوا بعد — العدّاد يزيد عند التفعيل",
+                Text(sy.medpro.watani.data.tr("سجّل عن طريقك ${me.registeredCount} طالبًا، منهم " +
+                        "${me.registeredCount - me.count} لم يُفعّلوا بعد — العدّاد يزيد عند التفعيل"),
                     fontSize = 12.sp, color = brandInk()
                 )
             }
@@ -125,16 +122,14 @@ fun ReferralRewardCard(reward: ReferralReward) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(
-                "وصلتك مكافأة إحالة: تفعيل مجاني",
+            Text(sy.medpro.watani.data.tr("وصلتك مكافأة إحالة: تفعيل مجاني"),
                 fontSize = 16.sp, fontWeight = FontWeight.Bold, color = brandInk()
             )
-            Text(
-                if (reward.expiresAt > 0) {
+            Text(sy.medpro.watani.data.tr(if (reward.expiresAt > 0) {
                     "تفعيلك ساري حتى ${formatReferralDate(reward.expiresAt)}"
                 } else {
                     "تفعيلك ساري بلا انتهاء"
-                },
+                }),
                 fontSize = 13.sp, color = brandInk()
             )
         }
@@ -145,10 +140,9 @@ fun ReferralRewardCard(reward: ReferralReward) {
 fun ReferralAttributionBlock(state: ReferralUiState.Content, onClaim: (String) -> Unit) {
     val me = state.me
     when {
-        me.referredByCode != null -> Text(
-            "سجّلت برمز إحالة" +
+        me.referredByCode != null -> Text(sy.medpro.watani.data.tr("سجّلت برمز إحالة" +
                 (me.referredByName?.let { " من $it" } ?: "") +
-                " (${me.referredByCode})",
+                " (${me.referredByCode})"),
             fontSize = 12.sp, color = brandInk()
         )
         me.canClaim -> ReferralClaimCard(state = state, onClaim = onClaim)
@@ -167,8 +161,7 @@ fun ReferralClaimCard(state: ReferralUiState.Content, onClaim: (String) -> Unit)
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(
-                "عندك رمز إحالة من صديق؟",
+            Text(sy.medpro.watani.data.tr("عندك رمز إحالة من صديق؟"),
                 fontSize = 15.sp, fontWeight = FontWeight.Bold, color = brandInk()
             )
             Spacer(Modifier.height(8.dp))
@@ -176,7 +169,7 @@ fun ReferralClaimCard(state: ReferralUiState.Content, onClaim: (String) -> Unit)
                 value = claimText,
                 onValueChange = { claimText = it },
                 singleLine = true,
-                label = { Text("رمز الإحالة") },
+                label = { Text(sy.medpro.watani.data.tr("رمز الإحالة")) },
                 modifier = Modifier.fillMaxWidth()
             )
             state.claimNotice?.let { notice ->
@@ -193,7 +186,7 @@ fun ReferralClaimCard(state: ReferralUiState.Content, onClaim: (String) -> Unit)
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (state.claiming) "جارٍ التسجيل…" else "تسجيل الرمز")
+                Text(sy.medpro.watani.data.tr(if (state.claiming) "جارٍ التسجيل…" else "تسجيل الرمز"))
             }
         }
     }

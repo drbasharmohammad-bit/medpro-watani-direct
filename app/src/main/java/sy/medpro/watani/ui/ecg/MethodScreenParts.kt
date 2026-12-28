@@ -54,8 +54,7 @@ internal fun MethodLessonCard(index: Int, lesson: EcgMethodLessonDto, onClick: (
             modifier = Modifier.fillMaxWidth().padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "${index + 1}",
+            Text(sy.medpro.watani.data.tr("${index + 1}"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = brandInk(),
@@ -119,12 +118,11 @@ internal fun LazyListScope.methodSectionItems(lesson: EcgMethodLessonDto) {
             }
             val points = section.points ?: emptyList()
             points.forEach { point ->
-                Text("• $point", fontSize = 14.sp, lineHeight = 22.sp)
+                Text(sy.medpro.watani.data.tr("• $point"), fontSize = 14.sp, lineHeight = 22.sp)
             }
             section.source?.let {
                 Spacer(Modifier.height(4.dp))
-                Text(
-                    "المصدر: $it",
+                Text(sy.medpro.watani.data.tr("المصدر: $it"),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -143,8 +141,7 @@ internal fun LazyListScope.methodStripItems(
     val stripIds = (lesson.stripIds ?: emptyList()).filter { stripsById.containsKey(it) }
     if (stripIds.isNotEmpty()) {
         item {
-            Text(
-                "شرائط هذا الدرس — افتحها بالقارئ الموجَّه",
+            Text(sy.medpro.watani.data.tr("شرائط هذا الدرس — افتحها بالقارئ الموجَّه"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = brandInk()
@@ -158,7 +155,7 @@ internal fun LazyListScope.methodStripItems(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null)
-                Text("  ${patternName ?: "شريط تدريبي"}")
+                Text(sy.medpro.watani.data.tr("  ${patternName ?: "شريط تدريبي"}"))
             }
         }
     }
@@ -173,8 +170,7 @@ internal fun LazyListScope.methodChecklistItems(
     val checklist = lesson.checklist ?: emptyList()
     if (checklist.isNotEmpty()) {
         item {
-            Text(
-                "قائمة التحقق الختامية",
+            Text(sy.medpro.watani.data.tr("قائمة التحقق الختامية"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = brandInk()

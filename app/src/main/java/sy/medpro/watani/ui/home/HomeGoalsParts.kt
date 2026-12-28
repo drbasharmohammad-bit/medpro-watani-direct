@@ -225,27 +225,25 @@ internal fun GoalDialogText(
     onUseSuggestion: () -> Unit
 ) {
     Column {
-        Text(
-            "اختر بنفسك عدد الأسئلة الذي تريد إنجازه كل يوم. الهدف قرارك — لن يفرض التطبيق عليك أي رقم.",
+        Text(sy.medpro.watani.data.tr("اختر بنفسك عدد الأسئلة الذي تريد إنجازه كل يوم. الهدف قرارك — لن يفرض التطبيق عليك أي رقم."),
             fontSize = 13.sp
         )
         if (snapshot.hasBank && snapshot.autoGoal > 0) {
             Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                "اقتراح اختياري من التطبيق: ${snapshot.autoGoal} سؤالًا في اليوم (المتبقي " +
-                    "${snapshot.remaining} سؤالًا على ${snapshot.daysLeft} يومًا حتى الامتحان).",
+            Text(sy.medpro.watani.data.tr("اقتراح اختياري من التطبيق: ${snapshot.autoGoal} سؤالًا في اليوم (المتبقي " +
+                    "${snapshot.remaining} سؤالًا على ${snapshot.daysLeft} يومًا حتى الامتحان)."),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
             )
             TextButton(onClick = onUseSuggestion) {
-                Text("استخدام الاقتراح")
+                Text(sy.medpro.watani.data.tr("استخدام الاقتراح"))
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
             value = input,
             onValueChange = { onInputChange(it.filter { ch -> ch.isDigit() }.take(DAILY_GOAL_MAX_DIGITS)) },
-            label = { Text("هدفي اليومي (سؤال)") },
+            label = { Text(sy.medpro.watani.data.tr("هدفي اليومي (سؤال)")) },
             singleLine = true,
             isError = error != null,
             supportingText = if (error != null) {
@@ -272,7 +270,7 @@ internal fun GoalTargetDialog(
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("هدف الأسئلة اليومي") },
+        title = { Text(sy.medpro.watani.data.tr("هدف الأسئلة اليومي")) },
         text = {
             GoalDialogText(
                 snapshot = snapshot,
@@ -297,7 +295,7 @@ internal fun GoalTargetDialog(
                     DailyGoalStore.setManualGoal(context, goal)
                     onSaved()
                 }
-            }) { Text("حفظ الهدف") }
+            }) { Text(sy.medpro.watani.data.tr("حفظ الهدف")) }
         },
         dismissButton = {
             Row {
@@ -305,9 +303,9 @@ internal fun GoalTargetDialog(
                     TextButton(onClick = {
                         DailyGoalStore.setManualGoal(context, null)
                         onSaved()
-                    }) { Text("إزالة الهدف") }
+                    }) { Text(sy.medpro.watani.data.tr("إزالة الهدف")) }
                 }
-                TextButton(onClick = onDismiss) { Text("إلغاء") }
+                TextButton(onClick = onDismiss) { Text(sy.medpro.watani.data.tr("إلغاء")) }
             }
         }
     )
@@ -328,7 +326,7 @@ internal fun GoalRingBox(snapshot: DailyGoalSnapshot, girl: Boolean, dark: Boole
         val animatedFraction by animateFloatAsState(
             targetValue = fraction,
             animationSpec = tween(durationMillis = 900),
-            label = "girlGoalRingFill"
+            label = sy.medpro.watani.data.tr("girlGoalRingFill")
         )
         val ringFraction = if (girl) animatedFraction else fraction
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -390,12 +388,10 @@ internal fun androidx.compose.foundation.layout.BoxScope.GoalRingRoses(fraction:
 @Composable
 internal fun GoalRingCenterText(snapshot: DailyGoalSnapshot) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            "${snapshot.doneToday}",
+        Text(sy.medpro.watani.data.tr("${snapshot.doneToday}"),
             fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk()
         )
-        Text(
-            if (snapshot.hasStudentGoal) "من ${snapshot.goal}" else "اليوم",
+        Text(sy.medpro.watani.data.tr(if (snapshot.hasStudentGoal) "من ${snapshot.goal}" else "اليوم"),
             fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         )
@@ -416,10 +412,9 @@ internal fun GoalRingHeader(
         GoalRingBox(snapshot = snapshot, girl = girl, dark = dark)
         Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text("أهدافي اليوم", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+            Text(sy.medpro.watani.data.tr("أهدافي اليوم"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = when {
+            Text(text = sy.medpro.watani.data.tr(when {
                     girl && !snapshot.hasStudentGoal ->
                         "لم تضبطي هدف أسئلة بعد — اضبطي رقمك بنفسك."
                     girl && snapshot.doneToday >= snapshot.goal ->
@@ -432,7 +427,7 @@ internal fun GoalRingHeader(
                         "هدفك ${snapshot.goal} — أنجزته كاملًا اليوم، أحسنت."
                     else ->
                         "هدفك ${snapshot.goal} سؤالًا — أنجزت ${snapshot.doneToday} حتى الآن."
-                },
+                }),
                 fontSize = 12.sp,
                 lineHeight = 18.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
@@ -444,16 +439,15 @@ internal fun GoalRingHeader(
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.heightIn(min = 34.dp)
                 ) {
-                    Text(if (snapshot.hasStudentGoal) "تعديل الهدف" else "ضبط الهدف", fontSize = 12.sp)
+                    Text(sy.medpro.watani.data.tr(if (snapshot.hasStudentGoal) "تعديل الهدف" else "ضبط الهدف"), fontSize = 12.sp)
                 }
                 Spacer(modifier = Modifier.width(6.dp))
                 TextButton(onClick = onToggleExpanded, modifier = Modifier.heightIn(min = 34.dp)) {
-                    Text(
-                        text = when {
+                    Text(text = sy.medpro.watani.data.tr(when {
                             expanded -> "طيّ الأهداف المكتوبة"
                             writtenCount > 0 -> "أهداف مكتوبة ($writtenCount) — توسيع"
                             else -> "اكتب هدفاً لليوم — توسيع"
-                        },
+                        }),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = brandInk()

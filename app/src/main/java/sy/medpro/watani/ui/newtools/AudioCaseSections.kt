@@ -110,16 +110,14 @@ internal fun AudioHeader(
                 tint = theme.accent,
                 modifier = Modifier.size(20.dp)
             )
-            Text(
-                text = backLabel,
+            Text(text = sy.medpro.watani.data.tr(backLabel),
                 color = theme.accent,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = title,
+        Text(text = sy.medpro.watani.data.tr(title),
             color = theme.onDark,
             fontWeight = FontWeight.Bold,
             fontSize = 17.sp,
@@ -197,8 +195,7 @@ internal fun AudioStageThread(
                     )
                 }
                 Spacer(modifier = Modifier.height(5.dp))
-                Text(
-                    text = node.label,
+                Text(text = sy.medpro.watani.data.tr(node.label),
                     color = if (isCurrent) theme.accent else theme.mutedOnDark,
                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                     fontSize = 12.sp
@@ -236,7 +233,7 @@ internal fun AudioStageThread(
 internal fun AudioPointsBar(theme: NewToolTheme, game: AudioCaseGame) {
     val animatedPoints by animateIntAsState(
         targetValue = game.shownPoints,
-        label = "audioPoints"
+        label = sy.medpro.watani.data.tr("audioPoints")
     )
     AudioCard(theme = theme) {
         Column {
@@ -248,25 +245,22 @@ internal fun AudioPointsBar(theme: NewToolTheme, game: AudioCaseGame) {
                     modifier = Modifier.size(24.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = when {
+                Text(text = sy.medpro.watani.data.tr(when {
                         game.finished -> "نقاطك في هذه الحالة"
                         game.answered -> "النقاط المكتسبة"
                         else -> "النقاط الممكنة الآن"
-                    },
+                    }),
                     color = theme.paperText,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     modifier = Modifier.weight(1f)
                 )
-                Text(
-                    text = "$animatedPoints",
+                Text(text = sy.medpro.watani.data.tr("$animatedPoints"),
                     color = theme.accent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 26.sp
                 )
-                Text(
-                    text = " / ${game.maxPoints}",
+                Text(text = sy.medpro.watani.data.tr(" / ${game.maxPoints}"),
                     color = theme.mutedOnDark,
                     fontSize = 15.sp
                 )
@@ -315,8 +309,7 @@ internal fun AudioCaseHeaderCard(theme: NewToolTheme, game: AudioCaseGame) {
         Column {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Column {
-                    Text(
-                        text = "Case ${toolCaseNumber(case.number)}",
+                    Text(text = sy.medpro.watani.data.tr("Case ${toolCaseNumber(case.number)}"),
                         color = theme.accent,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp
@@ -356,9 +349,8 @@ internal fun AudioCaseHeaderCard(theme: NewToolTheme, game: AudioCaseGame) {
                         .background(theme.good.copy(alpha = 0.14f))
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
-                    Text(
-                        text = "✓ محلولة سابقاً — أفضل نقاطك ${game.bestPointsBefore}. " +
-                            "هذه إعادة تدريب لا تُحتسب من جديد.",
+                    Text(text = sy.medpro.watani.data.tr("✓ محلولة سابقاً — أفضل نقاطك ${game.bestPointsBefore}. " +
+                            "هذه إعادة تدريب لا تُحتسب من جديد."),
                         color = theme.paperText,
                         fontSize = 13.sp,
                         lineHeight = 19.sp
@@ -375,7 +367,7 @@ internal fun AudioTranscriptSection(theme: NewToolTheme, game: AudioCaseGame) {
     NarrationTranscriptSection(
         theme = theme,
         transcript = game.case.transcript ?: game.case.intro ?: "",
-        title = "نص الحالة (إنجليزي)",
+        title = sy.medpro.watani.data.tr("نص الحالة (إنجليزي)"),
         showTranscript = game.showTranscript,
         onToggleTranscript = { game.showTranscript = !game.showTranscript }
     )
@@ -402,8 +394,7 @@ internal fun NarrationTranscriptSection(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = title,
+            Text(text = sy.medpro.watani.data.tr(title),
                 color = theme.onDark,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
@@ -428,10 +419,9 @@ internal fun NarrationTranscriptSection(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = if (german) {
+                Text(text = sy.medpro.watani.data.tr(if (german) {
                         if (showTranscript) "Text ausblenden" else "Text anzeigen"
-                    } else if (showTranscript) "إخفاء النص" else "إظهار النص",
+                    } else if (showTranscript) "إخفاء النص" else "إظهار النص"),
                     color = theme.accent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp

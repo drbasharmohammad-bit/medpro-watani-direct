@@ -150,8 +150,7 @@ internal fun ActivationFeatureRow(text: String) {
                     tint = libGoldText(), modifier = Modifier.size(18.dp)
                 )
             }
-            Text(
-                text,
+            Text(sy.medpro.watani.data.tr(text),
                 fontFamily = NotoSansArabicFontFamily, fontWeight = FontWeight.Medium,
                 fontSize = 14.5.sp, color = libInk(),
                 modifier = Modifier.weight(1f)
@@ -189,8 +188,7 @@ internal fun ActivationGoldButton(
                 color = LibColors.MaroonDeep
             )
         } else {
-            Text(
-                text,
+            Text(sy.medpro.watani.data.tr(text),
                 fontFamily = NotoKufiFontFamily, fontWeight = FontWeight.Bold,
                 fontSize = 16.sp, color = LibColors.MaroonDeep,
                 textAlign = TextAlign.Center
@@ -232,7 +230,7 @@ internal fun ActivationLogo(size: Dp, radius: Dp) {
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {
-            Image(bitmap = bitmap, contentDescription = "شعار Med Pro", modifier = Modifier.size(size))
+            Image(bitmap = bitmap, contentDescription = sy.medpro.watani.data.tr("شعار Med Pro"), modifier = Modifier.size(size))
         }
     }
 }

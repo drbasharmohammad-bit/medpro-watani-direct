@@ -67,20 +67,18 @@ internal fun CrosswordHeader(
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "رجوع",
+                    contentDescription = sy.medpro.watani.data.tr("رجوع"),
                     tint = Color.White
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
+                Text(text = sy.medpro.watani.data.tr(title),
                     fontFamily = ThmanyahFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 24.sp,
                     color = Color.White
                 )
-                Text(
-                    text = subtitle,
+                Text(text = sy.medpro.watani.data.tr(subtitle),
                     fontFamily = ThmanyahFontFamily,
                     fontSize = 14.sp,
                     color = MaroonContainer
@@ -102,8 +100,7 @@ internal fun PointsChip(points: Int) {
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = "نقاطي $points",
+        Text(text = sy.medpro.watani.data.tr("نقاطي $points"),
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
@@ -118,8 +115,7 @@ internal fun CrosswordLoading(text: String) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(color = brandInk())
             Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = text,
+            Text(text = sy.medpro.watani.data.tr(text),
                 fontFamily = ThmanyahFontFamily,
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onSurface
@@ -135,8 +131,7 @@ internal fun CrosswordMessage(title: String, body: String, actionLabel: String, 
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = title,
+            Text(text = sy.medpro.watani.data.tr(title),
                 fontFamily = ThmanyahFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
@@ -166,8 +161,7 @@ internal fun GoldButton(label: String, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 26.dp, vertical = 12.dp)
     ) {
-        Text(
-            text = label,
+        Text(text = sy.medpro.watani.data.tr(label),
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
@@ -205,15 +199,13 @@ private fun DailyBoardCard(onDaily: () -> Unit) {
             .clickable(onClick = onDaily)
             .padding(18.dp)
     ) {
-        Text(
-            text = "لوحة اليوم",
+        Text(text = sy.medpro.watani.data.tr("لوحة اليوم"),
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             color = GoldAccent
         )
-        Text(
-            text = "لوحة منوّعة جديدة كل يوم من كل المواد",
+        Text(text = sy.medpro.watani.data.tr("لوحة منوّعة جديدة كل يوم من كل المواد"),
             fontFamily = ThmanyahFontFamily,
             fontSize = 15.sp,
             color = Color.White
@@ -233,16 +225,14 @@ private fun SubjectRow(subject: CrosswordSubject, completed: Int, onClick: () ->
             .padding(horizontal = 18.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = subject.name,
+        Text(text = sy.medpro.watani.data.tr(subject.name),
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
-        Text(
-            text = "أكملت $completed من ${subject.boardCount}",
+        Text(text = sy.medpro.watani.data.tr("أكملت $completed من ${subject.boardCount}"),
             fontFamily = ThmanyahFontFamily,
             fontSize = 14.sp,
             color = goldInk()
@@ -290,13 +280,12 @@ private fun BoardTile(index: Int, isCompleted: Boolean, isStarted: Boolean, onCl
         if (isCompleted) {
             Icon(
                 Icons.Filled.Check,
-                contentDescription = "مكتملة",
+                contentDescription = sy.medpro.watani.data.tr("مكتملة"),
                 tint = SuccessGreen,
                 modifier = Modifier.align(Alignment.TopEnd).size(16.dp).padding(2.dp)
             )
         }
-        Text(
-            text = "${index + 1}",
+        Text(text = sy.medpro.watani.data.tr("${index + 1}"),
             fontFamily = ThmanyahFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,

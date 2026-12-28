@@ -79,7 +79,7 @@ fun SupportScreen(onBack: () -> Unit) {
         }
     }
 
-    DrawerScreenScaffold(title = "رسائل دعم وطمأنينة", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("رسائل دعم وطمأنينة"), onBack = onBack) { padding ->
         CenteredContent(maxWidth = 720.dp) {
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
         LazyColumn(
@@ -93,8 +93,7 @@ fun SupportScreen(onBack: () -> Unit) {
             if (visibleMessages.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            "لا توجد رسائل مفضلة بعد — اضغط القلب على أي رسالة لحفظها هنا.",
+                        Text(sy.medpro.watani.data.tr("لا توجد رسائل مفضلة بعد — اضغط القلب على أي رسالة لحفظها هنا."),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -146,8 +145,7 @@ private fun SupportMessageCard(
         Column(modifier = Modifier.padding(16.dp)) {
             SupportMessageCardHeader(context, message, isFavorite)
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = message.text,
+            Text(text = sy.medpro.watani.data.tr(message.text),
                 fontFamily = ThmanyahFontFamily,
                 fontSize = 18.sp,
                 lineHeight = 27.sp
@@ -183,7 +181,7 @@ private fun SupportMessageCardHeader(
             IconButton(onClick = { shareTipAsImage(context, message) }) {
                 Icon(
                     imageVector = Icons.Default.Share,
-                    contentDescription = "مشاركة الرسالة كصورة",
+                    contentDescription = sy.medpro.watani.data.tr("مشاركة الرسالة كصورة"),
                     tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                 )
             }

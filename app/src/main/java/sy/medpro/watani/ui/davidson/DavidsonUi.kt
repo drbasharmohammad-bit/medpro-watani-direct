@@ -60,8 +60,7 @@ fun DavRetryBlock(
     onRetry: () -> Unit
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text(
-            message,
+        Text(sy.medpro.watani.data.tr(message),
             color = if (dark) TextOnDark else davInk(),
             fontSize = 14.5.sp,
             lineHeight = 21.sp
@@ -74,8 +73,7 @@ fun DavRetryBlock(
                 .clickable { onRetry() }
                 .padding(horizontal = 20.dp, vertical = 10.dp)
         ) {
-            Text(
-                retryLabel,
+            Text(sy.medpro.watani.data.tr(retryLabel),
                 color = if (dark) MaroonPrimary else Color.White,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
@@ -113,7 +111,7 @@ fun DavPill(text: String, background: Color, content: Color, onClick: (() -> Uni
         .background(background)
     if (onClick != null) modifier = modifier.clickable { onClick() }
     Box(modifier = modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-        Text(text, color = content, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+        Text(sy.medpro.watani.data.tr(text), color = content, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -121,8 +119,8 @@ fun DavPill(text: String, background: Color, content: Color, onClick: (() -> Uni
 @Composable
 fun DavSectionHeader(title: String, subtitle: String) {
     Column {
-        Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = davInk())
-        Text(subtitle, fontSize = 12.5.sp, color = goldInk())
+        Text(sy.medpro.watani.data.tr(title), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = davInk())
+        Text(sy.medpro.watani.data.tr(subtitle), fontSize = 12.5.sp, color = goldInk())
     }
 }
 
@@ -205,8 +203,7 @@ fun DavStudyHeader(title: String, onBack: () -> Unit) {
     ) {
         DavBackButton(onClick = onBack)
         Spacer(Modifier.width(12.dp))
-        Text(
-            title,
+        Text(sy.medpro.watani.data.tr(title),
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
             color = brandInk(),

@@ -239,8 +239,7 @@ internal fun FocusTimerHero(state: FocusTimerState, isBreak: Boolean, progress: 
     val minutes = state.timeLeftSec / SECONDS_PER_MINUTE
     val seconds = state.timeLeftSec % SECONDS_PER_MINUTE
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = if (isBreak) "وقت الاستراحة" else "جلسة تركيز",
+        Text(text = sy.medpro.watani.data.tr(if (isBreak) "وقت الاستراحة" else "جلسة تركيز"),
             color = titleColor,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp
@@ -274,12 +273,11 @@ internal fun FocusTimerHero(state: FocusTimerState, isBreak: Boolean, progress: 
                     fontWeight = FontWeight.Bold,
                     fontSize = (FOCUS_DIGITS_MAX_SP * (ringSize.value / FOCUS_RING_MAX_DP)).sp
                 )
-                Text(
-                    text = when (state.mode) {
+                Text(text = sy.medpro.watani.data.tr(when (state.mode) {
                         FocusMode.CLASSIC -> "كلاسيك ${state.mode.focusMin}/${state.mode.breakMin}"
                         FocusMode.DEEP -> "تركيز عميق ${state.mode.focusMin}/${state.mode.breakMin}"
                         FocusMode.CUSTOM -> "مخصص ${state.customFocusMin}/${state.customBreakMin}"
-                    },
+                    }),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
@@ -320,19 +318,19 @@ internal fun FocusModePicker(state: FocusTimerState, context: Context) {
             FilterChip(
                 selected = state.mode == FocusMode.CLASSIC,
                 onClick = { FocusTimerEngine.setMode(context, FocusMode.CLASSIC) },
-                label = { Text("كلاسيك 25/5", maxLines = 1) },
+                label = { Text(sy.medpro.watani.data.tr("كلاسيك 25/5"), maxLines = 1) },
                 colors = focusChipColors()
             )
             FilterChip(
                 selected = state.mode == FocusMode.DEEP,
                 onClick = { FocusTimerEngine.setMode(context, FocusMode.DEEP) },
-                label = { Text("عميق 50/10", maxLines = 1) },
+                label = { Text(sy.medpro.watani.data.tr("عميق 50/10"), maxLines = 1) },
                 colors = focusChipColors()
             )
             FilterChip(
                 selected = state.mode == FocusMode.CUSTOM,
                 onClick = { FocusTimerEngine.setMode(context, FocusMode.CUSTOM) },
-                label = { Text("مخصص", maxLines = 1) },
+                label = { Text(sy.medpro.watani.data.tr("مخصص"), maxLines = 1) },
                 colors = focusChipColors()
             )
         }
@@ -343,13 +341,13 @@ internal fun FocusModePicker(state: FocusTimerState, context: Context) {
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 DurationStepper(
-                    label = "دقائق التركيز",
+                    label = sy.medpro.watani.data.tr("دقائق التركيز"),
                     value = state.customFocusMin,
                     onMinus = { FocusTimerEngine.setCustomDurations(context, state.customFocusMin - FOCUS_STEP_MINUTES, state.customBreakMin) },
                     onPlus = { FocusTimerEngine.setCustomDurations(context, state.customFocusMin + FOCUS_STEP_MINUTES, state.customBreakMin) }
                 )
                 DurationStepper(
-                    label = "دقائق الاستراحة",
+                    label = sy.medpro.watani.data.tr("دقائق الاستراحة"),
                     value = state.customBreakMin,
                     onMinus = { FocusTimerEngine.setCustomDurations(context, state.customFocusMin, state.customBreakMin - 1) },
                     onPlus = { FocusTimerEngine.setCustomDurations(context, state.customFocusMin, state.customBreakMin + 1) }
@@ -384,8 +382,7 @@ internal fun FocusIdleSettings(
             FocusStartBlock(state = state, context = context, onStart = onStart)
             Spacer(modifier = Modifier.height(18.dp))
         }
-        Text(
-            "ماذا ستدرس في هذه الجلسة؟",
+        Text(sy.medpro.watani.data.tr("ماذا ستدرس في هذه الجلسة؟"),
             color = MaterialTheme.colorScheme.onBackground,
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
@@ -400,7 +397,7 @@ internal fun FocusIdleSettings(
             FilterChip(
                 selected = selectedSubject == null,
                 onClick = { onSubjectSelected(null) },
-                label = { Text("دراسة عامة") },
+                label = { Text(sy.medpro.watani.data.tr("دراسة عامة")) },
                 colors = focusChipColors()
             )
             FOCUS_SUBJECTS.forEach { subject ->
@@ -416,12 +413,11 @@ internal fun FocusIdleSettings(
         OutlinedTextField(
             value = sectionText,
             onValueChange = { onSectionChange(it.take(80)) },
-            label = { Text("القسم أو الموضوع (اختياري) — مثال: قصور القلب") },
+            label = { Text(sy.medpro.watani.data.tr("القسم أو الموضوع (اختياري) — مثال: قصور القلب")) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
-        Text(
-            "تُحفظ الجلسة على جهازك بالمادة والقسم وعدد الدقائق، وتظهر في تاريخ الجلسات أسفل الشاشة.",
+        Text(sy.medpro.watani.data.tr("تُحفظ الجلسة على جهازك بالمادة والقسم وعدد الدقائق، وتظهر في تاريخ الجلسات أسفل الشاشة."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
@@ -443,8 +439,7 @@ internal fun FocusStartBlock(state: FocusTimerState, context: Context, onStart: 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                "إبقاء الشاشة مضيئة أثناء الجلسة",
+            Text(sy.medpro.watani.data.tr("إبقاء الشاشة مضيئة أثناء الجلسة"),
                 color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 13.sp
             )
@@ -469,7 +464,7 @@ internal fun FocusStartBlock(state: FocusTimerState, context: Context, onStart: 
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
         ) {
-            Text("بدء جلسة التركيز", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(sy.medpro.watani.data.tr("بدء جلسة التركيز"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
 }
@@ -489,8 +484,7 @@ internal fun FocusRunningControls(state: FocusTimerState, context: Context) {
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.heightIn(min = 52.dp)
             ) {
-                Text(
-                    if (state.isRunning) "إيقاف مؤقت" else "استئناف",
+                Text(sy.medpro.watani.data.tr(if (state.isRunning) "إيقاف مؤقت" else "استئناف"),
                     fontWeight = FontWeight.Bold, fontSize = 15.sp
                 )
             }
@@ -506,14 +500,13 @@ internal fun FocusRunningControls(state: FocusTimerState, context: Context) {
                 ),
                 modifier = Modifier.heightIn(min = 52.dp)
             ) {
-                Text(if (isBreak) "تخطي الاستراحة" else "إنهاء الجلسة", fontSize = 15.sp)
+                Text(sy.medpro.watani.data.tr(if (isBreak) "تخطي الاستراحة" else "إنهاء الجلسة"), fontSize = 15.sp)
             }
         }
         FocusResetControl(context = context)
         if (state.isRunning) {
             Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = if (isBreak) "استرخِ — الاستراحة جزء من الخطة." else "أغلق كل شيء آخر، وركّز على مادتك فقط.",
+            Text(text = sy.medpro.watani.data.tr(if (isBreak) "استرخِ — الاستراحة جزء من الخطة." else "أغلق كل شيء آخر، وركّز على مادتك فقط."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center
@@ -542,16 +535,16 @@ internal fun FocusStats(state: FocusTimerState) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${state.minutesToday}", color = numberColor, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text("دقيقة اليوم", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                    Text(sy.medpro.watani.data.tr("${state.minutesToday}"), color = numberColor, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(sy.medpro.watani.data.tr("دقيقة اليوم"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${state.sessionsToday}", color = numberColor, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text("جلسة اليوم", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                    Text(sy.medpro.watani.data.tr("${state.sessionsToday}"), color = numberColor, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(sy.medpro.watani.data.tr("جلسة اليوم"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${state.minutesWeek}", color = numberColor, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text("دقيقة بالأسبوع", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                    Text(sy.medpro.watani.data.tr("${state.minutesWeek}"), color = numberColor, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(sy.medpro.watani.data.tr("دقيقة بالأسبوع"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 }
             }
         }
@@ -559,8 +552,7 @@ internal fun FocusStats(state: FocusTimerState) {
             Spacer(modifier = Modifier.height(10.dp))
             val top = state.subjectMinutesToday.maxByOrNull { it.value }
             if (top != null) {
-                Text(
-                    text = "أكثر مادة تركيزًا اليوم: ${top.key} (${top.value} دقيقة)",
+                Text(text = sy.medpro.watani.data.tr("أكثر مادة تركيزًا اليوم: ${top.key} (${top.value} دقيقة)"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
@@ -576,8 +568,7 @@ internal fun FocusStats(state: FocusTimerState) {
 @Composable
 internal fun FocusHistoryList(state: FocusTimerState) {
     Spacer(modifier = Modifier.height(16.dp))
-    Text(
-        "تاريخ الجلسات",
+    Text(sy.medpro.watani.data.tr("تاريخ الجلسات"),
         color = MaterialTheme.colorScheme.onBackground,
         fontWeight = FontWeight.Bold,
         fontSize = 14.sp,
@@ -585,8 +576,7 @@ internal fun FocusHistoryList(state: FocusTimerState) {
     )
     Spacer(modifier = Modifier.height(6.dp))
     if (state.history.isEmpty()) {
-        Text(
-            "لا جلسات محفوظة بعد — أول جلسة تنهيها تُحفظ هنا بمادتها وقسمها ودقائقها.",
+        Text(sy.medpro.watani.data.tr("لا جلسات محفوظة بعد — أول جلسة تنهيها تُحفظ هنا بمادتها وقسمها ودقائقها."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
             modifier = Modifier.fillMaxWidth()
@@ -612,10 +602,9 @@ internal fun FocusHistoryList(state: FocusTimerState) {
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
                     )
-                    Text(
-                        text = "${record.minutes} دقيقة" +
+                    Text(text = sy.medpro.watani.data.tr("${record.minutes} دقيقة" +
                             (if (record.completed) " — جلسة مكتملة" else " — أُنهيت مبكراً") +
-                            " · " + dateFormat.format(java.util.Date(record.endedAtMs)),
+                            " · " + dateFormat.format(java.util.Date(record.endedAtMs))),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp
                     )
@@ -636,20 +625,19 @@ private fun focusChipColors() = FilterChipDefaults.filterChipColors(
 @Composable
 private fun DurationStepper(label: String, value: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        Text(sy.medpro.watani.data.tr(label), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         Spacer(modifier = Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             IconButton(onClick = onMinus) {
-                Icon(Icons.Default.Remove, contentDescription = "إنقاص", tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.Remove, contentDescription = sy.medpro.watani.data.tr("إنقاص"), tint = MaterialTheme.colorScheme.primary)
             }
-            Text(
-                "$value",
+            Text(sy.medpro.watani.data.tr("$value"),
                 color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp
             )
             IconButton(onClick = onPlus) {
-                Icon(Icons.Default.Add, contentDescription = "زيادة", tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.Add, contentDescription = sy.medpro.watani.data.tr("زيادة"), tint = MaterialTheme.colorScheme.primary)
             }
         }
     }

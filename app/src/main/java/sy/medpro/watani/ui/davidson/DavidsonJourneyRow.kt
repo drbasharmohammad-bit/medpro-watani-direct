@@ -86,7 +86,7 @@ fun DavJourneyRow(data: DavJourneyRowData, onClick: () -> Unit) {
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(data.title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = davInk())
+                Text(sy.medpro.watani.data.tr(data.title), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = davInk())
                 if (data.sub.isNotBlank()) {
                     Text(data.sub, fontSize = 12.5.sp, color = davMuted(), maxLines = 1)
                 }

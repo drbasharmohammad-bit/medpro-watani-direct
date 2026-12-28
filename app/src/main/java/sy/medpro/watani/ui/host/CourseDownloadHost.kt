@@ -31,16 +31,15 @@ internal fun CourseDownloadHost(
         AlertDialog(
             onDismissRequest = onDismissMessage,
             title = {
-                Text(
-                    "تحميل كل ملفات الدورات",
+                Text(sy.medpro.watani.data.tr("تحميل كل ملفات الدورات"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp
                 )
             },
-            text = { Text(downloadAllMessage, fontSize = 13.5.sp) },
+            text = { Text(sy.medpro.watani.data.tr(downloadAllMessage), fontSize = 13.5.sp) },
             confirmButton = {
                 TextButton(onClick = onDismissMessage) {
-                    Text("تمام", fontWeight = FontWeight.Bold)
+                    Text(sy.medpro.watani.data.tr("تمام"), fontWeight = FontWeight.Bold)
                 }
             }
         )

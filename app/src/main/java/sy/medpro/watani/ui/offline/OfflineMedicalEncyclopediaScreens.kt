@@ -195,7 +195,7 @@ internal val offlineEponymsList = listOf(
 internal val offlineEcgCases = listOf(
     EcgAtlasCase(
         id = "ecg_stemi_ant",
-        title = "احتشاء العضلة القلبية الأمامي الواسع (Anterior STEMI)",
+        title = sy.medpro.watani.data.tr("احتشاء العضلة القلبية الأمامي الواسع (Anterior STEMI)"),
         pattern = EcgWavePattern.STEMI_ANTERIOR,
         imageRes = R.drawable.ecg_stemi_ant,
         heartRateAndRhythm = "نظم جيبي منتظم • 88 نبضة/دقيقة",
@@ -212,7 +212,7 @@ internal val offlineEcgCases = listOf(
     ),
     EcgAtlasCase(
         id = "ecg_stemi_inf",
-        title = "احتشاء العضلة القلبية السفلي (Inferior STEMI)",
+        title = sy.medpro.watani.data.tr("احتشاء العضلة القلبية السفلي (Inferior STEMI)"),
         pattern = EcgWavePattern.STEMI_INFERIOR,
         imageRes = R.drawable.ecg_stemi_inf,
         heartRateAndRhythm = "بطء جيبي أو حصار أذيني بطيني • 56 نبضة/دقيقة",
@@ -229,7 +229,7 @@ internal val offlineEcgCases = listOf(
     ),
     EcgAtlasCase(
         id = "ecg_afib",
-        title = "الرجفان الأذيني (Atrial Fibrillation - AFib)",
+        title = sy.medpro.watani.data.tr("الرجفان الأذيني (Atrial Fibrillation - AFib)"),
         pattern = EcgWavePattern.AFIB,
         imageRes = R.drawable.ecg_afib,
         heartRateAndRhythm = "لانظمي بشكل غير منتظم إطلاقاً (Irregularly Irregular) • 115 نبضة/دقيقة",
@@ -251,7 +251,7 @@ internal val offlineEcgCases = listOf(
     ),
     EcgAtlasCase(
         id = "ecg_flutter",
-        title = "الرفرفة الأذينية (Atrial Flutter - Sawtooth Pattern)",
+        title = sy.medpro.watani.data.tr("الرفرفة الأذينية (Atrial Flutter - Sawtooth Pattern)"),
         pattern = EcgWavePattern.AFLUTTER_SAWTOOTH,
         imageRes = R.drawable.ecg_flutter,
         heartRateAndRhythm = "نظم منتظم غالباً بسرعة بطينية ~150 نبضة/دقيقة (نقل 2:1)",
@@ -267,7 +267,7 @@ internal val offlineEcgCases = listOf(
     ),
     EcgAtlasCase(
         id = "ecg_vtach",
-        title = "تسرع القلب البطيني وحيد الشكل (Monomorphic Ventricular Tachycardia)",
+        title = sy.medpro.watani.data.tr("تسرع القلب البطيني وحيد الشكل (Monomorphic Ventricular Tachycardia)"),
         pattern = EcgWavePattern.VTACH_MONOMORPHIC,
         imageRes = R.drawable.ecg_vtach,
         heartRateAndRhythm = "تسرع منتظم عريض المركب • 170 نبضة/دقيقة",
@@ -285,7 +285,7 @@ internal val offlineEcgCases = listOf(
     ),
     EcgAtlasCase(
         id = "ecg_hyperk",
-        title = "فرط بوتاسيوم الدم الحرج (Severe Hyperkalemia ECG)",
+        title = sy.medpro.watani.data.tr("فرط بوتاسيوم الدم الحرج (Severe Hyperkalemia ECG)"),
         pattern = EcgWavePattern.HYPERKALEMIA_PEAKED_T,
         imageRes = R.drawable.ecg_hyperk,
         heartRateAndRhythm = "بطء توصيل متصاعد • 62 نبضة/دقيقة",
@@ -304,7 +304,7 @@ internal val offlineEcgCases = listOf(
     ),
     EcgAtlasCase(
         id = "ecg_pericarditis",
-        title = "التهاب التامور الحاد (Acute Pericarditis)",
+        title = sy.medpro.watani.data.tr("التهاب التامور الحاد (Acute Pericarditis)"),
         pattern = EcgWavePattern.PERICARDITIS_CONCAVE_ST,
         imageRes = R.drawable.ecg_pericarditis,
         heartRateAndRhythm = "تسرع جيبي • 96 نبضة/دقيقة",
@@ -321,7 +321,7 @@ internal val offlineEcgCases = listOf(
     ),
     EcgAtlasCase(
         id = "ecg_chb",
-        title = "حصار القلب التام من الدرجة الثالثة (3rd-Degree Complete Heart Block)",
+        title = sy.medpro.watani.data.tr("حصار القلب التام من الدرجة الثالثة (3rd-Degree Complete Heart Block)"),
         pattern = EcgWavePattern.COMPLETE_HEART_BLOCK,
         imageRes = R.drawable.ecg_chb,
         heartRateAndRhythm = "بطء بطيني شديد منتظم • 35 نبضة/دقيقة مع افتراق أذيني بطيني تام",
@@ -366,7 +366,7 @@ fun EponymsAtlasScreen(onBack: () -> Unit) {
             SlimSubBar(onBack = onBack) {
                 Column {
                     SlimBarTitle("موسوعة المتلازمات والعلامات المسماة", maxFontSize = 15.sp, minFontSize = 11.sp)
-                    Text("تعمل أوفلاين 100% • Eponyms & Named Signs", fontSize = 10.sp, lineHeight = 13.sp,
+                    Text(sy.medpro.watani.data.tr("تعمل أوفلاين 100% • Eponyms & Named Signs"), fontSize = 10.sp, lineHeight = 13.sp,
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                         maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
@@ -403,7 +403,7 @@ fun OfflineEcgAtlasScreen(onBack: () -> Unit) {
             SlimSubBar(onBack = onBack) {
                 Column {
                     SlimBarTitle("أطلس تخطيط القلب التفاعلي (ECG)", maxFontSize = 15.sp, minFontSize = 11.sp)
-                    Text("تخطيطات حقيقية أوفلاين 100% للحالات الامتحانية الحرجة", fontSize = 10.sp, lineHeight = 13.sp,
+                    Text(sy.medpro.watani.data.tr("تخطيطات حقيقية أوفلاين 100% للحالات الامتحانية الحرجة"), fontSize = 10.sp, lineHeight = 13.sp,
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                         maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
@@ -498,7 +498,7 @@ fun SmartStudyPlannerScreen(onBack: () -> Unit) {
             SlimSubBar(onBack = onBack) {
                 Column {
                     SlimBarTitle("مخطط جدول الدراسة الذكي للامتحان الوطني", maxFontSize = 15.sp, minFontSize = 11.sp)
-                    Text("يعمل أوفلاين 100% • توزيع معياري حسب ثقل المواد", fontSize = 10.sp, lineHeight = 13.sp,
+                    Text(sy.medpro.watani.data.tr("يعمل أوفلاين 100% • توزيع معياري حسب ثقل المواد"), fontSize = 10.sp, lineHeight = 13.sp,
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                         maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
@@ -558,7 +558,7 @@ fun OfflineClinicalCalculatorsScreen(onBack: () -> Unit, initialTab: Int = 0) {
             SlimSubBar(onBack = onBack) {
                 Column {
                     SlimBarTitle("الحاسبات والمعايير السريرية الأوفلاين", maxFontSize = 15.sp, minFontSize = 11.sp)
-                    Text("CURB-65 • مفسر غازات الدم الشرياني ABG والفجوة الأنيونية", fontSize = 10.sp, lineHeight = 13.sp,
+                    Text(sy.medpro.watani.data.tr("CURB-65 • مفسر غازات الدم الشرياني ABG والفجوة الأنيونية"), fontSize = 10.sp, lineHeight = 13.sp,
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                         maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }

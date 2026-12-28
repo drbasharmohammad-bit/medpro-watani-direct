@@ -77,17 +77,16 @@ fun PrivacyPolicyScreen(onBack: () -> Unit, anchorPart: Int = -1) {
             }
         }
     }
-    DrawerScreenScaffold(title = "سياسة الخصوصية وشروط الاستخدام", onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("سياسة الخصوصية وشروط الاستخدام"), onBack = onBack) { padding ->
         if (policyText.isBlank()) {
             Column(modifier = Modifier.padding(padding).padding(20.dp)) {
-                Text(
-                    "تعذّر تحميل نص السياسة — أعد المحاولة",
+                Text(sy.medpro.watani.data.tr("تعذّر تحميل نص السياسة — أعد المحاولة"),
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.error
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(onClick = { loadAttempt++ }) {
-                    Text("إعادة المحاولة")
+                    Text(sy.medpro.watani.data.tr("إعادة المحاولة"))
                 }
             }
         } else {
@@ -113,8 +112,7 @@ fun PrivacyPolicyScreen(onBack: () -> Unit, anchorPart: Int = -1) {
 fun PolicyBlockView(block: PolicyBlock) {
     when (block) {
         is PolicyBlock.Title -> {
-            Text(
-                block.text,
+            Text(sy.medpro.watani.data.tr(block.text),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = brandInk(),
@@ -124,8 +122,7 @@ fun PolicyBlockView(block: PolicyBlock) {
         }
         is PolicyBlock.Heading -> {
             Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                block.text,
+            Text(sy.medpro.watani.data.tr(block.text),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = brandInk(),
@@ -135,8 +132,7 @@ fun PolicyBlockView(block: PolicyBlock) {
         }
         is PolicyBlock.SubHeading -> {
             Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                block.text,
+            Text(sy.medpro.watani.data.tr(block.text),
                 fontSize = 14.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,

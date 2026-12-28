@@ -80,7 +80,7 @@ internal fun BuildPlay(
                 },
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-            ) { Text("إنهاء الجولة وعرض النتيجة", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+            ) { Text(sy.medpro.watani.data.tr("إنهاء الجولة وعرض النتيجة"), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         } else {
             val scored = result!!
             if (scored.missedDiscriminating.isNotEmpty()) {
@@ -178,7 +178,7 @@ internal fun IntruderPlay(
                 enabled = picked != null,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-            ) { Text("تأكيد الاختيار", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+            ) { Text(sy.medpro.watani.data.tr("تأكيد الاختيار"), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         } else {
             ResultCard(score, intruderMaxScore(), if (score > 0) "أصبت الدخيل 🎯" else "فاتك الدخيل — راجع الشروح", round)
             RoundEndButtons(onExit, onReplay)
@@ -259,7 +259,7 @@ internal fun CompletePlay(
                 enabled = picked != null,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
-            ) { Text("تأكيد الاختيار", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+            ) { Text(sy.medpro.watani.data.tr("تأكيد الاختيار"), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         } else {
             val rating = when (score) {
                 COMPLETE_KEY_POINTS -> "أمسكت السمة الحاسمة 🎯"

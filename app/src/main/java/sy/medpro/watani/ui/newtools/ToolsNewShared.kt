@@ -78,15 +78,13 @@ fun ToolDarkScaffold(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "‹ رجوع",
+            Text(text = sy.medpro.watani.data.tr("‹ رجوع"),
                 color = theme.gold,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable { onBack() }
             )
-            Text(
-                text = title,
+            Text(text = sy.medpro.watani.data.tr(title),
                 color = theme.onDark,
                 fontSize = 16.sp,
                 lineHeight = 24.sp,
@@ -112,8 +110,7 @@ fun ScoreChip(theme: NewToolTheme, points: Int) {
             .background(theme.gold, RoundedCornerShape(20.dp))
             .padding(horizontal = 12.dp, vertical = 5.dp)
     ) {
-        Text(
-            text = "$points نقطة",
+        Text(text = sy.medpro.watani.data.tr("$points نقطة"),
             color = MaroonInk,
             fontSize = 13.sp,
             lineHeight = 19.sp,
@@ -137,9 +134,8 @@ fun ThreadProgress(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = label, color = theme.mutedOnDark, fontSize = 12.sp)
-            Text(
-                text = "الخطوة $current من $total",
+            Text(text = sy.medpro.watani.data.tr(label), color = theme.mutedOnDark, fontSize = 12.sp)
+            Text(text = sy.medpro.watani.data.tr("الخطوة $current من $total"),
                 color = theme.onDark,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
@@ -271,8 +267,7 @@ private fun DecisionFeedback(
     Spacer(modifier = Modifier.height(8.dp))
     PaperCard(theme = theme) {
         Column {
-            Text(
-                text = if (selected == correct) "إجابة صحيحة ✓" else "الإجابة الصحيحة:",
+            Text(text = sy.medpro.watani.data.tr(if (selected == correct) "إجابة صحيحة ✓" else "الإجابة الصحيحة:"),
                 color = theme.accent,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
@@ -287,7 +282,7 @@ private fun DecisionFeedback(
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
     ) {
-        Text(text = "الخطوة التالية", color = Color.White, fontWeight = FontWeight.Bold)
+        Text(text = sy.medpro.watani.data.tr("الخطوة التالية"), color = Color.White, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -399,8 +394,7 @@ private fun CaseListHeader(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "$solved من $playableCount محلولة",
+                Text(text = sy.medpro.watani.data.tr("$solved من $playableCount محلولة"),
                     color = theme.gold,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -441,8 +435,7 @@ private fun CaseListCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "ملف رقم ${toolCaseNumber(case.number)}",
+                Text(text = sy.medpro.watani.data.tr("ملف رقم ${toolCaseNumber(case.number)}"),
                     color = theme.accent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
@@ -454,8 +447,7 @@ private fun CaseListCard(
                     // 2026-12-11): a clear green chip with the
                     // student's points, so a finished case is
                     // never mistaken for a new one.
-                    Text(
-                        text = "✓ محلولة — $points نقطة",
+                    Text(text = sy.medpro.watani.data.tr("✓ محلولة — $points نقطة"),
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,

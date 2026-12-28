@@ -76,7 +76,7 @@ fun OsceStationsScreen(onBack: () -> Unit) {
     }
 
     DrawerScreenScaffold(
-        title = "محطات الامتحان السريري المنهجي (OSCE Stations)",
+        title = sy.medpro.watani.data.tr("محطات الامتحان السريري المنهجي (OSCE Stations)"),
         onBack = stepBack
     ) { padding ->
         Box(

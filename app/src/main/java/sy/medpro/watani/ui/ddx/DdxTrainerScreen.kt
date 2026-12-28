@@ -260,7 +260,7 @@ internal fun DdxWorkingRow(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("${index + 1}.", fontWeight = FontWeight.Bold, color = brandInk())
+            Text(sy.medpro.watani.data.tr("${index + 1}."), fontWeight = FontWeight.Bold, color = brandInk())
             Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(entry.labelAr, fontSize = 14.sp, fontWeight = FontWeight.Medium)
@@ -272,8 +272,7 @@ internal fun DdxWorkingRow(
                     )
                 }
                 if (entry.isFreeText) {
-                    Text(
-                        "نص حر — بلا مطابقة مرجعية",
+                    Text(sy.medpro.watani.data.tr("نص حر — بلا مطابقة مرجعية"),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
@@ -289,8 +288,7 @@ internal fun DdxWorkingRow(
                     modifier = Modifier.clickable { onMnmToggle(!mnmChecked) }
                 ) {
                     Checkbox(checked = mnmChecked, onCheckedChange = onMnmToggle)
-                    Text(
-                        "لا يُفوَّت",
+                    Text(sy.medpro.watani.data.tr("لا يُفوَّت"),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = brandInk()
@@ -298,14 +296,14 @@ internal fun DdxWorkingRow(
                 }
             }
             IconButton(onClick = onMoveUp, enabled = !isFirst) {
-                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "رفع")
+                Icon(Icons.Default.KeyboardArrowUp, contentDescription = sy.medpro.watani.data.tr("رفع"))
             }
             IconButton(onClick = onMoveDown, enabled = !isLast) {
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "خفض")
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = sy.medpro.watani.data.tr("خفض"))
             }
             if (onRemove != null) {
                 IconButton(onClick = onRemove) {
-                    Icon(Icons.Default.Delete, contentDescription = "حذف")
+                    Icon(Icons.Default.Delete, contentDescription = sy.medpro.watani.data.tr("حذف"))
                 }
             }
         }
