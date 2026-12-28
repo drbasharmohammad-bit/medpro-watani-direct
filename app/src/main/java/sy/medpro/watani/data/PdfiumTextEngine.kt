@@ -4,7 +4,6 @@ import android.content.Context
 import com.squareup.moshi.Moshi
 import io.legere.pdfiumandroid.PdfDocument
 import io.legere.pdfiumandroid.PdfTextPage
-import io.legere.pdfiumandroid.api.Bookmark
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -357,7 +356,7 @@ object PdfiumTextEngine {
     }
 
     private fun flattenBookmarks(
-        bookmarks: List<Bookmark>,
+        bookmarks: List<PdfDocument.Bookmark>,
         level: Int,
         out: MutableList<OutlineItem>
     ) {
