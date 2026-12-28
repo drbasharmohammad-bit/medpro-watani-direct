@@ -52,7 +52,11 @@ fun WeakPointsScreen(onBack: () -> Unit) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(tr("إجمالي الأسئلة المجابة: ${stats.totalAnswered} | الصحيحة: ${stats.totalCorrect}"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(
+                        tr("إجمالي الأسئلة المجابة: ${stats.totalAnswered} | الصحيحة: ${stats.totalCorrect}"),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
                     }
                 }
             }

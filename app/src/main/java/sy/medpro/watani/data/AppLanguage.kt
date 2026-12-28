@@ -82,13 +82,6 @@ object AppLanguage {
         return Regex("^$body$", RegexOption.DOT_MATCHES_ALL)
     }
 
-    private fun fillTemplate(value: String, captures: List<String>): String {
-        val iter = captures.iterator()
-        return placeholder.replace(value) {
-            if (iter.hasNext()) iter.next() else it.value
-        }
-    }
-
     fun tr(text: String): String {
         var result = text
         if (kurdish && text.any { it in '\u0600'..'\u06FF' }) {
@@ -98,10 +91,14 @@ object AppLanguage {
     }
 
     private fun translate(text: String): String {
+        fun fill(value: String, captures: List<String>): String {
+            val iter = captures.iterator()
+            return placeholder.replace(value) { if (iter.hasNext()) iter.next() else it.value }
+        }
         var result = dict[text]
         if (result == null) {
             val hit = templatePatterns.firstNotNullOfOrNull { (regex, value) ->
-                regex.matchEntire(text)?.let { fillTemplate(value, it.groupValues.drop(1)) }
+                regex.matchEntire(text)?.let { fill(value, it.groupValues.drop(1)) }
             }
             result = hit ?: phraseKeys.fold(text) { acc, key ->
                 if (key in acc) acc.replace(key, dict.getValue(key)) else acc

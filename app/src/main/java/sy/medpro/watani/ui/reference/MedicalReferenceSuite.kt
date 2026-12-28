@@ -476,7 +476,12 @@ private fun FirstLineDrugCard(drug: FirstLineDrugModel) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(tr("• البديل / الحالات الخاصة: ${drug.alternativeOrAllergy}"), fontSize = 12.sp)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(tr("• تحذير ومضاد استطباب: ${drug.pregnancyOrContraindication}"), fontSize = 12.sp, color = errorInk(), fontWeight = FontWeight.SemiBold)
+                        Text(
+                        tr("• تحذير ومضاد استطباب: ${drug.pregnancyOrContraindication}"),
+                        fontSize = 12.sp,
+                        color = errorInk(),
+                        fontWeight = FontWeight.SemiBold
+                    )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(tr("المرجع: ${drug.sourceRef}"), fontSize = 11.sp, color = goldInk())
                     }

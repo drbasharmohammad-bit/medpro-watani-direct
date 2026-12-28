@@ -231,7 +231,12 @@ internal fun LazyListScope.erActiveCaseItem(state: ErScreenState, visibleCases: 
             }
         }
         VitalsCard(node.vitals)
-        Text(tr("نقاط هذه الحالة: ${state.caseScore} | مجموع المناوبة: ${state.totalScore}"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = brandInk())
+        Text(
+                        tr("نقاط هذه الحالة: ${state.caseScore} | مجموع المناوبة: ${state.totalScore}"),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = brandInk()
+                    )
 
         if (state.caseEnded) {
             ErCaseEndedBlock(state, visibleCases, c)
