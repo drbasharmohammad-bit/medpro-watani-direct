@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import sy.medpro.watani.data.PdfTextEngine
 import sy.medpro.watani.data.PdfiumTextEngine
@@ -44,6 +45,7 @@ internal fun PdfOpenScope.PdfBookOpenEffect() {
         }
     }
     LaunchedEffect(pdfFile, passwordAttempt) {
+        val finished = withTimeoutOrNull(6_000) {
         withContext(renderDispatcher) {
             try {
                 loadBookmarks()
@@ -138,6 +140,12 @@ internal fun PdfOpenScope.PdfBookOpenEffect() {
                 error = "تعذر فتح الملف: ${e.localizedMessage}"
                 isLoading = false
             }
+        }
+        true
+        }
+        if (finished == null && isLoading && error == null && totalPages <= 0) {
+            error = "تعذر فتح الملف: انتهت مهلة الفتح"
+            isLoading = false
         }
     }
 }
