@@ -28,8 +28,8 @@ android {
     targetSdk = 36
     // Release diary for 1.2.19–1.2.57 moved to BUILD_STATUS.md
     // (1.2.70 C10: the build file describes the present only).
-    versionCode = 74387
-    versionName = "1.2.111"
+    versionCode = 74388
+    versionName = "1.2.112"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -253,6 +253,10 @@ dependencies {
   // incompatible with a closed commercial app (research report
   // 24 Nov 2026, pdf-reader-techniques-2026-11-24).
   implementation(libs.pdfium.android)
+  // 1.2.112: AndroidPdfViewer (oothp fork, Apache 2.0) — the
+  // ready-made reader surface for plain reading; dashboard ink
+  // stays ours. MuPDF remains rejected (AGPL).
+  implementation(libs.android.pdf.viewer)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.moshi.kotlin)

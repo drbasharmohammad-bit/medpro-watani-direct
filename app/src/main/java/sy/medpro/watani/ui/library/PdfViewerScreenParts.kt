@@ -273,6 +273,8 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
                     onProgress?.invoke(pg, totalPages)
                 },
                 onPagePainted = { firstPagePainted = true },
+                nightMode = nightMode,
+                password = passwordInput.takeIf { it.isNotEmpty() },
                 textHighlightRectsFor = { pg ->
                     textHighlights.filter { it.page == pg }
                         .flatMap { it.rects }

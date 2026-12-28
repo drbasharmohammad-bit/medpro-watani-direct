@@ -113,6 +113,8 @@ internal fun PdfDashboardEditSurface(
     onTapPage: (Int, DashPoint) -> Unit = { _, _ -> },
     onPageChange: (Int) -> Unit = {},
     onPagePainted: () -> Unit = {},
+    nightMode: Boolean = false,
+    password: String? = null,
     textHighlightRectsFor: (Int) -> List<sy.medpro.watani.data.WordBox> = { emptyList() }
 ) {
     val context = LocalContext.current
@@ -240,7 +242,24 @@ internal fun PdfDashboardEditSurface(
                 contentDescription = sy.medpro.watani.data.tr("داشبورد تعديل الصفحة $PDF_DASHBOARD_MARKER")
             }
     ) {
-        VerticalPager(
+        if (!dashboardActive && state.tool == DashTool.HAND) {
+            // 1.2.112: plain reading on the ready-made
+            // open-source reader; dashboard/text-select keep
+            // our ink surface at the same page.
+            PdfOpenReader(
+                pdfFile = pdfFile,
+                initialPage = page,
+                nightMode = nightMode,
+                password = password,
+                onPageChange = { newPage ->
+                    if (newPage != page) {
+                        scope.launch { pagerState.scrollToPage(newPage) }
+                        onPageChange(newPage)
+                    }
+                },
+                onError = { }
+            )
+        } else VerticalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize()
                 .semantics { contentDescription = sy.medpro.watani.data.tr("تقليب عمودي بين الصفحات") },

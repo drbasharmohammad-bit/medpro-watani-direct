@@ -38,6 +38,10 @@ pdfboxAndroid = "2.0.27.0"
 # 37.1 (AGP 9.5.3). The reader consumes only the plain API
 # (PdfiumCore / PdfDocument / PdfTextPage), unchanged across 2.0.x.
 pdfiumAndroid = "2.0.3"
+# 1.2.112: ready-made open-source reader surface (Apache 2.0,
+# Maven Central, 16KB-aligned Pdfium fork) replacing our
+# hand-rolled paging/gesture core for plain reading.
+androidPdfViewer = "3.2.0-beta06"
 # Pinned at 1.23.8 with evidence (D-22b): it IS the newest stable
 # detekt (20 Feb 2025, built against Kotlin 2.0.21). detekt 2.0
 # exists only as 2.0.0-alpha.7 — alpha, with a renamed plugin ID
@@ -94,6 +98,7 @@ androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.re
 androidx-media3-exoplayer-hls = { group = "androidx.media3", name = "media3-exoplayer-hls", version.ref = "media3" }
 pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref = "pdfboxAndroid" }
 pdfium-android = { group = "io.legere", name = "pdfiumandroid", version.ref = "pdfiumAndroid" }
+android-pdf-viewer = { group = "io.github.oothp", name = "android-pdf-viewer", version.ref = "androidPdfViewer" }
 
 
 [plugins]
