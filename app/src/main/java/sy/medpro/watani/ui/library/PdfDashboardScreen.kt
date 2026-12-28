@@ -132,6 +132,9 @@ internal fun PdfDashboardEditSurface(
         initialPage = initialPage.coerceIn(0, safeTotal - 1)
     ) { safeTotal }
     val page = pagerState.currentPage
+    var plainTarget by remember(pdfFile.absolutePath) {
+        mutableStateOf(initialPage.coerceIn(0, safeTotal - 1))
+    }
     val bitmaps = remember(pdfFile.absolutePath) {
         mutableStateMapOf<Int, Bitmap>().apply {
             initialBitmap?.takeIf { !it.isRecycled }?.let {
@@ -219,6 +222,7 @@ internal fun PdfDashboardEditSurface(
     fun goToPage(target: Int) {
         val clamped = target.coerceIn(0, safeTotal - 1)
         if (clamped != page) {
+            plainTarget = clamped
             autosave(page)
             state.live = null
             state.transform = DashTransform()
@@ -249,10 +253,11 @@ internal fun PdfDashboardEditSurface(
             PdfOpenReader(
                 pdfFile = pdfFile,
                 initialPage = page,
-                targetPage = page,
+                targetPage = plainTarget,
                 nightMode = nightMode,
                 password = password,
                 onPageChange = { newPage ->
+                    plainTarget = newPage
                     if (newPage != page) {
                         scope.launch { pagerState.scrollToPage(newPage) }
                         onPageChange(newPage)
