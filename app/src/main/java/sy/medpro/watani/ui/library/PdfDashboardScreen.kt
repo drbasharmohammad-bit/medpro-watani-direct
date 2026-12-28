@@ -114,6 +114,7 @@ internal fun PdfDashboardEditSurface(
     onPageChange: (Int) -> Unit = {},
     onPagePainted: () -> Unit = {},
     nightMode: Boolean = false,
+    onReaderError: (Throwable) -> Unit = {},
     password: String? = null,
     textHighlightRectsFor: (Int) -> List<sy.medpro.watani.data.WordBox> = { emptyList() }
 ) {
@@ -263,7 +264,7 @@ internal fun PdfDashboardEditSurface(
                         onPageChange(newPage)
                     }
                 },
-                onError = { }
+                onError = onReaderError
             )
         } else VerticalPager(
             state = pagerState,

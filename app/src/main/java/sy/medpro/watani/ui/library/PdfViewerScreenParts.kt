@@ -274,6 +274,10 @@ internal fun BoxScope.PdfViewerPagesLayout(scope: PdfReaderScope) {
                 },
                 onPagePainted = { firstPagePainted = true },
                 nightMode = nightMode,
+                onReaderError = { failure ->
+                    error = "تعذر فتح الملف: " +
+                        (failure.message ?: failure.javaClass.simpleName)
+                },
                 password = passwordInput.takeIf { it.isNotEmpty() },
                 textHighlightRectsFor = { pg ->
                     textHighlights.filter { it.page == pg }
