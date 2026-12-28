@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.barteksc.pdfviewer.PDFView
@@ -43,7 +45,7 @@ internal fun PdfOpenReader(
     val holder = remember(pdfFile.absolutePath) { arrayOfNulls<PDFView>(1) }
     DisposableEffect(pdfFile.absolutePath) {
         onDispose {
-            runCatching { holder[0]?.recycle() }
+            holder[0]?.let { v -> v.postDelayed({ runCatching { v.recycle() } }, 900) }
             holder[0] = null
         }
     }
