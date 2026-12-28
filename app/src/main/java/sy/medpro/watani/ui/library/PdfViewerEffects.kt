@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.delay
 import sy.medpro.watani.data.PdfTextEngine
 import sy.medpro.watani.data.PdfiumTextEngine
 
@@ -32,6 +33,16 @@ internal fun PdfOpenScope.PdfBookOpenEffect() {
     // attempt count is the effect key, and the open lambda reads
     // the current password through the scope getter.
     val passwordAttempt = getPasswordAttempt()
+    // Watchdog: even if the render thread itself is wedged
+    // in native code, the reader resolves to its error
+    // state instead of an eternal spinner.
+    LaunchedEffect(pdfFile, passwordAttempt) {
+        delay(6_000)
+        if (isLoading && error == null && totalPages <= 0) {
+            error = "تعذر فتح الملف: انتهت مهلة الفتح"
+            isLoading = false
+        }
+    }
     LaunchedEffect(pdfFile, passwordAttempt) {
         withContext(renderDispatcher) {
             try {
