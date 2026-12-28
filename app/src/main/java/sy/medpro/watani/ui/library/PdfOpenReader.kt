@@ -50,7 +50,7 @@ internal fun PdfOpenReader(
         }
     }
     AndroidView(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().semantics { contentDescription = "تقليب عمودي بين الصفحات" },
         factory = { context ->
             PDFView(context, null).also { view ->
                 holder[0] = view
@@ -84,6 +84,15 @@ private fun loadOpenReader(
     onPageChange: (Int) -> Unit,
     onError: (Throwable) -> Unit
 ) {
+    // PdfiumAndroidKt throws on double-close; the viewer's
+    // rendering thread can race recycle() and crash the app.
+    // Tolerate already-closed instead (upstream config flag).
+    runCatching {
+        val cfg = Class.forName("io.legere.pdfiumandroid.util.Config")
+        val inst = cfg.getField("INSTANCE").get(null)
+        cfg.methods.firstOrNull { it.name == "setThrowOnAlreadyClosed" }
+            ?.invoke(inst, false)
+    }
     val fit = if (landscape) FitPolicy.HEIGHT else FitPolicy.WIDTH
     view.tag = fit
     val config = view.fromFile(pdfFile)
