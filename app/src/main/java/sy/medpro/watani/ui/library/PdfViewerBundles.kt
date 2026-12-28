@@ -159,13 +159,15 @@ internal class PdfOpenScope {
     var savedPage: Int
         get() = 0
         set(value) { setSavedPage(value) }
+    lateinit var getError: () -> String?
     lateinit var setError: (String?) -> Unit
     var error: String?
-        get() = null
+        get() = getError()
         set(value) { setError(value) }
+    lateinit var getIsLoading: () -> Boolean
     lateinit var setIsLoading: (Boolean) -> Unit
     var isLoading: Boolean
-        get() = false
+        get() = getIsLoading()
         set(value) { setIsLoading(value) }
 }
 

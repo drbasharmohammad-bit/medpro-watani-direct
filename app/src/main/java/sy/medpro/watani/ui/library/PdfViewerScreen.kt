@@ -399,7 +399,9 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
         this.getTotalPages = { totalPages }
         this.setTotalPages = { totalPages = it }
         this.setSavedPage = { savedPage = it }
+        this.getError = { error }
         this.setError = { error = it }
+        this.getIsLoading = { isLoading }
         this.setIsLoading = { isLoading = it }
     }
     openScope.PdfBookOpenEffect()
