@@ -57,7 +57,12 @@ internal fun AccountScreensHost(title: String, viewModel: MainViewModel, actions
 }
 
 @Composable
-internal fun StudyScreensHost(title: String, @Suppress("UNUSED_PARAMETER") viewModel: MainViewModel, state: DrawerScreensState, actions: DrawerScreensActions): Boolean {
+internal fun StudyScreensHost(
+    title: String,
+    @Suppress("UNUSED_PARAMETER") viewModel: MainViewModel,
+    state: DrawerScreensState,
+    actions: DrawerScreensActions
+): Boolean {
     when (title) {
             "دليل الدراسة" -> StudyGuideScreen(onBack = { actions.onDrawerScreenChange(null) })
             "الكلمات المتقاطعة" -> sy.medpro.watani.ui.crossword.CrosswordScreen(
