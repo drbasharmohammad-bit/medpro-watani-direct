@@ -172,7 +172,7 @@ class ReaderTakeoverIntegrationTest {
                 true
             } catch (_: AssertionError) {
                 try {
-                    composeRule.onNodeWithContentDescription("تقليب عمودي بين الصفحات")
+                    composeRule.onNodeWithContentDescription("تقليب عمودي بين الصفحات", useUnmergedTree = true)
                         .assertExists()
                     true
                 } catch (_: AssertionError) {
