@@ -90,8 +90,8 @@ private fun loadOpenReader(
     runCatching {
         io.legere.pdfiumandroid.util.pdfiumConfig =
             io.legere.pdfiumandroid.util.Config(
-                io.legere.pdfiumandroid.util.DefaultLogger(),
-                io.legere.pdfiumandroid.util.AlreadyClosedBehavior.IGNORE
+                alreadyClosedBehavior =
+                    io.legere.pdfiumandroid.util.AlreadyClosedBehavior.IGNORE
             )
     }
     val fit = if (landscape) FitPolicy.HEIGHT else FitPolicy.WIDTH
