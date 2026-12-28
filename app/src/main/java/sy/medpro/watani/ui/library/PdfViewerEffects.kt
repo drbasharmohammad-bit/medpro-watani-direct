@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import sy.medpro.watani.data.PdfTextEngine
 import sy.medpro.watani.data.PdfiumTextEngine
 
@@ -75,7 +76,10 @@ internal fun PdfOpenScope.PdfBookOpenEffect() {
                 // reached only through this stored lambda, so no
                 // instruction in this file touches the document
                 // type — see PdfEngineTouch.kt.)
-                val opened = runCatching { openBook() }
+                // A hung native open must still resolve to the
+                // error state, never an eternal spinner
+                // (1.2.50 contract).
+                val opened = runCatching { withTimeout(6_000) { openBook() } }
                 opened.fold(
                     onSuccess = { book ->
                         applyOpenedBook(book)
