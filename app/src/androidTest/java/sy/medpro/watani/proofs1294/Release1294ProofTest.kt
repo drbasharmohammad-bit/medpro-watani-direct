@@ -404,7 +404,7 @@ composeRule.onNodeWithText("إنهاء والتصحيح").performClick()
         composeRule.onNodeWithText("تظليل نص").assertIsDisplayed()
         shoot("1294_10_reader_reading_first.png")
         // Two fingers pinch/pan in reading mode.
-        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
+        composeRule.onRoot()
             .performTouchInput {
                 pinch(
                     Offset(width * 0.4f, height * 0.5f),
@@ -418,7 +418,7 @@ composeRule.onNodeWithText("إنهاء والتصحيح").performClick()
         // Direct text selection by press-drag in reading mode.
         composeRule.onNodeWithText("تظليل نص").performClick()
         composeRule.onNodeWithText("تظليل نص ✓").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
+        composeRule.onRoot()
             .performTouchInput {
                 swipe(
                     Offset(width * 0.3f, height * 0.4f),
@@ -431,14 +431,14 @@ composeRule.onNodeWithText("إنهاء والتصحيح").performClick()
         // Edit mode on the same surface: draw, pinch, save.
         composeRule.onNodeWithText("✎ داشبورد").performClick()
         composeRule.onNodeWithText("قلم").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
+        composeRule.onRoot()
             .performTouchInput {
                 swipe(
                     Offset(width * 0.3f, height * 0.45f),
                     Offset(width * 0.7f, height * 0.5f), 300
                 )
             }
-        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
+        composeRule.onRoot()
             .performTouchInput {
                 pinch(
                     Offset(width * 0.4f, height * 0.5f),

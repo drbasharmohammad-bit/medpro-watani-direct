@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -125,12 +126,20 @@ class Release1296ProofTest {
         // Turn page IN fullscreen with the thin side button.
         composeRule.onNodeWithContentDescription("الصفحة التالية بملء الشاشة")
             .performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("2 / $total")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("2 / $total").assertIsDisplayed()
         shoot("1296_3_fullscreen_next_page.png")
         // Swipe up (vertical flipping) turns to the next page too.
         composeRule.onRoot()
             .performTouchInput { swipeUp() }
         composeRule.waitForIdle()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("3 / $total")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("3 / $total").assertIsDisplayed()
         shoot("1296_4_fullscreen_swipe_next.png")
         // REAL rotation to landscape while fullscreen. The
@@ -148,11 +157,19 @@ class Release1296ProofTest {
         composeRule.onNodeWithText("خروج من ملء الشاشة").assertIsDisplayed()
         // 1.2.101 vertical pager state survives rotation:
         // the student stays on page 3, never thrown to page 1.
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("3 / $total")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("3 / $total").assertIsDisplayed()
         shoot("1296_5_fullscreen_landscape_real.png")
         // Page turn still works landscape fullscreen.
         composeRule.onNodeWithContentDescription("الصفحة التالية بملء الشاشة")
             .performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("4 / $total")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("4 / $total").assertIsDisplayed()
         shoot("1296_6_fullscreen_landscape_prev.png")
         composeRule.activity.requestedOrientation =

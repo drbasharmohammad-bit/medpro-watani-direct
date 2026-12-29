@@ -60,6 +60,7 @@ val Typography = Typography(
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
         lineHeight = 47.sp,
+        letterSpacing = 0.sp,
         lineHeightStyle = NoTrim
     ),
     headlineMedium = TextStyle(
@@ -67,6 +68,7 @@ val Typography = Typography(
         fontWeight = FontWeight.Bold,
         fontSize = 24.sp,
         lineHeight = 36.sp,
+        letterSpacing = 0.sp,
         lineHeightStyle = NoTrim
     ),
     titleLarge = TextStyle(
@@ -82,6 +84,7 @@ val Typography = Typography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
         lineHeight = 25.sp,
+        letterSpacing = 0.sp,
         lineHeightStyle = NoTrim
     ),
     bodyLarge = TextStyle(
@@ -90,13 +93,14 @@ val Typography = Typography(
         fontSize = 16.sp,
         lineHeight = 26.sp,
         letterSpacing = 0.sp,
-lineHeightStyle = NoTrim
+        lineHeightStyle = NoTrim
     ),
     bodyMedium = TextStyle(
         fontFamily = ThmanyahFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 22.sp,
+        letterSpacing = 0.sp,
         lineHeightStyle = NoTrim
     ),
     labelLarge = TextStyle(
@@ -104,6 +108,7 @@ lineHeightStyle = NoTrim
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 21.sp,
+        letterSpacing = 0.sp,
         lineHeightStyle = NoTrim
     ),
     labelSmall = TextStyle(

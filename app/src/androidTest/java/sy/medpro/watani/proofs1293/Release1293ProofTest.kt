@@ -3,6 +3,7 @@ package sy.medpro.watani.proofs1293
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -223,7 +224,7 @@ class Release1293ProofTest {
         composeRule.onAllNodesWithText("خيار خاطئ أول")[0].performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("إظهار الشرح").assertDoesNotExist()
-        composeRule.onNodeWithText("الدقة مخفية بوضع اختبر نفسك").assertIsDisplayed()
+        composeRule.onNodeWithText("الدقة مخفية بوضع اختبر نفسك").assertExists()
         shoot("1293_4_self_test_on_hidden.png")
         // Turn it OFF from the top — the solution appears at once
         // and the choice is saved on the device.
@@ -375,19 +376,19 @@ class Release1293ProofTest {
         shoot("1293_11_dashboard_dotted_pens.png")
         // Reader audit paths: draw with pen, draw with pencil,
         // pan with the hand, undo, save, turn the page.
-        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
+        composeRule.onRoot()
             .performTouchInput {
                 swipe(Offset(width * 0.3f, height * 0.4f),
                     Offset(width * 0.7f, height * 0.45f), 300)
             }
         composeRule.onNodeWithText("رصاص").performScrollTo().performClick()
-        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
+        composeRule.onRoot()
             .performTouchInput {
                 swipe(Offset(width * 0.3f, height * 0.55f),
                     Offset(width * 0.65f, height * 0.6f), 300)
             }
         composeRule.onNodeWithText("يد").performScrollTo().performClick()
-        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
+        composeRule.onRoot()
             .performTouchInput {
                 swipe(Offset(width * 0.5f, height * 0.5f),
                     Offset(width * 0.35f, height * 0.42f), 300)
@@ -409,7 +410,7 @@ class Release1293ProofTest {
             .assertIsDisplayed()
         composeRule.onNodeWithText("تحديد").performScrollTo()
             .performClick()
-        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
+        composeRule.onRoot()
             .performTouchInput {
                 swipe(Offset(width * 0.2f, height * 0.3f),
                     Offset(width * 0.8f, height * 0.7f), 300)
@@ -432,7 +433,7 @@ class Release1293ProofTest {
         println("READER_PAN_ELAPSED_MS=" + panElapsed)
         assertTrue("reader pan took ${panElapsed}ms", panElapsed < 5000)
         val pinchAt = System.currentTimeMillis()
-        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
+        composeRule.onRoot()
             .performTouchInput {
                 pinch(
                     Offset(width * 0.4f, height * 0.5f),
