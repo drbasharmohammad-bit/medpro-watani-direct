@@ -246,6 +246,7 @@ internal fun PdfDashboardEditSurface(
         if (clamped != page) {
             displayPage = clamped
             plainTarget = clamped
+            onPageChange(clamped)
             autosave(page)
             state.live = null
             state.transform = DashTransform()
