@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -136,11 +137,11 @@ internal fun PdfDashboardEditSurface(
     // currentPage never moved and the fullscreen counter/buttons
     // froze on page 1. displayPage is the one source of truth,
     // fed by the open reader, the pager and the page buttons.
-    var displayPage by remember(pdfFile.absolutePath) {
+    var displayPage by rememberSaveable(pdfFile.absolutePath) {
         mutableStateOf(initialPage.coerceIn(0, safeTotal - 1))
     }
     val page = displayPage
-    var plainTarget by remember(pdfFile.absolutePath) {
+    var plainTarget by rememberSaveable(pdfFile.absolutePath) {
         mutableStateOf(initialPage.coerceIn(0, safeTotal - 1))
     }
     var pagerLive by remember(pdfFile.absolutePath) { mutableStateOf(false) }
