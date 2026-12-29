@@ -130,25 +130,7 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
         // 1.2.31: the sweep (decrypt + parse of every downloaded
         // bank) ran on the main thread here — opening this screen
         // froze the UI for seconds on a big install. IO now.
-        var list = withContext(Dispatchers.IO) {
-            DailyChallengeSource.loadPool(context, forceReload = reloadTick > 0)
-        }
-        if (list.isEmpty()) {
-            // 1.2.110: no downloaded bank (online-open installs) is
-            // not a dead end — fetch one free national subject
-            // through the normal download system, then reload.
-            list = withContext(Dispatchers.IO) {
-                try {
-                    val repo = sy.medpro.watani.data.WataniRepository(context)
-                    val path = "questions/القلبية.json"
-                    val entry = repo.fetchManifest().getOrNull()?.files?.get(path)
-                    if (entry != null) repo.downloadSection(path, entry)
-                    DailyChallengeSource.loadPool(context)
-                } catch (_: Exception) {
-                    emptyList()
-                }
-            }
-        }
+        val list = loadDailyPool(context, forceReload = reloadTick > 0)
         state.allQuestions = list
         state.selectedQuestion = DailyChallengeSource.pickForDay(list, System.currentTimeMillis())
         state.loading = false
@@ -193,6 +175,33 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
             }
         }
     }
+}
+
+
+// 1.2.110/1.2.113: pool from downloaded banks; if empty, fetch one
+// free national subject through the normal download system and
+// reload. forceReload (retry button) bypasses the pool cache.
+internal suspend fun loadDailyPool(
+    context: Context,
+    forceReload: Boolean
+): List<Pair<String, QuestionDto>> {
+    var list = withContext(Dispatchers.IO) {
+        DailyChallengeSource.loadPool(context, forceReload = forceReload)
+    }
+    if (list.isEmpty()) {
+        list = withContext(Dispatchers.IO) {
+            try {
+                val repo = sy.medpro.watani.data.WataniRepository(context)
+                val path = "questions/القلبية.json"
+                val entry = repo.fetchManifest().getOrNull()?.files?.get(path)
+                if (entry != null) repo.downloadSection(path, entry)
+                DailyChallengeSource.loadPool(context, forceReload = true)
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+    }
+    return list
 }
 
 // Records a submitted daily answer in the study vault and, on a

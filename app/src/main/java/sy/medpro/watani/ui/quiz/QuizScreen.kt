@@ -423,10 +423,8 @@ fun QuestionCard(
     // 1.2.93 «اختبر نفسك»: hide colours/marks/explanation after
     // answering until the student turns the mode off at the top.
     solutionHidden: Boolean = false,
-    // 1.2.113: this one question was revealed inside «اختبر
-    // نفسك»; onRevealSolution non-null shows its reveal button.
-    solutionRevealed: Boolean = false,
-    onRevealSolution: (() -> Unit)? = null,
+    // 1.2.113: revealed inside «اختبر نفسك» (button if callback).
+    solutionRevealed: Boolean = false, onRevealSolution: (() -> Unit)? = null,
     // 1.2.93 simulator: inside an exam sitting the student may
     // change his answer before submitting (the solution stays
     // hidden); ordinary quizzes keep the locked first answer.
