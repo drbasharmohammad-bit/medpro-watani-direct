@@ -403,7 +403,7 @@ private fun rememberQuestionCardDerived(
 // 1.2.74: the 17 params ARE the card (the question + its state +
 // the optional enrichment / feedback / callbacks); splitting the
 // card would scatter one question across several composables.
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "LongMethod")
 fun QuestionCard(
     questionNumber: Int,
     question: QuestionDto,
