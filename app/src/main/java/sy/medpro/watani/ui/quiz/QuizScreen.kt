@@ -420,17 +420,13 @@ fun QuestionCard(
     // 1.2.74 «إبلاغ» + «ملاحظة صوتية»: null hides both buttons
     // (the mistakes bank calls this card without feedback).
     feedback: QuestionFeedbackContext? = null,
-    // 1.2.93 «اختبر نفسك»: hide colours/marks/explanation after
-    // answering until the student turns the mode off at the top.
+    // 1.2.93 «اختبر نفسك»: hide solution until mode off at top.
     solutionHidden: Boolean = false,
     // 1.2.113: revealed inside «اختبر نفسك» (button if callback).
     solutionRevealed: Boolean = false, onRevealSolution: (() -> Unit)? = null,
-    // 1.2.93 simulator: inside an exam sitting the student may
-    // change his answer before submitting (the solution stays
-    // hidden); ordinary quizzes keep the locked first answer.
+    // 1.2.93 simulator: change answer before submitting.
     allowChangeAnswer: Boolean = false,
-    onOpenConceptUnit: (String) -> Unit = {},
-    onToggleRuleOut: (Int) -> Unit = {},
+    onOpenConceptUnit: (String) -> Unit = {}, onToggleRuleOut: (Int) -> Unit = {},
     onOptionSelected: (Int) -> Unit
 ) {
     val context = LocalContext.current
