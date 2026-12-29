@@ -14,6 +14,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -179,6 +182,18 @@ class AudioCasesProofTest {
         }
         // Owner screenshot card 2026-12-13, verbatim: title tops
         // unshaved, «100 نقطة» whole, audio line whole.
+        // Lazy list: the card may not be composed yet on a slower
+        // runner — swipe until it exists, then scroll it into view.
+        var swipes = 0
+        while (composeRule.onAllNodesWithText(
+                "Vomiting, Thirst and Deep Breathing",
+                substring = true, useUnmergedTree = true
+            ).fetchSemanticsNodes().isEmpty() && swipes < 6
+        ) {
+            composeRule.onRoot().performTouchInput { swipeUp() }
+            composeRule.waitForIdle()
+            swipes++
+        }
         composeRule.onNodeWithText("Vomiting, Thirst and Deep Breathing", substring = true, useUnmergedTree = true)
             .performScrollTo()
         composeRule.waitForIdle()

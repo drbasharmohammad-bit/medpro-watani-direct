@@ -132,9 +132,25 @@ internal fun PdfDashboardEditSurface(
     val pagerState = rememberPagerState(
         initialPage = initialPage.coerceIn(0, safeTotal - 1)
     ) { safeTotal }
-    val page = pagerState.currentPage
+    // 1.2.113: in plain reading the pager is not composed, so its
+    // currentPage never moved and the fullscreen counter/buttons
+    // froze on page 1. displayPage is the one source of truth,
+    // fed by the open reader, the pager and the page buttons.
+    var displayPage by remember(pdfFile.absolutePath) {
+        mutableStateOf(initialPage.coerceIn(0, safeTotal - 1))
+    }
+    val page = displayPage
     var plainTarget by remember(pdfFile.absolutePath) {
         mutableStateOf(initialPage.coerceIn(0, safeTotal - 1))
+    }
+    var pagerLive by remember(pdfFile.absolutePath) { mutableStateOf(false) }
+    LaunchedEffect(dashboardActive, state.tool) {
+        if (dashboardActive || state.tool != DashTool.HAND) {
+            pagerState.scrollToPage(displayPage)
+            pagerLive = true
+        } else {
+            pagerLive = false
+        }
     }
     val bitmaps = remember(pdfFile.absolutePath) {
         mutableStateMapOf<Int, Bitmap>().apply {
@@ -178,6 +194,10 @@ internal fun PdfDashboardEditSurface(
     // the neighbourhood (vertical flipping renders neighbours).
     LaunchedEffect(pagerState.settledPage) {
         val settled = pagerState.settledPage
+        if (pagerLive) {
+            displayPage = settled
+            plainTarget = settled
+        }
         state.live = null
         state.transform = DashTransform()
         onPageChange(settled)
@@ -223,6 +243,7 @@ internal fun PdfDashboardEditSurface(
     fun goToPage(target: Int) {
         val clamped = target.coerceIn(0, safeTotal - 1)
         if (clamped != page) {
+            displayPage = clamped
             plainTarget = clamped
             autosave(page)
             state.live = null
@@ -259,7 +280,8 @@ internal fun PdfDashboardEditSurface(
                 password = password,
                 onPageChange = { newPage ->
                     plainTarget = newPage
-                    if (newPage != page) {
+                    if (newPage != displayPage) {
+                        displayPage = newPage
                         scope.launch { pagerState.scrollToPage(newPage) }
                         onPageChange(newPage)
                     }
