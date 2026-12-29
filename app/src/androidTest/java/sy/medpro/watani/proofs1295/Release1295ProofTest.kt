@@ -86,7 +86,7 @@ class Release1295ProofTest {
 
     private fun pinchTimed(label: String) {
         val start = System.nanoTime()
-        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
+        composeRule.onRoot()
             .performTouchInput {
                 pinch(
                     Offset(width * 0.4f, height * 0.5f),

@@ -102,7 +102,7 @@ class Release1296ProofTest {
         shoot("1296_1_reader_portrait_fit.png")
         // Pinch timing, reading mode.
         val start = System.nanoTime()
-        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
+        composeRule.onRoot()
             .performTouchInput {
                 pinch(
                     Offset(width * 0.4f, height * 0.5f),
@@ -127,7 +127,7 @@ class Release1296ProofTest {
         composeRule.onNodeWithText("2 / $total").assertIsDisplayed()
         shoot("1296_3_fullscreen_next_page.png")
         // Swipe up (vertical flipping) turns to the next page too.
-        composeRule.onNodeWithContentDescription("سطح الصفحة والداشبورد")
+        composeRule.onRoot()
             .performTouchInput { swipeUp() }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("3 / $total").assertIsDisplayed()

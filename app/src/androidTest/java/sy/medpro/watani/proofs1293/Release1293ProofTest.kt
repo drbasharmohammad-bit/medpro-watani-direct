@@ -220,7 +220,7 @@ class Release1293ProofTest {
         composeRule.onNodeWithContentDescription("مفتاح اختبر نفسك").assertIsOn()
         // Answer (wrong) — with the mode ON nothing is revealed:
         // no explanation button, accuracy hidden.
-        composeRule.onNodeWithText("خيار خاطئ أول").performClick()
+        composeRule.onAllNodesWithText("خيار خاطئ أول")[0].performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("إظهار الشرح").assertDoesNotExist()
         composeRule.onNodeWithText("الدقة مخفية بوضع اختبر نفسك").assertIsDisplayed()

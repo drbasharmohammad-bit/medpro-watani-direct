@@ -124,7 +124,7 @@ class Release12113ProofTest {
         // exactly as the download system stores it.
         dir.listFiles()?.forEach { it.delete() }
         val envelope = """
-            {"subjectName":"الأطفال 1","sessions":[{"title":"دورة","questions":[
+            {"subject_name":"الأطفال 1","sessions":[{"title":"دورة","questions":[
             {"id":"paed1-1","text":"سؤال أطفال 1 للإثبات: ما العلامة الأهم؟",
              "options":["أ","ب","ج"],"correct":1,"explanation":"شرح"}]}]}
         """.trimIndent()
