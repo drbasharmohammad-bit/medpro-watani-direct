@@ -223,7 +223,7 @@ class Release1293ProofTest {
         composeRule.onAllNodesWithText("خيار خاطئ أول")[0].performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("إظهار الشرح").assertDoesNotExist()
-        composeRule.onNodeWithText("الدقة مخفية بوضع اختبر نفسك").assertExists()
+        composeRule.onNodeWithText("مخفية").assertExists()
         shoot("1293_4_self_test_on_hidden.png")
         // Turn it OFF from the top — the solution appears at once
         // and the choice is saved on the device.

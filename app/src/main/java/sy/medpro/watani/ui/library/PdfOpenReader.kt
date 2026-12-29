@@ -5,6 +5,7 @@ package sy.medpro.watani.ui.library
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -44,6 +45,16 @@ internal fun PdfOpenReader(
     val landscape = LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val holder = remember(pdfFile.absolutePath) { arrayOfNulls<PDFView>(1) }
+    // 1.2.113: side/top page buttons set targetPage from outside;
+    // AndroidView update alone did not reliably jump (fullscreen
+    // next-page proof stayed on page 1), so jump explicitly.
+    LaunchedEffect(targetPage) {
+        holder[0]?.let { view ->
+            if (view.pageCount > 0 && view.currentPage != targetPage) {
+                view.jumpTo(targetPage.coerceIn(0, view.pageCount - 1))
+            }
+        }
+    }
     DisposableEffect(pdfFile.absolutePath) {
         onDispose {
             holder[0]?.let { v -> v.postDelayed({ runCatching { v.recycle() } }, 900) }

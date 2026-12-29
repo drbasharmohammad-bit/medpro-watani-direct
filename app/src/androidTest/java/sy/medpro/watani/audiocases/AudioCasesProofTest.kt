@@ -179,10 +179,10 @@ class AudioCasesProofTest {
         }
         // Owner screenshot card 2026-12-13, verbatim: title tops
         // unshaved, «100 نقطة» whole, audio line whole.
-        composeRule.onNodeWithText("Vomiting, Thirst and Deep Breathing", substring = true)
+        composeRule.onNodeWithText("Vomiting, Thirst and Deep Breathing", substring = true, useUnmergedNode = true)
             .performScrollTo()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Vomiting, Thirst and Deep Breathing", substring = true)
+        composeRule.onNodeWithText("Vomiting, Thirst and Deep Breathing", substring = true, useUnmergedNode = true)
             .assertIsDisplayed()
         // Several cards carry «100 نقطة» and the first in the tree
         // can sit off-screen on phone: scroll it into view first.
