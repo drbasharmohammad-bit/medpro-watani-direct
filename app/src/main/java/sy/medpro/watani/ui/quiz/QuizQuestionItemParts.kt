@@ -359,7 +359,13 @@ internal fun QuizQuestionItemBody(
             subjectLabel = locals.cardSubjectLabel,
             enrichment = args.enrichmentOne,
             conceptUnitId = locals.conceptUnitId,
-            solutionHidden = session.selfTestMode,
+            solutionHidden = session.selfTestMode &&
+                index !in session.revealedSolutions,
+            solutionRevealed = index in session.revealedSolutions,
+            onRevealSolution = if (session.selfTestMode) {
+                { session.revealedSolutions =
+                    session.revealedSolutions + index }
+            } else null,
             feedback = feedbackContext,
             onOpenConceptUnit = onOpenConceptUnit,
             onToggleRuleOut = { optIdx ->

@@ -88,7 +88,10 @@ object DailyChallengeSource {
      * unreadable the next files are tried one at a time. Screen
      * and morning notification share this, so they still agree.
      */
-    fun loadPool(context: Context): List<Pair<String, QuestionDto>> {
+    fun loadPool(
+        context: Context,
+        forceReload: Boolean = false
+    ): List<Pair<String, QuestionDto>> {
         val dir = File(context.applicationContext.filesDir, "sections_cache")
         val files = candidateFiles(dir)
         if (files.isEmpty()) return emptyList()
@@ -96,14 +99,18 @@ object DailyChallengeSource {
         val signature = poolSignature(
             files.map { Triple(it.name, it.length(), it.lastModified()) }
         ) + "|day=$day"
-        cachedPoolHit(signature)?.let { return it }
+        if (!forceReload) cachedPoolHit(signature)?.let { return it }
         val start = ((day % files.size) + files.size).toInt() % files.size
         var list: List<Pair<String, QuestionDto>> = emptyList()
         for (offset in files.indices) {
             list = loadFilePool(context, files[(start + offset) % files.size])
             if (list.isNotEmpty()) break
         }
-        storeCachedPool(signature, list)
+        // 1.2.113: never cache an empty pool — a transient read
+        // failure used to poison the cache under an unchanged
+        // signature, so the screen kept saying «لا توجد بنوك
+        // محملة» over a downloaded bank (student report).
+        if (list.isNotEmpty()) storeCachedPool(signature, list)
         return list
     }
 

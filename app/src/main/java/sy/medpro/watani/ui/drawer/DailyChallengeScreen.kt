@@ -120,8 +120,10 @@ internal fun DailyChallengeContent(
 fun DailyChallengeScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val state = remember { DailyChallengeState() }
+    var reloadTick by remember { mutableStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(reloadTick) {
+        state.loading = true
         // 1.2.30: التحميل واختيار سؤال اليوم صارا بالمصدر الموحّد
         // DailyChallengeSource — فيطابق سؤال الشاشة سؤالَ إشعار
         // «سؤال اليوم صباحًا» في اليوم نفسه دائمًا.
@@ -129,7 +131,7 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
         // bank) ran on the main thread here — opening this screen
         // froze the UI for seconds on a big install. IO now.
         var list = withContext(Dispatchers.IO) {
-            DailyChallengeSource.loadPool(context)
+            DailyChallengeSource.loadPool(context, forceReload = reloadTick > 0)
         }
         if (list.isEmpty()) {
             // 1.2.110: no downloaded bank (online-open installs) is
@@ -160,7 +162,10 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) { CircularProgressIndicator() }
         } else if (selected == null) {
-            DailyChallengeEmpty(modifier = Modifier.padding(padding))
+            DailyChallengeEmpty(
+                modifier = Modifier.padding(padding),
+                onRetry = { reloadTick++ }
+            )
         } else {
             val (subj, q) = selected
             // Unified explanation rule (Nov 2026): an embedded explanation
@@ -241,7 +246,10 @@ internal fun recordDailyAnswer(
 }
 
 @Composable
-internal fun DailyChallengeEmpty(modifier: Modifier = Modifier) {
+internal fun DailyChallengeEmpty(
+    modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null
+) {
     Box(modifier = modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Default.CloudDownload, contentDescription = null, tint = brandInk(), modifier = Modifier.size(64.dp))
@@ -252,6 +260,18 @@ internal fun DailyChallengeEmpty(modifier: Modifier = Modifier) {
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center
             )
+            if (onRetry != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = onRetry,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaroonPrimary)
+                ) {
+                    Text(
+                        sy.medpro.watani.data.tr("إعادة المحاولة"),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
     }
 }

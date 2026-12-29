@@ -15,7 +15,10 @@ import sy.medpro.watani.R
  * ShareCardRenderer). */
 val ThmanyahFontFamily = FontFamily(
     Font(R.font.thmanyahsans_regular, FontWeight.Normal),
-    Font(R.font.thmanyahsans_bold, FontWeight.Bold)
+    Font(R.font.thmanyahsans_medium, FontWeight.Medium),
+    Font(R.font.thmanyahsans_medium, FontWeight.SemiBold),
+    Font(R.font.thmanyahsans_bold, FontWeight.Bold),
+    Font(R.font.thmanyahsans_bold, FontWeight.ExtraBold)
 )
 
 /**
@@ -30,12 +33,7 @@ val ThmanyahFontFamily = FontFamily(
  * 1.1. Now also the app-wide Typography families (Premium theme
  * unification): headings use Noto Kufi, body uses Noto Sans Arabic.
  */
-val NotoKufiFontFamily = FontFamily(
-    Font(R.font.noto_kufi_arabic_regular, FontWeight.Normal),
-    Font(R.font.noto_kufi_arabic_semibold, FontWeight.SemiBold),
-    Font(R.font.noto_kufi_arabic_bold, FontWeight.Bold),
-    Font(R.font.noto_kufi_arabic_extrabold, FontWeight.ExtraBold)
-)
+val NotoKufiFontFamily = ThmanyahFontFamily
 
 val NotoSansArabicFontFamily = FontFamily(
     Font(R.font.noto_sans_arabic_regular, FontWeight.Normal),
@@ -43,12 +41,7 @@ val NotoSansArabicFontFamily = FontFamily(
     Font(R.font.noto_sans_arabic_bold, FontWeight.Bold)
 )
 
-val TajawalFontFamily = FontFamily(
-    Font(R.font.tajawal, FontWeight.Normal),
-    Font(R.font.tajawal, FontWeight.Medium),
-    Font(R.font.tajawal, FontWeight.SemiBold),
-    Font(R.font.tajawal, FontWeight.Bold)
-)
+val TajawalFontFamily = ThmanyahFontFamily
 
 private val NoTrim = LineHeightStyle(
     alignment = LineHeightStyle.Alignment.Center,
@@ -92,15 +85,15 @@ val Typography = Typography(
         lineHeightStyle = NoTrim
     ),
     bodyLarge = TextStyle(
-        fontFamily = NotoSansArabicFontFamily,
+        fontFamily = ThmanyahFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 26.sp,
-        letterSpacing = 0.15.sp,
+        letterSpacing = 0.sp,
 lineHeightStyle = NoTrim
     ),
     bodyMedium = TextStyle(
-        fontFamily = NotoSansArabicFontFamily,
+        fontFamily = ThmanyahFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 22.sp,
@@ -118,7 +111,7 @@ lineHeightStyle = NoTrim
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 17.sp,
-        letterSpacing = 0.2.sp,
+        letterSpacing = 0.sp,
         lineHeightStyle = NoTrim
     )
 )

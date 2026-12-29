@@ -44,6 +44,7 @@ import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.library.libLine
 import sy.medpro.watani.ui.theme.DarkPrimaryLift
+import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 import sy.medpro.watani.ui.theme.ErrorRed
 import sy.medpro.watani.ui.theme.GirlAccent
 import sy.medpro.watani.ui.theme.brandInk
@@ -170,6 +171,7 @@ internal fun QuestionOptionRow(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(text = sy.medpro.watani.data.tr(optionText),
                     modifier = Modifier.weight(1f),
+                    fontFamily = NotoSansArabicFontFamily,
                     fontSize = 15.sp,
                     style = LocalTextStyle.current.copy(
                         textDecoration = if (isRuledOut) TextDecoration.LineThrough else TextDecoration.None

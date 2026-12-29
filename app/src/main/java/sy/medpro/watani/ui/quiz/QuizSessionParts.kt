@@ -74,7 +74,11 @@ internal class QuizUiStates(
     val position: MutableState<String?>,
     // 1.2.93 «اختبر نفسك»: full-dawra self-test mode — while ON
     // the solution/explanation stay hidden after answering.
-    val selfTest: MutableState<Boolean>
+    val selfTest: MutableState<Boolean>,
+    // 1.2.113: questions whose solution the student revealed one
+    // by one inside «اختبر نفسك» (owner's order) — per question,
+    // the rest stay hidden; reset clears it with the answers.
+    val revealed: MutableState<Set<Int>>
 )
 
 internal class QuizDerivedKeys(
@@ -108,6 +112,7 @@ internal class QuizSessionState(
     var showResetConfirm by ui.reset
     var lastVisibleQuestionKey by ui.position
     var selfTestMode by ui.selfTest
+    var revealedSolutions by ui.revealed
 }
 
 @Composable
@@ -146,6 +151,9 @@ internal fun rememberQuizSessionState(
     // their order is structural, and the button is not rendered.
     val orderState = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<List<Int>?>(null) }
     val resetState = remember { mutableStateOf(false) }
+    val revealedState = androidx.compose.runtime.saveable.rememberSaveable {
+        mutableStateOf<Set<Int>>(emptySet())
+    }
     val positionState = remember { mutableStateOf<String?>(null) }
     // 1.2.93: the saved student choice (default ON the first
     // time) decides the full-dawra sitting's opening state.
@@ -157,7 +165,7 @@ internal fun rememberQuizSessionState(
         QuizAnswerStates(answersState, ruledOutState, timesState, orderState),
         QuizUiStates(
             timerState, timerClock, referenceState, restoredState,
-            resetState, positionState, selfTestState
+            resetState, positionState, selfTestState, revealedState
         ),
         QuizSourceMeta(sourcePath, subjectName, title)
     )
@@ -167,7 +175,7 @@ internal fun rememberQuizSessionState(
         answers = QuizAnswerStates(answersState, ruledOutState, timesState, orderState),
         ui = QuizUiStates(
             timerState, timerClock, referenceState, restoredState,
-            resetState, positionState, selfTestState
+            resetState, positionState, selfTestState, revealedState
         ),
         keys = derived.first,
         stats = derived.second

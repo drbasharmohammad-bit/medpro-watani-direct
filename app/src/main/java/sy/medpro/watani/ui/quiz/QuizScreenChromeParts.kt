@@ -326,6 +326,7 @@ internal fun QuizResetDialog(session: QuizSessionState) {
                     session.ruledOutMap = emptyMap()
                     session.questionTimes = emptyMap()
                     session.questionOrder = null
+                    session.revealedSolutions = emptySet()
                     // 1.2.75: the saved scroll position goes with
                     // the answers — without this the persist effect
                     // would re-save the old position into the

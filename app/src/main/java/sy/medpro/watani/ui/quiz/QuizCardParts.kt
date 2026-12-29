@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -60,6 +61,7 @@ import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.data.VoiceNoteStore
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.ui.theme.GoldAccent
+import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
 import sy.medpro.watani.ui.theme.brandInk
 
 /**
@@ -315,6 +317,7 @@ internal fun QuestionStemBlock(
 ) {
     Text(
         text = rawStem,
+        fontFamily = NotoSansArabicFontFamily,
         fontSize = 16.sp,
         lineHeight = 26.sp,
         fontWeight = FontWeight.Medium,
@@ -391,6 +394,8 @@ internal data class QuestionCardBodyData(
     // also the written note + bookmark).
     val feedback: QuestionFeedbackContext? = null,
     val solutionHidden: Boolean = false,
+    val solutionRevealed: Boolean = false,
+    val onRevealSolution: (() -> Unit)? = null,
     val allowChangeAnswer: Boolean = false
 )
 
@@ -437,7 +442,11 @@ internal fun QuestionCardBody(
             options = data.options,
             state = QuestionOptionState(
                 data.selectedOption, data.correctIndices,
-                data.isAnswered, data.ruledOutIndices, data.girl,
+                // Revealed-before-answering locks the options and
+                // colours the correct one, without recording an
+                // answer (stats/mistakes untouched).
+                data.isAnswered || data.solutionRevealed,
+                data.ruledOutIndices, data.girl,
                 data.dark, data.solutionHidden, data.allowChangeAnswer
             ),
             enrichment = data.enrichment,
@@ -447,8 +456,29 @@ internal fun QuestionCardBody(
 
     QuestionConceptLink(data.conceptUnitId, onOpenConceptUnit)
 
+    if (data.solutionHidden && data.onRevealSolution != null) {
+        Spacer(modifier = Modifier.height(10.dp))
+        androidx.compose.material3.OutlinedButton(
+            onClick = data.onRevealSolution,
+            modifier = Modifier.fillMaxWidth(),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+        ) {
+            Icon(
+                Icons.Default.Visibility,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                sy.medpro.watani.data.tr("إظهار حل هذا السؤال فقط"),
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+
     AnimatedVisibility(
-        visible = data.isAnswered && !data.solutionHidden,
+        visible = (data.isAnswered || data.solutionRevealed) &&
+            !data.solutionHidden,
         enter = expandVertically(animationSpec = tween(EXPLANATION_EXPAND_MS)) + fadeIn(),
         exit = shrinkVertically(animationSpec = tween(EXPLANATION_COLLAPSE_MS)) + fadeOut()
     ) {
