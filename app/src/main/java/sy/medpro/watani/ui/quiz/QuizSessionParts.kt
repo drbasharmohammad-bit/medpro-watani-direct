@@ -1,8 +1,6 @@
 @file:Suppress("TooManyFunctions") // 1.2.114 session state + timer/restore effects, one contract
 package sy.medpro.watani.ui.quiz
 
-private const val MILLIS_PER_SECOND = 1000L
-
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
@@ -35,6 +33,8 @@ import sy.medpro.watani.ui.theme.SuccessGreen
 import sy.medpro.watani.ui.theme.WarningAmber
 import sy.medpro.watani.ui.concepts.ConceptUnitsState
 import sy.medpro.watani.ui.concepts.rememberConceptUnits
+
+private const val MILLIS_PER_SECOND = 1000L
 
 /**
  * Batch 5.4 (detekt LongMethod/Cyclomatic on QuizScreen): the
