@@ -34,16 +34,16 @@ fun EcgProgressStore.recordPtbxlAnswer(stripId: String?, correct: Boolean) {
 fun EcgProgressStore.ptbxlSeenCount(): Int =
     (prefs.getStringSet("ptbxl_seen", emptySet()) ?: emptySet()).size
 
-fun EcgProgressStore.ptbxlSeenIds(): Set<String> =
+internal fun EcgProgressStore.ptbxlSeenIds(): Set<String> =
     prefs.getStringSet("ptbxl_seen", emptySet()) ?: emptySet()
 
-fun EcgProgressStore.savePtbxlSession(session: PtbxlSavedSession) {
+internal fun EcgProgressStore.savePtbxlSession(session: PtbxlSavedSession) {
     prefs.edit().putString("ptbxl_saved_session", session.encode()).apply()
 }
 
-fun EcgProgressStore.loadPtbxlSession(): PtbxlSavedSession? =
+internal fun EcgProgressStore.loadPtbxlSession(): PtbxlSavedSession? =
     PtbxlSavedSession.decode(prefs.getString("ptbxl_saved_session", null))
 
-fun EcgProgressStore.clearPtbxlSession() {
+internal fun EcgProgressStore.clearPtbxlSession() {
     prefs.edit().remove("ptbxl_saved_session").apply()
 }

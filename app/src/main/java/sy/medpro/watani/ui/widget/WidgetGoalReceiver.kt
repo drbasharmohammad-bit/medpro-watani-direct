@@ -17,7 +17,8 @@ class WidgetGoalReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != ACTION_TOGGLE_GOAL) return
-        val goalId = intent.getStringExtra(EXTRA_GOAL_ID) ?: return
+        val goalId = intent.getIntExtra(EXTRA_GOAL_ID, Int.MIN_VALUE)
+        if (goalId == Int.MIN_VALUE) return
         val appContext = context.applicationContext
         val items = DayGoalsStore.todayItems(appContext)
         val toggled = DayGoalsMath.toggleItem(items, goalId)
@@ -33,7 +34,7 @@ class WidgetGoalReceiver : BroadcastReceiver() {
 
         fun togglePendingIntent(
             context: Context,
-            goalId: String,
+            goalId: Int,
             kind: Int,
             index: Int
         ): PendingIntent {
