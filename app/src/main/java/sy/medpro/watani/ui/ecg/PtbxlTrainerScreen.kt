@@ -59,6 +59,7 @@ import sy.medpro.watani.ui.theme.brandInk
  * download handed to PackDownloadManager so later batches land
  * without blocking the student.
  */
+@Suppress("LongMethod") // 1.2.114 pack banner + session dispatch
 @Composable
 fun PtbxlTrainerScreen(store: EcgProgressStore, onBack: () -> Unit) {
     val context = LocalContext.current
