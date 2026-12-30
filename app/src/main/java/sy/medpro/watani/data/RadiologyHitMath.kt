@@ -28,6 +28,7 @@ object RadiologyHitMath {
         val hit: Boolean get() = proximity == RadiologyProximity.HIT
     }
 
+    @Suppress("LongParameterList") // 1.2.114 tap/target/aspect/width inputs
     fun judge(
         tapX: Double,
         tapY: Double,
