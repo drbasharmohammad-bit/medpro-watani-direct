@@ -37,7 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.QuestionSearchIndex
-import sy.medpro.watani.data.SearchHit
+import sy.medpro.watani.data.QuestionSearchHit
 import sy.medpro.watani.data.WataniRepository
 import sy.medpro.watani.data.ensureQuestionSearchIndex
 import sy.medpro.watani.data.tr
@@ -58,8 +58,8 @@ fun QuestionSearchScreen(onBack: () -> Unit) {
     val index = remember { QuestionSearchIndex(context) }
     var indexedCount by remember { mutableIntStateOf(-1) }
     var query by remember { mutableStateOf("") }
-    var hits by remember { mutableStateOf<List<SearchHit>>(emptyList()) }
-    var opened by remember { mutableStateOf<SearchHit?>(null) }
+    var hits by remember { mutableStateOf<List<QuestionSearchHit>>(emptyList()) }
+    var opened by remember { mutableStateOf<QuestionSearchHit?>(null) }
 
     LaunchedEffect(Unit) {
         indexedCount = ensureQuestionSearchIndex(context, repo, index)
@@ -115,7 +115,7 @@ fun QuestionSearchScreen(onBack: () -> Unit) {
         }
         val current = opened
         if (current != null) {
-            SearchHitDetail(current) { opened = null }
+            QuestionSearchHitDetail(current) { opened = null }
         } else {
             LazyColumn(Modifier.fillMaxSize().padding(16.dp)) {
                 items(hits) { hit ->
@@ -144,7 +144,7 @@ fun QuestionSearchScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun SearchHitDetail(hit: SearchHit, onClose: () -> Unit) {
+private fun QuestionSearchHitDetail(hit: QuestionSearchHit, onClose: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(16.dp)) {
         item {
             Text(

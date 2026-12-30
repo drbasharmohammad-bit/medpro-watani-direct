@@ -32,7 +32,7 @@ data class SearchDoc(
     val explanation: String
 )
 
-data class SearchHit(
+data class QuestionSearchHit(
     val doc: SearchDoc,
     val snippet: String
 )
@@ -66,7 +66,7 @@ class QuestionSearchIndex(context: Context, dbName: String? = DB_NAME) :
             "CREATE VIRTUAL TABLE IF NOT EXISTS q_fts USING fts5(" +
                 "body, subject, topic, " +
                 "qid UNINDEXED, section UNINDEXED, raw_text UNINDEXED, " +
-                options UNINDEXED, correct UNINDEXED, explanation UNINDEXED, "
+                "options UNINDEXED, correct UNINDEXED, explanation UNINDEXED, " +
                 "subject_raw UNINDEXED, topic_raw UNINDEXED, " +
                 "tokenize='unicode61')"
         )
@@ -126,9 +126,9 @@ class QuestionSearchIndex(context: Context, dbName: String? = DB_NAME) :
     }
 
     /** بحث مرتب بالصلة (bm25 الأصغر أولاً) مع مقتطف. */
-    fun search(rawQuery: String, limit: Int = 50): List<SearchHit> {
+    fun search(rawQuery: String, limit: Int = 50): List<QuestionSearchHit> {
         val query = ArabicSearchNormalize.ftsQuery(rawQuery) ?: return emptyList()
-        val hits = mutableListOf<SearchHit>()
+        val hits = mutableListOf<QuestionSearchHit>()
         readableDatabase.rawQuery(
             "SELECT qid,section,subject_raw,topic_raw,raw_text,options,correct,explanation," +
                 " snippet(q_fts,0,'«','»','…',18) AS snip, bm25(q_fts) AS rank" +
@@ -136,7 +136,7 @@ class QuestionSearchIndex(context: Context, dbName: String? = DB_NAME) :
             arrayOf(query, limit.toString())
         ).use { c ->
             while (c.moveToNext()) {
-                hits += SearchHit(
+                hits += QuestionSearchHit(
                     doc = SearchDoc(
                         qid = c.getString(0) ?: "",
                         sectionPath = c.getString(1) ?: "",
