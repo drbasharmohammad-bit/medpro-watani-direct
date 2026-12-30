@@ -260,7 +260,7 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
   // 1.2.114: SQLite مدمج مع FTS5 لبحث الأسئلة أوفلاين —
   // SQLite النظام لا يحمل وحدة FTS5 (ثبت بمحاكي الإثبات).
-  implementation("com.github.requery:sqlite-android:3.50.4")
+  implementation("androidx.sqlite:sqlite-bundled:2.5.0")
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.moshi.kotlin)
   implementation(libs.lottie.compose)

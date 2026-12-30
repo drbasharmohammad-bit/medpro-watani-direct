@@ -1,9 +1,9 @@
 package sy.medpro.watani.data
 
-import android.content.ContentValues
 import android.content.Context
-import io.requery.android.database.sqlite.SQLiteDatabase
-import io.requery.android.database.sqlite.SQLiteOpenHelper
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -58,11 +58,15 @@ object ArabicSearchNormalize {
     }
 }
 
-class QuestionSearchIndex(context: Context, dbName: String? = DB_NAME) :
-    SQLiteOpenHelper(context.applicationContext, dbName, null, 1) {
+class QuestionSearchIndex(context: Context, dbName: String? = DB_NAME) {
 
-    override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL(
+    private val connection: SQLiteConnection = BundledSQLiteDriver().open(
+        if (dbName == null) ":memory:"
+        else context.applicationContext.getDatabasePath(dbName).absolutePath
+    )
+
+    init {
+        connection.execSQL(
             "CREATE VIRTUAL TABLE IF NOT EXISTS q_fts USING fts5(" +
                 "body, subject, topic, " +
                 "qid UNINDEXED, section UNINDEXED, raw_text UNINDEXED, " +
@@ -70,58 +74,55 @@ class QuestionSearchIndex(context: Context, dbName: String? = DB_NAME) :
                 "subject_raw UNINDEXED, topic_raw UNINDEXED, " +
                 "tokenize='unicode61')"
         )
-        db.execSQL(
-            "CREATE TABLE IF NOT EXISTS q_meta(k TEXT PRIMARY KEY, v TEXT)"
-        )
+        connection.execSQL("CREATE TABLE IF NOT EXISTS q_meta(k TEXT PRIMARY KEY, v TEXT)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) {
-        db.execSQL("DROP TABLE IF EXISTS q_fts")
-        db.execSQL("DROP TABLE IF EXISTS q_meta")
-        onCreate(db)
-    }
+    fun close() = connection.close()
 
     fun fingerprint(): String? =
-        readableDatabase.rawQuery("SELECT v FROM q_meta WHERE k='fp'", null)
-            .use { if (it.moveToFirst()) it.getString(0) else null }
+        connection.prepare("SELECT v FROM q_meta WHERE k='fp'").use { stmt ->
+            if (stmt.step()) stmt.getText(0) else null
+        }
 
     fun count(): Int =
-        readableDatabase.rawQuery("SELECT COUNT(*) FROM q_fts", null)
-            .use { if (it.moveToFirst()) it.getInt(0) else 0 }
+        connection.prepare("SELECT COUNT(*) FROM q_fts").use { stmt ->
+            if (stmt.step()) stmt.getLong(0).toInt() else 0
+        }
 
     /** إعادة بناء كاملة من وثائق جاهزة (تُستدعى عند تغيّر البصمة). */
     fun rebuild(docs: List<SearchDoc>, fingerprint: String) {
-        val db = writableDatabase
-        db.beginTransaction()
+        connection.execSQL("BEGIN")
         try {
-            db.delete("q_fts", null, null)
-            val stmt = db.compileStatement(
+            connection.execSQL("DELETE FROM q_fts")
+            connection.prepare(
                 "INSERT INTO q_fts(body,subject,topic,qid,section,raw_text,options,correct,explanation,subject_raw,topic_raw)" +
                     " VALUES(?,?,?,?,?,?,?,?,?,?,?)"
-            )
-            for (d in docs) {
-                stmt.clearBindings()
-                stmt.bindString(1, ArabicSearchNormalize.normalize(d.text + " " + d.options.joinToString(" ")))
-                stmt.bindString(2, ArabicSearchNormalize.normalize(d.subject))
-                stmt.bindString(3, ArabicSearchNormalize.normalize(d.topic))
-                stmt.bindString(4, d.qid)
-                stmt.bindString(5, d.sectionPath)
-                stmt.bindString(6, d.text)
-                stmt.bindString(7, d.options.joinToString("\u0001"))
-                stmt.bindLong(8, d.correctIndex.toLong())
-                stmt.bindString(9, d.explanation)
-                stmt.bindString(10, d.subject)
-                stmt.bindString(11, d.topic)
-                stmt.executeInsert()
+            ).use { stmt ->
+                for (d in docs) {
+                    stmt.reset()
+                    stmt.clearBindings()
+                    stmt.bindText(1, ArabicSearchNormalize.normalize(d.text + " " + d.options.joinToString(" ")))
+                    stmt.bindText(2, ArabicSearchNormalize.normalize(d.subject))
+                    stmt.bindText(3, ArabicSearchNormalize.normalize(d.topic))
+                    stmt.bindText(4, d.qid)
+                    stmt.bindText(5, d.sectionPath)
+                    stmt.bindText(6, d.text)
+                    stmt.bindText(7, d.options.joinToString("\u0001"))
+                    stmt.bindLong(8, d.correctIndex.toLong())
+                    stmt.bindText(9, d.explanation)
+                    stmt.bindText(10, d.subject)
+                    stmt.bindText(11, d.topic)
+                    stmt.step()
+                }
             }
-            db.insertWithOnConflict(
-                "q_meta", null,
-                ContentValues().apply { put("k", "fp"); put("v", fingerprint) },
-                SQLiteDatabase.CONFLICT_REPLACE
-            )
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
+            connection.prepare("INSERT OR REPLACE INTO q_meta(k,v) VALUES('fp',?)").use { stmt ->
+                stmt.bindText(1, fingerprint)
+                stmt.step()
+            }
+            connection.execSQL("COMMIT")
+        } catch (e: Exception) {
+            connection.execSQL("ROLLBACK")
+            throw e
         }
     }
 
@@ -129,25 +130,26 @@ class QuestionSearchIndex(context: Context, dbName: String? = DB_NAME) :
     fun search(rawQuery: String, limit: Int = 50): List<QuestionSearchHit> {
         val query = ArabicSearchNormalize.ftsQuery(rawQuery) ?: return emptyList()
         val hits = mutableListOf<QuestionSearchHit>()
-        readableDatabase.rawQuery(
+        connection.prepare(
             "SELECT qid,section,subject_raw,topic_raw,raw_text,options,correct,explanation," +
                 " snippet(q_fts,0,'«','»','…',18) AS snip, bm25(q_fts) AS rank" +
-                " FROM q_fts WHERE q_fts MATCH ? ORDER BY rank LIMIT ?",
-            arrayOf(query, limit.toString())
-        ).use { c ->
-            while (c.moveToNext()) {
+                " FROM q_fts WHERE q_fts MATCH ? ORDER BY rank LIMIT ?"
+        ).use { stmt ->
+            stmt.bindText(1, query)
+            stmt.bindLong(2, limit.toLong())
+            while (stmt.step()) {
                 hits += QuestionSearchHit(
                     doc = SearchDoc(
-                        qid = c.getString(0) ?: "",
-                        sectionPath = c.getString(1) ?: "",
-                        subject = c.getString(2) ?: "",
-                        topic = c.getString(3) ?: "",
-                        text = c.getString(4) ?: "",
-                        options = (c.getString(5) ?: "").split("\u0001").filter { it.isNotEmpty() },
-                        correctIndex = c.getInt(6),
-                        explanation = c.getString(7) ?: ""
+                        qid = stmt.getText(0),
+                        sectionPath = stmt.getText(1),
+                        subject = stmt.getText(2),
+                        topic = stmt.getText(3),
+                        text = stmt.getText(4),
+                        options = stmt.getText(5).split("\u0001").filter { it.isNotEmpty() },
+                        correctIndex = stmt.getLong(6).toInt(),
+                        explanation = stmt.getText(7)
                     ),
-                    snippet = c.getString(8) ?: ""
+                    snippet = stmt.getText(8)
                 )
             }
         }
