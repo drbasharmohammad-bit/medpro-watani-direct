@@ -64,7 +64,7 @@ fun QuestionSearchScreen(onBack: () -> Unit) {
     var opened by remember { mutableStateOf<QuestionSearchHit?>(null) }
 
     LaunchedEffect(Unit) {
-        indexedCount = ensureQuestionSearchIndex(context, repo, index)
+        indexedCount = ensureQuestionSearchIndex(repo, index)
     }
     LaunchedEffect(query, indexedCount) {
         if (indexedCount < 0 || query.isBlank()) {

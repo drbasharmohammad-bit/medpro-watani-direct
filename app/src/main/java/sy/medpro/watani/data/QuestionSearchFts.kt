@@ -177,7 +177,6 @@ class QuestionSearchIndex(context: Context, dbName: String? = DB_NAME) {
 
 /** بناء الفهرس من الحزم المحمّلة فقط؛ يعيد عدد الأسئلة المفهرسة. */
 suspend fun ensureQuestionSearchIndex(
-    context: Context,
     repo: WataniRepository,
     index: QuestionSearchIndex
 ): Int = withContext(Dispatchers.IO) {
