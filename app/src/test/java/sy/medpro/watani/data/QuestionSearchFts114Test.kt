@@ -8,7 +8,7 @@ class QuestionSearchFts114Test {
     @Test
     fun normalizationUnifiesHamzaTaMarbutaAndTashkeel() {
         assertEquals(
-            "التهاب الرئه الحاد",
+            "التهاب الريه الحاد",
             ArabicSearchNormalize.normalize("إلْتِهابُ الرِّئَةِ الحادّ")
         )
         assertEquals("موسيقي", ArabicSearchNormalize.normalize("موسيقى"))
@@ -18,7 +18,7 @@ class QuestionSearchFts114Test {
     @Test
     fun ftsQueryRequiresAllTermsWithPrefix() {
         assertEquals(
-            "\"التهاب\"* AND \"الرئه\"*",
+            "\"التهاب\"* AND \"الريه\"*",
             ArabicSearchNormalize.ftsQuery("إلتهاب الرئة")
         )
         assertNull(ArabicSearchNormalize.ftsQuery("  "))
